@@ -6,14 +6,14 @@
 // native dialog.
 import { isRpcError } from "../lib/rpc-error";
 import { handleApiRequest, type ApiResponse } from "./http-adapter";
-import type { LocalService, UnlockSecret } from "./service";
+import type { KeyringSecret, LocalService, UnlockSecret } from "./service";
 
 export type ServiceRequest =
   | { op: "api"; method: string; path: string; body: string }
   | { op: "status" }
   | { op: "create"; path: string; passphrase: string }
   | { op: "open"; path: string }
-  | { op: "unlock"; secret: UnlockSecret }
+  | { op: "unlock"; secret: UnlockSecret | KeyringSecret }
   | { op: "lock" }
   | { op: "backupStatus" }
   | { op: "setBackupFolder"; path: string }
@@ -22,17 +22,19 @@ export type ServiceRequest =
   | { op: "changePassphrase"; current: UnlockSecret; newPassphrase: string }
   | { op: "reissueRecoveryKey"; passphrase: string }
   | { op: "confirmRecoveryKey"; recoveryKey: string }
-  | { op: "revealKey"; passphrase: string };
+  | { op: "revealKey"; passphrase: string }
+  | { op: "addKeyringSlot"; passphrase: string }
+  | { op: "removeKeyringSlot" };
 
 export function createProcessAdapter(service: LocalService) {
   const lifecycle = {
     status: async () => {
-      const { path, locked } = service.status();
-      return { path, locked };
+      const { path, locked, keyringSlot } = service.status();
+      return { path, locked, keyringSlot };
     },
     create: (r: { path: string; passphrase: string }) => service.create(r.path, r.passphrase),
     open: (r: { path: string }) => service.open(r.path),
-    unlock: (r: { secret: UnlockSecret }) => service.unlock(r.secret),
+    unlock: (r: { secret: UnlockSecret | KeyringSecret }) => service.unlock(r.secret),
     lock: () => service.lock(),
     backupStatus: async () => service.status().backup,
     setBackupFolder: (r: { path: string }) => service.setBackupFolder(r.path),
@@ -44,6 +46,8 @@ export function createProcessAdapter(service: LocalService) {
     reissueRecoveryKey: (r: { passphrase: string }) => service.reissueRecoveryKey(r.passphrase),
     confirmRecoveryKey: (r: { recoveryKey: string }) => service.confirmRecoveryKey(r.recoveryKey),
     revealKey: (r: { passphrase: string }) => service.revealKey(r.passphrase),
+    addKeyringSlot: (r: { passphrase: string }) => service.addKeyringSlot(r.passphrase),
+    removeKeyringSlot: () => service.removeKeyringSlot(),
   };
 
   return async function handle(request: ServiceRequest): Promise<ApiResponse> {
