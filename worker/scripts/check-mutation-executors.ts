@@ -1,5 +1,6 @@
 import { adminHandlers, adminMutations } from "../src/routes/admin";
 import {
+  localRpcHandlers,
   MUTATION_NAMES,
   rpcHandlers,
 } from "../src/routes/registry";
@@ -28,7 +29,7 @@ const EXECUTOR_MARKERS = [
 const missing: string[] = [];
 for (const name of MUTATION_NAMES) {
   if (EXTERNAL_INTENT_MUTATIONS.has(name)) continue;
-  const source = String(rpcHandlers[name]);
+  const source = String(rpcHandlers[name] ?? localRpcHandlers[name]);
   if (!EXECUTOR_MARKERS.some((marker) => source.includes(marker))) {
     missing.push(name);
   }

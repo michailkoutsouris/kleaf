@@ -16,7 +16,9 @@
     "db:check-sync-feed": "bun run scripts/check-sync-feed-coverage.ts",
     "check:mutation-executors": "bun run scripts/check-mutation-executors.ts",
     "auth:migrate": "better-auth migrate --config src/auth.config.ts -y",
-    "auth:generate": "better-auth generate --config src/auth.config.ts --output drizzle/0001_better_auth.sql -y"
+    "auth:generate": "better-auth generate --config src/auth.config.ts --output drizzle/0001_better_auth.sql -y",
+    "db:generate:local": "drizzle-kit generate --config drizzle.local.config.ts",
+    "test:local": "vitest run --config vitest.local.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.110.0",
@@ -25,7 +27,9 @@
     "@polar-sh/sdk": "^0.48.1",
     "@sentry/cloudflare": "^10.63.0",
     "better-auth": "1.5.5",
+    "better-sqlite3": "npm:better-sqlite3-multiple-ciphers@^13.2.0",
     "drizzle-orm": "^0.44.0",
+    "hash-wasm": "^4.13.0",
     "hono": "^4.6.14",
     "xlsx": "^0.18.5",
     "zod": "^3.25.76"

@@ -67,7 +67,7 @@ type CommonMutationArgs = {
   faultInjector?: MutationFaultInjector;
 };
 
-type OrgMutationArgs = CommonMutationArgs & { organizationId: string };
+export type OrgMutationArgs = CommonMutationArgs & { organizationId: string };
 type UserMutationArgs = CommonMutationArgs & { userId: string };
 
 export type RawMutationExecutionContext = Omit<
@@ -75,7 +75,7 @@ export type RawMutationExecutionContext = Omit<
   "tx"
 > & { client: PoolClient };
 
-function validatePolicy(args: CommonMutationArgs) {
+export function validatePolicy(args: Omit<CommonMutationArgs, "pool">) {
   const operationName = args.operationName.trim();
   const clientMutationId = args.clientMutationId.trim();
   if (!operationName || !clientMutationId) {

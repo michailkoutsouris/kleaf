@@ -8,7 +8,7 @@ export type MutationReceiptClaim<T = unknown> =
   | { kind: "claimed"; receiptId: string }
   | { kind: "replay"; result: T };
 
-function normalizeReceiptIdentity(operationName: string, clientMutationId: string) {
+export function normalizeReceiptIdentity(operationName: string, clientMutationId: string) {
   const operation = operationName.trim();
   const mutationId = clientMutationId.trim();
   if (!operation || !mutationId) {
@@ -21,7 +21,7 @@ function normalizeReceiptIdentity(operationName: string, clientMutationId: strin
   return { operation, mutationId };
 }
 
-function receiptReplay<T>(receipt: {
+export function receiptReplay<T>(receipt: {
   requestHash: string | null;
   status: string;
   result: unknown;

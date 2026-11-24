@@ -1,7 +1,8 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
-import { createPool, type Db } from "../db/client";
+import type { Db as PostgresDb } from "../db/client";
 import { guardDeleteInTransaction } from "../lib/deleteGuard";
-import { customerSales, customers, priceLists, type Customer } from "../db/schema";
+import type { LocalDb as Db } from "../local/database";
+import { customerSales, customers, priceLists, type Customer } from "../local/schema";
 import {
   allocatePublicId,
   normalizePublicId,
@@ -10,16 +11,16 @@ import {
   buildCreateSyncFields,
 } from "../lib/sync";
 import { isPhonePrefixOnly, normalizeCountryToAlpha3, normalizePhoneToE164 } from "../lib/geo";
-import { logEntityActivity } from "../lib/activity";
-import { runOrgMutation } from "../lib/mutation-executor";
-import { queueR2CleanupIntent } from "../lib/r2-cleanup";
+import { logEntityActivity } from "../local/activity";
 import {
   atomicVersionIncrement,
   lockMutationResources,
-  resolveConditionalWrite,
-} from "../lib/mutation-races";
+  runOrgMutation,
+} from "../local/mutations";
+import { queueR2CleanupIntent } from "../lib/r2-cleanup";
+import { resolveConditionalWrite } from "../lib/mutation-races";
 import { HttpError } from "../session";
-import type { RpcCtx, RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler } from "./types";
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
@@ -136,18 +137,16 @@ const getCustomerStats: RpcHandler = async ({ db, session }) => {
   };
 };
 
-const upsertCustomer: RpcHandler = async ({ env, pool, session, args }) => {
+const upsertCustomer: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId, userId } = session;
   const fullName = String(args.fullName ?? "").trim();
   if (!fullName) throw new HttpError(400, "Customer name is required");
   const requestedPriceListId = args.priceListId
     ? normalizePublicId(String(args.priceListId))
     : null;
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation(
+  return await runOrgMutation(
       {
-        pool: activePool,
+        pool,
         organizationId,
         operationName: "customers.upsertCustomer",
         clientMutationId: String(args.clientMutationId ?? ""),
@@ -311,19 +310,14 @@ const upsertCustomer: RpcHandler = async ({ env, pool, session, args }) => {
         };
       },
     );
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
 };
 
-const deleteCustomer: RpcHandler = async ({ env, session, args, pool }) => {
+const deleteCustomer: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId, userId } = session;
   const id = normalizePublicId(String(args.id));
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation(
+  return await runOrgMutation(
       {
-        pool: activePool,
+        pool,
         organizationId,
         operationName: "customers.deleteCustomer",
         clientMutationId: String(args.clientMutationId ?? ""),
@@ -344,7 +338,9 @@ const deleteCustomer: RpcHandler = async ({ env, session, args, pool }) => {
         const existing = await findByPublicId(tx, organizationId, id);
         if (existing && existing.deletedAt == null) {
           await guardDeleteInTransaction(
-            tx,
+            // shortcut: the delete guard is still Postgres-only, so the local service
+            // refuses this handler until "Deletes and History undo work on SQLite".
+            tx as unknown as PostgresDb,
             organizationId,
             "customer",
             existing.publicId,
@@ -411,20 +407,15 @@ const deleteCustomer: RpcHandler = async ({ env, session, args, pool }) => {
         };
       },
     );
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
 };
 
-const updateCustomerAvatar: RpcHandler = async ({ env, session, args, pool }) => {
+const updateCustomerAvatar: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId, userId } = session;
   const id = normalizePublicId(String(args.id));
   const nextKey = args.storageId ? String(args.storageId) : null;
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation(
+  return await runOrgMutation(
       {
-        pool: activePool,
+        pool,
         organizationId,
         operationName: "customers.updateCustomerAvatar",
         clientMutationId: String(args.clientMutationId ?? ""),
@@ -483,7 +474,9 @@ const updateCustomerAvatar: RpcHandler = async ({ env, session, args, pool }) =>
           });
         }
         if (existing.avatarKey && existing.avatarKey !== nextKey) {
-          await queueR2CleanupIntent(tx, {
+          // shortcut: R2 cleanup is Postgres-only; the local service refuses this
+          // handler until "Attachments live in the business file".
+          await queueR2CleanupIntent(tx as unknown as PostgresDb, {
             scopeType: "organization",
             scopeId: organizationId,
             objectKey: existing.avatarKey,
@@ -499,9 +492,6 @@ const updateCustomerAvatar: RpcHandler = async ({ env, session, args, pool }) =>
         };
       },
     );
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
 };
 
 /** Soft credit check for the sale dialog: the customer's limit + current
@@ -551,4 +541,3 @@ export const customerHandlers: Record<string, RpcHandler> = {
   "customers.updateCustomerAvatar": updateCustomerAvatar,
 };
 
-export type { RpcCtx };
