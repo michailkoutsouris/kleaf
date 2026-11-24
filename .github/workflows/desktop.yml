@@ -90,10 +90,12 @@ jobs:
             "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> $env:GITHUB_ENV
           } catch { Write-Warning "No test printer: $_" }
 
+      # No install scripts: workerd (a web-era dependency) has no Windows arm64
+      # build, and nothing here needs one (Electron is fetched by desktop:package).
       - name: Install
         run: |
-          bun install --frozen-lockfile
-          (cd worker && bun install --frozen-lockfile)
+          bun install --frozen-lockfile --ignore-scripts
+          (cd worker && bun install --frozen-lockfile --ignore-scripts)
 
       - name: Package (fails unless the release fuses hold)
         run: bun run desktop:package --${{ matrix.arch }}
@@ -172,10 +174,12 @@ jobs:
       - name: Linux tools
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm libfuse2 xvfb tcpdump
+      # No install scripts: workerd (a web-era dependency) has no Windows arm64
+      # build, and nothing here needs one (Electron is fetched by desktop:package).
       - name: Install
         run: |
-          bun install --frozen-lockfile
-          (cd worker && bun install --frozen-lockfile)
+          bun install --frozen-lockfile --ignore-scripts
+          (cd worker && bun install --frozen-lockfile --ignore-scripts)
       - uses: actions/download-artifact@v4
         with:
           name: packages-${{ runner.os }}-${{ matrix.arch }}
