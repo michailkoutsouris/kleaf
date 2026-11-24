@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -246,6 +246,22 @@ describe("restore never touches the open business file", () => {
     await service.open(path);
     await service.unlock({ passphrase: PASSPHRASE });
     expect((await listCustomers(service)).map((c) => c.publicId)).toContain(after.publicId);
+  });
+
+  it("closes the open business file as closing does, and returns how its automatic backup went", async () => {
+    const { service, folder } = await businessWithRecords();
+    const backup = await service.backUp();
+    const copy = join(await tempFolder(), "Copied.korvin-backup");
+    await copyFile(backup.path!, copy);
+    await rm(folder, { recursive: true }); // the backup drive is gone
+
+    const restored = join(await tempFolder(), "Restored.korvin");
+    expect(await service.restore(copy, { passphrase: PASSPHRASE }, restored)).toMatchObject({
+      ok: false,
+      automatic: true,
+      message: expect.stringMatching(/can't be found/),
+    });
+    expect(service.status()).toMatchObject({ path: restored, locked: false });
   });
 });
 

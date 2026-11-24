@@ -97,7 +97,7 @@ describe("desktop process adapter", () => {
     const restored = join(await tempFolder(), "Restored.korvin");
     expect(
       await handle({ op: "restore", backupPath: backup.body.path, secret: { recoveryKey: body.recoveryKey }, path: restored }),
-    ).toEqual({ status: 200, body: null });
+    ).toMatchObject({ status: 200, body: { ok: true, automatic: true } }); // the closed file's automatic backup
     expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: restored, locked: false } });
     expect(await api("customers.listCustomers", {})).toMatchObject({
       status: 200,

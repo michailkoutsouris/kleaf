@@ -283,9 +283,10 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
      * Restores a backup as a new business file at `path`, a new or empty
      * folder, and leaves it unlocked in place of the open one. Unknown format
      * versions, bad checksums, wrong secrets and failed integrity checks are
-     * refused before anything is created; the open business file is only closed.
+     * refused before anything is created; the open business file is only
+     * closed, as `lock` closes it, and its automatic backup attempt is returned.
      */
-    async restore(backupFile: string, secret: UnlockSecret, path: string) {
+    async restore(backupFile: string, secret: UnlockSecret, path: string): Promise<BackupRecord | null> {
       await requireNewFolder(path);
       const { envelope, snapshot } = await readBackup(backupFile);
       const dataKey = await unwrapDataKey(envelope, secret);
@@ -306,9 +307,10 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
         await rm(staging, { recursive: true, force: true });
         throw error;
       }
-      await lock();
+      const closed = await lock();
       file = { path, envelope, backups: noBackups() };
       openDatabase(path, dataKey);
+      return closed;
     },
 
     status() {
