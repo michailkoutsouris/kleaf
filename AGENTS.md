@@ -69,6 +69,18 @@ Read before you change anything:
   a language beta while its `LANGUAGES` review is `pending`. When a native speaker's
   corrections are merged, replace that entry with `reviewed`, naming the reviewer
   and the date.
+- **Formats:** every date, time, number, percentage and amount goes through
+  `src/lib/formats.ts` (`formatNumber`, `formatDate`, `formatTimeAgo`,
+  `weekStartsOn`, `countryName`; `formatMoney` in `src/shared/currency.ts` uses it).
+  Formats follow the computer's locale, which the desktop shell hands over as
+  `korvinDesktop.systemLocale`, or the override in Settings > Formats (kept on
+  this computer), never the interface language. Calendars and date pickers start
+  the week on that locale's first day. Country names come from `Intl.DisplayNames`
+  in the interface language. Business documents format in the document's language
+  through the same helper (its `locale` argument). ESLint fails on a hard-coded
+  locale, an `Intl` formatter, `toLocale*String` or date-fns display formatting
+  anywhere else in `src/` (`tools/formats-lint.test.ts`); machine dates use
+  date-fns `formatISO`.
 
 ### Source of truth
 
