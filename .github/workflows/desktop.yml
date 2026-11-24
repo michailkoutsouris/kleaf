@@ -71,10 +71,15 @@ jobs:
         run: |
           brew install sqlcipher
           echo "SQLCIPHER=$(brew --prefix sqlcipher)/bin/sqlcipher" >> "$GITHUB_ENV"
-          sudo cupsctl FileDevice=Yes
-          lpadmin -p KorvinTestPrinter -E -v "file://$RUNNER_TEMP/korvin-print.out" \
-            -P /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/Generic.ppd \
-            && echo "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> "$GITHUB_ENV" || true
+          # A print queue that writes to a file (CUPS allows file: devices only when told to).
+          if echo "FileDevice Yes" | sudo tee -a /etc/cups/cups-files.conf >/dev/null &&
+            sudo launchctl kickstart -k system/org.cups.cupsd && sleep 3 &&
+            lpadmin -p KorvinTestPrinter -E -v "file://$RUNNER_TEMP/korvin-print.out" \
+              -P /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/Generic.ppd; then
+            echo "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No test printer"
+          fi
       - name: Windows test printer
         if: runner.os == 'Windows'
         shell: pwsh
