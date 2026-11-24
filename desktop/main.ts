@@ -210,6 +210,15 @@ function fromApp(event: IpcMainInvokeEvent) {
 
 const invalid = (message: string): Reply => ({ status: 400, body: { status: 400, code: "VALIDATION_ERROR", message } });
 
+function unlockSecret(secret: unknown) {
+  const s = secret as { passphrase?: unknown; recoveryKey?: unknown } | null;
+  return typeof s?.passphrase === "string"
+    ? { passphrase: s.passphrase }
+    : typeof s?.recoveryKey === "string"
+      ? { recoveryKey: s.recoveryKey }
+      : null;
+}
+
 function registerIpc() {
   ipcMain.handle("korvin:status", (event) => (fromApp(event), status()));
 
@@ -236,13 +245,7 @@ function registerIpc() {
 
   ipcMain.handle("korvin:unlock", async (event, secret: unknown) => {
     fromApp(event);
-    const s = secret as { passphrase?: unknown; recoveryKey?: unknown } | null;
-    const checked =
-      typeof s?.passphrase === "string"
-        ? { passphrase: s.passphrase }
-        : typeof s?.recoveryKey === "string"
-          ? { recoveryKey: s.recoveryKey }
-          : null;
+    const checked = unlockSecret(secret);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
     const reply = await call({ op: "unlock", secret: checked });
     if (reply.status === 200) {
@@ -254,6 +257,30 @@ function registerIpc() {
   });
 
   ipcMain.handle("korvin:lock", (event) => (fromApp(event), lockEverywhere()));
+
+  // Key lifecycle (settings). Each needs the secret typed again; device unlock never counts.
+  ipcMain.handle("korvin:change-passphrase", (event, current: unknown, newPassphrase: unknown) => {
+    fromApp(event);
+    const checked = unlockSecret(current);
+    if (!checked) return invalid("Enter the passphrase or the recovery key.");
+    if (typeof newPassphrase !== "string" || !newPassphrase) return invalid("Choose a passphrase.");
+    return call({ op: "changePassphrase", current: checked, newPassphrase });
+  });
+  ipcMain.handle("korvin:reissue-recovery-key", (event, passphrase: unknown) => {
+    fromApp(event);
+    if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
+    return call({ op: "reissueRecoveryKey", passphrase });
+  });
+  ipcMain.handle("korvin:confirm-recovery-key", (event, recoveryKey: unknown) => {
+    fromApp(event);
+    if (typeof recoveryKey !== "string") return invalid("Enter the recovery key.");
+    return call({ op: "confirmRecoveryKey", recoveryKey });
+  });
+  ipcMain.handle("korvin:reveal-key", (event, passphrase: unknown) => {
+    fromApp(event);
+    if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
+    return call({ op: "revealKey", passphrase });
+  });
 }
 
 // ── start ───────────────────────────────────────────────────────────────────

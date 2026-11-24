@@ -15,6 +15,13 @@ export type KorvinDesktop = {
   open(): Promise<void>;
   unlock(secret: UnlockSecret): Promise<DesktopReply<null | DesktopError>>;
   lock(): Promise<void>;
+  /** Rewraps only the passphrase slot; the current passphrase or the recovery key proves it. */
+  changePassphrase(current: UnlockSecret, newPassphrase: string): Promise<DesktopReply<null | DesktopError>>;
+  /** Shows a new recovery key; the old one works until `confirmRecoveryKey`. */
+  reissueRecoveryKey(passphrase: string): Promise<DesktopReply<{ recoveryKey: string } | DesktopError>>;
+  confirmRecoveryKey(recoveryKey: string): Promise<DesktopReply<null | DesktopError>>;
+  /** The raw database key as hex, for standard SQLCipher tools. Never store it. */
+  revealKey(passphrase: string): Promise<DesktopReply<{ databaseKey: string } | DesktopError>>;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
 };
