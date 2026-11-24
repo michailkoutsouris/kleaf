@@ -20,7 +20,6 @@ import {
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import PurchaseHistory from "@/components/customers/PurchaseHistory";
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
@@ -49,10 +48,8 @@ import {
 import { MetricTile } from "@/components/ui/metric-tile";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, LoadingState } from "@/components/ui/state";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { getLanguage, t } from "@/lib/i18n";
 import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -141,9 +138,7 @@ function mapCustomerRecord(row: CustomerQueryRecord): Customer {
 const CustomerDetailPage = () => {
   const navigate = useNavigate();
   const { customerId } = useParams();
-  const { hasOrganization } = useAuth();
   const { toast } = useToast();
-  const { canEdit } = useOrgRole();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
   const [avatarOverrideUrl, setAvatarOverrideUrl] = useState<
@@ -158,13 +153,13 @@ const CustomerDetailPage = () => {
     useRpcQuery(
       api.customers.getCustomer,
       { id: parsedCustomerId },
-      { enabled: hasOrganization && hasValidCustomerId },
+      { enabled: hasValidCustomerId },
     );
   const { data: salesQueryData, isPending: customerSalesInitialLoading } =
     useRpcQuery(
       api.customerSales.listCustomerSales,
       {},
-      { enabled: hasOrganization && hasValidCustomerId },
+      { enabled: hasValidCustomerId },
     );
 
   const customer = useMemo(
@@ -182,7 +177,6 @@ const CustomerDetailPage = () => {
     [parsedCustomerId, salesQueryData],
   );
   const isLoading =
-    hasOrganization &&
     hasValidCustomerId &&
     (customerInitialLoading || customerSalesInitialLoading);
   const hasResolvedCustomerDetail =
@@ -311,12 +305,10 @@ const CustomerDetailPage = () => {
   useSetPageActions(
     customer ? (
       <>
-        {canEdit ? (
-          <Button onClick={handleEdit}>
-            <Pencil className="h-4 w-4" />
-            {t("Edit customer")}
-          </Button>
-        ) : null}
+        <Button onClick={handleEdit}>
+          <Pencil className="h-4 w-4" />
+          {t("Edit customer")}
+        </Button>
       </>
     ) : null,
   );
@@ -375,10 +367,8 @@ const CustomerDetailPage = () => {
                     )
                   }
                   localImage={{ kind: "customer", id: customer.id }}
-                  onUpdate={
-                    canEdit ? () => setAvatarDialogOpen(true) : undefined
-                  }
-                  onRemove={canEdit ? handleRemoveAvatar : undefined}
+                  onUpdate={() => setAvatarDialogOpen(true)}
+                  onRemove={handleRemoveAvatar}
                   ariaLabel={t("Change profile photo")}
                 />
               </span>
@@ -420,7 +410,7 @@ const CustomerDetailPage = () => {
             contentHeightClassName="h-[540px]"
           />
         }
-        showFatalError={!isLoading && hasResolvedCustomerDetail && hasOrganization && !customer}
+        showFatalError={!isLoading && hasResolvedCustomerDetail && !customer}
         fatalErrorTitle={t("No customer found")}
         fatalErrorDescription={t("This customer record could not be located.")}
         fatalErrorAction={
@@ -428,14 +418,6 @@ const CustomerDetailPage = () => {
             <ArrowLeft className="h-4 w-4" />
             {t("Back to customers")}
           </Button>
-        }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to start building customer records and sales history.",
-            )}
-          />
         }
       >
         {customer ? (
@@ -646,7 +628,7 @@ const CustomerDetailPage = () => {
         )}
       </ServicePageShell>
 
-      {customer && canEdit ? (
+      {customer ? (
         <CustomerDialog
           open={dialogOpen}
           onClose={handleCloseDialog}
@@ -655,7 +637,7 @@ const CustomerDetailPage = () => {
         />
       ) : null}
 
-      {customer && canEdit ? (
+      {customer ? (
         <ProfileAvatarEditorDialog
           open={avatarDialogOpen}
           onOpenChange={setAvatarDialogOpen}

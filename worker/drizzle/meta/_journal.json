@@ -288,6 +288,13 @@
       "when": 1784932824787,
       "tag": "0040_perfect_whirlwind",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795541787866,
+      "tag": "0041_mixed_whiplash",
+      "breakpoints": true
     }
   ]
 }

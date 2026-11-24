@@ -3,14 +3,7 @@ import { useEffect, useState } from "react";
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
 import { resolveThemeIsDark } from "@/lib/user-preferences";
 
-/**
- * Hook for managing app theme based on authenticated user's preferences
- * Theme is stored in the database per user, not in localStorage
- * This prevents cross-tab/cross-user theme conflicts
- *
- * IMPORTANT: Only re-runs when user.baUserId, user.theme, or user.borderRadius actually changes,
- * NOT when other user properties change
- */
+/** The app theme from this computer's preferences, following the OS when "system". */
 export const useAppTheme = () => {
   const {
     theme,

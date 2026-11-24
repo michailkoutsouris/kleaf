@@ -132,7 +132,7 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
 SettingsRow.displayName = "SettingsRow";
 
 type SettingsEmptyStateProps = React.HTMLAttributes<HTMLDivElement> & {
-  /** Domain icon for the section (passkey fingerprint, 2FA shield, …). */
+  /** Domain icon for the section. */
   icon?: React.ComponentType<{ className?: string }>;
 };
 

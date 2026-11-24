@@ -44,7 +44,7 @@ export async function signUploadToken(env: Env, claims: { orgId: string; userId:
   const payload = base64UrlEncode(
     new TextEncoder().encode(JSON.stringify({ orgId: claims.orgId, userId: claims.userId, exp: nowMs + UPLOAD_TTL_MS } satisfies UploadClaims)),
   );
-  const sig = await hmac(env.BETTER_AUTH_SECRET, payload);
+  const sig = await hmac(env.UPLOAD_TOKEN_SECRET, payload);
   return `${payload}.${sig}`;
 }
 
@@ -54,7 +54,7 @@ export async function verifyUploadToken(env: Env, token: string | undefined | nu
   if (dot <= 0) return null;
   const payload = token.slice(0, dot);
   const sig = token.slice(dot + 1);
-  const expected = await hmac(env.BETTER_AUTH_SECRET, payload);
+  const expected = await hmac(env.UPLOAD_TOKEN_SECRET, payload);
   if (!timingSafeEqual(sig, expected)) return null;
   let claims: UploadClaims;
   try {

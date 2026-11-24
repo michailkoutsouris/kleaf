@@ -17,14 +17,6 @@ vi.mock("@/components/CommandPalette", () => ({
   default: () => null,
 }));
 
-vi.mock("@/components/NotificationCenter", () => ({
-  NotificationCenter: () => null,
-}));
-
-vi.mock("@/components/OrganizationSwitcher", () => ({
-  default: () => <div>Organization switcher</div>,
-}));
-
 vi.mock("@/components/SidebarUserPopup", () => ({
   default: () => <div>Sidebar user</div>,
 }));

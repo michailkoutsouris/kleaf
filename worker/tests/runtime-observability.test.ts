@@ -24,7 +24,6 @@ vi.mock("@sentry/cloudflare", () => ({
 }));
 
 import {
-  reportAuthSessionResolutionFailure,
   reportDatabaseCapacityExhausted,
   resetRuntimeObservabilityStateForTests,
   reportSyncTransportFailure,
@@ -73,16 +72,6 @@ describe("runtime failure diagnostics", () => {
     expect(logged).not.toContain("scopeId");
     expect(logged).not.toContain("sessionId");
     expect(logged).not.toContain("userId");
-  });
-
-  it("identifies session resolution failures without treating them as expiry", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const error = new Error("connection failed");
-
-    reportAuthSessionResolutionFailure(error);
-
-    expect(sentry.setTag).toHaveBeenCalledWith("auth.stage", "get_session");
-    expect(sentry.captureException).toHaveBeenCalledWith(error);
   });
 
   it("groups and rate-limits the root capacity incident", () => {

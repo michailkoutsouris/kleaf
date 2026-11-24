@@ -14,7 +14,6 @@ import {
   YAxis,
 } from "recharts";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import {
   PremiumFeatureLockedState,
   usePremiumFeatureAccess,
@@ -84,10 +83,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -317,8 +314,6 @@ function ReportChart({
 
 // ── page ─────────────────────────────────────────────────────────────────────
 export default function ReportBuilderService() {
-  const { hasOrganization, user } = useAuth();
-  const { canEdit } = useOrgRole();
   const { toast } = useToast();
   const { formatAmount } = useOrganizationCurrency();
   const {
@@ -331,12 +326,12 @@ export default function ReportBuilderService() {
   const { data: catalog, isPending: catalogLoading } = useRpcQuery<ReportCatalog>(
     api.reports.getReportSchema,
     {},
-    { enabled: hasOrganization && canUseReportBuilder },
+    { enabled: canUseReportBuilder },
   );
   const { data: savedData } = useRpcQuery<SavedReportRecord[]>(
     api.reports.listReports,
     {},
-    { enabled: hasOrganization && canUseReportBuilder },
+    { enabled: canUseReportBuilder },
   );
   const saved = useMemo(() => savedData ?? [], [savedData]);
 
@@ -396,7 +391,7 @@ export default function ReportBuilderService() {
   const { data: result, isFetching } = useRpcQuery<ReportResult>(
     api.reports.getReportData,
     (query ?? {}) as unknown as Record<string, unknown>,
-    { enabled: hasOrganization && canUseReportBuilder && !!query },
+    { enabled: canUseReportBuilder && !!query },
   );
 
   const isMoney = metricDef?.money ?? false;
@@ -500,10 +495,6 @@ export default function ReportBuilderService() {
     }
   };
 
-  if (hasOrganization === false) {
-    return <OrganizationRequiredState />;
-  }
-
   if (entitlementsResolved && !canUseReportBuilder) {
     return (
       <ServicePageShell
@@ -557,12 +548,10 @@ export default function ReportBuilderService() {
                   <RefreshCw className="mr-1.5 h-4 w-4" />
                   {t("Reset")}
                 </Button>
-                {canEdit ? (
-                  <Button type="button" onClick={() => setSaveOpen(true)} disabled={!query}>
-                    <FloppyDisk className="mr-1.5 h-4 w-4" />
-                    {editingId ? t("Update report") : t("Save report")}
-                  </Button>
-                ) : null}
+                <Button type="button" onClick={() => setSaveOpen(true)} disabled={!query}>
+                  <FloppyDisk className="mr-1.5 h-4 w-4" />
+                  {editingId ? t("Update report") : t("Save report")}
+                </Button>
                 <CollapsibleTrigger asChild>
                   <Button
                     variant="ghost"
@@ -652,7 +641,7 @@ export default function ReportBuilderService() {
                           source={state.source}
                           filter={f}
                           dims={source.filters}
-                          enabled={hasOrganization}
+                          enabled
                           onChange={(next) => patch({ filters: state.filters.map((x, xi) => (xi === i ? next : x)) })}
                           onRemove={() => patch({ filters: state.filters.filter((_, xi) => xi !== i) })}
                         />
@@ -680,11 +669,9 @@ export default function ReportBuilderService() {
                       {saved.map((r) => (
                         <li key={r.publicId} className={`flex items-center justify-between rounded-md px-2 py-1.5 ${editingId === r.publicId ? "bg-muted" : "hover:bg-muted/60"}`}>
                           <button type="button" className="flex-1 truncate text-left text-base font-medium" onClick={() => loadSaved(r)}>{r.name}</button>
-                          {canEdit ? (
-                            <DataTableIconActionButton type="button" tone="danger" className="shrink-0" onClick={() => onDelete(r)} aria-label={t("Delete report")}>
-                              <Trash2 className="h-4 w-4" />
-                            </DataTableIconActionButton>
-                          ) : null}
+                          <DataTableIconActionButton type="button" tone="danger" className="shrink-0" onClick={() => onDelete(r)} aria-label={t("Delete report")}>
+                            <Trash2 className="h-4 w-4" />
+                          </DataTableIconActionButton>
                         </li>
                       ))}
                     </ul>
@@ -735,7 +722,7 @@ export default function ReportBuilderService() {
         </div>
 
         {/* scheduled emails & threshold alerts (cron-delivered) */}
-        <SchedulesSection saved={saved} canEdit={canEdit} defaultRecipient={user?.email} />
+        <SchedulesSection saved={saved} canEdit />
       </div>
 
       <SaveReportDialog

@@ -46,10 +46,12 @@ export function RpcConflictDialog() {
     [details],
   );
 
+  // Queries made without an organization (there is no sign-in) are keyed "none".
+  const invalidateConflictScope = () =>
+    invalidateOrganizationScope(queryClient, conflict?.organizationId ?? "none");
+
   const reload = async () => {
-    if (conflict?.organizationId) {
-      await invalidateOrganizationScope(queryClient, conflict.organizationId);
-    }
+    await invalidateConflictScope();
     setConflict(null);
   };
 
@@ -62,9 +64,7 @@ export function RpcConflictDialog() {
         expectedVersion: currentVersion,
         clientMutationId: createClientMutationId(),
       });
-      if (conflict.organizationId) {
-        await invalidateOrganizationScope(queryClient, conflict.organizationId);
-      }
+      await invalidateConflictScope();
       setConflict(null);
     } catch (error) {
       toast({

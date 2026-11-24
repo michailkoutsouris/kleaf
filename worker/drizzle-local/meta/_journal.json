@@ -15,6 +15,13 @@
       "when": 1795541363781,
       "tag": "0001_green_moonstone",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795543244471,
+      "tag": "0002_square_nighthawk",
+      "breakpoints": true
     }
   ]
 }

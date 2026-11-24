@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -10,8 +9,6 @@ import {
   ActionsDialog,
 } from "@/components/ui/actions-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/context/AuthContext";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -40,9 +37,6 @@ export function PlanTierCards({
   onPlanChanged?: () => void | Promise<void>;
 }) {
   const { toast } = useToast();
-  const navigate = useNavigate();
-  const { authResolution } = useAuth();
-  const { canManage } = useOrgRole();
   const [busy, setBusy] = useState<string | null>(null);
   const [leadOpen, setLeadOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
@@ -77,18 +71,6 @@ export function PlanTierCards({
 
   const changePlan = async (planKey: string) => {
     if (!isCheckoutPlan(planKey)) return;
-    if (authResolution !== "authenticated") {
-      navigate("/login");
-      return;
-    }
-    if (!canManage) {
-      toast({
-        title: t("Only owners and admins can change the plan"),
-        description: t("Ask an owner or admin to change the plan."),
-        variant: "destructive",
-      });
-      return;
-    }
     setBusy(planKey);
     try {
       window.location.href = await startCheckout(planKey, billingPeriod);
@@ -103,18 +85,6 @@ export function PlanTierCards({
   };
 
   const downgradeToFree = async (mode: "period_end" | "immediate") => {
-    if (authResolution !== "authenticated") {
-      navigate("/login");
-      return;
-    }
-    if (!canManage) {
-      toast({
-        title: t("Only owners and admins can change the plan"),
-        description: t("Ask an owner or admin to change the plan."),
-        variant: "destructive",
-      });
-      return;
-    }
     setBusy(`free-${mode}`);
     try {
       await cancelSubscription(mode);

@@ -8,7 +8,6 @@ import type { Env } from "../types";
 import type { RpcHandler } from "./types";
 import { createPool, getSql } from "../db/client";
 import { HttpError } from "../session";
-import { MANAGE_ROLES } from "../lib/access";
 import {
   beginExternalEffect,
   confirmExternalEffect,
@@ -312,12 +311,8 @@ export function registerBillingRoutes(app: App) {
 }
 
 // ── RPC handlers ────────────────────────────────────────────────────────────
-const requireBillingManager = (role: string) => {
-  if (!MANAGE_ROLES.has(role)) throw new HttpError(403, "Only owners and admins can manage billing.");
-};
-
 const successUrl = (env: Env) =>
-  `${env.FRONTEND_URL || env.BETTER_AUTH_URL}/settings/billing?checkout=success`;
+  `${env.FRONTEND_URL}/settings/billing?checkout=success`;
 
 const getEntitlements: RpcHandler = async ({ env, session }) => {
   const ent = await resolveEntitlements(env, session.organizationId);
@@ -403,7 +398,6 @@ export function checkoutProductForPlan(
 }
 
 const createCheckoutHandler: RpcHandler = async ({ env, session, args, pool }) => {
-  requireBillingManager(session.role);
   const clientMutationId = requireClientMutationId(args);
   if (!polarConfigured(env)) throw new HttpError(503, "Billing isn't available yet.");
   const billingPeriod = args.billingPeriod === "annual" ? "annual" : "monthly";
@@ -459,7 +453,6 @@ const createCheckoutHandler: RpcHandler = async ({ env, session, args, pool }) =
 };
 
 const createPortalSessionHandler: RpcHandler = async ({ env, session, args, pool }) => {
-  requireBillingManager(session.role);
   const clientMutationId = requireClientMutationId(args);
   if (!polarConfigured(env)) throw new HttpError(503, "Billing isn't available yet.");
   const activePool = pool ?? createPool(env);
@@ -500,7 +493,6 @@ const createPortalSessionHandler: RpcHandler = async ({ env, session, args, pool
 };
 
 const cancelSubscriptionHandler: RpcHandler = async ({ env, session, args, pool }) => {
-  requireBillingManager(session.role);
   const clientMutationId = requireClientMutationId(args);
   if (!billingEnabled(env)) throw new HttpError(503, "Billing isn't enabled yet.");
   const mode = args.mode === "immediate" ? "immediate" : "period_end";
@@ -597,7 +589,6 @@ const cancelSubscriptionHandler: RpcHandler = async ({ env, session, args, pool 
 };
 
 const createTopUpHandler: RpcHandler = async ({ env, session, args, pool }) => {
-  requireBillingManager(session.role);
   const clientMutationId = requireClientMutationId(args);
   if (!polarConfigured(env) || !env.POLAR_PRODUCT_TOPUP)
     throw new HttpError(503, "Top-ups aren't available yet.");

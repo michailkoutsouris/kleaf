@@ -10,7 +10,6 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import { QuoteActionsDialog } from "@/components/quotes/QuoteActionsDialog";
 import { QuoteDialog } from "@/components/quotes/QuoteDialog";
 import { QuoteDetailDialog } from "@/components/quotes/QuoteDetailDialog";
@@ -55,8 +54,6 @@ import {
   Trash2,
 } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useAuth } from "@/context/AuthContext";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
@@ -95,8 +92,6 @@ const STATUS_ORDER: Record<QuoteStatus, number> = {
 };
 
 const QuotesService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [dialog, setDialog] = useState<{ open: boolean; quote?: QuoteRecord }>({
@@ -115,7 +110,6 @@ const QuotesService = () => {
   const { data, isPending } = useRpcQuery<QuoteRecord[]>(
     api.quotes.listQuotes,
     {},
-    { enabled: hasOrganization },
   );
   const quotes = useMemo(() => data ?? [], [data]);
   const hasResolved = data !== undefined;
@@ -175,16 +169,14 @@ const QuotesService = () => {
   );
 
   const handleNew = useCallback(() => {
-    if (canEdit) setDialog({ open: true });
-  }, [canEdit]);
+    setDialog({ open: true });
+  }, []);
 
   useSetPageActions(
-    hasOrganization && canEdit ? (
-      <Button onClick={handleNew}>
-        <AnimatedAddIcon />
-        {t("New quote")}
-      </Button>
-    ) : null,
+    <Button onClick={handleNew}>
+      <AnimatedAddIcon />
+      {t("New quote")}
+    </Button>,
   );
 
   const copyShareLink = async (quoteId: string) => {
@@ -448,43 +440,41 @@ const QuotesService = () => {
               >
                 <Link2 className="h-4 w-4" />
               </DataTableIconActionButton>
-              {canEdit ? (
-                <>
-                  <DataTableIconActionButton
-                    aria-label={t("Quote actions")}
-                    title={t("Actions")}
-                    onClick={() => setActionsId(quote.id)}
-                  >
-                    <FlowArrow className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                  <DataTableIconActionButton
-                    aria-label={t("Edit quote")}
-                    title={t("Edit")}
-                    disabled={!editable}
-                    onClick={() => setDialog({ open: true, quote })}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                  <DataTableIconActionButton
-                    tone="danger"
-                    aria-label={t("Delete quote")}
-                    title={t("Delete")}
-                    disabled={quote.status === "accepted"}
-                    onClick={() => setPendingDelete(quote)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                </>
-              ) : null}
+              <>
+                <DataTableIconActionButton
+                  aria-label={t("Quote actions")}
+                  title={t("Actions")}
+                  onClick={() => setActionsId(quote.id)}
+                >
+                  <FlowArrow className="h-4 w-4" />
+                </DataTableIconActionButton>
+                <DataTableIconActionButton
+                  aria-label={t("Edit quote")}
+                  title={t("Edit")}
+                  disabled={!editable}
+                  onClick={() => setDialog({ open: true, quote })}
+                >
+                  <Pencil className="h-4 w-4" />
+                </DataTableIconActionButton>
+                <DataTableIconActionButton
+                  tone="danger"
+                  aria-label={t("Delete quote")}
+                  title={t("Delete")}
+                  disabled={quote.status === "accepted"}
+                  onClick={() => setPendingDelete(quote)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </DataTableIconActionButton>
+              </>
             </div>
           );
         },
         enableSorting: false,
         enableHiding: false,
-        size: canEdit ? 220 : 88,
+        size: 220,
       },
     ],
-    [canEdit, copyShareLink, currencyCode, customerOptions, productOptions],
+    [copyShareLink, currencyCode, customerOptions, productOptions],
   );
 
   const quoteTable = useReactTable({
@@ -520,12 +510,6 @@ const QuotesService = () => {
             metricsGridClassName="korvin-metric-grid"
           />
         }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t("Create your organization first to prepare quotes.")}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile title={t("Quotes")} value={String(metrics.total)} icon={FileText} />
@@ -545,12 +529,10 @@ const QuotesService = () => {
                   title={t("No quotes yet")}
                   description={t("Create your first quote to send a customer a price offer.")}
                   action={
-                    canEdit ? (
-                      <Button onClick={handleNew}>
-                        <AnimatedAddIcon />
-                        {t("New quote")}
-                      </Button>
-                    ) : null
+                    <Button onClick={handleNew}>
+                      <AnimatedAddIcon />
+                      {t("New quote")}
+                    </Button>
                   }
                 />
               </CardContent>
@@ -571,7 +553,7 @@ const QuotesService = () => {
         open={Boolean(detailQuote)}
         onClose={() => setDetailId(null)}
         quote={detailQuote}
-        canEdit={canEdit}
+        canEdit
         busy={busyId !== null}
         onSend={(quote) =>
           void runStatus(quote, "sent", "Quote marked as sent")

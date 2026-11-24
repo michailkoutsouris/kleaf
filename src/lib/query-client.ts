@@ -174,8 +174,9 @@ function rpcQueryMatchesActiveScope(
   queryKey: readonly unknown[],
   scope: { organizationId: string | null; userId: string | null },
 ): boolean {
-  if (queryKey[1] === "org") return queryKey[2] === scope.organizationId;
-  if (queryKey[1] === "user") return queryKey[2] === scope.userId;
+  // Keys made without a scope (there is no sign-in) use "none", like rpc-hooks.
+  if (queryKey[1] === "org") return queryKey[2] === (scope.organizationId ?? "none");
+  if (queryKey[1] === "user") return queryKey[2] === (scope.userId ?? "none");
   return true;
 }
 

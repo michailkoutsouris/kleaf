@@ -49,7 +49,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import { Badge } from "@/components/ui/badge";
 import { FieldLabel } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
@@ -88,8 +87,6 @@ import BookingsTable from "@/components/bookings/BookingsTable";
 import BookingDialog from "@/components/bookings/BookingDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useAuth } from "@/context/AuthContext";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -130,8 +127,6 @@ type AccommodationPageMetrics = {
 
 const AccommodationService = () => {
   const { toast } = useToast();
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [editingBooking, setEditingBooking] = useState<Booking | undefined>(
@@ -178,7 +173,6 @@ const AccommodationService = () => {
   const { data: accommodationData, isPending: isLoading } = useRpcQuery(
     api.pageData.getAccommodationPageData,
     {},
-    { enabled: hasOrganization },
   ) as { data?: { bookings?: Booking[]; metrics?: AccommodationPageMetrics }; isPending: boolean };
 
   const bookings = useMemo(
@@ -196,13 +190,6 @@ const AccommodationService = () => {
   }, [accommodationData, bookings.length]);
 
   const loadCredentials = useCallback(async () => {
-    if (!hasOrganization) {
-      setCredentials([]);
-      setGmailConnected(false);
-      setGmailSyncInterval("1hour");
-      setGmailLastSync(null);
-      return;
-    }
 
     try {
       const headers = getAuthHeaders();
@@ -227,7 +214,7 @@ const AccommodationService = () => {
           (c) => c.platform === "airbnb"
         );
         if (airbnbCred) {
-          setGmailConnected(airbnbCred.gmail_sync_enabled || false);
+          setGmailConnected(airbnbCred.gmail_sync_enabled);
           setGmailSyncInterval(airbnbCred.gmail_sync_interval || "1hour");
           setGmailLastSync(airbnbCred.gmail_last_sync_at || null);
         }
@@ -235,7 +222,7 @@ const AccommodationService = () => {
     } catch (error) {
       console.error("Error loading credentials:", error);
     }
-  }, [hasOrganization]);
+  }, []);
 
   useEffect(() => {
     loadCredentials();
@@ -759,14 +746,12 @@ const AccommodationService = () => {
   const showInitialSkeleton = isLoading;
 
   useSetPageActions(
-    hasOrganization && canEdit ? (
-      <>
-        <Button onClick={handleAddBooking}>
-          <AnimatedAddIcon />
-          {t("Add Booking")}
-        </Button>
-      </>
-    ) : null
+    <>
+      <Button onClick={handleAddBooking}>
+        <AnimatedAddIcon />
+        {t("Add Booking")}
+      </Button>
+    </>
   );
 
   return (
@@ -794,14 +779,6 @@ const AccommodationService = () => {
           "Accommodation data and integrations are currently unavailable."
         )}
         fatalErrorIcon={<AlertTriangle className="h-5 w-5" />}
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to unlock bookings and platform integrations."
-            )}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
@@ -1155,12 +1132,10 @@ const AccommodationService = () => {
                       "Add your first booking or connect integrations to start importing reservations."
                     )}
                     action={
-                      canEdit ? (
-                        <Button onClick={handleAddBooking}>
-                          <Plus className="h-4 w-4" />
-                          {t("Add Booking")}
-                        </Button>
-                      ) : null
+                      <Button onClick={handleAddBooking}>
+                        <Plus className="h-4 w-4" />
+                        {t("Add Booking")}
+                      </Button>
                     }
                   />
                 </CardContent>
@@ -1170,7 +1145,7 @@ const AccommodationService = () => {
                 bookings={bookings}
                 onEdit={handleEditBooking}
                 onUpdate={() => {}}
-                canManage={canEdit}
+                canManage
               />
             )}
           </div>

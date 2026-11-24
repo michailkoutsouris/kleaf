@@ -17,14 +17,6 @@ const deleteLeadMock = vi.hoisted(() => vi.fn());
 const toastMock = vi.hoisted(() => vi.fn());
 const pageActionsMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({ hasOrganization: true }),
-}));
-
-vi.mock("@/hooks/useOrgRole", () => ({
-  useOrgRole: () => ({ canEdit: true }),
-}));
-
 vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
 }));

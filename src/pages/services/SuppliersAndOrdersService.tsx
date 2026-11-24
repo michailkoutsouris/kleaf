@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { t, getLanguage } from "@/lib/i18n";
@@ -39,8 +38,6 @@ import {
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useAuth } from "@/context/AuthContext";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
   markInteractionStart,
@@ -56,8 +53,6 @@ type ProcurementPageMetrics = {
 };
 
 const SuppliersAndOrdersService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
   const initialTab =
@@ -80,7 +75,7 @@ const SuppliersAndOrdersService = () => {
     suppliers?: CoreSupplierRow[];
     bills?: Bill[];
   }>(api.pageData.getCorePageData, {}, {
-    enabled: hasOrganization && activeTab === "bills",
+    enabled: activeTab === "bills",
   });
   const coreBills = useMemo(() => coreData?.bills ?? [], [coreData?.bills]);
   const coreSuppliers = useMemo(
@@ -162,18 +157,17 @@ const SuppliersAndOrdersService = () => {
       inventoryItems?: InventoryItem[];
       metrics?: ProcurementPageMetrics;
     }>(api.pageData.getProcurementPageData, procurementQueryArgs, {
-      enabled: hasOrganization,
     });
   const { data: inventoryItemsForOrderDialog } = useRpcQuery<InventoryItem[]>(
     api.inventory.listInventoryItems,
     {},
-    { enabled: hasOrganization && orderDialogOpen },
+    { enabled: orderDialogOpen },
   );
   // Categories power the "New inventory item" sidecar quick-add in the order dialog.
   const { data: inventoryCategoriesForOrderDialog } = useRpcQuery<
     InventoryCategory[]
   >(api.inventory.listInventoryCategories, {}, {
-    enabled: hasOrganization && orderDialogOpen,
+    enabled: orderDialogOpen,
   });
   const {
     data: suppliersData,
@@ -182,7 +176,6 @@ const SuppliersAndOrdersService = () => {
   } = useRpcQuery<InventorySupplier[]>(
     api.inventory.listInventorySuppliers,
     supplierListArgs,
-    { enabled: hasOrganization },
   );
   const suppliers = useMemo(
     () => [...(suppliersData ?? [])].sort(supplierNameSort),
@@ -285,31 +278,29 @@ const SuppliersAndOrdersService = () => {
   const showInitialSkeleton = procurementInitialLoading || suppliersInitialLoading;
 
   useSetPageActions(
-    canEdit ? (
-      <>
-        {activeTab === "suppliers" ? (
-          <Button onClick={handleAddSupplier}>
-            <AnimatedAddIcon />
-            {t("Add Supplier")}
-          </Button>
-        ) : activeTab === "orders" ? (
-          <Button onClick={handleAddOrder}>
-            <AnimatedAddIcon />
-            {t("New Order")}
-          </Button>
-        ) : (
-          <Button
-            onClick={() => {
-              setEditingBill(undefined);
-              setIsBillDialogOpen(true);
-            }}
-          >
-            <AnimatedAddIcon />
-            {t("Add Bill")}
-          </Button>
-        )}
-      </>
-    ) : null,
+    <>
+      {activeTab === "suppliers" ? (
+        <Button onClick={handleAddSupplier}>
+          <AnimatedAddIcon />
+          {t("Add Supplier")}
+        </Button>
+      ) : activeTab === "orders" ? (
+        <Button onClick={handleAddOrder}>
+          <AnimatedAddIcon />
+          {t("New Order")}
+        </Button>
+      ) : (
+        <Button
+          onClick={() => {
+            setEditingBill(undefined);
+            setIsBillDialogOpen(true);
+          }}
+        >
+          <AnimatedAddIcon />
+          {t("Add Bill")}
+        </Button>
+      )}
+    </>,
   );
 
   return (
@@ -323,14 +314,6 @@ const SuppliersAndOrdersService = () => {
         )}
         showInitialSkeleton={showInitialSkeleton}
         initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to manage suppliers, purchase orders and receiving workflows.",
-            )}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
@@ -404,12 +387,10 @@ const SuppliersAndOrdersService = () => {
                       "Add your first supplier to start building procurement workflows.",
                     )}
                     action={
-                      canEdit ? (
-                        <Button onClick={handleAddSupplier}>
-                          <Plus className="h-4 w-4" />
-                          {t("Add Supplier")}
-                        </Button>
-                      ) : null
+                      <Button onClick={handleAddSupplier}>
+                        <Plus className="h-4 w-4" />
+                        {t("Add Supplier")}
+                      </Button>
                     }
                   />
                 </CardContent>
@@ -420,7 +401,7 @@ const SuppliersAndOrdersService = () => {
                 orders={orders}
                 onEdit={handleEditSupplier}
                 onUpdate={() => {}}
-                canManage={canEdit}
+                canManage
               />
             )}
           </TabsContent>
@@ -440,12 +421,10 @@ const SuppliersAndOrdersService = () => {
                       "Create a purchase order once suppliers and items are ready.",
                     )}
                     action={
-                      canEdit ? (
-                        <Button onClick={handleAddOrder}>
-                          <Plus className="h-4 w-4" />
-                          {t("New Order")}
-                        </Button>
-                      ) : null
+                      <Button onClick={handleAddOrder}>
+                        <Plus className="h-4 w-4" />
+                        {t("New Order")}
+                      </Button>
                     }
                   />
                 </CardContent>
@@ -457,7 +436,7 @@ const SuppliersAndOrdersService = () => {
                 onEdit={handleEditOrder}
                 onReceive={handleReceiveOrder}
                 onUpdate={() => {}}
-                canManage={canEdit}
+                canManage
               />
             )}
           </TabsContent>
@@ -469,7 +448,7 @@ const SuppliersAndOrdersService = () => {
               className="pt-1"
               title={t("Expense ledger")}
             />
-            <RecurringExpensesPanel canManage={canEdit} suppliers={coreSuppliers} />
+            <RecurringExpensesPanel canManage suppliers={coreSuppliers} />
             <BillsTable
               bills={coreBills}
               suppliers={coreSuppliers}
@@ -479,50 +458,42 @@ const SuppliersAndOrdersService = () => {
                 setIsBillDialogOpen(true);
               }}
               onUpdate={() => {}}
-              canManage={canEdit}
+              canManage
             />
           </TabsContent>
         </Tabs>
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <BillDialog
-          open={isBillDialogOpen}
-          onClose={() => setIsBillDialogOpen(false)}
-          bill={editingBill}
-          suppliers={coreSuppliers}
-        />
-      ) : null}
+      <BillDialog
+        open={isBillDialogOpen}
+        onClose={() => setIsBillDialogOpen(false)}
+        bill={editingBill}
+        suppliers={coreSuppliers}
+      />
 
-      {hasOrganization && canEdit ? (
-        <SupplierDialog
-          open={supplierDialogOpen}
-          onClose={handleCloseSupplierDialog}
-          supplier={editingSupplier}
-          onUpdate={() => {}}
-        />
-      ) : null}
+      <SupplierDialog
+        open={supplierDialogOpen}
+        onClose={handleCloseSupplierDialog}
+        supplier={editingSupplier}
+        onUpdate={() => {}}
+      />
 
-      {hasOrganization && canEdit ? (
-        <PurchaseOrderDialog
-          open={orderDialogOpen}
-          onClose={handleCloseOrderDialog}
-          order={editingOrder}
-          suppliers={suppliers}
-          inventoryItems={inventoryItems}
-          categories={inventoryCategories}
-          onUpdate={() => {}}
-        />
-      ) : null}
+      <PurchaseOrderDialog
+        open={orderDialogOpen}
+        onClose={handleCloseOrderDialog}
+        order={editingOrder}
+        suppliers={suppliers}
+        inventoryItems={inventoryItems}
+        categories={inventoryCategories}
+        onUpdate={() => {}}
+      />
 
-      {hasOrganization && canEdit ? (
-        <ReceiveItemsDialog
-          open={receiveDialogOpen}
-          onClose={handleCloseReceiveDialog}
-          order={receivingOrder}
-          onUpdate={() => {}}
-        />
-      ) : null}
+      <ReceiveItemsDialog
+        open={receiveDialogOpen}
+        onClose={handleCloseReceiveDialog}
+        order={receivingOrder}
+        onUpdate={() => {}}
+      />
     </>
   );
 };

@@ -1,6 +1,7 @@
 import { sql, and, eq, isNull } from "drizzle-orm";
-import { createPool, getSql, type Db } from "../db/client";
+import { createPool, getDb, type Db } from "../db/client";
 import {
+  businessProfile,
   customers,
   customerSaleItems,
   customerSales,
@@ -15,7 +16,6 @@ import {
 } from "../db/schema";
 import { consumePartStock } from "./repairOrders";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { normalizeOrganization, type NormalizedOrganization } from "../lib/orgContext";
 import {
   buildCreateSyncFields,
 } from "../lib/sync";
@@ -115,10 +115,13 @@ function buildResponse(row: Invoice) {
   return { ...row, id: row.publicId };
 }
 
-function buildIssuerSnapshot(org: NormalizedOrganization) {
+/** The business profile's issuer details; empty when the owner has not saved one. */
+type IssuerDetails = Partial<typeof businessProfile.$inferSelect>;
+
+function buildIssuerSnapshot(org: IssuerDetails) {
   const street = [org.street, org.streetNumber].filter(Boolean).join(" ").trim() || undefined;
   return {
-    name: org.companyName || org.name,
+    name: org.companyName || "",
     taxId: org.taxId || undefined,
     taxOffice: org.taxOffice || org.gemiOffice || undefined,
     gemiNumber: org.gemiNumber || undefined,
@@ -484,10 +487,13 @@ async function ensureRentalSale(db: Db, a: {
   });
 }
 
-async function loadOrgSnapshot(env: Env, orgId: string): Promise<NormalizedOrganization> {
-  const sql = getSql(env);
-  const rows = await sql`SELECT "id", "name", "slug", "metadata" FROM "organization" WHERE "id" = ${orgId} LIMIT 1`;
-  return normalizeOrganization((rows[0] as Record<string, unknown>) ?? null, "owner");
+async function loadBusinessProfile(env: Env, orgId: string): Promise<IssuerDetails> {
+  const [row] = await getDb(env)
+    .select()
+    .from(businessProfile)
+    .where(eq(businessProfile.organizationId, orgId))
+    .limit(1);
+  return row ?? {};
 }
 
 async function loadCurrency(db: Db, orgId: string) {
@@ -516,7 +522,7 @@ interface BuildArgs {
   organizationId: string;
   userId: string;
   session: OrgSession;
-  org: NormalizedOrganization;
+  org: IssuerDetails;
   sourceType: string;
   sourcePublicId: string;
   sourceSalePublicId?: string;
@@ -786,7 +792,7 @@ const createCustomerSaleInvoice: RpcHandler = async ({ env, pool, session, args 
   const { organizationId: orgId, userId } = session;
   const saleNorm = safeNormalizePublicId(args.id);
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
-  const org = await loadOrgSnapshot(env, orgId);
+  const org = await loadBusinessProfile(env, orgId);
   return runOrgMutation(
     {
       pool: pool ?? createPool(env), organizationId: orgId,
@@ -849,7 +855,7 @@ const createCustomerSaleInvoice: RpcHandler = async ({ env, pool, session, args 
 
 const createRepairOrderInvoice: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
-  const org = await loadOrgSnapshot(env, orgId);
+  const org = await loadBusinessProfile(env, orgId);
   return runOrgMutation(
     {
       pool: pool ?? createPool(env), organizationId: orgId,
@@ -919,7 +925,7 @@ const createRepairOrderInvoice: RpcHandler = async ({ env, pool, session, args }
 
 const createVehicleSaleInvoice: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
-  const org = await loadOrgSnapshot(env, orgId);
+  const org = await loadBusinessProfile(env, orgId);
   return runOrgMutation(
     {
       pool: pool ?? createPool(env), organizationId: orgId,
@@ -987,7 +993,7 @@ const createVehicleSaleInvoice: RpcHandler = async ({ env, pool, session, args }
 
 const createVehicleRentalInvoice: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
-  const org = await loadOrgSnapshot(env, orgId);
+  const org = await loadBusinessProfile(env, orgId);
   return runOrgMutation(
     {
       pool: pool ?? createPool(env), organizationId: orgId,
@@ -1066,7 +1072,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ env, pool, session, args
  */
 const createCreditNote: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
-  const org = await loadOrgSnapshot(env, orgId);
+  const org = await loadBusinessProfile(env, orgId);
   return runOrgMutation(
     {
       pool: pool ?? createPool(env),
@@ -1156,7 +1162,7 @@ const createDeliveryNote: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   const saleNorm = safeNormalizePublicId(args.id);
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
-  const org = await loadOrgSnapshot(env, orgId);
+  const org = await loadBusinessProfile(env, orgId);
   return runOrgMutation(
     {
       pool: pool ?? createPool(env),

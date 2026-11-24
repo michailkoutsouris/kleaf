@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
   const allowedHosts = [...new Set([...defaultAllowedHosts, ...envAllowedHosts])];
 
   const port = parseInt(env.VITE_DEV_PORT || env.FRONTEND_PORT || "8080", 10);
-  // Dev: proxy /api → the lm-korvin Worker (run `wrangler dev` in worker/).
+  // Dev: proxy /api → the local service's dev HTTP adapter (`bun run dev:local`).
   const backendTarget =
     env.VITE_API_PROXY_TARGET ||
     process.env.VITE_API_PROXY_TARGET ||

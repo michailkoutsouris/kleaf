@@ -131,7 +131,7 @@ export const BRO_TOOLS: BroToolDef[] = [
 // ── Write tool set (Phase 3) — every call requires in-chat user approval ────
 // Wrappers over the same mutation handlers the UI uses: idempotent via
 // clientMutationId (frozen per approval), org-scoped, logged in the History
-// page, and reversible there. EDITOR_ROLES enforced at execution time.
+// page, and reversible there.
 const str = { type: "string" } as const;
 const num = { type: "number" } as const;
 const bool = { type: "boolean" } as const;
@@ -302,12 +302,8 @@ export const BRO_TOOLS_BY_NAME = new Map(
   [...BRO_TOOLS, ...BRO_WRITE_TOOLS].map((t) => [t.name, t]),
 );
 
-// Roles that get the write toolset (mirrors EDITOR_ROLES; viewers chat
-// read-only). Execution re-checks the role — this only shapes the tool list.
-export const toolsForRole = (role: string): BroToolDef[] =>
-  ["owner", "admin", "editor"].includes(role)
-    ? [...BRO_TOOLS, ...BRO_WRITE_TOOLS]
-    : BRO_TOOLS;
+// Every caller gets the read and write tools; writes still need approval.
+export const allTools = (): BroToolDef[] => [...BRO_TOOLS, ...BRO_WRITE_TOOLS];
 
 /** The Anthropic-format tool array passed to the model. */
 export const anthropicToolSpecs = (tools: BroToolDef[]): Anthropic.Tool[] =>

@@ -191,7 +191,6 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
       const session: LocalSession = {
         organizationId: LOCAL_ORGANIZATION_ID,
         userId: null,
-        role: "owner",
         changeSource,
       };
       try {

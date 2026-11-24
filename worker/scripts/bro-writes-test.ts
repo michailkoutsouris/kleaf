@@ -6,7 +6,7 @@ import { neon, neonConfig, Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "../src/db/schema";
 import { rpcHandlers } from "../src/routes/registry";
-import { BRO_WRITE_TOOLS, BRO_TOOLS_BY_NAME, toolsForRole } from "../src/bro/tools";
+import { BRO_WRITE_TOOLS, BRO_TOOLS_BY_NAME } from "../src/bro/tools";
 
 // @ts-expect-error Bun global
 neonConfig.webSocketConstructor = WebSocket;
@@ -56,11 +56,6 @@ try {
     check(`write tool ${tool.name} → handler ${tool.rpc}`, !!rpcHandlers[tool.rpc]);
     check(`write tool ${tool.name} marked mutates`, tool.mutates === true);
   }
-
-  // ── 2. role shaping: viewer gets read-only, editor gets writes ───────────
-  check("viewer has no write tools", toolsForRole("viewer").every((t) => !t.mutates));
-  check("editor has write tools", toolsForRole("editor").some((t) => t.mutates));
-  check("owner has write tools", toolsForRole("owner").some((t) => t.mutates));
 
   // ── 3. save_supplier: creates + logs with (B.R.O.) attribution ───────────
   const sup: any = await runWrite("save_supplier", { name: "BRO Supplier", taxId: "123456789" }, "cmid-sup-1");

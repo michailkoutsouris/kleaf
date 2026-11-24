@@ -6,21 +6,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "bun run --cwd worker dev:local",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "test": "bun run test:frontend",
     "test:frontend": "sh tools/vitest.sh run --config vitest.config.ts",
     "test:frontend:watch": "sh tools/vitest.sh --config vitest.config.ts",
-    "test:e2e": "sh e2e/run-e2e.sh",
-    "test:e2e:headed": "bun run --cwd e2e test:headed",
     "test:all": "bun run test:frontend",
-    "test:all:with-e2e": "bun run test:frontend && bun run test:e2e",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@better-auth/infra": "0.1.11",
-    "@better-auth/passkey": "1.5.5",
     "@fullcalendar/core": "^6.1.20",
     "@fullcalendar/daygrid": "^6.1.20",
     "@fullcalendar/interaction": "^6.1.20",
@@ -61,7 +57,6 @@
     "@tanstack/react-table": "^8.21.3",
     "@zxing/browser": "^0.2.0",
     "@zxing/library": "^0.23.0",
-    "better-auth": "1.5.5",
     "cheerio": "^1.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -74,7 +69,6 @@
     "framer-motion": "^12.23.24",
     "i18n-iso-countries": "^7.14.0",
     "idb-keyval": "^6.2.6",
-    "input-otp": "^1.4.2",
     "leaflet": "^1.9.4",
     "leaflet-draw": "^1.0.4",
     "leaflet.fullscreen": "^5.3.0",
@@ -103,7 +97,6 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@better-auth/cli": "1.4.21",
     "@eslint/js": "^9.32.0",
     "@sentry/vite-plugin": "^5.3.0",
     "@testing-library/jest-dom": "^6.9.1",

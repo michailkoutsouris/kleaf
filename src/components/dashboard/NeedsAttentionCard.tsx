@@ -13,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { t } from "@/lib/i18n";
-import { useAuth } from "@/context/AuthContext";
 
 type ReminderCategory =
   | "low_stock"
@@ -72,16 +71,14 @@ const CATEGORY_META: Record<
 // receivables, unpaid bills, upcoming appointments, due recurring expenses.
 export function NeedsAttentionCard() {
   const navigate = useNavigate();
-  const { hasOrganization } = useAuth();
   const { data } = useRpcQuery<{
     reminders: Reminder[];
     counts: { total: number; warning: number };
-  }>(api.reminders.listReminders, {}, { enabled: hasOrganization });
+  }>(api.reminders.listReminders, {});
 
   const reminders = useMemo(() => data?.reminders ?? [], [data?.reminders]);
   const warningCount = data?.counts.warning ?? 0;
 
-  if (!hasOrganization) return null;
 
   return (
     <Card>

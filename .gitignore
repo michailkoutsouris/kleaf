@@ -51,6 +51,8 @@ dump_*.sql
 *.backup
 *.dump
 *.lmkorvin
+# Business files (encrypted, but never committed)
+*.korvin/
 
 # Docker runtime and override files
 docker-compose.override.yml

@@ -15,13 +15,12 @@ import {
 } from "@/components/ui/phosphor-icons";
 
 import { useSetPageBackground } from "@/context/PageBackgroundContext";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import PageTransition from "@/components/PageTransition";
 import { NEUTRAL_PAGE_ACCENT } from "@/components/services/ServicePageShell";
-import { useAuth } from "@/context/AuthContext";
 import { getLanguage, t } from "@/lib/i18n";
 import {
   type Bill,
+  type BusinessProfile,
   type DailySale,
   type Settings,
   type Supplier,
@@ -445,7 +444,9 @@ const Dashboard = () => {
   // through the page-background context so the persistent <main> picks it up.
   useSetPageBackground(NEUTRAL_PAGE_ACCENT);
 
-  const { user, organization, hasOrganization } = useAuth();
+  const { data: businessProfile } = useRpcQuery<BusinessProfile>(
+    api.businessProfile.getBusinessProfile,
+  );
   // ── Server data (stale-while-revalidate) ────────────────────────────
   const { data: dashboardData, isPending: loading } = useRpcQuery<{
     suppliers?: Supplier[];
@@ -453,7 +454,7 @@ const Dashboard = () => {
     sales?: DailySale[];
     settings?: { baseRegisterAmount?: number; currency?: string };
     metrics?: Record<string, unknown>;
-  }>(api.pageData.getDashboardPageData, {}, { enabled: hasOrganization });
+  }>(api.pageData.getDashboardPageData, {});
 
   const bills = dashboardData?.bills ?? [];
   const sales = dashboardData?.sales ?? [];
@@ -504,7 +505,6 @@ const Dashboard = () => {
             size="icon"
             className="h-10 w-10 shrink-0"
             aria-label={t("Feature Request")}
-            disabled={!hasOrganization}
             onClick={() => setFeatureDialogOpen(true)}
           >
             <Lightbulb className="h-4 w-4" />
@@ -519,7 +519,6 @@ const Dashboard = () => {
             size="icon"
             className="h-10 w-10 shrink-0"
             aria-label={t("Bug Report")}
-            disabled={!hasOrganization}
             onClick={() => setBugDialogOpen(true)}
           >
             <Bug className="h-4 w-4" />
@@ -724,8 +723,6 @@ const Dashboard = () => {
   const paymentChartDense = paymentMethodsData.length > 18;
   const revenueChartDense = revenueData.length > 14;
 
-  const userName = user?.firstName || t("Guest");
-
   const greeting = (() => {
     const hour = new Date().getHours();
     if (hour < 12) return t("Good morning");
@@ -734,12 +731,12 @@ const Dashboard = () => {
   })();
 
   const storeAddress = [
-    organization?.street && organization?.streetNumber
-      ? `${organization.street} ${organization.streetNumber}`
-      : organization?.street || "",
-    organization?.postalCode && organization?.city
-      ? `${organization.postalCode} ${organization.city}`
-      : organization?.city || "",
+    businessProfile?.street && businessProfile?.streetNumber
+      ? `${businessProfile.street} ${businessProfile.streetNumber}`
+      : businessProfile?.street || "",
+    businessProfile?.postalCode && businessProfile?.city
+      ? `${businessProfile.postalCode} ${businessProfile.city}`
+      : businessProfile?.city || "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -753,22 +750,14 @@ const Dashboard = () => {
         <div className="korvin-page">
           <PageHeader
             description={t("Overview of your business metrics")}
-            title={`${greeting}, ${userName}`}
+            title={greeting}
           />
-
-          {!hasOrganization ? (
-            <OrganizationRequiredState
-              description={t(
-                "Create your organization first to unlock dashboard metrics, live totals and business reporting.",
-              )}
-            />
-          ) : null}
 
           {/* Errors are handled by Convex provider */}
 
-          {hasOrganization && showInitialLoading ? <DashboardSkeleton /> : null}
+          {showInitialLoading ? <DashboardSkeleton /> : null}
 
-          {hasOrganization && showFatalError ? (
+          {showFatalError ? (
             <Card>
               <CardContent className="py-10">
                 <ChartState
@@ -787,7 +776,7 @@ const Dashboard = () => {
             </Card>
           ) : null}
 
-          {hasOrganization && loaded ? (
+          {loaded ? (
             <>
               <Card>
                 <CardHeader className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -807,7 +796,7 @@ const Dashboard = () => {
                         {t("Company Name")}
                       </p>
                       <p className="text-sm font-medium">
-                        {organization?.companyName || "-"}
+                        {businessProfile?.companyName || "-"}
                       </p>
                     </div>
                     <div className="space-y-1">
@@ -815,7 +804,7 @@ const Dashboard = () => {
                         {t("Competent GEMI Service")}
                       </p>
                       <p className="text-sm font-medium">
-                        {organization?.gemiOffice || "-"}
+                        {businessProfile?.gemiOffice || "-"}
                       </p>
                     </div>
                     <div className="space-y-1">
@@ -823,7 +812,7 @@ const Dashboard = () => {
                         {t("GEMI Number")}
                       </p>
                       <p className="text-sm font-medium">
-                        {organization?.gemiNumber || "-"}
+                        {businessProfile?.gemiNumber || "-"}
                       </p>
                     </div>
                     <div className="space-y-1">
@@ -831,7 +820,7 @@ const Dashboard = () => {
                         {t("Tax ID")}
                       </p>
                       <p className="font-mono text-sm font-medium tabular-nums">
-                        {organization?.taxId || "-"}
+                        {businessProfile?.taxId || "-"}
                       </p>
                     </div>
                   </div>
@@ -841,7 +830,7 @@ const Dashboard = () => {
                       {t("Business Address")}
                     </p>
                     <p className="mt-1 text-sm">
-                      {storeAddress || "-"}, {t("Region")} {organization?.region || "-"}
+                      {storeAddress || "-"}, {t("Region")} {businessProfile?.region || "-"}
                     </p>
                   </div>
                 </CardContent>

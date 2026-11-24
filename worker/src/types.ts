@@ -13,7 +13,6 @@ export interface Env {
   SYNC_HUB: DurableObjectNamespace<SyncHubBase>;
   // Rate limits (optional: middleware soft-fails when absent, e.g. older dev
   // environments). See wrangler.jsonc "unsafe.bindings".
-  RL_AUTH?: RateLimiter;
   RL_RPC?: RateLimiter;
   RL_EXTERNAL?: RateLimiter;
 
@@ -36,11 +35,10 @@ export interface Env {
   NEON_COMPUTE_HOUR_LIMIT?: string;
 
   // Secrets / config (from .dev.vars locally, `wrangler secret put` in prod)
-  BETTER_AUTH_SECRET: string;
-  BETTER_AUTH_URL: string;
   FRONTEND_URL?: string;
+  // HMAC key for the short-lived avatar upload tokens (lib/uploadToken.ts).
+  UPLOAD_TOKEN_SECRET: string;
   CORS_ORIGINS?: string;
-  PASSKEY_RP_ID?: string;
 
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
@@ -49,14 +47,6 @@ export interface Env {
 
   TURNSTILE_ENABLED?: string;
   TURNSTILE_SECRET_KEY?: string;
-
-  GOOGLE_CLIENT_ID?: string;
-  GOOGLE_CLIENT_SECRET?: string;
-  MICROSOFT_CLIENT_ID?: string;
-  MICROSOFT_CLIENT_SECRET?: string;
-  MICROSOFT_TENANT_ID?: string;
-  FACEBOOK_CLIENT_ID?: string;
-  FACEBOOK_CLIENT_SECRET?: string;
 
   // External integrations (Phase 5). Routes degrade to 503 when unset.
   GOOGLE_PLACES_API_KEY?: string;
@@ -102,14 +92,4 @@ export interface Env {
   POLAR_PRODUCT_GROWTH_ANNUAL?: string;
   POLAR_PRODUCT_BUSINESS_ANNUAL?: string;
   POLAR_PRODUCT_TOPUP?: string;
-
-  // Platform admin: comma-separated hardcoded user ids. This is the only console
-  // admin source.
-  PLATFORM_ADMIN_USER_IDS?: string;
-  CONSOLE_URL?: string; // https://console.lmkorvin.com
-  // Arms the admin console: registers the Better Auth admin() plugin and flips
-  // the cookie to .lmkorvin.com. DORMANT until "true" — deploy this code without
-  // it and auth is unchanged (no admin columns required, no forced re-login).
-  // Only set it AFTER auth:migrate + db:migrate(0015) have run on prod.
-  CONSOLE_ENABLED?: string;
 }

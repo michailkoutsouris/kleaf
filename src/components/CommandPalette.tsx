@@ -36,7 +36,6 @@ import {
   Warehouse,
 } from "@/components/ui/phosphor-icons";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/context/AuthContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import type {
@@ -70,7 +69,6 @@ const ENTITY_RESULT_LIMIT = 5;
 
 const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   const navigate = useNavigate();
-  const { hasOrganization } = useAuth();
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -81,7 +79,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   // these lists are usually already cached from page visits.
   const trimmedSearch = search.trim();
   const entitySearchEnabled =
-    open && Boolean(hasOrganization) && trimmedSearch.length >= 2;
+    open && trimmedSearch.length >= 2;
 
   const { data: customerRows } = useRpcQuery<ConvexCustomerRow[]>(
     api.customers.listCustomers,

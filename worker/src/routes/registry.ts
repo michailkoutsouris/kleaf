@@ -3,6 +3,7 @@ import { recurringExpenseHandlers, recurringExpenseMutations } from "./recurring
 import { reminderHandlers } from "./reminders";
 import { deletesHandlers } from "./deletes";
 import { bookingHandlers, bookingMutations } from "./bookings";
+import { businessProfileHandlers, businessProfileMutations } from "./businessProfile";
 import { calendarHandlers, calendarMutations } from "./calendar";
 import { catalogHandlers, catalogMutations } from "./catalog";
 import { customerHandlers } from "./customers";
@@ -11,8 +12,6 @@ import { feedbackHandlers, feedbackMutations } from "./feedback";
 import { inventoryHandlers, inventoryMutations } from "./inventory";
 import { invoiceHandlers, invoiceMutations } from "./invoices";
 import { mediaHandlers } from "./media";
-import { profileHandlers, profileMutations } from "./profiles";
-import { userEventHandlers } from "./userEvents";
 import {
   registerClosureHandlers,
   registerClosureMutations,
@@ -79,8 +78,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...bookingHandlers,
   ...pageDataHandlers,
   ...mediaHandlers,
-  ...profileHandlers,
-  ...userEventHandlers,
   ...recurringExpenseHandlers,
   ...reminderHandlers,
   ...locationHandlers,
@@ -105,6 +102,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...customerHandlers,
   ...deletesHandlers,
   ...activityHandlers,
+  ...businessProfileHandlers,
 };
 
 // shortcut: this local handler still calls a Postgres-only helper (R2 cleanup),
@@ -120,13 +118,10 @@ export function isRegisteredRpc(name: string): boolean {
   return Object.hasOwn(registeredHandlers, name);
 }
 
-// Handlers that enforce their own authorization beyond the org session, or
-// write only caller-owned rows — intentionally NOT editor-gated:
-// - profiles.updatePreferences: writes only the caller's own profile row.
+// Handlers that write without being classified as mutations:
 // - media.generateAvatarUploadUrl: mints a short-lived upload token; the
-//   storageId is only attached to entities via editor-gated mutations.
+//   storageId is only attached to entities via mutations.
 const SELF_GATED_NAMES = new Set<string>([
-  "profiles.updatePreferences",
   "media.generateAvatarUploadUrl",
 ]);
 
@@ -137,14 +132,14 @@ const READ_EXCEPTIONS = new Set<string>([
   "tracking.lookupSerial",
 ]);
 
-// Names that write data — these require an editor-or-above role
-// (requireWriteSession). Everything else only needs a valid org session.
+// Names that write data: they need a clientMutationId and get the write pool.
 export const MUTATION_NAMES = new Set<string>([
   "customers.upsertCustomer",
   "customers.deleteCustomer",
   "customers.updateCustomerAvatar",
   "activity.reverse",
   "inventory.updateInventorySupplierAvatar",
+  ...businessProfileMutations,
   ...personnelMutations,
   ...settingsMutations,
   ...inventoryMutations,
@@ -162,7 +157,6 @@ export const MUTATION_NAMES = new Set<string>([
   ...feedbackMutations,
   ...calendarMutations,
   ...bookingMutations,
-  ...profileMutations,
   ...recurringExpenseMutations,
   ...locationMutations,
   ...mydataMutations,
@@ -181,11 +175,10 @@ export const MUTATION_NAMES = new Set<string>([
 ]);
 
 // ── Fail-closed registration check ──────────────────────────────────────────
-// Every handler must be classified: an editor-gated mutation, a read
-// (list*/get* or an explicit read exception), or explicitly self-gated. A
-// write handler that is merely *registered* would otherwise run with only a
-// viewer-level org session — this throws at module init (deploy fails fast)
-// instead of shipping that fail-open.
+// Every handler must be classified: a mutation, a read (list*/get* or an
+// explicit read exception), or explicitly self-gated. A write handler that is
+// merely *registered* would otherwise run on the read-only connection without
+// an idempotency receipt — this throws at module init instead.
 const READ_NAME = /^[a-zA-Z]+\.(list|get)[A-Z]?/;
 for (const name of Object.keys(registeredHandlers)) {
   if (MUTATION_NAMES.has(name)) continue;

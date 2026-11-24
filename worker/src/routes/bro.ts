@@ -6,7 +6,6 @@ import { streamSSE } from "hono/streaming";
 import type { Pool } from "@neondatabase/serverless";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Env } from "../types";
-import { createAuth } from "../auth";
 import { getDb, createPool } from "../db/client";
 import { requireOrgSession } from "../session";
 import { billingEnabled, requireFeature, resolveEntitlements } from "../lib/entitlements";
@@ -46,10 +45,9 @@ export function registerBroRoutes(app: App) {
   // Capability probe — lets the client show/hide the B.R.O. button.
   app.get("/api/bro/status", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
     let session;
     try {
-      session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+      session = requireOrgSession();
     } catch {
       return c.json({ enabled: false }, 200);
     }
@@ -63,7 +61,6 @@ export function registerBroRoutes(app: App) {
       const allowance = Number.isFinite(ent.creditAllowance) ? ent.creditAllowance : null;
       return c.json({
         enabled: true,
-        role: session.role,
         plan: ent.plan,
         paused: balance.hasRow && balance.remaining <= 0,
         credits: {
@@ -79,7 +76,6 @@ export function registerBroRoutes(app: App) {
     const budget = dailyBudget(c.env);
     return c.json({
       enabled: true,
-      role: session.role,
       usage: { used, budget, remaining: Math.max(0, budget - used) },
     });
   });
@@ -89,8 +85,7 @@ export function registerBroRoutes(app: App) {
   // with a bulk-import job still extracting/ready/applying.
   app.get("/api/bro/conversations", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    const session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+    const session = requireOrgSession();
     const db = getDb(c.env);
     const rows = await db
       .select()
@@ -140,8 +135,7 @@ export function registerBroRoutes(app: App) {
   // Full message history of one conversation (org + owner scoped).
   app.get("/api/bro/conversations/:id/messages", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    const session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+    const session = requireOrgSession();
     const db = getDb(c.env);
     const convId = c.req.param("id");
     const conv = await db
@@ -170,8 +164,7 @@ export function registerBroRoutes(app: App) {
   // cross tenants. Returns { key, name, mime, size } for /api/bro/chat.
   app.post("/api/bro/upload", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    const session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+    const session = requireOrgSession();
     if (!broEnabled(c.env)) return c.json({ error: "B.R.O. is not available." }, 503);
 
     const rawMime = (c.req.header("content-type") || "").split(";")[0].trim().toLowerCase();
@@ -206,8 +199,7 @@ export function registerBroRoutes(app: App) {
   // Emits SSE events: meta, text, tool_start, tool_end, confirm, error, done.
   app.post("/api/bro/chat", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    const session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+    const session = requireOrgSession();
     if (!broEnabled(c.env)) {
       return c.json({ error: "B.R.O. is not available." }, 503);
     }
@@ -277,7 +269,6 @@ export function registerBroRoutes(app: App) {
           env: c.env,
           db,
           pool: pool ?? createPool(c.env),
-          auth,
           headers: c.req.raw.headers,
           session,
           conversationId,
@@ -302,8 +293,7 @@ export function registerBroRoutes(app: App) {
   // shows the plan, and calls /apply with the user's row decisions.
   app.post("/api/bro/ingest", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    const session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+    const session = requireOrgSession();
     if (!broEnabled(c.env)) return c.json({ error: "B.R.O. is not available." }, 503);
     await requireFeature(c.env, session.organizationId, "bulkIngest");
     const body = (await c.req.json().catch(() => ({}))) as {
@@ -326,8 +316,7 @@ export function registerBroRoutes(app: App) {
 
   app.get("/api/bro/ingest/:id", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    const session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+    const session = requireOrgSession();
     const job = await loadJob(getDb(c.env), session, c.req.param("id"));
     if (!job) return c.json({ error: "Not found" }, 404);
     return c.json({ job });
@@ -335,8 +324,7 @@ export function registerBroRoutes(app: App) {
 
   app.post("/api/bro/ingest/:id/step", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    const session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+    const session = requireOrgSession();
     if (!broEnabled(c.env)) return c.json({ error: "B.R.O. is not available." }, 503);
     await requireFeature(c.env, session.organizationId, "bulkIngest");
     const res = await stepIngestJob(
@@ -350,14 +338,9 @@ export function registerBroRoutes(app: App) {
 
   app.post("/api/bro/ingest/:id/apply", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    const session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+    const session = requireOrgSession();
     if (!broEnabled(c.env)) return c.json({ error: "B.R.O. is not available." }, 503);
     await requireFeature(c.env, session.organizationId, "bulkIngest");
-    // Applying writes business data — same role bar as any other write.
-    if (!["owner", "admin", "editor"].includes(session.role)) {
-      return c.json({ error: "Your role can't make changes." }, 403);
-    }
     const body = (await c.req.json().catch(() => ({}))) as { decisions?: IngestDecisions };
     const res = await applyIngestJob(
       { db: getDb(c.env), env: c.env, pool, session },
@@ -374,8 +357,7 @@ export function registerBroRoutes(app: App) {
   // then the assistant's follow-up).
   app.post("/api/bro/confirm", async (c) => {
     const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    const session = await requireOrgSession(auth, c.env, c.req.raw.headers);
+    const session = requireOrgSession();
     if (!broEnabled(c.env)) return c.json({ error: "B.R.O. is not available." }, 503);
 
     const body = (await c.req.json().catch(() => ({}))) as {
@@ -407,7 +389,6 @@ export function registerBroRoutes(app: App) {
           env: c.env,
           db,
           pool: pool ?? createPool(c.env),
-          auth,
           headers: c.req.raw.headers,
           session,
           conversationId,

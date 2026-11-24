@@ -5,7 +5,7 @@
 //
 // Invariants:
 // - A document with a MARK is registered with ΑΑΔΕ: deleteInvoice refuses it
-//   (cancel at AADE first via mydata.cancelInvoice, owner/admin only).
+//   (cancel at AADE first via mydata.cancelInvoice).
 // - Credit notes (5.1) require the credited document's MARK (associated).
 // - Every attempt (success or failure) is appended to mydata_transmissions
 //   with the raw request/response for reconciliation.
@@ -17,7 +17,6 @@ import {
   mydataTransmissions,
   type Invoice,
 } from "../db/schema";
-import { MANAGE_ROLES } from "../lib/access";
 import { logEntityActivity } from "../lib/activity";
 import { requireFeature } from "../lib/entitlements";
 import {
@@ -190,11 +189,8 @@ const getSettings: RpcHandler = async ({ db, env, session }) => {
   };
 };
 
-/** Save/replace the org's AADE credentials (owner/admin). */
+/** Save/replace the org's AADE credentials. */
 const saveCredentials: RpcHandler = async ({ env, pool, session, args }) => {
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Owner or admin role required");
-  }
   const aadeUserId = String(args.aadeUserId ?? "").trim();
   const subscriptionKey = String(args.subscriptionKey ?? "").trim();
   const environment = String(args.environment ?? "sandbox");
@@ -502,14 +498,11 @@ const submitInvoice: RpcHandler = async ({ db, env, session, args, pool }) => {
   return result;
 };
 
-/** Cancel a registered document at ΑΑΔΕ (owner/admin). */
+/** Cancel a registered document at ΑΑΔΕ. */
 const cancelInvoice: RpcHandler = async ({ db, env, session, args, pool }) => {
   const orgId = session.organizationId;
   const clientMutationId = requireClientMutationId(args);
   requireTransmissionReady(env);
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Owner or admin role required");
-  }
   const receipt = await getMutationReceipt(db, orgId, args.clientMutationId);
   if (receipt) return receipt.result;
 

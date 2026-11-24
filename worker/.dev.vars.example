@@ -7,8 +7,7 @@ DATABASE_URL="postgresql://user:password@ep-xxx-pooler.eu-central-1.aws.neon.tec
 NEON_API_KEY=""
 APP_ENV="development"
 APP_VERSION="local-dev"
-BETTER_AUTH_SECRET="generate-with: openssl rand -hex 32"
-GOOGLE_CLIENT_SECRET=""
+UPLOAD_TOKEN_SECRET="generate-with: openssl rand -hex 32"
 # External APIs
 GOOGLE_PLACES_API_KEY=""
 GEMI_API_KEY=""
@@ -16,18 +15,12 @@ GEMI_API_KEY=""
 RESEND_API_KEY=""
 # Captcha (Cloudflare Turnstile) — optional secret
 TURNSTILE_SECRET_KEY=""
-# Other social OAuth secrets — optional
-MICROSOFT_CLIENT_SECRET=""
-FACEBOOK_CLIENT_SECRET=""
 
 # ── Non-secrets: live in wrangler.jsonc `vars`; override here for local dev ───
-BETTER_AUTH_URL="http://localhost:8787"
 FRONTEND_URL="http://localhost:8080"
 CORS_ORIGINS="http://localhost:8080,http://127.0.0.1:8080"
-PASSKEY_RP_ID="localhost"
 TURNSTILE_ENABLED="false"
-# GOOGLE_CLIENT_ID / MICROSOFT_CLIENT_ID / FACEBOOK_CLIENT_ID + MICROSOFT_TENANT_ID
-# + RESEND_FROM_* are non-secret → set them in wrangler.jsonc `vars`.
+# RESEND_FROM_* are non-secret → set them in wrangler.jsonc `vars`.
 
 # ── Billing (Polar.sh) — Phase 1. Secrets → `wrangler secret put`; non-secrets
 # (POLAR_SERVER / POLAR_ORG_ID / POLAR_PRODUCT_* / BILLING_ENABLED) → wrangler.jsonc

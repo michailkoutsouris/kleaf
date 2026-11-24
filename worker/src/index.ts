@@ -2,28 +2,17 @@ import * as Sentry from "@sentry/cloudflare";
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import type { Pool } from "@neondatabase/serverless";
-import { createAuth } from "./auth";
 import { createPool, getDb, getSql } from "./db/client";
 import { MUTATION_NAMES, rpcHandlers } from "./routes/registry";
 import { registerExternalRoutes } from "./routes/external";
-import { registerAuthRoutes } from "./routes/userOrg";
 import { registerBroRoutes } from "./routes/bro";
 import { registerBillingRoutes } from "./routes/billing";
 import { runDueSchedules } from "./routes/schedules";
 import { registerShareRoutes } from "./routes/share";
 import { registerBookingRoutes } from "./routes/booking";
-import { adminHandlers, adminMutations } from "./routes/admin";
 import { submitEnterpriseLead } from "./routes/enterprise";
-import {
-  getOrgSession,
-  HttpError,
-  requireOrgSession,
-  requirePlatformAdmin,
-  requirePlatformAdminForImpersonationAudit,
-  requireWriteSession,
-} from "./session";
+import { HttpError, requireOrgSession } from "./session";
 import { verifyUploadToken } from "./lib/uploadToken";
-import { adminSchemas } from "./validation/admin";
 import { enterpriseSubmitLeadSchema } from "./validation/enterprise";
 import { verifyTurnstile } from "./lib/turnstile";
 import { isRpcError, RpcError } from "./lib/rpc-error";
@@ -49,15 +38,6 @@ import { reportDatabaseCapacityExhausted } from "./lib/runtime-observability";
 import { monitorNeonComputeUsage } from "./lib/neon-usage-monitor";
 
 export { SyncHub } from "./durable/SyncHub";
-
-// Fail closed at module init, mirroring the org registry: every admin.* handler
-// MUST have a zod schema, or unvalidated args would reach cross-tenant SQL. A
-// missing entry fails the deploy, not a runtime request.
-for (const name of Object.keys(adminHandlers)) {
-  if (!adminSchemas[name]) {
-    throw new Error(`Admin RPC "${name}" has no schema in validation/admin.ts`);
-  }
-}
 
 type AppEnv = { Bindings: Env; Variables: { pool: Pool } };
 const app = new Hono<AppEnv>();
@@ -114,7 +94,6 @@ app.use("*", (c, next) => {
     [
       "https://app.lmkorvin.com",
       c.env.FRONTEND_URL,
-      c.env.CONSOLE_URL, // console.lmkorvin.com — cross-origin admin console
       ...(c.env.CORS_ORIGINS ?? "").split(",").map((o) => o.trim()),
     ].filter(Boolean) as string[],
   );
@@ -138,17 +117,11 @@ app.use("*", (c, next) => {
 });
 
 // A quota outage cannot recover through rapid retries. Fail fast for five
-// minutes after the first Neon 402 while still allowing a health probe or an
-// explicit auth attempt to test recovery after an operator upgrades/resets it.
+// minutes after the first Neon 402 while still allowing a health probe to test
+// recovery after an operator upgrades/resets it.
 app.use("/api/*", async (c, next) => {
   const recoveryProbe = c.req.path === "/api/health/database";
-  const manualAuthAttempt =
-    c.req.method === "POST" && c.req.path.startsWith("/api/auth/");
-  if (
-    isDatabaseCapacityCircuitOpen() &&
-    !recoveryProbe &&
-    !manualAuthAttempt
-  ) {
+  if (isDatabaseCapacityCircuitOpen() && !recoveryProbe) {
     return databaseCapacityResponse(c);
   }
   return next();
@@ -166,9 +139,9 @@ app.use("/api/*", async (c, next) => {
 });
 
 // Notify every organization/user scope changed by any committed write origin:
-// RPC, Better Auth membership/session work, public booking, admin, cron-facing
-// HTTP, webhook, import, or B.R.O. The database feed is authoritative and
-// duplicate/coalesced notifications are intentionally harmless.
+// RPC, public booking, cron-facing HTTP, webhook, import, or B.R.O. The
+// database feed is authoritative and duplicate/coalesced notifications are
+// intentionally harmless.
 app.use("/api/*", async (c, next) => {
   if (c.req.method === "GET" || c.req.method === "HEAD" || c.req.method === "OPTIONS") {
     return next();
@@ -199,7 +172,7 @@ app.use("/api/*", async (c, next) => {
 // user-facing errors are thrown as HttpError and keep their own message.
 const GENERIC_SERVER_ERROR = "Something went wrong. Please try again.";
 
-// Custom routes (bro, userOrg, external) throw HttpError for auth/validation
+// Custom routes (bro, external) throw HttpError for session/validation
 // failures; convert them to their intended status instead of a bare 500. The
 // RPC dispatcher still handles its own errors inline (returns typed bodies).
 app.onError((err, c) => {
@@ -250,15 +223,6 @@ async function overLimit(
     return false; // never let the limiter itself take the API down
   }
 }
-
-// Credentialed auth attempts: brute-force guard on state-changing calls only
-// (GET session polling stays unlimited).
-app.use("/api/auth/*", async (c, next) => {
-  if (c.req.method === "POST" && (await overLimit(c.env.RL_AUTH, clientIp(c)))) {
-    return c.json({ error: "Too many attempts. Try again in a minute." }, 429);
-  }
-  return next();
-});
 
 app.use("/api/rpc/*", async (c, next) => {
   if (await overLimit(c.env.RL_RPC, clientIp(c))) {
@@ -340,15 +304,6 @@ app.get("/api/health/database", async (c) => {
   }
 });
 
-// ── Better Auth — all /api/auth/* routes ───────────────────────────────────
-app.on(["GET", "POST"], "/api/auth/*", (c) => {
-  const auth = createAuth(c.env, c.get("pool"));
-  return auth.handler(c.req.raw);
-});
-
-// ── Custom user/org endpoints (port of convex/auth/httpApi.ts) ──────────────
-registerAuthRoutes(app);
-
 // Durable catch-up feed + authenticated hibernating WebSocket transport.
 registerRealtimeRoutes(app);
 
@@ -404,99 +359,6 @@ app.post("/api/rpc/:name", async (c) => {
     }
   }
 
-  // Platform-admin (cross-tenant) family. Resolved via the platform-admin gate
-  // BEFORE the org-session path — an admin has no org membership, so
-  // requireOrgSession would 401 them. Kept out of rpcHandlers/MUTATION_NAMES so
-  // the fail-closed registry classifier and org-scoping never touch it; validated
-  // against its own adminSchemas map. Every admin.* mutation writes admin_audit.
-  if (name.startsWith("admin.")) {
-    const adminHandler = adminHandlers[name];
-    if (!adminHandler) return c.json({
-      status: 404,
-      code: "RPC_NOT_FOUND",
-      message: `Unknown RPC: ${name}`,
-      retryable: false,
-      requestId: c.res.headers.get("X-Korvin-Request-Id"),
-    }, 404);
-    const pool = c.get("pool");
-    const auth = createAuth(c.env, pool);
-    try {
-      const headers = c.req.raw.headers;
-      const session =
-        name === "admin.logImpersonation"
-          ? await requirePlatformAdminForImpersonationAudit(auth, c.env, headers)
-          : await requirePlatformAdmin(auth, c.env, headers);
-      const rawArgs = (await c.req.json().catch(() => ({}))) as Record<string, any>;
-      // Schema is guaranteed by the module-init assertion above; keep the
-      // runtime check fail-closed anyway (never dispatch unvalidated args).
-      const schema = adminSchemas[name];
-      if (!schema) return c.json({
-        status: 500,
-        code: "RPC_SCHEMA_MISSING",
-        message: GENERIC_SERVER_ERROR,
-        retryable: false,
-        requestId: c.res.headers.get("X-Korvin-Request-Id"),
-      }, 500);
-      const parsed = schema.safeParse(rawArgs);
-      if (!parsed.success) {
-        return c.json(
-          {
-            status: 400,
-            code: "VALIDATION_ERROR",
-            message: `Invalid arguments: ${formatArgsError(parsed.error)}`,
-            retryable: false,
-            requestId: c.res.headers.get("X-Korvin-Request-Id"),
-          },
-          400,
-        );
-      }
-      const args = parsed.data as Record<string, any>;
-      if (adminMutations.includes(name)) {
-        requireClientMutationId(args);
-      }
-      const db = getDb(c.env);
-      const result = await adminHandler({ db, env: c.env, auth, headers, session, args, pool });
-      return c.json(result ?? null);
-    } catch (err) {
-      const capacityResponse = handleDatabaseCapacityError(
-        c,
-        err,
-        `rpc:${name}`,
-      );
-      if (capacityResponse) return capacityResponse;
-      if (isRpcError(err)) {
-        return c.json(
-          {
-            ...err.toJSON(),
-            requestId:
-              err.requestId ??
-              c.res.headers.get("X-Korvin-Request-Id") ??
-              requestIdFor(c.req.raw.headers),
-          },
-          err.status as 400,
-        );
-      }
-      if (err instanceof HttpError) {
-        return c.json({
-          status: err.status,
-          code: "HTTP_ERROR",
-          message: err.message,
-          retryable: false,
-          requestId: c.res.headers.get("X-Korvin-Request-Id"),
-        }, err.status as 400);
-      }
-      console.error(`[admin rpc] ${name} failed:`, err);
-      Sentry.captureException(err, { data: { rpc: name } });
-      return c.json({
-        status: 500,
-        code: "INTERNAL_ERROR",
-        message: GENERIC_SERVER_ERROR,
-        retryable: true,
-        requestId: c.res.headers.get("X-Korvin-Request-Id"),
-      }, 500);
-    }
-  }
-
   const handler = rpcHandlers[name];
   if (!handler) return c.json({
     status: 404,
@@ -507,12 +369,9 @@ app.post("/api/rpc/:name", async (c) => {
   }, 404);
 
   const pool = c.get("pool");
-  const auth = createAuth(c.env, pool);
   try {
     const headers = c.req.raw.headers;
-    const session = MUTATION_NAMES.has(name)
-      ? await requireWriteSession(auth, c.env, headers)
-      : await requireOrgSession(auth, c.env, headers);
+    const session = requireOrgSession();
 
     // The active organization is bound to the request at dispatch time. A tab
     // switching organizations while an older request is in flight cannot make
@@ -578,7 +437,7 @@ app.post("/api/rpc/:name", async (c) => {
       requireClientMutationId(args);
     }
     const db = getDb(c.env);
-    const result = await handler({ db, env: c.env, auth, headers, session, args, pool });
+    const result = await handler({ db, env: c.env, headers, session, args, pool });
     const highWaterCursor = await getSyncHighWaterCursor(c.env);
     c.header("X-Korvin-Organization-Id", session.organizationId);
     c.header("X-Korvin-Sync-Cursor", highWaterCursor);
@@ -645,13 +504,9 @@ app.post("/api/files", async (c) => {
 });
 
 // ── R2 file serving (replaces Convex storage.getUrl) ───────────────────────
-// Requires a signed-in org member; objects are only served to the uploader or
-// members of the org they were uploaded under (legacy objects without an
-// ownership stamp require any valid session).
+// Objects are only served to the uploader or the org they were uploaded under.
 app.get("/api/files/:key", async (c) => {
-  const auth = createAuth(c.env, c.get("pool"));
-  const session = await getOrgSession(auth, c.env, c.req.raw.headers);
-  if (!session) return c.json({ error: "Unauthorized" }, 401);
+  const session = requireOrgSession();
 
   const key = c.req.param("key");
   if (key.startsWith(".system/")) return c.notFound();

@@ -42,7 +42,6 @@ import {
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Badge } from "@/components/ui/badge";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -82,9 +81,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
 import { createShareLink, shareUrl } from "@/lib/share-storage";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { useAuth } from "@/context/AuthContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useToast } from "@/hooks/use-toast";
 import { formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
 import { t } from "@/lib/i18n";
@@ -305,8 +302,6 @@ function translateInvoice(
 }
 
 const InvoicingService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [languageOverrides, setLanguageOverrides] = useState<
@@ -343,14 +338,13 @@ const InvoicingService = () => {
 
   const { data: invoicesData, isPending: isInitialLoading } = useRpcQuery<
     InvoiceRecord[]
-  >(api.invoices.listInvoices, {}, { enabled: hasOrganization });
+  >(api.invoices.listInvoices, {});
 
   // myDATA availability: the submit action only lights up when the worker flag
   // is on AND the org has saved its AADE credentials.
   const { data: mydataSettings } = useRpcQuery<MydataSettings>(
     api.mydata.getSettings,
     {},
-    { enabled: hasOrganization },
   );
   const mydataReady = Boolean(
     mydataSettings?.enabled && mydataSettings?.configured,
@@ -359,7 +353,7 @@ const InvoicingService = () => {
   // Org payment identifiers (IRIS/SEPA QR + RF reference on documents).
   const { data: orgSettings } = useRpcQuery<{
     payment?: PaymentSettings | null;
-  }>(api.settings.getSettings, {}, { enabled: hasOrganization });
+  }>(api.settings.getSettings, {});
   const paymentSettings = orgSettings?.payment ?? null;
 
   // Documents that already have an active credit note (one πιστωτικό per doc).
@@ -812,7 +806,7 @@ const InvoicingService = () => {
             <Select
               value={language}
               onValueChange={(value) => void handleLanguageChange(invoice, value as InvoiceLanguage)}
-              disabled={!canEdit || languageUpdatingId === invoice.publicId}
+              disabled={languageUpdatingId === invoice.publicId}
             >
               <SelectTrigger className="h-8 w-[118px]" aria-label={t("Invoice language")}>
                 <SelectValue />
@@ -896,7 +890,7 @@ const InvoicingService = () => {
                   aria-label={t("Advance delivery status")}
                   title={t("Advance delivery status")}
                   onClick={() => void handleAdvanceDelivery(invoice)}
-                  disabled={!canEdit || invoice.cancelledAt != null || invoice.deliveryDetails?.status === "delivered"}
+                  disabled={invoice.cancelledAt != null || invoice.deliveryDetails?.status === "delivered"}
                 >
                   <Truck className="h-4 w-4" />
                 </DataTableIconActionButton>
@@ -905,22 +899,22 @@ const InvoicingService = () => {
                 aria-label={t("Transmit to myDATA")}
                 title={mydataReady ? t("Transmit to myDATA") : t("Configure myDATA credentials in Organization Settings first")}
                 onClick={() => setPendingSubmit(invoice)}
-                disabled={!canEdit || !mydataReady || invoice.cancelledAt != null || invoice.mydataStatus === "submitted" || invoice.mydataStatus === "cancelled"}
+                disabled={!mydataReady || invoice.cancelledAt != null || invoice.mydataStatus === "submitted" || invoice.mydataStatus === "cancelled"}
               >
                 <PaperPlaneRight className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Email document")} title={t("Email document")} onClick={() => openEmailDialog(invoice)} disabled={!canEdit}>
+              <DataTableIconActionButton aria-label={t("Email document")} title={t("Email document")} onClick={() => openEmailDialog(invoice)}>
                 <Mail className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Issue credit note")}
                 title={t("Issue credit note")}
                 onClick={() => setPendingCredit(invoice)}
-                disabled={!canEdit || invoice.documentKind === "credit_note" || invoice.documentKind === "delivery_note" || creditedPublicIds.has(invoice.publicId) || invoice.cancelledAt != null}
+                disabled={invoice.documentKind === "credit_note" || invoice.documentKind === "delivery_note" || creditedPublicIds.has(invoice.publicId) || invoice.cancelledAt != null}
               >
                 <Undo2 className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Remove invoice")} tone="danger" onClick={() => setPendingDelete(invoice)} disabled={!canEdit}>
+              <DataTableIconActionButton aria-label={t("Remove invoice")} tone="danger" onClick={() => setPendingDelete(invoice)}>
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
             </div>
@@ -931,7 +925,7 @@ const InvoicingService = () => {
         size: 352,
       },
     ],
-    [canEdit, creditedPublicIds, downloadingId, languageOverrides, languageUpdatingId, mydataReady],
+    [creditedPublicIds, downloadingId, languageOverrides, languageUpdatingId, mydataReady],
   );
 
   const invoiceTable = useReactTable({
@@ -965,14 +959,6 @@ const InvoicingService = () => {
           <ServicePageInitialSkeleton
             metricsCount={4}
             metricsGridClassName="korvin-metric-grid"
-          />
-        }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to generate invoices.",
-            )}
           />
         }
         metrics={
@@ -1064,7 +1050,7 @@ const InvoicingService = () => {
             description={previewInvoice.publicId}
             contentClassName="max-w-[calc(100vw-1rem)] sm:max-w-[900px]"
             bodyClassName="gap-4"
-            scrollBody={true}
+            scrollBody
           >
             <InvoicePreview
               paymentSettings={paymentSettings}

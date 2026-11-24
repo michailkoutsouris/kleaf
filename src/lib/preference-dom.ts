@@ -2,15 +2,12 @@ import { setLanguage, type Language } from "@/lib/i18n";
 import { resolveThemeIsDark } from "@/lib/user-preferences";
 
 type VisualPreferenceSource = {
-  userId?: string | null;
-  baUserId?: string | null;
   theme?: string | null;
   language?: string | null;
   borderRadius?: string | null;
 };
 
 export type CachedVisualPreferences = {
-  userId: string | null;
   theme: string | null;
   language: Language;
   borderRadius: string | null;
@@ -22,10 +19,6 @@ const VISUAL_SETTLE_MS = 250;
 
 const normalizeVisualLanguage = (language?: string | null): Language =>
   language === "en" ? "en" : "el";
-
-function getVisualPreferenceUserId(preferences: VisualPreferenceSource) {
-  return preferences.userId || preferences.baUserId || null;
-}
 
 /**
  * Synchronously read the boot-time visual preference cache from localStorage.
@@ -52,7 +45,6 @@ export function readVisualPreferencesCache(): CachedVisualPreferences | null {
       return null;
     }
     return {
-      userId: typeof parsed.userId === "string" ? parsed.userId : null,
       theme: typeof parsed.theme === "string" ? parsed.theme : null,
       language: normalizeVisualLanguage(parsed.language),
       borderRadius:
@@ -82,7 +74,6 @@ function cacheVisualPreferences(preferences: VisualPreferenceSource) {
     window.localStorage.setItem(
       VISUAL_PREFERENCES_STORAGE_KEY,
       JSON.stringify({
-        userId: getVisualPreferenceUserId(preferences),
         theme: preferences.theme ?? null,
         language: normalizeVisualLanguage(preferences.language),
         borderRadius: preferences.borderRadius ?? null,

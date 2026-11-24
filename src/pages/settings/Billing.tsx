@@ -10,7 +10,6 @@ import { PlanTierCards } from "@/components/billing/PlanTierCards";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { useToast } from "@/hooks/use-toast";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -58,7 +57,6 @@ export default function Billing() {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  const { canManage } = useOrgRole();
   const [busy, setBusy] = useState<"portal" | "topup" | null>(null);
   const [isReconcilingCheckout, setIsReconcilingCheckout] = useState(false);
 
@@ -105,19 +103,12 @@ export default function Billing() {
     totalAvailable && remaining != null
       ? Math.max(0, Math.min(100, Math.round((remaining / totalAvailable) * 100)))
       : null;
-  const seatsUnlimited = !Number.isFinite(ent?.seats ?? Infinity);
   const status = ent?.status ?? "active";
   const statusCopy = STATUS_COPY[status] ?? {
     label: status,
     tone: "bg-muted text-muted-foreground",
     help: "Review your billing status.",
   };
-  const seatsUsed = ent?.seatsUsed ?? 0;
-  const seatLimit = ent?.seats ?? null;
-  const seatsLeft =
-    seatLimit != null && Number.isFinite(seatLimit)
-      ? Math.max(0, seatLimit - seatsUsed)
-      : null;
   const canOpenPortal = Boolean(ent?.hasBillingPortal || (ent?.plan && ent.plan !== "free"));
   const refreshBilling = useCallback(async () => {
     await Promise.all([refetchEntitlements(), refetchCreditMeter()]);
@@ -174,22 +165,20 @@ export default function Billing() {
                 <p className="text-xs text-muted-foreground">{t(statusCopy.help)}</p>
               </div>
             </div>
-            {canManage ? (
-              <div className="flex flex-wrap gap-2">
-                {canOpenPortal ? (
-                  <Button onClick={manageBilling} disabled={busy !== null}>
-                    {busy === "portal" ? t("Opening…") : t("Manage subscription")}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    onClick={() => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth" })}
-                  >
-                    {t("Choose a paid plan")}
-                  </Button>
-                )}
-              </div>
-            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {canOpenPortal ? (
+                <Button onClick={manageBilling} disabled={busy !== null}>
+                  {busy === "portal" ? t("Opening…") : t("Manage subscription")}
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth" })}
+                >
+                  {t("Choose a paid plan")}
+                </Button>
+              )}
+            </div>
           </CardHeader>
         </Card>
 
@@ -224,47 +213,26 @@ export default function Billing() {
                 {`${topupRemaining.toLocaleString()} ${t("top-up credits remaining")}`}
               </p>
             ) : null}
-            {canManage ? (
-              <div className="flex flex-wrap gap-2 pt-1">
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                size="sm"
+                variant={meter?.paused ? "default" : "outline"}
+                onClick={buyTopUp}
+                disabled={busy !== null}
+              >
+                {busy === "topup" ? t("Opening…") : t("Buy top-up")}
+              </Button>
+              {meter?.paused ? (
                 <Button
                   size="sm"
-                  variant={meter?.paused ? "default" : "outline"}
-                  onClick={buyTopUp}
-                  disabled={busy !== null}
+                  variant="outline"
+                  onClick={manageBilling}
+                  disabled={busy !== null || !canOpenPortal}
                 >
-                  {busy === "topup" ? t("Opening…") : t("Buy top-up")}
+                  {t("Manage subscription")}
                 </Button>
-                {meter?.paused ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={manageBilling}
-                    disabled={busy !== null || !canOpenPortal}
-                  >
-                    {t("Manage subscription")}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between gap-3 py-5">
-            <div className="space-y-1">
-              <p className="korvin-eyebrow">{t("Seats")}</p>
-              <p className="text-sm text-muted-foreground">
-                {seatsUnlimited
-                  ? t("Unlimited")
-                  : `${seatsUsed.toLocaleString()} / ${seatLimit?.toLocaleString() ?? "—"} ${t("used")}`}
-                {!seatsUnlimited && seatsLeft != null
-                  ? ` · ${seatsLeft.toLocaleString()} ${t("left")}`
-                  : ""}
-              </p>
+              ) : null}
             </div>
-            <Button variant="outline" onClick={() => navigate("/settings/organization")}>
-              {t("Manage team")}
-            </Button>
           </CardContent>
         </Card>
 
@@ -305,22 +273,20 @@ export default function Billing() {
           </CardContent>
         </Card>
 
-        {canManage ? (
-          <section id="plans" className="space-y-4">
-            <SectionHeader
-              title={t("Choose a plan")}
-              description={t("Upgrade, downgrade, or switch plans any time.")}
-            />
-            <PlanTierCards
-              currentPlan={ent?.plan}
-              currentBillingPeriod={ent?.billingPeriod}
-              onPlanChanged={refreshBilling}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t(CREDIT_NOTE)} {t(BILLING_NOTE)}
-            </p>
-          </section>
-        ) : null}
+        <section id="plans" className="space-y-4">
+          <SectionHeader
+            title={t("Choose a plan")}
+            description={t("Upgrade, downgrade, or switch plans any time.")}
+          />
+          <PlanTierCards
+            currentPlan={ent?.plan}
+            currentBillingPeriod={ent?.billingPeriod}
+            onPlanChanged={refreshBilling}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t(CREDIT_NOTE)} {t(BILLING_NOTE)}
+          </p>
+        </section>
       </div>
     </PageTransition>
   );

@@ -1,8 +1,5 @@
 import type { Pool } from "@neondatabase/serverless";
 import type { Hono } from "hono";
-import type { Auth } from "../auth";
-
-import { createAuth } from "../auth";
 import { getSql } from "../db/client";
 import {
   parseSyncCursor,
@@ -12,10 +9,7 @@ import {
 } from "../lib/sync-cursor";
 import { RpcError } from "../lib/rpc-error";
 import { reportSyncTransportFailure } from "../lib/runtime-observability";
-import {
-  getOrgSessionFromAuthSession,
-  resolveAuthSession,
-} from "../session";
+import { requireOrgSession } from "../session";
 import type { Env } from "../types";
 
 type App = Hono<{ Bindings: Env; Variables: { pool: Pool } }>;
@@ -24,42 +18,8 @@ type ScopeType = SyncScopeType;
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1_000;
 const MAX_PAGE_SIZE = 1_000;
 
-interface AuthorizedScope {
-  scopeType: ScopeType;
-  scopeId: string;
-  userId: string;
-  sessionId: string;
-}
-
 function parseScopeType(value: string | undefined): ScopeType | null {
   return value === "organization" || value === "user" ? value : null;
-}
-
-export async function authorizeSyncScope(
-  auth: Auth,
-  appEnv: Env,
-  headers: Headers,
-  scopeType: ScopeType,
-  scopeId: string,
-): Promise<AuthorizedScope | null> {
-  const authSession = await resolveAuthSession(auth, headers);
-  if (!authSession?.user) return null;
-  const userId = authSession.user.id;
-  const sessionId = String(
-    (authSession.session as { id?: string | null }).id ?? "",
-  );
-  if (!sessionId) return null;
-
-  if (scopeType === "user") {
-    return scopeId === userId
-      ? { scopeType, scopeId, userId, sessionId }
-      : null;
-  }
-
-  const orgSession = await getOrgSessionFromAuthSession(appEnv, authSession);
-  return orgSession?.organizationId === scopeId
-    ? { scopeType, scopeId, userId, sessionId }
-    : null;
 }
 
 export async function getSyncHighWaterCursor(env: Env): Promise<string> {
@@ -149,14 +109,8 @@ export function registerRealtimeRoutes(app: App) {
       ? Math.min(MAX_PAGE_SIZE, Math.max(1, Math.trunc(requestedLimit)))
       : 500;
 
-    const authorized = await authorizeSyncScope(
-      createAuth(c.env, c.get("pool")),
-      c.env,
-      c.req.raw.headers,
-      scopeType,
-      scopeId,
-    );
-    if (!authorized) return c.json({ error: "Forbidden" }, 403);
+    // Without sign-in nobody can be authorized for a scope: this refuses.
+    const session = requireOrgSession();
 
     const sql = getSql(c.env);
     // Read the page before the watermark. A concurrent change committed after
@@ -220,14 +174,8 @@ export function registerRealtimeRoutes(app: App) {
       return c.json({ error: "Invalid sync scope" }, 400);
     }
 
-    const authorized = await authorizeSyncScope(
-      createAuth(c.env, c.get("pool")),
-      c.env,
-      c.req.raw.headers,
-      scopeType,
-      scopeId,
-    );
-    if (!authorized) return c.json({ error: "Forbidden" }, 403);
+    // Without sign-in nobody can be authorized for a scope: this refuses.
+    const session = requireOrgSession();
 
     const requestId =
       c.res.headers.get("X-Korvin-Request-Id") ?? crypto.randomUUID();
@@ -236,8 +184,8 @@ export function registerRealtimeRoutes(app: App) {
       "X-Korvin-Request-Id": requestId,
       "X-Korvin-Sync-Scope-Type": scopeType,
       "X-Korvin-Sync-Scope-Id": scopeId,
-      "X-Korvin-Sync-User-Id": authorized.userId,
-      "X-Korvin-Sync-Session-Id": authorized.sessionId,
+      "X-Korvin-Sync-User-Id": session.userId,
+      "X-Korvin-Sync-Session-Id": session.sessionId ?? "",
     });
     const startedAt = Date.now();
     let stage: "hub_lookup" | "hub_fetch" | "hub_response" = "hub_lookup";

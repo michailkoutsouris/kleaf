@@ -25,7 +25,6 @@ import {
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
 import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
@@ -61,10 +60,8 @@ import { MetricTile } from "@/components/ui/metric-tile";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { getLanguage, t } from "@/lib/i18n";
@@ -91,9 +88,7 @@ const ACTIVE_ORDER_STATUSES: PurchaseOrderStatus[] = [
 const SupplierDetailPage = () => {
   const navigate = useNavigate();
   const { supplierId } = useParams();
-  const { hasOrganization } = useAuth();
   const { toast } = useToast();
-  const { canEdit } = useOrgRole();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
   const [avatarOverrideUrl, setAvatarOverrideUrl] = useState<
@@ -108,19 +103,19 @@ const SupplierDetailPage = () => {
     useRpcQuery(
       api.inventory.getInventorySupplier,
       { id: parsedSupplierId },
-      { enabled: hasOrganization && hasValidSupplierId },
+      { enabled: hasValidSupplierId },
     );
 
   const { data: ordersQueryData, isPending: ordersInitialLoading } =
     useRpcQuery(
       api.purchaseOrders.listPurchaseOrders,
       { supplierId: parsedSupplierId },
-      { enabled: hasOrganization && hasValidSupplierId },
+      { enabled: hasValidSupplierId },
     );
   const { data: productsQueryData } = useRpcQuery(
     api.productSuppliers.listSupplierProducts,
     { supplierId: parsedSupplierId },
-    { enabled: hasOrganization && hasValidSupplierId },
+    { enabled: hasValidSupplierId },
   );
 
   const supplier = useMemo(
@@ -141,7 +136,6 @@ const SupplierDetailPage = () => {
   );
 
   const isLoading =
-    hasOrganization &&
     hasValidSupplierId &&
     (supplierInitialLoading || ordersInitialLoading);
   const hasResolvedSupplierDetail =
@@ -305,12 +299,10 @@ const SupplierDetailPage = () => {
   useSetPageActions(
     supplier ? (
       <>
-        {canEdit ? (
-          <Button onClick={handleEdit}>
-            <Pencil className="h-4 w-4" />
-            {t("Edit supplier")}
-          </Button>
-        ) : null}
+        <Button onClick={handleEdit}>
+          <Pencil className="h-4 w-4" />
+          {t("Edit supplier")}
+        </Button>
       </>
     ) : null,
   );
@@ -356,10 +348,8 @@ const SupplierDetailPage = () => {
                     )
                   }
                   localImage={{ kind: "supplier", id: supplier.id }}
-                  onUpdate={
-                    canEdit ? () => setAvatarDialogOpen(true) : undefined
-                  }
-                  onRemove={canEdit ? handleRemoveAvatar : undefined}
+                  onUpdate={() => setAvatarDialogOpen(true)}
+                  onRemove={handleRemoveAvatar}
                   ariaLabel={t("Change profile photo")}
                 />
               </span>
@@ -408,7 +398,6 @@ const SupplierDetailPage = () => {
         showFatalError={
           !isLoading &&
           hasResolvedSupplierDetail &&
-          hasOrganization &&
           !supplier
         }
         fatalErrorTitle={t("No supplier found")}
@@ -418,14 +407,6 @@ const SupplierDetailPage = () => {
             <ArrowLeft className="h-4 w-4" />
             {t("Back to suppliers")}
           </Button>
-        }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to start building supplier records and procurement history.",
-            )}
-          />
         }
       >
         {supplier ? (
@@ -752,7 +733,7 @@ const SupplierDetailPage = () => {
         )}
       </ServicePageShell>
 
-      {supplier && canEdit ? (
+      {supplier ? (
         <SupplierDialog
           open={dialogOpen}
           onClose={handleCloseDialog}
@@ -761,7 +742,7 @@ const SupplierDetailPage = () => {
         />
       ) : null}
 
-      {supplier && canEdit ? (
+      {supplier ? (
         <ProfileAvatarEditorDialog
           open={avatarDialogOpen}
           onOpenChange={setAvatarDialogOpen}

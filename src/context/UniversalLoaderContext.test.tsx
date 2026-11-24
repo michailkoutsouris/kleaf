@@ -13,10 +13,10 @@ const TestHarness = () => {
   return (
     <div>
       <div data-testid="active-state">{active ? "active" : "idle"}</div>
-      <button type="button" onClick={() => showLoader("auth-bootstrap")}>show auth</button>
-      <button type="button" onClick={() => showLoader("organization-switch")}>show org</button>
-      <button type="button" onClick={() => hideLoader("auth-bootstrap")}>hide auth</button>
-      <button type="button" onClick={() => hideLoader("organization-switch")}>hide org</button>
+      <button type="button" onClick={() => showLoader("navigation")}>show navigation</button>
+      <button type="button" onClick={() => showLoader("reload-boundary")}>show reload</button>
+      <button type="button" onClick={() => hideLoader("navigation")}>hide navigation</button>
+      <button type="button" onClick={() => hideLoader("reload-boundary")}>hide reload</button>
       <button type="button" onClick={() => void reloadWithLoader()}>reload</button>
     </div>
   );
@@ -58,17 +58,17 @@ describe("UniversalLoaderProvider", () => {
 
     expect(screen.getByTestId("active-state")).toHaveTextContent("idle");
 
-    await user.click(screen.getByRole("button", { name: "show auth" }));
+    await user.click(screen.getByRole("button", { name: "show navigation" }));
     expect(screen.getByTestId("active-state")).toHaveTextContent("active");
     expect(document.querySelector("[data-loading-spinner]")).toBeInTheDocument();
     expect(document.documentElement.style.overflow).toBe("hidden");
     expect(document.body.style.overflow).toBe("hidden");
 
-    await user.click(screen.getByRole("button", { name: "show org" }));
-    await user.click(screen.getByRole("button", { name: "hide auth" }));
+    await user.click(screen.getByRole("button", { name: "show reload" }));
+    await user.click(screen.getByRole("button", { name: "hide navigation" }));
     expect(screen.getByTestId("active-state")).toHaveTextContent("active");
 
-    await user.click(screen.getByRole("button", { name: "hide org" }));
+    await user.click(screen.getByRole("button", { name: "hide reload" }));
     expect(screen.getByTestId("active-state")).toHaveTextContent("idle");
   });
 

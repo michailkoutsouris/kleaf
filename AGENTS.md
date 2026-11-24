@@ -108,6 +108,21 @@ later browser view are thin adapters over it. Its interface is
   change source. Undo for `invoice`, `inventory_item` and `customer_sale` still
   needs its Postgres-only strategy ported, so it is refused until then.
 
+There is no sign-in, no organization switch and no roles: every surface is
+the fixed local owner. The business profile (the optional issuer details on
+business documents) is `businessProfile.getBusinessProfile` /
+`saveBusinessProfile`, one `business_profile` row per business file.
+
+**Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
+`POST /api/rpc/<module>.<function>` (change source `"desktop"`), so the SPA
+runs on the local service with the RPC client unchanged. `bun run dev:local`
+(root or `worker/`) opens or creates `worker/dev-business.korvin` (git-ignored;
+`KORVIN_BUSINESS_FILE` and `KORVIN_PASSPHRASE` override it, the default
+passphrase is "development only") and listens on `127.0.0.1:8787`, where
+`bun run dev` proxies `/api`. It runs on Node through `tsx`. Pages whose
+module is not ported yet get `RPC_NOT_AVAILABLE` (501) and show their
+empty or error state.
+
 A business file is a folder: `business.db` (SQLCipher v4 format through
 SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
 `better-sqlite3` alias; WAL, `synchronous=FULL`, `temp_store=MEMORY`, foreign
@@ -145,7 +160,7 @@ it.** Canonical homes:
 
 | What | Canonical home | Usage |
 | --- | --- | --- |
-| Dialog field labels | `FieldLabel` (`ui/field.tsx`) — style is built in | bare `<FieldLabel htmlFor=…>`; **no** `className` with text/size classes. Raw `<Label>`/`<label>` above a form control is drift (auth pages + dark-tone onboarding form are the reviewed exceptions) |
+| Dialog field labels | `FieldLabel` (`ui/field.tsx`) — style is built in | bare `<FieldLabel htmlFor=…>`; **no** `className` with text/size classes. Raw `<Label>`/`<label>` above a form control is drift |
 | Required asterisk | `korvin-dialog-required` (index.css) | `<span className="korvin-dialog-required">*</span>` |
 | Metric-tile grid | `korvin-metric-grid` (index.css) | replaces `grid gap-4 md:grid-cols-2 xl:grid-cols-4` |
 | Uppercase micro-heading | `korvin-eyebrow` (index.css) | replaces `text-xs uppercase tracking-[0.08em] text-muted-foreground` |
@@ -300,7 +315,8 @@ Bun is the standard runner. Nothing below needs an account or a key.
 
 ```sh
 bun install
-bun run dev            # vite dev server
+bun run dev:local      # local service on a dev business file, 127.0.0.1:8787
+bun run dev            # vite dev server (proxies /api to dev:local)
 bun run build          # vite build → dist/ (esbuild: does NOT typecheck)
 bun run lint
 bun run test:frontend  # vitest over src/** and tools/**
