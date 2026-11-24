@@ -1,10 +1,11 @@
 import { existsSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { ARGON2_FLOOR } from "../../src/local/envelope";
-import { createLocalService } from "../../src/local/service";
-import { fingerprint, freshBusinessFile, PASSPHRASE } from "./helpers";
+import { ARGON2_FLOOR, calibrateArgon2 } from "../../src/local/envelope";
+import { BUSINESS_FILE, createLocalService } from "../../src/local/service";
+import { fingerprint, freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
 
 const list = (service: { dispatch: Function }) =>
   service.dispatch("customers.listCustomers", {}, "desktop") as Promise<Array<{ fullName: string }>>;
@@ -133,5 +134,50 @@ describe("while locked", () => {
     ] as const) {
       await expect(service.dispatch(name, args, "desktop")).rejects.toMatchObject({ code: "LOCKED", status: 423 });
     }
+  });
+});
+
+describe("at rest", () => {
+  it("keeps a plaintext marker saved in a customer out of every file in the folder after lock", async () => {
+    const { service, path } = await freshBusinessFile();
+    const marker = `PLAINTEXT_MARKER_${crypto.randomUUID()}`;
+    await saveCustomer(service, marker, { notes: marker, email: `${marker}@example.com` });
+    await service.lock();
+
+    const files = await readdir(path, { recursive: true });
+    expect(files.sort()).toEqual([BUSINESS_FILE.database, BUSINESS_FILE.envelope].sort());
+    for (const name of files) {
+      const bytes = await readFile(join(path, name));
+      expect(bytes.includes(marker, 0, "utf8"), name).toBe(false);
+      expect(bytes.includes(marker, 0, "utf16le"), name).toBe(false);
+    }
+  });
+});
+
+describe("passphrase slot cost", () => {
+  it("calibrates Argon2id to about 0.75 s from how long the RFC 9106 floor takes here", () => {
+    // Worked examples: memory doubles up to 256 MiB first, then iterations grow.
+    expect(calibrateArgon2(100)).toEqual({ memoryKiB: 262_144, iterations: 5, parallelism: 4 });
+    expect(calibrateArgon2(300)).toEqual({ memoryKiB: 131_072, iterations: 3, parallelism: 4 });
+    expect(calibrateArgon2(10)).toEqual({ memoryKiB: 262_144, iterations: 56, parallelism: 4 });
+    // A computer slower than the target keeps the floor.
+    expect(calibrateArgon2(2_000)).toEqual(ARGON2_FLOOR);
+  });
+
+  it("is calibrated on this computer when none is pinned, never below the floor", async () => {
+    const path = join(await tempFolder(), "Calibrated.korvin");
+    const service = createLocalService();
+    await service.create(path, PASSPHRASE);
+    await service.lock();
+
+    const envelope = JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
+    const slot = envelope.slots.passphrase;
+    expect(slot.kdf).toBe("argon2id");
+    expect(slot.memoryKiB).toBeGreaterThanOrEqual(ARGON2_FLOOR.memoryKiB);
+    expect(slot.iterations).toBeGreaterThanOrEqual(ARGON2_FLOOR.iterations);
+    expect(slot.parallelism).toBe(ARGON2_FLOOR.parallelism);
+    await service.unlock({ passphrase: PASSPHRASE });
+    expect(service.status().locked).toBe(false);
+    await service.lock();
   });
 });
