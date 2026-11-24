@@ -216,6 +216,13 @@ The Sales page's component file is confusingly named `ReportsService.tsx`.
 Use `worker/src/lib/geo.ts` (dependency-free, generated from i18n-iso-countries +
 libphonenumber-js → `geo-data.ts`).
 
+## Country presets
+
+`data/country-presets.json` is the one reviewed data file of country presets
+(EU-27, UK, Other); `src/shared/country-presets.ts` validates it and checks tax
+IDs. Adding a country means adding data with sources, never a country-specific
+code path. See `data/README.md`.
+
 ## Typography: Greek glyphs
 
 Geist ships **no Greek glyphs**. `src/index.css` declares extra `@font-face`
