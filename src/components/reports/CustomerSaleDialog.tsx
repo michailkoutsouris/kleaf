@@ -21,8 +21,8 @@ import {
 } from "@/components/ui/select";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
-import { format } from "date-fns";
+import { t } from "@/lib/i18n";
+import { formatISO } from "date-fns";
 import { PlusCircle, Trash2, Banknote, CreditCard, Landmark, Wallet, X, Save, Plus } from "@/components/ui/phosphor-icons";
 import {
   getCustomers,
@@ -258,7 +258,7 @@ const CustomerSaleDialog = ({
       });
       const validation = validateInput(customerSaleSchema, {
         customerId: parsedCustomerId,
-        date: format(date, "yyyy-MM-dd"),
+        date: formatISO(date, { representation: "date" }),
         paymentMethod,
         notes: sanitizeText(notes, 2000) || undefined,
         items: preparedItems.map((item) => ({
@@ -296,7 +296,7 @@ const CustomerSaleDialog = ({
     try {
       const saleData = {
         customerId: parsedCustomerId,
-        date: format(date, "yyyy-MM-dd"),
+        date: formatISO(date, { representation: "date" }),
         paymentMethod,
         paymentStatus,
         paidAmount:
@@ -642,9 +642,7 @@ const CustomerSaleDialog = ({
                       {`${t("Sale total for")} ${selectedCustomerName}`}
                     </div>
                     <div className="text-2xl font-semibold">
-                      {formatMoney(saleTotal, organizationCurrency, {
-                        locale: getLanguage() === "el" ? "el-GR" : "en-US",
-                      })}
+                      {formatMoney(saleTotal, organizationCurrency)}
                     </div>
                   </SummaryStack>
                   {creditExceeded && creditStatus ? (
@@ -779,9 +777,7 @@ const CustomerSaleDialog = ({
                       {t("Line total")}
                     </span>
                     <span className="font-semibold">
-                      {formatMoney(lineTotal, organizationCurrency, {
-                        locale: getLanguage() === "el" ? "el-GR" : "en-US",
-                      })}
+                      {formatMoney(lineTotal, organizationCurrency)}
                     </span>
                   </div>
                 </div>

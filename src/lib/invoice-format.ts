@@ -1,8 +1,7 @@
+import { formatDate, formatNumber, NUMERIC_DATE } from "@/lib/formats";
 import type { InvoiceLanguage, InvoiceRecord } from "@/lib/invoices-storage";
 
-function localeForLanguage(language: InvoiceLanguage) {
-  return language === "en" ? "en-US" : "el-GR";
-}
+// A business document formats in its own language, whatever the computer's locale.
 
 export function formatInvoiceMoney(
   value: number | undefined,
@@ -11,12 +10,11 @@ export function formatInvoiceMoney(
 ) {
   const amount = Number(value ?? 0);
   try {
-    return new Intl.NumberFormat(localeForLanguage(language), {
-      style: "currency",
-      currency: currency || "EUR",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
+    return formatNumber(
+      amount,
+      { style: "currency", currency: currency || "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 },
+      language,
+    );
   } catch {
     return `${amount.toFixed(2)} ${currency || "EUR"}`;
   }
@@ -29,11 +27,7 @@ export function formatInvoiceDate(
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(localeForLanguage(language), {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
+  return formatDate(date, NUMERIC_DATE, language);
 }
 
 export function getInvoiceFileName(invoice: InvoiceRecord) {
@@ -158,7 +152,7 @@ function englishWords(value: number): string {
       ? `${englishWords(thousands)} thousand ${englishWords(remainder)}`
       : `${englishWords(thousands)} thousand`;
   }
-  return value.toLocaleString("en-US");
+  return formatNumber(value, {}, "en");
 }
 
 function greekWords(value: number): string {
@@ -181,7 +175,7 @@ function greekWords(value: number): string {
     const thousandText = thousands === 1 ? "χίλια" : `${greekWords(thousands)} χιλιάδες`;
     return remainder ? `${thousandText} ${greekWords(remainder)}` : thousandText;
   }
-  return value.toLocaleString("el-GR");
+  return formatNumber(value, {}, "el");
 }
 
 function currencyWord(currency: string, language: InvoiceLanguage, amount: number) {

@@ -30,6 +30,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
@@ -286,7 +287,7 @@ const AppointmentsService = () => {
               title={t("Appointments")}
               value={
                 <span className="font-mono tabular-nums">
-                  {regularAppointments.length.toLocaleString()}
+                  {formatNumber(regularAppointments.length)}
                 </span>
               }
               icon={CalendarGlyph}
@@ -295,9 +296,9 @@ const AppointmentsService = () => {
               title={t("Upcoming This Week")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(
+                  {formatNumber(
                     appointmentsData?.metrics?.upcomingThisWeek ?? 0
-                  ).toLocaleString()}
+                  )}
                 </span>
               }
               icon={CalendarGlyph}
@@ -306,7 +307,7 @@ const AppointmentsService = () => {
               title={t("Open Appointments")}
               value={
                 <span className="font-mono tabular-nums">
-                  {countOpenAppointments(regularAppointments).toLocaleString()}
+                  {formatNumber(countOpenAppointments(regularAppointments))}
                 </span>
               }
               icon={CheckCircle2}
@@ -315,7 +316,7 @@ const AppointmentsService = () => {
               title={t("Available Appointment Topics")}
               value={
                 <span className="font-mono tabular-nums">
-                  {availablePotentialSalesCount.toLocaleString()}
+                  {formatNumber(availablePotentialSalesCount)}
                 </span>
               }
               icon={Tag}

@@ -36,7 +36,8 @@ import {
   X,
 } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { t, getLanguage } from "@/lib/i18n";
+import { formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { formatUnitLabel } from "@/lib/unit-options";
 import {
@@ -100,10 +101,10 @@ const ProductComponentsManager = ({
   }, [product?.id, loadData]);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(getLanguage() === "el" ? "el-GR" : "en-US", {
+    return formatNumber(amount, {
       style: "currency",
       currency: "EUR",
-    }).format(amount);
+    });
   };
 
   // Filter available inventory items (not already added as components)

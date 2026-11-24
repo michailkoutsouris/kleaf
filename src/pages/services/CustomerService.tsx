@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Card, CardContent } from "@/components/ui/card";
-import { t, getLanguage } from "@/lib/i18n";
+import { formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { Plus, Users, UserPlus, Crown, TrendingUp } from "@/components/ui/phosphor-icons";
 import {
   type Customer,
@@ -90,11 +91,11 @@ const CustomerService = () => {
   // ── Handlers ───────────────────────────────────────────────────────
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat(getLanguage() === "el" ? "el-GR" : "en-US", {
+    formatNumber(amount, {
       style: "currency",
       currency: "EUR",
       minimumFractionDigits: 2,
-    }).format(amount);
+    });
 
   const handleAddCustomer = () => {
     setEditingCustomer(undefined);
@@ -146,17 +147,17 @@ const CustomerService = () => {
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Total Customers")}
-              value={<span className="font-mono tabular-nums">{isLoading ? "-" : metrics.totalCustomers.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{isLoading ? "-" : formatNumber(metrics.totalCustomers)}</span>}
               icon={Users}
             />
             <MetricTile
               title={t("New This Month")}
-              value={<span className="font-mono tabular-nums">{isLoading ? "-" : metrics.newThisMonth.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{isLoading ? "-" : formatNumber(metrics.newThisMonth)}</span>}
               icon={UserPlus}
             />
             <MetricTile
               title={t("VIP Customers")}
-              value={<span className="font-mono tabular-nums">{isLoading ? "-" : metrics.vipCustomers.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{isLoading ? "-" : formatNumber(metrics.vipCustomers)}</span>}
               icon={Crown}
             />
             <MetricTile

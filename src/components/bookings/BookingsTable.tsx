@@ -32,11 +32,10 @@ import {
   Pencil,
   Trash2,
 } from "@/components/ui/phosphor-icons";
+import { formatDate } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
-import { format } from "date-fns";
-import { el } from "date-fns/locale";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
 // Helper function to safely parse and format date strings. Accepts `unknown`
@@ -136,7 +135,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
   const formatDateValue = (value: unknown) => {
     const parsed = parseDateString(value);
     return parsed
-      ? format(new Date(`${parsed}T00:00:00`), "dd/MM/yyyy", { locale: el })
+      ? formatDate(new Date(`${parsed}T00:00:00`))
       : t("Not Available");
   };
 
@@ -324,9 +323,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
         cell: ({ row }) => (
           <div className="text-right">
             <DataTableAmountText>
-              {formatMoney(Number(row.original[key as keyof Booking] || 0), row.original.currency, {
-                locale: "el-GR",
-              })}
+              {formatMoney(Number(row.original[key as keyof Booking] || 0), row.original.currency)}
             </DataTableAmountText>
           </div>
         ),

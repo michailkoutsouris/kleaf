@@ -25,6 +25,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/lib/official-job-titles";
@@ -151,22 +152,22 @@ const PersonnelService = () => {
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Total Personnel")}
-              value={<span className="font-mono tabular-nums">{metrics.totalPersonnel.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalPersonnel)}</span>}
               icon={UsersRound}
             />
             <MetricTile
               title={t("Active Personnel")}
-              value={<span className="font-mono tabular-nums">{metrics.activePersonnel.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.activePersonnel)}</span>}
               icon={UserCheck}
             />
             <MetricTile
               title={t("On Leave")}
-              value={<span className="font-mono tabular-nums">{metrics.onLeavePersonnel.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.onLeavePersonnel)}</span>}
               icon={CalendarClock}
             />
             <MetricTile
               title={t("Ending Soon")}
-              value={<span className="font-mono tabular-nums">{metrics.contractsEndingSoon.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.contractsEndingSoon)}</span>}
               icon={AlertCircle}
             />
           </div>

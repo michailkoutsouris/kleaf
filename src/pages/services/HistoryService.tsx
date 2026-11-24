@@ -38,6 +38,7 @@ import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { queryClient } from "@/lib/query-client";
 import { reverseActivity } from "@/lib/storage";
+import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
@@ -428,7 +429,7 @@ const HistoryService = () => {
                 </span>
                 <span>·</span>
                 <time dateTime={new Date(entry.createdAt).toISOString()}>
-                  {new Date(entry.createdAt).toLocaleString()}
+                  {formatDate(entry.createdAt, { dateStyle: "medium", timeStyle: "short" })}
                 </time>
               </div>
             </div>

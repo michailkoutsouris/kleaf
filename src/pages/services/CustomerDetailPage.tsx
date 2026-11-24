@@ -1,7 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import {
   ArrowLeft,
   Building2,
@@ -50,7 +48,8 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, LoadingState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { formatDate, formatLocale } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { updateCustomerAvatar, type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -180,7 +179,7 @@ const CustomerDetailPage = () => {
     (customerInitialLoading || customerSalesInitialLoading);
   const hasResolvedCustomerDetail =
     customerQueryData !== undefined && salesQueryData !== undefined;
-  const locale = getLanguage() === "el" ? el : enUS;
+  const locale = formatLocale(); // memo key: formats changed
 
   useEffect(() => {
     document.title = customer
@@ -244,7 +243,7 @@ const CustomerDetailPage = () => {
 
       const key = sale.date.slice(0, 10); // YYYY-MM-DD
       const existing = byDate.get(key) ?? {
-        label: format(date, "d MMM yy", { locale }),
+        label: formatDate(date, { day: "numeric", month: "short", year: "2-digit" }),
         revenue: 0,
       };
 

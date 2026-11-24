@@ -36,10 +36,9 @@ import {
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { formatDate } from "@/lib/formats";
 import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { t } from "@/lib/i18n";
-import { format } from "date-fns";
-import { el } from "date-fns/locale";
 import {
   Building2,
   Invoice,
@@ -103,9 +102,7 @@ const formatSaleDate = (date: string | undefined | null): string => {
   let formattedDate = "-";
   try {
     if (date) {
-      formattedDate = format(new Date(date), "dd/MM/yyyy", {
-        locale: el,
-      });
+      formattedDate = formatDate(date);
     }
   } catch (error) {
     console.error("Error formatting date:", date, error);
@@ -203,9 +200,7 @@ const CustomerSalesReport = ({
           let dateMatch = false;
           try {
             if (sale.date) {
-              const formattedDate = format(new Date(sale.date), "dd/MM/yyyy", {
-                locale: el,
-              });
+              const formattedDate = formatDate(sale.date);
               dateMatch = formattedDate.includes(searchTerm);
             }
           } catch {

@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 import {
@@ -22,7 +23,7 @@ import {
 } from "@/lib/share-storage";
 
 const money = (v: number, currency: string) =>
-  new Intl.NumberFormat("el-GR", { style: "currency", currency: currency || "EUR" }).format(v ?? 0);
+  formatNumber(v ?? 0, { style: "currency", currency: currency || "EUR" });
 
 function QuoteView({ token, quote: initial }: { token: string; quote: SharedQuote }) {
   const [quote, setQuote] = useState(initial);

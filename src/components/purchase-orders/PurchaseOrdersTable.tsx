@@ -56,7 +56,8 @@ import {
   X,
 } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { t, getLanguage } from "@/lib/i18n";
+import { formatDate } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
@@ -122,9 +123,7 @@ const STATUS_TRANSITIONS: Record<PurchaseOrderStatus, PurchaseOrderStatus[]> = {
 };
 
 const formatCurrency = (amount: number, currencyCode?: string) =>
-  formatMoney(amount, currencyCode, {
-    locale: getLanguage() === "el" ? "el-GR" : "en-US",
-  });
+  formatMoney(amount, currencyCode);
 
 const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
   // The list endpoint intentionally returns only itemCount. Fetch the full,
@@ -261,15 +260,6 @@ const PurchaseOrdersTable = ({
     () => (actionsId ? (orders.find((o) => o.id === actionsId) ?? null) : null),
     [actionsId, orders],
   );
-
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return new Intl.DateTimeFormat(getLanguage() === "el" ? "el-GR" : "en-US", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(date);
-  };
 
   const handleDeleteClick = (order: PurchaseOrder) => {
     setDeletingOrder(order);

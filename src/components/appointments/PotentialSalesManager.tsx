@@ -15,20 +15,16 @@ import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { formatNumber, numberFormat } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 
 interface PotentialSalesManagerProps {
   items: StoreCatalogItem[];
 }
 
-const currencyFormatter = new Intl.NumberFormat("el-GR", {
-  style: "currency",
-  currency: "EUR",
-});
-
 function formatPrice(value: number) {
-  return currencyFormatter.format(Number.isFinite(value) ? value : 0);
+  return formatNumber(value, { style: "currency", currency: "EUR" });
 }
 
 function formatUnitLabel(unitLabel: string) {
@@ -57,8 +53,7 @@ const PotentialSalesManager = ({
   const [search, setSearch] = useState("");
   const [actingId, setActingId] = useState<string | null>(null);
 
-  const locale = getLanguage() === "en" ? "en-US" : "el-GR";
-  const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const numberFormatter = numberFormat();
   const normalizedSearch = search.trim().toLowerCase();
   const activePotentialCount = items.filter(
     (item) => item.isActive !== false && item.isPotentialSale !== false,

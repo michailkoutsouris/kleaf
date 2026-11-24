@@ -27,9 +27,10 @@ import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { downloadCsv } from "@/lib/csv-export";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { formatMoney, getCurrencyLocale } from "@/shared/currency";
+import { formatMoney } from "@/shared/currency";
+import { formatLocale } from "@/lib/formats";
 import { api } from "@/lib/rpc-api";
 
 const REGISTER_CLOSURE_ACCENT =
@@ -141,7 +142,7 @@ const RegisterClosureService = () => {
   const isLoading = registerClosureInitialLoading;
   const hasResolvedRegisterClosurePage =
     pageData !== undefined;
-  const locale = getCurrencyLocale(getLanguage());
+  const locale = formatLocale(); // memo key: formats changed
 
   const handleAddClosure = useCallback(() => {
     setClosureDialog({ open: true });
@@ -230,7 +231,7 @@ const RegisterClosureService = () => {
   }, [closures]);
 
   const formatMetricAmount = useCallback(
-    (amount: number) => formatMoney(amount, currency, { locale }),
+    (amount: number) => formatMoney(amount, currency),
     [currency, locale],
   );
 

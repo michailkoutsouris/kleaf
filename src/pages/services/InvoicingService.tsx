@@ -79,6 +79,7 @@ import {
 } from "@/components/ui/select";
 import { SectionHeader } from "@/components/ui/section-header";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
+import { formatNumber } from "@/lib/formats";
 import { createShareLink, shareUrl } from "@/lib/share-storage";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -967,7 +968,7 @@ const InvoicingService = () => {
               title={t("Generated invoices")}
               value={
                 <span className="font-mono tabular-nums">
-                  {invoices.length.toLocaleString()}
+                  {formatNumber(invoices.length)}
                 </span>
               }
               icon={Invoice}
@@ -985,7 +986,7 @@ const InvoicingService = () => {
               title={t("Invoiced sources")}
               value={
                 <span className="font-mono tabular-nums">
-                  {metrics.activeSources.toLocaleString()}
+                  {formatNumber(metrics.activeSources)}
                 </span>
               }
               icon={Link2}
@@ -994,7 +995,7 @@ const InvoicingService = () => {
               title={t("Greek invoices")}
               value={
                 <span className="font-mono tabular-nums">
-                  {metrics.greekCount.toLocaleString()}
+                  {formatNumber(metrics.greekCount)}
                 </span>
               }
               icon={Globe}

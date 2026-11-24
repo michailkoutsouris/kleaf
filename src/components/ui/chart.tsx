@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
+import { formatNumber } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 
 // Format: { THEME_NAME: CSS_SELECTOR }
@@ -244,7 +245,9 @@ const ChartTooltipContent = React.forwardRef<
                           typeof item.value === "string"
                             ? valueFormatter
                               ? valueFormatter(item.value)
-                              : item.value.toLocaleString()
+                              : typeof item.value === "number"
+                                ? formatNumber(item.value)
+                                : item.value
                             : String(item.value)}
                         </span>
                       )}

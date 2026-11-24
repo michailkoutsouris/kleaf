@@ -50,7 +50,7 @@ import {
   X,
   Save,
 } from "@/components/ui/phosphor-icons";
-import { t, getLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { measureAsync } from "@/lib/performanceMarks";
 import { useToast } from "@/hooks/use-toast";
@@ -220,9 +220,7 @@ const PurchaseOrderDialog = ({
   }, [order, open, organizationCurrency]);
 
   const formatCurrency = (amount: number) => {
-    return formatMoney(amount, currency || organizationCurrency, {
-      locale: getLanguage() === "el" ? "el-GR" : "en-US",
-    });
+    return formatMoney(amount, currency || organizationCurrency);
   };
 
   // Filter items by search and not already added

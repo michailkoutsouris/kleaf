@@ -76,6 +76,7 @@ import { EntityPicker } from "@/components/vehicles/EntityPicker";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate } from "@/lib/formats";
 import {
   addLeadActivity,
   convertLead,
@@ -87,7 +88,7 @@ import {
   type LeadStage,
 } from "@/lib/crm-storage";
 import { toCrmMutationErrorDescription } from "@/lib/crm-error-messages";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -300,9 +301,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
                 {t(ACTIVITY_LABELS[activity.kind] ?? activity.kind)}
               </Badge>
               <span className="text-xs tabular-nums text-muted-foreground">
-                {new Date(activity.happenedAt).toLocaleString(
-                  getLanguage() === "el" ? "el-GR" : "en-GB",
-                )}
+                {formatDate(activity.happenedAt, { dateStyle: "short", timeStyle: "medium" })}
               </span>
             </div>
             {activity.body ? <p className="mt-1">{activity.body}</p> : null}
@@ -468,7 +467,7 @@ export default function CrmService() {
   );
 
   const money = (value: number) =>
-    formatMoney(value, currencyCode, { locale: getLanguage() === "el" ? "el-GR" : "en-GB" });
+    formatMoney(value, currencyCode);
 
   const onSave = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -793,16 +792,13 @@ export default function CrmService() {
                             ? t(SOURCE_LABELS[lead.source] ?? lead.source)
                             : null;
                           const followUpLabel = lead.nextFollowUpAt
-                            ? new Date(
+                            ? formatDate(new Date(
                                 `${lead.nextFollowUpAt}T00:00:00`,
-                              ).toLocaleDateString(
-                                getLanguage() === "el" ? "el-GR" : "en-GB",
-                                {
+                              ), {
                                   day: "2-digit",
                                   month: "short",
                                   year: "numeric",
-                                },
-                              )
+                                })
                             : null;
 
                           return (

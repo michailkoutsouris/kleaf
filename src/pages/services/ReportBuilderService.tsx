@@ -82,6 +82,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -382,7 +383,7 @@ export default function ReportBuilderService() {
 
   const isMoney = metricDef?.money ?? false;
   const fmt = useCallback(
-    (v: number) => (isMoney ? formatAmount(v) : v.toLocaleString()),
+    (v: number) => (isMoney ? formatAmount(v) : formatNumber(v)),
     [isMoney, formatAmount],
   );
   const valueLabel = useMemo(() => {
@@ -497,10 +498,10 @@ export default function ReportBuilderService() {
       initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
       metrics={
         <div className="korvin-metric-grid">
-          <MetricTile title={t("Total")} value={result ? (isMoney ? formatAmount(summary.total) : summary.total.toLocaleString()) : "—"} icon={Coins} />
-          <MetricTile title={t("Average")} value={result ? (isMoney ? formatAmount(summary.average) : Math.round(summary.average).toLocaleString()) : "—"} icon={Calculator} />
-          <MetricTile title={t("Groups")} value={result ? summary.groups.toLocaleString() : "—"} icon={ChartBar} />
-          <MetricTile title={t("Records")} value={result ? summary.records.toLocaleString() : "—"} icon={Hash} />
+          <MetricTile title={t("Total")} value={result ? (isMoney ? formatAmount(summary.total) : formatNumber(summary.total)) : "—"} icon={Coins} />
+          <MetricTile title={t("Average")} value={result ? (isMoney ? formatAmount(summary.average) : formatNumber(Math.round(summary.average))) : "—"} icon={Calculator} />
+          <MetricTile title={t("Groups")} value={result ? formatNumber(summary.groups) : "—"} icon={ChartBar} />
+          <MetricTile title={t("Records")} value={result ? formatNumber(summary.records) : "—"} icon={Hash} />
         </div>
       }
     >

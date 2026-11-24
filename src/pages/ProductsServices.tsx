@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/data-table-content";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { useToast } from "@/hooks/use-toast";
+import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
   Collapsible,
@@ -130,16 +131,12 @@ const ProductsServices = () => {
   }>({ open: false, item: null });
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const currencyFormatter = useMemo(
-    () =>
-      new Intl.NumberFormat("el-GR", {
-        style: "currency",
-        currency: "EUR",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }),
-    [],
-  );
+  const currencyFormatter = numberFormat({
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
   const templateFilterSections: FilterSection[] = useMemo(
     () => [

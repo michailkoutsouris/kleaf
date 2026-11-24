@@ -15,7 +15,8 @@ import {
 import { useSetPageBackground } from "@/context/PageBackgroundContext";
 import PageTransition from "@/components/PageTransition";
 import { NEUTRAL_PAGE_ACCENT } from "@/components/services/ServicePageShell";
-import { getLanguage, t } from "@/lib/i18n";
+import { formatDate, formatLocale, numberFormat } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import {
   type Bill,
   type BusinessProfile,
@@ -202,7 +203,7 @@ const buildMonthlyRevenueSeries = (
       : 0;
 
   return entries.map(([monthKey, total]) => ({
-    label: parseDateKey(`${monthKey}-01`).toLocaleDateString(locale, {
+    label: formatDate(parseDateKey(`${monthKey}-01`), {
       month: "short",
       year: "2-digit",
     }),
@@ -249,7 +250,7 @@ const buildDailyRevenueSeries = (
       : 0;
 
   return entries.map(([dateKey, total]) => ({
-    label: parseDateKey(dateKey).toLocaleDateString(locale, {
+    label: formatDate(parseDateKey(dateKey), {
       month: "short",
       day: "numeric",
     }),
@@ -305,7 +306,7 @@ const buildPaymentMethodsSeries = (
   });
 
   return Object.entries(dailyTotals).map(([dateKey, values]) => ({
-    label: parseDateKey(dateKey).toLocaleDateString(locale, { day: "numeric" }),
+    label: formatDate(parseDateKey(dateKey), { day: "numeric" }),
     pos: values.pos,
     cash: values.cash,
     cashVariance: values.cashVariance,
@@ -464,7 +465,7 @@ const Dashboard = () => {
     null,
   );
 
-  const locale = getLanguage() === "en" ? "en-US" : "el-GR";
+  const locale = formatLocale(); // memo key: formats changed
   const evilBarConfig = {
     revenue: { label: t("Revenue"), color: "hsl(var(--chart-1))" },
   } satisfies ChartConfig;
@@ -483,7 +484,7 @@ const Dashboard = () => {
 
   const moneyFormatter = useMemo(
     () =>
-      new Intl.NumberFormat(locale, {
+      numberFormat({
         style: "currency",
         currency: "EUR",
         minimumFractionDigits: 2,
@@ -494,7 +495,7 @@ const Dashboard = () => {
 
   const compactMoneyFormatter = useMemo(
     () =>
-      new Intl.NumberFormat(locale, {
+      numberFormat({
         style: "currency",
         currency: "EUR",
         notation: "compact",
@@ -649,7 +650,7 @@ const Dashboard = () => {
       now.getMonth() - paymentMethodsMonthOffset,
       1,
     );
-    return targetMonthDate.toLocaleDateString(locale, {
+    return formatDate(targetMonthDate, {
       month: "long",
       year: "numeric",
     });

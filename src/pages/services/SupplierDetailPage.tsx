@@ -1,7 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import {
   ArrowLeft,
   Banknote,
@@ -62,8 +60,9 @@ import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate, formatLocale } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import {
   updateInventorySupplierAvatar,
   type InventorySupplier,
@@ -140,7 +139,7 @@ const SupplierDetailPage = () => {
     (supplierInitialLoading || ordersInitialLoading);
   const hasResolvedSupplierDetail =
     supplierQueryData !== undefined && ordersQueryData !== undefined;
-  const locale = getLanguage() === "el" ? el : enUS;
+  const locale = formatLocale(); // memo key: formats changed
 
   useEffect(() => {
     document.title = supplier
@@ -238,7 +237,7 @@ const SupplierDetailPage = () => {
 
       const key = order.orderDate.slice(0, 10);
       const existing = byDate.get(key) ?? {
-        label: format(date, "d MMM yy", { locale }),
+        label: formatDate(date, { day: "numeric", month: "short", year: "2-digit" }),
         value: 0,
       };
 
