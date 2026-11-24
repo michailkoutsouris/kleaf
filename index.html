@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="el" data-density="compact">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>LM Korvin</title>
+    <meta
+      name="description"
+      content="LM Korvin — Business Operations Platform"
+    />
+    <meta name="author" content="LM Korvin" />
+
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="googlebot" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      href="/fonts/GeistVariable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/GeistMonoVariable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var theme = null;
+        var borderRadius = null;
+        var language = null;
+        var user = null;
+
+        try {
+          var rawSnapshot = window.localStorage.getItem(
+            "korvin:offline-auth-snapshot",
+          );
+          var snapshot = rawSnapshot ? JSON.parse(rawSnapshot) : null;
+          user = snapshot && snapshot.user ? snapshot.user : null;
+          var userId = user && (user.baUserId || user.userId);
+          var rawVisualPreferences = window.localStorage.getItem(
+            "korvin:visual-preferences",
+          );
+          var visualPreferences = rawVisualPreferences
+            ? JSON.parse(rawVisualPreferences)
+            : null;
+          var visualPreferencesUserId =
+            visualPreferences && visualPreferences.userId;
+          var canUseVisualPreferences =
+            visualPreferences &&
+            (!visualPreferencesUserId ||
+              !userId ||
+              visualPreferencesUserId === userId);
+
+          if (canUseVisualPreferences) {
+            theme = visualPreferences.theme;
+            borderRadius = visualPreferences.borderRadius;
+            language = visualPreferences.language;
+          }
+
+          if (user) {
+            theme = theme || user.theme;
+            borderRadius = borderRadius || user.borderRadius;
+            language = language || user.language;
+          }
+
+          var storedLanguage = window.localStorage.getItem("language");
+          if (language !== "en" && language !== "el") {
+            language = storedLanguage === "en" ? "en" : "el";
+          }
+
+          root.lang = language;
+          root.setAttribute("data-language", language);
+          window.sessionStorage.setItem("language", language);
+          window.localStorage.setItem("language", language);
+        } catch (_error) {
+          language = root.lang || "el";
+        }
+
+        // Login / signup pages present with a fixed look regardless of cached
+        // preferences: always rounded corners and the system colour scheme.
+        // Keep in sync with useAuthPagePresentation().
+        var path = window.location.pathname;
+        if (path === "/login" || path === "/signup") {
+          theme = "system";
+          borderRadius = "rounded";
+        }
+
+        var prefersDark = false;
+        if (theme === "system" && window.matchMedia) {
+          prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        }
+
+        root.classList.toggle("dark", theme === "dark" || prefersDark);
+        root.classList.toggle("sharp", borderRadius === "sharp");
+      })();
+    </script>
+  </head>
+
+  <body>
+    <!-- Boot loader: shown immediately before React/Vite JS loads.
+         Visually identical to UniversalLoaderOverlay:
+         Phosphor SpinnerGap spinner, pulsing BrandLogo, dark background.
+         Defaults to dark because LM Korvin is primarily a dark app and
+         the user's profile theme isn't available until after auth resolves.
+         This prevents the white-flash → dark-flash double-loader mismatch. -->
+    <div id="boot-loader" aria-busy="true" aria-label="Loading LM Korvin">
+      <div class="boot-loader-inner">
+        <div class="boot-logo-wrap">
+          <img
+            src="/logo-dark.svg"
+            alt="LM Korvin"
+            class="boot-logo"
+            draggable="false"
+          />
+        </div>
+        <svg
+          class="boot-spinner"
+          viewBox="0 0 256 256"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M136,32V64a8,8,0,0,1-16,0V32a8,8,0,0,1,16,0Zm88,88H192a8,8,0,0,0,0,16h32a8,8,0,0,0,0-16Zm-45.09,47.6a8,8,0,0,0-11.31,11.31l22.62,22.63a8,8,0,0,0,11.32-11.32ZM128,184a8,8,0,0,0-8,8v32a8,8,0,0,0,16,0V192A8,8,0,0,0,128,184ZM77.09,167.6,54.46,190.22a8,8,0,0,0,11.32,11.32L88.4,178.91A8,8,0,0,0,77.09,167.6ZM72,128a8,8,0,0,0-8-8H32a8,8,0,0,0,0,16H64A8,8,0,0,0,72,128ZM65.78,54.46A8,8,0,0,0,54.46,65.78L77.09,88.4A8,8,0,0,0,88.4,77.09Z" />
+        </svg>
+      </div>
+    </div>
+    <style>
+      /* Boot loader: always dark — matches --background: 0 0% 1% (.dark) */
+      #boot-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: hsl(0 0% 1%);
+      }
+      .boot-loader-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.25rem;
+      }
+      /* Spinner: matches the React LoadingSpinner and muted dark-theme color. */
+      .boot-spinner {
+        width: 1.75rem;
+        height: 1.75rem;
+        color: hsl(0 0% 72%);
+        animation: boot-spin 1s linear infinite;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* Logo: matches BrandLogo h-10 (2.5rem) with animate-pulse */
+      .boot-logo-wrap {
+        position: relative;
+        animation: boot-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      .boot-logo {
+        height: 2.5rem;
+        width: auto;
+        user-select: none;
+        display: block;
+      }
+      @keyframes boot-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+      #boot-loader.boot-hiding {
+        opacity: 0;
+        transition: opacity 80ms ease-out;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-logo-wrap,
+        .boot-spinner {
+          animation: none;
+        }
+      }
+    </style>
+    <div id="root"></div>
+    <script>
+      // Initialize title with page name based on current path and language
+      function updateTitle() {
+        const path = window.location.pathname;
+        // Get language from localStorage, or from HTML lang attribute, default to "el"
+        const language =
+          localStorage.getItem("language") ||
+          document.documentElement.lang ||
+          "el";
+
+        let pageName = "Dashboard";
+
+        // English titles
+        const titlesEn = {
+          "/": "Dashboard",
+          "/dashboard": "Dashboard",
+          "/core": "Core",
+          "/settings/account": "Account Settings",
+          "/settings/organization": "Organization Settings",
+          "/login": "Login",
+          "/signup": "Sign Up",
+          "/operations": "Operations",
+          "/operations/accommodation": "Accommodation",
+          "/operations/inventory": "Inventory",
+          "/operations/customers": "Customers",
+          "/operations/sales": "Sales",
+          "/operations/suppliers-orders": "Suppliers & Orders",
+          "/operations/products-services": "Products & Services",
+        };
+
+        // Greek titles
+        const titlesEl = {
+          "/": "Πίνακας Ελέγχου",
+          "/dashboard": "Πίνακας Ελέγχου",
+          "/core": "Βασικά",
+          "/settings/account": "Ρυθμίσεις Λογαριασμού",
+          "/settings/organization": "Ρυθμίσεις Οργανισμού",
+          "/login": "Σύνδεση",
+          "/signup": "Εγγραφή",
+          "/operations": "Λειτουργίες",
+          "/operations/accommodation": "Καταλύματα",
+          "/operations/inventory": "Αποθήκη",
+          "/operations/customers": "Πελάτες",
+          "/operations/sales": "Πωλήσεις",
+          "/operations/suppliers-orders": "Προμηθευτές & Παραγγελίες",
+          "/operations/products-services": "Προϊόντα & Υπηρεσίες",
+        };
+
+        const titles = language === "en" ? titlesEn : titlesEl;
+        pageName =
+          titles[path] || (language === "en" ? "LM Korvin" : "LM Korvin");
+
+        const appName = language === "en" ? "LM Korvin" : "LM Korvin";
+        document.title = appName + " - " + pageName;
+      }
+
+      updateTitle();
+
+      // Listen for route changes
+      window.addEventListener("popstate", updateTitle);
+
+      // Observe history changes
+      const originalPushState = window.history.pushState;
+      const originalReplaceState = window.history.replaceState;
+
+      window.history.pushState = function () {
+        originalPushState.apply(this, arguments);
+        updateTitle();
+      };
+
+      window.history.replaceState = function () {
+        originalReplaceState.apply(this, arguments);
+        updateTitle();
+      };
+
+      // Listen for language changes in localStorage (cross-tab)
+      window.addEventListener("storage", (e) => {
+        if (e.key === "language") {
+          updateTitle();
+        }
+      });
+
+      // Listen for custom language change events (same tab)
+      window.addEventListener("languageChanged", () => {
+        updateTitle();
+      });
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

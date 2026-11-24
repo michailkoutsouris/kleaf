@@ -1,0 +1,339 @@
+import * as React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+
+import { cn } from "@/lib/utils";
+
+const SCROLL_FADE_THRESHOLD = 1;
+
+interface DialogScrollFadeState {
+  showTopFade: boolean;
+  showBottomFade: boolean;
+}
+
+const DEFAULT_DIALOG_SCROLL_FADE_STATE: DialogScrollFadeState = {
+  showTopFade: false,
+  showBottomFade: false,
+};
+
+const getDialogScrollFadeState = (
+  element: HTMLDivElement,
+): DialogScrollFadeState => {
+  const overflowY = window.getComputedStyle(element).overflowY;
+  const supportsVerticalScroll =
+    overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
+  const { scrollTop, scrollHeight, clientHeight } = element;
+  const hasOverflow =
+    supportsVerticalScroll &&
+    scrollHeight - clientHeight > SCROLL_FADE_THRESHOLD;
+
+  if (!hasOverflow) {
+    return DEFAULT_DIALOG_SCROLL_FADE_STATE;
+  }
+
+  return {
+    showTopFade: scrollTop > SCROLL_FADE_THRESHOLD,
+    showBottomFade:
+      scrollTop + clientHeight < scrollHeight - SCROLL_FADE_THRESHOLD,
+  };
+};
+
+const assignRef = <T,>(ref: React.ForwardedRef<T>, value: T | null): void => {
+  if (typeof ref === "function") {
+    ref(value);
+    return;
+  }
+
+  if (ref) {
+    ref.current = value;
+  }
+};
+
+const useDialogScrollFades = (
+  forwardedRef: React.ForwardedRef<HTMLDivElement>,
+) => {
+  const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  const [fadeState, setFadeState] = React.useState<DialogScrollFadeState>(
+    DEFAULT_DIALOG_SCROLL_FADE_STATE,
+  );
+
+  const setScrollRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollRef.current = node;
+      assignRef(forwardedRef, node);
+    },
+    [forwardedRef],
+  );
+
+  const updateFadeState = React.useCallback(() => {
+    const element = scrollRef.current;
+    if (!element) {
+      return;
+    }
+
+    setFadeState((previous) => {
+      const next = getDialogScrollFadeState(element);
+      if (
+        previous.showTopFade === next.showTopFade &&
+        previous.showBottomFade === next.showBottomFade
+      ) {
+        return previous;
+      }
+
+      return next;
+    });
+  }, []);
+
+  React.useEffect(() => {
+    const element = scrollRef.current;
+    if (!element) {
+      return;
+    }
+
+    const handleScroll = () => {
+      updateFadeState();
+    };
+
+    element.addEventListener("scroll", handleScroll, { passive: true });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        updateFadeState();
+      });
+      resizeObserver.observe(element);
+    }
+
+    const animationFrameId = requestAnimationFrame(updateFadeState);
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      element.removeEventListener("scroll", handleScroll);
+      resizeObserver?.disconnect();
+    };
+  }, [updateFadeState]);
+
+  React.useEffect(() => {
+    updateFadeState();
+  });
+
+  return {
+    fadeState,
+    setScrollRef,
+  };
+};
+
+/**
+ * Clicking outside a non-dismissable dialog keeps it open but blurs focus to
+ * `<body>`, which stops the pane's key handling (Enter submits / Escape cancels,
+ * plus Tab and typing) from ever firing — those handlers live on the pane and
+ * only see events that bubble through it. Pull focus back into `target`,
+ * deferred so it settles after the browser's own focus handling for the same
+ * interaction. `target` must be focusable (give panes `tabIndex={-1}`).
+ *
+ * IMPORTANT: the "is focus already inside?" decision must happen INSIDE the
+ * deferred callback, never at call time. Radix fires `onInteractOutside` on
+ * POINTERDOWN — at that instant focus is still inside the pane (the browser
+ * blurs it on mousedown's default action, which runs after) — so a call-time
+ * check would conclude there is nothing to do and the blur would win.
+ */
+export function restoreDialogFocus(target: HTMLElement | null): void {
+  if (!target) {
+    return;
+  }
+  requestAnimationFrame(() => {
+    if (target.isConnected && !target.contains(document.activeElement)) {
+      target.focus({ preventScroll: true });
+    }
+  });
+}
+
+/**
+ * True when an event target sits inside a PORTALLED floating layer — a
+ * Select menu, Popover, date-picker calendar, combobox… (every Radix popper
+ * mounts inside `[data-radix-popper-content-wrapper]` at `document.body`).
+ *
+ * Those layers are DOM-outside the DialogContent while logically inside the
+ * dialog, so a dialog's "outside interaction" handling must leave them
+ * alone: calling `restoreDialogFocus` for a pointerdown on a calendar day
+ * yanks focus out of the popover mid-click, the popover dismisses on
+ * focus-outside, the day unmounts between mousedown and click, and the
+ * selection never happens (keyboard selection worked; the mouse didn't).
+ */
+export function isInteractionInFloatingLayer(
+  target: EventTarget | null,
+): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest("[data-radix-popper-content-wrapper]"))
+  );
+}
+
+const Dialog = DialogPrimitive.Root;
+
+const DialogTrigger = DialogPrimitive.Trigger;
+
+const DialogPortal = DialogPrimitive.Portal;
+
+const DialogClose = DialogPrimitive.Close;
+
+const DialogOverlay = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Overlay>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Overlay
+    ref={ref}
+    className={cn(
+      "fixed inset-0 z-50 bg-white/55 backdrop-blur-md dark:bg-overlay/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      className,
+    )}
+    {...props}
+  />
+));
+DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
+
+const DialogContent = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
+>(({ className, children, ...props }, ref) => {
+  const { fadeState, setScrollRef } = useDialogScrollFades(ref);
+
+  return (
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        ref={setScrollRef}
+        data-korvin-dialog-content="true"
+        className={cn(
+          "korvin-scrollbar-hidden fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-4 text-foreground shadow-xl outline-none duration-fast sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)] data-[state=open]:animate-dialog-in-center data-[state=closed]:animate-dialog-out-center",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+
+        {/* Scroll fades — kept mounted and faded via opacity so they ease in/out
+            as scrollability changes, instead of popping. */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-200 ease-korvin",
+            fadeState.showTopFade ? "opacity-100" : "opacity-0",
+          )}
+        />
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-200 ease-korvin",
+            fadeState.showBottomFade ? "opacity-100" : "opacity-0",
+          )}
+        />
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  );
+});
+DialogContent.displayName = DialogPrimitive.Content.displayName;
+
+const DialogHeader = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn("flex flex-col gap-1.5 text-left", className)}
+    {...props}
+  />
+);
+DialogHeader.displayName = "DialogHeader";
+
+const DialogFooter = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      "mt-2 grid w-full gap-2 pb-px sm:grid-flow-col sm:auto-cols-fr [&>*]:w-full",
+      className,
+    )}
+    {...props}
+  />
+);
+DialogFooter.displayName = "DialogFooter";
+
+const DialogTitle = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Title>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Title
+    ref={ref}
+    className={cn(
+      "font-heading text-base font-semibold tracking-[-0.01em]",
+      className,
+    )}
+    {...props}
+  />
+));
+DialogTitle.displayName = DialogPrimitive.Title.displayName;
+
+const DialogDescription = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Description>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Description
+    ref={ref}
+    className={cn("text-sm text-muted-foreground", className)}
+    {...props}
+  />
+));
+DialogDescription.displayName = DialogPrimitive.Description.displayName;
+
+const DialogScrollBody = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, children, ...props }, forwardedRef) => {
+  const { fadeState, setScrollRef } = useDialogScrollFades(forwardedRef);
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={setScrollRef}
+        className={cn(
+          "korvin-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </div>
+
+      {/* Scroll fades — kept mounted and faded via opacity so they ease in/out
+          as scrollability changes, instead of popping. */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-200 ease-korvin",
+          fadeState.showTopFade ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-200 ease-korvin",
+          fadeState.showBottomFade ? "opacity-100" : "opacity-0",
+        )}
+      />
+    </div>
+  );
+});
+DialogScrollBody.displayName = "DialogScrollBody";
+
+export {
+  Dialog,
+  DialogTrigger,
+  DialogClose,
+  DialogOverlay,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+  DialogScrollBody,
+};

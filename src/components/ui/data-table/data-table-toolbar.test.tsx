@@ -1,0 +1,315 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import {
+  getCoreRowModel,
+  getFacetedMinMaxValues,
+  getFacetedRowModel,
+  getFacetedUniqueValues,
+  getFilteredRowModel,
+  useReactTable,
+  type ColumnDef,
+} from "@tanstack/react-table";
+
+import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
+import { arrIncludesExact } from "@/components/ui/data-table/filters";
+import "@/components/ui/data-table/types";
+
+interface Row {
+  id: string;
+  name: string;
+  status: string;
+}
+
+const ROWS: Row[] = [
+  { id: "1", name: "Alpha", status: "active" },
+  { id: "2", name: "Beta", status: "inactive" },
+  { id: "3", name: "Gamma", status: "active" },
+];
+
+/** Renders the toolbar over a real TanStack table and exposes the rows. */
+function Harness({
+  withFilter = true,
+  withSearch = true,
+}: {
+  withFilter?: boolean;
+  withSearch?: boolean;
+}) {
+  const columns: ColumnDef<Row>[] = [
+    {
+      id: "name",
+      accessorKey: "name",
+      filterFn: (row, _id, value) =>
+        row.original.name.toLowerCase().includes(String(value).toLowerCase()),
+      meta: withSearch
+        ? { label: "Name", variant: "text", placeholder: "Search rows..." }
+        : { label: "Name" },
+      enableHiding: false,
+    },
+    {
+      id: "status",
+      accessorKey: "status",
+      filterFn: arrIncludesExact,
+      meta: withFilter
+        ? {
+            label: "Status",
+            variant: "multiSelect",
+            options: [
+              { value: "active", label: "Active" },
+              { value: "inactive", label: "Inactive" },
+            ],
+          }
+        : { label: "Status" },
+    },
+  ];
+
+  const table = useReactTable({
+    data: ROWS,
+    columns,
+    getRowId: (row) => row.id,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getFacetedRowModel: getFacetedRowModel(),
+    getFacetedUniqueValues: getFacetedUniqueValues(),
+  });
+
+  return (
+    <div>
+      <DataTableToolbar table={table} />
+      <ul data-testid="rows">
+        {table.getRowModel().rows.map((row) => (
+          <li key={row.id}>{row.original.name}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const visibleNames = () =>
+  within(screen.getByTestId("rows"))
+    .getAllByRole("listitem")
+    .map((node) => node.textContent);
+
+interface AmountRow {
+  id: string;
+  name: string;
+  amount: number;
+}
+
+const AMOUNT_ROWS: AmountRow[] = [
+  { id: "1", name: "Alpha", amount: 10 },
+  { id: "2", name: "Beta", amount: 20 },
+  { id: "3", name: "Gamma", amount: 30 },
+];
+
+/** Harness for the `range` filter variant (numeric column + min/max facets). */
+function RangeHarness() {
+  const columns: ColumnDef<AmountRow>[] = [
+    { id: "name", accessorKey: "name", meta: { label: "Name" } },
+    {
+      id: "amount",
+      accessorKey: "amount",
+      filterFn: "inNumberRange",
+      meta: {
+        label: "Amount",
+        variant: "range",
+        rangeFormatter: (value: number) => `€${value}`,
+      },
+    },
+  ];
+
+  const table = useReactTable({
+    data: AMOUNT_ROWS,
+    columns,
+    getRowId: (row) => row.id,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getFacetedRowModel: getFacetedRowModel(),
+    getFacetedUniqueValues: getFacetedUniqueValues(),
+    getFacetedMinMaxValues: getFacetedMinMaxValues(),
+  });
+
+  return (
+    <div>
+      <DataTableToolbar table={table} />
+      <ul data-testid="rows">
+        {table.getRowModel().rows.map((row) => (
+          <li key={row.id}>{row.original.name}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+describe("DataTableToolbar", () => {
+  it("keeps the search field collapsed until the Search button is pressed", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    // Collapsed: the field is rendered but hidden from assistive tech.
+    const searchButton = screen.getByRole("button", { name: "Search" });
+    expect(searchButton).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(searchButton);
+
+    expect(searchButton).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByPlaceholderText("Search rows...")).toBeInTheDocument();
+  });
+
+  it("exposes the trigger the master + / macro clicks", () => {
+    render(<Harness />);
+
+    // Layout's macro engine finds a collapsed search by this attribute and
+    // clicks it, since the hidden input itself cannot take focus.
+    expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute(
+      "data-korvin-search-trigger",
+      "true",
+    );
+  });
+
+  it("shows no shortcut cap while the master key is not held", () => {
+    render(<Harness />);
+
+    // The "/" cap is a macro reveal, not permanent chrome.
+    expect(
+      within(screen.getByRole("button", { name: "Search" })).queryByText("/"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("filters rows through the expanded search field", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(screen.getByPlaceholderText("Search rows..."), "alp");
+
+    expect(visibleNames()).toEqual(["Alpha"]);
+  });
+
+  it("stays expanded while it holds a query and collapses when cleared", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    const searchButton = screen.getByRole("button", { name: "Search" });
+    await user.click(searchButton);
+    await user.type(screen.getByPlaceholderText("Search rows..."), "beta");
+
+    // Toggling with a query present clears it and folds the field away.
+    await user.click(searchButton);
+
+    expect(searchButton).toHaveAttribute("aria-expanded", "false");
+    expect(visibleNames()).toHaveLength(3);
+  });
+
+  it("makes the page inert while a filter dropdown is open (scroll freeze)", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    expect(screen.getByTestId("rows")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    await screen.findByRole("group", { name: "Status" });
+
+    // Radix modal marks everything outside the popover inert, which is what
+    // holds the page still while values are being picked.
+    expect(screen.getByTestId("rows").closest("[aria-hidden]")).not.toBeNull();
+  });
+
+  it("matches faceted filter values exactly, never as substrings", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    const popover = await screen.findByRole("group", { name: "Status" });
+    await user.click(within(popover).getByText("Active"));
+    await user.keyboard("{Escape}");
+
+    // "active" must NOT also match "inactive" (the arrIncludesSome trap).
+    expect(visibleNames()).toEqual(["Alpha", "Gamma"]);
+  });
+
+  it("toggles a faceted value off on a second click (no stale selection)", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    const popover = await screen.findByRole("group", { name: "Status" });
+
+    // On: only actives remain.
+    await user.click(within(popover).getByText("Active"));
+    await user.keyboard("{Escape}");
+    expect(visibleNames()).toEqual(["Alpha", "Gamma"]);
+
+    // Off (same value again): the selection must clear, not re-add.
+    // expanded:false picks the trigger over its now-present "Clear" reset.
+    await user.click(
+      screen.getByRole("button", { name: /Status/, expanded: false }),
+    );
+    await user.click(
+      within(await screen.findByRole("group", { name: "Status" })).getByText(
+        "Active",
+      ),
+    );
+    await user.keyboard("{Escape}");
+    expect(visibleNames()).toHaveLength(3);
+  });
+
+  it("clears every column filter from the toolbar", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    const popover = await screen.findByRole("group", { name: "Status" });
+    await user.click(within(popover).getByText("Inactive"));
+    await user.keyboard("{Escape}");
+    expect(visibleNames()).toEqual(["Beta"]);
+
+    await user.click(screen.getByRole("button", { name: "Clear all" }));
+
+    expect(visibleNames()).toHaveLength(3);
+  });
+
+  it("omits the search button when no column declares a text filter", () => {
+    render(<Harness withSearch={false} />);
+
+    expect(
+      screen.queryByRole("button", { name: "Search" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("filters rows through a range-variant slider and clears back to full span", async () => {
+    const user = userEvent.setup();
+    render(<RangeHarness />);
+
+    // Dashed filter button carries the column label.
+    const trigger = screen.getByRole("button", { name: /Amount/ });
+    await user.click(trigger);
+
+    // Two thumbs over the faceted min/max bounds.
+    const thumbs = screen.getAllByRole("slider");
+    expect(thumbs).toHaveLength(2);
+    expect(thumbs[0]).toHaveAttribute("aria-valuemin", "10");
+    expect(thumbs[1]).toHaveAttribute("aria-valuemax", "30");
+
+    // Narrow the max end: 30 → 29 excludes Gamma (amount 30).
+    thumbs[1].focus();
+    await user.keyboard("{ArrowLeft}");
+    // The formatted range shows via the meta formatter (text query — the
+    // modal popover marks the page behind it inert, so role queries can't
+    // reach the row list until it closes).
+    expect(screen.getAllByText("€10 — €29").length).toBeGreaterThan(0);
+
+    await user.keyboard("{Escape}");
+    expect(visibleNames()).toEqual(["Alpha", "Beta"]);
+
+    // The trigger's X affordance clears the filter and restores every row.
+    await user.click(screen.getByRole("button", { name: "Clear Amount" }));
+    expect(visibleNames()).toEqual(["Alpha", "Beta", "Gamma"]);
+  });
+
+  it("omits the filter control when no column declares options", () => {
+    render(<Harness withFilter={false} />);
+
+    expect(screen.queryByRole("button", { name: /Status/ })).not.toBeInTheDocument();
+  });
+});

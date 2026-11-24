@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "reg_closures_org_date_live" ON "register_closures" USING btree ("organization_id","date") WHERE deleted_at is null;

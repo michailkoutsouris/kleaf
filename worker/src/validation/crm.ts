@@ -1,0 +1,42 @@
+// Argument schemas for worker/src/routes/crm.ts (CRM-lite leads pipeline).
+import { dateString, idArg, mediumText, money, mutationBase, optionalIdArg, shortText, z } from "./common";
+
+export const crmSchemas: Record<string, z.ZodTypeAny> = {
+  "crm.listLeads": z.object({ stage: z.string().max(20).optional().nullable() }).passthrough(),
+  "crm.listActivities": z.object({ leadId: idArg }).passthrough(),
+  "crm.upsertLead": z
+    .object({
+      ...mutationBase,
+      id: optionalIdArg,
+      title: z.string().min(1).max(300),
+      customerId: optionalIdArg.nullable(),
+      contactName: shortText.optional().nullable(),
+      companyName: shortText.optional().nullable(),
+      phone: z.string().max(64).optional().nullable(),
+      email: z.string().max(320).optional().nullable(),
+      source: z.string().max(50).optional().nullable(),
+      valueEstimate: money.optional().nullable(),
+      nextFollowUpAt: dateString.optional().nullable(),
+      notes: mediumText.optional().nullable(),
+    })
+    .passthrough(),
+  "crm.updateLeadStage": z
+    .object({
+      ...mutationBase,
+      id: idArg,
+      stage: z.enum(["new", "contacted", "offer", "won", "lost"]),
+      lostReason: shortText.optional().nullable(),
+    })
+    .passthrough(),
+  "crm.addActivity": z
+    .object({
+      ...mutationBase,
+      leadId: idArg,
+      kind: z.enum(["note", "call", "email", "meeting"]),
+      body: z.string().min(1).max(4000),
+      happenedAt: z.number().optional().nullable(),
+    })
+    .passthrough(),
+  "crm.convertLead": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "crm.deleteLead": z.object({ ...mutationBase, id: idArg }).passthrough(),
+};

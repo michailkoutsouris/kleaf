@@ -1,0 +1,102 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rpcMutationMock = vi.hoisted(() => vi.fn());
+const rpcQueryMock = vi.hoisted(() => vi.fn());
+const invalidateRpcMock = vi.hoisted(() => vi.fn());
+const upsertRpcListRowMock = vi.hoisted(() => vi.fn());
+const removeRpcListRowMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/rpc-client", async () => {
+  const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
+  class RpcAuthUnavailableError extends Error {
+    sessionExpired: boolean;
+    constructor(message = "Authentication is unavailable", sessionExpired = false) {
+      super(message);
+      this.sessionExpired = sessionExpired;
+    }
+  }
+  return {
+    rpcApi: api,
+    isRpcConfigured: true,
+    RpcAuthUnavailableError,
+    createClientMutationId: () => "cmid-test",
+    rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
+    rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
+  };
+});
+
+vi.mock("@/lib/query-client", () => ({
+  invalidateRpc: (...args: unknown[]) => invalidateRpcMock(...args),
+  upsertRpcListRow: (...args: unknown[]) => upsertRpcListRowMock(...args),
+  removeRpcListRow: (...args: unknown[]) => removeRpcListRowMock(...args),
+  upsertRpcPageRow: () => {},
+  removeRpcPageRow: () => {},
+}));
+
+const SERVER_ROW = {
+  publicId: "CUS-1",
+  fullName: "Maria Papadopoulou",
+  createdAt: 1,
+  updatedAt: 2,
+};
+
+describe("customers server-authoritative routing", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    rpcMutationMock.mockReset();
+    rpcQueryMock.mockReset();
+    invalidateRpcMock.mockReset();
+    upsertRpcListRowMock.mockReset();
+    removeRpcListRowMock.mockReset();
+  });
+
+  it("creates customers with a client CUS id and mutation id", async () => {
+    rpcMutationMock.mockResolvedValue(SERVER_ROW);
+    const { saveCustomer } = await import("./storage");
+
+    const saved = await saveCustomer({ full_name: "Maria Papadopoulou" });
+    const [ref, args] = rpcMutationMock.mock.calls[0];
+    expect(ref).toBe("customers.upsertCustomer");
+    expect(String(args.id)).toMatch(/^CUS-/);
+    expect(args.clientMutationId).toBe("cmid-test");
+    expect(saved.id).toBe("CUS-1");
+    // Write-through primes the list cache with the RAW server row (publicId).
+    expect(upsertRpcListRowMock).toHaveBeenCalledWith(
+      "customers.listCustomers",
+      expect.objectContaining({ publicId: "CUS-1" }),
+    );
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining(["customers.listCustomers"]),
+    );
+  });
+
+  it("merges updates over the current server row before upserting", async () => {
+    rpcQueryMock.mockResolvedValue({ ...SERVER_ROW, email: "old@example.com" });
+    rpcMutationMock.mockResolvedValue(SERVER_ROW);
+    const { updateCustomer } = await import("./storage");
+
+    await updateCustomer("CUS-1", { notes: "VIP treatment" });
+    expect(rpcQueryMock.mock.calls[0][0]).toBe("customers.getCustomer");
+    const [, args] = rpcMutationMock.mock.calls[0];
+    expect(args.id).toBe("CUS-1");
+    // Unspecified fields survive the partial patch.
+    expect(args.email).toBe("old@example.com");
+    expect(args.notes).toBe("VIP treatment");
+  });
+
+  it("deletes customers with a mutation id", async () => {
+    rpcMutationMock.mockResolvedValue({ success: true });
+    const { deleteCustomer } = await import("./storage");
+
+    await deleteCustomer("CUS-1");
+    expect(rpcMutationMock.mock.calls[0][0]).toBe("customers.deleteCustomer");
+    expect(rpcMutationMock.mock.calls[0][1]).toEqual({
+      id: "CUS-1",
+      clientMutationId: "cmid-test",
+    });
+    expect(removeRpcListRowMock).toHaveBeenCalledWith(
+      "customers.listCustomers",
+      "CUS-1",
+    );
+  });
+});

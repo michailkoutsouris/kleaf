@@ -1,0 +1,257 @@
+import type { ReactNode } from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { setLanguage } from "@/lib/i18n";
+import type { CalendarPageData } from "@/lib/calendar-events";
+
+const useRpcQueryMock = vi.fn();
+const changeViewMock = vi.fn();
+const navigateMock = vi.fn();
+
+vi.mock("@fullcalendar/react", async () => {
+  const React = await import("react");
+
+  return {
+    default: React.forwardRef<
+      { getApi: () => Record<string, () => void> },
+      {
+        events?: Array<{ id?: string; title?: string }>;
+        initialView?: string;
+      }
+    >(({ events = [], initialView }, ref) => {
+      React.useImperativeHandle(ref, () => ({
+        getApi: () => ({
+          changeView: changeViewMock,
+          prev: navigateMock,
+          next: navigateMock,
+          today: navigateMock,
+        }),
+      }));
+
+      return (
+        <div data-testid="full-calendar" data-view={initialView}>
+          {events.map((event) => (
+            <div key={event.id}>{event.title}</div>
+          ))}
+        </div>
+      );
+    }),
+  };
+});
+
+vi.mock("@/context/AuthContext", () => ({
+  useAuth: () => ({
+    hasOrganization: true,
+  }),
+}));
+
+vi.mock("@/context/PageActionsContext", () => ({
+  useSetPageActions: () => undefined,
+}));
+
+vi.mock("@/hooks/useOrgRole", () => ({
+  useOrgRole: () => ({
+    canEdit: true,
+  }),
+}));
+
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
+}));
+
+vi.mock("@/hooks/use-toast", () => ({
+  useToast: () => ({
+    toast: vi.fn(),
+  }),
+}));
+
+vi.mock("@/components/services/ServicePageShell", () => ({
+  OPERATION_PAGE_ACCENTS: {
+    calendar: "calendar-accent",
+  },
+  ServicePageShell: ({
+    metrics,
+    children,
+    showInitialSkeleton,
+    initialSkeleton,
+  }: {
+    metrics?: ReactNode;
+    children?: ReactNode;
+    showInitialSkeleton?: boolean;
+    initialSkeleton?: ReactNode;
+  }) => (
+    <div>
+      {showInitialSkeleton ? initialSkeleton : null}
+      {!showInitialSkeleton ? metrics : null}
+      {!showInitialSkeleton ? children : null}
+    </div>
+  ),
+  ServicePageInitialSkeleton: () => <div data-testid="service-page-skeleton" />,
+}));
+
+import CalendarService from "@/pages/services/CalendarService";
+
+const CALENDAR_DATA: CalendarPageData = {
+  calendars: [
+    {
+      id: "sales",
+      title: "Sales",
+      color: "#f43f5e",
+      defaultVisible: true,
+      route: "/operations/sales",
+    },
+    {
+      id: "customers",
+      title: "Customers",
+      color: "#06b6d4",
+      defaultVisible: false,
+      route: "/operations/customers",
+    },
+    {
+      id: "custom",
+      title: "Custom Events",
+      color: "#64748b",
+      defaultVisible: true,
+    },
+  ],
+  events: [
+    {
+      id: "sale:SAL-001",
+      calendarId: "sales",
+      title: "Sale: Anna",
+      start: "2026-05-01",
+      allDay: true,
+      editable: false,
+      source: "operation",
+      recordId: "SAL-001",
+      recordTable: "customerSales",
+    },
+    {
+      id: "customer:CUS-001",
+      calendarId: "customers",
+      title: "Customer since: Anna",
+      start: "2026-05-02",
+      allDay: true,
+      editable: false,
+      source: "operation",
+      recordId: "CUS-001",
+      recordTable: "customers",
+    },
+    {
+      id: "custom:CAL-001",
+      calendarId: "custom",
+      title: "Team planning",
+      start: "2026-05-03T09:00:00.000Z",
+      end: "2026-05-03T10:00:00.000Z",
+      allDay: false,
+      editable: true,
+      source: "custom",
+      recordId: "CAL-001",
+      recordTable: "calendarEvents",
+      location: "Office",
+    },
+  ],
+  metrics: {
+    totalEvents: 3,
+    customEvents: 1,
+    operationEvents: 2,
+    upcomingEvents: 2,
+  },
+};
+
+describe("/operations/calendar", () => {
+  beforeEach(() => {
+    setLanguage("en");
+    window.localStorage.removeItem("korvin_operations_calendar_view");
+    changeViewMock.mockReset();
+    navigateMock.mockReset();
+    useRpcQueryMock.mockReset();
+    useRpcQueryMock.mockReturnValue({
+      data: CALENDAR_DATA,
+      isPending: false,
+      hasResolvedOnce: true,
+    });
+  });
+
+  it("renders calendar metrics and only default-visible calendars initially", async () => {
+    render(<CalendarService />);
+
+    expect(await screen.findByText("Visible Events")).toBeInTheDocument();
+    expect(screen.getAllByText("All Events").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Upcoming Events")).toBeInTheDocument();
+    expect(screen.getByText("Selected Calendars")).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText("Sale: Anna")).toBeInTheDocument();
+      expect(screen.getByText("Team planning")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
+  });
+
+  it("filters rendered events from calendar checkboxes and search", async () => {
+    const user = userEvent.setup();
+
+    render(<CalendarService />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Sale: Anna")).toBeInTheDocument();
+    });
+
+    // Faceted "Calendars" filter — a popover of option rows, not a menu.
+    // expanded:false picks the popover trigger over its own "Clear" reset.
+    await user.click(
+      screen.getByRole("button", { name: /Calendars/, expanded: false }),
+    );
+    await user.click(await screen.findByRole("option", { name: /Sales/ }));
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.queryByText("Sale: Anna")).not.toBeInTheDocument();
+      expect(screen.getByText("Team planning")).toBeInTheDocument();
+    });
+
+    // Search is collapsed behind its button until opened.
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(screen.getByPlaceholderText("Search events"), "office");
+
+    await waitFor(() => {
+      expect(screen.getByText("Team planning")).toBeInTheDocument();
+      expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
+    });
+  });
+
+  it("changes FullCalendar views from the shared view controls", async () => {
+    const user = userEvent.setup();
+
+    render(<CalendarService />);
+
+    await user.click(screen.getByRole("radio", { name: "Month" }));
+    expect(changeViewMock).toHaveBeenCalledWith("dayGridMonth");
+
+    await user.click(screen.getByRole("radio", { name: "Day Timeline" }));
+    expect(changeViewMock).toHaveBeenCalledWith("resourceTimelineDay");
+  });
+
+  it("restores and persists the cached calendar view", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      "korvin_operations_calendar_view",
+      "resourceTimelineMonth",
+    );
+
+    render(<CalendarService />);
+
+    expect(await screen.findByTestId("full-calendar")).toHaveAttribute(
+      "data-view",
+      "resourceTimelineMonth",
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Month" }));
+
+    expect(window.localStorage.getItem("korvin_operations_calendar_view")).toBe(
+      "dayGridMonth",
+    );
+  });
+});

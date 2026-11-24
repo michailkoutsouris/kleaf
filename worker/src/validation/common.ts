@@ -1,0 +1,51 @@
+// Shared building blocks for per-module RPC argument schemas.
+//
+// Philosophy: validate TYPES and BOUNDS at the trust boundary, not business
+// formats the client alone enforces (email shape, phone format, country
+// spelling) — handlers keep their own normalization/required checks so error
+// messages stay domain-specific. Every object schema uses .passthrough() so a
+// field a schema missed is never silently stripped (handlers read explicit
+// fields and never spread raw args into the DB, so extra keys are inert).
+import { z } from "zod";
+
+/** A publicId-style identifier ("CUS-…"). Also tolerates numbers because a few
+ *  legacy callers send numeric ids that handlers String() themselves. */
+export const idArg = z.union([z.string().min(1).max(64), z.number()]);
+export const optionalIdArg = idArg.optional().nullable();
+
+export const clientMutationId = z.string().max(200).optional();
+export const deviceId = z.string().max(200).optional();
+export const syncId = z.union([z.string().max(200), z.number()]).optional();
+export const expectedVersion = z.number().int().positive().optional();
+
+/** Fields every mutation may carry. Extend module schemas with `.extend()`
+ *  or spread `...mutationBase` into the object shape. */
+export const mutationBase = {
+  clientMutationId,
+  deviceId,
+  syncId,
+  expectedVersion,
+};
+
+export const shortText = z.string().max(500);
+export const mediumText = z.string().max(5_000);
+export const longText = z.string().max(50_000);
+
+/** Monetary amount / quantity: a finite number within sane accounting bounds. */
+export const money = z.number().finite().min(-1_000_000_000_000).max(1_000_000_000_000);
+export const quantity = money;
+
+/** Epoch-milliseconds timestamp (bigint columns arrive as JS numbers). */
+export const epochMs = z.number().finite().min(0).max(4_102_444_800_000); // ≤ year 2100
+
+/** ISO-ish date string ("2026-03-15" or full ISO). Format is validated by the
+ *  client; here we only bound it. */
+export const dateString = z.string().max(64);
+
+/** Bounded list page size. */
+export const listLimit = z.number().int().min(1).max(1_000).optional();
+
+/** An args object with no expected fields (still passthrough for safety). */
+export const noArgs = z.object({}).passthrough();
+
+export { z };

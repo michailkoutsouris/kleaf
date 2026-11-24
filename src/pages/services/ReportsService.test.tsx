@@ -1,0 +1,315 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Customer, CustomerSaleRecord } from "@/lib/storage";
+
+const useRpcQueryMock = vi.fn();
+const deleteCustomerSaleMock = vi.fn();
+const toastSpy = vi.fn();
+
+vi.mock("@/context/AuthContext", () => ({
+  useAuth: () => ({
+    hasOrganization: true,
+  }),
+}));
+
+vi.mock("@/hooks/useOrgRole", () => ({
+  useOrgRole: () => ({
+    canEdit: true,
+  }),
+}));
+
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
+}));
+
+vi.mock("@/hooks/use-toast", () => ({
+  useToast: () => ({
+    toast: toastSpy,
+  }),
+}));
+
+vi.mock("@/lib/storage", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/storage")>(
+    "@/lib/storage",
+  );
+
+  return {
+    ...actual,
+    deleteCustomerSale: (...args: unknown[]) => deleteCustomerSaleMock(...args),
+  };
+});
+
+vi.mock("@/components/reports/CustomerSaleDialog", () => ({
+  default: () => null,
+}));
+
+vi.mock("@/components/services/ServicePageShell", () => ({
+  OPERATION_PAGE_ACCENTS: {
+    sales: "none",
+  },
+  ServicePageShell: ({
+    metrics,
+    children,
+    showInitialSkeleton,
+    initialSkeleton,
+    showEmptyState,
+    emptyState,
+  }: {
+    metrics?: ReactNode;
+    children?: ReactNode;
+    showInitialSkeleton?: boolean;
+    initialSkeleton?: ReactNode;
+    showEmptyState?: boolean;
+    emptyState?: ReactNode;
+  }) => (
+    <div>
+      {showInitialSkeleton ? initialSkeleton : null}
+      {!showInitialSkeleton ? metrics : null}
+      {!showInitialSkeleton ? (showEmptyState ? emptyState : children) : null}
+    </div>
+  ),
+  ServicePageInitialSkeleton: () => <div data-testid="service-page-skeleton" />,
+}));
+
+import ReportsService from "@/pages/services/ReportsService";
+
+const CUSTOMERS_FIXTURES: Customer[] = [
+  {
+    id: "CUS-AAAABBBB",
+    store_id: 1,
+    customer_type: "business",
+    full_name: "Alice Doe",
+    company_name: "Acme SA",
+    tax_id: null,
+    tax_office: null,
+    email: null,
+    phone: null,
+    address: null,
+    city: null,
+    postal_code: null,
+    country: "GRC",
+    customer_since: "2025-01-01",
+    last_purchase_date: null,
+    total_purchases: 0,
+    total_visits: 0,
+    average_purchase_value: 0,
+    customer_segment: "regular",
+    preferred_contact_method: "email",
+    marketing_consent: false,
+    notes: null,
+    is_active: true,
+    created_at: "2025-01-01T00:00:00.000Z",
+    updated_at: "2025-01-01T00:00:00.000Z",
+    created_by: 1,
+  },
+];
+
+const SALES_FIXTURES: CustomerSaleRecord[] = [
+  {
+    id: "SAL-AAAABBBB",
+    customerId: "CUS-AAAABBBB",
+    customerName: "Alice Doe",
+    companyName: "Acme SA",
+    date: "2026-03-03",
+    amount: 120,
+    paymentMethod: "cash",
+    notes: "Morning sale",
+    items: [],
+  },
+  {
+    id: "SAL-AAAABBBC",
+    customerId: "CUS-AAAABBBB",
+    customerName: "Alice Doe",
+    companyName: "Acme SA",
+    date: "2026-03-02",
+    amount: 80,
+    paymentMethod: "bank_transfer",
+    notes: "Second sale",
+    items: [],
+  },
+  {
+    id: "SAL-AAAABBBD",
+    customerId: null,
+    customerName: "",
+    companyName: "",
+    date: "2026-03-01",
+    amount: 250,
+    paymentMethod: "card",
+    notes: "Walk-in",
+    items: [],
+  },
+];
+
+describe("/operations/sales", () => {
+  beforeEach(() => {
+    useRpcQueryMock.mockReset();
+    deleteCustomerSaleMock.mockReset();
+    toastSpy.mockReset();
+
+    deleteCustomerSaleMock.mockResolvedValue(undefined);
+
+    useRpcQueryMock.mockReturnValue({
+      data: {
+        customers: CUSTOMERS_FIXTURES,
+        sales: SALES_FIXTURES,
+      },
+    });
+  });
+
+  it("shows key report metrics from sales data", async () => {
+    render(<ReportsService />);
+
+    expect(await screen.findByText("Customers with Sales")).toBeInTheDocument();
+    expect(screen.getByText("€450.00")).toBeInTheDocument();
+    expect(screen.getByText("€150.00")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("1")).toBeInTheDocument();
+  });
+
+  it("keeps cached report rows visible while a background sync is in flight", () => {
+    useRpcQueryMock.mockReturnValue({
+      data: {
+        customers: CUSTOMERS_FIXTURES,
+        sales: SALES_FIXTURES,
+      },
+      isSyncing: true,
+    });
+
+    render(<ReportsService />);
+
+    expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
+    expect(screen.getByText("Customers with Sales")).toBeInTheDocument();
+    expect(screen.getByText("SAL-AAAABBBB")).toBeInTheDocument();
+  });
+
+  it("shows the route skeleton instead of the zero-record state before the first result resolves", () => {
+    useRpcQueryMock.mockReturnValue({
+      data: undefined,
+      isPending: true,
+      hasResolvedOnce: false,
+    });
+
+    render(<ReportsService />);
+
+    expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
+    expect(screen.queryByText("No customer sales yet")).not.toBeInTheDocument();
+  });
+
+  it("filters/searches sales and shows zero-record state when filters remove all results", async () => {
+    const user = userEvent.setup();
+
+    render(<ReportsService />);
+
+    expect(await screen.findByText("Showing 3 of 3 sales")).toBeInTheDocument();
+
+    const searchInput = screen.getByPlaceholderText(
+      /Search sales \(customer, company, amount, date, etc\.\)/i,
+    );
+    await user.type(searchInput, "acme");
+
+    await waitFor(() => {
+      expect(screen.getByText("Showing 2 of 3 sales")).toBeInTheDocument();
+    });
+
+    const tableToolbar = screen.getByRole("toolbar");
+    await user.click(
+      within(tableToolbar).getByRole("button", { name: "Payment Method" }),
+    );
+    const filterPopover = await screen.findByRole("dialog");
+    await user.click(within(filterPopover).getByText("Card"));
+
+    await waitFor(() => {
+      expect(screen.getByText("Showing 0 of 3 sales")).toBeInTheDocument();
+      expect(
+        screen.getByText("No sales match your filters"),
+      ).toBeInTheDocument();
+    });
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await user.click(
+      within(tableToolbar).getByRole("button", { name: "Clear all" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Showing 3 of 3 sales")).toBeInTheDocument();
+      expect(screen.getByText("SAL-AAAABBBB")).toBeInTheDocument();
+      expect(screen.getByText("SAL-AAAABBBC")).toBeInTheDocument();
+      expect(screen.getByText("SAL-AAAABBBD")).toBeInTheDocument();
+    });
+  });
+
+  it("sorts sales by amount and confirms delete dialog workflow", async () => {
+    const user = userEvent.setup();
+
+    render(<ReportsService />);
+
+    expect(await screen.findByText("Showing 3 of 3 sales")).toBeInTheDocument();
+
+    const salesTable = screen.getByRole("table");
+
+    await user.click(within(salesTable).getByRole("button", { name: "Amount" }));
+    const rowsAsc = within(salesTable).getAllByRole("row");
+    expect(rowsAsc[1]).toHaveTextContent("SAL-AAAABBBC");
+
+    await user.click(within(salesTable).getByRole("button", { name: "Amount" }));
+    const rowsDesc = within(salesTable).getAllByRole("row");
+    expect(rowsDesc[1]).toHaveTextContent("SAL-AAAABBBD");
+
+    await user.click(screen.getAllByRole("button", { name: "Delete sale" })[0]);
+
+    expect(await screen.findByText("Delete Sale")).toBeInTheDocument();
+    const deleteDialog = screen.getByRole("alertdialog");
+
+    expect(
+      within(deleteDialog).getByText(
+        "This action cannot be undone. The sale record will be permanently deleted.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(deleteDialog).getByText(/Sale ID:/i)).toBeInTheDocument();
+    expect(within(deleteDialog).getByText("SAL-AAAABBBD")).toBeInTheDocument();
+    expect(within(deleteDialog).getByText(/Customer:/i)).toBeInTheDocument();
+    expect(within(deleteDialog).getByText("Unknown customer")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(deleteCustomerSaleMock).toHaveBeenCalledWith("SAL-AAAABBBD");
+      expect(toastSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Sale deleted",
+        }),
+      );
+    });
+  });
+
+  it("normalizes bank_transfer labels and keeps Bank Transfer filtering working", async () => {
+    const user = userEvent.setup();
+
+    render(<ReportsService />);
+
+    expect(await screen.findByText("Showing 3 of 3 sales")).toBeInTheDocument();
+
+    const salesTable = screen.getByRole("table");
+    expect(within(salesTable).getByText("Bank Transfer")).toBeInTheDocument();
+    expect(within(salesTable).queryByText("bank_transfer")).not.toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByRole("toolbar")).getByRole("button", {
+        name: "Payment Method",
+      }),
+    );
+    const filterPopover = await screen.findByRole("dialog");
+    await user.click(within(filterPopover).getByText("Bank Transfer"));
+
+    await waitFor(() => {
+      expect(screen.getByText("Showing 1 of 3 sales")).toBeInTheDocument();
+      expect(screen.getByText("SAL-AAAABBBC")).toBeInTheDocument();
+    });
+  });
+});

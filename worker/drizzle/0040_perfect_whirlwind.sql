@@ -1,0 +1,2 @@
+DROP INDEX "reg_closures_org_date_live";--> statement-breakpoint
+CREATE UNIQUE INDEX "reg_closures_org_date_loc_live" ON "register_closures" USING btree ("organization_id","date","location_id") WHERE deleted_at is null;

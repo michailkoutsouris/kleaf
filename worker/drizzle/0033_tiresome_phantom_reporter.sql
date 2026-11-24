@@ -1,0 +1,1 @@
+ALTER TABLE "personnel" ADD COLUMN "bookable_service_overrides" jsonb;

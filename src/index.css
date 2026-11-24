@@ -1,0 +1,2801 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/GeistVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
+}
+
+/* Public booking templates are organization-scoped. They intentionally retune
+   only the booking surface, never the authenticated ERP shell. */
+.korvin-booking-page {
+  --booking-accent: #111114;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.korvin-booking-page[data-template="classic"] {
+  --background: 240 6% 97%;
+  --foreground: 240 8% 8%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 8% 8%;
+  --muted: 240 5% 94%;
+  --muted-foreground: 240 4% 42%;
+  --border: 240 5% 88%;
+}
+
+.korvin-booking-page[data-template="minimal"] {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 9%;
+  --card: 60 7% 99%;
+  --card-foreground: 0 0% 9%;
+  --muted: 60 4% 96%;
+  --muted-foreground: 60 2% 42%;
+  --border: 60 5% 89%;
+  letter-spacing: -0.005em;
+}
+
+.korvin-booking-page[data-template="bold"] {
+  --background: 240 11% 4%;
+  --foreground: 240 11% 96%;
+  --card: 240 8% 8%;
+  --card-foreground: 240 11% 96%;
+  --muted: 240 7% 12%;
+  --muted-foreground: 240 5% 64%;
+  --border: 240 7% 16%;
+}
+
+.korvin-booking-page[data-template="bold"] h1 {
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.korvin-booking-page[data-radius="sharp"] {
+  --radius: 0rem;
+}
+
+.korvin-booking-page[data-radius="small"] {
+  --radius: 0.5rem;
+}
+
+.korvin-booking-page[data-radius="large"] {
+  --radius: 0.875rem;
+}
+
+.korvin-booking-page[data-radius="round"] {
+  --radius: 1.5rem;
+}
+
+.korvin-booking-page .bg-primary {
+  background-color: var(--booking-accent) !important;
+}
+
+.korvin-booking-page .text-primary {
+  color: var(--booking-accent) !important;
+}
+
+.korvin-booking-page .border-primary {
+  border-color: var(--booking-accent) !important;
+}
+
+.korvin-booking-page .ring-primary {
+  --tw-ring-color: var(--booking-accent) !important;
+}
+
+.korvin-booking-page .booking-choice[data-selected="true"] {
+  border-color: var(--booking-accent);
+  background: color-mix(in srgb, var(--booking-accent) 10%, hsl(var(--card)));
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/GeistItalicVariable.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMonoVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMonoItalicVariable.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
+}
+
+/* ── Greek script ─────────────────────────────────────────────────────────
+   Geist ships NO Greek glyphs (verified: 6 codepoints in U+0370–03FF, no α,
+   no Α, no ά), so every Greek string used to fall through to whatever the OS
+   had — Segoe UI on Windows, Helvetica on macOS — and the app silently ran in
+   two different typefaces depending on the language.
+
+   These faces are Greek-RANGE ONLY, declared under the SAME family names as
+   the Latin faces above. The browser resolves @font-face per codepoint, so
+   Latin keeps rendering in Geist and Greek renders in Inter / JetBrains Mono —
+   both near-metric neighbours of Geist (humanist grotesque, similar x-height),
+   so a mixed string like "myDATA παραστατικά" stays visually even.
+
+   Self-hosted on purpose: no runtime request to fonts.gstatic.com, same as
+   Geist. 39 KB for all three, subset to the Greek blocks only. */
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/InterGreek.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+/* Polytonic / ancient Greek — rarely hit, but a missing-glyph box in a
+   customer name is worse than 11 KB. */
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/InterGreekExt.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/JetBrainsMonoGreek.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range:
+    U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@layer base {
+  :root {
+    --font-sans:
+      "Geist", "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial,
+      sans-serif;
+    --font-heading: var(--font-sans);
+    --font-body: var(--font-sans);
+    --font-mono:
+      "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --radius: 0.375rem;
+    --radius-sm: 0.25rem;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+
+    --background: 0 0% 99%;
+    --foreground: 0 0% 9%;
+    --card: 0 0% 97%;
+    --card-foreground: 0 0% 12%;
+    --popover: 0 0% 94%;
+    --popover-foreground: 0 0% 12%;
+    --secondary: 0 0% 86%;
+    --secondary-foreground: 0 0% 14%;
+    --muted-foreground: 0 0% 32%;
+
+    --accent: 212 100% 47%;
+    --accent-foreground: 0 0% 100%;
+    --korvin-page-accent-rgb: 59 130 246;
+    --primary: var(--accent);
+    --primary-foreground: var(--accent-foreground);
+    --destructive: 0 72% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 143 72% 31%;
+    --warning: 36 92% 42%;
+    --danger: var(--destructive);
+
+    --input: 0 0% 94%;
+    --border: 0 0% 86%;
+    --border-strong: 0 0% 78%;
+    --ring: var(--accent);
+    --focus: var(--ring);
+
+    --bg: var(--background);
+    --bg-pattern: 0 0% 92%;
+    --surface-1: var(--card);
+    --surface-2: 0 0% 96%;
+    --surface-3: 0 0% 94%;
+    --overlay: 220 34% 8%;
+    --text: var(--foreground);
+    --muted: var(--muted-foreground);
+    --faint: 0 0% 55%;
+
+    --shadow-soft-sm:
+      0 1px 2px hsl(0 0% 0% / 0.06), 0 0 0 1px hsl(0 0% 0% / 0.03);
+    --shadow-soft:
+      0 10px 30px hsl(0 0% 0% / 0.08), 0 0 0 1px hsl(0 0% 0% / 0.04);
+    --shadow-soft-lg:
+      0 18px 42px hsl(0 0% 0% / 0.1), 0 0 0 1px hsl(0 0% 0% / 0.05);
+    --shadow-soft-xl:
+      0 22px 62px hsl(0 0% 0% / 0.13), 0 0 0 1px hsl(0 0% 0% / 0.06);
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-fast: 150ms;
+    --dur-med: 220ms;
+
+    --layout-pad: clamp(1rem, 2.1vw, 1.75rem);
+    --section-gap: 0.95rem;
+    --control-h: 2.2rem;
+    --control-px: 0.625rem;
+    /* Ledger-sheet rhythm: taller rows, end insets carried by the cells. */
+    --table-cell-py: 0.875rem;
+    --table-cell-px: 1rem;
+    --toolbar-gap: 0.5rem;
+
+    --sidebar-background: var(--card);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--secondary);
+    --sidebar-accent-foreground: var(--secondary-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+
+    --warning-foreground: 32 80% 28%;
+    --warning-border: 40 82% 72%;
+    --warning-bg: 44 92% 95%;
+
+    --chart-1: 212 100% 47%;
+    --chart-2: 143 72% 31%;
+    --chart-3: 36 92% 42%;
+    --chart-4: 0 72% 50%;
+    --chart-5: 262 60% 52%;
+
+    --auth-bg: 214 60% 96%;
+    --auth-surface: 0 0% 100%;
+    --auth-border: 216 24% 82%;
+    --auth-grid: 218 24% 28%;
+  }
+
+  @media (max-width: 1023px) {
+    :root {
+      --layout-pad: clamp(0.875rem, 4vw, 1.25rem);
+      --section-gap: 1rem;
+      --control-h: 2.75rem;
+      --control-px: 0.875rem;
+    }
+  }
+
+  .sharp {
+    --radius: 0;
+    --radius-sm: 0;
+    --radius-md: 0;
+    --radius-lg: 0;
+  }
+
+  .dark {
+    --background: 0 0% 1%;
+    --foreground: 0 0% 94%;
+    --card: 0 0% 4%;
+    --card-foreground: 0 0% 94%;
+    --popover: 0 0% 10%;
+    --popover-foreground: 0 0% 94%;
+    --secondary: 0 0% 18%;
+    --secondary-foreground: 0 0% 94%;
+    --muted-foreground: 0 0% 72%;
+
+    --accent: 212 100% 62%;
+    --accent-foreground: 0 0% 6%;
+    --destructive: 0 78% 61%;
+    --success: 143 63% 45%;
+    --warning: 40 94% 54%;
+    --danger: var(--destructive);
+
+    --input: 0 0% 10%;
+    --border: 0 0% 18%;
+    --border-strong: 0 0% 26%;
+    --ring: var(--accent);
+
+    --bg: var(--background);
+    --bg-pattern: 0 0% 22%;
+    --surface-1: var(--card);
+    --surface-2: 0 0% 16%;
+    --surface-3: 0 0% 20%;
+    --overlay: 0 0% 2%;
+    --text: var(--foreground);
+    --muted: var(--muted-foreground);
+    --faint: 0 0% 56%;
+
+    --shadow-soft-sm:
+      0 1px 2px hsl(0 0% 0% / 0.3), 0 0 0 1px hsl(0 0% 100% / 0.04);
+    --shadow-soft:
+      0 12px 30px hsl(0 0% 0% / 0.45), 0 0 0 1px hsl(0 0% 100% / 0.06);
+    --shadow-soft-lg:
+      0 18px 40px hsl(0 0% 0% / 0.55), 0 0 0 1px hsl(0 0% 100% / 0.08);
+    --shadow-soft-xl:
+      0 24px 58px hsl(0 0% 0% / 0.62), 0 0 0 1px hsl(0 0% 100% / 0.1);
+
+    --warning-foreground: 44 88% 78%;
+    --warning-border: 40 50% 22%;
+    --warning-bg: 40 40% 6%;
+
+    --chart-1: 212 100% 62%;
+    --chart-2: 143 63% 45%;
+    --chart-3: 40 94% 54%;
+    --chart-4: 0 78% 61%;
+    --chart-5: 262 60% 62%;
+
+    --auth-bg: 240 10% 2%;
+    --auth-surface: 240 8% 5%;
+    --auth-border: 0 0% 100%;
+    --auth-grid: 0 0% 100%;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.45;
+    letter-spacing: 0;
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--background));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  select,
+  [contenteditable=""],
+  [contenteditable="true"],
+  [contenteditable="plaintext-only"],
+  [data-korvin-select="text"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  button,
+  button *,
+  img,
+  svg,
+  [role="button"],
+  [role="button"] *,
+  [role="tab"],
+  [role="tab"] *,
+  [role="switch"],
+  [role="switch"] * {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(
+        1100px 520px at -6% -20%,
+        hsl(var(--accent) / 0.08),
+        transparent 65%
+      ),
+      radial-gradient(
+        1000px 480px at 110% -10%,
+        hsl(var(--surface-3) / 0.75),
+        transparent 70%
+      ),
+      linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)));
+  }
+
+  .dark body::before {
+    background-image:
+      radial-gradient(
+        1200px 560px at -8% -24%,
+        hsl(var(--accent) / 0.16),
+        transparent 66%
+      ),
+      radial-gradient(
+        920px 440px at 112% -12%,
+        hsl(var(--surface-3) / 0.42),
+        transparent 70%
+      ),
+      linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)));
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    color: hsl(var(--foreground));
+  }
+
+  p {
+    margin: 0;
+  }
+
+  :focus-visible {
+    outline: none;
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+  }
+
+  ::selection {
+    color: hsl(var(--accent-foreground));
+    background-color: hsl(var(--accent) / 0.25);
+  }
+
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  [role="button"],
+  [role="tab"],
+  [role="switch"] {
+    transition-property: border-color, color, box-shadow, opacity;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--surface-2));
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid hsl(var(--surface-2));
+    border-radius: 999px;
+    background: hsl(var(--surface-3));
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--border-strong));
+  }
+
+  /* During theme transition: fade scrollbar out so it doesn't snap.
+     After transition ends the new-theme scrollbar appears naturally.   */
+  [data-theme-transition] ::-webkit-scrollbar-track {
+    background: transparent !important;
+  }
+
+  [data-theme-transition] ::-webkit-scrollbar-thumb {
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  .leaflet-container {
+    @apply !bg-card !font-[inherit];
+  }
+  .leaflet-container a {
+    @apply !text-inherit;
+  }
+  .leaflet-div-icon {
+    @apply !bg-transparent !border-none;
+  }
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-content,
+  .leaflet-popup-content p {
+    @apply ![all:unset];
+  }
+  .leaflet-popup {
+    @apply !animate-none;
+  }
+  .leaflet-popup-close-button {
+    @apply ring-offset-background focus:ring-ring bg-secondary rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:outline-hidden;
+  }
+  .leaflet-tooltip,
+  .leaflet-draw-tooltip {
+    @apply !bg-foreground !text-background !animate-none !rounded-md !border-none !p-0 !px-3 !py-1.5 !shadow-none;
+  }
+  .leaflet-draw-tooltip:before {
+    @apply bg-foreground !top-1/2 !right-0.5 size-2.5 translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] !border-none;
+  }
+  .leaflet-error-draw-tooltip {
+    @apply !bg-destructive !text-white;
+  }
+  .leaflet-error-draw-tooltip:before {
+    @apply bg-destructive;
+  }
+  .leaflet-draw-tooltip-subtext {
+    @apply !text-background;
+  }
+  .leaflet-popup-tip-container,
+  .leaflet-tooltip-top:before,
+  .leaflet-tooltip-bottom:before,
+  .leaflet-tooltip-left:before,
+  .leaflet-tooltip-right:before {
+    @apply hidden;
+  }
+  .leaflet-control-attribution {
+    @apply !bg-muted rounded-md !px-[4px] !py-[2px] text-[10px] !leading-none !text-inherit;
+  }
+  .leaflet-draw-guide-dash {
+    @apply rounded-full;
+  }
+  .leaflet-edit-marker-selected {
+    @apply !border-transparent !bg-transparent;
+  }
+  .marker-cluster div {
+    @apply font-[inherit];
+  }
+}
+
+@layer components {
+  .korvin-shell-bg {
+    position: relative;
+    color: hsl(var(--foreground));
+  }
+
+  .korvin-shell-main {
+    width: 100%;
+    border: 0;
+    background: transparent;
+  }
+
+  .korvin-page-accent {
+    --korvin-page-accent-rgb: 59 130 246;
+    background-image: radial-gradient(
+      900px 420px at 0% 0%,
+      rgb(var(--korvin-page-accent-rgb) / 0.14) 0%,
+      rgb(var(--korvin-page-accent-rgb) / 0.09) 22%,
+      rgb(var(--korvin-page-accent-rgb) / 0.05) 40%,
+      rgb(var(--korvin-page-accent-rgb) / 0.02) 58%,
+      transparent 76%
+    );
+    background-position: left top;
+    background-repeat: no-repeat;
+  }
+
+  .korvin-page-accent-neutral {
+    --korvin-page-accent-rgb: 156 156 164;
+  }
+
+  .korvin-page-accent-operations {
+    --korvin-page-accent-rgb: 59 130 246;
+  }
+
+  .korvin-page-accent-accommodation {
+    --korvin-page-accent-rgb: 16 185 129;
+  }
+
+  .korvin-page-accent-inventory {
+    --korvin-page-accent-rgb: 245 158 11;
+  }
+
+  .korvin-page-accent-products-services {
+    --korvin-page-accent-rgb: 139 92 246;
+  }
+
+  .korvin-page-accent-customers {
+    --korvin-page-accent-rgb: 6 182 212;
+  }
+
+  .korvin-page-accent-crm {
+    --korvin-page-accent-rgb: 217 70 239;
+  }
+
+  .korvin-page-accent-personnel {
+    --korvin-page-accent-rgb: 20 184 166;
+  }
+
+  .korvin-page-accent-locations {
+    --korvin-page-accent-rgb: 132 204 22;
+  }
+
+  .korvin-page-accent-invoicing {
+    --korvin-page-accent-rgb: 14 165 233;
+  }
+  .korvin-page-accent-quotes {
+    --korvin-page-accent-rgb: 234 179 8;
+  }
+
+  .korvin-page-accent-sales {
+    --korvin-page-accent-rgb: 244 63 94;
+  }
+
+  .korvin-page-accent-suppliers-orders {
+    --korvin-page-accent-rgb: 249 115 22;
+  }
+
+  .korvin-page-accent-register-closure {
+    --korvin-page-accent-rgb: 34 197 94;
+  }
+
+  .korvin-page-accent-vehicles {
+    --korvin-page-accent-rgb: 99 102 241;
+  }
+
+  .korvin-page-accent-appointments {
+    --korvin-page-accent-rgb: 217 119 6;
+  }
+
+  .korvin-page-accent-calendar {
+    --korvin-page-accent-rgb: 190 24 93;
+  }
+  .korvin-page-accent-reports {
+    --korvin-page-accent-rgb: 20 184 166;
+  }
+  .korvin-page-accent-history {
+    --korvin-page-accent-rgb: 100 116 139;
+  }
+
+  .korvin-calendar-shell {
+    --fc-border-color: hsl(var(--border));
+    --fc-page-bg-color: hsl(var(--card));
+    --fc-neutral-bg-color: hsl(var(--secondary) / 0.5);
+    --fc-list-event-hover-bg-color: hsl(var(--secondary));
+    --fc-today-bg-color: hsl(var(--primary) / 0.08);
+    --fc-now-indicator-color: hsl(var(--destructive));
+    --korvin-calendar-radius: var(--radius-lg);
+    --korvin-calendar-min-width: 96rem;
+    --korvin-calendar-slot-height: 48px;
+    --korvin-calendar-day-row-min-height: 220px;
+    --korvin-calendar-timeline-row-min-height: 60px;
+    /* Let the calendar take its natural vertical height so every view
+       allocates the full space it needs. Horizontal scroll handles the
+       wide column layouts; vertical content flows on the page. */
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-gutter: stable;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--korvin-calendar-radius);
+    background: hsl(var(--card));
+  }
+
+  .korvin-calendar-view-dayGridMonth {
+    --korvin-calendar-min-width: 110rem;
+  }
+
+  .korvin-calendar-view-timeGridWeek {
+    --korvin-calendar-min-width: 132rem;
+  }
+
+  .korvin-calendar-view-timeGridDay {
+    --korvin-calendar-min-width: 220rem;
+  }
+
+  .korvin-calendar-view-listWeek {
+    --korvin-calendar-min-width: 72rem;
+  }
+
+  .korvin-calendar-view-resourceTimelineDay {
+    --korvin-calendar-min-width: 132rem;
+  }
+
+  .korvin-calendar-view-resourceTimelineWeek {
+    --korvin-calendar-min-width: 156rem;
+  }
+
+  .korvin-calendar-view-resourceTimelineMonth {
+    --korvin-calendar-min-width: 180rem;
+  }
+
+  .korvin-calendar-shell .fc {
+    color: hsl(var(--foreground));
+    font-family: inherit;
+    font-size: 0.82rem;
+    min-width: max(100%, var(--korvin-calendar-min-width));
+  }
+
+  .korvin-calendar-shell .fc-scrollgrid,
+  .korvin-calendar-shell .fc-theme-standard td,
+  .korvin-calendar-shell .fc-theme-standard th {
+    border-color: hsl(var(--border));
+  }
+
+  .korvin-calendar-shell .fc-scrollgrid {
+    overflow: hidden;
+    border: 0;
+    border-radius: max(0px, calc(var(--korvin-calendar-radius) - 1px));
+  }
+
+  .korvin-calendar-shell .fc-col-header-cell,
+  .korvin-calendar-shell .fc-timeline-header-row,
+  .korvin-calendar-shell .fc-resource-timeline-divider {
+    background: hsl(var(--secondary) / 0.55);
+  }
+
+  /* Keep the day-of-week / resource header row visible while scrolling
+     inside the calendar shell. Without this, the header scrolls away in
+     dense views and users lose orientation. */
+  .korvin-calendar-shell .fc-scrollgrid-section-header > * {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: hsl(var(--card));
+  }
+
+  .korvin-calendar-shell .fc-scrollgrid-section-header .fc-col-header-cell,
+  .korvin-calendar-shell .fc-scrollgrid-section-header .fc-timeline-header-row {
+    background: hsl(var(--secondary) / 0.7);
+    backdrop-filter: blur(4px);
+  }
+
+  .korvin-calendar-shell .fc-col-header-cell-cushion,
+  .korvin-calendar-shell .fc-daygrid-day-number,
+  .korvin-calendar-shell .fc-timegrid-slot-label-cushion,
+  .korvin-calendar-shell .fc-list-day-text,
+  .korvin-calendar-shell .fc-list-day-side-text {
+    color: hsl(var(--foreground));
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .korvin-calendar-shell .fc-col-header-cell-cushion {
+    padding: 0.5rem 0.625rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .korvin-calendar-shell .fc-daygrid-day-number {
+    padding: 0.375rem 0.5rem;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .korvin-calendar-shell .fc-day-today .fc-daygrid-day-number {
+    color: hsl(var(--primary));
+    font-weight: 700;
+  }
+
+  .korvin-calendar-shell .fc-event {
+    border-radius: var(--radius-sm);
+    border-width: 1px;
+    font-weight: 600;
+    letter-spacing: 0;
+    min-width: max-content;
+    overflow: visible;
+    white-space: nowrap;
+    word-break: keep-all;
+    padding: 1px 2px;
+    transition:
+      box-shadow 120ms ease,
+      transform 120ms ease,
+      filter 120ms ease;
+  }
+
+  .korvin-calendar-shell .fc-event:hover {
+    box-shadow: 0 2px 8px hsl(0 0% 0% / 0.18);
+    filter: brightness(1.05);
+    z-index: 5;
+  }
+
+  .korvin-calendar-shell .fc-event:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 1px;
+    box-shadow: 0 2px 10px hsl(0 0% 0% / 0.22);
+  }
+
+  .korvin-calendar-shell .fc-timegrid-slot {
+    height: var(--korvin-calendar-slot-height);
+  }
+
+  .korvin-calendar-shell .fc-daygrid-day-frame {
+    min-height: var(--korvin-calendar-day-row-min-height);
+  }
+
+  .korvin-calendar-shell .fc-timeline-lane,
+  .korvin-calendar-shell .fc-timeline-lane-frame,
+  .korvin-calendar-shell .fc-datagrid-cell-frame {
+    min-height: var(--korvin-calendar-timeline-row-min-height);
+  }
+
+  .korvin-calendar-shell .fc-daygrid-event,
+  .korvin-calendar-shell .fc-timegrid-event,
+  .korvin-calendar-shell .fc-timeline-event {
+    box-shadow: none;
+  }
+
+  .korvin-calendar-shell .fc-event-main,
+  .korvin-calendar-shell .fc-event-main-frame,
+  .korvin-calendar-shell .fc-event-title-container,
+  .korvin-calendar-shell .fc-event-title,
+  .korvin-calendar-shell .fc-event-time {
+    min-width: max-content;
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+    word-break: keep-all;
+  }
+
+  .korvin-calendar-shell .fc-event-main-frame {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .korvin-calendar-shell .fc-event-title.fc-sticky {
+    position: static;
+  }
+
+  /* List/agenda view: never truncate the title or location columns. */
+  .korvin-calendar-shell .fc-list-event-title,
+  .korvin-calendar-shell .fc-list-event-time,
+  .korvin-calendar-shell .fc-list-event-graphic {
+    color: hsl(var(--foreground));
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  .korvin-calendar-shell .fc-list-event-title a {
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    font-weight: 600;
+  }
+
+  .korvin-calendar-shell .fc-list-day-cushion {
+    background: hsl(var(--secondary) / 0.55);
+    padding: 0.5rem 0.875rem;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .korvin-calendar-shell .fc-list-event {
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  .korvin-calendar-shell .fc-list-event:hover td {
+    background: hsl(var(--secondary) / 0.5);
+  }
+
+  .korvin-calendar-shell .fc-list-event-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-width: 5px;
+  }
+
+  .korvin-calendar-shell .fc-list-empty {
+    padding: 2.5rem 1rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.9rem;
+  }
+
+  /* Month view "+N more" affordance — appears once per dense day to keep
+     cells scannable. Style as a clear link, not a buried hint. */
+  .korvin-calendar-shell .fc-daygrid-more-link {
+    display: inline-flex;
+    align-items: center;
+    margin: 2px 4px 4px;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    background: hsl(var(--secondary) / 0.7);
+    color: hsl(var(--foreground));
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 120ms ease;
+  }
+
+  .korvin-calendar-shell .fc-daygrid-more-link:hover {
+    background: hsl(var(--secondary));
+    text-decoration: none;
+  }
+
+  /* Popover that opens from the "+N more" link — match the app's surface
+     styling so it feels native rather than a default browser popover. */
+  .fc-popover.fc-more-popover {
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-lg);
+    background: hsl(var(--popover));
+    color: hsl(var(--popover-foreground));
+    box-shadow: var(--shadow-soft-lg);
+    z-index: 50;
+    overflow: hidden;
+    max-height: 60vh;
+  }
+
+  .fc-popover.fc-more-popover .fc-popover-header {
+    background: hsl(var(--secondary) / 0.65);
+    color: hsl(var(--foreground));
+    padding: 0.5rem 0.75rem;
+    font-weight: 600;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .fc-popover.fc-more-popover .fc-popover-close {
+    color: hsl(var(--muted-foreground));
+    opacity: 0.85;
+  }
+
+  .fc-popover.fc-more-popover .fc-popover-close:hover {
+    color: hsl(var(--foreground));
+    opacity: 1;
+  }
+
+  .fc-popover.fc-more-popover .fc-popover-body {
+    padding: 0.5rem;
+    max-height: calc(60vh - 3rem);
+    overflow-y: auto;
+  }
+
+  .fc-popover.fc-more-popover .fc-event {
+    margin: 2px 0;
+  }
+
+  /* Day-grid events stack vertically in their day cell — keep them at full
+     content width so long titles stay visible without word-wrap. */
+  .korvin-calendar-shell .fc-daygrid-event-harness {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  /* Add breathing room between stacked day-grid events so a dense day
+     stays scannable. */
+  .korvin-calendar-shell .fc-daygrid-event-harness + .fc-daygrid-event-harness {
+    margin-top: 2px;
+  }
+
+  .korvin-calendar-shell .fc-daygrid-event {
+    padding: 2px 6px;
+    line-height: 1.25;
+  }
+
+  .korvin-calendar-shell .fc-daygrid-day-events {
+    margin-bottom: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  /* Time-grid events: give a touch of padding so the title and time are
+     legible even on short events. */
+  .korvin-calendar-shell .fc-timegrid-event .fc-event-main {
+    padding: 2px 4px;
+  }
+
+  .korvin-calendar-shell .fc-timegrid-event .fc-event-time {
+    font-size: 0.72rem;
+    opacity: 0.92;
+  }
+
+  .korvin-calendar-shell .fc-timegrid-now-indicator-line {
+    border-color: hsl(var(--destructive));
+    border-width: 2px;
+  }
+
+  /* All-day strip on time-grid views — give it room and a clear separator. */
+  .korvin-calendar-shell .fc-timegrid-axis,
+  .korvin-calendar-shell .fc-timegrid-allday-bg,
+  .korvin-calendar-shell .fc-daygrid-body {
+    background: transparent;
+  }
+
+  /* Timeline event slugs must not clip their title. */
+  .korvin-calendar-shell .fc-timeline-event {
+    padding: 2px 4px;
+  }
+
+  .korvin-calendar-shell .fc-timeline-event .fc-event-main {
+    overflow: visible;
+  }
+
+  .korvin-calendar-shell .fc-resource-timeline .fc-datagrid-cell-cushion {
+    padding: 0.5rem 0.75rem;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+    /* Resource labels should only take the space their text needs, with at
+       most one line wrap. Anything beyond two lines is clipped with an
+       ellipsis so the resource column never balloons. */
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Right-size the resource column to its label content. The default 30%
+     is far wider than the short labels need, leaving the timeline cramped. */
+  .korvin-calendar-shell .fc-resource-timeline .fc-datagrid-cell {
+    max-width: 240px;
+  }
+
+  .korvin-calendar-shell .fc-resource-timeline .fc-datagrid-cell-frame {
+    min-height: var(--korvin-calendar-timeline-row-min-height);
+  }
+
+  .korvin-calendar-shell .fc-timeline-lane:nth-child(odd) {
+    background: hsl(var(--secondary) / 0.18);
+  }
+
+  /* Drag-resize handles injected on column dividers and row dividers. */
+  .korvin-resize-handle {
+    position: absolute;
+    z-index: 6;
+    background: transparent;
+    transition: background-color 120ms ease;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .korvin-resize-handle--col {
+    top: 0;
+    right: -3px;
+    bottom: 0;
+    width: 7px;
+    cursor: col-resize;
+  }
+
+  .korvin-resize-handle--row {
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 7px;
+    cursor: row-resize;
+  }
+
+  .korvin-resize-handle::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    background: transparent;
+    border-radius: 9999px;
+    transition: background-color 120ms ease;
+  }
+
+  .korvin-resize-handle--col::after {
+    width: 2px;
+    height: 60%;
+  }
+
+  .korvin-resize-handle--row::after {
+    height: 2px;
+    width: 60%;
+  }
+
+  .korvin-resize-handle:hover::after,
+  .korvin-resize-handle[data-active="true"]::after {
+    background-color: hsl(var(--primary) / 0.85);
+  }
+
+  .korvin-resize-handle:hover,
+  .korvin-resize-handle[data-active="true"] {
+    background-color: hsl(var(--primary) / 0.12);
+  }
+
+  .korvin-calendar-shell .fc-license-message {
+    border-color: hsl(var(--border));
+    background: hsl(var(--secondary));
+    color: hsl(var(--muted-foreground));
+    font-size: 0.72rem;
+  }
+
+  .korvin-user-menu-trigger:has(.korvin-user-notification-button:hover) {
+    background: transparent;
+    color: inherit;
+  }
+
+  /* ── Login / signup background ───────────────────────────────────────
+     Animated, but ONLY through the two pseudo-elements: the header and the
+     form card sit in `relative z-10` layers above them, so nothing here can
+     move, resize or reflow the page's own content. Pure CSS — the auth pages
+     load before the app bundle is warm, so there is no script and no extra
+     dependency on the critical path.
+
+       ::before — the ledger grid, drifting one tile every 24s, with a soft
+                  band of light sweeping down through it.
+       ::after  — two slow blooms (accent + a cool violet) orbiting off-centre.
+
+     `overflow: clip` keeps the oversized ::after from adding a scrollbar
+     without turning the wrapper into a scroll container. Animations are
+     transform / background-position only, and live on pseudo-elements rather
+     than the page container (see CLAUDE.md on stale GPU rasters). */
+  .korvin-login-bg {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background:
+      radial-gradient(
+        900px 450px at 50% -5%,
+        hsl(212 100% 55% / 0.13),
+        transparent 70%
+      ),
+      radial-gradient(
+        500px 350px at 85% 100%,
+        hsl(212 100% 55% / 0.06),
+        transparent 60%
+      ),
+      hsl(var(--auth-bg));
+  }
+
+  .korvin-login-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to right,
+        hsl(var(--auth-grid) / 0.05) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        hsl(var(--auth-grid) / 0.05) 1px,
+        transparent 1px
+      ),
+      /* The sweep: a 260px band of accent light travelling top to bottom. */
+      linear-gradient(
+        to bottom,
+        transparent,
+        hsl(212 100% 58% / 0.075) 45%,
+        hsl(212 100% 58% / 0.075) 55%,
+        transparent
+      );
+    background-size:
+      48px 48px,
+      48px 48px,
+      100% 260px;
+    background-repeat: repeat, repeat, no-repeat;
+    background-position:
+      0 0,
+      0 0,
+      0 -260px;
+    mask-image: radial-gradient(
+      ellipse 65% 50% at 50% 30%,
+      black 15%,
+      transparent 100%
+    );
+    animation: korvin-auth-grid 24s linear infinite;
+  }
+
+  .korvin-login-bg::after {
+    content: "";
+    position: absolute;
+    /* Oversized so the orbit never exposes an edge; clipped by the wrapper. */
+    inset: -25%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        32% 28% at 32% 30%,
+        hsl(212 100% 56% / 0.11),
+        transparent 72%
+      ),
+      radial-gradient(
+        26% 24% at 70% 66%,
+        hsl(262 72% 60% / 0.07),
+        transparent 72%
+      );
+    filter: blur(24px);
+    animation: korvin-auth-aurora 28s ease-in-out infinite alternate;
+  }
+
+  .dark .korvin-login-bg::after {
+    background:
+      radial-gradient(
+        32% 28% at 32% 30%,
+        hsl(212 100% 60% / 0.16),
+        transparent 72%
+      ),
+      radial-gradient(
+        26% 24% at 70% 66%,
+        hsl(262 80% 64% / 0.1),
+        transparent 72%
+      );
+  }
+
+  @keyframes korvin-auth-grid {
+    from {
+      background-position:
+        0 0,
+        0 0,
+        0 -260px;
+    }
+    to {
+      /* Exactly one tile, so the grid loop is seamless. */
+      background-position:
+        48px 48px,
+        48px 48px,
+        0 calc(100% + 260px);
+    }
+  }
+
+  @keyframes korvin-auth-aurora {
+    0% {
+      transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1);
+    }
+    50% {
+      transform: translate3d(3%, 2%, 0) rotate(9deg) scale(1.06);
+    }
+    100% {
+      transform: translate3d(-2%, 4%, 0) rotate(-7deg) scale(0.98);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .korvin-login-bg::before,
+    .korvin-login-bg::after {
+      animation: none;
+    }
+  }
+
+  .korvin-login-loading {
+    background:
+      radial-gradient(
+        680px 340px at 8% 0%,
+        hsl(var(--accent) / 0.16),
+        transparent 68%
+      ),
+      hsl(var(--background));
+  }
+
+  .korvin-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+  }
+
+  .korvin-kicker {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: hsl(var(--faint));
+  }
+
+  .section-change {
+    margin-top: 1rem;
+  }
+
+  .section-bottom-header {
+    margin-bottom: 0.5rem;
+  }
+
+  .korvin-header-title {
+    font-family: var(--font-heading);
+    font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2rem);
+    font-weight: 620;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+
+  .korvin-panel {
+    position: relative;
+    border-radius: var(--radius-lg);
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--surface-1));
+    box-shadow: var(--shadow-soft-sm);
+    overflow: hidden;
+  }
+
+  /* Ledger-sheet tables sit open on their page — the surface itself carries
+     no fill. (The class stays as a hook for per-page overrides.) */
+  .korvin-table-surface {
+    background-color: transparent;
+  }
+
+  /* The list-table frame carries the SAME opaque surface the pinned cells
+     paint, so a pinned cell never leaves a sub-pixel shade seam against its
+     transparent neighbour over a page accent/gradient. */
+  .korvin-dt-frame {
+    background-color: var(--dt-surface, hsl(var(--background)));
+  }
+
+  /* The header row sits on ONE flat NEUTRAL tone — deliberately not tied to
+     the page accent — so it reads as a plain band against the rows. Uses
+     --secondary (the neutral grey; NOT --muted, which is redefined to
+     --muted-foreground here) with alpha, so it adapts to dark mode. Kept as
+     a background-IMAGE (a single-stop gradient) rather than background-color
+     so it LAYERS over the pinned header cell's frosted-glass
+     background-color instead of clobbering it — the actions header takes the
+     same tone as the rest of the header row. */
+  .korvin-dt-head {
+    background-image: linear-gradient(
+      hsl(var(--secondary) / 0.5),
+      hsl(var(--secondary) / 0.5)
+    );
+  }
+
+  /* ── List-table pinned column (frosted glass — shadcn/data-table29) ────
+     The pinned column is a FROSTED-GLASS panel, not an opaque mask: a
+     translucent surface plus a backdrop blur, so the columns scrolling
+     UNDER it stay visible through it, blurred, instead of being hidden.
+
+     COLOUR: --dt-row is the OPAQUE colour the row itself renders at for the
+     current state; --dt-glass is that SAME colour at the glass alpha. That
+     identity is what makes the pinned cell composite to exactly the row
+     colour over its own row — a·C + (1−a)·C = C — so the actions column
+     hovers identically to the rest of the row instead of landing a few
+     levels off. Each state therefore only restates --dt-row; --dt-glass
+     follows automatically (custom properties resolve after the cascade).
+
+     BLUR: lives on a ::before layer, NOT on the cell. Gecko (Firefox/Zen)
+     does not apply backdrop-filter to table cells, but does apply it to an
+     ordinary box, so the pseudo-element is what makes this work there.
+     inset:0 keeps it wholly inside the cell (no overhang ⇒ no phantom
+     scrollbar, no seam); z-index:-1 puts it above the cell's own fill but
+     below its content (the cell is a stacking context — sticky + z-index).
+     Both the -webkit- (Safari) and unprefixed (Firefox) properties are set.
+     saturate keeps the blurred colours from washing out to grey. */
+  [data-dt-pinned] {
+    --dt-row: var(--dt-surface, hsl(var(--background)));
+    --dt-glass: color-mix(in srgb, var(--dt-row) 58%, transparent);
+    background-color: var(--dt-glass);
+  }
+
+  /* The row fill and its pinned-cell glass must change in the SAME paint.
+     Transitioning both layers separately makes the translucent pinned cell
+     visibly trail because it composites over an independently transitioning
+     row. List-table hover is therefore intentionally immediate on both the
+     row and pinned cells; bare presentation tables keep their normal motion. */
+  .korvin-dt-frame tbody tr,
+  .korvin-dt-frame tbody td[data-dt-pinned] {
+    transition-property: none;
+  }
+  [data-dt-pinned]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(8px) saturate(1.4);
+    backdrop-filter: blur(8px) saturate(1.4);
+  }
+  /* Muted rows (register-closure suggestions) render at bg-muted/30 —
+     Tailwind's `muted` maps to --secondary (see tailwind.config), NOT the
+     --muted CSS var, which is redefined to --muted-foreground here. */
+  tr.korvin-dt-row-muted > td[data-dt-pinned] {
+    --dt-row: color-mix(
+      in srgb,
+      hsl(var(--secondary)) 30%,
+      var(--dt-surface, hsl(var(--background)))
+    );
+  }
+  /* Row hover is bg-secondary/40. MUST come after the muted rule (equal
+     specificity) so a hovered muted row takes the hover colour, as the row
+     itself does. */
+  tr:hover > td[data-dt-pinned] {
+    --dt-row: color-mix(
+      in srgb,
+      hsl(var(--secondary)) 40%,
+      var(--dt-surface, hsl(var(--background)))
+    );
+  }
+  /* Attention rows (register closures with warnings) hover at bg-warning/5. */
+  tr.korvin-dt-row-attention:hover > td[data-dt-pinned] {
+    --dt-row: color-mix(
+      in srgb,
+      hsl(var(--warning)) 5%,
+      var(--dt-surface, hsl(var(--background)))
+    );
+  }
+  /* Scrolled to that side's end (or no overflow at all) there is nothing
+     left under the pinned column, so the glass has nothing to reveal: drop
+     the blur and go fully opaque. Collapsing --dt-glass onto --dt-row keeps
+     the cell exactly its row's colour in EVERY state at once. */
+  [data-dt-scroll-end="true"] [data-dt-pinned="right"],
+  [data-dt-scroll-start="true"] [data-dt-pinned="left"] {
+    --dt-glass: var(--dt-row);
+  }
+  [data-dt-scroll-end="true"] [data-dt-pinned="right"]::before,
+  [data-dt-scroll-start="true"] [data-dt-pinned="left"]::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* If backdrop-filter is unavailable entirely, never leave the cell
+     translucent — the columns underneath would show through SHARP and
+     unreadable. Render it opaque (exactly its row's colour) instead. */
+  @supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    [data-dt-pinned] {
+      --dt-glass: var(--dt-row);
+    }
+  }
+
+  .korvin-subtle {
+    border-radius: var(--radius-md);
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--surface-2));
+  }
+
+  .korvin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--toolbar-gap);
+    padding: 0.75rem;
+    border-radius: var(--radius-md);
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--surface-2));
+  }
+
+  .korvin-helper {
+    border-radius: var(--radius-md);
+    border: 1px solid hsl(var(--accent) / 0.3);
+    background: hsl(var(--accent) / 0.08);
+    color: hsl(var(--muted));
+    padding: 0.75rem 0.85rem;
+    font-size: 0.85rem;
+  }
+
+  .korvin-field-control {
+    border-color: hsl(var(--border-strong) / 0.62);
+  }
+
+  .korvin-field-control:focus,
+  .korvin-field-control:focus-visible,
+  .korvin-field-control:focus-within {
+    border-color: hsl(var(--ring));
+    outline: none;
+  }
+
+  .korvin-field-label[for]:has(+ .korvin-field-control),
+  .korvin-field-label[for]:has(+ div > .korvin-field-control) {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.3;
+    text-transform: none;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .korvin-search-field {
+    position: relative;
+    --korvin-search-accessory-size: 2rem;
+    --korvin-search-accessory-inset: calc(
+      (var(--control-h) - var(--korvin-search-accessory-size)) / 2
+    );
+    --korvin-search-accessory-gap: 0.25rem;
+    --korvin-search-shortcut-inset: var(--control-px);
+    --korvin-search-shortcut-pad-x: 0.42rem;
+    --korvin-search-shortcut-min-width: calc(
+      1ch + (var(--korvin-search-shortcut-pad-x) * 2)
+    );
+    width: 100%;
+  }
+
+  .korvin-search-icon {
+    pointer-events: none;
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    left: 0.68rem;
+    top: 50%;
+    height: 1rem;
+    width: 1rem;
+    transform: translateY(-50%);
+    color: hsl(var(--muted-foreground));
+  }
+
+  .korvin-search-input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .korvin-search-field[data-accessory="clear"] .korvin-search-input {
+    padding-right: calc(
+      var(--korvin-search-accessory-size) +
+        (var(--korvin-search-accessory-inset) * 2) +
+        var(--korvin-search-accessory-gap)
+    );
+  }
+
+  .korvin-search-field[data-accessory="shortcut"] .korvin-search-input {
+    padding-right: calc(
+      var(--korvin-search-shortcut-min-width) +
+        var(--korvin-search-shortcut-inset) + var(--korvin-search-accessory-gap)
+    );
+  }
+
+  .korvin-search-clear {
+    position: absolute;
+    right: var(--korvin-search-accessory-inset);
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .korvin-search-shortcut {
+    pointer-events: none;
+    position: absolute;
+    right: var(--korvin-search-shortcut-inset);
+    top: 50%;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    border: 1px solid hsl(var(--border-strong) / 0.72);
+    background: hsl(var(--secondary) / 0.72);
+    padding: 0.1rem var(--korvin-search-shortcut-pad-x);
+    min-width: var(--korvin-search-shortcut-min-width);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .korvin-dialog-surface {
+    border-radius: var(--radius-md);
+    border: 1px solid hsl(var(--border-strong) / 0.62);
+    background: hsl(var(--secondary) / 0.2);
+  }
+
+  /* Inputs sitting ON a dialog surface have almost no contrast in LIGHT mode
+     (surface ≈ 95% L vs --input 94% L). Lift them to the page background so they
+     read as fields. Dark mode already has enough contrast — keep --input. */
+  .korvin-dialog-surface .korvin-field-control {
+    background-color: hsl(var(--background)) !important;
+  }
+  .dark .korvin-dialog-surface .korvin-field-control {
+    background-color: hsl(var(--input)) !important;
+  }
+
+  .korvin-dialog-empty {
+    border-radius: var(--radius-md);
+    border: 1px dashed hsl(var(--border-strong) / 0.7);
+    background: hsl(var(--secondary) / 0.4);
+    color: hsl(var(--muted-foreground));
+  }
+
+  .korvin-dialog-link {
+    color: hsl(var(--primary));
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+
+  .korvin-dialog-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .korvin-dialog-status-positive {
+    border-radius: var(--radius-md);
+    border: 1px solid hsl(var(--primary) / 0.3);
+    background: hsl(var(--primary) / 0.1);
+  }
+
+  .korvin-dialog-status-negative {
+    border-radius: var(--radius-md);
+    border: 1px solid hsl(var(--destructive) / 0.3);
+    background: hsl(var(--destructive) / 0.12);
+  }
+
+  .korvin-dialog-danger-action {
+    color: hsl(var(--destructive));
+  }
+
+  .korvin-dialog-danger-action:hover {
+    color: hsl(var(--destructive));
+    background: hsl(var(--destructive) / 0.1);
+  }
+
+  .korvin-icon-action {
+    color: hsl(var(--foreground) / 0.62);
+  }
+
+  .korvin-icon-action:hover {
+    color: hsl(var(--foreground));
+    background: hsl(var(--secondary));
+  }
+
+  .korvin-icon-action-danger {
+    color: hsl(var(--destructive));
+  }
+
+  .korvin-icon-action-danger:hover {
+    color: hsl(var(--destructive));
+    background: hsl(var(--destructive) / 0.1);
+  }
+
+  .korvin-icon-action-accent {
+    color: hsl(var(--primary));
+  }
+
+  .korvin-icon-action-accent:hover {
+    color: hsl(var(--primary));
+    background: hsl(var(--primary) / 0.1);
+  }
+
+  .korvin-icon-chip {
+    border-radius: var(--radius-md);
+    border: 1px solid hsl(var(--border-strong) / 0.7);
+    background: hsl(var(--secondary) / 0.72);
+  }
+
+  .korvin-danger-nav-action {
+    color: hsl(var(--destructive));
+  }
+
+  .korvin-danger-nav-action:hover {
+    color: hsl(var(--destructive-foreground));
+    background: hsl(var(--destructive));
+  }
+
+  .korvin-dialog-rating-active {
+    color: hsl(var(--primary));
+    fill: hsl(var(--primary));
+  }
+
+  .korvin-dialog-status-positive-text {
+    color: hsl(var(--primary));
+  }
+
+  .korvin-dialog-status-negative-text {
+    color: hsl(var(--destructive));
+  }
+
+  .korvin-dialog-required {
+    color: hsl(var(--destructive));
+  }
+
+  /* Shared layout/typography utilities (see CLAUDE.md "Shared UI primitives").
+     When the same utility-class string starts repeating across files, promote
+     it to a korvin-* class here instead of copy-pasting it. */
+
+  /* Standard metric-tile grid at the top of every service page. */
+  /* Page-content container: page grids respond to the actual content width —
+     which shrinks when the B.R.O. dock pushes the shell — rather than the
+     viewport, so the layout stays responsive beside the docked panel. */
+  .korvin-shell-content {
+    container-type: inline-size;
+    container-name: shell;
+  }
+
+  .korvin-metric-grid {
+    @apply grid gap-4;
+  }
+  @container shell (min-width: 40rem) {
+    .korvin-metric-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container shell (min-width: 64rem) {
+    .korvin-metric-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Report-builder control grid: 1 → 2 → 4 columns by content width. */
+  .korvin-report-grid {
+    @apply grid gap-3;
+  }
+  @container shell (min-width: 40rem) {
+    .korvin-report-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container shell (min-width: 64rem) {
+    .korvin-report-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .korvin-report-datecol {
+      grid-column: span 3 / span 3;
+    }
+  }
+
+  /* Uppercase micro-heading (table group headers, stat captions). */
+  .korvin-eyebrow {
+    @apply text-xs uppercase tracking-[0.08em] text-muted-foreground;
+  }
+
+  .korvin-dialog-error-text {
+    color: hsl(var(--destructive));
+  }
+
+  .korvin-dialog-danger-icon {
+    color: hsl(var(--destructive));
+  }
+
+  .korvin-dialog-divider-top {
+    border-top: 1px solid hsl(var(--border));
+  }
+
+  .korvin-dialog-divider-bottom {
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  [data-korvin-dialog-content="true"] {
+    border-color: hsl(var(--border-strong) / 0.78);
+    background: hsl(var(--card) / 0.985);
+    color: hsl(var(--foreground));
+    box-shadow: var(--shadow-soft-xl);
+  }
+
+  /* ── Keyboard macro overlays ──────────────────────────────────────
+     While the master key is held, sidebar pages reveal their number-key
+     shortcut and page tabs reveal their QWERTY-letter shortcut. Sidebar:
+     `.korvin-macro-key` replaces the icon glyph. Page tabs: a small chip on
+     the tab's left edge (rendered via ::before so no markup change per tab). */
+  .korvin-macro-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: var(--radius-sm);
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-macro-active] [role="tab"][data-macro-key]::before {
+    content: attr(data-macro-key);
+    position: absolute;
+    left: 0.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 0.2rem;
+    border-radius: var(--radius-sm);
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 1;
+    z-index: 20;
+    pointer-events: none;
+  }
+}
+
+@layer utilities {
+  .korvin-scrollbar-hidden {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .korvin-scrollbar-hidden::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+
+  /* Visible HORIZONTAL scrollbar (for side-by-side sidecar dialogs that overflow
+     the screen), vertical scrollbar hidden — keeps the app's clean look on y. */
+  .korvin-scrollbar-x {
+    scrollbar-width: thin; /* Firefox can't target one axis; thin is unobtrusive */
+    scrollbar-color: hsl(var(--muted-foreground) / 0.55) transparent;
+  }
+  .korvin-scrollbar-x::-webkit-scrollbar {
+    height: 10px; /* horizontal bar thickness */
+    width: 0; /* hide the vertical bar */
+  }
+  .korvin-scrollbar-x::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .korvin-scrollbar-x::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--muted-foreground) / 0.5);
+    background-clip: content-box;
+    border: 2px solid transparent;
+    border-radius: 9999px;
+  }
+  .korvin-scrollbar-x::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--muted-foreground) / 0.8);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .contain-paint {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 400px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  .text-faint {
+    color: hsl(var(--faint));
+  }
+
+  .korvin-enter {
+    animation: korvin-page-fade 500ms var(--ease) both;
+    will-change: opacity;
+  }
+
+  .korvin-ease-smooth {
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes korvin-page-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes korvin-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale3d(0.985, 0.985, 1);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes korvin-section-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale3d(0.992, 0.992, 1);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ── Theme transition (View Transitions API) ────────────────────────── *
+ * A circular clip-path reveal expanding from the toggle origin.        *
+ * The old snapshot sits behind; the new snapshot clips in on top.      *
+ * CSS custom properties --tt-x, --tt-y, --tt-r are set by JS before   *
+ * the transition starts so the @keyframes can read them.               */
+
+/* Old snapshot: stays fully visible behind, no animation */
+::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+  mix-blend-mode: normal;
+}
+
+/* New snapshot: clip-path reveals from click origin */
+::view-transition-new(root) {
+  animation: theme-ripple-in 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  z-index: 9999;
+  mix-blend-mode: normal;
+}
+
+@keyframes theme-ripple-in {
+  from {
+    clip-path: circle(0px at var(--tt-x, 50%) var(--tt-y, 50%));
+  }
+  to {
+    clip-path: circle(
+      var(--tt-r, 100vmax) at var(--tt-x, 50%) var(--tt-y, 50%)
+    );
+  }
+}
+
+/* While the RTA transition is running, kill all per-element color/bg
+   transitions so individual elements don't race the coordinated reveal.
+   The view-transition pseudo-elements handle the visual change instead. */
+[data-theme-transition] *,
+[data-theme-transition] *::before,
+[data-theme-transition] *::after {
+  transition-duration: 0s !important;
+}
+
+/* Saved preferences can arrive after first paint while auth/Convex hydrate.
+   Suppress color/background transitions during that correction so controls
+   don't replay hover-like flashes when the document theme classes change. */
+[data-korvin-visual-settling="true"] *,
+[data-korvin-visual-settling="true"] *::before,
+[data-korvin-visual-settling="true"] *::after {
+  transition-delay: 0s !important;
+  transition-duration: 0s !important;
+}
+
+/* Route navigation remounts page-owned layout surfaces. If the cursor is
+   already above a newly mounted button/link, the browser applies :hover on
+   first paint; suppress transitions during that settle window so hover
+   styles don't flash in from their idle state. */
+[data-korvin-route-settling="true"] *,
+[data-korvin-route-settling="true"] *::before,
+[data-korvin-route-settling="true"] *::after {
+  transition-delay: 0s !important;
+  transition-duration: 0s !important;
+}
+
+/* Animated icons (see AnimatedIcon): a Phosphor glyph that tilts and pops once
+   when the enclosing interactive surface has been hovered for 150 ms, so quick
+   swipes across the sidebar don't fire it. Search fields count as a target so
+   the command palette's search glyph plays too. Motion-only, so it is scoped
+   to users who have not asked for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+      button,
+      a,
+      [role="button"],
+      [role="menuitem"],
+      [data-icon-target],
+      .korvin-search-field
+    ):hover
+    .korvin-animated-icon {
+    animation: korvin-icon-hover 600ms var(--ease) 150ms both;
+  }
+}
+
+@keyframes korvin-icon-hover {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: rotate(-8deg) scale(1.12);
+  }
+  70% {
+    transform: rotate(4deg) scale(1.04);
+  }
+}
+
+/* Animated add "+" — the header/action-button add icon (see AnimatedAddIcon).
+   A plain plus that pops in on mount and does a quarter-turn on the enclosing
+   interactive element's hover. Colour follows currentColor; the global
+   prefers-reduced-motion rule below disables the motion. */
+.korvin-animated-plus {
+  animation: korvin-plus-in 380ms var(--ease) both;
+}
+
+.korvin-animated-plus-mark {
+  transform-origin: center;
+  transition: transform var(--dur-med) var(--ease);
+}
+
+button:hover .korvin-animated-plus-mark,
+[role="button"]:hover .korvin-animated-plus-mark,
+[role="menuitem"]:hover .korvin-animated-plus-mark,
+a:hover .korvin-animated-plus-mark {
+  transform: rotate(90deg) scale(1.06);
+}
+
+@keyframes korvin-plus-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-90deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Hover backgrounds must not fade out after the pointer leaves. Tailwind's
+   `transition-colors` includes background-color, which creates visible hover
+   trails when moving quickly across dense controls. */
+[class*="hover:bg"].transition-colors,
+[class*="hover:bg"].transition-all {
+  transition-property:
+    border-color, color, text-decoration-color, fill, stroke, box-shadow,
+    opacity, transform !important;
+}
+
+/* Logo theme: driven by .dark parent so the view transition snapshot
+   captures the correct logo immediately when applyTheme() toggles .dark.
+   Transition is suppressed during theme transition (by the rule above)
+   so no flicker — the ripple reveal handles the visual change. */
+.theme-logo-light {
+  opacity: 1;
+  transition: opacity 300ms ease;
+}
+.dark .theme-logo-light {
+  opacity: 0;
+}
+.theme-logo-dark {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.dark .theme-logo-dark {
+  opacity: 1;
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────── *
+ * Disable all non-essential animation and transition for users who     *
+ * prefer reduced motion (WCAG 2.3.3).                                 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── react-day-picker v9: neutralise bundled style.css defaults ────── *
+ * All visual styling is owned by calendar.tsx via Tailwind classNames  *
+ * and shadcn component overrides. These rules only tame the bundled    *
+ * react-day-picker/style.css so it doesn't fight the component.       */
+.rdp-root {
+  --rdp-accent-color: hsl(var(--primary));
+  --rdp-accent-background-color: hsl(var(--primary) / 0.14);
+  --rdp-day_button-border-radius: var(--radius-sm);
+  --rdp-day_button-border: 1px solid transparent;
+  --rdp-selected-border: 1px solid hsl(var(--primary) / 0.45);
+  --rdp-outside-opacity: 1;
+  --rdp-disabled-opacity: 1;
+  --rdp-weekday-opacity: 1;
+  --rdp-today-color: inherit;
+}
+
+/* Prevent rdp bundled CSS from forcing oversized text on selected/caption */
+.rdp-selected {
+  font-size: inherit;
+  font-weight: inherit;
+}
+.rdp-month_caption {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* ── Staff-centric appointments schedule (Orario pattern) ─────────── */
+.korvin-schedule-staff-filter {
+  display: grid;
+}
+
+.korvin-schedule-staff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.625rem;
+}
+
+.korvin-schedule-staff-card {
+  min-width: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--staff-color) 6%, hsl(var(--card)));
+  padding: 0.5rem;
+  text-align: center;
+  opacity: 0.52;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.korvin-schedule-staff-card:hover {
+  opacity: 0.78;
+  border-color: color-mix(in srgb, var(--staff-color) 42%, hsl(var(--border)));
+}
+
+.korvin-schedule-staff-card[data-selected] {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--staff-color) 48%, hsl(var(--border)));
+  background: color-mix(in srgb, var(--staff-color) 12%, hsl(var(--card)));
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05);
+}
+
+.korvin-schedule-staff-card strong {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--staff-color);
+  padding: 0.32rem 0.55rem;
+  color: var(--staff-foreground, white);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.korvin-schedule-staff-card span {
+  display: block;
+  overflow: hidden;
+  margin-top: 0.42rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.korvin-schedule-toolbar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.korvin-schedule-datebar,
+.korvin-schedule-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.korvin-schedule-navigation {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.korvin-schedule-location-control {
+  min-width: 12rem;
+}
+
+.korvin-schedule-date-picker {
+  width: auto;
+}
+
+.korvin-schedule-date-picker button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.korvin-schedule-frame {
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--card));
+}
+
+.korvin-schedule-grid {
+  display: grid;
+  grid-template-columns: 4rem repeat(
+      var(--schedule-columns),
+      minmax(10.5rem, 1fr)
+    );
+  align-items: stretch;
+  min-width: max-content;
+}
+
+.korvin-schedule-corner,
+.korvin-schedule-column-head {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  min-height: 4.1rem;
+  border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--secondary) / 0.55);
+}
+
+.korvin-schedule-corner {
+  left: 0;
+  z-index: 12;
+  border-right: 1px solid hsl(var(--border));
+}
+
+.korvin-schedule-column-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  border-right: 1px solid hsl(var(--border));
+  padding: 0.65rem 0.8rem;
+  text-align: left;
+}
+
+.korvin-schedule-column-head strong,
+.korvin-schedule-column-head small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.korvin-schedule-column-head strong {
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.korvin-schedule-column-head small {
+  margin-top: 0.12rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.72rem;
+}
+
+.korvin-schedule-avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--staff-color) 14%, hsl(var(--card)));
+  box-shadow:
+    0 0 0 2px var(--staff-color),
+    0 0 0 4px color-mix(in srgb, var(--staff-color) 18%, transparent);
+  color: hsl(var(--foreground));
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.korvin-schedule-time-axis {
+  position: sticky;
+  left: 0;
+  z-index: 7;
+  border-right: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+}
+
+.korvin-schedule-time-axis span {
+  position: absolute;
+  right: 0.5rem;
+  translate: 0 -50%;
+  color: hsl(var(--muted-foreground));
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.korvin-schedule-column-body {
+  position: relative;
+  min-width: 10.5rem;
+  overflow: visible;
+  border-right: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  cursor: cell;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.korvin-schedule-column-body.is-drop-supported {
+  background: rgb(var(--korvin-page-accent-rgb) / 0.075);
+  box-shadow: inset 0 0 0 2px rgb(var(--korvin-page-accent-rgb) / 0.58);
+}
+
+.korvin-schedule-column-body.is-drop-unsupported {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.korvin-schedule-column-body.is-closure-mode {
+  cursor: crosshair;
+}
+
+.korvin-schedule-grid-line,
+.korvin-schedule-off-hours,
+.korvin-schedule-now-line {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+
+.korvin-schedule-grid-line {
+  z-index: 0;
+  height: 1px;
+  background: hsl(var(--border));
+}
+
+.korvin-schedule-off-hours {
+  z-index: 1;
+  background: repeating-linear-gradient(
+    135deg,
+    hsl(var(--foreground) / 0.055) 0,
+    hsl(var(--foreground) / 0.055) 1px,
+    hsl(var(--foreground) / 0.018) 1px,
+    hsl(var(--foreground) / 0.018) 8px
+  );
+  box-shadow: inset 0 0 0 1px hsl(var(--foreground) / 0.035);
+}
+
+.korvin-schedule-now-line {
+  z-index: 5;
+  height: 1px;
+  background: hsl(var(--destructive));
+}
+
+.korvin-schedule-now-line::before {
+  position: absolute;
+  top: 50%;
+  left: -0.22rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: hsl(var(--destructive));
+  content: "";
+  translate: 0 -50%;
+}
+
+.korvin-schedule-event {
+  position: absolute;
+  top: var(--event-top);
+  right: 0.26rem;
+  left: 0.26rem;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 2.6rem;
+  height: var(--event-height);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--event-color);
+  box-shadow: 0 1px 2px hsl(0 0% 0% / 0.18);
+  padding: 0.5rem 0.6rem;
+  color: var(--event-foreground);
+  text-align: left;
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.korvin-schedule-event:hover,
+.korvin-schedule-event:focus-visible {
+  z-index: 6;
+  height: auto;
+  min-height: var(--event-height);
+  overflow: visible;
+  box-shadow: 0 0.8rem 1.8rem hsl(var(--foreground) / 0.22);
+}
+
+.korvin-schedule-event.is-draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.korvin-schedule-event.is-draggable:active,
+.korvin-schedule-event.is-dragging {
+  cursor: grabbing;
+}
+
+.korvin-schedule-event.is-dragging {
+  z-index: 20;
+  opacity: 0.42;
+}
+
+.korvin-schedule-event.is-saving {
+  cursor: wait;
+  opacity: 0.62;
+  pointer-events: none;
+}
+
+.korvin-schedule-event.is-closure {
+  border: 1px dashed hsl(var(--destructive) / 0.58);
+  background: repeating-linear-gradient(
+    135deg,
+    hsl(var(--destructive) / 0.16) 0,
+    hsl(var(--destructive) / 0.16) 8px,
+    hsl(var(--destructive) / 0.08) 8px,
+    hsl(var(--destructive) / 0.08) 16px
+  );
+  color: hsl(var(--foreground));
+  box-shadow: inset 0 0 0 1px hsl(var(--background) / 0.35);
+}
+
+.korvin-schedule-closure-draft {
+  position: absolute;
+  inset-inline: 0.3rem;
+  z-index: 7;
+  display: flex;
+  min-height: 2px;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px dashed hsl(var(--destructive) / 0.72);
+  border-radius: var(--radius-md);
+  background: hsl(var(--destructive) / 0.16);
+  padding: 0.25rem;
+  color: hsl(var(--foreground));
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.korvin-schedule-drag-preview,
+.korvin-schedule-quick-create {
+  position: absolute;
+  inset-inline: 0.26rem;
+  display: flex;
+  min-height: 2.6rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.korvin-schedule-drag-preview {
+  z-index: 24;
+  border: 1px solid rgb(var(--korvin-page-accent-rgb) / 0.9);
+  background: rgb(var(--korvin-page-accent-rgb) / 0.2);
+  box-shadow:
+    0 0 0 2px rgb(var(--korvin-page-accent-rgb) / 0.12),
+    0 0.45rem 1rem hsl(var(--foreground) / 0.1);
+  color: hsl(var(--foreground));
+  font-weight: 700;
+}
+
+.korvin-schedule-drag-preview.is-invalid {
+  border-color: hsl(var(--destructive) / 0.9);
+  border-style: dashed;
+  background: hsl(var(--destructive) / 0.14);
+}
+
+.korvin-schedule-quick-create {
+  z-index: 18;
+  flex-direction: column;
+  gap: 0.1rem;
+  border: 1px dashed
+    color-mix(in srgb, var(--staff-color) 82%, hsl(var(--border)));
+  background: color-mix(in srgb, var(--staff-color) 12%, hsl(var(--card)));
+  color: hsl(var(--foreground));
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.korvin-schedule-quick-create:hover,
+.korvin-schedule-quick-create:focus-visible {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--staff-color) 19%, hsl(var(--card)));
+  outline: none;
+}
+
+.korvin-schedule-quick-create span {
+  font-family: var(--font-body);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.korvin-schedule-quick-create strong {
+  font-size: 0.68rem;
+}
+
+.korvin-schedule-event__time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.korvin-schedule-event__time svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.korvin-schedule-event__customer,
+.korvin-schedule-event__service,
+.korvin-schedule-event__resource {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.korvin-schedule-event__customer {
+  margin-top: 0.14rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.korvin-schedule-event__service,
+.korvin-schedule-event__resource {
+  margin-top: 0.14rem;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  opacity: 0.92;
+}
+
+.korvin-schedule-empty {
+  display: flex;
+  min-height: 16rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px dashed hsl(var(--border));
+  border-radius: var(--radius-lg);
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+
+.korvin-schedule-empty svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.korvin-schedule-empty strong {
+  color: hsl(var(--foreground));
+}
+
+@media (max-width: 1024px) {
+  .korvin-schedule-toolbar {
+    align-items: stretch;
+  }
+
+  .korvin-schedule-datebar,
+  .korvin-schedule-toolbar-actions {
+    width: 100%;
+  }
+
+  .korvin-schedule-toolbar-actions {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) auto auto;
+    justify-content: stretch;
+  }
+
+  .korvin-schedule-location-control {
+    min-width: 0;
+  }
+
+  .korvin-schedule-date-picker {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .korvin-schedule-navigation > button,
+  .korvin-schedule-location-control button {
+    min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .korvin-schedule-staff-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 0.35rem;
+    overscroll-behavior-inline: contain;
+  }
+
+  .korvin-schedule-staff-card {
+    min-width: min(10rem, 72vw);
+    min-height: 3.25rem;
+    scroll-snap-align: start;
+  }
+
+  .korvin-schedule-datebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .korvin-schedule-navigation {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+    width: 100%;
+  }
+
+  .korvin-schedule-navigation > button {
+    width: 100%;
+  }
+
+  .korvin-schedule-date-picker {
+    width: 100%;
+  }
+
+  .korvin-schedule-date-picker button {
+    width: 100%;
+    max-width: none;
+    justify-content: center;
+  }
+
+  .korvin-schedule-toolbar-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .korvin-schedule-location-control {
+    grid-column: 1 / -1;
+  }
+
+  .korvin-schedule-mode-toggle,
+  .korvin-schedule-view-toggle {
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .korvin-schedule-mode-toggle {
+    justify-self: start;
+  }
+
+  .korvin-schedule-view-toggle {
+    justify-self: end;
+  }
+
+  .korvin-schedule-toolbar-actions:not([data-has-mode])
+    .korvin-schedule-view-toggle {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+/* Per-person availability editor: expandable rows, matching Orario settings. */
+.korvin-staff-schedule-table {
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--card));
+}
+
+.korvin-staff-schedule-row + .korvin-staff-schedule-row {
+  border-top: 1px solid hsl(var(--border));
+}
+
+.korvin-staff-schedule-head {
+  display: grid;
+  grid-template-columns: 0.25rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0.9rem 1rem;
+  color: hsl(var(--foreground));
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.korvin-staff-schedule-head:hover {
+  background: hsl(var(--secondary) / 0.45);
+}
+
+.korvin-staff-schedule-color {
+  width: 0.25rem;
+  height: 2.5rem;
+  border-radius: 999px;
+}
+
+.korvin-staff-schedule-head strong,
+.korvin-staff-schedule-head small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.korvin-staff-schedule-head strong {
+  font-size: 0.9rem;
+}
+
+.korvin-staff-schedule-head small,
+.korvin-staff-schedule-summary {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+}
+
+.korvin-staff-schedule-summary {
+  max-width: 28rem;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  letter-spacing: 0.035em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.korvin-staff-schedule-editor {
+  display: grid;
+  gap: 1rem;
+  border-top: 1px solid hsl(var(--border));
+  background: hsl(var(--background));
+  padding: 1rem;
+}
+
+.korvin-staff-schedule-labels,
+.korvin-staff-schedule-day {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 1.2fr) repeat(4, minmax(6.5rem, 1fr));
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.korvin-staff-schedule-labels {
+  padding-inline: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.7rem;
+}
+
+.korvin-staff-schedule-day {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--secondary) / 0.35);
+  padding: 0.55rem 0.75rem;
+}
+
+.korvin-staff-schedule-day.is-active {
+  border-color: rgb(var(--korvin-page-accent-rgb) / 0.35);
+  background: hsl(var(--card));
+}
+
+.korvin-staff-schedule-section {
+  display: grid;
+  gap: 0.8rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--secondary) / 0.25);
+  padding: 1rem;
+}
+
+@media (max-width: 900px) {
+  .korvin-staff-schedule-summary {
+    display: none;
+  }
+
+  .korvin-staff-schedule-labels {
+    display: none;
+  }
+
+  .korvin-staff-schedule-day {
+    grid-template-columns: minmax(7rem, 1fr) repeat(2, minmax(6rem, 1fr));
+  }
+
+  .korvin-staff-schedule-day > :nth-child(4),
+  .korvin-staff-schedule-day > :nth-child(5) {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .korvin-staff-schedule-head {
+    grid-template-columns: 0.25rem minmax(0, 1fr) auto;
+  }
+
+  .korvin-staff-schedule-day {
+    grid-template-columns: minmax(0, 1fr) minmax(6rem, 1fr);
+  }
+
+  .korvin-staff-schedule-day > :first-child {
+    grid-column: 1 / -1;
+  }
+}

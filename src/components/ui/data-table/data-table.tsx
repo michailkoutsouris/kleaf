@@ -1,0 +1,314 @@
+import {
+  flexRender,
+  type Column,
+  type Table as TanstackTable,
+} from "@tanstack/react-table";
+import * as React from "react";
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+
+import { DataTablePagination } from "./data-table-pagination";
+import {
+  DATA_TABLE_GRID_CLASS,
+  DATA_TABLE_HEAD_CELL_CLASS,
+} from "./data-table-styles";
+
+/* ── THE list table (DiceUI composition, adapted) ─────────────────────
+   The TanStack composition is DiceUI's; rendering flows through the
+   platform's table primitives. This is the ONE look every list table
+   gets — there is no variant to opt out of:
+
+   • A bordered frame; the header carries NO band — it reads as the
+     first row, sitting on the same hairline border every other row and
+     the frame use, so the whole table is one uniform edge color. Header
+     labels are the table's largest body type, bold, in sentence case
+     (no eyebrow caps).
+   • Borders are PER-CELL (border-separate) — with collapsed borders the
+     header rule lives on the row layer and visibly slides beneath a
+     pinned column during horizontal scroll.
+   • Sticky columns via TanStack column pinning (the shadcn/data-table29
+     recipe), declared per table as initialState.columnPinning —
+     normally { right: ["actions"] } so row actions never scroll away. A
+     pinned cell is a FROSTED-GLASS panel (index.css, keyed on
+     [data-dt-pinned]): a translucent surface + backdrop blur, so the
+     columns scrolling under it stay visible through it, blurred, rather
+     than being masked. Once that side is scrolled to its end nothing sits
+     under the column any more, so the glass switches off entirely (plain
+     opaque cell) — driven by the data-dt-scroll-* flags below.
+   • Row actions are always-visible buttons in an "actions" column,
+     never a dots menu. Rows with `onRowClick` show a pointer; the row
+     hover tint is the only affordance — no text underline.
+
+   `rowContextMenu` optionally wraps each row in the shared right-click
+   menu. Controls (search/filters/columns) come from DataTableToolbar,
+   passed as children. */
+
+/** TanStack's fallback column width — meaningless as a real size. */
+const DEFAULT_COLUMN_SIZE = 150;
+
+function getPinningStyles<TData>(
+  column: Column<TData, unknown>,
+): React.CSSProperties | undefined {
+  const isPinned = column.getIsPinned();
+  if (!isPinned) return undefined;
+  const size = column.getSize();
+  return {
+    position: "sticky",
+    left: isPinned === "left" ? `${column.getStart("left")}px` : undefined,
+    right: isPinned === "right" ? `${column.getAfter("right")}px` : undefined,
+    // Only honor a DECLARED width; forcing the 150px fallback would stretch
+    // action columns that never asked for a size.
+    width: size === DEFAULT_COLUMN_SIZE ? undefined : size,
+    zIndex: 1,
+  };
+}
+
+/** Tracks the scroll container's horizontal position so a pinned column's
+ *  frosted glass switches OFF once nothing sits under it any more: the
+ *  right-pinned column at the right end, the left-pinned at the start. No
+ *  overflow ⇒ both ends reached ⇒ plain opaque cells on either side. */
+function usePinnedScrollFlags(
+  tableRef: React.RefObject<HTMLTableElement | null>,
+) {
+  React.useEffect(() => {
+    const table = tableRef.current;
+    const scroller = table?.parentElement;
+    if (!table || !scroller) return;
+
+    const update = () => {
+      const hasOverflow = scroller.scrollWidth - scroller.clientWidth > 1;
+      const atStart = scroller.scrollLeft <= 1;
+      const atEnd =
+        scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 1;
+      scroller.setAttribute(
+        "data-dt-scroll-start",
+        !hasOverflow || atStart ? "true" : "false",
+      );
+      scroller.setAttribute(
+        "data-dt-scroll-end",
+        !hasOverflow || atEnd ? "true" : "false",
+      );
+    };
+
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(scroller);
+    observer?.observe(table);
+    scroller.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+
+    return () => {
+      observer?.disconnect();
+      scroller.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [tableRef]);
+}
+
+interface DataTableProps<TData> extends React.ComponentProps<"div"> {
+  table: TanstackTable<TData>;
+  /** Right-click menu items for a row; omit for no context menu. */
+  rowContextMenu?: (row: TData) => React.ReactNode;
+  /** Extra text for the pagination's summary slot (e.g. entity naming). */
+  summaryLabel?: string;
+  /** Optional primary row action for drill-down tables. */
+  onRowClick?: (row: TData) => void;
+  /** Optional row classes, resolved from the authoritative row value. */
+  rowClassName?: string | ((row: TData) => string | undefined);
+  /** Optional non-data rows rendered before the table model (for suggestions). */
+  beforeRows?: React.ReactNode;
+  /** Custom filtered-empty content; pass null when beforeRows is sufficient. */
+  emptyContent?: React.ReactNode | null;
+  /** Optional companion row rendered immediately after each data row. */
+  renderSubRow?: (row: TData, visibleColumnCount: number) => React.ReactNode;
+  /** Optional detail content rendered in a full-width row when TanStack marks
+   *  the corresponding data row as expanded. */
+  renderExpandedRow?: (
+    row: TData,
+    visibleColumnCount: number,
+  ) => React.ReactNode;
+  /** Drop the pagination row — for short tables embedded in a panel/card,
+   *  where a rows-per-page control is noise. Full pages keep it. */
+  hidePagination?: boolean;
+}
+
+export function DataTable<TData>({
+  table,
+  rowContextMenu,
+  summaryLabel,
+  onRowClick,
+  rowClassName,
+  beforeRows,
+  emptyContent,
+  renderSubRow,
+  renderExpandedRow,
+  hidePagination = false,
+  children,
+  className,
+  ...props
+}: DataTableProps<TData>) {
+  const tableRef = React.useRef<HTMLTableElement>(null);
+  usePinnedScrollFlags(tableRef);
+
+  const tableNode = (
+    // The FRAME (border + radius + surface) and the SCROLLER are deliberately
+    // two different elements. On one element the horizontal scrollbar is laid
+    // out inside the border box and paints straight over the bottom border;
+    // with the border out here the scrollbar stays wholly inside the frame,
+    // and overflow-hidden clips it to the rounded corners. rounded-lg matches
+    // Card (and so MetricTile), so the table's corners equal the metric tiles'.
+    <div className="korvin-dt-frame overflow-hidden rounded-lg border border-border">
+      <Table
+        ref={tableRef}
+        // The scroller: horizontal only. overflow-y-hidden keeps any 1px
+        // rounding from spawning a phantom vertical scrollbar (overflow-x-auto
+        // would otherwise compute overflow-y to auto).
+        wrapperClassName="overflow-y-hidden"
+        // Per-cell border model: sticky cells keep their own rules. The header
+        // and row dividers share the same hairline. Expanded detail tables
+        // reuse this exact grid contract through data-table-styles.ts.
+        className={DATA_TABLE_GRID_CLASS}
+      >
+        <TableHeader className="[&_tr]:!border-b-0">
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id} className="!border-b-0">
+              {headerGroup.headers.map((header) => {
+                return (
+                  <TableHead
+                    key={header.id}
+                    colSpan={header.colSpan}
+                    className={DATA_TABLE_HEAD_CELL_CLASS}
+                    data-dt-pinned={header.column.getIsPinned() || undefined}
+                    style={{
+                      width:
+                        header.getSize() !== 150 ? header.getSize() : undefined,
+                      ...getPinningStyles(header.column),
+                    }}
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                  </TableHead>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {beforeRows}
+          {table.getRowModel().rows?.length ? (
+            table.getRowModel().rows.map((row) => {
+              const cells = row.getVisibleCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  // Pinned-cell backgrounds (the opaque, per-state match of the
+                  // row) and the overflow edge shadow live in index.css keyed on
+                  // [data-dt-pinned] — see .korvin-dt-* rules.
+                  data-dt-pinned={cell.column.getIsPinned() || undefined}
+                  style={getPinningStyles(cell.column)}
+                >
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </TableCell>
+              ));
+              const tableRow = (
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                  className={cn(
+                    "!border-b-0",
+                    onRowClick && "cursor-pointer",
+                    typeof rowClassName === "function"
+                      ? rowClassName(row.original)
+                      : rowClassName,
+                  )}
+                  onClick={
+                    onRowClick ? () => onRowClick(row.original) : undefined
+                  }
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (event) => {
+                          if (event.target !== event.currentTarget) return;
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            onRowClick(row.original);
+                          }
+                        }
+                      : undefined
+                  }
+                >
+                  {cells}
+                </TableRow>
+              );
+              const resolvedRow = rowContextMenu ? (
+                <ContextMenu key={row.id}>
+                  <ContextMenuTrigger asChild>{tableRow}</ContextMenuTrigger>
+                  <ContextMenuContent>
+                    {rowContextMenu(row.original)}
+                  </ContextMenuContent>
+                </ContextMenu>
+              ) : (
+                tableRow
+              );
+              const companionRow = renderSubRow
+                ? renderSubRow(row.original, cells.length)
+                : null;
+              const expandedRow =
+                renderExpandedRow && row.getIsExpanded() ? (
+                  <TableRow
+                    key={`${row.id}-expanded`}
+                    className="!border-b-0 hover:bg-transparent"
+                  >
+                    <TableCell colSpan={cells.length} className="p-0">
+                      {renderExpandedRow(row.original, cells.length)}
+                    </TableCell>
+                  </TableRow>
+                ) : null;
+
+              return companionRow || expandedRow
+                ? [resolvedRow, companionRow, expandedRow]
+                : resolvedRow;
+            })
+          ) : emptyContent === null ? null : (
+            <TableRow>
+              <TableCell
+                colSpan={table.getVisibleLeafColumns().length}
+                className="py-8 text-center text-sm text-muted-foreground"
+              >
+                {emptyContent ?? t("No results found")}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+
+  return (
+    <div className={cn("flex w-full flex-col gap-3", className)} {...props}>
+      {children}
+      {tableNode}
+      {hidePagination ? null : (
+        <DataTablePagination table={table} summaryLabel={summaryLabel} />
+      )}
+    </div>
+  );
+}

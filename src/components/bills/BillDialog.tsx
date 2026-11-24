@@ -1,0 +1,303 @@
+import { useEffect, useMemo, useState } from "react";
+
+import CoreSupplierDialog from "@/components/bills/CoreSupplierDialog";
+import { ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
+import { Button } from "@/components/ui/button";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import {
+  DialogSidecarHost,
+  type SidecarAction,
+} from "@/components/ui/dialog-sidecar";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Plus, Save, Wallet, X } from "@/components/ui/phosphor-icons";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useToast } from "@/hooks/use-toast";
+import { t } from "@/lib/i18n";
+import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { sanitizeNumber } from "@/lib/sanitize";
+import { saveBill, type Bill, type Supplier } from "@/lib/storage";
+import { billSchema, validateInput } from "@/lib/validation";
+
+const parseDateString = (dateStr: string): string | null => {
+  if (!dateStr || !dateStr.trim()) {
+    return null;
+  }
+
+  const match = dateStr.match(/(\d{4})-(\d{2})-(\d{2})/);
+  return match ? match[0] : null;
+};
+
+interface BillDialogProps {
+  open: boolean;
+  onClose: () => void;
+  bill?: Bill;
+  suppliers: Supplier[];
+}
+
+const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
+  const [supplierId, setSupplierId] = useState("");
+  // Suppliers created via the sidecar quick-add, merged into the dropdown.
+  const [extraSuppliers, setExtraSuppliers] = useState<Supplier[]>([]);
+  const allSuppliers = useMemo(
+    () => [
+      ...suppliers,
+      ...extraSuppliers.filter((e) => !suppliers.some((s) => s.id === e.id)),
+    ],
+    [suppliers, extraSuppliers],
+  );
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [billDate, setBillDate] = useState("");
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
+  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    if (bill) {
+      setSupplierId(String(bill.supplierId));
+      // The wire `name` falls back to the id when there's no title — treat that
+      // as an empty title in the input.
+      setName(bill.name && bill.name !== String(bill.id) ? bill.name : "");
+      setAmount(bill.amount.toString());
+      setBillDate(parseDateString(bill.date) || "");
+      return;
+    }
+
+    setSupplierId("");
+    setName("");
+    setAmount("");
+    setBillDate(new Date().toISOString().split("T")[0]);
+  }, [bill, open]);
+
+  const handleSaveBill = async () => {
+    if (!supplierId || !amount || !billDate) {
+      toast({
+        title: t("Validation error"),
+        description: t("Please fill in all required fields"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Payment is managed only via "Manage payment" (sidecar) — this dialog never
+    // writes payment. Validate the invoice fields with a schema-consistent unpaid
+    // stand-in, then save with { skipPayment } so the server's payment stays
+    // authoritative (a brand-new bill defaults to unpaid).
+    const amt = sanitizeNumber(amount);
+
+    const validation = validateInput(billSchema, {
+      supplierId,
+      date: billDate,
+      amount: amt,
+      paidAmount: 0,
+      status: "unpaid",
+    });
+
+    if (!validation.success) {
+      toast({
+        title: t("Validation error"),
+        description: validation.error,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // For NEW bills we leave `id` out entirely so `hasPersistedId` treats
+      // this as a create. The canonical purchase-order mutation then allocates
+      // a stable public id server-side; the prior `id: bill?.id || 0` produced
+      // `id: "0"` on submit, which hit `Invalid public ID at normalizePublicId`.
+      // status/paidAmount here are only to satisfy the `Bill` type — skipPayment
+      // keeps them off the wire.
+      const billData: Bill = bill
+        ? {
+            id: bill.id,
+            supplierId,
+            name: name.trim() || undefined,
+            amount: validation.data.amount,
+            status: bill.status,
+            paidAmount: bill.paidAmount,
+            date: validation.data.date,
+            createdAt: bill.createdAt ?? new Date().toISOString(),
+            hasItemLines: bill.hasItemLines,
+          }
+        : ({
+            supplierId,
+            name: name.trim() || undefined,
+            amount: validation.data.amount,
+            status: "unpaid",
+            paidAmount: 0,
+            date: validation.data.date,
+            createdAt: new Date().toISOString(),
+          } as Bill);
+
+      await saveBill(billData, { skipPayment: true });
+      toast({
+        title: bill ? t("Bill updated") : t("Bill created"),
+        description: t("The bill has been saved successfully."),
+      });
+      onClose();
+    } catch (error) {
+      console.error("Error saving bill:", error);
+      toast({
+        title: t("Couldn't save changes"),
+        description: t("Failed to save bill. Please try again."),
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSupplierCreated = (created?: Supplier) => {
+    if (!created) return;
+    setExtraSuppliers((prev) =>
+      prev.some((s) => s.id === created.id) ? prev : [...prev, created],
+    );
+    setSupplierId(String(created.id));
+  };
+
+  const sidecarActions: SidecarAction[] = [
+    // Payment lives in its own pane — offered only for an already-saved bill.
+    ...(bill
+      ? [
+          {
+            id: "payment",
+            label: t("Manage payment"),
+            icon: Wallet,
+            render: ({ close }) => (
+              <ExpenseActionsDialog open onClose={close} bill={bill} />
+            ),
+          } as SidecarAction,
+        ]
+      : []),
+    {
+      id: "supplier",
+      label: t("New supplier"),
+      icon: OPERATION_MODULE_ICONS["suppliers-orders"],
+      render: ({ close }) => (
+        <CoreSupplierDialog open onClose={close} onSaved={handleSupplierCreated} />
+      ),
+    },
+  ];
+
+  return (
+    <DialogSidecarHost
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          onClose();
+        }
+      }}
+      actions={sidecarActions}
+    >
+      <FormDialogShell
+        module="invoicing"
+        contentClassName="max-w-xl"
+        title={bill ? t("Edit Bill") : t("Add Bill")}
+      >
+
+        <div className="space-y-4">
+          {bill?.hasItemLines ? null : (
+            <Field>
+              <FieldLabel htmlFor="bill-name">{t("Name")}</FieldLabel>
+              <Input
+                id="bill-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("e.g. Office rent")}
+              />
+            </Field>
+          )}
+          <Field>
+            <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="korvin-dialog-required">*</span></FieldLabel>
+            <Select
+              value={supplierId}
+              onValueChange={setSupplierId}
+            >
+              <SelectTrigger id="supplier">
+                <SelectValue placeholder={t("Select supplier")} />
+              </SelectTrigger>
+              <SelectContent>
+                {allSuppliers.map((supplier) => (
+                  <SelectItem
+                    key={supplier.id}
+                    value={String(supplier.id)}
+                  >
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+
+          <DatePickerField
+            label={t("Bill Date")}
+            valueType="string"
+            value={billDate}
+            onChange={setBillDate}
+            disabledDates={(date) => date > new Date()}
+            required
+          />
+
+          <Field>
+            <FieldLabel htmlFor="amount">{t("Amount")} <span className="korvin-dialog-required">*</span></FieldLabel>
+            <MoneyInput
+              id="amount"
+              currencyCode={organizationCurrency}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              min="0"
+              step="0.01"
+              disabled={Boolean(bill?.hasItemLines)}
+            />
+            {bill?.hasItemLines ? (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "Amount is managed from Suppliers & Orders for item-based orders.",
+                )}
+              </p>
+            ) : null}
+          </Field>
+        </div>
+
+        <FormDialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={saving}
+          >
+            <X />
+            {t("Cancel")}
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSaveBill}
+            disabled={saving}
+          >
+            {bill ? <Save /> : <Plus />}
+            {saving ? t("Saving...") : bill ? t("Update Bill") : t("Add Bill")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
+    </DialogSidecarHost>
+  );
+};
+
+export default BillDialog;

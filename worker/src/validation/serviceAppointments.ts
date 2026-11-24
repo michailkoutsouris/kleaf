@@ -1,0 +1,61 @@
+// Argument schemas for worker/src/routes/serviceAppointments.ts — derived from
+// every `args.*` read in the handlers. Types/bounds only; the handler keeps
+// its own errors (vehicle/customer lookup, scheduled-start required, RO
+// conversion linking) and status/appointment-type semantics.
+import {
+  idArg,
+  longText,
+  mutationBase,
+  dateString,
+  optionalIdArg,
+  shortText,
+  z,
+} from "./common";
+
+const upsertServiceAppointment = z
+  .object({
+    ...mutationBase,
+    id: optionalIdArg,
+    locationId: optionalIdArg,
+    vehicleId: optionalIdArg,
+    customerId: optionalIdArg,
+    personnelId: optionalIdArg,
+    serviceId: optionalIdArg,
+    customerName: shortText.optional().nullable(),
+    customerPhone: z.string().max(64).optional().nullable(),
+    customerEmail: z.string().max(320).optional().nullable(),
+    durationMinutes: z.number().int().min(5).max(1440).optional().nullable(),
+    totalPrice: z.number().finite().min(0).max(1_000_000_000).optional().nullable(),
+    source: z.string().max(50).optional().nullable(),
+    publicManageToken: z.string().min(16).max(100).optional().nullable(),
+    scheduledStart: dateString.min(1),
+    scheduledEnd: dateString.optional().nullable(),
+    bayLabel: shortText.optional().nullable(),
+    assignedTechnicianName: shortText.optional().nullable(),
+    status: z.string().max(50).optional().nullable(),
+    appointmentType: z.string().max(50).optional().nullable(),
+    notes: longText.optional().nullable(),
+  })
+  .passthrough();
+
+export const serviceAppointmentsSchemas: Record<string, z.ZodTypeAny> = {
+  "serviceAppointments.listServiceAppointments": z
+    .object({ status: z.string().max(50).optional().nullable() })
+    .passthrough(),
+  "serviceAppointments.getServiceAppointment": z
+    .object({ id: optionalIdArg })
+    .passthrough(),
+  "serviceAppointments.emailServiceAppointmentConfirmation": z
+    .object({ ...mutationBase, id: idArg })
+    .passthrough(),
+  "serviceAppointments.upsertServiceAppointment": upsertServiceAppointment,
+  "serviceAppointments.deleteServiceAppointment": z
+    .object({ ...mutationBase, id: idArg })
+    .passthrough(),
+  "serviceAppointments.updateServiceAppointmentStatus": z
+    .object({ ...mutationBase, id: idArg, status: z.string().min(1).max(50) })
+    .passthrough(),
+  "serviceAppointments.convertAppointmentToRepairOrder": z
+    .object({ ...mutationBase, id: idArg, repairOrderId: optionalIdArg })
+    .passthrough(),
+};

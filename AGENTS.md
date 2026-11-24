@@ -1,0 +1,272 @@
+# LM Korvin agent instructions
+
+This is the one instructions file for coding agents in this repository.
+`CLAUDE.md` and `GEMINI.md` only point here. Prefer small changes that reuse
+what exists, preserve working behaviour and follow the patterns below.
+
+## What this repository is
+
+LM Korvin is becoming an open-source (AGPL-3.0-or-later), fully offline desktop
+ERP for small businesses. The code here started as a web app: a React SPA plus a
+Hono API on a Cloudflare Worker over Postgres. The v1 spec (issue #1) ports it
+module by module to an Electron app over an encrypted SQLite business file.
+Until a module is ported, its web-era code below stays the working reference.
+
+Read before you change anything:
+
+- `GLOSSARY.md`: the domain vocabulary. Use its terms and avoid the ones it rules out.
+- `docs/adr/`: decisions already made (Electron shell, encrypted SQLite, AGPL).
+- `docs/offline-desktop-plan.md` and `docs/offline-research/`: the plan and its evidence.
+
+## Rules for the offline product
+
+- The app makes no outbound requests: no telemetry, crash upload, update check,
+  online lookup or AI inside the product. Do not add an online service, SDK,
+  CDN asset or remote font.
+- Nothing from the business records is written to disk unencrypted, apart from
+  files the person explicitly exports.
+- No secrets, API keys or service accounts are needed to clone, build or test.
+  Never commit credentials, `.env` files or real customer records. Test and
+  sample data is fabricated; fabricated tax IDs are checksum-valid.
+- Every bundled asset or dataset needs a recorded source and a licence that
+  allows redistribution. Do not add third-party logos or trademarks.
+- Do not reintroduce removed systems: the local-first sync engine (IndexedDB
+  mutation queue, tombstones, offline write queue, per-record sync status),
+  Convex, Docker/Compose, JWT-in-storage or bearer-token browser auth, or a
+  `/core` page.
+
+## Current architecture (web-era code, being ported)
+
+- **Frontend:** React 18 + Vite + TypeScript + Tailwind under `src/`; shared
+  shadcn-style primitives in `src/components/ui`.
+- **API:** Hono handlers in `worker/src`. Business calls go through
+  `POST /api/rpc/<module>.<function>`; the fail-closed registry is
+  `worker/src/routes/registry.ts` and the zod schemas live in `worker/src/validation`.
+- **Database:** Postgres via Drizzle ORM (`worker/src/db/schema.ts`, migrations in
+  `worker/drizzle`). ADR-0002 replaces it with encrypted SQLite.
+- **Client data layer:** TanStack Query only. Reads use `useRpcQuery`
+  (`src/lib/rpc-hooks.ts`); writes are awaited RPCs through the domain functions
+  in `src/lib/storage.ts` / `*-storage.ts`.
+- **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`);
+  `src/lib/rpc-api.ts` is a Proxy whose `api.<module>.<fn>` yields the dotted RPC name.
+- **Translations:** `src/lib/i18n.ts` and `t()`. User-facing strings always go through `t()`.
+
+### Source of truth
+
+- Business data: the database tables, written only by the handlers in `worker/src/routes/*`.
+- Client cache: TanStack Query only; it is disposable.
+- Shared UI: `src/components/ui/*`.
+
+### Rules that carry over
+
+- **FK convention:** foreign-key columns store the referenced row's **publicId**
+  (e.g. `customerId = "CUS-…"`), not an internal surrogate id.
+- Do not reintroduce `::public` / `public-id-v1` namespaces, demo-only or parallel
+  persistence, or duplicate models where canonical shared tables exist.
+- Do not fake external side-effect completion.
+- Don't invent a second table system, dialog pattern, loader or data-access path.
+  Reuse the shared shells, helpers and RPC hooks.
+
+---
+
+## Shared UI primitives — never re-code these inline
+
+The app looked consistent only by copy-paste: the dialog field-label class
+string existed **241 times across 31 files** before it was folded into its
+primitive (2026-07-05). Styles live in exactly one place; consumers stay bare.
+
+**Before styling anything new, check whether a primitive/class already covers
+it.** Canonical homes:
+
+| What | Canonical home | Usage |
+| --- | --- | --- |
+| Dialog field labels | `FieldLabel` (`ui/field.tsx`) — style is built in | bare `<FieldLabel htmlFor=…>`; **no** `className` with text/size classes. Raw `<Label>`/`<label>` above a form control is drift (auth pages + dark-tone onboarding form are the reviewed exceptions) |
+| Required asterisk | `korvin-dialog-required` (index.css) | `<span className="korvin-dialog-required">*</span>` |
+| Metric-tile grid | `korvin-metric-grid` (index.css) | replaces `grid gap-4 md:grid-cols-2 xl:grid-cols-4` |
+| Uppercase micro-heading | `korvin-eyebrow` (index.css) | replaces `text-xs uppercase tracking-[0.08em] text-muted-foreground` |
+| Metric tiles / stat cards | `MetricTile` (`ui/metric-tile.tsx`) | |
+| List tables (THE table pattern) | `ui/data-table/` kit (TanStack): `DataTable`, `DataTableToolbar`, `DataTableColumnHeader`, `DataTablePagination` | Reference: `suppliers/SuppliersTable.tsx` (card+table) and `purchase-orders/PurchaseOrdersTable.tsx` (plain). `DataTable` has NO variant — its one look is a bordered frame with NO header band: the header reads as the first row, its bottom rule the same `border-border/80` hairline as the row dividers and frame, so the whole table is one border color. Header labels are the table's largest body font (`text-[0.9rem]`) BOLD, sentence-case (no eyebrow caps) — set once via `HEAD_CELL` in `data-table.tsx` (overrides the primitive `TableHead`'s eyebrow-caps micro-type through tailwind-merge; don't restyle per page, and don't touch the bare `ui/table.tsx` header type — dialog micro-tables still use it). The header row sits on ONE flat NEUTRAL tone via the `korvin-dt-head` class (index.css) — `hsl(var(--secondary)/0.5)`, deliberately NOT accent-tied, as a `background-image` (single-stop gradient, NOT `background-color`) so it layers over the pinned header cell's frosted-glass fill instead of clobbering it. The frame is `rounded-lg` to match `Card`/`MetricTile`. Per-cell borders (`border-separate`, so sticky cells keep their rules), and TanStack column pinning via `initialState.columnPinning: { right: ["actions"] }` to keep row actions visible during horizontal scroll. The pinned cell is a FROSTED-GLASS panel (the shadcn/data-table29 look): a translucent fill plus `backdrop-filter: blur() saturate()` so the columns scrolling under it stay visible through it, blurred, instead of being masked. Two non-obvious invariants: (1) the blur MUST sit on the cell's `::before` (`inset:0; z-index:-1`), never on the `td`/`th` itself — **Gecko does not apply `backdrop-filter` to table cells**, so a rule on the cell silently does nothing in Firefox/Zen; set both `-webkit-` and the unprefixed property, and keep the `@supports not (backdrop-filter)` fallback that renders the cell opaque (a translucent cell with no blur shows the columns underneath SHARP). (2) `--dt-row` is the OPAQUE colour the row renders at for the current state and `--dt-glass` is that SAME colour at the glass alpha — that identity is what makes the pinned cell composite to exactly the row colour over its own row (`a·C + (1−a)·C = C`), so the actions column hovers identically to the row; tinting the glass with a *different* mix lands it several levels off. Each state only restates `--dt-row`; order the muted rule BEFORE the hover rule (equal specificity) so a hovered muted row takes the hover colour. The glass switches OFF entirely (blur `none`, opaque fill) once that side is scrolled to its end or the table doesn't overflow — nothing sits under the column then — via `usePinnedScrollFlags` → `data-dt-scroll-*` on the scroller, which flips `--dt-glass` opaque so every state (rest/hover/muted/attention) turns solid together. `.korvin-dt-frame` keeps the frame an opaque `--dt-surface` so the glass has a seam-free backdrop at rest. Pinning only honors a column's DECLARED `size` — TanStack's 150px fallback would stretch action columns; skip pinning on tables using `renderSubRow`, whose full-width sub-rows have no pinned cell to sit under. Header click cycles sort (no menus); pagination defaults to `PAGE_SIZE_ALL`; row actions are ALWAYS-VISIBLE icon buttons — never a dots menu; NO row-selection checkboxes. `onRowClick` rows get a pointer + underline their one `data-row-primary` element (add that attribute ONLY when `onRowClick` is set — the hover rule is gated on it, so it is dead markup otherwise). Pure presentation micro-tables (dialog item lists) stay on the bare `ui/table.tsx` primitives |
+| Table controls (search + filters + columns) | `DataTableToolbar` (`ui/data-table/data-table-toolbar.tsx`) — ONE component | Never hand-roll a `SearchField` + `TableFilters` + column trio for a list table. Search is an expandable button unfolding a full-width field, driven by the first `meta.variant:"text"` column (or `searchValue`/`onSearchChange` when a card view shares the query). Filters are faceted popovers from column `meta` (`select`/`multiSelect` + `options`); enum equality MUST use `arrIncludesExact` (`ui/data-table/filters.ts`) — TanStack's built-in `arrIncludesSome` substring-matches, so "active" wrongly matches "inactive". Numeric columns use `variant: "range"` (dual-thumb slider popover; `rangeFormatter` for currency display) with `filterFn: "inNumberRange"` — the table MUST include `getFacetedMinMaxValues()` in its row models or the bounds come back empty and the control hides itself. Every dropdown is modal (opening one freezes page scroll). Extra controls go in `children`, view toggles in `trailing`, `showViewOptions={false}` hides Columns. Tables with neither search nor filters omit the toolbar entirely |
+| Card-view / extra table controls | `DataTableDisplayPanel` (same file) | The card-view counterpart to Columns — density switches, sort pickers, sliders — passed as toolbar `children`. It is built on **Popover, never DropdownMenu**: a Radix menu swallows Tab and roves only between menu items, which makes interactive content inside it keyboard-unreachable. Don't rebuild this panel per page |
+| Search + filters on a NON-table surface | `FilterToolbar` / `FacetedFilters` (same file) | Kanban / timeline / calendar surfaces (CRM, History, Calendar) get the SAME expandable search + faceted filter popovers as list tables, driven by plain state instead of a TanStack column. `FilterToolbar` is the whole bar (search + `filters`/`filterValues`/`onFiltersChange` + `summary` + `trailing`); `FacetedFilters` is just the filter buttons, to drop into a real table's toolbar `children` when its filters feed something other than a column (e.g. server query args). Never hand-roll `DataToolbar` + `SearchField` + `TableFilters` for these — those are legacy (`DataToolbar`/`TableFilters` survive only for such not-yet-migrated spots) |
+| Tables (rows/cells/text/state) | `ui/data-table-content.tsx`, `ui/data-table-actions.tsx`, `ui/data-table-state.tsx`, `ui/table.tsx` | incl. `DataTableCodeText`, `DataTableAmountText`, action cells. State surfaces live in `ui/data-table-state.tsx`: `DataTableZeroState` (replaces the whole table when the dataset is empty), `DataTableStateRow` / `DataTableEmptyStateRow` (in-body, span the columns). Filtered-empty is the kit's own `emptyContent` — not these. `ui/table.tsx` holds the bare primitives + density (`--table-cell-p*`); the list-table look lives in `ui/data-table/data-table.tsx` — restyle there, never per-page. **`ui/data-table-shell.tsx` is legacy**: it has no consumers — never use it |
+| Section label above a table | `SectionHeader` (title only) | Tabbed pages open each `TabsContent` with `<SectionHeader className="pt-1" title={t("…")} />` so the table never butts against the tab bar; non-tabbed pages keep their one header. The label must NOT restate the page or tab name (Suppliers → "Directory", Purchase Orders → "Order book", Vehicles → "Fleet"). No descriptions on these headers. If the tab's content ALREADY renders its own header, rename that one — never stack a second header above it |
+| Badges / status chips | `Badge` (`ui/badge.tsx`) | universal ICON + LABEL chip (rounded-md, tinted). Variants carry default icons; pass `icon` for specific glyphs (type/module icons, `ACTION_ACCENTS` tints via className) or `icon={null}` for numeric count badges. Never hand-roll `inline-flex … rounded-… border px-2` chips |
+| Dialogs | `FormDialogShell` + `FormDialogFooter`; sidecar quick-add via `DialogSidecarHost` | errors go to destructive toasts (title+description), not in-dialog divs. Raw `DialogContent`/`DialogHeader`/`DialogFooter` are lint-banned outside `ui/` (CommandPalette excepted). **`FormDialogFooter` must be a SIBLING after the content wrapper**, never nested inside a `space-y-*` div |
+| Row-level "…actions" dialogs | `ActionsDialog` (`ui/actions-dialog.tsx`) + `ACTION_ACCENTS` | THE universal pick-an-action dialog (order status actions look): eyebrow-titled sections of `RadioOptionCard`s, select one, commit via Cancel/Apply footer. Disabled options stay visible with their reason. Used by order/expense/quote actions — never hand-roll option lists in a bare `FormDialogShell` |
+| Dialog footer buttons | icons required | every footer button carries an action-matched phosphor icon (`X` cancel/close, `Save`, `Plus` add/create, `Check` confirm/apply, `Trash2` delete, `PaperPlaneRight` send, `Download` export, `Loader2` while busy) |
+| Section headers | `SectionHeader` (`ui/section-header.tsx`); card titles: `CardTitle` | don't hand-roll `<h2/h3 className="text-lg font-semibold">` |
+| Empty states | `EmptyState` (`ui/state.tsx`) + `StaticModuleIcon` | |
+| Page shell / accents | `ServicePageShell` + `OPERATION_PAGE_ACCENTS` / `korvin-page-accent-*` (index.css) | every module has its own accent; History = slate |
+| Animated module icons | Phosphor icons + CSS motion: `AnimatedIcon` (`ui/animated-action-icon.tsx`) with `OPERATION_MODULE_ICONS` (`lib/operation-icons.ts`) | the motion is `.korvin-animated-icon` (index.css): one tilt after a 150 ms hover on the enclosing button/link/menuitem/`[data-icon-target]`, scoped to `prefers-reduced-motion: no-preference`. Empty states use the still `StaticModuleIcon`; the loader is `LoadingSpinner` (`motion-safe:animate-spin`). Never add an icon pack, a Lottie player or per-icon animation files |
+| Inputs/controls | `ui/input.tsx`, `MoneyInput`, `date-picker-field`, selects — all sized by `--control-h` | icon buttons beside inputs: `size="icon"` matches automatically |
+
+Rules:
+- ESLint (`no-restricted-syntax`) **fails the build** if the banned literals are
+  re-typed outside `src/components/ui/` — the error names the canonical home.
+- When you catch yourself copying a ≥4-utility class string from another file,
+  STOP: promote it (component in `ui/`, or `korvin-*` class in index.css near
+  the others), migrate the copies, and add it to the table above.
+- Audit tool: `bun tools/audit-classnames.mjs` lists repeated class literals
+  AND structural drift (footer nested in `space-y-*`, raw dialog parts, raw
+  labels above inputs, hand-rolled headings). **Run it after any UI-heavy
+  batch and fix what it reports**; anything repeated ≥4× should be promoted.
+  Deliberate deviations go in its `KNOWN_EXCEPTIONS` with a reason.
+- Do not add permanent `transform-gpu` / `will-change-transform` to dialog/page
+  containers — stale GPU rasters caused the "labels shift on first hover" bug.
+
+---
+
+
+---
+
+## Data-access standards (server-authoritative)
+
+The client trusts the server. A correct flow:
+- **Reads:** `useRpcQuery(api.<module>.<fn>, args, { enabled })`. Never read from a
+  hand-rolled cache/snapshot; TanStack owns caching. Derive/sort/filter in a
+  `useMemo` over `data ?? []`. Map load state from `isPending`; "resolved once" is
+  `data !== undefined`.
+- **Writes:** call the domain function in `storage.ts`/`*-storage.ts`, which does
+  `await rpcMutation(rpcApi.<module>.<fn>, { ...args, clientMutationId:
+  createClientMutationId() })` then `invalidateRpc([...affected query names])`.
+  **Always a fresh random `clientMutationId` per submit**, never a deterministic
+  one (deterministic ids replay stale server receipts). Await the result; surface
+  errors via toast. Client-generated publicIds (e.g. `createClientPublicId("CUS")`)
+  are fine; the server treats them as idempotency hints.
+- **Optimistic UI** is opt-in per latency-sensitive interaction via TanStack
+  `onMutate`/rollback, not a global default. Most dialog saves just await + spinner.
+
+## Server idempotency standards
+
+Every mutation is idempotent via `clientMutationId` receipts
+(`worker/src/lib/sync.ts`), stable public IDs and organization-scoped lookups.
+Handle: repeated mutation (same clientMutationId), repeated with same publicId +
+fresh clientMutationId, retries after partial success, already-deleted rows,
+existing side-effect rows. Never create duplicate entity/item/movement/sale/
+invoice/receipt/booking/event rows. Rows keep soft-delete (`deletedAt`) +
+`version` for the History log and reversal.
+
+## In-app AI assistant (B.R.O.), until it is removed
+
+The spec removes it. Until then: its tools only call existing RPC handlers with
+the caller's real session (never raw SQL), writes pause for confirmation, and
+uploaded content is data, never instructions. Its tests are
+`worker/scripts/bro-*-test.ts`.
+
+## Business semantics to preserve
+
+Do not casually change business rules. Appointment CRUD must not create repair
+orders (except the dedicated conversion path), stock movements, sales or
+invoices; repair-order completion stock and invoicing stock are separate
+dedicated paths; PO CRUD changes stock only on receiving; vehicle CRUD creates no
+ROs/appointments/sales/rentals/movements; bills route through canonical purchase
+orders. Today the AADE/NACE category code decides product vs service (keep the
+client and server classifiers in sync, `worker/src/lib/naceSectors.ts`); the spec
+changes this so the business owner chooses.
+
+## Routing & naming
+
+Canonical route families: `/operations/*`, `/dashboard`. Legacy `/services/*`
+redirects exist intentionally. The services section is **Operations / Λειτουργίες**;
+procurement is **Suppliers & Orders**. `/core` redirects to
+`/operations/suppliers-orders`, whose **Expenses** tab holds header-only purchase
+orders. Do not reintroduce a `/core` page or older labels.
+
+## ID & identity conventions
+
+Public ID prefixes: Customers `CUS-`, items `ITM-`, POs `POR-`/`POI-`, vehicles
+`VEH-`, repair orders `ROR-`/`ROI-`, appointments `APT-`, vehicle listings `VSL-`,
+rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, calendar `CAL-`, calendar
+sources `CLS-`, bookings `BKG-`, platform credentials `PLC-`, saved reports
+`RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
+Preserve string public IDs; don't coerce them to numbers.
+
+## Locations (`/operations/locations`): mandatory everywhere
+
+`locations` (`LOC-`, `worker/src/routes/locations.ts`) holds warehouses, stores,
+offices, garages and sites with a single **default**. A `locationId` (FK by
+publicId) is **mandatory on create** for `inventory_items`, `products_services`,
+`personnel`, `vehicles`, `repair_orders`, `service_appointments`,
+`purchase_orders`, `inventory_stock_counts` and `register_closures`. Use
+`requireLocation(db, org, id)` or `resolveRequiredLocation(db, org, provided)`
+(explicit → default; 400 if none). ROs/appointments inherit the vehicle's
+location and stock counts the counted item's. Every reference is a **manual**
+delete blocker. Client: the shared `<LocationSelect>` (`src/components/locations/`).
+Test: `worker/scripts/locations-test.ts`.
+
+## Reports (report builder): `/operations/reports`
+
+A report is a whitelisted aggregation, never client SQL. `reports.getReportData`
+validates every selection against `SOURCE_REGISTRY` in
+`worker/src/routes/reports.ts` and only *values* are bound as SQL params: that
+is the injection boundary. **Add a data source or metric/dimension by extending
+`SOURCE_REGISTRY`, never by widening what reaches SQL.** Saved reports (`RPT-`)
+are disposable config: idempotent CRUD with soft-delete but no History wiring.
+Tests: `worker/scripts/reports-test.ts` + `src/pages/services/ReportBuilderService.test.tsx`.
+The Sales page's component file is confusingly named `ReportsService.tsx`.
+
+## Country / phone normalization
+
+Use `worker/src/lib/geo.ts` (dependency-free, generated from i18n-iso-countries +
+libphonenumber-js → `geo-data.ts`).
+
+## Typography: Greek glyphs
+
+Geist ships **no Greek glyphs**. `src/index.css` declares extra `@font-face`
+rules under the SAME family names (`Geist`, `Geist Mono`) that are Greek
+`unicode-range` only, pointing at bundled Inter / JetBrains Mono subsets
+(`public/fonts/InterGreek*.woff2`, `JetBrainsMonoGreek.woff2`). Don't widen
+Geist's `unicode-range` to cover Greek and don't load fonts from the network.
+The fonts are OFL-1.1; `public/fonts/OFL.txt` must ship with them.
+
+---
+
+## Build and test
+
+Bun is the standard runner. Nothing below needs an account or a key.
+
+```sh
+bun install
+bun run dev            # vite dev server
+bun run build          # vite build → dist/ (esbuild: does NOT typecheck)
+bun run lint
+bun run test:frontend  # vitest over src/** and tools/**
+bunx tsc -p tsconfig.app.json --noEmit   # frontend typecheck
+
+cd worker && bun install && bun run typecheck
+```
+
+`bun run build` will ship an undefined variable or a type error, so run the
+`tsc` line before calling a frontend change done. The web-era handler test
+scripts (`worker/scripts/*-test.ts`) need a Postgres `DATABASE_URL`; the v1
+port re-points them at the local service.
+
+## Definition of done
+
+- Implementation complete; focused tests pass; full `bun run test:frontend`
+  passes; `bun run lint` + `bun run build` pass; the frontend typecheck adds no
+  new errors; for worker changes `cd worker && bun run typecheck` passes too.
+  Run the full frontend suite with no dev server running.
+- Add or update tests for every meaningful behaviour change (correct RPC name +
+  args, fresh clientMutationId, `invalidateRpc` covers the affected queries,
+  optimistic rollback where used, server idempotency, no unintended side
+  effects). Domain write functions have thin `*-routing.test.ts` contract
+  tests; follow that shape.
+- Every commit carries a DCO sign-off (`git commit -s`); CI rejects pull
+  requests with an unsigned commit.
+- Docs stay accurate; no overclaiming. Be honest about blockers and partial work.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues in this repository. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default roles: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.

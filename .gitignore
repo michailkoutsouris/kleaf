@@ -1,0 +1,98 @@
+# Logs
+logs
+*.log
+
+# Dependencies
+node_modules/
+
+# Build output
+dist
+dist-console
+dist-ssr
+coverage/
+*.local
+
+# Environment files (keep only .env.example as template)
+.env
+.env.*
+!.env.example
+*.env.backup
+*.env.old
+
+# Deployment credentials and secrets
+DEPLOYMENT_CREDENTIALS.txt
+**/DEPLOYMENT_CREDENTIALS.txt
+credentials.txt
+**/credentials.txt
+secrets.txt
+**/secrets.txt
+*.pem
+*.key
+*.crt
+*.p12
+
+# Custom branding assets
+public/login-logo.png
+
+# Database files (SQLite, etc.)
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Backups and dumps
+*.sql.gz
+*.sql.zip
+*-backup.sql
+*-dump.sql
+backup_*.sql
+dump_*.sql
+/backups/
+*.backup
+*.dump
+*.lmkorvin
+
+# Docker runtime and override files
+docker-compose.override.yml
+docker-compose.local.yml
+*.override.yml
+
+# Runtime files
+*.pid
+*.seed
+*.pid.lock
+TODO.md
+
+# Temporary and cache files
+.cache/
+.fallow/
+e2e/.fallow/
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+*~
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+.idea
+.DS_Store
+*.sw?
+.claude/settings.local.json
+.opencode/
+
+# E2E test artifacts
+e2e/test-results/
+
+# Backup directories
+.backup-before-merge/
+backups/
+
+# Demo org credentials for marketing-site screenshots (tools/seed-demo-org.ts)
+tools/.demo-org.json
+
+# Marketing site build output (vite.config.site.ts)
+dist-site

@@ -1,0 +1,292 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import InvoicePreview from "@/components/invoicing/InvoicePreview";
+import { Button } from "@/components/ui/button";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  FormDialogFooter,
+  FormDialogShell,
+} from "@/components/ui/form-dialog-shell";
+import { MoneyInput } from "@/components/ui/money-input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { X, Check, Eye } from "@/components/ui/phosphor-icons";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useToast } from "@/hooks/use-toast";
+import { getLanguage, t } from "@/lib/i18n";
+import {
+  createVehicleSaleInvoice,
+  type InvoiceLanguage,
+  type InvoiceRecord,
+} from "@/lib/invoices-storage";
+import type { Customer } from "@/lib/storage";
+import {
+  validateInput,
+  vehicleSalesListingMarkSoldSchema,
+} from "@/lib/validation";
+import {
+  type CustomerSalePaymentMethod,
+  type VehicleSalesListingRecord,
+} from "@/lib/vehicles-storage";
+import { EntityPicker } from "./EntityPicker";
+
+
+interface MarkSoldDialogProps {
+  open: boolean;
+  onClose: () => void;
+  listing: VehicleSalesListingRecord | null;
+  customers: Customer[];
+  onSold?: () => void;
+}
+
+const MarkSoldDialog = ({
+  open,
+  onClose,
+  listing,
+  customers,
+  onSold,
+}: MarkSoldDialogProps) => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const { currencyCode } = useOrganizationCurrency();
+  const [submitting, setSubmitting] = useState(false);
+  const [createdInvoice, setCreatedInvoice] = useState<InvoiceRecord | null>(
+    null,
+  );
+  const [customerId, setCustomerId] = useState("");
+  const [soldPrice, setSoldPrice] = useState("");
+  const [soldAt, setSoldAt] = useState(
+    new Date().toISOString().split("T")[0],
+  );
+  const [paymentMethod, setPaymentMethod] =
+    useState<CustomerSalePaymentMethod>("transfer");
+  const [language, setLanguage] = useState<InvoiceLanguage>("el");
+  const [notes, setNotes] = useState("");
+
+  const customerOptions = useMemo(
+    () =>
+      customers.map((customer) => ({
+        value: customer.id,
+        label: customer.full_name,
+        description: customer.phone ?? customer.email ?? "",
+        keywords: [
+          customer.full_name,
+          customer.phone ?? "",
+          customer.email ?? "",
+        ],
+      })),
+    [customers],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setCustomerId("");
+    setSoldPrice(
+      typeof listing?.askingPrice === "number"
+        ? String(listing.askingPrice)
+        : "",
+    );
+    setSoldAt(new Date().toISOString().split("T")[0]);
+    setPaymentMethod("transfer");
+    setLanguage(getLanguage());
+    setNotes("");
+    setCreatedInvoice(null);
+  }, [open, listing]);
+
+  const onSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!listing) return;
+    const validation = validateInput(vehicleSalesListingMarkSoldSchema, {
+      soldToCustomerId: customerId,
+      soldPrice: Number(soldPrice),
+      soldAt,
+    });
+    if (!validation.success || !validation.data) {
+      toast({
+        title: t("Couldn't save changes"),
+        description: validation.error,
+        variant: "destructive",
+      });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const invoice = await createVehicleSaleInvoice(listing.publicId, {
+        language,
+        soldToCustomerId: validation.data.soldToCustomerId,
+        soldPrice: validation.data.soldPrice,
+        soldAt: validation.data.soldAt,
+        issueDate: validation.data.soldAt,
+        paymentMethod,
+        notes: notes.trim() || undefined,
+      });
+      setCreatedInvoice(invoice);
+      toast({
+        title: t("Invoice created"),
+        description: t("The invoice has been created successfully."),
+      });
+      onSold?.();
+    } catch (error) {
+      toast({
+        title: t("Couldn't create invoice"),
+        description:
+          error instanceof Error ? error.message : t("Failed to create invoice."),
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleViewInvoice = () => {
+    if (!createdInvoice) return;
+    navigate(`/operations/invoicing?invoice=${createdInvoice.publicId}`);
+    onClose();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
+      <FormDialogShell
+        module="vehicles"
+        title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
+        description={
+          createdInvoice
+            ? t("The invoice is ready for preview and download.")
+            : t("Confirm the sale details before generating the invoice.")
+        }
+        contentClassName="sm:max-w-4xl"
+      >
+        {createdInvoice ? (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 overflow-auto rounded-md bg-neutral-100 p-3">
+              <InvoicePreview invoice={createdInvoice} scale="compact" />
+            </div>
+            <FormDialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                <X className="h-4 w-4" />
+                {t("Close")}
+              </Button>
+              <Button type="button" onClick={handleViewInvoice}>
+                <Eye className="h-4 w-4" />
+                {t("View invoice")}
+              </Button>
+            </FormDialogFooter>
+          </div>
+        ) : (
+          <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="grid gap-4 py-2">
+            <Field>
+              <FieldLabel>
+                {t("Sold To")}{" "}
+                <span className="korvin-dialog-required">*</span>
+              </FieldLabel>
+              <EntityPicker
+                options={customerOptions}
+                value={customerId || undefined}
+                onChange={(next) => setCustomerId(next ?? "")}
+                placeholder={t("Pick a customer")}
+                searchPlaceholder={t("Search customers")}
+                emptyLabel={t("No customers found")}
+                allowClear={false}
+              />
+            </Field>
+            <Field>
+              <FieldLabel>
+                {t("Sold Price")}{" "}
+                <span className="korvin-dialog-required">*</span>
+              </FieldLabel>
+              <MoneyInput
+                currencyCode={currencyCode}
+                min="0"
+                step="0.01"
+                value={soldPrice}
+                onChange={(event) => setSoldPrice(event.target.value)}
+              />
+            </Field>
+            <DatePickerField
+              valueType="string"
+              label={t("Sold On")}
+              value={soldAt}
+              onChange={setSoldAt}
+              required
+              placeholder={t("Pick a date")}
+            />
+            <Field>
+              <FieldLabel>{t("Payment Method")}</FieldLabel>
+              <Select
+                value={paymentMethod}
+                onValueChange={(value) =>
+                  setPaymentMethod(value as CustomerSalePaymentMethod)
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cash">{t("Cash")}</SelectItem>
+                  <SelectItem value="card">{t("Card")}</SelectItem>
+                  <SelectItem value="transfer">{t("Transfer")}</SelectItem>
+                  <SelectItem value="other">{t("Other")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel>
+                {t("Invoice language")}
+              </FieldLabel>
+              <Select
+                value={language}
+                onValueChange={(value) => setLanguage(value as InvoiceLanguage)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="el">{t("Greek")}</SelectItem>
+                  <SelectItem value="en">{t("English")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel>{t("Notes")}</FieldLabel>
+              <Textarea
+                rows={3}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                maxLength={2000}
+              />
+            </Field>
+          </div>
+
+          <FormDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={submitting}
+            >
+              <X />
+              {t("Cancel")}
+            </Button>
+            <Button type="submit" disabled={submitting}>
+              <Check />
+              {submitting ? t("Creating...") : t("Create Invoice")}
+            </Button>
+          </FormDialogFooter>
+        </form>
+        )}
+      </FormDialogShell>
+    </Dialog>
+  );
+};
+
+export default MarkSoldDialog;

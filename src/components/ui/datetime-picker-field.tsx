@@ -1,0 +1,336 @@
+import * as React from "react";
+import { format } from "date-fns";
+import { el, enUS } from "date-fns/locale";
+import { CalendarIcon } from "@/components/ui/phosphor-icons";
+
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import type { CalendarProps } from "@/components/ui/calendar";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { t, getLanguage } from "@/lib/i18n";
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const MINUTES = Array.from({ length: 60 }, (_, i) => i);
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Fixed row height (px) — must match the button height below for exact maths. */
+const ITEM_H = 32;
+
+const YEAR_RANGE_START = new Date(1900, 0);
+const yearRangeEnd = () => new Date(new Date().getFullYear() + 5, 11);
+
+interface TimeColumnProps {
+  label: string;
+  values: number[];
+  selected: number | null;
+  onSelect: (value: number) => void;
+  open: boolean;
+}
+
+/**
+ * Infinite, wrap-around scrollable hour/minute column. The values are rendered
+ * as many repeated copies; on scroll we silently jump by one full cycle when
+ * nearing either end, so 59→00 (minutes) and 23→00 (hours) loop seamlessly.
+ * The selected value is auto-centred on open and when picked.
+ */
+function TimeColumn({ label, values, selected, onSelect, open }: TimeColumnProps) {
+  const viewportRef = React.useRef<HTMLDivElement | null>(null);
+  const selectedRef = React.useRef(selected);
+  selectedRef.current = selected;
+  const centeredRef = React.useRef(false);
+
+  const n = values.length;
+  // Enough copies that resets are rare; centre band sits in the middle copy.
+  const repeat = Math.max(7, Math.ceil(540 / n));
+  const baseCopy = Math.floor(repeat / 2);
+  const cycle = n * ITEM_H;
+  const total = n * repeat * ITEM_H;
+
+  const centerAbsIndex = React.useCallback(
+    (absIndex: number, smooth = false) => {
+      const vp = viewportRef.current;
+      if (!vp) return;
+      const offset = (vp.clientHeight - ITEM_H) / 2;
+      const top = absIndex * ITEM_H - offset;
+      if (smooth) vp.scrollTo({ top, behavior: "smooth" });
+      else vp.scrollTop = top;
+    },
+    [],
+  );
+
+  // Centre the selected value (in the middle copy) once — but only after the
+  // viewport actually has a scrollable height. The column height is measured
+  // after open (so it ends flush with the calendar), so a single rAF can fire
+  // too early; instead we retry on the first resize that makes it scrollable.
+  React.useEffect(() => {
+    if (!open) {
+      centeredRef.current = false;
+      return;
+    }
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const tryCenter = () => {
+      if (centeredRef.current) return;
+      if (vp.clientHeight > 0 && vp.scrollHeight > vp.clientHeight) {
+        centerAbsIndex(baseCopy * n + (selectedRef.current ?? 0));
+        centeredRef.current = true;
+      }
+    };
+    tryCenter();
+    const raf = requestAnimationFrame(tryCenter);
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(tryCenter);
+      ro.observe(vp);
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+    };
+  }, [open, baseCopy, n, centerAbsIndex]);
+
+  // Seamless wrap + manual wheel. The picker lives in a portalled Popover inside
+  // a Radix Dialog whose `react-remove-scroll` lock swallows native wheel events
+  // on the portalled content — so we drive the scroll ourselves on `wheel` and
+  // keep the position inside the safe middle band (jumping by one cycle at the
+  // edges, which is invisible since every copy is identical → endless loop).
+  React.useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    let raf = 0;
+    const normalize = () => {
+      const minTop = cycle;
+      const maxTop = total - vp.clientHeight - cycle;
+      if (vp.scrollTop < minTop) vp.scrollTop += cycle;
+      else if (vp.scrollTop > maxTop) vp.scrollTop -= cycle;
+    };
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        normalize();
+      });
+    };
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const delta =
+        event.deltaMode === 1 ? event.deltaY * ITEM_H : event.deltaY;
+      vp.scrollTop += delta;
+      normalize();
+    };
+    vp.addEventListener("scroll", onScroll, { passive: true });
+    vp.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      vp.removeEventListener("scroll", onScroll);
+      vp.removeEventListener("wheel", onWheel);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [cycle, total]);
+
+  return (
+    // Outer item stretches to the row height (= calendar height) so the column
+    // ends flush with the calendar (no bottom "chin"); the inner scroller takes
+    // a definite height via flex-1 + min-h-0 so native overflow actually scrolls.
+    <div className="flex w-16 shrink-0 flex-col">
+      <div
+        ref={viewportRef}
+        aria-label={label}
+        className="korvin-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
+        <div className="flex flex-col px-1.5">
+          {Array.from({ length: n * repeat }, (_, i) => {
+            const value = values[i % n];
+            const active = selected === value;
+            return (
+              <button
+                key={i}
+                type="button"
+                data-active={active}
+                onClick={() => {
+                  onSelect(value);
+                  centerAbsIndex(i, true);
+                }}
+                className={cn(
+                  // Inset pill (not full column width) so the dividers between
+                  // the calendar and the columns stay visible behind it.
+                  "flex h-8 w-full shrink-0 items-center justify-center rounded-md text-sm font-normal transition-colors",
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground hover:bg-secondary",
+                )}
+              >
+                {pad(value)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface DateTimePickerFieldProps {
+  /** Visible label above the trigger. */
+  label?: React.ReactNode;
+  /** Placeholder shown when no value is selected. */
+  placeholder?: string;
+  /** Display format (date-fns token). @default "dd MMM yyyy · HH:mm" */
+  displayFormat?: string;
+  value: Date | undefined;
+  onChange: (value: Date | undefined) => void;
+  required?: boolean;
+  disabled?: boolean;
+  className?: string;
+  align?: "start" | "center" | "end";
+  disabledDates?: (date: Date) => boolean;
+  /** Default hour:minute applied when a date/time is picked first. @default "09:00" */
+  defaultTime?: string;
+}
+
+/**
+ * Single-popover date + time picker: a calendar plus two infinite-loop scrollable
+ * columns for the hour (00–23) and minute (00–59). Value is a `Date | undefined`.
+ */
+function DateTimePickerField({
+  label,
+  placeholder,
+  displayFormat = "dd MMM yyyy · HH:mm",
+  value,
+  onChange,
+  required = false,
+  disabled = false,
+  className,
+  align = "start",
+  disabledDates,
+  defaultTime = "09:00",
+}: DateTimePickerFieldProps) {
+  const [open, setOpen] = React.useState(false);
+  const [timeHeight, setTimeHeight] = React.useState(288);
+  const observerRef = React.useRef<ResizeObserver | null>(null);
+  const locale = getLanguage() === "el" ? el : enUS;
+
+  const selectedHour = value ? value.getHours() : null;
+  const selectedMinute = value ? value.getMinutes() : null;
+  const [defH, defM] = defaultTime.split(":").map(Number);
+
+  // Size the time columns to the calendar's height (it varies by month rows /
+  // breakpoint) so they end flush with the calendar — no bottom "chin" — and so
+  // the scrollers get a definite height (their own content can't dictate it). A
+  // callback ref measures the moment the (portalled) calendar mounts and tracks
+  // any later size change.
+  const calendarRef = React.useCallback((node: HTMLDivElement | null) => {
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+    if (!node) return;
+    setTimeHeight(node.offsetHeight);
+    if (typeof ResizeObserver === "undefined") return;
+    observerRef.current = new ResizeObserver(() => setTimeHeight(node.offsetHeight));
+    observerRef.current.observe(node);
+  }, []);
+
+  const handleSelectDate = (day: Date | undefined) => {
+    if (!day) return;
+    const next = new Date(day);
+    if (value) {
+      next.setHours(value.getHours(), value.getMinutes(), 0, 0);
+    } else {
+      next.setHours(defH || 0, defM || 0, 0, 0);
+    }
+    onChange(next);
+  };
+
+  const handleSelectHour = (hour: number) => {
+    const next = value ? new Date(value) : new Date();
+    next.setHours(hour, value ? value.getMinutes() : defM || 0, 0, 0);
+    onChange(next);
+  };
+
+  const handleSelectMinute = (minute: number) => {
+    const next = value ? new Date(value) : new Date();
+    next.setHours(value ? value.getHours() : defH || 0, minute, 0, 0);
+    onChange(next);
+  };
+
+  return (
+    <Field className={className} data-disabled={disabled || undefined}>
+      {label != null && (
+        <FieldLabel>
+          {label}
+          {required && <span className="korvin-dialog-required"> *</span>}
+        </FieldLabel>
+      )}
+
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            className={cn(
+              "w-full justify-start text-left font-normal focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-ring",
+              !value && "text-muted-foreground",
+            )}
+          >
+            <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+            {value
+              ? format(value, displayFormat, { locale })
+              : placeholder || t("Pick date & time")}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          className="w-auto overflow-hidden p-0"
+          align={align}
+        >
+          <div className="flex items-start max-sm:flex-col">
+            <div ref={calendarRef}>
+              <Calendar
+                {...({
+                  mode: "single",
+                  captionLayout: "dropdown",
+                  showOutsideDays: false,
+                  startMonth: YEAR_RANGE_START,
+                  endMonth: yearRangeEnd(),
+                  selected: value,
+                  onSelect: handleSelectDate,
+                  defaultMonth: value,
+                  locale,
+                  disabled: disabledDates,
+                } as CalendarProps)}
+              />
+            </div>
+            <div
+              style={{ height: timeHeight }}
+              className="flex border-t border-border max-sm:w-full max-sm:justify-center sm:border-l sm:border-t-0 [&>*+*]:border-l [&>*+*]:border-border"
+            >
+              <TimeColumn
+                label={t("Hour")}
+                values={HOURS}
+                selected={selectedHour}
+                onSelect={handleSelectHour}
+                open={open}
+              />
+              <TimeColumn
+                label={t("Minute")}
+                values={MINUTES}
+                selected={selectedMinute}
+                onSelect={handleSelectMinute}
+                open={open}
+              />
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </Field>
+  );
+}
+
+DateTimePickerField.displayName = "DateTimePickerField";
+
+export { DateTimePickerField };

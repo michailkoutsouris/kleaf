@@ -1,0 +1,78 @@
+# Offline LM Korvin
+
+These terms describe the planned desktop ERP.
+
+## Language
+
+### Business file and access
+
+**Business file**  
+The independently protected collection of records and attachments for one business. It can be opened, backed up and restored as a unit.
+
+**Backup**  
+A single-file snapshot of a business file that restores on any computer with the passphrase or the recovery key.
+
+**Local unlock**  
+The act of opening protected business records on the computer. It establishes access for the current session and requires no online identity.
+
+**Device unlock**  
+A local unlock using the computer's own fingerprint, face or system sign-in instead of the passphrase.  
+_Avoid_: login, sign-in
+
+**Lock**  
+The state in which the open business file is closed to the app, the browser view and agents until the next local unlock. Locking the app and locking the business file are the same act.  
+_Avoid_: app lock, file lock, log out
+
+**Recovery key**  
+A printed secret that unlocks a business file or its backups when the passphrase is lost.
+
+**Staff member**  
+A person recorded by a business for operational purposes such as shifts or repair assignments. Recording a staff member grants no access to the business file.
+
+### Documents
+
+**Business profile**  
+The optional issuer details a business prints on its business documents. A person can keep records before entering these details.
+
+**Business document**  
+A document the app issues: an invoice, receipt, credit note, delivery note or quote/pro-forma. Whether it counts as a tax document depends on the business country.
+
+**Non-fiscal document**  
+A business document that carries a notice saying it is not a tax document, because the business country requires certified software or an online channel for tax documents.  
+_Avoid_: fiscal receipt, tax invoice (when referring to these)
+
+**Document series**  
+The prefix and running number sequence a business uses for one kind of business document, optionally restarting each year.
+
+**Recorded fiscal document**  
+A tax document issued outside the app through a channel connected to the tax authority, which the person records by its number and authority mark. The app does not verify it.  
+_Avoid_: transmitted invoice, synced receipt
+
+### Country and tax
+
+**Business country**  
+The country whose rules and defaults a business file follows. It is chosen at setup.
+
+**Country preset**  
+The starting settings for a business country: currency, tax codes, tax-ID format and document validity. The person can edit everything after setup.  
+_Avoid_: locale, country pack, plugin
+
+**Business currency**  
+The one currency every price and document in a business file uses.
+
+**Tax code**  
+One named tax with its rate, its kind (such as standard, reduced, zero, exempt or reverse-charge) and the note printed on documents. It may apply on top of earlier taxes.
+
+**Tax group**  
+A named combination of tax codes that applies to a line together, such as GST plus PST. Items carry a default group, and customers can override it.  
+_Avoid_: tax rate (when meaning several taxes)
+
+### Agents and history
+
+**Agent grant**  
+A revocable permission, created in the app, that lets one named AI agent read from one business file through the local connector and, if the grant allows, change its records.  
+_Avoid_: API key, account, login
+
+**Change source**  
+Where a recorded change came from: the desktop app, the browser view, or a named agent. History shows it in place of a person.  
+_Avoid_: user, author, actor

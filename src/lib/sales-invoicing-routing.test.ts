@@ -1,0 +1,228 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rpcMutationMock = vi.hoisted(() => vi.fn());
+const rpcQueryMock = vi.hoisted(() => vi.fn());
+const invalidateRpcMock = vi.hoisted(() => vi.fn());
+const upsertRpcListRowMock = vi.hoisted(() => vi.fn());
+const removeRpcListRowMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/rpc-client", async () => {
+  const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
+  class RpcAuthUnavailableError extends Error {
+    sessionExpired: boolean;
+    constructor(message = "Authentication is unavailable", sessionExpired = false) {
+      super(message);
+      this.sessionExpired = sessionExpired;
+    }
+  }
+  return {
+    rpcApi: api,
+    isRpcConfigured: true,
+    RpcAuthUnavailableError,
+    createClientMutationId: () => "cmid-test",
+    rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
+    rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
+  };
+});
+
+vi.mock("@/lib/query-client", () => ({
+  invalidateRpc: (...args: unknown[]) => invalidateRpcMock(...args),
+  upsertRpcListRow: (...args: unknown[]) => upsertRpcListRowMock(...args),
+  removeRpcListRow: (...args: unknown[]) => removeRpcListRowMock(...args),
+  upsertRpcPageRow: () => {},
+  removeRpcPageRow: () => {},
+}));
+
+const SALE_ITEMS = [
+  {
+    catalogItemId: "PSV-1",
+    quantity: 2,
+    unitPrice: 10,
+    discountAmount: 1,
+    notes: "line note",
+  },
+];
+
+describe("customer sales server-authoritative routing", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    rpcMutationMock.mockReset();
+    rpcQueryMock.mockReset();
+    invalidateRpcMock.mockReset();
+    upsertRpcListRowMock.mockReset();
+    removeRpcListRowMock.mockReset();
+  });
+
+  it("routes saveCustomerSale to the upsert mutation with items + mutation id", async () => {
+    rpcMutationMock.mockResolvedValue({ success: true, id: "SAL-1" });
+    const { saveCustomerSale } = await import("./storage");
+
+    await saveCustomerSale({
+      customerId: "CUS-1",
+      date: "2026-07-02",
+      paymentMethod: "cash",
+      items: SALE_ITEMS,
+    });
+
+    const [ref, args] = rpcMutationMock.mock.calls[0];
+    expect(ref).toBe("customerSales.upsertCustomerSale");
+    expect(String(args.id)).toMatch(/^SAL-/);
+    expect(args.customerId).toBe("CUS-1");
+    expect(args.date).toBe("2026-07-02");
+    expect(args.paymentMethod).toBe("cash");
+    expect(args.clientMutationId).toBe("cmid-test");
+    // Items are passed straight through to the server, which derives stock.
+    expect(args.items).toHaveLength(1);
+    expect(args.items[0].catalogItemId).toBe("PSV-1");
+    expect(args.items[0].quantity).toBe(2);
+    expect(args.items[0].unitPrice).toBe(10);
+    expect(args.items[0].discountAmount).toBe(1);
+    expect(String(args.items[0].id)).toMatch(/^SLI-/);
+    // Customer stats + inventory invalidations fire so downstream views refresh.
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        "customerSales.listCustomerSales",
+        "customers.getCustomerStats",
+        "inventory.listInventoryItems",
+      ]),
+    );
+  });
+
+  it("routes updateCustomerSale with the existing sale id", async () => {
+    rpcMutationMock.mockResolvedValue({ success: true, id: "SAL-1" });
+    const { updateCustomerSale } = await import("./storage");
+
+    await updateCustomerSale("SAL-1", {
+      customerId: "CUS-1",
+      date: "2026-07-03",
+      paymentMethod: "card",
+      items: SALE_ITEMS,
+    });
+
+    const [ref, args] = rpcMutationMock.mock.calls[0];
+    expect(ref).toBe("customerSales.upsertCustomerSale");
+    expect(args.id).toBe("SAL-1");
+    expect(args.paymentMethod).toBe("card");
+    expect(args.clientMutationId).toBe("cmid-test");
+    expect(args.items).toHaveLength(1);
+    expect(invalidateRpcMock).toHaveBeenCalled();
+  });
+
+  it("routes deleteCustomerSale with id and mutation id only", async () => {
+    rpcMutationMock.mockResolvedValue({ success: true });
+    const { deleteCustomerSale } = await import("./storage");
+
+    await deleteCustomerSale("SAL-1");
+    expect(rpcMutationMock.mock.calls[0][0]).toBe(
+      "customerSales.deleteCustomerSale",
+    );
+    expect(rpcMutationMock.mock.calls[0][1]).toEqual({
+      id: "SAL-1",
+      clientMutationId: "cmid-test",
+    });
+    expect(invalidateRpcMock).toHaveBeenCalled();
+  });
+
+  it("reads customer sales via the list query", async () => {
+    rpcQueryMock.mockResolvedValue([{ id: "SAL-1" }]);
+    const { getCustomerSales } = await import("./storage");
+
+    const sales = await getCustomerSales();
+    expect(rpcQueryMock.mock.calls[0][0]).toBe(
+      "customerSales.listCustomerSales",
+    );
+    expect(sales).toEqual([{ id: "SAL-1" }]);
+    expect(rpcMutationMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("invoice creators server-authoritative routing", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    rpcMutationMock.mockReset();
+    rpcQueryMock.mockReset();
+    invalidateRpcMock.mockReset();
+    upsertRpcListRowMock.mockReset();
+    removeRpcListRowMock.mockReset();
+  });
+
+  it("routes createCustomerSaleInvoice with a mutation id", async () => {
+    rpcMutationMock.mockResolvedValue({ publicId: "INV-1" });
+    const { createCustomerSaleInvoice } = await import("./invoices-storage");
+
+    const invoice = await createCustomerSaleInvoice("SAL-1", { language: "el" });
+    const [ref, args] = rpcMutationMock.mock.calls[0];
+    expect(ref).toBe("invoices.createCustomerSaleInvoice");
+    expect(args.id).toBe("SAL-1");
+    expect(args.language).toBe("el");
+    expect(args.clientMutationId).toBe("cmid-test");
+    expect(invoice).toEqual({ publicId: "INV-1" });
+    // Write-through primes the invoices list cache with the returned row.
+    expect(upsertRpcListRowMock).toHaveBeenCalledWith(
+      "invoices.listInvoices",
+      expect.objectContaining({ publicId: "INV-1" }),
+    );
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining(["invoices.listInvoices"]),
+    );
+  });
+
+  it("routes createRepairOrderInvoice with a mutation id", async () => {
+    rpcMutationMock.mockResolvedValue({ publicId: "INV-2" });
+    const { createRepairOrderInvoice } = await import("./invoices-storage");
+
+    await createRepairOrderInvoice("ROR-1", {
+      paymentMethod: "cash",
+      language: "el",
+    });
+    const [ref, args] = rpcMutationMock.mock.calls[0];
+    expect(ref).toBe("invoices.createRepairOrderInvoice");
+    expect(args.id).toBe("ROR-1");
+    expect(args.paymentMethod).toBe("cash");
+    expect(args.clientMutationId).toBe("cmid-test");
+    // Vehicles cluster is invalidated because RO invoicing lives there.
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        "invoices.listInvoices",
+        "pageData.getVehiclesPageData",
+      ]),
+    );
+  });
+
+  it("routes deleteInvoice with id and mutation id only", async () => {
+    rpcMutationMock.mockResolvedValue({ success: true });
+    const { deleteInvoice } = await import("./invoices-storage");
+
+    await deleteInvoice("INV-1");
+    expect(rpcMutationMock.mock.calls[0][0]).toBe("invoices.deleteInvoice");
+    expect(rpcMutationMock.mock.calls[0][1]).toEqual({
+      id: "INV-1",
+      clientMutationId: "cmid-test",
+    });
+    expect(removeRpcListRowMock).toHaveBeenCalledWith(
+      "invoices.listInvoices",
+      "INV-1",
+    );
+    expect(invalidateRpcMock).toHaveBeenCalled();
+  });
+
+  it("routes updateInvoiceLanguage with the new language", async () => {
+    rpcMutationMock.mockResolvedValue({ publicId: "INV-1", language: "en" });
+    const { updateInvoiceLanguage } = await import("./invoices-storage");
+
+    await updateInvoiceLanguage("INV-1", "en");
+    expect(rpcMutationMock.mock.calls[0][0]).toBe(
+      "invoices.updateInvoiceLanguage",
+    );
+    expect(rpcMutationMock.mock.calls[0][1]).toEqual({
+      id: "INV-1",
+      language: "en",
+      clientMutationId: "cmid-test",
+    });
+    expect(upsertRpcListRowMock).toHaveBeenCalledWith(
+      "invoices.listInvoices",
+      expect.objectContaining({ publicId: "INV-1" }),
+    );
+    expect(invalidateRpcMock).toHaveBeenCalled();
+  });
+});

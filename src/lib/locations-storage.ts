@@ -1,0 +1,100 @@
+// Locations domain — client storage functions (server-authoritative writes via
+// rpcMutation + fresh clientMutationId, then invalidateRpc; reads via
+// useRpcQuery(api.locations.listLocations) on the pages).
+import { rpcApi, rpcMutation, createClientMutationId } from "@/lib/rpc-client";
+import { invalidateRpc } from "@/lib/query-client";
+
+export type LocationType =
+  | "warehouse"
+  | "store"
+  | "office"
+  | "garage"
+  | "site"
+  | "other";
+
+export const LOCATION_TYPES: LocationType[] = [
+  "warehouse",
+  "store",
+  "office",
+  "garage",
+  "site",
+  "other",
+];
+
+export interface LocationRecord {
+  id: string;
+  publicId: string;
+  name: string;
+  code: string | null;
+  type: LocationType | string;
+  address: string | null;
+  city: string | null;
+  postalCode: string | null;
+  region: string | null;
+  country: string | null;
+  phone: string | null;
+  email: string | null;
+  notes: string | null;
+  isDefault: boolean | null;
+  isActive: boolean | null;
+  createdAt: number;
+  updatedAt: number | null;
+}
+
+export interface LocationSavePayload {
+  id?: string | null;
+  name: string;
+  code?: string | null;
+  type?: LocationType;
+  address?: string | null;
+  city?: string | null;
+  postalCode?: string | null;
+  region?: string | null;
+  country?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  notes?: string | null;
+}
+
+const LOCATION_QUERIES = [rpcApi.locations.listLocations];
+
+export async function saveLocation(
+  payload: LocationSavePayload,
+): Promise<LocationRecord> {
+  const saved = await rpcMutation<LocationRecord>(
+    rpcApi.locations.upsertLocation,
+    {
+      id: payload.id ?? undefined,
+      name: payload.name,
+      code: payload.code,
+      type: payload.type,
+      address: payload.address,
+      city: payload.city,
+      postalCode: payload.postalCode,
+      region: payload.region,
+      country: payload.country,
+      phone: payload.phone,
+      email: payload.email,
+      notes: payload.notes,
+      clientMutationId: createClientMutationId(),
+    },
+  );
+  invalidateRpc(LOCATION_QUERIES);
+  return saved;
+}
+
+export async function deleteLocation(
+  id: string,
+  options: { cascade?: boolean } = {},
+): Promise<{ success: boolean }> {
+  const result = await rpcMutation<{ success: boolean }>(
+    rpcApi.locations.deleteLocation,
+    {
+      id,
+      cascade: options.cascade,
+      clientMutationId: createClientMutationId(),
+    },
+  );
+  invalidateRpc(LOCATION_QUERIES);
+  return result;
+}

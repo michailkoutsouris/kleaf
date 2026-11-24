@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/**
+ * Duplicate-styling audit: finds long className string literals that appear in
+ * multiple places. Every hit is a style that exists N times by copy-paste when
+ * it should exist once (a ui/ primitive, a cva variant, or an index.css class).
+ *
+ * Usage:
+ *   bun tools/audit-classnames.mjs            # top repeated literals
+ *   bun tools/audit-classnames.mjs --min 4    # only literals repeated >= 4x
+ */
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const SRC = join(ROOT, "src");
+const minRepeat = (() => {
+  const i = process.argv.indexOf("--min");
+  return i === -1 ? 3 : Number(process.argv[i + 1]);
+})();
+
+const files = [];
+const walk = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    const st = statSync(p);
+    if (st.isDirectory()) walk(p);
+    else if (/\.(tsx|ts)$/.test(name) && !/\.test\./.test(name)) files.push(p);
+  }
+};
+walk(SRC);
+
+// String literals that look like utility-class lists: 4+ classes, 30+ chars.
+const LITERAL = /"([^"\n]{30,})"/g;
+const looksLikeClasses = (s) =>
+  s.split(/\s+/).length >= 4 &&
+  s.split(/\s+/).every((c) => /^[!a-z0-9:_[\]()/.,%#&>*~+='"-]+$/i.test(c)) &&
+  /[a-z]-/.test(s);
+
+const seen = new Map(); // literal -> Set<file>
+for (const f of files) {
+  const text = readFileSync(f, "utf-8");
+  for (const m of text.matchAll(LITERAL)) {
+    const lit = m[1].trim().replace(/\s+/g, " ");
+    if (!looksLikeClasses(lit)) continue;
+    if (!seen.has(lit)) seen.set(lit, new Map());
+    const per = seen.get(lit);
+    per.set(f, (per.get(f) ?? 0) + 1);
+  }
+}
+
+const rows = [...seen.entries()]
+  .map(([lit, per]) => ({
+    lit,
+    files: per.size,
+    total: [...per.values()].reduce((a, b) => a + b, 0),
+    where: [...per.keys()].map((f) => relative(ROOT, f)),
+  }))
+  .filter((r) => r.total >= minRepeat)
+  .sort((a, b) => b.total - a.total);
+
+for (const r of rows) {
+  console.log(`\n×${r.total} in ${r.files} file(s):`);
+  console.log(`  "${r.lit.length > 110 ? r.lit.slice(0, 110) + "…" : r.lit}"`);
+  for (const w of r.where.slice(0, 6)) console.log(`    - ${w}`);
+  if (r.where.length > 6) console.log(`    … +${r.where.length - 6} more`);
+}
+console.log(`\n${rows.length} repeated class literals (>= ${minRepeat} occurrences).`);
+
+/* ------------------------------------------------------------------ */
+/*  Structural pattern audit — drift the literal scan can't see.       */
+/*  Each finding is a place that bypasses a canonical primitive        */
+/*  (see CLAUDE.md "Shared UI primitives").                            */
+/* ------------------------------------------------------------------ */
+
+const isUi = (f) => f.includes("/components/ui/");
+const isAuthPage = (f) => /\/pages\/(Login|Signup)\.tsx$/.test(f);
+// Files allowed to use the raw Radix dialog parts (special surfaces).
+const RAW_DIALOG_ALLOWED = new Set(["src/components/CommandPalette.tsx"]);
+// Reviewed deviations that are deliberate — suppressed to keep the report
+// actionable. Re-review before extending this list.
+const KNOWN_EXCEPTIONS = new Set([
+  "src/components/OrganizationCreateForm.tsx", // dark-tone onboarding panel: themed labels
+  "src/pages/services/CalendarService.tsx", // toolbar month title, not a section header
+  "src/components/ConvexErrorBoundary.tsx", // standalone full-page error surface
+]);
+
+const findings = [];
+for (const f of files) {
+  const rel = relative(ROOT, f);
+  if (KNOWN_EXCEPTIONS.has(rel)) continue;
+  const text = readFileSync(f, "utf-8");
+  const lineOf = (idx) => text.slice(0, idx).split("\n").length;
+
+  // 1. FormDialogFooter nested inside a space-y-* wrapper: the wrapper's
+  //    child-margin rule squashes the universal mt-8 gap above the actions.
+  //    (The footer belongs as a SIBLING after the content wrapper.)
+  for (const m of text.matchAll(/<FormDialogFooter/g)) {
+    const before = text.slice(0, m.index);
+    const opens = [...before.matchAll(/<div\b[^>]*className="[^"]*space-y-[^"]*"[^>]*>/g)];
+    if (opens.length === 0) continue;
+    const last = opens[opens.length - 1];
+    const seg = before.slice(last.index);
+    if ((seg.match(/<div\b/g)?.length ?? 0) > (seg.match(/<\/div>/g)?.length ?? 0)) {
+      findings.push(`${rel}:${lineOf(m.index)}  FormDialogFooter nested inside a space-y wrapper — move it after the wrapper`);
+    }
+  }
+
+  // 2. Raw Radix dialog parts outside ui/ — dialogs go through FormDialogShell.
+  if (!isUi(f) && !RAW_DIALOG_ALLOWED.has(rel)) {
+    for (const m of text.matchAll(/<(DialogContent|DialogHeader|DialogFooter)\b/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  raw <${m[1]}> — use FormDialogShell / FormDialogFooter`);
+    }
+  }
+
+  // 3. Raw <label>/<Label htmlFor> directly above a form control — field
+  //    labels are <FieldLabel> (auth pages keep their own visual language).
+  if (!isUi(f) && !isAuthPage(f)) {
+    for (const m of text.matchAll(/<(label|Label)\b[^>]*htmlFor=[^>]*>[\s\S]{0,220}?<(Input|Textarea|Select|MoneyInput)\b/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  <${m[1]} htmlFor> above <${m[2]}> — use <FieldLabel>`);
+    }
+    for (const m of text.matchAll(/<label\s+className="[^"]*font-medium[^"]*"/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-styled <label> — use <FieldLabel>`);
+    }
+  }
+
+  // 4. Hand-rolled section headings — candidates for <SectionHeader> (or
+  //    CardTitle inside cards). Review, don't blindly convert.
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/<h[2-4]\b[^>]*className="[^"]*text-(?:base|lg)\s+font-semibold[^"]*"/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-rolled heading — consider <SectionHeader> / <CardTitle>`);
+    }
+  }
+}
+
+if (findings.length) {
+  console.log(`\n—— structural pattern findings (${findings.length}) ——`);
+  for (const x of findings) console.log(`  ${x}`);
+} else {
+  console.log("\nNo structural pattern findings.");
+}
