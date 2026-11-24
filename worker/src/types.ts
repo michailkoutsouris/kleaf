@@ -56,15 +56,6 @@ export interface Env {
   // enable Sentry; absent = no-op.
   SENTRY_DSN?: string;
 
-  // B.R.O. agent (Business Records Orchestrator).
-  // Secret: `wrangler secret put ANTHROPIC_API_KEY` (local: .dev.vars).
-  // Routes degrade to 503 when unset or when BRO_ENABLED === "false".
-  ANTHROPIC_API_KEY?: string;
-  BRO_ENABLED?: string;
-  BRO_MODEL?: string; // default "claude-sonnet-5"
-  BRO_DAILY_TOKEN_BUDGET?: string; // per-org tokens/day, default 2000000
-  BRO_EXTRACT_MODEL?: string; // bulk-ingest extraction model, default "claude-haiku-4-5"
-
   // ── myDATA (ΑΑΔΕ) transmission — dormant until MYDATA_ENABLED === "true"
   // AND the org saves its AADE credentials (org-level, mydata_credentials).
   // MYDATA_MOCK is for test scripts ONLY (deterministic fake marks, no HTTP) —

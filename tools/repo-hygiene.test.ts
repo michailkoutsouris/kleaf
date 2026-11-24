@@ -46,6 +46,27 @@ describe("repository hygiene", () => {
     }
   });
 
+  it("has no in-app AI: no assistant tables, AI configuration or AI dependencies", () => {
+    // worker/drizzle is the applied migration history of the retired Postgres database.
+    const code = tracked.filter(
+      (path) => /\.(tsx?|m?js|jsonc?|example)$/.test(path) && !path.startsWith("worker/drizzle/") && path !== "tools/repo-hygiene.test.ts",
+    );
+    const assistantIdentifiers =
+      /\bagent_(conversations|messages|usage|jobs)\b|\bANTHROPIC_API_KEY\b|\bBRO_(ENABLED|MODEL|EXTRACT_MODEL|DAILY_TOKEN_BUDGET)\b/;
+    expect(code.filter((path) => assistantIdentifiers.test(read(path)))).toEqual([]);
+
+    // The AI provider SDK, and SheetJS 0.18.5, which only the assistant used.
+    const removed = ["@anthropic-ai/sdk", "xlsx"];
+    for (const manifest of tracked.filter((path) => path.endsWith("package.json"))) {
+      const { dependencies = {}, devDependencies = {} } = JSON.parse(read(manifest));
+      const names = Object.keys({ ...dependencies, ...devDependencies });
+      expect({ manifest, removed: names.filter((name) => removed.includes(name)) }).toEqual({ manifest, removed: [] });
+    }
+    for (const lockfile of tracked.filter((path) => path.endsWith("bun.lock"))) {
+      expect({ lockfile, sdk: /"(@anthropic-ai\/sdk|xlsx)@/.test(read(lockfile)) }).toEqual({ lockfile, sdk: false });
+    }
+  });
+
   it("has exactly one agent-instructions file, which the per-tool names point to", () => {
     expect(read("AGENTS.md").length).toBeGreaterThan(1000);
     expect(read("CLAUDE.md").trim()).toBe("@AGENTS.md");
