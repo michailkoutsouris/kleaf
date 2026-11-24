@@ -97,20 +97,35 @@ export async function resolveConditionalWrite<T extends VersionedRecord>(args: {
   });
 }
 
-function readPostgresErrorCode(error: unknown): string | undefined {
+// SQLite constraint errors (better-sqlite3 extended codes) as the Postgres
+// SQLSTATEs handlers check: 23505 unique violation, 23503 foreign-key violation.
+const SQLITE_SQLSTATES: Record<string, string> = {
+  SQLITE_CONSTRAINT_UNIQUE: "23505",
+  SQLITE_CONSTRAINT_PRIMARYKEY: "23505",
+  SQLITE_CONSTRAINT_FOREIGNKEY: "23503",
+};
+
+/**
+ * The SQLSTATE of a database error from Postgres or SQLite, found anywhere on
+ * its cause chain (Drizzle and RpcError wrap the driver's error).
+ */
+export function sqlState(error: unknown): string | undefined {
   let current = error;
   const visited = new Set<unknown>();
   while (current && typeof current === "object" && !visited.has(current)) {
     visited.add(current);
     const record = current as { code?: unknown; cause?: unknown };
-    if (typeof record.code === "string") return record.code;
+    if (typeof record.code === "string") {
+      if (SQLITE_SQLSTATES[record.code]) return SQLITE_SQLSTATES[record.code];
+      if (/^[0-9A-Z]{5}$/.test(record.code)) return record.code;
+    }
     current = record.cause;
   }
   return undefined;
 }
 
 export function isRetryableTransactionError(error: unknown) {
-  const code = readPostgresErrorCode(error);
+  const code = sqlState(error);
   return code === "40001" || code === "40P01";
 }
 

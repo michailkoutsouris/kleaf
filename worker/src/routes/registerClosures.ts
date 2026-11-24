@@ -13,6 +13,7 @@ import {
   atomicVersionIncrement,
   lockMutationResources,
   resolveConditionalWrite,
+  sqlState,
 } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
@@ -55,19 +56,9 @@ const insertMappingDuplicate = async <T>(run: () => Promise<T>): Promise<T> => {
   try {
     return await run();
   } catch (error) {
-    // Drizzle wraps the pg DatabaseError ("Failed query: …" with the real
-    // code/constraint on error.cause), so walk the cause chain — matching
-    // only the top-level error let a 23505 escape as a generic 500.
-    const parts: string[] = [];
-    for (
-      let e = error as { code?: string; constraint?: string; message?: string; cause?: unknown } | undefined;
-      e && parts.length < 8;
-      e = e.cause as typeof e
-    ) {
-      parts.push(`${e.code ?? ""} ${e.constraint ?? ""} ${e.message ?? ""}`);
-    }
-    const text = parts.join(" ");
-    if (text.includes("23505") || text.includes("reg_closures_org_date")) {
+    // sqlState walks the cause chain (Drizzle wraps the driver's error) and
+    // reads a SQLite unique violation as 23505 too.
+    if (sqlState(error) === "23505") {
       throw new HttpError(
         409,
         "A register closure already exists for this date and location",
