@@ -443,7 +443,7 @@ bun run test:local     # local service on encrypted business files (runs on Node
 
 cd ..
 node tools/third-party-notices.mjs --check   # THIRD-PARTY-NOTICES.md is current
-reuse lint                                   # REUSE metadata covers every file (pip install reuse)
+pipx run --spec "reuse[charset-normalizer]==6.3.0" reuse lint   # REUSE covers every file
 sh tools/quickstart.sh                       # the CONTRIBUTING.md quickstart, in a fresh clone
 ```
 

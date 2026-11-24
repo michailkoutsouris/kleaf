@@ -4,8 +4,9 @@ LM Korvin builds with no network access once its dependencies are fetched. No
 account, API key or online service is involved at any step. This guide lists
 what you need, how to fetch the dependencies once, and how to build every
 package the repository produces from then on, offline. CI checks it: the
-`Offline build` job fetches the dependencies, cuts the network off and runs the
-build steps below.
+`Offline build` job fetches the dependencies as below, cuts the network off,
+then installs from the cache with `--offline` and runs `bun run build` and
+`bun run desktop:build`.
 
 ## What the repository builds today
 

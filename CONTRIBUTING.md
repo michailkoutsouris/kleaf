@@ -51,6 +51,8 @@ bun run lint
 bunx tsc -p tsconfig.app.json --noEmit   # frontend typecheck (the build does not typecheck)
 bun run --cwd worker typecheck
 bun run --cwd worker test    # worker unit tests
+node tools/third-party-notices.mjs --check                      # the notices are current
+pipx run --spec "reuse[charset-normalizer]==6.3.0" reuse lint   # every file has a licence
 ```
 
 Building without network access, once the dependencies are fetched, is
