@@ -1,0 +1,408 @@
+import Database from "better-sqlite3";
+import { createHash } from "node:crypto";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+
+import { ARGON2_FLOOR } from "../../src/local/envelope";
+import { BUSINESS_FILE, createLocalService } from "../../src/local/service";
+import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, tempFolder } from "./helpers";
+
+// The file system is the boundary an interrupted backup is simulated at:
+// `rename` can be held back or made to fail; by default it is the real one.
+const fsHooks = vi.hoisted(() => ({ rename: null as null | ((from: string, to: string) => Promise<void>) }));
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...actual, rename: (from: string, to: string) => (fsHooks.rename ?? actual.rename)(from, to) };
+});
+
+type Service = Awaited<ReturnType<typeof freshBusinessFile>>["service"];
+
+const saveCustomer = (service: Service, fullName: string, extra: Record<string, unknown> = {}) =>
+  service.dispatch(
+    "customers.upsertCustomer",
+    { fullName, country: "GR", clientMutationId: crypto.randomUUID(), ...extra },
+    "desktop",
+  ) as Promise<{ publicId: string; version: number }>;
+
+const listCustomers = (service: Service) =>
+  service.dispatch("customers.listCustomers", {}, "desktop") as Promise<Array<{ publicId: string; fullName: string }>>;
+
+const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+/**
+ * Every row of every table, so a restore can be compared with its source.
+ * shortcut: attachments are not stored in the business file yet (#10), so
+ * tests add their own BLOB table; the real attachments table is then covered
+ * by this same dump.
+ */
+async function dump(path: string) {
+  const db = await inspect(path);
+  const tables = db.all("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").map((t) => t.name);
+  const rows = Object.fromEntries(tables.map((name) => [name, db.all(`SELECT * FROM "${name}" ORDER BY rowid`)]));
+  db.close();
+  return rows;
+}
+
+/** A business file with two customers and a 1 MiB attachment row, and its backup folder. */
+async function businessWithRecords() {
+  const business = await freshBusinessFile();
+  const ids = [
+    (await saveCustomer(business.service, "Eleni Papadopoulou")).publicId,
+    (await saveCustomer(business.service, "Nikos Georgiou")).publicId,
+  ];
+  const bytes = new Uint8Array(1 << 20);
+  for (let i = 0; i < bytes.length; i += 65_536) crypto.getRandomValues(bytes.subarray(i, i + 65_536));
+  const db = await inspect(business.path, { writable: true });
+  db.run("CREATE TABLE test_attachments (id TEXT PRIMARY KEY, bytes BLOB NOT NULL)");
+  db.run("INSERT INTO test_attachments VALUES ('ATT-1', ?)", Buffer.from(bytes));
+  db.close();
+  const folder = await tempFolder();
+  await business.service.setBackupFolder(folder);
+  return { ...business, ids, attachmentChecksum: sha256(bytes), folder };
+}
+
+/**
+ * The backup file's documented layout: 16-byte magic, uint32 format version,
+ * uint32 header length, JSON header, encrypted snapshot, SHA-256 of the rest.
+ */
+function layout(bytes: Buffer) {
+  const headerEnd = 24 + bytes.readUInt32BE(20);
+  return {
+    magic: bytes.subarray(0, 16).toString("latin1"),
+    version: bytes.readUInt32BE(16),
+    header: JSON.parse(bytes.subarray(24, headerEnd).toString("utf8")),
+    snapshot: bytes.subarray(headerEnd, bytes.length - 32),
+    checksum: bytes.subarray(bytes.length - 32).toString("hex"),
+    headerEnd,
+  };
+}
+
+async function attachmentChecksum(path: string) {
+  const db = await inspect(path);
+  const [row] = db.all("SELECT bytes FROM test_attachments WHERE id = 'ATT-1'");
+  db.close();
+  return sha256(row.bytes);
+}
+
+describe("backup and restore", () => {
+  it("restores a backup into a new business file with the passphrase and with the recovery key", async () => {
+    const { service, path, recoveryKey, ids, attachmentChecksum: checksum } = await businessWithRecords();
+    const backup = await service.backUp();
+    expect(backup).toMatchObject({ ok: true, automatic: false });
+    const source = await dump(path);
+
+    const target = await tempFolder();
+    for (const [name, secret] of [
+      ["With passphrase.korvin", { passphrase: PASSPHRASE }],
+      ["With recovery key.korvin", { recoveryKey }],
+    ] as const) {
+      const restored = join(target, name);
+      await service.restore(backup.path!, secret, restored);
+
+      expect(service.status()).toMatchObject({ path: restored, locked: false });
+      expect((await listCustomers(service)).map((c) => c.publicId).sort()).toEqual([...ids].sort());
+      await service.lock();
+      expect(await attachmentChecksum(restored)).toBe(checksum);
+      expect(await dump(restored)).toEqual(source);
+    }
+  });
+});
+
+describe("a backup file", () => {
+  it("is one file with a format version, the passphrase and recovery slots, no device slot and a checksum", async () => {
+    const { service, path } = await businessWithRecords();
+    // A device slot in the envelope (macOS, Windows and Linux add one later) must stay on this computer.
+    await service.lock();
+    const envelope = JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
+    envelope.slots.device = { kdf: "device", salt: "DEVICE-SLOT-SALT", iv: "x", wrappedKey: "DEVICE-SLOT-KEY" };
+    await writeFile(join(path, BUSINESS_FILE.envelope), JSON.stringify(envelope));
+    await service.open(path);
+    await service.unlock({ passphrase: PASSPHRASE });
+
+    const backup = await service.backUp();
+    const bytes = await readFile(backup.path!);
+    const file = layout(bytes);
+    expect(file.magic).toBe("LMKORVIN-BACKUP\n");
+    expect(file.version).toBe(1);
+    expect(Object.keys(file.header.envelope.slots).sort()).toEqual(["passphrase", "recovery"]);
+    expect(file.header.envelope.slots.passphrase).toEqual(envelope.slots.passphrase);
+    expect(file.header.envelope.slots.recovery).toEqual(envelope.slots.recovery);
+    expect(bytes.includes("DEVICE-SLOT")).toBe(false);
+    expect(file.checksum).toBe(sha256(bytes.subarray(0, bytes.length - 32)));
+  });
+
+  it("opens only with the passphrase or the recovery key", async () => {
+    const { service } = await businessWithRecords();
+    const backup = await service.backUp();
+    const other = await freshBusinessFile();
+    const target = await tempFolder();
+
+    await expect(service.restore(backup.path!, { passphrase: "not the passphrase" }, join(target, "A.korvin"))).rejects.toMatchObject({
+      code: "WRONG_PASSPHRASE",
+    });
+    await expect(service.restore(backup.path!, { recoveryKey: other.recoveryKey }, join(target, "B.korvin"))).rejects.toMatchObject({
+      code: "WRONG_RECOVERY_KEY",
+    });
+    expect(await readdir(target)).toEqual([]);
+
+    // The snapshot inside is no SQLite database without the data key, which the backup does not hold.
+    const snapshotFile = join(target, "snapshot.db");
+    await writeFile(snapshotFile, layout(await readFile(backup.path!)).snapshot);
+    const plain = new Database(snapshotFile);
+    expect(() => plain.prepare("SELECT count(*) FROM sqlite_master").get()).toThrow(/not a database/);
+    plain.close();
+  });
+});
+
+describe("restore refuses a bad backup", () => {
+  /** A copy of `bytes` with `change` applied, its checksum recomputed unless `keepChecksum`. */
+  function craft(bytes: Buffer, change: (copy: Buffer) => void, { keepChecksum = false } = {}) {
+    const copy = Buffer.from(bytes);
+    change(copy);
+    if (!keepChecksum) {
+      createHash("sha256").update(copy.subarray(0, copy.length - 32)).digest().copy(copy, copy.length - 32);
+    }
+    return copy;
+  }
+
+  it("with a clear error and without creating anything, for unknown versions, bad checksums and failed integrity checks", async () => {
+    const { service, path } = await businessWithRecords();
+    const backup = await service.backUp();
+    const bytes = await readFile(backup.path!);
+    const { headerEnd } = layout(bytes);
+    const crafted = await tempFolder();
+    const target = await tempFolder();
+
+    const cases = [
+      {
+        name: "newer format",
+        bytes: craft(bytes, (b) => b.writeUInt32BE(2, 16)),
+        error: { code: "BACKUP_VERSION_UNSUPPORTED", message: expect.stringMatching(/format this version of LM Korvin can't read/) },
+      },
+      {
+        name: "unknown format",
+        bytes: craft(bytes, (b) => b.writeUInt32BE(0, 16)),
+        error: { code: "BACKUP_VERSION_UNSUPPORTED" },
+      },
+      {
+        name: "bad checksum",
+        bytes: craft(bytes, (b) => (b[headerEnd + 5000] ^= 0xff), { keepChecksum: true }),
+        error: { code: "BACKUP_DAMAGED", message: expect.stringMatching(/damaged/) },
+      },
+      {
+        name: "truncated",
+        bytes: bytes.subarray(0, bytes.length - 4096),
+        error: { code: "BACKUP_DAMAGED" },
+      },
+      {
+        // The checksum matches, but a database page inside was changed: only the integrity check sees it.
+        name: "failed integrity check",
+        bytes: craft(bytes, (b) => (b[headerEnd + 4096 * 40 + 100] ^= 0xff)),
+        error: { code: "BACKUP_DAMAGED", message: expect.stringMatching(/damaged/) },
+      },
+      {
+        name: "not a backup",
+        bytes: Buffer.from("Name,Email\r\nEleni,eleni@example.com\r\n"),
+        error: { code: "NOT_A_BACKUP", message: "This file is not an LM Korvin backup." },
+      },
+    ];
+    for (const { name, bytes: content, error } of cases) {
+      const file = join(crafted, `${name}.korvin-backup`);
+      await writeFile(file, content);
+      await expect(service.restore(file, { passphrase: PASSPHRASE }, join(target, `${name}.korvin`)), name).rejects.toMatchObject(error);
+      expect(await readdir(target), name).toEqual([]);
+      expect(service.status(), name).toMatchObject({ path, locked: false });
+    }
+  });
+});
+
+describe("restore never touches the open business file", () => {
+  it("writes a new business file where the person picks, refuses an existing one and leaves the open one as it was", async () => {
+    const { service, path, folder } = await businessWithRecords();
+    const backup = await service.backUp();
+    const after = await saveCustomer(service, "Saved After The Backup");
+    await service.lock();
+    await service.open(path);
+    const before = await fingerprint(path);
+
+    // Into the open business file itself, or any folder with something in it: refused.
+    await expect(service.restore(backup.path!, { passphrase: PASSPHRASE }, path)).rejects.toMatchObject({
+      code: "BUSINESS_FILE_EXISTS",
+    });
+    await expect(service.restore(backup.path!, { passphrase: PASSPHRASE }, folder)).rejects.toMatchObject({
+      code: "BUSINESS_FILE_EXISTS",
+    });
+    expect(service.status()).toMatchObject({ path, locked: true });
+
+    // Into an empty folder the person picked: a new business file, opened in its place.
+    const restored = await tempFolder();
+    await service.restore(backup.path!, { passphrase: PASSPHRASE }, restored);
+    expect(service.status()).toMatchObject({ path: restored, locked: false });
+    expect((await listCustomers(service)).map((c) => c.fullName)).not.toContain("Saved After The Backup");
+    await service.lock();
+    expect(await fingerprint(path)).toEqual(before);
+
+    await service.open(path);
+    await service.unlock({ passphrase: PASSPHRASE });
+    expect((await listCustomers(service)).map((c) => c.publicId)).toContain(after.publicId);
+  });
+});
+
+describe("a backup taken while the app is writing", () => {
+  it("holds only committed changes, and each change whole", async () => {
+    const { service, path, recoveryKey } = await businessWithRecords();
+    const restoreInto = async (backupPath: string) => {
+      const restored = join(await tempFolder(), "Restored.korvin");
+      await service.restore(backupPath, { recoveryKey }, restored);
+      await service.lock();
+      const db = await inspect(restored);
+      return db;
+    };
+
+    // A write transaction still open on another connection stays out of the backup.
+    const other = await inspect(path, { writable: true });
+    other.run("BEGIN IMMEDIATE");
+    other.run("INSERT INTO test_attachments VALUES ('ATT-UNCOMMITTED', x'00')");
+    const duringWrite = await service.backUp();
+    other.run("COMMIT");
+    other.close();
+
+    // Saves running through the service while the backup is taken.
+    const saves = Array.from({ length: 20 }, (_, i) => saveCustomer(service, `Concurrent ${i}`));
+    const duringSaves = await service.backUp();
+    await Promise.all(saves);
+
+    const first = await restoreInto(duringWrite.path!);
+    expect(first.all("SELECT id FROM test_attachments ORDER BY id")).toEqual([{ id: "ATT-1" }]);
+    first.close();
+
+    await service.open(path);
+    await service.unlock({ recoveryKey });
+    const second = await restoreInto(duringSaves.path!);
+    const customers = second.all("SELECT public_id FROM customers");
+    expect(customers.length).toBeGreaterThanOrEqual(2);
+    expect(customers.length).toBeLessThanOrEqual(22);
+    for (const { public_id } of customers) {
+      expect(second.all("SELECT 1 FROM activity_log WHERE entity_public_id = ? AND action = 'create'", public_id)).toHaveLength(1);
+    }
+    expect(second.all("SELECT count(*) AS n FROM mutation_receipts")).toEqual([{ n: customers.length }]);
+  });
+});
+
+describe("an interrupted backup", () => {
+  it("never leaves a partial file under the final name, and says it failed", async () => {
+    const { service, folder } = await businessWithRecords();
+    let release!: () => void;
+    let renamed!: (paths: { from: string; to: string }) => void;
+    const reachedRename = new Promise<{ from: string; to: string }>((resolve) => (renamed = resolve));
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    fsHooks.rename = async (from, to) => {
+      renamed({ from, to });
+      await new Promise<void>((resolve) => (release = resolve));
+      return actual.rename(from, to);
+    };
+
+    // Stopped just before the rename: the whole file is written, but only under a temporary name.
+    const running = service.backUp();
+    const { from, to } = await reachedRename;
+    expect(await readdir(folder)).toEqual([from.slice(folder.length + 1)]);
+    expect(from.endsWith(".partial")).toBe(true);
+    expect(to.endsWith(".korvin-backup")).toBe(true);
+    release();
+    fsHooks.rename = null;
+    expect((await running).path).toBe(to);
+    expect(await readdir(folder)).toEqual([to.slice(folder.length + 1)]);
+
+    // Failing at that point (a drive unplugged) leaves nothing behind.
+    fsHooks.rename = async () => {
+      throw Object.assign(new Error("EIO: i/o error, rename"), { code: "EIO" });
+    };
+    await expect(service.backUp()).rejects.toMatchObject({ code: "BACKUP_FAILED", message: expect.stringMatching(/could not be written/) });
+    fsHooks.rename = null;
+    expect(await readdir(folder)).toEqual([to.slice(folder.length + 1)]);
+    expect(service.status().backup?.last).toMatchObject({ ok: false, automatic: false });
+  });
+});
+
+describe("automatic backups", () => {
+  it("are written on close at most once a day, and only the 14 newest are kept, touching nothing else", async () => {
+    let today = new Date(2026, 10, 1, 9, 0, 0);
+    const path = join(await tempFolder(), "Daily.korvin");
+    const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
+    const { recoveryKey } = await service.create(path, PASSPHRASE);
+    onTestFinished(() => service.lock());
+
+    // Without a backup folder, closing writes nothing.
+    expect(await service.lock()).toBeNull();
+    await service.unlock({ recoveryKey });
+
+    const folder = await tempFolder();
+    const others = ["Other business 2026-10-01 090000 automatic.korvin-backup", "notes.txt"];
+    for (const name of others) await writeFile(join(folder, name), "not ours");
+    await service.setBackupFolder(folder);
+    const manual = await service.backUp();
+
+    expect(await service.lock()).toMatchObject({ ok: true, automatic: true });
+    await service.unlock({ recoveryKey });
+    today = new Date(2026, 10, 1, 23, 59, 0);
+    expect(await service.lock()).toBeNull(); // one already written today
+
+    for (let day = 2; day <= 16; day++) {
+      today = new Date(2026, 10, day, 18, 30, 0);
+      await service.unlock({ recoveryKey });
+      expect(await service.lock(), `day ${day}`).toMatchObject({ ok: true, automatic: true });
+    }
+
+    const files = await readdir(folder);
+    const automatic = files.filter((name) => name.startsWith("Daily ") && name.includes("automatic")).sort();
+    expect(automatic).toHaveLength(14);
+    expect(automatic[0]).toBe("Daily 2026-11-03 183000 automatic.korvin-backup");
+    expect(automatic.at(-1)).toBe("Daily 2026-11-16 183000 automatic.korvin-backup");
+    expect(files).toEqual(expect.arrayContaining([...others, basename(manual.path!)]));
+    expect(files).toHaveLength(14 + others.length + 1);
+  });
+
+  it("show in the status when they fail, and the next close tries again", async () => {
+    const { service, path, recoveryKey } = await freshBusinessFile();
+    const folder = join(await tempFolder(), "External drive");
+    await mkdir(folder);
+    await service.setBackupFolder(folder);
+    expect(service.status().backup).toEqual({ folder, last: null });
+    await rm(folder, { recursive: true });
+
+    // The drive is gone when the app closes.
+    expect(await service.lock()).toMatchObject({ ok: false, automatic: true, message: expect.stringMatching(/can't be found/) });
+    await service.unlock({ recoveryKey });
+    expect(service.status().backup?.last).toMatchObject({ ok: false, automatic: true });
+
+    await mkdir(folder);
+    const written = await service.lock();
+    expect(written).toMatchObject({ ok: true, automatic: true });
+    await service.unlock({ recoveryKey });
+    expect(service.status().backup).toEqual({ folder, last: written });
+
+    // The folder and the last attempt survive a restart.
+    await service.lock();
+    const restarted = createLocalService({ argon2: ARGON2_FLOOR });
+    await restarted.open(path);
+    expect(restarted.status().backup).toEqual({ folder, last: written });
+  });
+});
+
+describe("at rest", () => {
+  it("keeps a plaintext marker in the records and an attachment out of the backup file", async () => {
+    const { service, path, folder } = await businessWithRecords();
+    const marker = `PLAINTEXT_MARKER_${crypto.randomUUID()}`;
+    await saveCustomer(service, marker, { notes: marker, email: `${marker}@example.com` });
+    const db = await inspect(path, { writable: true });
+    db.run("INSERT INTO test_attachments VALUES ('ATT-2', ?)", Buffer.from(`attachment ${marker}`));
+    db.close();
+
+    const backup = await service.backUp();
+    expect(await readdir(folder)).toEqual([basename(backup.path!)]);
+    const bytes = await readFile(backup.path!);
+    expect(bytes.includes(marker, 0, "utf8")).toBe(false);
+    expect(bytes.includes(marker, 0, "utf16le")).toBe(false);
+  });
+});

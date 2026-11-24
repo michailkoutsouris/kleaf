@@ -3,8 +3,9 @@
 // window, the MCP bridge, the later browser view) is a thin adapter over its
 // lifecycle operations and its one dispatch operation. See AGENTS.md, "Local
 // service", for how to port a module onto it.
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
@@ -14,6 +15,7 @@ import { AWAITING_LOCAL_PORT, isRegisteredRpc, localRpcHandlers, MUTATION_NAMES 
 import type { ChangeSource, LocalSession } from "../routes/types";
 import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
+import { BACKUP_EXTENSION, checkRestoredDatabase, readBackup, writeBackup } from "./backup";
 import { connectionSettings, exclusive, openConnection, readOnlyPool, writePool, type Connection } from "./database";
 import {
   createEnvelope,
@@ -25,8 +27,18 @@ import {
   type KeyEnvelope,
 } from "./envelope";
 
-/** A business file is a folder holding these (plus the database's -wal/-shm while open). */
-export const BUSINESS_FILE = { database: "business.db", envelope: "key-envelope.json" } as const;
+/**
+ * A business file is a folder holding these (plus the database's -wal/-shm
+ * while open). `backups` exists once a backup folder is chosen.
+ */
+export const BUSINESS_FILE = {
+  database: "business.db",
+  envelope: "key-envelope.json",
+  backups: "backups.json",
+} as const;
+
+/** How many automatic backups are kept; older ones are deleted. */
+export const AUTOMATIC_BACKUPS_KEPT = 14;
 
 /** The one organization every business file holds, so org-scoped handlers run unchanged. */
 export const LOCAL_ORGANIZATION_ID = "local";
@@ -37,16 +49,84 @@ const CHANGE_SOURCE = /^(desktop|browser|mcp:.+)$/;
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 export type LocalService = ReturnType<typeof createLocalService>;
 
+/** One backup attempt: where it went, or why it failed. */
+export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
+
+/**
+ * A business file's backup settings and history, kept beside its database
+ * (no records, so not encrypted). `automatic` lists the automatic backups this
+ * business file wrote, oldest first: the only files pruning ever deletes.
+ */
+type BackupState = {
+  folder: string | null;
+  last: BackupRecord | null;
+  automatic: Array<{ path: string; at: string }>;
+};
+
+const noBackups = (): BackupState => ({ folder: null, last: null, automatic: [] });
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localTime = (d: Date) => `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+
+async function readBackupState(path: string): Promise<BackupState> {
+  try {
+    return { ...noBackups(), ...JSON.parse(await readFile(join(path, BUSINESS_FILE.backups), "utf8")) };
+  } catch {
+    return noBackups();
+  }
+}
+
+async function saveBackupState(path: string, state: BackupState) {
+  const target = join(path, BUSINESS_FILE.backups);
+  await writeFile(`${target}.tmp`, JSON.stringify(state, null, 2), { mode: 0o600, flush: true });
+  await rename(`${target}.tmp`, target);
+}
+
+/** Refuses a folder that exists and is not empty: a new business file never overwrites anything. */
+async function requireNewFolder(path: string) {
+  const existing = await readdir(path).catch((error) => {
+    if (error?.code === "ENOENT") return [];
+    throw error;
+  });
+  if (existing.length > 0) {
+    throw new RpcError({
+      status: 409,
+      code: "BUSINESS_FILE_EXISTS",
+      message: "A business file needs a new or empty folder.",
+    });
+  }
+}
+
+function unwrapDataKey(envelope: KeyEnvelope, secret: UnlockSecret) {
+  return "passphrase" in secret
+    ? unwrapWithPassphrase(envelope, secret.passphrase)
+    : unwrapWithRecoveryKey(envelope, secret.recoveryKey);
+}
+
+function backupFailure(error: unknown) {
+  if (isRpcError(error)) return error.message;
+  const code = (error as { code?: string })?.code;
+  if (code === "ENOENT") return "The backup folder can't be found. Connect its drive or choose another folder.";
+  if (code === "ENOSPC") return "The backup folder's drive is full.";
+  if (code === "EACCES" || code === "EPERM") return "LM Korvin may not write to the backup folder.";
+  return `The backup could not be written: ${(error as Error)?.message ?? String(error)}`;
+}
+
 /**
  * `argon2` pins the passphrase-slot cost instead of calibrating it to this
  * computer (about 0.5–1 s); tests pin the RFC 9106 floor to stay fast.
+ * `now` is the clock that decides the day of an automatic backup.
  */
-export function createLocalService(options: { argon2?: Argon2Params } = {}) {
-  let file: { path: string; envelope: KeyEnvelope } | null = null;
+export function createLocalService(options: { argon2?: Argon2Params; now?: () => Date } = {}) {
+  const now = options.now ?? (() => new Date());
+  let file: { path: string; envelope: KeyEnvelope; backups: BackupState } | null = null;
   let open: { writer: Connection; reader: Connection } | null = null;
 
   const lockedError = () =>
     new RpcError({ status: 423, code: "LOCKED", message: "LM Korvin is locked." });
+  const noBackupFolder = () =>
+    new RpcError({ status: 409, code: "NO_BACKUP_FOLDER", message: "Choose a backup folder first." });
 
   /**
    * Opens the writer (running pending migrations), then the read-only reader.
@@ -69,16 +149,62 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
     }
   }
 
-  /** Drops access at once, then closes the database when no write transaction is running. */
-  async function lock() {
+  /**
+   * Writes a backup of the open database into the backup folder and records
+   * the attempt. An automatic one also prunes the automatic backups beyond
+   * the newest 14; manual backups and other files are never touched.
+   */
+  async function backUp(
+    connections: { reader: Connection },
+    selected: NonNullable<typeof file>,
+    automatic: boolean,
+  ): Promise<BackupRecord> {
+    const at = now();
+    const state = selected.backups;
+    let record: BackupRecord;
+    try {
+      if (!state.folder) throw noBackupFolder();
+      const name = `${basename(selected.path).replace(/\.korvin$/, "")} ${localDay(at)} ${localTime(at)}${automatic ? " automatic" : ""}`;
+      let target = join(state.folder, name + BACKUP_EXTENSION);
+      for (let n = 2; existsSync(target); n++) target = join(state.folder, `${name} (${n})${BACKUP_EXTENSION}`);
+      await writeBackup(connections.reader, selected.envelope, target, at);
+      record = { at: at.toISOString(), ok: true, automatic, path: target };
+      if (automatic) {
+        state.automatic.push({ path: target, at: record.at });
+        while (state.automatic.length > AUTOMATIC_BACKUPS_KEPT) {
+          await rm(state.automatic.shift()!.path, { force: true }).catch(() => undefined);
+        }
+      }
+    } catch (error) {
+      record = { at: at.toISOString(), ok: false, automatic, message: backupFailure(error) };
+    }
+    state.last = record;
+    await saveBackupState(selected.path, state).catch((error) =>
+      console.error("[local service] the backup record could not be saved:", error),
+    );
+    return record;
+  }
+
+  /**
+   * Drops access at once, then closes the database when no write transaction
+   * is running. Closing first writes the day's automatic backup, if a backup
+   * folder is chosen and none was written today; it returns that attempt.
+   */
+  async function lock(): Promise<BackupRecord | null> {
     const closing = open;
+    const selected = file;
     open = null;
-    if (closing) {
-      await exclusive(() => {
+    if (!closing) return null;
+    return exclusive(async () => {
+      try {
+        const latest = selected?.backups.automatic.at(-1);
+        const due = selected?.backups.folder && (!latest || localDay(new Date(latest.at)) !== localDay(now()));
+        return due ? await backUp(closing, selected, true) : null;
+      } finally {
         closing.reader.raw.close();
         closing.writer.raw.close();
-      });
-    }
+      }
+    });
   }
 
   return {
@@ -87,17 +213,7 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
       if (!passphrase) {
         throw new RpcError({ status: 400, code: "PASSPHRASE_REQUIRED", message: "Choose a passphrase." });
       }
-      const existing = await readdir(path).catch((error) => {
-        if (error?.code === "ENOENT") return [];
-        throw error;
-      });
-      if (existing.length > 0) {
-        throw new RpcError({
-          status: 409,
-          code: "BUSINESS_FILE_EXISTS",
-          message: "A business file needs a new or empty folder.",
-        });
-      }
+      await requireNewFolder(path);
       await lock();
       file = null;
       await mkdir(path, { recursive: true, mode: 0o700 });
@@ -111,7 +227,7 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
         mode: 0o600,
         flush: true,
       });
-      file = { path, envelope };
+      file = { path, envelope, backups: noBackups() };
       openDatabase(path, dataKey);
       return { recoveryKey };
     },
@@ -121,7 +237,7 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
       await lock();
       file = null;
       const text = await readFile(join(path, BUSINESS_FILE.envelope), "utf8").catch(() => "");
-      file = { path, envelope: parseEnvelope(text) };
+      file = { path, envelope: parseEnvelope(text), backups: await readBackupState(path) };
     },
 
     /** Unlocks the selected business file with its passphrase or recovery key. */
@@ -130,10 +246,7 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
         throw new RpcError({ status: 409, code: "NO_BUSINESS_FILE", message: "Open a business file first." });
       }
       const { path, envelope } = file;
-      const dataKey =
-        "passphrase" in secret
-          ? await unwrapWithPassphrase(envelope, secret.passphrase)
-          : await unwrapWithRecoveryKey(envelope, secret.recoveryKey);
+      const dataKey = await unwrapDataKey(envelope, secret);
       if (open || file?.path !== path) {
         dataKey.fill(0); // already unlocked meanwhile, or another file was opened
         return;
@@ -143,10 +256,66 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
 
     lock,
 
+    /** Where backups go from now on: an existing folder (an external drive, a NAS, a synced folder). */
+    async setBackupFolder(folder: string) {
+      const selected = file;
+      if (!open || !selected) throw lockedError();
+      const isFolder = await stat(folder).then((s) => s.isDirectory(), () => false);
+      if (!isFolder) {
+        throw new RpcError({ status: 400, code: "BACKUP_FOLDER_UNAVAILABLE", message: "Choose an existing folder." });
+      }
+      selected.backups.folder = folder;
+      await saveBackupState(selected.path, selected.backups);
+    },
+
+    /** Backs up the open business file into the backup folder now. Never pruned. */
+    async backUp() {
+      const current = open;
+      const selected = file;
+      if (!current || !selected) throw lockedError();
+      if (!selected.backups.folder) throw noBackupFolder();
+      const record = await backUp(current, selected, false);
+      if (!record.ok) throw new RpcError({ status: 500, code: "BACKUP_FAILED", message: record.message! });
+      return record;
+    },
+
+    /**
+     * Restores a backup as a new business file at `path`, a new or empty
+     * folder, and leaves it unlocked in place of the open one. Unknown format
+     * versions, bad checksums, wrong secrets and failed integrity checks are
+     * refused before anything is created; the open business file is only closed.
+     */
+    async restore(backupFile: string, secret: UnlockSecret, path: string) {
+      await requireNewFolder(path);
+      const { envelope, snapshot } = await readBackup(backupFile);
+      const dataKey = await unwrapDataKey(envelope, secret);
+      const staging = join(dirname(path), `.${basename(path)}.restoring`);
+      try {
+        await rm(staging, { recursive: true, force: true }); // left by an interrupted restore
+        await mkdir(staging, { recursive: true, mode: 0o700 });
+        await writeFile(join(staging, BUSINESS_FILE.database), snapshot, { mode: 0o600, flush: true });
+        checkRestoredDatabase(join(staging, BUSINESS_FILE.database), dataKey);
+        await writeFile(join(staging, BUSINESS_FILE.envelope), JSON.stringify(envelope, null, 2), {
+          mode: 0o600,
+          flush: true,
+        });
+        if (existsSync(path)) await rmdir(path); // empty, checked above
+        await rename(staging, path);
+      } catch (error) {
+        dataKey.fill(0);
+        await rm(staging, { recursive: true, force: true });
+        throw error;
+      }
+      await lock();
+      file = { path, envelope, backups: noBackups() };
+      openDatabase(path, dataKey);
+    },
+
     status() {
       return {
         path: file?.path ?? null,
         locked: open === null,
+        backup: file ? { folder: file.backups.folder, last: file.backups.last } : null,
         connections: open
           ? { writer: connectionSettings(open.writer), reader: connectionSettings(open.reader) }
           : null,
