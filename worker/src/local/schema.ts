@@ -153,6 +153,36 @@ export const customerSales = sqliteTable(
   ],
 );
 
+// ── business profile ────────────────────────────────────────────────────────
+
+/**
+ * The optional issuer details a business prints on its business documents:
+ * one row per business file, absent until the owner first saves it.
+ */
+export const businessProfile = sqliteTable(
+  "business_profile",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    version: integer().notNull().default(1),
+    updatedByUserId: text(),
+    companyName: text(),
+    taxId: text(),
+    taxOffice: text(),
+    gemiNumber: text(),
+    gemiOffice: text(),
+    businessProfession: text(),
+    street: text(),
+    streetNumber: text(),
+    city: text(),
+    postalCode: text(),
+    region: text(),
+  },
+  (t) => [uniqueIndex("business_profile_org").on(t.organizationId)],
+);
+
+export type BusinessProfile = typeof businessProfile.$inferSelect;
+
 // ── History ─────────────────────────────────────────────────────────────────
 
 export const activityLog = sqliteTable(

@@ -5,6 +5,7 @@
 import type { z } from "zod";
 import { activitySchemas } from "./activity";
 import { bookingsSchemas } from "./bookings";
+import { businessProfileSchemas } from "./businessProfile";
 import { calendarSchemas } from "./calendar";
 import { catalogSchemas } from "./catalog";
 import { customerSalesSchemas } from "./customerSales";
@@ -47,6 +48,7 @@ import { vehiclesSchemas } from "./vehicles";
 export const rpcSchemas: Record<string, z.ZodTypeAny> = {
   ...activitySchemas,
   ...bookingsSchemas,
+  ...businessProfileSchemas,
   ...calendarSchemas,
   ...catalogSchemas,
   ...customerSalesSchemas,

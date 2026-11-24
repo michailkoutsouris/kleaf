@@ -3,6 +3,7 @@ import { recurringExpenseHandlers, recurringExpenseMutations } from "./recurring
 import { reminderHandlers } from "./reminders";
 import { deletesHandlers } from "./deletes";
 import { bookingHandlers, bookingMutations } from "./bookings";
+import { businessProfileHandlers, businessProfileMutations } from "./businessProfile";
 import { calendarHandlers, calendarMutations } from "./calendar";
 import { catalogHandlers, catalogMutations } from "./catalog";
 import { customerHandlers } from "./customers";
@@ -105,6 +106,7 @@ export const rpcHandlers: Record<string, RpcHandler> = {
 // service (src/local/service.ts) serves them; index.ts no longer does.
 export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...customerHandlers,
+  ...businessProfileHandlers,
 };
 
 // shortcut: these local handlers still call Postgres-only helpers (the delete
@@ -145,6 +147,7 @@ export const MUTATION_NAMES = new Set<string>([
   "customers.deleteCustomer",
   "customers.updateCustomerAvatar",
   "inventory.updateInventorySupplierAvatar",
+  ...businessProfileMutations,
   ...personnelMutations,
   ...settingsMutations,
   ...inventoryMutations,
