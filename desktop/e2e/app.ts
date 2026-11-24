@@ -5,6 +5,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const MAIN = fileURLToPath(new URL("../build/main.cjs", import.meta.url));
+/**
+ * The packaged test build's executable, when the suite drives it (Seam 3);
+ * otherwise the unpackaged app from the repository.
+ */
+export const PACKAGED = process.env.KORVIN_APP || null;
 export const PASSPHRASE = "correct horse battery staple";
 
 /** A temp folder for one test: the app's user data and the business files. */
@@ -14,9 +19,9 @@ export async function workspace() {
 }
 
 /**
- * Launches the unpackaged app on `userData` (with extra Chromium `switches`) and
- * returns its first window, in English unless `keepLanguage` leaves the
- * remembered language alone.
+ * Launches the app (packaged or not) on `userData`, with extra Chromium
+ * `switches`, and returns its first window, in English unless `keepLanguage`
+ * leaves the remembered language alone.
  */
 export async function launch(
   userData: string,
@@ -25,7 +30,8 @@ export async function launch(
   { keepLanguage = false } = {},
 ) {
   const app = await electron.launch({
-    args: [MAIN, ...switches],
+    // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
+    ...(PACKAGED ? { executablePath: PACKAGED, args: switches, chromiumSandbox: true } : { args: [MAIN, ...switches] }),
     env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env },
   });
   const page = await app.firstWindow();
