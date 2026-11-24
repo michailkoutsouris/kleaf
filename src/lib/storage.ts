@@ -2380,14 +2380,35 @@ export const updateCustomer = async (
   return mapConvexCustomer(result);
 };
 
-export const deleteCustomer = async (id: string): Promise<void> => {
+export const deleteCustomer = async (
+  id: string,
+  cascade = false,
+): Promise<void> => {
   await rpcMutation(rpcApi.customers.deleteCustomer, {
     id,
+    ...(cascade ? { cascade: true } : {}),
     clientMutationId: createClientMutationId(),
   });
   removeRpcListRow("customers.listCustomers", id);
   invalidateRpc(CUSTOMER_RPC_QUERIES);
 };
+
+// ============ HISTORY ============
+
+export interface ReverseActivityResult {
+  reversed: boolean;
+  alreadyReversed?: boolean;
+  blockers?: Array<{ label: string; count: number }>;
+  reason?: string;
+}
+
+/** Undoes one History entry. The caller refreshes every query on success:
+ *  an undo can restore or remove records in any module. */
+export const reverseActivity = (id: string) =>
+  rpcMutation<ReverseActivityResult>(rpcApi.activity.reverse, {
+    id,
+    clientMutationId: createClientMutationId(),
+  });
 
 // ============ PERSONNEL ============
 

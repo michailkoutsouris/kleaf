@@ -99,4 +99,35 @@ describe("customers server-authoritative routing", () => {
       "CUS-1",
     );
   });
+
+  it("asks for a cascade delete only when the dialog confirmed one", async () => {
+    rpcMutationMock.mockResolvedValue({ success: true });
+    const { deleteCustomer } = await import("./storage");
+
+    await deleteCustomer("CUS-1", true);
+    expect(rpcMutationMock.mock.calls[0][1]).toEqual({
+      id: "CUS-1",
+      cascade: true,
+      clientMutationId: "cmid-test",
+    });
+  });
+});
+
+describe("History undo routing", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    rpcMutationMock.mockReset();
+  });
+
+  it("undoes an entry as a mutation with a fresh client mutation id", async () => {
+    rpcMutationMock.mockResolvedValue({ reversed: true });
+    const { reverseActivity } = await import("./storage");
+
+    expect(await reverseActivity("entry-1")).toEqual({ reversed: true });
+    expect(rpcMutationMock.mock.calls[0][0]).toBe("activity.reverse");
+    expect(rpcMutationMock.mock.calls[0][1]).toEqual({
+      id: "entry-1",
+      clientMutationId: "cmid-test",
+    });
+  });
 });
