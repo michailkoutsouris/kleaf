@@ -48,7 +48,11 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
   const lockedError = () =>
     new RpcError({ status: 423, code: "LOCKED", message: "LM Korvin is locked." });
 
-  /** Opens the writer (running pending migrations), then the read-only reader. Consumes the key. */
+  /**
+   * Opens the writer (running pending migrations), then the read-only reader.
+   * The service never keeps the data key: it is zeroed once both connections
+   * hold it, so closing them on lock leaves no key in the service.
+   */
   function openDatabase(path: string, dataKey: Uint8Array) {
     const databasePath = join(path, BUSINESS_FILE.database);
     try {
