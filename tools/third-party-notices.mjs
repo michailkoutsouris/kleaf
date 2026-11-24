@@ -175,7 +175,8 @@ function standardText(id) {
   return null;
 }
 
-const fence = (text) => "````text\n" + text + "\n````";
+// Line endings are normalised: the repository stores text with LF (.gitattributes).
+const fence = (text) => "````text\n" + text.replace(/\r\n?/g, "\n") + "\n````";
 
 function render(packages) {
   const electron = describe(join(ROOT, "node_modules/electron"));
