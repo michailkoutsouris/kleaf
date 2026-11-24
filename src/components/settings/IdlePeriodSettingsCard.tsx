@@ -77,7 +77,7 @@ export function IdlePeriodSettingsCard({ api }: { api: KorvinDesktop }) {
           )}
         >
           <Select
-            value={minutes === undefined ? undefined : String(minutes)}
+            value={minutes === undefined ? "" : String(minutes)}
             onValueChange={save}
             disabled={minutes === undefined || saving}
           >
