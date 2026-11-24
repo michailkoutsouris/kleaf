@@ -1,6 +1,7 @@
 import type { Pool } from "@neondatabase/serverless";
 import type { Auth } from "../auth";
 import type { Db } from "../db/client";
+import type { LocalDb, LocalPool } from "../local/database";
 import type { OrgSession, PlatformSession } from "../session";
 import type { Env } from "../types";
 
@@ -35,3 +36,30 @@ export interface AdminCtx {
 }
 
 export type AdminHandler = (ctx: AdminCtx) => Promise<unknown>;
+
+// ── handlers ported to the business file (ADR-0002) ─────────────────────────
+
+/** Where a change came from; History shows it in place of a person. */
+export type ChangeSource = "desktop" | "browser" | `mcp:${string}`;
+
+/**
+ * The fixed local owner every local-service call runs as: one constant
+ * organization per business file and no user (user-id columns stay null).
+ */
+export interface LocalSession {
+  organizationId: string;
+  userId: null;
+  role: "owner";
+  changeSource: ChangeSource;
+}
+
+export interface LocalRpcCtx {
+  /** Read connection: sees committed data only and refuses writes. */
+  db: LocalDb;
+  /** Write transactions; refused unless the registry classifies the call as a mutation. */
+  pool: LocalPool;
+  session: LocalSession;
+  args: Record<string, any>;
+}
+
+export type LocalRpcHandler = (ctx: LocalRpcCtx) => Promise<unknown>;

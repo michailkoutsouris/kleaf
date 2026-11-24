@@ -12,7 +12,6 @@ import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../l
 import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode } from "../lib/normalize";
 import { bookingHandlers } from "./bookings";
 import { catalogHandlers } from "./catalog";
-import { customerHandlers } from "./customers";
 import { customerSaleHandlers } from "./customerSales";
 import { inventoryHandlers } from "./inventory";
 import { purchaseOrderHandlers } from "./purchaseOrders";
@@ -33,8 +32,9 @@ const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 const BUSINESS_TIME_ZONE = "Europe/Athens";
 
 // Handlers this page-data layer composes (no registry import → no cycle).
+// Customers moved to the business file (ADR-0002), so its customer reads only
+// work again once this module is ported too.
 const HANDLERS: Record<string, RpcHandler> = {
-  ...customerHandlers,
   ...customerSaleHandlers,
   ...catalogHandlers,
   ...inventoryHandlers,

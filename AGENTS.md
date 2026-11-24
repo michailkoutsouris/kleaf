@@ -43,7 +43,8 @@ Read before you change anything:
   `POST /api/rpc/<module>.<function>`; the fail-closed registry is
   `worker/src/routes/registry.ts` and the zod schemas live in `worker/src/validation`.
 - **Database:** Postgres via Drizzle ORM (`worker/src/db/schema.ts`, migrations in
-  `worker/drizzle`). ADR-0002 replaces it with encrypted SQLite.
+  `worker/drizzle`). ADR-0002 replaces it with encrypted SQLite: ported modules
+  already run on the local service (see "Local service" below).
 - **Client data layer:** TanStack Query only. Reads use `useRpcQuery`
   (`src/lib/rpc-hooks.ts`); writes are awaited RPCs through the domain functions
   in `src/lib/storage.ts` / `*-storage.ts`.
@@ -73,6 +74,53 @@ Read before you change anything:
   Reuse the shared shells, helpers and RPC hooks.
 
 ---
+
+## Local service (`worker/src/local/`)
+
+The single in-process module that owns the open business file and is the only
+holder of its data key (ADR-0002). The desktop window, the MCP bridge and the
+later browser view are thin adapters over it. Its interface is
+`createLocalService()` in `service.ts`:
+
+- `create(path, passphrase)` makes a business file in a new or empty folder,
+  leaves it unlocked and returns the `recoveryKey` to print. `open(path)`
+  selects one, locked (closing any previous one). `unlock({ passphrase })` or
+  `unlock({ recoveryKey })` opens it; `lock()` closes it. `status()` reports
+  the path, the lock state and each connection's settings.
+- `dispatch(name, args, changeSource)` runs one RPC as the fixed local owner
+  (organization `"local"`, user ids null). It refuses names missing from
+  `routes/registry.ts`, validates `args` with `rpcSchemas`, and uses
+  `MUTATION_NAMES` to tell reads from mutations: handlers get `db` (a read
+  connection that refuses writes) and `pool` (write transactions, mutations
+  only). `changeSource` is `"desktop"`, `"browser"` or `"mcp:<agent name>"`;
+  History records it in place of a user.
+- Every failure is an `RpcError` with a code: `LOCKED`, `WRONG_PASSPHRASE`,
+  `WRONG_RECOVERY_KEY`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
+  not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
+  `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `HTTP_ERROR` (a handler's own
+  `HttpError`), `INTERNAL_ERROR`.
+
+A business file is a folder: `business.db` (SQLCipher v4 format through
+SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
+`better-sqlite3` alias; WAL, `synchronous=FULL`, `temp_store=MEMORY`, foreign
+keys on) and `key-envelope.json` (the data key wrapped by an Argon2id
+passphrase slot and an HKDF recovery slot). Packaging must ship
+`worker/drizzle-local/` (the migrations) and unpack the `better-sqlite3` addon.
+
+**Porting a module** onto it:
+1. Add its tables to `src/local/schema.ts`: money, rates and quantities use
+   `money()`, `rate()` and `quantity()` (REAL rounded to 2, 4 and 3 decimals on
+   save), JSON uses `text({ mode: "json" })`. Run `bun run db:generate:local`.
+2. In the route file, import the schema from `../local/schema`, `Db` from
+   `../local/database`, `runOrgMutation`, `lockMutationResources` and
+   `atomicVersionIncrement` from `../local/mutations`, `logEntityActivity` from
+   `../local/activity`, and `LocalRpcHandler` from `./types`. Drop
+   `createPool(env)`: `pool` always comes from dispatch. Port its raw SQL.
+3. Move its handlers from `rpcHandlers` to `localRpcHandlers` in
+   `routes/registry.ts`. From then on only the local service serves them.
+4. Re-point its `worker/scripts/*-test.ts` as `worker/tests/local/*.test.ts`,
+   each on a fresh business file (`tests/local/helpers.ts`; `inspect()` gives
+   raw-SQL access like the scripts' own pool).
 
 ## Shared UI primitives — never re-code these inline
 
@@ -247,18 +295,23 @@ bun run test:frontend  # vitest over src/** and tools/**
 bunx tsc -p tsconfig.app.json --noEmit   # frontend typecheck
 
 cd worker && bun install && bun run typecheck
+bun run test           # worker unit tests (still in worker/)
+bun run test:local     # local service on encrypted business files (runs on Node)
 ```
 
 `bun run build` will ship an undefined variable or a type error, so run the
 `tsc` line before calling a frontend change done. The web-era handler test
 scripts (`worker/scripts/*-test.ts`) need a Postgres `DATABASE_URL`; the v1
-port re-points them at the local service.
+port re-points them at the local service. `test:local` loads the SQLite3
+Multiple Ciphers addon, which Bun 1.3.x cannot load, so vitest runs it on
+Node 22 or later (its `node` shebang does this even under `bun run`).
 
 ## Definition of done
 
 - Implementation complete; focused tests pass; full `bun run test:frontend`
   passes; `bun run lint` + `bun run build` pass; the frontend typecheck adds no
-  new errors; for worker changes `cd worker && bun run typecheck` passes too.
+  new errors; for worker changes `cd worker && bun run typecheck`, `bun run test`
+  and `bun run test:local` pass too.
   Run the full frontend suite with no dev server running.
 - Add or update tests for every meaningful behaviour change (correct RPC name +
   args, fresh clientMutationId, `invalidateRpc` covers the affected queries,

@@ -54,13 +54,12 @@ import {
 } from "./vehicleSalesListings";
 import { settingsHandlers, settingsMutations } from "./settings";
 import { rpcSchemas } from "../validation";
-import type { RpcHandler } from "./types";
+import type { LocalRpcHandler, RpcHandler } from "./types";
 
 // Every RPC the Worker serves, keyed by `<module>.<function>` — the same names
 // the client uses in getMutationReference() (src/lib/local-sync.ts) and
 // convexQuery references. Phase 4 grows this map toward all 173 functions.
 export const rpcHandlers: Record<string, RpcHandler> = {
-  ...customerHandlers,
   ...personnelHandlers,
   ...settingsHandlers,
   ...inventoryHandlers,
@@ -101,6 +100,27 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...crmHandlers,
   ...billingHandlers,
 };
+
+// Handlers ported to the encrypted business file (ADR-0002). Only the local
+// service (src/local/service.ts) serves them; index.ts no longer does.
+export const localRpcHandlers: Record<string, LocalRpcHandler> = {
+  ...customerHandlers,
+};
+
+// shortcut: these local handlers still call Postgres-only helpers (the delete
+// guard, R2 cleanup), so the local service refuses them until "Deletes and
+// History undo work on SQLite" and "Attachments live in the business file".
+export const AWAITING_LOCAL_PORT = new Set<string>([
+  "customers.deleteCustomer",
+  "customers.updateCustomerAvatar",
+]);
+
+const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
+
+/** True when `name` is a registered RPC, on Postgres or on the business file. */
+export function isRegisteredRpc(name: string): boolean {
+  return Object.hasOwn(registeredHandlers, name);
+}
 
 // Handlers that enforce their own authorization beyond the org session, or
 // write only caller-owned rows — intentionally NOT editor-gated:
@@ -167,7 +187,7 @@ export const MUTATION_NAMES = new Set<string>([
 // viewer-level org session — this throws at module init (deploy fails fast)
 // instead of shipping that fail-open.
 const READ_NAME = /^[a-zA-Z]+\.(list|get)[A-Z]?/;
-for (const name of Object.keys(rpcHandlers)) {
+for (const name of Object.keys(registeredHandlers)) {
   if (MUTATION_NAMES.has(name)) continue;
   if (SELF_GATED_NAMES.has(name)) continue;
   if (READ_EXCEPTIONS.has(name)) continue;
@@ -177,13 +197,13 @@ for (const name of Object.keys(rpcHandlers)) {
   );
 }
 for (const name of MUTATION_NAMES) {
-  if (!rpcHandlers[name]) {
+  if (!isRegisteredRpc(name)) {
     throw new Error(`MUTATION_NAMES entry "${name}" has no registered handler`);
   }
 }
 // Every handler must also have an argument schema — unvalidated input at the
 // trust boundary is the same class of fail-open as an ungated write.
-for (const name of Object.keys(rpcHandlers)) {
+for (const name of Object.keys(registeredHandlers)) {
   if (!rpcSchemas[name]) {
     throw new Error(
       `RPC handler "${name}" has no argument schema in src/validation — refusing to serve unvalidated input`,
