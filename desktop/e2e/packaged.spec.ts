@@ -111,7 +111,7 @@ async function filesUnder(dir: string, since = 0): Promise<string[]> {
   for (const entry of entries) {
     if (!entry.isFile()) continue;
     const path = join(entry.parentPath, entry.name);
-    if (since && (await stat(path).catch(() => null))?.mtimeMs! < since) continue;
+    if (since && ((await stat(path).catch(() => null))?.mtimeMs ?? 0) < since) continue;
     files.push(path);
   }
   return files;
@@ -231,6 +231,31 @@ test("the shipped business file runs with WAL, full synchronous commits, memory-
   await recordMeasurements({ runtime, database: body.connections.writer });
   // The addon loaded in the local service from the target's own prebuild, and from no other.
   if (PACKAGED) expect(runtime.prebuilds).toEqual([`${runtime.platform}-${runtime.arch}.node`]);
+});
+
+test("a standard SQLCipher tool opens a copy of the business file with its revealed raw key", async () => {
+  const sqlcipher = process.env.SQLCIPHER;
+  test.skip(!sqlcipher, "set SQLCIPHER to a SQLCipher command-line tool");
+  ({ app, page } = await launch(space.userData));
+  const path = join(space.dir, "Interop.korvin");
+  await createBusinessFile(app, page, path);
+  await goTo(page, "/operations/customers");
+  await addCustomer(page, "Read By SQLCipher");
+  const { body } = await page.evaluate((passphrase) =>
+    (window as never as { korvinDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).korvinDesktop.revealKey(passphrase),
+  PASSPHRASE);
+  // docs/open-with-sqlcipher.md: lock first, work on a copy, key it first, SQLCipher 4 settings.
+  await clickMenu(app, "lock");
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  const copy = join(space.dir, "business-copy.db");
+  await copyFile(join(path, "business.db"), copy);
+  const output = execFileSync(sqlcipher!, [copy], {
+    input: `PRAGMA key = "x'${body.databaseKey}'";\nPRAGMA cipher_compatibility = 4;\nSELECT full_name FROM customers;\n`,
+    encoding: "utf8",
+  });
+  const version = execFileSync(sqlcipher!, [":memory:"], { input: "PRAGMA cipher_version;\n", encoding: "utf8" }).trim();
+  await recordMeasurements({ sqlcipherInterop: { tool: version, opened: output.includes("Read By SQLCipher") } });
+  expect(output).toContain("Read By SQLCipher");
 });
 
 /** How the OS's file manager shows `path`: as one item or a folder, and with which type. */
@@ -367,7 +392,10 @@ test("measures printing the recovery key, accessibility, and the keyring backend
   await recordMeasurements({
     printing: { printView: printView.trim().split("\n").filter(Boolean), pdfBytes: pdf.length, pdfPages: (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length, printers, paper },
     accessibility: { setup, unlock: unlockScreen, customers },
-    keyring: keyring && { backend: keyring, realKeyring: !["basic_text", "unknown"].includes(keyring) },
+    // CI measures Linux twice: with no keyring daemon, and with GNOME Keyring unlocked (KORVIN_KEYRING).
+    ...(keyring && {
+      [`keyring (${process.env.KORVIN_KEYRING ?? "no keyring daemon"})`]: { backend: keyring, realKeyring: !["basic_text", "unknown"].includes(keyring) },
+    }),
   });
   if (printer) expect(paper).toEqual({ success: true, failureReason: "" });
   // Critical problems block the gate; the rest are measured and listed in docs/packaging-spike.md.

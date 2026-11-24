@@ -1,0 +1,133 @@
+# The packaged desktop app on every target (#12): build the unsigned installers,
+# install and launch each with the network disconnected, then drive the test
+# build (the installed release with the inspector fuse on) through the desktop
+# suite with all outbound traffic blocked and monitored. Measurements for
+# docs/packaging-spike.md are kept as the "measurements-*" artifacts.
+name: Desktop packages
+
+on:
+  push:
+    branches: [main, "integration/**", "ticket/**"]
+    paths:
+      - "desktop/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "bun.lock"
+      - "worker/src/**"
+      - "worker/drizzle-local/**"
+      - "worker/package.json"
+      - "worker/bun.lock"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS arm64, runner: macos-15, arch: arm64 }
+          - { name: macOS x64, runner: macos-15-intel, arch: x64 }
+          - { name: Windows x64, runner: windows-2022, arch: x64 }
+          - { name: Windows arm64, runner: windows-11-arm, arch: arm64 }
+          - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
+          - { name: Linux arm64, runner: ubuntu-22.04-arm, arch: arm64 }
+    env:
+      APP_VERSION: 0.1.0
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Linux tools (rpm, FUSE for the AppImage, a display, capture, SQLCipher, a keyring, a test printer)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm libfuse2 xvfb tcpdump sqlcipher gnome-keyring dbus-x11 libglib2.0-bin cups cups-pdf
+          sudo systemctl start cups
+          echo "SQLCIPHER=$(command -v sqlcipher)" >> "$GITHUB_ENV"
+          lpstat -p PDF && echo "KORVIN_TEST_PRINTER=PDF" >> "$GITHUB_ENV" || true
+      - name: macOS tools (SQLCipher, a test printer)
+        if: runner.os == 'macOS'
+        run: |
+          brew install sqlcipher
+          echo "SQLCIPHER=$(brew --prefix sqlcipher)/bin/sqlcipher" >> "$GITHUB_ENV"
+          sudo cupsctl FileDevice=Yes
+          lpadmin -p KorvinTestPrinter -E -v "file://$RUNNER_TEMP/korvin-print.out" \
+            -P /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/Generic.ppd \
+            && echo "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> "$GITHUB_ENV" || true
+      - name: Windows test printer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          try {
+            Add-PrinterPort -Name "$env:RUNNER_TEMP\korvin-print.pdf"
+            Add-Printer -Name KorvinTestPrinter -DriverName "Microsoft Print To PDF" -PortName "$env:RUNNER_TEMP\korvin-print.pdf"
+            "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> $env:GITHUB_ENV
+          } catch { Write-Warning "No test printer: $_" }
+
+      - name: Install
+        run: |
+          bun install --frozen-lockfile
+          (cd worker && bun install --frozen-lockfile)
+
+      - name: Package (fails unless the release fuses hold)
+        run: bun run desktop:package --${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ runner.os }}-${{ matrix.arch }}
+          path: |
+            desktop/build/release/*.dmg
+            desktop/build/release/*.exe
+            desktop/build/release/*.msi
+            desktop/build/release/*.AppImage
+            desktop/build/release/*.deb
+            desktop/build/release/*.rpm
+          if-no-files-found: error
+
+      - name: Install and launch every package with the network disconnected
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun desktop/ci/spike.ts install
+      - name: Linux glibc floor
+        if: runner.os == 'Linux'
+        run: bun desktop/ci/spike.ts glibc
+      - name: Make the test build (the installed release, inspector fuse on)
+        run: |
+          bun desktop/ci/spike.ts test-build
+          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+      - name: Desktop suite on the test build, all outbound traffic blocked and monitored
+        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts
+      - name: Linux keyring backend with GNOME Keyring running
+        if: runner.os == 'Linux'
+        run: |
+          dbus-run-session -- sh -c 'echo -n ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null &&
+            KORVIN_KEYRING="GNOME Keyring unlocked" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures'
+      - name: The test printer's output
+        if: always()
+        run: ls -la "$RUNNER_TEMP"/korvin-print* ~/PDF 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measurements-${{ runner.os }}-${{ matrix.arch }}
+          path: |
+            test-results/measurements
+            test-results/desktop
