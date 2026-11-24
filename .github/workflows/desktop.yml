@@ -98,6 +98,7 @@ jobs:
           (cd worker && bun install --frozen-lockfile --ignore-scripts)
 
       - name: Package (fails unless the release fuses hold)
+        timeout-minutes: 30
         run: bun run desktop:package --${{ matrix.arch }}
       - uses: actions/upload-artifact@v4
         with:

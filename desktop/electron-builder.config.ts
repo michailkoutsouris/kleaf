@@ -1,14 +1,12 @@
 // electron-builder packages the staged app (desktop/build/app, from
 // `node desktop/build.mjs desktop/build/app`) into unsigned installers for
 // the current OS: dmg on macOS, NSIS and MSI on Windows, AppImage, deb and rpm
-// on Linux, each for x64 and arm64 (`bun run desktop:package`).
+// on Linux, for x64 or arm64 (`bun run desktop:package --x64`, `--arm64`, or both).
 import type { Configuration } from "electron-builder";
 import { join } from "node:path";
 
 import { devDependencies } from "../package.json";
 import { fuseProblems, isMacBundle, RELEASE_FUSES } from "./fuses";
-
-const arches = ["x64", "arm64"] as Array<"x64" | "arm64">;
 
 const config: Configuration = {
   appId: "com.lmkorvin.desktop",
@@ -41,7 +39,7 @@ const config: Configuration = {
   },
 
   mac: {
-    target: [{ target: "dmg", arch: arches }],
+    target: ["dmg"],
     category: "public.app-category.business",
     minimumSystemVersion: "13.0",
     identity: null, // unsigned for now (ad-hoc on arm64)
@@ -67,18 +65,14 @@ const config: Configuration = {
     },
   },
   win: {
-    target: [{ target: "nsis", arch: arches }, { target: "msi", arch: arches }],
+    target: ["nsis", "msi"],
     // Explorer applies file types to files only; the packaged test records whether a folder shows as one item.
     fileAssociations: [{ ext: "korvin", name: "LM Korvin business file", role: "Editor" }],
   },
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true },
   linux: {
     executableName: "lm-korvin",
-    target: [
-      { target: "AppImage", arch: arches },
-      { target: "deb", arch: arches },
-      { target: "rpm", arch: arches },
-    ],
+    target: ["AppImage", "deb", "rpm"],
     category: "Office",
     maintainer: "LM Korvin contributors",
     synopsis: "An offline desktop ERP for small businesses",
