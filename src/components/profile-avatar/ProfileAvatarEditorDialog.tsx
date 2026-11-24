@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ImageOff, ImageUp, Link2, Loader2, Upload, X } from "@/components/ui/phosphor-icons";
+import { ImageOff, ImageUp, Loader2, Upload, X } from "@/components/ui/phosphor-icons";
 
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { rpcApi, rpcMutation } from "@/lib/rpc-client";
@@ -18,7 +17,6 @@ import {
   type AvatarPreviewSize,
   clampAvatarCropToPreview,
   createAvatarImageSource,
-  fetchAvatarImageSource,
   getAvatarPreviewFrameSize,
   getAvatarPreviewGeometry,
   renderAvatarBlob,
@@ -60,7 +58,6 @@ export function ProfileAvatarEditorDialog({
   const [source, setSource] = useState<AvatarImageSource | null>(null);
   const [crop, setCrop] = useState<AvatarCropState>(DEFAULT_CROP);
   const [previewSize, setPreviewSize] = useState<AvatarPreviewSize | null>(null);
-  const [imageUrl, setImageUrl] = useState("");
   const [isLoadingSource, setIsLoadingSource] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const plannedPreviewSize = useMemo(
@@ -84,7 +81,6 @@ export function ProfileAvatarEditorDialog({
       return;
     }
 
-    setImageUrl("");
     setCrop(DEFAULT_CROP);
     setPreviewSize(null);
     setIsLoadingSource(false);
@@ -151,27 +147,6 @@ export function ProfileAvatarEditorDialog({
     setIsLoadingSource(true);
     try {
       replaceSource(await createAvatarImageSource(file, file.name));
-    } catch (error) {
-      toast({
-        title: t("Couldn't load image"),
-        description:
-          error instanceof Error ? t(error.message) : t("The image could not be loaded."),
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoadingSource(false);
-    }
-  };
-
-  const handleLoadUrl = async () => {
-    const nextUrl = imageUrl.trim();
-    if (!nextUrl) {
-      return;
-    }
-
-    setIsLoadingSource(true);
-    try {
-      replaceSource(await fetchAvatarImageSource(nextUrl));
     } catch (error) {
       toast({
         title: t("Couldn't load image"),
@@ -362,37 +337,6 @@ export function ProfileAvatarEditorDialog({
                 </Button>
               </div>
 
-              <Field>
-                <FieldLabel htmlFor="avatar-image-url">
-                  {t("Image link")}
-                </FieldLabel>
-                <div className="grid gap-2">
-                  <Input
-                    id="avatar-image-url"
-                    type="url"
-                    value={imageUrl}
-                    onChange={(event) => setImageUrl(event.target.value)}
-                    placeholder={t("https://example.com/photo.jpg")}
-                    disabled={isLoadingSource || isSaving}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full justify-center"
-                    onClick={handleLoadUrl}
-                    disabled={isLoadingSource || isSaving || !imageUrl.trim()}
-                    aria-label={t("Load image link")}
-                    title={t("Load image link")}
-                  >
-                    {isLoadingSource ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Link2 className="h-4 w-4" />
-                    )}
-                    {t("Load image link")}
-                  </Button>
-                </div>
-              </Field>
 
               {source ? (
                 <>

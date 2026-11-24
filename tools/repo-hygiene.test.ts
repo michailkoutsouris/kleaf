@@ -56,6 +56,17 @@ describe("repository hygiene", () => {
     expect(tracked.filter((path) => perToolInstructions.test(path))).toEqual([]);
   });
 
+  it("looks nothing up online: no registry, address, geocoding, map or avatar-link code", () => {
+    const code = tracked.filter(
+      (path) =>
+        (/^(src|worker\/src)\/.*\.(ts|tsx|css)$/.test(path) && !/\.test\.tsx?$/.test(path)) ||
+        /(^|\/)(package\.json|\.dev\.vars\.example|wrangler\.jsonc)$/.test(path),
+    );
+    const lookups =
+      /\/api\/(business-registry|gemi-lookup|address)\/|avatar-source|GEMI_API_KEY|GOOGLE_PLACES_API_KEY|places\.googleapis|businessportal\.gr|nominatim|photon\.komoot|cartocdn|["'.]leaflet[-."'/]/i;
+    expect(code.filter((path) => lookups.test(read(path)))).toEqual([]);
+  });
+
   it("keeps hosted-era operational details out of the agent instructions", () => {
     expect(read("AGENTS.md")).not.toMatch(
       /lmkorvin\.com|workers\.dev|neon\.tech|neonctl|royal-fog|jolly-cherry|sentry\.io|wrangler secret|-R michailkoutsouris/i,
