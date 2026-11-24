@@ -1,8 +1,8 @@
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { IconContext } from "@/components/ui/phosphor-icons";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { queryClient, queryPersistOptions } from "@/lib/query-client";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/query-client";
 import { lazy, Suspense } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -27,7 +27,6 @@ import {
 import { UniversalLoaderProvider } from "@/context/UniversalLoaderContext";
 import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { ConvexErrorBoundary } from "@/components/ConvexErrorBoundary";
-import { VersionUpdatePrompt } from "@/components/VersionUpdatePrompt";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
 // Pages are lazy route-level chunks: the initial bundle carries only the shell
@@ -328,7 +327,6 @@ const PreferenceAwareAppShell = () => {
 
   return (
     <KeyboardMacroProvider>
-      <VersionUpdatePrompt />
       <RpcConflictDialog />
       <ConvexErrorBoundary>
         <PageActionsProvider>
@@ -344,10 +342,7 @@ const PreferenceAwareAppShell = () => {
 };
 
 const App = () => (
-  <PersistQueryClientProvider
-    client={queryClient}
-    persistOptions={queryPersistOptions}
-  >
+  <QueryClientProvider client={queryClient}>
     <IconContext.Provider value={{ weight: "bold" }}>
       <TooltipProvider>
         <Toaster />
@@ -364,7 +359,7 @@ const App = () => (
         </BusinessFileGate>
       </TooltipProvider>
     </IconContext.Provider>
-  </PersistQueryClientProvider>
+  </QueryClientProvider>
 );
 
 export default App;

@@ -54,10 +54,7 @@
     "@radix-ui/react-toggle-group": "^1.1.10",
     "@radix-ui/react-tooltip": "^1.2.7",
     "@react-pdf/renderer": "^4.5.1",
-    "@sentry/react": "^10.63.0",
-    "@tanstack/query-async-storage-persister": "^5.101.2",
     "@tanstack/react-query": "5.101.2",
-    "@tanstack/react-query-persist-client": "^5.101.2",
     "@tanstack/react-table": "^8.21.3",
     "@zxing/browser": "^0.2.0",
     "@zxing/library": "^0.23.0",
@@ -72,7 +69,6 @@
     "fflate": "^0.8.2",
     "framer-motion": "^12.23.24",
     "i18n-iso-countries": "^7.14.0",
-    "idb-keyval": "^6.2.6",
     "libphonenumber-js": "^1.12.38",
     "motion": "^12.38.0",
     "msgpackr": "^1.11.5",
@@ -97,7 +93,6 @@
   "devDependencies": {
     "@eslint/js": "^9.32.0",
     "@playwright/test": "1.65.1",
-    "@sentry/vite-plugin": "^5.3.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
@@ -129,7 +124,6 @@
     "baseline-browser-mapping": "^2.10.0"
   },
   "trustedDependencies": [
-    "@sentry/cli",
     "electron"
   ]
 }

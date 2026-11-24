@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/cloudflare";
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import type { Pool } from "@neondatabase/serverless";
@@ -12,12 +11,6 @@ import { verifyUploadToken } from "./lib/uploadToken";
 import { isRpcError, RpcError } from "./lib/rpc-error";
 import { requireClientMutationId } from "./lib/mutation-contract";
 import { reconcileUnknownR2Cleanups } from "./lib/r2-cleanup";
-import {
-  getSyncHighWaterCursor,
-  notifySyncChangesAfter,
-  pruneSyncChanges,
-  registerRealtimeRoutes,
-} from "./routes/realtime";
 import { formatArgsError, rpcSchemas } from "./validation";
 import type { Env } from "./types";
 import {
@@ -29,9 +22,6 @@ import {
   openDatabaseCapacityCircuit,
 } from "./lib/database-capacity";
 import { reportDatabaseCapacityExhausted } from "./lib/runtime-observability";
-import { monitorNeonComputeUsage } from "./lib/neon-usage-monitor";
-
-export { SyncHub } from "./durable/SyncHub";
 
 type AppEnv = { Bindings: Env; Variables: { pool: Pool } };
 const app = new Hono<AppEnv>();
@@ -73,7 +63,6 @@ function reportScheduledFailure(error: unknown, stage: string): void {
     return;
   }
   console.error(`[${stage}] failed:`, error);
-  Sentry.captureException(error, { data: { cron: stage } });
 }
 
 // Correlate successful and failed responses with the same client-visible ID.
@@ -104,7 +93,6 @@ app.use("*", (c, next) => {
     exposeHeaders: [
       "X-Korvin-Organization-Id",
       "X-Korvin-Request-Id",
-      "X-Korvin-Sync-Cursor",
     ],
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   })(c, next);
@@ -132,37 +120,10 @@ app.use("/api/*", async (c, next) => {
   }
 });
 
-// Notify every organization/user scope changed by any committed write origin:
-// RPC, public booking, cron-facing HTTP, webhook or import. The
-// database feed is authoritative and duplicate/coalesced notifications are
-// intentionally harmless.
-app.use("/api/*", async (c, next) => {
-  if (c.req.method === "GET" || c.req.method === "HEAD" || c.req.method === "OPTIONS") {
-    return next();
-  }
-  const beforeCursor = await getSyncHighWaterCursor(c.env);
-  clearDatabaseCapacityCircuit();
-  await next();
-  c.executionCtx.waitUntil(notifySyncChangesAfter(c.env, beforeCursor));
-});
-
-// Custom organization routes opt into the same response contract by setting
-// X-Korvin-Organization-Id. Attach the authoritative cursor centrally so they
-// cannot accidentally return a scope without its convergence high-water mark.
-app.use("/api/*", async (c, next) => {
-  await next();
-  if (
-    c.res.headers.get("X-Korvin-Organization-Id") &&
-    !c.res.headers.get("X-Korvin-Sync-Cursor")
-  ) {
-    c.header("X-Korvin-Sync-Cursor", await getSyncHighWaterCursor(c.env));
-  }
-});
-
 // A user-safe message for unexpected (500) failures. Raw errors — DB/driver
 // messages, SQL text, stack traces — must never reach the client: they leak
 // internals and are a confusing, non-actionable thing to show a user. The real
-// error is logged + sent to Sentry; the client shows this. Intentional,
+// error is logged; the client shows this. Intentional,
 // user-facing errors are thrown as HttpError and keep their own message.
 const GENERIC_SERVER_ERROR = "Something went wrong. Please try again.";
 
@@ -192,7 +153,6 @@ app.onError((err, c) => {
     }, err.status as 400);
   }
   console.error("[unhandled]", err);
-  Sentry.captureException(err);
   return c.json({
     status: 500,
     code: "INTERNAL_ERROR",
@@ -241,17 +201,10 @@ app.use("/api/share/*", async (c, next) => {
   return next();
 });
 
-// ── Health + version (replaces server-prod.js /health proxy + /version.json) ─
+// ── Health ──────────────────────────────────────────────────────────────────
 app.get("/health", (c) =>
   c.json({ status: "ok", env: c.env.APP_ENV ?? "development" }),
 );
-app.get("/version.json", (c) => {
-  c.header("Cache-Control", "no-store");
-  return c.json({
-    version: c.env.APP_VERSION ?? "dev",
-    env: c.env.APP_ENV ?? "development",
-  });
-});
 app.get("/api/health/database", async (c) => {
   c.header("Cache-Control", "no-store");
   try {
@@ -269,9 +222,6 @@ app.get("/api/health/database", async (c) => {
     throw error;
   }
 });
-
-// Durable catch-up feed + authenticated hibernating WebSocket transport.
-registerRealtimeRoutes(app);
 
 registerShareRoutes(app);
 registerBookingRoutes(app);
@@ -317,10 +267,6 @@ app.post("/api/rpc/:name", async (c) => {
       requestedOrganizationId !== session.organizationId
     ) {
       c.header("X-Korvin-Organization-Id", session.organizationId);
-      c.header(
-        "X-Korvin-Sync-Cursor",
-        await getSyncHighWaterCursor(c.env),
-      );
       const error = new RpcError({
         status: 409,
         code: "ORG_CONTEXT_CHANGED",
@@ -359,9 +305,7 @@ app.post("/api/rpc/:name", async (c) => {
     }
     const db = getDb(c.env);
     const result = await handler({ db, env: c.env, headers, session, args, pool });
-    const highWaterCursor = await getSyncHighWaterCursor(c.env);
     c.header("X-Korvin-Organization-Id", session.organizationId);
-    c.header("X-Korvin-Sync-Cursor", highWaterCursor);
     return c.json(result ?? null);
   } catch (err) {
     const capacityResponse = handleDatabaseCapacityError(
@@ -392,8 +336,6 @@ app.post("/api/rpc/:name", async (c) => {
       }, err.status as 400);
     }
     console.error(`[rpc] ${name} failed:`, err);
-    // No-op unless SENTRY_DSN is configured (withSentry wrapper below).
-    Sentry.captureException(err, { data: { rpc: name } });
     return c.json({
       status: 500,
       code: "INTERNAL_ERROR",
@@ -457,23 +399,13 @@ const worker = {
   fetch: app.fetch.bind(app),
   scheduled: async (_event: ScheduledController, env: Env, ctx: ExecutionContext) => {
     ctx.waitUntil(
-      getSyncHighWaterCursor(env)
-        .then(async (beforeCursor) => {
-          const result = await runDueSchedules(env);
-          await notifySyncChangesAfter(env, beforeCursor);
-          return result;
-        })
+      runDueSchedules(env)
         .then(({ ran, due }) => {
           if (due > 0) console.log(`[schedules] cron: ${ran}/${due} due schedules ran`);
         })
         .catch((err) => {
           reportScheduledFailure(err, "schedules");
         }),
-    );
-    ctx.waitUntil(
-      pruneSyncChanges(env).catch((err) => {
-        reportScheduledFailure(err, "sync-retention");
-      }),
     );
     ctx.waitUntil(
       (async () => {
@@ -487,28 +419,7 @@ const worker = {
         reportScheduledFailure(err, "r2-cleanup");
       }),
     );
-    ctx.waitUntil(
-      monitorNeonComputeUsage(env).catch((err) => {
-        console.error("[neon usage] monitoring failed:", err);
-        Sentry.captureException(err, { data: { cron: "neon-usage" } });
-      }),
-    );
   },
 };
 
-// Error + performance tracking. SENTRY_DSN is a committed var in
-// wrangler.jsonc (production); .dev.vars leaves it unset so local dev sends
-// nothing (the wrapper and every captureException become no-ops).
-export default Sentry.withSentry(
-  (env: Env) => ({
-    dsn: env.SENTRY_DSN,
-    environment: env.APP_ENV ?? "development",
-    release: env.APP_VERSION,
-    // Structured logs + request tracing. Sample a quarter of traces so Sentry
-    // performance-unit spend stays bounded as traffic grows; raise toward 1.0
-    // temporarily when actively debugging a latency issue.
-    enableLogs: true,
-    tracesSampleRate: 0.25,
-  }),
-  worker,
-);
+export default worker;

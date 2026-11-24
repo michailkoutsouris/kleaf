@@ -1,5 +1,3 @@
-import type { SyncHubBase } from "./durable/SyncHub";
-
 // Workers Rate Limiting binding (open-beta "unsafe" binding — no lib type yet).
 export interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
@@ -10,7 +8,6 @@ export interface RateLimiter {
 export interface Env {
   // Bindings
   FILES: R2Bucket;
-  SYNC_HUB: DurableObjectNamespace<SyncHubBase>;
   // Rate limits (optional: middleware soft-fails when absent, e.g. older dev
   // environments). See wrangler.jsonc "unsafe.bindings".
   RL_RPC?: RateLimiter;
@@ -28,11 +25,6 @@ export interface Env {
   // Database (Neon Postgres) — connection string from the Cloudflare↔Neon
   // integration / `wrangler secret put DATABASE_URL`.
   DATABASE_URL: string;
-  // Neon control-plane usage monitoring. NEON_API_KEY should be a
-  // project-scoped read key; project id and allowance are non-secret vars.
-  NEON_API_KEY?: string;
-  NEON_PROJECT_ID?: string;
-  NEON_COMPUTE_HOUR_LIMIT?: string;
 
   // Secrets / config (from .dev.vars locally, `wrangler secret put` in prod)
   FRONTEND_URL?: string;
@@ -44,13 +36,6 @@ export interface Env {
   RESEND_FROM_EMAIL?: string;
   RESEND_FROM_NAME?: string;
   RESEND_REPLY_TO?: string;
-
-  TURNSTILE_ENABLED?: string;
-  TURNSTILE_SECRET_KEY?: string;
-
-  // Error tracking (optional): set via `wrangler secret put SENTRY_DSN` to
-  // enable Sentry; absent = no-op.
-  SENTRY_DSN?: string;
 
   // ── myDATA (ΑΑΔΕ) transmission — dormant until MYDATA_ENABLED === "true"
   // AND the org saves its AADE credentials (org-level, mydata_credentials).

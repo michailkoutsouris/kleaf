@@ -1,12 +1,8 @@
 // App-wide TanStack Query client. Server-authoritative data access: queries
-// are stale-while-revalidate (fresh for 30s, refetched on focus), the cache is
-// persisted to IndexedDB so reloads paint instantly from cache and revalidate
-// in the background.
+// are stale-while-revalidate (fresh for 30s, refetched on focus). The cache
+// lives in memory only: records are kept nowhere but the encrypted business
+// file, so nothing of them reaches the browser profile on disk.
 import { QueryClient } from "@tanstack/react-query";
-import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
-import { del, get, set } from "idb-keyval";
-import { APP_VERSION } from "@/lib/version";
 import { RpcAuthUnavailableError, RpcError, getRpcScope } from "@/lib/rpc-client";
 import { isDatabaseCapacityOutageActive } from "@/lib/database-capacity";
 import { desktop } from "@/lib/desktop";
@@ -44,63 +40,6 @@ export const queryClient = new QueryClient({
 // shows. The local service announces it after the commit; nothing polls.
 desktop?.onChanged(() => void queryClient.invalidateQueries({ queryKey: ["rpc"] }));
 
-const randomId = (prefix: string) => {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-};
-
-const TAB_ID_KEY = "korvin-query-tab-id";
-const LAST_PARTITION_KEY = "korvin-query-last-partition";
-
-function readSession(key: string): string | null {
-  try {
-    return typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeSession(key: string, value: string): void {
-  try {
-    sessionStorage.setItem(key, value);
-  } catch {
-    // Browsers may disable storage; the in-memory query cache still works.
-  }
-}
-
-const tabId = readSession(TAB_ID_KEY) ?? randomId("tab");
-writeSession(TAB_ID_KEY, tabId);
-let cachePartition = readSession(LAST_PARTITION_KEY) ?? "anonymous";
-
-function storageKey(base: string): string {
-  return `${base}:${tabId}:${cachePartition}`;
-}
-
-const persister = createAsyncStoragePersister({
-  storage: {
-    getItem: async (key: string) => (await get<string>(storageKey(key))) ?? null,
-    setItem: (key: string, value: string) => set(storageKey(key), value),
-    removeItem: (key: string) => del(storageKey(key)),
-  },
-  key: "lmkorvin-query-cache",
-  throttleTime: 1_000,
-});
-
-/** Scope future persisted snapshots to this tab + authenticated user + org. */
-export function configureQueryCacheScope(input: {
-  userId?: string | null;
-  organizationId?: string | null;
-}): void {
-  const next = input.userId
-    ? `user:${input.userId}:org:${input.organizationId ?? "none"}`
-    : "anonymous";
-  if (next === cachePartition) return;
-  cachePartition = next;
-  writeSession(LAST_PARTITION_KEY, next);
-}
-
 export type ScopeInvalidationOptions = { remove?: boolean };
 
 /** Cancel old requests, then invalidate every query in an organization scope. */
@@ -130,27 +69,6 @@ export async function invalidateUserScope(
     return;
   }
   await client.invalidateQueries({ queryKey, refetchType: "active" });
-}
-
-function cursorKey(scopeType: "organization" | "user", scopeId: string): string {
-  return `korvin-sync-cursor:${scopeType}:${scopeId}`;
-}
-
-/** Cursors deliberately live in sessionStorage: another tab has another cache. */
-export function getTabSyncCursor(
-  scopeType: "organization" | "user",
-  scopeId: string,
-): string {
-  const value = readSession(cursorKey(scopeType, scopeId));
-  return value && /^\d+$/.test(value) ? value : "0";
-}
-
-export function setTabSyncCursor(
-  scopeType: "organization" | "user",
-  scopeId: string,
-  cursor: string,
-): void {
-  if (/^\d+$/.test(cursor)) writeSession(cursorKey(scopeType, scopeId), cursor);
 }
 
 /** Invalidate all argument variants for the given RPC names in the active scope.
@@ -299,22 +217,3 @@ export function removeRpcPageRow(
     },
   );
 }
-
-// The desktop app keeps records only in the encrypted business file: its query
-// cache never reaches disk, and a lock (a reload) leaves nothing to restore.
-const memoryOnly: typeof persister = {
-  persistClient: async () => {},
-  restoreClient: async () => undefined,
-  removeClient: async () => {},
-};
-
-export const queryPersistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
-  persister: desktop ? memoryOnly : persister,
-  maxAge: DAY_MS,
-  // Version-bust the persisted cache on deploys so schema changes in query
-  // payloads never hydrate stale shapes.
-  buster: APP_VERSION,
-  dehydrateOptions: {
-    shouldDehydrateQuery: (query) => query.state.status === "success",
-  },
-};
