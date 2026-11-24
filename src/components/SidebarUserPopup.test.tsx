@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
@@ -32,7 +32,11 @@ describe("SidebarUserPopup", () => {
 
     await user.click(screen.getByRole("button", { name: "Settings" }));
 
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Business profile"]);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Business profile",
+      "Report an issue",
+      "About LM Korvin",
+    ]);
   });
 
   it("offers preferences and the business profile, with no account, notification or sign-out entries", async () => {
@@ -47,5 +51,36 @@ describe("SidebarUserPopup", () => {
 
     await user.click(screen.getByRole("menuitem", { name: "Business profile" }));
     expect(screen.getByText("Business profile page")).toBeInTheDocument();
+  });
+
+  it("reports an issue on the public tracker's new-issue page, with the app version, sending nothing itself", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const user = userEvent.setup();
+    renderPopup();
+
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("menuitem", { name: "Report an issue" }));
+
+    expect(open).toHaveBeenCalledTimes(1);
+    const url = new URL(String(open.mock.calls[0][0]));
+    expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/lm-korvin/issues/new");
+    expect(url.searchParams.get("body")).toContain("LM Korvin version: test");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows the app version and the releases address as plain text in About, and checks for no update", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const user = userEvent.setup();
+    renderPopup();
+
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("menuitem", { name: "About LM Korvin" }));
+
+    const about = await screen.findByRole("dialog", { name: "About LM Korvin" });
+    expect(within(about).getByText("test")).toBeInTheDocument();
+    expect(within(about).getByText("https://github.com/michailkoutsouris/lm-korvin/releases")).toBeInTheDocument();
+    expect(within(about).queryByRole("link")).not.toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

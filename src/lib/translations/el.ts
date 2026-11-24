@@ -5840,4 +5840,9 @@ export const el: Record<string, string> = {
   "A business file needs a new or empty folder.": "Ένα αρχείο επιχείρησης χρειάζεται νέο ή κενό φάκελο.",
   "Open another business file": "Άνοιγμα άλλου αρχείου επιχείρησης",
   "Create a new business file": "Δημιουργία νέου αρχείου επιχείρησης",
+
+  // Help: report an issue and About
+  "Report an issue": "Αναφορά προβλήματος",
+  "Releases": "Εκδόσεις",
+  "LM Korvin never checks for updates. To update, download a newer release from this address.": "Το LM Korvin δεν ελέγχει ποτέ για ενημερώσεις. Για να ενημερώσετε, κατεβάστε μια νεότερη έκδοση από αυτή τη διεύθυνση.",
 };

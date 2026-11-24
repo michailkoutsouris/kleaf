@@ -5718,4 +5718,9 @@ export const en: Record<string, string> = {
   "A business file needs a new or empty folder.": "A business file needs a new or empty folder.",
   "Open another business file": "Open another business file",
   "Create a new business file": "Create a new business file",
+
+  // Help: report an issue and About
+  "Report an issue": "Report an issue",
+  "Releases": "Releases",
+  "LM Korvin never checks for updates. To update, download a newer release from this address.": "LM Korvin never checks for updates. To update, download a newer release from this address.",
 };

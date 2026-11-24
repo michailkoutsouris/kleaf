@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Bug,
   Building2,
   Circle,
+  Info,
   Monitor,
   Moon,
   Settings,
   Sun,
 } from "@/components/ui/phosphor-icons";
 
+import { AboutDialog } from "@/components/AboutDialog";
 import { Button } from "@/components/ui/button";
 import { AnimatedIcon } from "@/components/ui/animated-action-icon";
 import {
@@ -21,7 +24,9 @@ import {
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
+import { newIssueUrl } from "@/lib/project-links";
 import { cn } from "@/lib/utils";
+import { APP_VERSION } from "@/lib/version";
 
 interface SidebarUserPopupProps {
   collapsed: boolean;
@@ -42,6 +47,7 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
   const { toast } = useToast();
 
   const [open, setOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const preferenceControlsLocked =
     pendingFields.theme || pendingFields.language || pendingFields.borderRadius;
@@ -241,42 +247,58 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
         <AnimatedIcon icon={Building2} className="h-4 w-4" />
         {t("Business profile")}
       </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      {/* The desktop shell opens the tracker in the system browser; the app sends nothing. */}
+      <DropdownMenuItem
+        data-icon-target="true"
+        onClick={() => window.open(newIssueUrl(APP_VERSION), "_blank", "noopener,noreferrer")}
+      >
+        <AnimatedIcon icon={Bug} className="h-4 w-4" />
+        {t("Report an issue")}
+      </DropdownMenuItem>
+      <DropdownMenuItem data-icon-target="true" onClick={() => setAboutOpen(true)}>
+        <AnimatedIcon icon={Info} className="h-4 w-4" />
+        {t("About LM Korvin")}
+      </DropdownMenuItem>
     </>
   );
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger asChild>
-        {collapsed ? (
-          <Button
-            type="button"
-            variant="ghost"
-            data-icon-target="true"
-            className="h-10 w-10 rounded-md px-0 text-muted-foreground transition-[color,box-shadow] duration-300 ease-out hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={t("Settings")}
-          >
-            <AnimatedIcon icon={Settings} className="h-5 w-5" />
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            data-icon-target="true"
-            className="korvin-user-menu-trigger w-full min-w-0 justify-start gap-2.5 px-2 text-left"
-          >
-            <AnimatedIcon icon={Settings} className="h-5 w-5 shrink-0" />
-            <span className="truncate text-sm font-medium">{t("Settings")}</span>
-          </Button>
-        )}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side="top"
-        align={collapsed ? "center" : "start"}
-        sideOffset={8}
-        className="z-[120] w-fit max-w-[calc(100vw-1rem)]"
-      >
-        {menuContent}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
+        <DropdownMenuTrigger asChild>
+          {collapsed ? (
+            <Button
+              type="button"
+              variant="ghost"
+              data-icon-target="true"
+              className="h-10 w-10 rounded-md px-0 text-muted-foreground transition-[color,box-shadow] duration-300 ease-out hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={t("Settings")}
+            >
+              <AnimatedIcon icon={Settings} className="h-5 w-5" />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              data-icon-target="true"
+              className="korvin-user-menu-trigger w-full min-w-0 justify-start gap-2.5 px-2 text-left"
+            >
+              <AnimatedIcon icon={Settings} className="h-5 w-5 shrink-0" />
+              <span className="truncate text-sm font-medium">{t("Settings")}</span>
+            </Button>
+          )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          side="top"
+          align={collapsed ? "center" : "start"}
+          sideOffset={8}
+          className="z-[120] w-fit max-w-[calc(100vw-1rem)]"
+        >
+          {menuContent}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+    </>
   );
 }

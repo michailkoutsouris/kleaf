@@ -13,6 +13,7 @@ import {
   net,
   protocol,
   session,
+  shell,
   utilityProcess,
   type IpcMainInvokeEvent,
   type UtilityProcess,
@@ -24,6 +25,7 @@ import { pathToFileURL } from "node:url";
 
 import { createIdleLock, IDLE_LOCK_MS } from "./idle-lock";
 import { applyNetworkPolicy, CONTENT_SECURITY_POLICY } from "./network-policy";
+import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
 const ORIGIN = "app://korvin";
 const ROOT = resolve(__dirname, "../..");
@@ -165,7 +167,11 @@ function createWindow() {
     },
   });
   win.webContents.on("input-event", () => idleLock.touch());
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    // "Report an issue": the person's own browser opens the public tracker; the app sends nothing.
+    if (url.startsWith(`${NEW_ISSUE_URL}?`)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
   win.webContents.on("will-navigate", (event, url) => {
     if (!url.startsWith(`${ORIGIN}/`)) event.preventDefault();
   });

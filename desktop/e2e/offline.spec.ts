@@ -2,8 +2,9 @@
 // through LM Korvin. These become Seam 3 (packaged app) tests once the app is
 // packaged.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { join } from "node:path";
 
-import { launch, workspace } from "./app";
+import { createBusinessFile, launch, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -134,4 +135,30 @@ test("copying text goes through the shell, since the window itself may not write
   } finally {
     await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), before);
   }
+});
+
+test("Report an issue opens the public tracker's new-issue page in the system browser, with the app version", async () => {
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Report Test.korvin"));
+  await app.evaluate(({ shell }) => {
+    const opened: string[] = ((globalThis as never as { opened: string[] }).opened = []);
+    shell.openExternal = (async (url: string) => void opened.push(url)) as never;
+  });
+  const opened = () => app!.evaluate(() => (globalThis as never as { opened: string[] }).opened);
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("menuitem", { name: "About LM Korvin" }).click();
+  const about = page.getByRole("dialog", { name: "About LM Korvin" });
+  await expect(about).toContainText("https://github.com/michailkoutsouris/lm-korvin/releases");
+  const version = (await about.locator("dd").first().textContent())!;
+  expect(version).not.toBe("");
+  await about.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("menuitem", { name: "Report an issue" }).click();
+  await expect.poll(opened).toHaveLength(1);
+  const url = new URL((await opened())[0]);
+  expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/lm-korvin/issues/new");
+  expect(url.searchParams.get("body")).toContain(`LM Korvin version: ${version}`);
+  expect(app.windows()).toHaveLength(1); // no window of the app showed the page
 });
