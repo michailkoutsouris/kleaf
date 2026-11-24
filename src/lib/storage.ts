@@ -772,13 +772,6 @@ function settingsStorageKey() {
   return `${STORAGE_KEYS.SETTINGS}:user:${user}:org:${organization}`;
 }
 
-type CoreBootstrapProfile = {
-  activeOrganizationId?: string | null;
-  organization?: {
-    id?: string;
-  } | null;
-};
-
 const isNumericId = (value: string | number) => /^\d+$/.test(String(value));
 
 const isTemporaryId = (value: string | number | undefined | null): value is string =>
@@ -800,44 +793,8 @@ const isConvexRecordId = (value: string | number | undefined | null): value is s
   !isNumericId(value) &&
   !isTemporaryId(value);
 
-const coreBootstrapChecks = new Set<string>();
-const coreBootstrapPromises = new Map<string, Promise<void>>();
-
 const ensureConvexCoreProcurementUnified = async (): Promise<void> => {
   return;
-};
-
-const ensureConvexCoreBootstrapped = async (): Promise<void> => {
-  await ensureConvexCoreProcurementUnified();
-
-  const profile = await rpcQuery<CoreBootstrapProfile | null>(
-    rpcApi.profiles.getBootstrap,
-  );
-  const organizationId =
-    profile?.activeOrganizationId || profile?.organization?.id || null;
-
-  if (!organizationId || coreBootstrapChecks.has(organizationId)) {
-    return;
-  }
-
-  if (coreBootstrapPromises.has(organizationId)) {
-    await coreBootstrapPromises.get(organizationId);
-    return;
-  }
-
-  const bootstrapPromise = (async () => {
-    coreBootstrapChecks.add(organizationId);
-  })()
-    .catch((error) => {
-      console.error("Error bootstrapping Core Convex data:", error);
-      throw error;
-    })
-    .finally(() => {
-      coreBootstrapPromises.delete(organizationId);
-    });
-
-  coreBootstrapPromises.set(organizationId, bootstrapPromise);
-  await bootstrapPromise;
 };
 
 // ============ SUPPLIERS ============
@@ -1277,45 +1234,6 @@ export const mapCatalogResponse = (row: ApiRow): StoreCatalogItem => ({
   componentCount: Number(row.componentCount ?? row.component_count ?? 0),
 });
 
-const customerSalesBootstrapChecks = new Set<string>();
-const customerSalesBootstrapPromises = new Map<string, Promise<void>>();
-
-const ensureConvexCustomerSalesBootstrapped = async (): Promise<void> => {
-  await Promise.all([
-    ensureConvexCustomersBootstrapped(),
-    ensureConvexCatalogBootstrapped(),
-  ]);
-
-  const profile = await rpcQuery<CoreBootstrapProfile | null>(
-    rpcApi.profiles.getBootstrap,
-  );
-  const organizationId =
-    profile?.activeOrganizationId || profile?.organization?.id || null;
-
-  if (!organizationId || customerSalesBootstrapChecks.has(organizationId)) {
-    return;
-  }
-
-  if (customerSalesBootstrapPromises.has(organizationId)) {
-    await customerSalesBootstrapPromises.get(organizationId);
-    return;
-  }
-
-  const bootstrapPromise = (async () => {
-    customerSalesBootstrapChecks.add(organizationId);
-  })()
-    .catch((error) => {
-      console.error("Error bootstrapping Customer Sales Convex data:", error);
-      throw error;
-    })
-    .finally(() => {
-      customerSalesBootstrapPromises.delete(organizationId);
-    });
-
-  customerSalesBootstrapPromises.set(organizationId, bootstrapPromise);
-  await bootstrapPromise;
-};
-
 type CustomerSaleMutationPayload = {
   customerId: string | null;
   date: string;
@@ -1439,45 +1357,11 @@ type ConvexCatalogItemRow = StoreCatalogItem;
 const CATALOG_ITEMS_COLLECTION = "catalogItems";
 
 const CATALOG_TEMPLATE_BOOTSTRAP_LIMIT = 2000;
-const catalogBootstrapChecks = new Set<string>();
-const catalogBootstrapPromises = new Map<string, Promise<void>>();
-
-const ensureConvexCatalogBootstrapped = async (): Promise<void> => {
-  const profile = await rpcQuery<CoreBootstrapProfile | null>(
-    rpcApi.profiles.getBootstrap,
-  );
-  const organizationId =
-    profile?.activeOrganizationId || profile?.organization?.id || null;
-
-  if (!organizationId || catalogBootstrapChecks.has(organizationId)) {
-    return;
-  }
-
-  if (catalogBootstrapPromises.has(organizationId)) {
-    await catalogBootstrapPromises.get(organizationId);
-    return;
-  }
-
-  const bootstrapPromise = (async () => {
-    catalogBootstrapChecks.add(organizationId);
-  })()
-    .catch((error) => {
-      console.error("Error bootstrapping Catalog Convex data:", error);
-      throw error;
-    })
-    .finally(() => {
-      catalogBootstrapPromises.delete(organizationId);
-    });
-
-  catalogBootstrapPromises.set(organizationId, bootstrapPromise);
-  await bootstrapPromise;
-};
 
 export const fetchProductServiceTemplates = async (
   params: TemplateSearchParams = {}
 ): Promise<ProductServiceTemplate[]> => {
   try {
-    await ensureConvexCatalogBootstrapped();
     const data = await rpcQuery<ConvexTemplateRow[]>(rpcApi.catalog.listTemplates, {
       query: params.query || undefined,
       type: params.type || undefined,
@@ -1718,7 +1602,39 @@ export const saveSettings = async (settings: Settings): Promise<Settings> => {
   }
 };
 
-/** Org payment identifiers for the IRIS/SEPA document QR (owner/admin). */
+/** The issuer details printed on business documents; every field is optional. */
+export type BusinessProfile = {
+  companyName: string;
+  taxId: string;
+  taxOffice: string;
+  gemiNumber: string;
+  gemiOffice: string;
+  businessProfession: string;
+  street: string;
+  streetNumber: string;
+  city: string;
+  postalCode: string;
+  region: string;
+};
+
+/** Saves the business profile. `version` is the one it was loaded at (0 = none yet). */
+export const saveBusinessProfile = async (
+  profile: Partial<BusinessProfile>,
+  version: number,
+): Promise<BusinessProfile & { version: number }> => {
+  const result = await rpcMutation<BusinessProfile & { version: number }>(
+    rpcApi.businessProfile.saveBusinessProfile,
+    {
+      ...profile,
+      ...(version > 0 ? { expectedVersion: version } : {}),
+      clientMutationId: createClientMutationId(),
+    },
+  );
+  invalidateRpc([rpcApi.businessProfile.getBusinessProfile]);
+  return result;
+};
+
+/** Org payment identifiers for the IRIS/SEPA document QR. */
 export const savePaymentSettings = async (payment: {
   iban: string;
   beneficiary: string;
@@ -2133,9 +2049,6 @@ export type ConvexCustomerRow = {
   updatedAt?: number;
 };
 
-const customerBootstrapChecks = new Set<string>();
-const customerBootstrapPromises = new Map<string, Promise<void>>();
-
 export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   id: row.publicId,
   store_id: 0,
@@ -2280,37 +2193,6 @@ function getCurrentDateKey() {
   const day = parts.find((part) => part.type === "day")?.value ?? "01";
   return `${year}-${month}-${day}`;
 }
-
-const ensureConvexCustomersBootstrapped = async (): Promise<void> => {
-  const profile = await rpcQuery<CoreBootstrapProfile | null>(
-    rpcApi.profiles.getBootstrap,
-  );
-  const organizationId =
-    profile?.activeOrganizationId || profile?.organization?.id || null;
-
-  if (!organizationId || customerBootstrapChecks.has(organizationId)) {
-    return;
-  }
-
-  if (customerBootstrapPromises.has(organizationId)) {
-    await customerBootstrapPromises.get(organizationId);
-    return;
-  }
-
-  const bootstrapPromise = (async () => {
-    customerBootstrapChecks.add(organizationId);
-  })()
-    .catch((error) => {
-      console.error("Error bootstrapping Customer Convex data:", error);
-      throw error;
-    })
-    .finally(() => {
-      customerBootstrapPromises.delete(organizationId);
-    });
-
-  customerBootstrapPromises.set(organizationId, bootstrapPromise);
-  await bootstrapPromise;
-};
 
 const CUSTOMER_RPC_QUERIES = [
   "customers.listCustomers",

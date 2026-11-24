@@ -115,6 +115,25 @@ describe("misc storage server-authoritative routing", () => {
     );
   });
 
+  it("saves the business profile via businessProfile.saveBusinessProfile", async () => {
+    rpcMutationMock.mockResolvedValue({ companyName: "Example Workshop Ltd", version: 2 });
+    const { saveBusinessProfile } = await import("./storage");
+
+    await saveBusinessProfile({ companyName: "Example Workshop Ltd", taxId: "123456783" }, 1);
+    await saveBusinessProfile({ companyName: "First save" }, 0);
+
+    expect(rpcMutationMock.mock.calls).toEqual([
+      [
+        "businessProfile.saveBusinessProfile",
+        { companyName: "Example Workshop Ltd", taxId: "123456783", expectedVersion: 1, clientMutationId: "cmid-test" },
+      ],
+      ["businessProfile.saveBusinessProfile", { companyName: "First save", clientMutationId: "cmid-test" }],
+    ]);
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining(["businessProfile.getBusinessProfile"]),
+    );
+  });
+
   it("saves bookings with a client BKG id and mutation id", async () => {
     rpcMutationMock.mockResolvedValue({
       publicId: "BKG-1",

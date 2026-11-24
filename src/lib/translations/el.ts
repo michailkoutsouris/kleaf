@@ -6097,4 +6097,12 @@ export const el: Record<string, string> = {
   Allow: "Να επιτρέπεται",
   Avoid: "Να αποφεύγεται",
   minutes: "λεπτά",
+
+  // No sign-in: business profile and History change sources
+  "Business profile": "Προφίλ επιχείρησης",
+  "The issuer details printed on your business documents. All of them are optional.":
+    "Τα στοιχεία εκδότη που τυπώνονται στα παραστατικά σας. Όλα είναι προαιρετικά.",
+  "Business profile saved": "Το προφίλ επιχείρησης αποθηκεύτηκε",
+  "Desktop app": "Εφαρμογή υπολογιστή",
+  "Browser view": "Προβολή σε πρόγραμμα περιήγησης",
 };

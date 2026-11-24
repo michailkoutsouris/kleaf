@@ -1438,41 +1438,13 @@ export const productComponentSchema = z.object({
 
 type ProductComponentInput = z.infer<typeof productComponentSchema>;
 
-// Organization Create (GEMI-backed or manual)
-export const organizationCreateSchema = z.object({
+// Business profile (Settings): the issuer details, every one optional.
+export const businessProfileSchema = z.object({
   companyName: z
     .string()
-    .min(2, "Company name must be at least 2 characters")
     .max(200, "Company name must not exceed 200 characters")
-    .trim(),
-  taxId: z
-    .string()
-    .min(6, "Tax ID must be at least 6 characters")
-    .max(30, "Tax ID must not exceed 30 characters")
-    .transform((val) => val.replace(/[\s./-]/g, "").toUpperCase())
-    .refine(
-      validateInternationalTaxId,
-      "Invalid Tax ID format. Supports international formats (Greece, EU, USA, Australia, etc.)",
-    ),
-  gemiNumber: z.string().max(50).trim().optional(),
-  gemiOffice: z.string().max(200).trim().optional(),
-  businessProfession: z.string().max(200).trim().optional(),
-  street: z.string().max(200).trim().optional(),
-  streetNumber: z.string().max(20).trim().optional(),
-  city: z.string().max(100).trim().optional(),
-  postalCode: z.string().max(20).trim().optional(),
-  region: z.string().max(100).trim().optional(),
-});
-
-export type OrganizationCreateInput = z.infer<typeof organizationCreateSchema>;
-
-// Organization metadata edit (in-page edit in Organization Settings)
-export const organizationMetadataSchema = z.object({
-  companyName: z
-    .string()
-    .min(2, "Company name must be at least 2 characters")
-    .max(200, "Company name must not exceed 200 characters")
-    .trim(),
+    .trim()
+    .optional(),
   taxId: z
     .string()
     .max(30, "Tax ID must not exceed 30 characters")
@@ -1492,10 +1464,6 @@ export const organizationMetadataSchema = z.object({
   postalCode: z.string().max(20).trim().optional(),
   region: z.string().max(100).trim().optional(),
 });
-
-type OrganizationMetadataInput = z.infer<
-  typeof organizationMetadataSchema
->;
 
 export const userPreferencesPatchSchema = z
   .object({
@@ -1526,64 +1494,6 @@ export const organizationBaseAmountSchema = z.object({
 type OrganizationBaseAmountInput = z.infer<
   typeof organizationBaseAmountSchema
 >;
-
-// User profile edit (firstName + lastName)
-export const userProfileSchema = z.object({
-  firstName: z
-    .string()
-    .min(1, "First name is required")
-    .max(100, "First name must not exceed 100 characters")
-    .trim(),
-  lastName: z
-    .string()
-    .min(1, "Last name is required")
-    .max(100, "Last name must not exceed 100 characters")
-    .trim(),
-});
-
-type UserProfileInput = z.infer<typeof userProfileSchema>;
-
-// User password change (in-page edit on User Settings)
-// Password strength is enforced by PasswordStrengthChecklist + allPasswordRequirementsMet
-// helper; the schema mirrors those requirements so direct API callers are gated too.
-const STRONG_PASSWORD_REGEX =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,}$/;
-
-export const userPasswordChangeSchema = z
-  .object({
-    currentPassword: z.string().min(1, "All password fields are required"),
-    newPassword: z
-      .string()
-      .min(10, "Password must be at least 10 characters")
-      .max(256, "Password too long")
-      .regex(
-        STRONG_PASSWORD_REGEX,
-        "Password must be at least 10 characters and contain uppercase, lowercase, number, and special character.",
-      ),
-    newPasswordConfirm: z.string(),
-  })
-  .refine((data) => data.newPassword === data.newPasswordConfirm, {
-    message: "New passwords do not match.",
-    path: ["newPasswordConfirm"],
-  });
-
-type UserPasswordChangeInput = z.infer<typeof userPasswordChangeSchema>;
-
-// MFA — Better-Auth password gate (used by enable/disable/regenerate flows)
-export const mfaPasswordSchema = z.object({
-  password: z.string().min(1, "Password required").max(256, "Password too long"),
-});
-
-type MfaPasswordInput = z.infer<typeof mfaPasswordSchema>;
-
-// MFA — TOTP 6-digit verification code
-export const mfaVerifyCodeSchema = z.object({
-  code: z
-    .string()
-    .regex(/^\d{6}$/, "Enter a 6-digit code from your authenticator app"),
-});
-
-type MfaVerifyCodeInput = z.infer<typeof mfaVerifyCodeSchema>;
 
 export interface PlatformCredentialInput {
   platform: PlatformCredentialPlatform;

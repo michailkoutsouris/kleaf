@@ -5968,4 +5968,12 @@ export const en: Record<string, string> = {
   Allow: "Allow",
   Avoid: "Avoid",
   minutes: "minutes",
+
+  // No sign-in: business profile and History change sources
+  "Business profile": "Business profile",
+  "The issuer details printed on your business documents. All of them are optional.":
+    "The issuer details printed on your business documents. All of them are optional.",
+  "Business profile saved": "Business profile saved",
+  "Desktop app": "Desktop app",
+  "Browser view": "Browser view",
 };
