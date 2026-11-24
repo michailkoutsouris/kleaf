@@ -29,7 +29,20 @@ Read before you change anything:
   Never commit credentials, `.env` files or real customer records. Test and
   sample data is fabricated; fabricated tax IDs are checksum-valid.
 - Every bundled asset or dataset needs a recorded source and a licence that
-  allows redistribution. Do not add third-party logos or trademarks.
+  allows redistribution: add its row to `docs/redistribution-review.md` and its
+  licence to `REUSE.toml` in the same change (`tools/project-policies.test.ts`
+  fails for a file under `public/` or `data/` with no row, and CI runs
+  `reuse lint`). Do not add third-party logos or trademarks.
+- After adding, removing or upgrading a dependency, regenerate the notices with
+  `node tools/third-party-notices.mjs`. CI fails while `THIRD-PARTY-NOTICES.md`
+  is out of date or a bundled package's licence is not on that script's
+  allowed list.
+- The project policies (`SECURITY.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`,
+  `TRADEMARKS.md`, `docs/encryption-threat-model.md`, `docs/offline-build.md`)
+  describe the app as it is. Update them in the change that makes them untrue:
+  a new key slot needs its section in the threat model, and a changed setup
+  step goes into the quickstart, which CI follows as written
+  (`tools/quickstart.sh`).
 - Do not reintroduce removed systems: the local-first sync engine (IndexedDB
   mutation queue, tombstones, offline write queue, per-record sync status),
   Convex, Docker/Compose, JWT-in-storage or bearer-token browser auth, a
@@ -427,6 +440,11 @@ bun run test:desktop   # Playwright drives the unpackaged Electron app
 cd worker && bun install && bun run typecheck
 bun run test           # worker unit tests (still in worker/)
 bun run test:local     # local service on encrypted business files (runs on Node)
+
+cd ..
+node tools/third-party-notices.mjs --check   # THIRD-PARTY-NOTICES.md is current
+reuse lint                                   # REUSE metadata covers every file (pip install reuse)
+sh tools/quickstart.sh                       # the CONTRIBUTING.md quickstart, in a fresh clone
 ```
 
 `bun run build` will ship an undefined variable or a type error, so run the
