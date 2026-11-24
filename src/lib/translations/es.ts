@@ -4615,4 +4615,9 @@ export const es: Record<string, string> = {
   "Choose a passphrase.": "Elija una frase de contraseña.",
   "Issue a new recovery key first.": "Emita primero una nueva clave de recuperación.",
   "Open a business file first.": "Abra primero un archivo de empresa.",
+  "Formats": "Formatos",
+  "How dates, times, numbers and amounts look. The interface language does not change them.": "Cómo se muestran las fechas, las horas, los números y los importes. El idioma de la interfaz no los cambia.",
+  "Regional format": "Formato regional",
+  "Follow the computer": "Como el ordenador",
+  "Example:": "Ejemplo:",
 };

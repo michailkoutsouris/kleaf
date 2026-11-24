@@ -5925,4 +5925,9 @@ export const el: Record<string, string> = {
   "Choose a passphrase.": "Επιλέξτε μια φράση πρόσβασης.",
   "Issue a new recovery key first.": "Εκδώστε πρώτα νέο κλειδί ανάκτησης.",
   "Open a business file first.": "Ανοίξτε πρώτα ένα αρχείο επιχείρησης.",
+  "Formats": "Μορφές",
+  "How dates, times, numbers and amounts look. The interface language does not change them.": "Πώς εμφανίζονται οι ημερομηνίες, οι ώρες, οι αριθμοί και τα ποσά. Η γλώσσα της εφαρμογής δεν τα αλλάζει.",
+  "Regional format": "Τοπική μορφή",
+  "Follow the computer": "Όπως ο υπολογιστής",
+  "Example:": "Παράδειγμα:",
 };

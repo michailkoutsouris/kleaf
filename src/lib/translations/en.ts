@@ -5803,4 +5803,9 @@ export const en: Record<string, string> = {
   "Choose a passphrase.": "Choose a passphrase.",
   "Issue a new recovery key first.": "Issue a new recovery key first.",
   "Open a business file first.": "Open a business file first.",
+  "Formats": "Formats",
+  "How dates, times, numbers and amounts look. The interface language does not change them.": "How dates, times, numbers and amounts look. The interface language does not change them.",
+  "Regional format": "Regional format",
+  "Follow the computer": "Follow the computer",
+  "Example:": "Example:",
 };
