@@ -24,7 +24,7 @@ import {
   Pencil,
   PlusCircle,
   Trash2,
-  User,
+  Monitor,
   AlertTriangle,
   CalendarGlyph,
   CheckCircle2,
@@ -34,7 +34,6 @@ import {
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState } from "@/components/ui/state";
 import { toast } from "@/hooks/use-toast";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { queryClient } from "@/lib/query-client";
@@ -47,8 +46,8 @@ type ActivityAction = "create" | "update" | "delete" | "reverse";
 interface ActivityEntry {
   id: string;
   createdAt: number;
-  actorUserId: string | null;
-  actorName: string | null;
+  /** Where the change came from: "desktop", "browser" or "mcp:<agent name>". */
+  changeSource: string | null;
   action: ActivityAction;
   entityType: string;
   entityPublicId: string | null;
@@ -56,7 +55,6 @@ interface ActivityEntry {
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
   reversedAt: number | null;
-  reversedByUserId: string | null;
   reversalOfId: string | null;
   reversible: boolean;
 }
@@ -231,9 +229,15 @@ const reasonMessage = (reason: string | null | undefined): string => {
   }
 };
 
-const HistoryService = () => {
-  const { canManage } = useOrgRole();
+/** History shows the change source where it used to show a person. */
+const changeSourceLabel = (source: string | null) => {
+  if (source === "desktop") return t("Desktop app");
+  if (source === "browser") return t("Browser view");
+  if (source?.startsWith("mcp:")) return `MCP: ${source.slice(4)}`;
+  return t("Unknown");
+};
 
+const HistoryService = () => {
   const { data, isPending } = useRpcQuery<{ entries?: ActivityEntry[] }>(
     api.activity.list,
     { limit: 200 },
@@ -292,7 +296,7 @@ const HistoryService = () => {
       if (typeFilter.length && !typeFilter.includes(e.entityType)) return false;
       if (q) {
         const hay =
-          `${e.entityLabel ?? ""} ${e.entityPublicId ?? ""} ${e.actorName ?? ""}`.toLowerCase();
+          `${e.entityLabel ?? ""} ${e.entityPublicId ?? ""} ${changeSourceLabel(e.changeSource)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -385,7 +389,7 @@ const HistoryService = () => {
     const diffs = entry.action === "update" ? diffFields(entry.before, entry.after) : [];
     const isReversed = entry.reversedAt != null;
     const canReverseHere =
-      canManage && entry.reversible && entry.action !== "reverse" && !isReversed;
+      entry.reversible && entry.action !== "reverse" && !isReversed;
 
     return (
       <Card key={entry.id} className="border-border bg-card">
@@ -423,8 +427,8 @@ const HistoryService = () => {
                   <span className="font-mono">{entry.entityPublicId}</span>
                 ) : null}
                 <span className="inline-flex items-center gap-1">
-                  <User className="h-3 w-3" />
-                  {entry.actorName || t("Unknown")}
+                  <Monitor className="h-3 w-3" />
+                  {changeSourceLabel(entry.changeSource)}
                 </span>
                 <span>·</span>
                 <time dateTime={new Date(entry.createdAt).toISOString()}>
