@@ -49,7 +49,12 @@ Read before you change anything:
   in `src/lib/storage.ts` / `*-storage.ts`.
 - **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`);
   `src/lib/rpc-api.ts` is a Proxy whose `api.<module>.<fn>` yields the dotted RPC name.
-- **Translations:** `src/lib/i18n.ts` and `t()`. User-facing strings always go through `t()`.
+- **Translations:** `t()` from `src/lib/i18n.ts`, with one file per language in
+  `src/lib/translations/` keyed by the English source text. User-facing strings
+  always go through `t()`. Add a new key to every language file in the same change:
+  `src/lib/i18n.test.ts` fails when a language lacks an English key or has one
+  English doesn't, and also pins every existing string to its pre-split text.
+  A new language is a new file there, registered in `translationTable`.
 
 ### Source of truth
 
