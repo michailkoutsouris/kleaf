@@ -1,0 +1,45 @@
+// The desktop adapter: the message handler the Electron shell's utility
+// process runs over the local service. The main process sends it the
+// renderer's API calls (from the app protocol) and the lifecycle operations
+// only the main process may start. The renderer never names a path: `create`
+// and `open` take the folder the person picked in a native dialog.
+import { isRpcError } from "../lib/rpc-error";
+import { handleApiRequest, type ApiResponse } from "./http-adapter";
+import type { LocalService, UnlockSecret } from "./service";
+
+export type ServiceRequest =
+  | { op: "api"; method: string; path: string; body: string }
+  | { op: "status" }
+  | { op: "create"; path: string; passphrase: string }
+  | { op: "open"; path: string }
+  | { op: "unlock"; secret: UnlockSecret }
+  | { op: "lock" };
+
+export function createProcessAdapter(service: LocalService) {
+  const lifecycle = {
+    status: async () => {
+      const { path, locked } = service.status();
+      return { path, locked };
+    },
+    create: (r: { path: string; passphrase: string }) => service.create(r.path, r.passphrase),
+    open: (r: { path: string }) => service.open(r.path),
+    unlock: (r: { secret: UnlockSecret }) => service.unlock(r.secret),
+    lock: () => service.lock(),
+  };
+
+  return async function handle(request: ServiceRequest): Promise<ApiResponse> {
+    if (request.op === "api") return handleApiRequest(service, request, "desktop");
+    const run = Object.hasOwn(lifecycle, request.op) ? lifecycle[request.op as keyof typeof lifecycle] : undefined;
+    if (!run) return { status: 404, body: { status: 404, code: "NOT_FOUND", message: "Unknown operation" } };
+    try {
+      return { status: 200, body: (await run(request as never)) ?? null };
+    } catch (error) {
+      if (isRpcError(error)) return { status: error.status, body: error.toJSON() };
+      console.error(`[desktop] ${request.op} failed:`, error);
+      return {
+        status: 500,
+        body: { status: 500, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again." },
+      };
+    }
+  };
+}

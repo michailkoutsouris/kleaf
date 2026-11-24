@@ -1,0 +1,81 @@
+import { join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
+
+import { ARGON2_FLOOR } from "../../src/local/envelope";
+import { createProcessAdapter } from "../../src/local/process-adapter";
+import { createLocalService } from "../../src/local/service";
+import { PASSPHRASE, tempFolder } from "./helpers";
+
+/** The adapter the desktop shell's utility process runs, over a fresh service. */
+async function adapter() {
+  const service = createLocalService({ argon2: ARGON2_FLOOR });
+  onTestFinished(() => service.lock());
+  const path = join(await tempFolder(), "Desktop business.korvin");
+  const handle = createProcessAdapter(service);
+  const api = (name: string, args: unknown, method = "POST") =>
+    handle({ op: "api", method, path: `/api/rpc/${name}`, body: JSON.stringify(args) });
+  return { handle, api, path };
+}
+
+describe("desktop process adapter", () => {
+  it("creates a business file, serves the RPC client's /api/rpc shape and reports lock state", async () => {
+    const { handle, api, path } = await adapter();
+
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: null, locked: true } });
+    const created = await handle({ op: "create", path, passphrase: PASSPHRASE });
+    expect(created).toMatchObject({ status: 200, body: { recoveryKey: expect.stringMatching(/^[A-Z2-7-]+$/) } });
+
+    expect(
+      await api("customers.upsertCustomer", { fullName: "Desktop Customer", country: "GR", clientMutationId: "c1" }),
+    ).toMatchObject({ status: 200, body: { fullName: "Desktop Customer" } });
+    expect(await api("customers.listCustomers", {})).toMatchObject({
+      status: 200,
+      body: [expect.objectContaining({ fullName: "Desktop Customer" })],
+    });
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path, locked: false } });
+  });
+
+  it("refuses API calls while locked and says when the passphrase is wrong", async () => {
+    const { handle, api, path } = await adapter();
+    const { body } = (await handle({ op: "create", path, passphrase: PASSPHRASE })) as {
+      body: { recoveryKey: string };
+    };
+
+    expect(await handle({ op: "lock" })).toEqual({ status: 200, body: null });
+    expect(await api("customers.listCustomers", {})).toMatchObject({ status: 423, body: { code: "LOCKED" } });
+    expect(await handle({ op: "unlock", secret: { passphrase: "wrong" } })).toMatchObject({
+      status: 401,
+      body: { code: "WRONG_PASSPHRASE", message: "The passphrase is not correct." },
+    });
+    expect(await handle({ op: "unlock", secret: { recoveryKey: body.recoveryKey } })).toEqual({
+      status: 200,
+      body: null,
+    });
+    expect(await api("customers.listCustomers", {})).toEqual({ status: 200, body: [] });
+  });
+
+  it("opens another business file locked", async () => {
+    const { handle, path } = await adapter();
+    const other = join(await tempFolder(), "Other business.korvin");
+    await handle({ op: "create", path: other, passphrase: PASSPHRASE });
+    await handle({ op: "create", path, passphrase: PASSPHRASE });
+
+    expect(await handle({ op: "open", path: other })).toEqual({ status: 200, body: null });
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: other, locked: true } });
+  });
+
+  it("serves only POST /api/rpc/<name> through the api operation, and refuses unknown operations", async () => {
+    const { handle, api, path } = await adapter();
+    await handle({ op: "create", path, passphrase: PASSPHRASE });
+
+    expect(await api("customers.listCustomers", {}, "GET")).toMatchObject({ status: 404 });
+    expect(
+      await handle({ op: "api", method: "POST", path: "/api/lifecycle/lock", body: "{}" }),
+    ).toMatchObject({ status: 404 });
+    expect(await handle({ op: "api", method: "POST", path: "/api/rpc/customers.listCustomers", body: "{" })).toMatchObject({
+      status: 400,
+      body: { code: "VALIDATION_ERROR" },
+    });
+    expect(await handle({ op: "format-disk" } as never)).toMatchObject({ status: 404, body: { code: "NOT_FOUND" } });
+  });
+});

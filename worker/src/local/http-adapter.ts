@@ -10,29 +10,49 @@ import type { LocalService } from "./service";
 
 const RPC_PATH = /^\/api\/rpc\/([\w.]+)$/;
 
+export type ApiResponse = { status: number; body: unknown };
+
+/**
+ * The one route every UI adapter serves: `POST /api/rpc/<name>` with a JSON
+ * body, answered with the dispatch result or the RpcError's JSON. The dev HTTP
+ * server and the desktop app protocol both go through here.
+ */
+export async function handleApiRequest(
+  service: LocalService,
+  request: { method: string; path: string; body: string },
+  changeSource: ChangeSource = "desktop",
+): Promise<ApiResponse> {
+  const name = request.method === "POST" ? RPC_PATH.exec(request.path)?.[1] : undefined;
+  if (!name) return { status: 404, body: { status: 404, code: "NOT_FOUND", message: "Not found" } };
+
+  let args: unknown;
+  try {
+    args = JSON.parse(request.body || "{}");
+  } catch {
+    return { status: 400, body: { status: 400, code: "VALIDATION_ERROR", message: "The request body is not JSON." } };
+  }
+  try {
+    return { status: 200, body: await service.dispatch(name, args, changeSource) };
+  } catch (error) {
+    if (isRpcError(error)) return { status: error.status, body: error.toJSON() };
+    console.error(`[api] ${name} failed:`, error);
+    return {
+      status: 500,
+      body: { status: 500, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again." },
+    };
+  }
+}
+
 export function createHttpAdapter(service: LocalService, changeSource: ChangeSource = "desktop") {
   return createServer(async (request, response) => {
-    const send = (status: number, body: unknown) => {
-      response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      response.end(JSON.stringify(body));
-    };
-    const name = request.method === "POST" ? RPC_PATH.exec(request.url ?? "")?.[1] : undefined;
-    if (!name) return send(404, { status: 404, code: "NOT_FOUND", message: "Not found" });
-
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
-    let args: unknown = {};
-    try {
-      args = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
-    } catch {
-      return send(400, { status: 400, code: "VALIDATION_ERROR", message: "The request body is not JSON." });
-    }
-    try {
-      send(200, await service.dispatch(name, args, changeSource));
-    } catch (error) {
-      if (isRpcError(error)) return send(error.status, error.toJSON());
-      console.error(`[http adapter] ${name} failed:`, error);
-      send(500, { status: 500, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again." });
-    }
+    const { status, body } = await handleApiRequest(
+      service,
+      { method: request.method ?? "GET", path: request.url ?? "", body: Buffer.concat(chunks).toString("utf8") },
+      changeSource,
+    );
+    response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    response.end(JSON.stringify(body));
   });
 }
