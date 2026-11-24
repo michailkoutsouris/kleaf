@@ -205,6 +205,30 @@ export const settings = pgTable(
   (t) => ({ byOrg: uniqueIndex("settings_org").on(t.organizationId) }),
 );
 
+// The optional issuer details printed on business documents (one row per
+// organization). Mirrors business_profile in ../local/schema.ts.
+export const businessProfile = pgTable(
+  "business_profile",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    version: integer().notNull().default(1),
+    updatedByUserId: text(),
+    companyName: text(),
+    taxId: text(),
+    taxOffice: text(),
+    gemiNumber: text(),
+    gemiOffice: text(),
+    businessProfession: text(),
+    street: text(),
+    streetNumber: text(),
+    city: text(),
+    postalCode: text(),
+    region: text(),
+  },
+  (t) => ({ byOrg: uniqueIndex("business_profile_org").on(t.organizationId) }),
+);
+
 export const suppliers = pgTable(
   "suppliers",
   {
