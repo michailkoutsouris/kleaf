@@ -175,4 +175,22 @@ describe("deleting a customer", () => {
     expect(db.all("SELECT version FROM customers")).toEqual([{ version: 2 }]);
     expect(db.all("SELECT action FROM activity_log ORDER BY rowid")).toEqual([{ action: "create" }, { action: "delete" }]);
   });
+
+  it("takes table names only from the guard's allow-list: any other entity type has no dependents", async () => {
+    const { service, path } = await freshBusinessFile();
+    const id = await createCustomer(service, "Kept Ltd");
+    for (const entityType of ['customers" WHERE 1 = 1; DROP TABLE customers; --', "constructor", "__proto__"]) {
+      expect(await call(service, "entities.deleteAnalyze", { entityType, id })).toEqual({
+        entityType,
+        publicId: id,
+        blockers: [],
+        cascadeable: [],
+        manual: [],
+        canDelete: true,
+        canCascade: false,
+      });
+    }
+    const db = await inspect(path);
+    expect(db.all("SELECT public_id FROM customers")).toEqual([{ public_id: id }]);
+  });
 });

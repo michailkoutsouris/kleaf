@@ -171,4 +171,23 @@ describe("undoing a customer change from History", () => {
     expect(await undo(created.id)).toEqual({ reversed: true });
     expect(await call("customers.getCustomer", { id })).toBeNull();
   });
+
+  it("restores only real columns: a snapshot key that names no column never reaches SQL", async () => {
+    const { service, path } = await freshBusinessFile();
+    const { call, save, undo } = client(service);
+    const { publicId: id } = await save({ fullName: "Current Name", notes: "Keep me" });
+    const seed = await inspect(path, { writable: true });
+    const entryId = crypto.randomUUID();
+    seed.run(
+      "INSERT INTO activity_log (id, organization_id, created_at, change_source, action, entity_type, entity_public_id, before, after) VALUES (?, 'local', ?, 'mcp:Test agent', 'update', 'customer', ?, ?, ?)",
+      entryId,
+      Date.now(),
+      id,
+      JSON.stringify({ full_name: "Old Name", "notes\" = 'Injected', \"full_name": "x" }),
+      JSON.stringify({ full_name: "Current Name" }),
+    );
+
+    expect(await undo(entryId)).toEqual({ reversed: true });
+    expect(await call("customers.getCustomer", { id })).toMatchObject({ fullName: "Old Name", notes: "Keep me" });
+  });
 });
