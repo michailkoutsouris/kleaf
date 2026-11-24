@@ -26,6 +26,15 @@ describe("SidebarUserPopup", () => {
     window.localStorage.removeItem("korvin:visual-preferences");
   });
 
+  it("offers no subscription, billing or plan entry", async () => {
+    const user = userEvent.setup();
+    renderPopup();
+
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Business profile"]);
+  });
+
   it("offers preferences and the business profile, with no account, notification or sign-out entries", async () => {
     const user = userEvent.setup();
     renderPopup();

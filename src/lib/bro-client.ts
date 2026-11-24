@@ -36,15 +36,6 @@ export type BroEvent =
 export interface BroStatus {
   enabled: boolean;
   role?: string;
-  plan?: string;
-  paused?: boolean;
-  credits?: {
-    allowance: number | null;
-    topupRemaining: number;
-    remaining: number | null;
-    used: number;
-    periodEnd: number | null;
-  };
 }
 
 export async function fetchBroStatus(): Promise<BroStatus> {

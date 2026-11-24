@@ -2982,7 +2982,6 @@ export const en: Record<string, string> = {
   "Toggle Sidebar": "Toggle Sidebar",
   "View Product": "View Product",
   "View all features": "View all features",
-  "View plans": "View plans",
   more: "more",
   movements: "movements",
   myDATA: "myDATA",
@@ -3218,20 +3217,12 @@ export const en: Record<string, string> = {
   "Failed to reject invitation": "Failed to reject invitation",
 
   // ── Sidebar User Popup ─────────────────────────────────────────────
-  Billing: "Billing",
   "Coming soon": "Coming soon",
   "Log out": "Log out",
 
   // ── Organization Settings Tabs ─────────────────────────────────────
   "Cash Register": "Cash Register",
-  "Billing management will be available in a future update.":
-    "Billing management will be available in a future update.",
   "Base Register Amount": "Base Register Amount",
-
-  // ── Plan Limits ────────────────────────────────────────────────────
-  "Organization limit reached": "Organization limit reached",
-  "You have reached the maximum number of organizations for your plan.":
-    "You have reached the maximum number of organizations for your plan.",
 
   // ── Missing Organization / Onboarding Strings ─────────────────────
   "Organization Setup": "Organization Setup",
@@ -3268,8 +3259,6 @@ export const en: Record<string, string> = {
   "No pending notifications": "No pending notifications",
   from: "from",
   "Manage your organization": "Manage your organization",
-  "Business details, team members, data management and billing.":
-    "Business details, team members, data management and billing.",
   "Organization updated successfully": "Organization updated successfully",
   "Failed to update organization": "Failed to update organization",
   "Send an invitation to join this organization":
@@ -3280,8 +3269,6 @@ export const en: Record<string, string> = {
     "Manage who has access to this organization",
   "Cash register updated": "Cash register updated",
   Number: "Number",
-  "Billing and subscription management will be available in a future update.":
-    "Billing and subscription management will be available in a future update.",
   "Sync conflict": "Sync conflict",
   "This record changed elsewhere. Your unsaved changes were kept for review.":
     "This record changed elsewhere. Your unsaved changes were kept for review.",
@@ -4242,14 +4229,6 @@ export const en: Record<string, string> = {
     "Add products or services first, then make them available for appointments.",
   "This booking will be permanently deleted.":
     "This booking will be permanently deleted.",
-  "Request sent": "Request sent",
-  "Sales will follow up by email.": "Sales will follow up by email.",
-  "Seats and organizations must be numbers.":
-    "Seats and organizations must be numbers.",
-  "Tell us what you need for an Enterprise plan.":
-    "Tell us what you need for an Enterprise plan.",
-  Organizations: "Organizations",
-  "Send request": "Send request",
   "Set the public page's language order, currency and scheduling timezone.":
     "Set the public page's language order, currency and scheduling timezone.",
   "LM Korvin is a business management platform for managing operations, customers, inventory, suppliers, and financial reporting in one workspace.":
@@ -4563,9 +4542,6 @@ export const en: Record<string, string> = {
   "This will permanently remove the user from the organization. This action cannot be undone.":
     "This will permanently remove the user from the organization. This action cannot be undone.",
   Removing: "Removing",
-  "Updating your subscription and credit balance…":
-    "Updating your subscription and credit balance…",
-  "credits remaining": "credits remaining",
   "Create your organization first to unlock dashboard metrics, live totals and business reporting.":
     "Create your organization first to unlock dashboard metrics, live totals and business reporting.",
   "Your account was created, but we could not finish signing you in. Please log in to continue.":
@@ -4717,92 +4693,7 @@ export const en: Record<string, string> = {
   "Net sales": "Net sales",
   "VAT collected": "VAT collected",
   Gross: "Gross",
-  "Plans & pricing": "Plans & pricing",
-  "Pick the plan that fits your team. Every plan includes B.R.O. AI credits — upgrade any time.":
-    "Pick the plan that fits your team. Every plan includes B.R.O. AI credits — upgrade any time.",
-  "Most popular": "Most popular",
-  "credits/mo": "credits/mo",
-  seats: "seats",
-  Included: "Included",
-  "Contact sales": "Contact sales",
-  Annual: "Annual",
-  "/yr": "/yr",
-  "Annual billing includes two months free.":
-    "Annual billing includes two months free.",
-  "Billing period": "Billing period",
-  Upgrade: "Upgrade",
-  Downgrade: "Downgrade",
-  "Redirecting…": "Redirecting…",
   "Saving…": "Saving…",
-  "Only owners and admins can change the plan":
-    "Only owners and admins can change the plan",
-  "Ask an owner or admin to change the plan.":
-    "Ask an owner or admin to change the plan.",
-  "Couldn't start checkout": "Couldn't start checkout",
-  "Couldn't change plan": "Couldn't change plan",
-  "Core operations modules": "Core operations modules",
-  "CSV export": "CSV export",
-  "All core modules": "All core modules",
-  "Standard reports": "Standard reports",
-  "Report builder": "Report builder",
-  "myDATA / AADE submission": "myDATA / AADE submission",
-  "Accounting export": "Accounting export",
-  "Priority support": "Priority support",
-  "Multi-organization": "Multi-organization",
-  "Bulk B.R.O. ingest": "Bulk B.R.O. ingest",
-  "Basic SSO": "Basic SSO",
-  "SLA + dedicated support": "SLA + dedicated support",
-  "Custom limits & invoicing": "Custom limits & invoicing",
-  "B.R.O. usage is measured in agent credits.":
-    "B.R.O. usage is measured in agent credits.",
-  "Prices include VAT.": "Prices include VAT.",
-  "VAT included": "VAT included",
-  "Billing & usage": "Billing & usage",
-  "Subscriptions & usage": "Subscriptions & usage",
-  "Your plan, B.R.O. AI credits, and payment management.":
-    "Your plan, B.R.O. AI credits, and payment management.",
-  "/mo": "/mo",
-  "Current plan": "Current plan",
-  Trial: "Trial",
-  "Past due": "Past due",
-  Canceled: "Canceled",
-  Paused: "Paused",
-  "Your subscription is active.": "Your subscription is active.",
-  "Your trial is active until the listed reset date.":
-    "Your trial is active until the listed reset date.",
-  "Update your payment method to avoid interrupted billing features.":
-    "Update your payment method to avoid interrupted billing features.",
-  "Your subscription has been canceled. Choose a plan to reactivate.":
-    "Your subscription has been canceled. Choose a plan to reactivate.",
-  "Billing is paused. Manage billing or choose a plan to resume.":
-    "Billing is paused. Manage billing or choose a plan to resume.",
-  "Review your billing status.": "Review your billing status.",
-  "Choose a plan": "Choose a plan",
-  "Upgrade, downgrade, or switch plans any time.":
-    "Upgrade, downgrade, or switch plans any time.",
-  "Downgrade to Free": "Downgrade to Free",
-  "Choose when the paid plan should end. You can keep paid access until the current billing period ends, or cancel immediately.":
-    "Choose when the paid plan should end. You can keep paid access until the current billing period ends, or cancel immediately.",
-  "Keep current plan": "Keep current plan",
-  "Cancel at period end": "Cancel at period end",
-  "Keep paid access until the current billing period ends.":
-    "Keep paid access until the current billing period ends.",
-  "Cancel immediately": "Cancel immediately",
-  "End the paid plan now. The workspace drops to Free right away.":
-    "End the paid plan now. The workspace drops to Free right away.",
-  "Cancellation scheduled": "Cancellation scheduled",
-  "Subscription canceled": "Subscription canceled",
-  "Your paid plan stays active until the current billing period ends.":
-    "Your paid plan stays active until the current billing period ends.",
-  "Your organization is now on the Free plan.":
-    "Your organization is now on the Free plan.",
-  "Change plan": "Change plan",
-  "Upgrade plan": "Upgrade plan",
-  "You're using all": "You're using all",
-  "seats on your plan. Upgrade to invite more members.":
-    "seats on your plan. Upgrade to invite more members.",
-  "You've reached your plan's seat limit.":
-    "You've reached your plan's seat limit.",
   "Warehouse & site management": "Warehouse & site management",
   "Create your organization first to unlock location management.":
     "Create your organization first to unlock location management.",
@@ -4854,38 +4745,10 @@ export const en: Record<string, string> = {
   Site: "Site",
   "Postal code": "Postal code",
   "Save changes": "Save changes",
-  "Manage billing": "Manage billing",
-  "Manage subscription": "Manage subscription",
-  "Choose a paid plan": "Choose a paid plan",
-  "Opening…": "Opening…",
-  "B.R.O. AI credits": "B.R.O. AI credits",
-  credits: "credits",
-  Unlimited: "Unlimited",
-  "Credits exhausted — B.R.O. is paused until you top up or upgrade.":
-    "Credits exhausted — B.R.O. is paused until you top up or upgrade.",
-  "Couldn't start top-up": "Couldn't start top-up",
-  "Buy top-up": "Buy top-up",
-  Resets: "Resets",
-  Seats: "Seats",
   included: "included",
   used: "used",
   left: "left",
   "Manage team": "Manage team",
-  "Couldn't open the billing portal": "Couldn't open the billing portal",
-  "Premium features": "Premium features",
-  "Available in your plan": "Available in your plan",
-  "Upgrade to unlock": "Upgrade to unlock",
-  "Choose a paid plan before opening subscription management.":
-    "Choose a paid plan before opening subscription management.",
-  "Subscription management is not available for this organization yet.":
-    "Subscription management is not available for this organization yet.",
-  "Credits used": "Credits used",
-  "top-up credits remaining": "top-up credits remaining",
-  "Credits remaining": "Credits remaining",
-  "B.R.O. credits exhausted": "B.R.O. credits exhausted",
-  "Top up or upgrade your plan to continue using B.R.O.":
-    "Top up or upgrade your plan to continue using B.R.O.",
-  "Open billing": "Open billing",
   "These details were pre-filled from GEMI — you can edit them anytime.":
     "These details were pre-filled from GEMI — you can edit them anytime.",
   "Issue delivery note": "Issue delivery note",

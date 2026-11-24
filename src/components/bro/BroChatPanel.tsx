@@ -9,10 +9,6 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  PremiumFeatureBadge,
-  usePremiumFeatureAccess,
-} from "@/components/billing/PremiumFeatureBadge";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
@@ -290,7 +286,6 @@ interface BroChatPanelProps {
 export const BroChatPanel = forwardRef<BroChatHandle, BroChatPanelProps>(
   function BroChatPanel({ onConversationsChanged }, ref) {
     const { toast } = useToast();
-    const { hasFeature, isResolved: entitlementsResolved } = usePremiumFeatureAccess();
     const [turns, setTurns] = useState<ChatTurn[]>([]);
     const [input, setInput] = useState("");
     const [busy, setBusy] = useState(false);
@@ -552,18 +547,6 @@ export const BroChatPanel = forwardRef<BroChatHandle, BroChatPanelProps>(
         const text = message.trim();
         if (!text || busy || uploading) return;
         const attachments = pendingFiles;
-        if (
-          attachments.length > INLINE_FILE_LIMIT &&
-          entitlementsResolved &&
-          !hasFeature("bulkIngest")
-        ) {
-          toast({
-            title: t("Bulk B.R.O. ingest"),
-            description: t("Upgrade to unlock"),
-            variant: "destructive",
-          });
-          return;
-        }
         setInput("");
         setPendingFiles([]);
         setTurns((prev) => [
@@ -597,9 +580,6 @@ export const BroChatPanel = forwardRef<BroChatHandle, BroChatPanelProps>(
         busy,
         uploading,
         pendingFiles,
-        entitlementsResolved,
-        hasFeature,
-        toast,
         consumeStream,
         runIngest,
       ],
@@ -839,7 +819,6 @@ export const BroChatPanel = forwardRef<BroChatHandle, BroChatPanelProps>(
                     <Paperclip className="h-4 w-4" />
                   )}
                 </Button>
-                <PremiumFeatureBadge feature="bulkIngest" className="max-sm:text-[0.62rem]" />
               </div>
               <Button
                 type="button"

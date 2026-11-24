@@ -39,8 +39,6 @@ const SharePage = lazy(() => import("./pages/SharePage"));
 const BookingPage = lazy(() => import("./pages/BookingPage"));
 const ManageBookingPage = lazy(() => import("./pages/ManageBookingPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const Billing = lazy(() => import("./pages/settings/Billing"));
-const Pricing = lazy(() => import("./pages/Pricing"));
 const OrganizationSettings = lazy(
   () => import("./pages/settings/OrganizationSettings"),
 );
@@ -154,9 +152,6 @@ const AppRoutes = () => {
       {/* App root redirects to dashboard */}
       <Route index element={<Navigate to="/dashboard" replace />} />
 
-      {/* Public pricing (shareable; subscribing requires sign-in). */}
-      <Route path="/pricing" element={<Pricing />} />
-
       {/* Public customer share-links (token = capability; no session) */}
       <Route path="/share/:token" element={<SharePage />} />
       {/* Public booking page (live slots; token = capability) */}
@@ -168,7 +163,6 @@ const AppRoutes = () => {
           pages render into the inner `<Outlet />`. */}
       <Route element={<AppLayoutRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/settings/billing" element={<Billing />} />
         <Route
           path="/settings/organization"
           element={<OrganizationSettings />}

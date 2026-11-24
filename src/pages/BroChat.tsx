@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
 
 import PageTransition from "@/components/PageTransition";
 import {
@@ -19,26 +18,22 @@ import { EmptyState } from "@/components/ui/state";
 import {
   Bell,
   ChatCircle,
-  Gauge,
   History,
   Plus,
   Robot,
-  Sparkles,
   X,
 } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBro } from "@/context/BroContext";
 import {
   fetchBroConversations,
-  fetchBroStatus,
   type BroConversationSummary,
-  type BroStatus,
 } from "@/lib/bro-client";
 import { t } from "@/lib/i18n";
 
 /**
  * Full-page B.R.O. surface. Rendered in the standard operation-page format
- * (neutral Dashboard accent, header/subtitle, four metric tiles) with the
+ * (neutral Dashboard accent, header/subtitle, two metric tiles) with the
  * conversation flowing plainly on the page and a sticky composer at the bottom
  * of the screen. Recent chats live in a full-height right rail (like the old
  * B.R.O. dock) toggled from the navbar — the panel exposes new-chat /
@@ -53,7 +48,6 @@ export default function BroChat() {
   );
   const [historyLoading, setHistoryLoading] = useState(false);
   const [currentId, setCurrentId] = useState<string | undefined>(undefined);
-  const [status, setStatus] = useState<BroStatus | null>(null);
 
   const refreshConversations = useCallback(async () => {
     setHistoryLoading(true);
@@ -64,15 +58,10 @@ export default function BroChat() {
     }
   }, []);
 
-  const refreshStatus = useCallback(() => {
-    void fetchBroStatus().then(setStatus);
-  }, []);
-
   useEffect(() => {
     if (!enabled) return;
     void refreshConversations();
-    refreshStatus();
-  }, [enabled, refreshConversations, refreshStatus]);
+  }, [enabled, refreshConversations]);
 
   // Esc closes the recent-chats rail (parity with the old dock).
   useEffect(() => {
@@ -85,14 +74,13 @@ export default function BroChat() {
   }, [historyOpen]);
 
   // The panel calls this whenever the active conversation changes — refresh the
-  // history list + usage tiles and track which row to highlight.
+  // history list and track which row to highlight.
   const handleConversationsChanged = useCallback(
     (id: string | undefined) => {
       setCurrentId(id);
       void refreshConversations();
-      refreshStatus();
     },
-    [refreshConversations, refreshStatus],
+    [refreshConversations],
   );
 
   const openFromHistory = useCallback((id: string) => {
@@ -146,7 +134,6 @@ export default function BroChat() {
     );
   }
 
-  const credits = status?.credits;
   const pendingReview = conversations.filter((c) => c.awaitingConfirm).length;
   // The conversation currently loaded in the panel (if any) — its name mirrors
   // the history sidebar's title, shown as a header above the chat.
@@ -165,20 +152,6 @@ export default function BroChat() {
         value={pendingReview}
         icon={Bell}
       />
-      <MetricTile
-        title={t("Credits used")}
-        value={credits ? credits.used.toLocaleString() : "—"}
-        icon={Gauge}
-      />
-      <MetricTile
-        title={t("Credits remaining")}
-        value={
-          credits?.remaining != null
-            ? credits.remaining.toLocaleString()
-            : "—"
-        }
-        icon={Sparkles}
-      />
     </div>
   );
 
@@ -190,20 +163,6 @@ export default function BroChat() {
       description={t("Business Records Orchestrator")}
       metrics={metrics}
     >
-      {status?.paused ? (
-        <div className="mb-4 flex flex-col gap-3 rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-medium text-destructive">{t("B.R.O. credits exhausted")}</p>
-            <p className="mt-1 text-muted-foreground">
-              {t("Top up or upgrade your plan to continue using B.R.O.")}
-            </p>
-          </div>
-          <Button asChild>
-            <Link to="/settings/billing">{t("Open billing")}</Link>
-          </Button>
-        </div>
-      ) : null}
-
       {activeConversation ? (
         <SectionHeader
           className="mb-4 [&_h2]:line-clamp-1"
