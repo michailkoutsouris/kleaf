@@ -4,6 +4,43 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
+// Guardrails against re-coding shared styles inline. Each banned literal has a
+// canonical home — see AGENTS.md "Shared UI primitives".
+const UI_STYLE_SELECTORS = [
+  {
+    selector:
+      'Literal[value=/text-\\[0\\.78rem\\] font-medium leading-\\[1\\.3\\]/]',
+    message:
+      "Dialog field-label style is built into <FieldLabel> (src/components/ui/field.tsx). Use a bare <FieldLabel> instead of re-typing the class string.",
+  },
+  {
+    selector:
+      'Literal[value=/grid gap-4 md:grid-cols-2 xl:grid-cols-4/]',
+    message:
+      'Use the shared "korvin-metric-grid" class (src/index.css) for metric-tile grids.',
+  },
+  {
+    selector:
+      'Literal[value=/text-xs uppercase tracking-\\[0\\.08em\\] text-muted-foreground/]',
+    message:
+      'Use the shared "korvin-eyebrow" class (src/index.css) for uppercase micro-headings.',
+  },
+];
+
+// Every date, time, number, percentage and amount in the UI goes through the
+// one formats helper, which follows the computer's locale or the override in
+// Settings, never the interface language.
+const FORMATS_MESSAGE =
+  "Format dates, times, numbers and amounts with src/lib/formats.ts (formatNumber, formatDate, formatMoney, weekStartsOn, countryName): it follows the computer's locale or the override in Settings.";
+const FORMATS_SELECTORS = [
+  "Literal[value=/^[a-z]{2,3}-[A-Z]{2}$/]",
+  "NewExpression[callee.object.name='Intl'][callee.property.name=/Format$|^DisplayNames$/]",
+  "CallExpression[callee.object.name='Intl'][callee.property.name=/Format$|^DisplayNames$/]",
+  "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]",
+  "ImportDeclaration[source.value=/^date-fns\\u002Flocale/]",
+  "ImportDeclaration[source.value='date-fns'] > ImportSpecifier[imported.name=/^(format|formatDistance|formatDistanceStrict|formatDistanceToNow|formatDistanceToNowStrict|formatRelative|formatDuration|intlFormat|intlFormatDistance|lightFormat)$/]",
+].map((selector) => ({ selector, message: FORMATS_MESSAGE }));
+
 export default tseslint.config(
   {
     ignores: [
@@ -33,8 +70,6 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
       "react-hooks/exhaustive-deps": "off",
       "react-refresh/only-export-components": "off",
-      // Guardrails against re-coding shared styles inline. Each banned literal
-      // has a canonical home — see CLAUDE.md "Shared UI primitives".
       "no-restricted-imports": [
         "error",
         {
@@ -48,27 +83,7 @@ export default tseslint.config(
           ],
         },
       ],
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            'Literal[value=/text-\\[0\\.78rem\\] font-medium leading-\\[1\\.3\\]/]',
-          message:
-            "Dialog field-label style is built into <FieldLabel> (src/components/ui/field.tsx). Use a bare <FieldLabel> instead of re-typing the class string.",
-        },
-        {
-          selector:
-            'Literal[value=/grid gap-4 md:grid-cols-2 xl:grid-cols-4/]',
-          message:
-            'Use the shared "korvin-metric-grid" class (src/index.css) for metric-tile grids.',
-        },
-        {
-          selector:
-            'Literal[value=/text-xs uppercase tracking-\\[0\\.08em\\] text-muted-foreground/]',
-          message:
-            'Use the shared "korvin-eyebrow" class (src/index.css) for uppercase micro-headings.',
-        },
-      ],
+      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS],
     },
   },
   {
@@ -80,6 +95,19 @@ export default tseslint.config(
       "no-restricted-syntax": "off",
       "no-restricted-imports": "off",
     },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/formats.ts", "src/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS, ...FORMATS_SELECTORS],
+    },
+  },
+  {
+    // The primitives keep their style literals but format through the helper too.
+    files: ["src/components/ui/**/*.tsx", "src/components/CommandPalette.tsx"],
+    ignores: ["src/**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-syntax": ["error", ...FORMATS_SELECTORS] },
   },
   {
     files: [
