@@ -2,7 +2,9 @@
 // scripts/activity-rpc-test.ts, for customers: History lists what the REAL
 // customer handlers recorded, and undoing an entry restores the previous
 // state through the local service. The undo is itself a History entry,
-// attributed to the change source that asked for it.
+// attributed to the change source that asked for it. The RPC script's role
+// checks have no counterpart: a business file has no roles. Its invoice step
+// stays in scripts/activity-reverse-test.ts until invoices are ported.
 import { describe, expect, it } from "vitest";
 
 import type { ChangeSource } from "../../src/routes/types";
