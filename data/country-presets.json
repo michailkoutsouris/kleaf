@@ -1,0 +1,11 @@
+{
+  "presets": {
+    "GR": {
+      "taxId": {
+        "prefix": "EL",
+        "format": "^\\d{9}$",
+        "checksum": { "algorithm": "weighted-mod", "weights": [256, 128, 64, 32, 16, 8, 4, 2], "modulus": 11 }
+      }
+    }
+  }
+}
