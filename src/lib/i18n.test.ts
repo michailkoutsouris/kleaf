@@ -6,6 +6,7 @@ import {
   subscribeLanguage,
   t,
   translationKeyParity,
+  translationPlaceholderMismatches,
 } from "@/lib/i18n";
 
 import beforeSplitJson from "./i18n.before-split.json";
@@ -98,6 +99,27 @@ describe("translation key parity", () => {
       fr: inStep,
       es: inStep,
       it: inStep,
+    });
+  });
+});
+
+describe("translation placeholders", () => {
+  it("lists, per language, the strings whose placeholders differ from English", () => {
+    const mismatches = translationPlaceholderMismatches({
+      en: { "Line {{index}}": "Line {{index}}", "In {min} minutes": "In {min} minutes" },
+      de: { "Line {{index}}": "Zeile {{line}}", "In {min} minutes": "In {min} Minuten" },
+    });
+
+    expect(mismatches).toEqual({ de: ["Line {{index}}"] });
+  });
+
+  it("keeps every English placeholder in every shipped language", () => {
+    expect(translationPlaceholderMismatches()).toEqual({
+      el: [],
+      de: [],
+      fr: [],
+      es: [],
+      it: [],
     });
   });
 });

@@ -106,3 +106,27 @@ export const translationKeyParity = (
       }),
   );
 };
+
+// The {{name}} and {name} slots that callers fill in after t().
+const placeholdersOf = (text: string): string =>
+  (text.match(/\{\{\w+\}\}|\{\w+\}/g) ?? []).sort().join(" ");
+
+/**
+ * Per language other than English, the keys whose text does not carry exactly
+ * the placeholders of the English text. Missing keys are left to the parity check.
+ */
+export const translationPlaceholderMismatches = (
+  tables: Record<string, Record<string, string>> = translationTable,
+): Record<string, string[]> =>
+  Object.fromEntries(
+    Object.entries(tables)
+      .filter(([lang]) => lang !== "en")
+      .map(([lang, table]) => [
+        lang,
+        Object.keys(tables.en).filter(
+          (key) =>
+            table[key] !== undefined &&
+            placeholdersOf(table[key]) !== placeholdersOf(tables.en[key]),
+        ),
+      ]),
+  );
