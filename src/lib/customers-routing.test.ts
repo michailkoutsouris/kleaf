@@ -5,6 +5,7 @@ const rpcQueryMock = vi.hoisted(() => vi.fn());
 const invalidateRpcMock = vi.hoisted(() => vi.fn());
 const upsertRpcListRowMock = vi.hoisted(() => vi.fn());
 const removeRpcListRowMock = vi.hoisted(() => vi.fn());
+const createClientMutationIdMock = vi.hoisted(() => vi.fn(() => "cmid-test"));
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
@@ -19,7 +20,7 @@ vi.mock("@/lib/rpc-client", async () => {
     rpcApi: api,
     isRpcConfigured: true,
     RpcAuthUnavailableError,
-    createClientMutationId: () => "cmid-test",
+    createClientMutationId: () => createClientMutationIdMock(),
     rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
   };
@@ -131,6 +132,53 @@ describe("customers server-authoritative routing", () => {
       cascade: true,
       clientMutationId: "cmid-test",
     });
+  });
+});
+
+describe("customer avatar routing", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    rpcMutationMock.mockReset();
+    invalidateRpcMock.mockReset();
+  });
+
+  it("uploads the image inside the avatar update, with a fresh mutation id per submit", async () => {
+    rpcMutationMock.mockResolvedValue({ ...SERVER_ROW, avatarUrl: "/api/files/file-1" });
+    createClientMutationIdMock.mockReturnValueOnce("cmid-first").mockReturnValueOnce("cmid-second");
+    const { updateCustomerAvatar } = await import("./storage");
+    const image = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });
+
+    await updateCustomerAvatar("CUS-1", image);
+    await updateCustomerAvatar("CUS-1", image);
+
+    expect(rpcMutationMock.mock.calls).toEqual([
+      [
+        "customers.updateCustomerAvatar",
+        { id: "CUS-1", file: { mimeType: "image/png", data: "iVBORw==" }, clientMutationId: "cmid-first" },
+      ],
+      [
+        "customers.updateCustomerAvatar",
+        { id: "CUS-1", file: { mimeType: "image/png", data: "iVBORw==" }, clientMutationId: "cmid-second" },
+      ],
+    ]);
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining(["customers.listCustomers", "customers.getCustomer"]),
+    );
+  });
+
+  it("removes the avatar with a null file and refreshes the customer queries", async () => {
+    rpcMutationMock.mockResolvedValue({ ...SERVER_ROW, avatarUrl: null });
+    const { updateCustomerAvatar } = await import("./storage");
+
+    await updateCustomerAvatar("CUS-1", null);
+    expect(rpcMutationMock).toHaveBeenCalledWith("customers.updateCustomerAvatar", {
+      id: "CUS-1",
+      file: null,
+      clientMutationId: "cmid-test",
+    });
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining(["customers.listCustomers", "customers.getCustomer"]),
+    );
   });
 });
 

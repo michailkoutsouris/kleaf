@@ -9,9 +9,9 @@ import { catalogHandlers, catalogMutations } from "./catalog";
 import { customerHandlers } from "./customers";
 import { customerSaleHandlers, customerSaleMutations } from "./customerSales";
 import { feedbackHandlers, feedbackMutations } from "./feedback";
+import { fileHandlers } from "./files";
 import { inventoryHandlers, inventoryMutations } from "./inventory";
 import { invoiceHandlers, invoiceMutations } from "./invoices";
-import { mediaHandlers } from "./media";
 import {
   registerClosureHandlers,
   registerClosureMutations,
@@ -51,6 +51,7 @@ import {
   vehicleSalesListingMutations,
 } from "./vehicleSalesListings";
 import { settingsHandlers, settingsMutations } from "./settings";
+import { supplierHandlers } from "./suppliers";
 import { rpcSchemas } from "../validation";
 import type { LocalRpcHandler, RpcHandler } from "./types";
 
@@ -76,7 +77,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...calendarHandlers,
   ...bookingHandlers,
   ...pageDataHandlers,
-  ...mediaHandlers,
   ...recurringExpenseHandlers,
   ...reminderHandlers,
   ...locationHandlers,
@@ -101,13 +101,9 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...deletesHandlers,
   ...activityHandlers,
   ...businessProfileHandlers,
+  ...fileHandlers,
+  ...supplierHandlers,
 };
-
-// shortcut: this local handler still calls a Postgres-only helper (R2 cleanup),
-// so the local service refuses it until "Attachments live in the business file".
-export const AWAITING_LOCAL_PORT = new Set<string>([
-  "customers.updateCustomerAvatar",
-]);
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
 
@@ -115,13 +111,6 @@ const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRp
 export function isRegisteredRpc(name: string): boolean {
   return Object.hasOwn(registeredHandlers, name);
 }
-
-// Handlers that write without being classified as mutations:
-// - media.generateAvatarUploadUrl: mints a short-lived upload token; the
-//   storageId is only attached to entities via mutations.
-const SELF_GATED_NAMES = new Set<string>([
-  "media.generateAvatarUploadUrl",
-]);
 
 // Read-only handlers whose names don't start with a read verb.
 const READ_EXCEPTIONS = new Set<string>([
@@ -172,18 +161,17 @@ export const MUTATION_NAMES = new Set<string>([
 ]);
 
 // ── Fail-closed registration check ──────────────────────────────────────────
-// Every handler must be classified: a mutation, a read (list*/get* or an
-// explicit read exception), or explicitly self-gated. A write handler that is
-// merely *registered* would otherwise run on the read-only connection without
-// an idempotency receipt — this throws at module init instead.
+// Every handler must be classified: a mutation or a read (list*/get* or an
+// explicit read exception). A write handler that is merely *registered* would
+// otherwise run on the read-only connection without an idempotency receipt —
+// this throws at module init instead.
 const READ_NAME = /^[a-zA-Z]+\.(list|get)[A-Z]?/;
 for (const name of Object.keys(registeredHandlers)) {
   if (MUTATION_NAMES.has(name)) continue;
-  if (SELF_GATED_NAMES.has(name)) continue;
   if (READ_EXCEPTIONS.has(name)) continue;
   if (READ_NAME.test(name)) continue;
   throw new Error(
-    `RPC handler "${name}" is not classified as read, mutation, or self-gated — refusing to register a fail-open handler`,
+    `RPC handler "${name}" is not classified as read or mutation — refusing to register a fail-open handler`,
   );
 }
 for (const name of MUTATION_NAMES) {

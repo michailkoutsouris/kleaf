@@ -62,15 +62,15 @@ import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { getLanguage, t } from "@/lib/i18n";
-import type {
-  InventorySupplier,
-  InventorySupplierContact,
-  ProductSupplierLink,
-  PurchaseOrder,
-  PurchaseOrderStatus,
+import {
+  updateInventorySupplierAvatar,
+  type InventorySupplier,
+  type InventorySupplierContact,
+  type ProductSupplierLink,
+  type PurchaseOrder,
+  type PurchaseOrderStatus,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { formatPhoneDisplayValue } from "@/shared/phone";
@@ -180,11 +180,7 @@ const SupplierDetailPage = () => {
     }
 
     try {
-      await rpcMutation(api.inventory.updateInventorySupplierAvatar, {
-        id: supplier.id,
-        storageId: null,
-        clientMutationId: createClientMutationId(),
-      });
+      await updateInventorySupplierAvatar(supplier.id, null);
       setAvatarOverrideUrl(null);
       toast({
         title: t("Avatar removed"),
@@ -745,12 +741,8 @@ const SupplierDetailPage = () => {
           onOpenChange={setAvatarDialogOpen}
           title={t("Profile photo")}
           localImage={{ kind: "supplier", id: supplier.id }}
-          onSave={async (storageId, localImageUrl) => {
-            await rpcMutation(api.inventory.updateInventorySupplierAvatar, {
-              id: supplier.id,
-              storageId,
-              clientMutationId: createClientMutationId(),
-            });
+          onSave={async (image, localImageUrl) => {
+            await updateInventorySupplierAvatar(supplier.id, image);
             setAvatarOverrideUrl(localImageUrl);
           }}
         />

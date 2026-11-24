@@ -8,10 +8,8 @@ import { runDueSchedules } from "./routes/schedules";
 import { registerShareRoutes } from "./routes/share";
 import { registerBookingRoutes } from "./routes/booking";
 import { HttpError, requireOrgSession } from "./session";
-import { verifyUploadToken } from "./lib/uploadToken";
 import { isRpcError, RpcError } from "./lib/rpc-error";
 import { requireClientMutationId } from "./lib/mutation-contract";
-import { reconcileUnknownR2Cleanups } from "./lib/r2-cleanup";
 import {
   getSyncHighWaterCursor,
   notifySyncChangesAfter,
@@ -29,7 +27,6 @@ import {
   openDatabaseCapacityCircuit,
 } from "./lib/database-capacity";
 import { reportDatabaseCapacityExhausted } from "./lib/runtime-observability";
-import { monitorNeonComputeUsage } from "./lib/neon-usage-monitor";
 
 export { SyncHub } from "./durable/SyncHub";
 
@@ -404,50 +401,6 @@ app.post("/api/rpc/:name", async (c) => {
   }
 });
 
-// ── R2 avatar upload (replaces Convex storage.generateUploadUrl) ───────────
-// Authorized by a short-lived HMAC token minted by media.generateAvatarUploadUrl
-// (the cross-origin POST carries no session cookie).
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-app.post("/api/files", async (c) => {
-  const claims = await verifyUploadToken(c.env, c.req.query("token"), Date.now());
-  if (!claims) return c.json({ error: "Invalid or expired upload token" }, 401);
-  const body = await c.req.arrayBuffer();
-  if (body.byteLength === 0) return c.json({ error: "Empty upload" }, 400);
-  if (body.byteLength > MAX_UPLOAD_BYTES) return c.json({ error: "File too large" }, 413);
-  const contentType = c.req.header("content-type") || "application/octet-stream";
-  const key = crypto.randomUUID();
-  await c.env.FILES.put(key, body, {
-    httpMetadata: { contentType },
-    // Ownership stamp enforced by GET /api/files/:key.
-    customMetadata: { orgId: claims.orgId, userId: claims.userId },
-  });
-  return c.json({ storageId: key });
-});
-
-// ── R2 file serving (replaces Convex storage.getUrl) ───────────────────────
-// Objects are only served to the uploader or the org they were uploaded under.
-app.get("/api/files/:key", async (c) => {
-  const session = requireOrgSession();
-
-  const key = c.req.param("key");
-  if (key.startsWith(".system/")) return c.notFound();
-  const obj = await c.env.FILES.get(key);
-  if (!obj) return c.notFound();
-  const owner = obj.customMetadata ?? {};
-  if (
-    owner.orgId &&
-    owner.orgId !== session.organizationId &&
-    owner.userId !== session.userId
-  ) {
-    return c.notFound();
-  }
-  const headers = new Headers();
-  obj.writeHttpMetadata(headers);
-  headers.set("etag", obj.httpEtag);
-  headers.set("cache-control", "private, max-age=300");
-  return new Response(obj.body, { headers });
-});
-
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 
 // Cron (wrangler.jsonc `triggers.crons`, hourly): scheduled report emails +
@@ -473,24 +426,6 @@ const worker = {
     ctx.waitUntil(
       pruneSyncChanges(env).catch((err) => {
         reportScheduledFailure(err, "sync-retention");
-      }),
-    );
-    ctx.waitUntil(
-      (async () => {
-        const pool = createPool(env);
-        try {
-          return await reconcileUnknownR2Cleanups({ env, pool });
-        } finally {
-          await pool.end();
-        }
-      })().catch((err) => {
-        reportScheduledFailure(err, "r2-cleanup");
-      }),
-    );
-    ctx.waitUntil(
-      monitorNeonComputeUsage(env).catch((err) => {
-        console.error("[neon usage] monitoring failed:", err);
-        Sentry.captureException(err, { data: { cron: "neon-usage" } });
       }),
     );
   },

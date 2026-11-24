@@ -51,9 +51,8 @@ import { EmptyState, LoadingState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
 import { getLanguage, t } from "@/lib/i18n";
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { Customer, CustomerSaleRecord } from "@/lib/storage";
+import { updateCustomerAvatar, type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
 import { formatPhoneDisplayValue, normalizePhoneToE164 } from "@/shared/phone";
@@ -216,11 +215,7 @@ const CustomerDetailPage = () => {
     }
 
     try {
-      await rpcMutation(api.customers.updateCustomerAvatar, {
-        id: customer.id,
-        storageId: null,
-        clientMutationId: createClientMutationId(),
-      });
+      await updateCustomerAvatar(customer.id, null);
       setAvatarOverrideUrl(null);
       toast({
         title: t("Avatar removed"),
@@ -640,12 +635,8 @@ const CustomerDetailPage = () => {
           onOpenChange={setAvatarDialogOpen}
           title={t("Profile photo")}
           localImage={{ kind: "customer", id: customer.id }}
-          onSave={async (storageId, localImageUrl) => {
-            await rpcMutation(api.customers.updateCustomerAvatar, {
-              id: customer.id,
-              storageId,
-              clientMutationId: createClientMutationId(),
-            });
+          onSave={async (image, localImageUrl) => {
+            await updateCustomerAvatar(customer.id, image);
             setAvatarOverrideUrl(localImageUrl);
           }}
         />

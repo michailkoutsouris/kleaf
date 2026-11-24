@@ -40,7 +40,6 @@ import {
 } from "../lib/sync";
 import { logEntityActivity } from "../lib/activity";
 import { runOrgMutation } from "../lib/mutation-executor";
-import { queueR2CleanupIntent } from "../lib/r2-cleanup";
 import {
   atomicVersionIncrement,
   lockMutationResources,
@@ -122,7 +121,7 @@ function mapContact(c: Contact) {
   };
 }
 
-function supplierBase(s: Supplier) {
+export function supplierBase(s: Supplier) {
   return {
     id: s.publicId,
     name: s.companyName,
@@ -330,76 +329,6 @@ const listInventorySuppliersPage: RpcHandler = async ({ db, session, args }) => 
   const nextOffset = offset + page.length;
   const isDone = nextOffset >= mapped.length;
   return { page, isDone, continueCursor: isDone ? "" : String(nextOffset) };
-};
-
-const updateInventorySupplierAvatar: RpcHandler = async ({ env, pool, session, args }) => {
-  const { organizationId, userId } = session;
-  const nextKey = args.storageId ? String(args.storageId) : null;
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation(
-      {
-        pool: activePool,
-        organizationId,
-        operationName: "inventory.updateInventorySupplierAvatar",
-        clientMutationId: String(args.clientMutationId ?? ""),
-        request: args,
-        expectedVersion: args.expectedVersion,
-        deviceId: args.deviceId,
-        actorUserId: userId,
-        policy: {
-          isolation: "serializable",
-          versionPolicy: "optional",
-          externalEffects: [{
-            kind: "r2.deleteSupersededObject",
-            delivery: "transactional-outbox",
-          }],
-        },
-      },
-      async ({ tx, expectedVersion, clientMutationId }) => {
-        const publicId = normalizePublicId(String(args.id));
-        await lockMutationResources(tx, [{ table: "inventory_suppliers", publicId }]);
-        const supplier = await getSupplier(tx, organizationId, publicId);
-        if (!supplier) throw new HttpError(404, "Supplier not found");
-        const updatedRows = await tx.update(inventorySuppliers).set({
-          avatarKey: nextKey,
-          updatedAt: Date.now(),
-          updatedByUserId: userId,
-          version: atomicVersionIncrement(inventorySuppliers.version),
-        }).where(and(
-          eq(inventorySuppliers.organizationId, organizationId),
-          eq(inventorySuppliers.id, supplier.id),
-          isNull(inventorySuppliers.deletedAt),
-          ...(expectedVersion == null ? [] : [eq(inventorySuppliers.version, expectedVersion)]),
-        )).returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated: updatedRows,
-            expectedVersion,
-            loadCurrent: () => getSupplier(tx, organizationId, publicId),
-            safeCurrent: (current) => ({ id: current.publicId, avatarKey: current.avatarKey, version: current.version }),
-          });
-        }
-        if (supplier.avatarKey && supplier.avatarKey !== nextKey) {
-          await queueR2CleanupIntent(tx, {
-            scopeType: "organization",
-            scopeId: organizationId,
-            objectKey: supplier.avatarKey,
-            clientMutationId: `${clientMutationId}:r2-cleanup`,
-            actorUserId: userId,
-          });
-        }
-        const updated = (await getSupplier(tx, organizationId, publicId))!;
-        return {
-          result: await mapSupplier(tx, updated, { includeContacts: true }),
-          touchedSyncIds: [String(updated.syncId ?? updated.publicId)],
-          entityKinds: ["inventorySuppliers", ...(supplier.avatarKey && supplier.avatarKey !== nextKey ? ["externalIntents"] : [])],
-        };
-      },
-    );
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
 };
 
 const listCoreSuppliers: RpcHandler = async ({ db, session }) => {
@@ -2342,7 +2271,6 @@ const transferStock: RpcHandler = async ({ db, env, session, args, pool }) => {
 export const inventoryHandlers: Record<string, RpcHandler> = {
   "inventory.listInventorySuppliers": listInventorySuppliers,
   "inventory.listInventorySuppliersPage": listInventorySuppliersPage,
-  "inventory.updateInventorySupplierAvatar": updateInventorySupplierAvatar,
   "inventory.listCoreSuppliers": listCoreSuppliers,
   "inventory.getInventorySupplier": getInventorySupplier,
   "inventory.upsertInventorySupplier": upsertInventorySupplier,

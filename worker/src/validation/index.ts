@@ -16,7 +16,7 @@ import { deletesSchemas } from "./deletes";
 import { feedbackSchemas } from "./feedback";
 import { inventorySchemas } from "./inventory";
 import { invoicesSchemas } from "./invoices";
-import { mediaSchemas } from "./media";
+import { filesSchemas } from "./files";
 import { pageDataSchemas } from "./pageData";
 import { personnelSchemas } from "./personnel";
 import { productCatalogLinksSchemas } from "./productCatalogLinks";
@@ -56,7 +56,7 @@ export const rpcSchemas: Record<string, z.ZodTypeAny> = {
   ...feedbackSchemas,
   ...inventorySchemas,
   ...invoicesSchemas,
-  ...mediaSchemas,
+  ...filesSchemas,
   ...pageDataSchemas,
   ...personnelSchemas,
   ...productCatalogLinksSchemas,

@@ -72,7 +72,6 @@ export interface BookingSettings {
   currency: string;
   timezone: string;
   homeUrl: string;
-  logoKey: string | null;
   staffClosures: StaffClosureRule[];
   closures: string[];
   recurringClosures: Array<{ monthDay: string; label?: string }>;
@@ -153,10 +152,6 @@ export function readBookingSettings(row: { data?: unknown } | null): BookingSett
         : "Europe/Athens",
     homeUrl:
       typeof b.homeUrl === "string" ? b.homeUrl.trim().slice(0, 200) : "",
-    logoKey:
-      typeof b.logoKey === "string" && b.logoKey.trim()
-        ? b.logoKey.trim()
-        : null,
     staffClosures: Array.isArray(b.staffClosures)
       ? b.staffClosures.filter(
           (rule): rule is StaffClosureRule =>
@@ -818,18 +813,6 @@ export function registerBookingRoutes(app: App) {
     return c.json({ updated: true, status: "scheduled", date, time });
   });
 
-  app.get("/api/booking/:token/logo", async (c) => {
-    const found = await orgByToken(c.env, c.req.param("token"));
-    if (!found?.booking.logoKey) return c.notFound();
-    const object = await c.env.FILES.get(found.booking.logoKey);
-    if (!object) return c.notFound();
-    const headers = new Headers();
-    object.writeHttpMetadata(headers);
-    headers.set("etag", object.httpEtag);
-    headers.set("cache-control", "public, max-age=300");
-    return new Response(object.body, { headers });
-  });
-
   app.get("/api/booking/:token", async (c) => {
     const found = await orgByToken(c.env, c.req.param("token"));
     if (!found) return c.json({ error: "This booking page is not available" }, 404);
@@ -880,9 +863,6 @@ export function registerBookingRoutes(app: App) {
         currency: booking.currency,
         timezone: booking.timezone,
         homeUrl: booking.homeUrl,
-        logoUrl: booking.logoKey
-          ? `/api/booking/${encodeURIComponent(c.req.param("token"))}/logo`
-          : null,
       },
       customerSelfManage: booking.customerSelfManage,
       locationId: locationId || null,

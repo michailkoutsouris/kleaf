@@ -47,6 +47,24 @@ describe("procurement server-authoritative routing", () => {
     removeRpcPageRowMock.mockReset();
   });
 
+  it("uploads a supplier avatar inside the avatar update and refreshes the supplier queries", async () => {
+    rpcMutationMock.mockResolvedValue({ id: "SUP-1", avatarUrl: "/api/files/file-1" });
+    const { updateInventorySupplierAvatar } = await import("./storage");
+
+    await updateInventorySupplierAvatar("SUP-1", new Blob([new Uint8Array([255, 216, 255])], { type: "image/jpeg" }));
+    await updateInventorySupplierAvatar("SUP-1", null);
+    expect(rpcMutationMock.mock.calls).toEqual([
+      [
+        "inventory.updateInventorySupplierAvatar",
+        { id: "SUP-1", file: { mimeType: "image/jpeg", data: "/9j/" }, clientMutationId: "cmid-test" },
+      ],
+      ["inventory.updateInventorySupplierAvatar", { id: "SUP-1", file: null, clientMutationId: "cmid-test" }],
+    ]);
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining(["inventory.listInventorySuppliers", "inventory.getInventorySupplier"]),
+    );
+  });
+
   it("routes supplier upserts with a client public id and mutation id", async () => {
     rpcMutationMock.mockResolvedValue({ id: "SUP-1", name: "ACME" });
     const { saveInventorySupplier } = await import("./storage");

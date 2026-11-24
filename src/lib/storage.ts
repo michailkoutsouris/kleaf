@@ -2282,6 +2282,31 @@ export const deleteCustomer = async (
   invalidateRpc(CUSTOMER_RPC_QUERIES);
 };
 
+/** A file's bytes as base64: uploads travel inside the RPC's JSON to the business file. */
+const blobToBase64 = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result);
+      resolve(dataUrl.slice(dataUrl.indexOf(",") + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("The image could not be read."));
+    reader.readAsDataURL(blob);
+  });
+
+const avatarUpload = async (image: Blob | null) =>
+  image ? { mimeType: image.type, data: await blobToBase64(image) } : null;
+
+/** Sets (an image) or removes (null) a customer's avatar; the server stores the image in the business file. */
+export const updateCustomerAvatar = async (id: string, image: Blob | null): Promise<void> => {
+  await rpcMutation(rpcApi.customers.updateCustomerAvatar, {
+    id,
+    file: await avatarUpload(image),
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(CUSTOMER_RPC_QUERIES);
+};
+
 // ============ HISTORY ============
 
 export interface ReverseActivityResult {
@@ -2817,6 +2842,16 @@ export const deleteInventorySupplier = async (
   });
   removeRpcListRow("inventory.listInventorySuppliers", id);
   removeRpcPageRow("pageData.getProcurementPageData", "suppliers", id);
+  invalidateRpc(INVENTORY_SUPPLIER_RPC_QUERIES);
+};
+
+/** Sets (an image) or removes (null) a supplier's avatar; the server stores the image in the business file. */
+export const updateInventorySupplierAvatar = async (id: string, image: Blob | null): Promise<void> => {
+  await rpcMutation(rpcApi.inventory.updateInventorySupplierAvatar, {
+    id,
+    file: await avatarUpload(image),
+    clientMutationId: createClientMutationId(),
+  });
   invalidateRpc(INVENTORY_SUPPLIER_RPC_QUERIES);
 };
 

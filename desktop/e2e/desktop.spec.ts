@@ -1,6 +1,6 @@
 // The desktop app driven through Playwright's Electron launcher, unpackaged.
 // These become Seam 3 (packaged app) tests once the app is packaged.
-import { expect, test, type ElectronApplication } from "@playwright/test";
+import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -289,4 +289,60 @@ test("a browser-style download opens a native save dialog and writes only where 
   await page.waitForTimeout(1_000);
   expect(existsSync(downloads) ? readdirSync(downloads) : []).toEqual([]);
   expect(readdirSync(join(space.dir, "chosen"))).toEqual(["customers.csv"]);
+});
+
+test("a customer's avatar is added, shown in the list and the detail view, and survives lock and restart", async () => {
+  let page: Page;
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Avatar Test.korvin"));
+  await goTo(page, "/operations/customers");
+  await addCustomer(page, "Avatar Customer");
+  const [{ publicId }] = await page.evaluate(() =>
+    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
+  );
+  const detail = `/operations/customers/customer/${publicId}`;
+  // Radix renders an avatar's <img> only once its bytes have loaded.
+  const avatar = (p: Page) => p.getByRole("img", { name: "Avatar Customer" }).first();
+  const servedChecksum = (p: Page) =>
+    avatar(p).evaluate(async (img: HTMLImageElement) => {
+      const bytes = await fetch(img.src).then((r) => r.arrayBuffer());
+      return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16)).join("");
+    });
+
+  await goTo(page, detail);
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#1f6feb";
+    ctx.fillRect(0, 0, 96, 96);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByRole("button", { name: "Change profile photo" }).click();
+  await page.getByRole("menuitem", { name: "Update" }).click();
+  const dialog = page.getByRole("dialog", { name: "Profile photo" });
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await dialog.getByRole("button", { name: "Save photo" }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.reload(); // the detail view shows the stored file, not the dialog's local preview
+  await expect(avatar(page)).toHaveAttribute("src", /^\/api\/files\/[\w-]+$/);
+  const checksum = await servedChecksum(page);
+  await goTo(page, "/operations/customers");
+  await expect(avatar(page)).toBeVisible();
+
+  await clickMenu(app, "lock");
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Avatar Customer" })).toHaveCount(0);
+  await unlock(page);
+  await expect(avatar(page)).toBeVisible();
+
+  await app.close();
+  ({ app, page } = await launch(space.userData));
+  await unlock(page);
+  await goTo(page, "/operations/customers");
+  await expect(avatar(page)).toBeVisible();
+  await goTo(page, detail);
+  await expect(avatar(page)).toBeVisible();
+  expect(await servedChecksum(page)).toBe(checksum);
 });
