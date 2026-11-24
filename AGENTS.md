@@ -168,10 +168,14 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
 - `BusinessFileGate` (`src/components/desktop/`) renders nothing from the
   records until the business file is unlocked: first-run setup with the
   recovery key, or the unlock screen. The dev web build has no gate.
-- Lock (File > Lock, Ctrl/Cmd+L, or 15 minutes idle, `desktop/idle-lock.ts`)
-  locks the service and reloads every window. The reload is what clears the
-  query cache and all UI state, so the desktop app keeps its query cache in
-  memory only.
+- Lock (File > Lock, Ctrl/Cmd+L, the idle period, sleep, or screen lock on
+  macOS and Windows) locks the service and reloads every window. The reload is
+  what clears the query cache and all UI state, so the desktop app keeps its
+  query cache in memory only. The idle period (`desktop/idle-lock.ts`) is a
+  setting, 15 minutes by default, kept in `desktop-settings.json` in the user-data
+  folder. Sleep and screen lock come from Electron's `powerMonitor` (`suspend`,
+  `lock-screen`). Linux locks on sleep and idle but not on screen lock:
+  Electron reports none there (`docs/offline-research/linux-screen-lock.md`).
 - Opening or creating another business file closes every other window and
   starts on the dashboard. Every download goes through a native save dialog.
 - Menu labels are English for now. Packaging and fuses are later tickets.
@@ -180,8 +184,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
 it from source. The service bundle goes to `worker/build/desktop/` so its
 migrations folder and packages (the SQLite addon is never bundled) resolve as
 from `worker/src/local`. `bun run test:desktop` runs the Playwright Electron
-suite in `desktop/e2e/` (English UI; `KORVIN_USER_DATA_DIR` and
-`KORVIN_IDLE_LOCK_MS` isolate a run and shorten the idle period).
+suite in `desktop/e2e/` (English UI; `KORVIN_USER_DATA_DIR` isolates a run).
 
 ## Shared UI primitives — never re-code these inline
 
