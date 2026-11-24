@@ -84,6 +84,27 @@ describe("customers server-authoritative routing", () => {
     expect(args.notes).toBe("VIP treatment");
   });
 
+  it("saves an edit on the version it was based on, so a stale save is refused", async () => {
+    // Another window already saved version 3; this edit started from version 2.
+    rpcQueryMock.mockResolvedValue({ ...SERVER_ROW, version: 3 });
+    rpcMutationMock.mockResolvedValue({ ...SERVER_ROW, version: 3 });
+    const { updateCustomer } = await import("./storage");
+
+    await updateCustomer("CUS-1", { notes: "Edited in a second window", version: 2 });
+    expect(rpcMutationMock.mock.calls[0][1]).toMatchObject({
+      id: "CUS-1",
+      expectedVersion: 2,
+      clientMutationId: "cmid-test",
+    });
+  });
+
+  it("reads the version from the server row", async () => {
+    rpcQueryMock.mockResolvedValue([{ ...SERVER_ROW, version: 4 }]);
+    const { getCustomers } = await import("./storage");
+
+    expect((await getCustomers())[0].version).toBe(4);
+  });
+
   it("deletes customers with a mutation id", async () => {
     rpcMutationMock.mockResolvedValue({ success: true });
     const { deleteCustomer } = await import("./storage");

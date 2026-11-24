@@ -64,4 +64,45 @@ describe("CustomerDialog local-first submit", () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("saves an edit on the version the dialog opened with", async () => {
+    const user = userEvent.setup();
+    updateCustomerMock.mockResolvedValue(undefined);
+
+    render(
+      <CustomerDialog
+        open
+        onClose={vi.fn()}
+        onUpdate={vi.fn()}
+        customer={{
+          id: "CUS-EDIT1",
+          store_id: 0,
+          customer_type: "individual",
+          full_name: "Opened At Version Two",
+          country: "GRC",
+          customer_since: "2026-01-01T00:00:00.000Z",
+          total_purchases: 0,
+          total_visits: 0,
+          average_purchase_value: 0,
+          customer_segment: "new",
+          preferred_contact_method: "email",
+          marketing_consent: false,
+          is_active: true,
+          created_at: "2026-01-01T00:00:00.000Z",
+          updated_at: "2026-01-01T00:00:00.000Z",
+          created_by: 0,
+          version: 2,
+        }}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /update customer/i }));
+
+    await waitFor(() =>
+      expect(updateCustomerMock).toHaveBeenCalledWith(
+        "CUS-EDIT1",
+        expect.objectContaining({ full_name: "Opened At Version Two", version: 2 }),
+      ),
+    );
+  });
 });
