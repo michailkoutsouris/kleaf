@@ -1,6 +1,6 @@
 # Cloudflare Static Assets headers (copied into dist/ by Vite). Mirrors the old
-# server-prod.js cache policy: HTML shell never cached (so forced-refresh sees a
-# fresh /version.json), content-hashed assets cached forever.
+# server-prod.js cache policy: HTML shell never cached, content-hashed assets
+# cached forever.
 /index.html
   Cache-Control: no-store
 /
