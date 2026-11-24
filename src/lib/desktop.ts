@@ -17,6 +17,8 @@ export type KorvinDesktop = {
   lock(): Promise<void>;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
+  /** Records changed: a save in any window, or by an agent. */
+  onChanged(callback: () => void): () => void;
 };
 
 export const desktop = (globalThis as { korvinDesktop?: KorvinDesktop }).korvinDesktop;

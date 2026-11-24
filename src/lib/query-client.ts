@@ -40,6 +40,10 @@ export const queryClient = new QueryClient({
   },
 });
 
+// A change committed in any window (or by an agent) refreshes what this window
+// shows. The local service announces it after the commit; nothing polls.
+desktop?.onChanged(() => void queryClient.invalidateQueries({ queryKey: ["rpc"] }));
+
 const randomId = (prefix: string) => {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return `${prefix}-${crypto.randomUUID()}`;

@@ -49,9 +49,13 @@ const pending = new Map<number, (reply: Reply) => void>();
 
 function startService() {
   const child = utilityProcess.fork(SERVICE_ENTRY, [], { serviceName: "LM Korvin local service" });
-  child.on("message", ({ id, reply }: { id: number; reply: Reply }) => {
-    pending.get(id)?.(reply);
-    pending.delete(id);
+  child.on("message", (message: { id: number; reply: Reply } | { change: unknown }) => {
+    if ("change" in message) {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:changed", message.change);
+      return;
+    }
+    pending.get(message.id)?.(message.reply);
+    pending.delete(message.id);
   });
   child.on("exit", () => {
     if (service !== child) return;
