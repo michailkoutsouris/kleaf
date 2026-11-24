@@ -132,7 +132,6 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
     const closing = open;
     open = null;
     issued = null; // its key left the screen with the lock
-
     if (closing) {
       await exclusive(() => {
         closing.reader.raw.close();
@@ -239,8 +238,8 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
         throw new RpcError({ status: 409, code: "RECOVERY_KEY_NOT_ISSUED", message: "Issue a new recovery key first." });
       }
       dataKey.fill(0);
-      issued = null;
       await replaceSlot(path, "recovery", pending.slot);
+      if (issued === pending) issued = null; // after the write, so a failed one can be confirmed again
     },
 
     /**

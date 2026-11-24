@@ -199,10 +199,13 @@ describe("the key envelope", () => {
     await restarted.unlock({ recoveryKey });
     await restarted.lock();
 
-    // The service still holds the old envelope, so trying again works.
+    // The service still holds the old envelope and the issued key, so trying again works.
     await service.changePassphrase({ passphrase: PASSPHRASE }, NEW_PASSPHRASE);
+    await service.confirmRecoveryKey(issued.recoveryKey);
     const retried = await reopened(path);
     await retried.unlock({ passphrase: NEW_PASSPHRASE });
+    await retried.lock();
+    await retried.unlock({ recoveryKey: issued.recoveryKey });
     await retried.lock();
   });
 });
