@@ -43,6 +43,7 @@ import { DataTableCodeText } from "@/components/ui/data-table-content";
 import { ACTION_ACCENTS } from "@/components/ui/actions-dialog";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { LOCATION_TYPE_LABELS } from "@/components/locations/LocationDialog";
+import { copyText } from "@/lib/desktop";
 import {
   deleteLocation,
   LOCATION_TYPES,
@@ -91,7 +92,7 @@ const LocationsTable = ({
 
   const copyToClipboard = async (value: string) => {
     try {
-      await navigator.clipboard.writeText(value);
+      await copyText(value);
       toast({ title: t("Copied"), description: value });
     } catch {
       toast({

@@ -23,7 +23,7 @@ const normalizeVisualLanguage = (language?: string | null): Language =>
 /**
  * Synchronously read the boot-time visual preference cache from localStorage.
  *
- * This is the same cache the inline boot script in `index.html` reads to
+ * This is the same cache the boot script (`public/boot.js`) reads to
  * pre-apply theme/border-radius/language classes before React mounts. We expose
  * it here so React state can initialize from the same source — that way the
  * snapshot in `UserPreferencesSyncProvider` matches the DOM from t=0 instead

@@ -6,6 +6,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -22,6 +23,7 @@ import { join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { createIdleLock, IDLE_LOCK_MS } from "./idle-lock";
+import { applyNetworkPolicy, CONTENT_SECURITY_POLICY } from "./network-policy";
 
 const ORIGIN = "app://korvin";
 const ROOT = resolve(__dirname, "../..");
@@ -258,6 +260,12 @@ function registerIpc() {
   });
 
   ipcMain.handle("korvin:lock", (event) => (fromApp(event), lockEverywhere()));
+
+  // The permission policy refuses the web clipboard, so copy buttons write through here.
+  ipcMain.handle("korvin:copy-text", (event, text: unknown) => {
+    fromApp(event);
+    if (typeof text === "string") clipboard.writeText(text);
+  });
 }
 
 // ── start ───────────────────────────────────────────────────────────────────
@@ -279,8 +287,13 @@ if (!app.requestSingleInstanceLock()) {
       const file = resolve(DIST, `.${decodeURIComponent(url.pathname)}`);
       const isAsset = file.startsWith(DIST + sep) && existsSync(file) && statSync(file).isFile();
       // Any other path is a client-side route of the SPA.
-      return net.fetch(pathToFileURL(isAsset ? file : join(DIST, "index.html")).toString());
+      const page = await net.fetch(pathToFileURL(isAsset ? file : join(DIST, "index.html")).toString());
+      const headers = new Headers(page.headers);
+      headers.set("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+      return new Response(page.body, { status: page.status, headers });
     });
+    // The app protocol reads its pages from dist/ with file: requests, which the session must let through.
+    applyNetworkPolicy(session.defaultSession, { origin: ORIGIN, files: `${pathToFileURL(DIST).href}/` });
 
     // Every browser-style download asks where to save; cancelling writes nothing.
     session.defaultSession.on("will-download", (event, item, contents) => {

@@ -23,7 +23,7 @@ import {
 } from "@/lib/user-preferences";
 
 // There are no user accounts: preferences belong to this computer. They live
-// in the same localStorage cache the index.html boot script reads, so a reload
+// in the same localStorage cache the boot script (public/boot.js) reads, so a reload
 // paints with them before React mounts. Nothing is sent to the local service.
 
 /** Preference fields that can be changed independently. */
@@ -85,7 +85,7 @@ function normalizeLanguagePreference(value?: string | null): Language {
 }
 
 /**
- * Start from what the inline `index.html` boot script already applied, so
+ * Start from what the boot script (`public/boot.js`) already applied, so
  * React state matches the DOM from the first render.
  */
 function readInitialPreferences(): UserPreferenceValues {

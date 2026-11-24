@@ -13,9 +13,12 @@ export async function workspace() {
   return { dir, userData: join(dir, "user-data"), cleanup: () => rm(dir, { recursive: true, force: true }) };
 }
 
-/** Launches the unpackaged app on `userData` and returns its first window. */
-export async function launch(userData: string, env: Record<string, string> = {}) {
-  const app = await electron.launch({ args: [MAIN], env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env } });
+/** Launches the unpackaged app on `userData` (with extra Chromium `switches`) and returns its first window. */
+export async function launch(userData: string, env: Record<string, string> = {}, switches: string[] = []) {
+  const app = await electron.launch({
+    args: [MAIN, ...switches],
+    env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env },
+  });
   const page = await app.firstWindow();
   // The tests read English text; the language choice lives on this computer.
   if ((await page.evaluate(() => localStorage.getItem("language"))) !== "en") {

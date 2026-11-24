@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   open: () => ipcRenderer.invoke("korvin:open"),
   unlock: (secret: { passphrase: string } | { recoveryKey: string }) => ipcRenderer.invoke("korvin:unlock", secret),
   lock: () => ipcRenderer.invoke("korvin:lock"),
+  copyText: (text: string) => ipcRenderer.invoke("korvin:copy-text", text),
   onStateChanged: (callback: () => void) => subscribe("korvin:state-changed", callback),
   onChanged: (callback: () => void) => subscribe("korvin:changed", callback),
 });

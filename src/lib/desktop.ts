@@ -15,6 +15,8 @@ export type KorvinDesktop = {
   open(): Promise<void>;
   unlock(secret: UnlockSecret): Promise<DesktopReply<null | DesktopError>>;
   lock(): Promise<void>;
+  /** Writes text to the clipboard; the window's own clipboard access is refused. */
+  copyText(text: string): Promise<void>;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
   /** Records changed: a save in any window, or by an agent. */
@@ -22,3 +24,6 @@ export type KorvinDesktop = {
 };
 
 export const desktop = (globalThis as { korvinDesktop?: KorvinDesktop }).korvinDesktop;
+
+/** Copies text to the clipboard, through the shell in the desktop app. */
+export const copyText = (text: string) => (desktop ? desktop.copyText(text) : navigator.clipboard.writeText(text));
