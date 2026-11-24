@@ -27,7 +27,6 @@ import {
 } from "@/context/UserPreferencesSyncContext";
 import { UniversalLoaderProvider } from "@/context/UniversalLoaderContext";
 import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
-import OfflineModePrompt from "@/components/OfflineModePrompt";
 import { ConvexErrorBoundary } from "@/components/ConvexErrorBoundary";
 import { VersionUpdatePrompt } from "@/components/VersionUpdatePrompt";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
@@ -347,7 +346,6 @@ const PreferenceAwareAppShell = () => {
             <ScrollToTop />
             <RouteInteractionGuard />
             <AppRoutes />
-            <OfflineModePrompt />
           </PageBackgroundProvider>
         </PageActionsProvider>
       </ConvexErrorBoundary>
