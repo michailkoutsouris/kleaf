@@ -1,4 +1,5 @@
 import { _electron as electron, expect, type ElectronApplication, type Page } from "@playwright/test";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -113,4 +114,40 @@ export async function addCustomer(page: Page, fullName: string) {
 
 export async function goTo(page: Page, path: string) {
   await page.goto(`app://korvin${path}`);
+}
+
+/** The process ids of the app: the main process, Chromium's and the local service's. */
+export const appProcesses = (app: ElectronApplication) =>
+  app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type })));
+
+/**
+ * "<protocol> <address>" for each end of every internet socket the processes
+ * `pids` hold (only listening TCP sockets with `listening`): lsof on macOS and
+ * Linux, netstat on Windows. A socket bound to every interface reads `*:<port>`.
+ */
+export function internetSockets(pids: number[], { listening = false } = {}): string[] {
+  if (process.platform === "win32") {
+    const wanted = new Set(pids.map(String));
+    const sockets: string[] = [];
+    for (const line of execFileSync("netstat", ["-ano"], { encoding: "utf8" }).split(/\r?\n/)) {
+      const [protocol, local, remote, state, pid = state] = line.trim().split(/\s+/);
+      if ((protocol !== "TCP" && protocol !== "UDP") || !wanted.has(pid)) continue;
+      if (listening && (protocol !== "TCP" || state !== "LISTENING")) continue;
+      for (const end of listening ? [local] : [local, remote]) {
+        const address = end.replace(/^(0\.0\.0\.0|\[::\]):/, "*:");
+        if (address !== "*:*" && address !== "*:0") sockets.push(`${protocol} ${address}`);
+      }
+    }
+    return sockets;
+  }
+  const filter = listening ? ["-iTCP", "-sTCP:LISTEN"] : ["-i"];
+  // lsof exits 1 when no process has such a socket.
+  const out = spawnSync("lsof", ["-nP", "-a", ...filter, "-p", pids.join(","), "-F", "Pn"], { encoding: "utf8" }).stdout;
+  const sockets: string[] = [];
+  let protocol = "";
+  for (const line of out.split("\n")) {
+    if (line.startsWith("P")) protocol = line.slice(1);
+    if (line.startsWith("n")) for (const end of line.slice(1).split("->")) sockets.push(`${protocol} ${end}`);
+  }
+  return sockets;
 }

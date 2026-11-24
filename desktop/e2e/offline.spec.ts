@@ -1,12 +1,25 @@
 // The offline guarantee at the desktop shell: nothing leaves the computer
-// through LM Korvin. These become Seam 3 (packaged app) tests once the app is
-// packaged.
+// through LM Korvin. With KORVIN_APP set they drive the packaged test build
+// (Seam 3), which CI runs with all outbound traffic blocked and monitored.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { execFileSync, spawnSync } from "node:child_process";
-import { readdir, readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { addCustomer, clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import {
+  addCustomer,
+  answerBackupFolderStep,
+  answerOpenDialog,
+  answerSaveDialog,
+  appProcesses,
+  clickMenu,
+  createBusinessFile,
+  goTo,
+  internetSockets,
+  launch,
+  PASSPHRASE,
+  unlock,
+  workspace,
+} from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -197,19 +210,19 @@ test("after a session that saves customers, the app's browser profile holds no t
  * network log covers every request, host lookup and socket of Chromium's network stack
  * in every process, and sampling the app's processes' internet sockets covers Node
  * (the main process and the local service), which bypasses that stack.
- * shortcut: sampling misses a Node socket that opens and closes between two samples, and
- * uses lsof (macOS, Linux); the blocked-egress release gate on the packaged app (#12, #66)
- * is the complete check.
+ * shortcut: sampling misses a Node socket that opens and closes between two samples;
+ * the packaged suite's blocked-egress run (desktop/e2e/offline-run.ts) is the complete check.
  */
 async function outboundAttempts(run: (app: ElectronApplication, page: Page) => Promise<void>) {
   const netLogPath = join(space.dir, "net-log.json");
   ({ app, page } = await launch(space.userData, {}, [`--log-net-log=${netLogPath}`]));
-  const root = app.process().pid!;
+  const watched = app;
   const sockets = new Set<string>();
   let sampling = true;
   const sampler = (async () => {
     while (sampling) {
-      for (const socket of internetSockets(root)) if (!/^(127(\.\d+){3}|\[::1\]):\d+$/.test(socket.split(" ")[1])) sockets.add(socket);
+      const pids = (await appProcesses(watched).catch(() => [])).map((p) => p.pid);
+      if (pids.length) for (const socket of internetSockets(pids)) if (!/^(127(\.\d+){3}|\[::1\]):\d+$/.test(socket.split(" ")[1])) sockets.add(socket);
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
   })();
@@ -235,32 +248,6 @@ type NetLog = {
   events: Array<{ source: { type: number } }>;
 };
 
-/** "<protocol> <address>" for every endpoint of every internet socket of `root` and its descendant processes. */
-function internetSockets(root: number): string[] {
-  const parents = execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" })
-    .trim()
-    .split("\n")
-    .map((line) => line.trim().split(/\s+/).map(Number));
-  const tree = new Set([root]);
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const [pid, ppid] of parents) {
-      if (tree.has(ppid) && !tree.has(pid)) {
-        tree.add(pid);
-        grew = true;
-      }
-    }
-  }
-  const out = spawnSync("lsof", ["-nP", "-a", "-i", "-p", [...tree].join(","), "-F", "Pn"], { encoding: "utf8" }).stdout;
-  const sockets: string[] = [];
-  let protocol = "";
-  for (const line of out.split("\n")) {
-    if (line.startsWith("P")) protocol = line.slice(1);
-    if (line.startsWith("n")) for (const end of line.slice(1).split("->")) sockets.push(`${protocol} ${end}`);
-  }
-  return sockets;
-}
-
 test("the traffic monitor notices a host lookup in Chromium and an internet socket in Node", async () => {
   const seen = await outboundAttempts(async (app) => {
     await expect(app.evaluate(({ session }) => session.defaultSession.resolveHost("localhost").then(() => "resolved"))).resolves.toBe("resolved");
@@ -277,14 +264,16 @@ test("the traffic monitor notices a host lookup in Chromium and an internet sock
   expect(seen.sockets).toEqual(expect.arrayContaining([expect.stringMatching(/^UDP \*:\d+$/)]));
 });
 
-test("a run through first run, unlock, a customer save, typing, printing and About attempts no outbound connection", async () => {
+test("a run through first run, unlock, a customer save, typing, printing, About, a backup and a restore attempts no outbound connection", async () => {
   const refused: string[] = [];
   const seen = await outboundAttempts(async (app, page) => {
     page.on("console", (message) => {
       if (/Content Security Policy/i.test(message.text())) refused.push(message.text());
     });
 
-    await createBusinessFile(app, page, join(space.dir, "Egress Test.korvin"));
+    const folder = join(space.dir, "Backup drive");
+    await mkdir(folder);
+    await createBusinessFile(app, page, join(space.dir, "Egress Test.korvin"), folder);
     await clickMenu(app, "lock");
     await unlock(page);
     await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
@@ -308,6 +297,23 @@ test("a run through first run, unlock, a customer save, typing, printing and Abo
     await page.getByRole("button", { name: "Settings" }).click();
     await page.getByRole("menuitem", { name: "About LM Korvin" }).click();
     await expect(page.getByRole("dialog", { name: "About LM Korvin" })).toContainText("releases");
+    await page.getByRole("dialog", { name: "About LM Korvin" }).getByRole("button", { name: "Close" }).click();
+
+    // Back up, then restore that backup into a new business file.
+    await goTo(page, "/settings/organization");
+    const backups = page.getByRole("region", { name: "Backups" });
+    await backups.getByRole("button", { name: "Back up now" }).click();
+    await expect(backups.getByText(/^Succeeded/)).toBeVisible();
+    await backups.getByRole("button", { name: "Restore a backup" }).click();
+    const [backup] = (await readdir(folder)).filter((name) => !name.includes("automatic")); // the lock wrote one
+    await answerOpenDialog(app, join(folder, backup));
+    await page.getByRole("button", { name: "Choose backup file" }).click();
+    await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
+    await answerSaveDialog(app, join(space.dir, "Egress Restored.korvin"));
+    await page.getByRole("button", { name: "Restore", exact: true }).click();
+    await answerBackupFolderStep(app, page);
+    await goTo(page, "/operations/customers");
+    await expect(page.getByText("Egress Check Customer").first()).toBeVisible();
     await page.waitForTimeout(1_000);
   });
 
