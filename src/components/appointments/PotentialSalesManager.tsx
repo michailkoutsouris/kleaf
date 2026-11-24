@@ -20,7 +20,6 @@ import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 
 interface PotentialSalesManagerProps {
   items: StoreCatalogItem[];
-  canManage: boolean;
 }
 
 const currencyFormatter = new Intl.NumberFormat("el-GR", {
@@ -53,7 +52,6 @@ function getSearchText(item: StoreCatalogItem) {
 
 const PotentialSalesManager = ({
   items,
-  canManage,
 }: PotentialSalesManagerProps) => {
   const { toast } = useToast();
   const [search, setSearch] = useState("");
@@ -221,7 +219,7 @@ const PotentialSalesManager = ({
                       </div>
                       <Switch
                         checked={enabled}
-                        disabled={!canManage || acting}
+                        disabled={acting}
                         aria-label={
                           enabled
                             ? t("Disable appointment topic")

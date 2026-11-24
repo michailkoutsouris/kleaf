@@ -317,7 +317,6 @@ const RegisterClosureService = () => {
               baseRegisterAmount={baseRegisterAmount ?? 100}
               locationNames={locationNames}
               onEdit={handleEditClosure}
-              canManage
             />
           )}
         </div>

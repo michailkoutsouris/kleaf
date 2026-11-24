@@ -98,7 +98,6 @@ interface SuppliersTableProps {
   orders?: PurchaseOrder[];
   onEdit: (supplier: InventorySupplier) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
 type SortField = "name" | "id" | "supplierType" | "rating" | "openOrderCount";
@@ -143,7 +142,6 @@ const SuppliersTable = ({
   orders = [],
   onEdit,
   onUpdate,
-  canManage = true,
 }: SuppliersTableProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -527,49 +525,47 @@ const SuppliersTable = ({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const supplier = row.original;
-          return (
-            <div
-              className="flex items-center justify-end gap-1"
-              onClick={(event) => event.stopPropagation()}
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => {
+        const supplier = row.original;
+        return (
+          <div
+            className="flex items-center justify-end gap-1"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DataTableIconActionButton
+              onClick={() => setHistorySupplier(supplier)}
+              title={t("Orders")}
+              aria-label={t("Orders")}
             >
-              <DataTableIconActionButton
-                onClick={() => setHistorySupplier(supplier)}
-                title={t("Orders")}
-                aria-label={t("Orders")}
-              >
-                <ClipboardList className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                onClick={() => onEdit(supplier)}
-                title={t("Edit supplier")}
-                aria-label={t("Edit supplier")}
-              >
-                <Pencil className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                tone="danger"
-                onClick={() => handleDelete(supplier)}
-                title={t("Delete supplier")}
-                aria-label={t("Delete supplier")}
-              >
-                <Trash2 className="h-4 w-4" />
-              </DataTableIconActionButton>
-            </div>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 132,
-      });
-    }
+              <ClipboardList className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              onClick={() => onEdit(supplier)}
+              title={t("Edit supplier")}
+              aria-label={t("Edit supplier")}
+            >
+              <Pencil className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              tone="danger"
+              onClick={() => handleDelete(supplier)}
+              title={t("Delete supplier")}
+              aria-label={t("Delete supplier")}
+            >
+              <Trash2 className="h-4 w-4" />
+            </DataTableIconActionButton>
+          </div>
+        );
+      },
+      enableSorting: false,
+      enableHiding: false,
+      size: 132,
+    });
     return defs;
-  }, [canManage, onEdit]);
+  }, [onEdit]);
 
   const supplierTable = useReactTable({
     data: sortedSuppliers,
@@ -815,49 +811,37 @@ const SuppliersTable = ({
         </div>
 
         <CardFooter className="border-t border-border/60 p-1 pt-1">
-          {canManage ? (
-            <div className="grid w-full grid-cols-3 gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2"
-                onClick={() => setHistorySupplier(supplier)}
-              >
-                <ClipboardList className="h-4 w-4" />
-                {t("Orders")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2"
-                onClick={() => onEdit(supplier)}
-              >
-                <Pencil className="h-4 w-4" />
-                {t("Edit")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2 text-destructive hover:text-destructive"
-                onClick={() => handleDelete(supplier)}
-                aria-label={t("Delete supplier")}
-                title={t("Delete supplier")}
-              >
-                <Trash2 className="h-4 w-4" />
-                {t("Delete")}
-              </Button>
-            </div>
-          ) : (
+          <div className="grid w-full grid-cols-3 gap-2">
             <Button
               size="sm"
               variant="ghost"
-              className="w-full justify-center"
+              className="w-full min-w-0 justify-center px-2"
               onClick={() => setHistorySupplier(supplier)}
             >
               <ClipboardList className="h-4 w-4" />
               {t("Orders")}
             </Button>
-          )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full min-w-0 justify-center px-2"
+              onClick={() => onEdit(supplier)}
+            >
+              <Pencil className="h-4 w-4" />
+              {t("Edit")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full min-w-0 justify-center px-2 text-destructive hover:text-destructive"
+              onClick={() => handleDelete(supplier)}
+              aria-label={t("Delete supplier")}
+              title={t("Delete supplier")}
+            >
+              <Trash2 className="h-4 w-4" />
+              {t("Delete")}
+            </Button>
+          </div>
         </CardFooter>
       </Card>
     );

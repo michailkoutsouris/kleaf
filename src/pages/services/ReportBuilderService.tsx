@@ -695,7 +695,7 @@ export default function ReportBuilderService() {
         </div>
 
         {/* scheduled emails & threshold alerts (cron-delivered) */}
-        <SchedulesSection saved={saved} canEdit />
+        <SchedulesSection saved={saved} />
       </div>
 
       <SaveReportDialog

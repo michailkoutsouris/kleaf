@@ -80,7 +80,6 @@ describe("PurchaseOrdersTable expandable order items", () => {
         onEdit={vi.fn()}
         onReceive={vi.fn()}
         onUpdate={vi.fn()}
-        canManage={false}
       />,
     );
 

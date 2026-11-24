@@ -64,8 +64,6 @@ interface BillDetailDialogProps {
   /** The list-row summary — paints instantly while the full record loads. */
   bill: Bill | null;
   supplierName: string;
-  /** Whether the viewer may change payment (adds the "Manage payment" sidecar). */
-  canManage?: boolean;
   /** Called after a successful payment change from the sidecar. */
   onSaved?: () => void;
 }
@@ -76,14 +74,13 @@ export function BillDetailDialog({
   onClose,
   bill,
   supplierName,
-  canManage = false,
   onSaved,
 }: BillDetailDialogProps) {
   const locale = getLanguage() === "el" ? "el-GR" : "en-US";
 
   // Payment management is offered as a sidecar pane beside the read-only view.
   const sidecarActions: SidecarAction[] =
-    canManage && bill
+    bill
       ? [
           {
             id: "payment",

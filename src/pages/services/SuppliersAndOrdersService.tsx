@@ -401,7 +401,6 @@ const SuppliersAndOrdersService = () => {
                 orders={orders}
                 onEdit={handleEditSupplier}
                 onUpdate={() => {}}
-                canManage
               />
             )}
           </TabsContent>
@@ -436,7 +435,6 @@ const SuppliersAndOrdersService = () => {
                 onEdit={handleEditOrder}
                 onReceive={handleReceiveOrder}
                 onUpdate={() => {}}
-                canManage
               />
             )}
           </TabsContent>
@@ -448,7 +446,7 @@ const SuppliersAndOrdersService = () => {
               className="pt-1"
               title={t("Expense ledger")}
             />
-            <RecurringExpensesPanel canManage suppliers={coreSuppliers} />
+            <RecurringExpensesPanel suppliers={coreSuppliers} />
             <BillsTable
               bills={coreBills}
               suppliers={coreSuppliers}
@@ -458,7 +456,6 @@ const SuppliersAndOrdersService = () => {
                 setIsBillDialogOpen(true);
               }}
               onUpdate={() => {}}
-              canManage
             />
           </TabsContent>
         </Tabs>

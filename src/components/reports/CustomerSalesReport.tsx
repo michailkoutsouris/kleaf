@@ -117,7 +117,6 @@ interface CustomerSalesReportProps {
   customers: Customer[];
   sales: CustomerSaleRecord[];
   loading?: boolean;
-  canManage?: boolean;
   onEditSale?: (sale: CustomerSaleRecord) => void;
   onDeleteSale?: (sale: CustomerSaleRecord, customerName: string) => void;
   onSendForInvoicing?: (sale: CustomerSaleRecord) => void;
@@ -128,7 +127,6 @@ const CustomerSalesReport = ({
   customers,
   sales,
   loading = false,
-  canManage = true,
   onEditSale,
   onDeleteSale,
   onSendForInvoicing,
@@ -157,11 +155,9 @@ const CustomerSalesReport = ({
     [sales],
   );
 
-  const canManageRows =
-    canManage &&
-    Boolean(
-      onEditSale || onDeleteSale || onSendForInvoicing || onIssueDeliveryNote,
-    );
+  const canManageRows = Boolean(
+    onEditSale || onDeleteSale || onSendForInvoicing || onIssueDeliveryNote,
+  );
 
   const columns = useMemo<ColumnDef<CustomerSaleRecord>[]>(() => {
     const defs: ColumnDef<CustomerSaleRecord>[] = [

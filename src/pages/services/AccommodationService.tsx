@@ -1145,7 +1145,6 @@ const AccommodationService = () => {
                 bookings={bookings}
                 onEdit={handleEditBooking}
                 onUpdate={() => {}}
-                canManage
               />
             )}
           </div>

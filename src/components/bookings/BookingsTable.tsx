@@ -71,10 +71,9 @@ interface BookingsTableProps {
   bookings: Booking[];
   onEdit: (booking: Booking) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
-const BookingsTable = ({ bookings, onEdit, onUpdate, canManage = true }: BookingsTableProps) => {
+const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
   const { toast } = useToast();
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
@@ -353,35 +352,33 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, canManage = true }: Booking
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-1">
-            <DataTableIconActionButton
-              onClick={() => onEdit(row.original)}
-              aria-label={t("Edit Booking")}
-            >
-              <Pencil className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              onClick={() => handleDeleteClick(row.original.id, row.original)}
-              aria-label={t("Delete Booking")}
-            >
-              <Trash2 className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1">
+          <DataTableIconActionButton
+            onClick={() => onEdit(row.original)}
+            aria-label={t("Edit Booking")}
+          >
+            <Pencil className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            onClick={() => handleDeleteClick(row.original.id, row.original)}
+            aria-label={t("Delete Booking")}
+          >
+            <Trash2 className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
 
     return defs;
-  }, [bookings, canManage, onEdit]);
+  }, [bookings, onEdit]);
 
   const table = useReactTable({
     data: bookings,

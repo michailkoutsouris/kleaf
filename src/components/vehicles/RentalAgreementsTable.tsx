@@ -52,7 +52,6 @@ interface RentalAgreementsTableProps {
   rentals: RentalAgreementRecord[];
   vehicles: VehicleRecord[];
   customers: Customer[];
-  canManage: boolean;
   onEdit: (rental: RentalAgreementRecord) => void;
   onClose: (rental: RentalAgreementRecord) => void;
   onChanged?: () => void;
@@ -91,7 +90,6 @@ const RentalAgreementsTable = ({
   rentals,
   vehicles,
   customers,
-  canManage,
   onEdit,
   onClose,
   onChanged,
@@ -288,7 +286,7 @@ const RentalAgreementsTable = ({
             steps={RENTAL_STEPS}
             current={row.original.agreementStatus}
             sideStates={RENTAL_SIDE_STATES}
-            disabled={!canManage || actingId === row.original.publicId}
+            disabled={actingId === row.original.publicId}
             onSelect={(next) => runStatusChange(row.original, next)}
           />
         ),
@@ -348,7 +346,6 @@ const RentalAgreementsTable = ({
                   aria-label={t("Send for invoicing")}
                   tone="accent"
                   onClick={() => onClose(rental)}
-                  disabled={!canManage}
                 >
                   <Invoice className="h-4 w-4" />
                 </DataTableIconActionButton>
@@ -356,7 +353,7 @@ const RentalAgreementsTable = ({
               <DataTableIconActionButton
                 aria-label={t("Edit")}
                 onClick={() => onEdit(rental)}
-                disabled={!canManage || closed}
+                disabled={closed}
               >
                 <Pencil className="h-4 w-4" />
               </DataTableIconActionButton>
@@ -364,7 +361,7 @@ const RentalAgreementsTable = ({
                 aria-label={t("Delete")}
                 tone="danger"
                 onClick={() => setPendingDelete(rental)}
-                disabled={!canManage || closed}
+                disabled={closed}
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
@@ -379,7 +376,6 @@ const RentalAgreementsTable = ({
     [
       vehiclesByPublicId,
       customersByPublicId,
-      canManage,
       actingId,
       runStatusChange,
       onEdit,

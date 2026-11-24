@@ -48,7 +48,6 @@ interface BillsTableProps {
   isLoading?: boolean;
   onEdit: (bill: Bill) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
 const parseDateString = (dateStr: string): string | null => {
@@ -57,7 +56,7 @@ const parseDateString = (dateStr: string): string | null => {
   return match ? match[0] : null;
 };
 
-const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate, canManage = true }: BillsTableProps) => {
+const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: BillsTableProps) => {
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -359,42 +358,39 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate, can
               >
                 <Eye className="h-4 w-4" />
               </DataTableIconActionButton>
-              {canManage ? (
-                <>
-                  <DataTableIconActionButton
-                    onClick={() => setActionsBillId(bill.id)}
-                    aria-label={t("Manage payment")}
-                    title={t("Manage payment")}
-                  >
-                    <Wallet className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                  <DataTableIconActionButton
-                    onClick={() => onEdit(bill)}
-                    aria-label={t("Edit Bill")}
-                    title={t("Edit")}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                  <DataTableIconActionButton
-                    tone="danger"
-                    onClick={() => handleDeleteClick(bill.id)}
-                    aria-label={t("Delete Bill")}
-                    title={t("Delete")}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                </>
-              ) : null}
+              <>
+                <DataTableIconActionButton
+                  onClick={() => setActionsBillId(bill.id)}
+                  aria-label={t("Manage payment")}
+                  title={t("Manage payment")}
+                >
+                  <Wallet className="h-4 w-4" />
+                </DataTableIconActionButton>
+                <DataTableIconActionButton
+                  onClick={() => onEdit(bill)}
+                  aria-label={t("Edit Bill")}
+                  title={t("Edit")}
+                >
+                  <Pencil className="h-4 w-4" />
+                </DataTableIconActionButton>
+                <DataTableIconActionButton
+                  tone="danger"
+                  onClick={() => handleDeleteClick(bill.id)}
+                  aria-label={t("Delete Bill")}
+                  title={t("Delete")}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </DataTableIconActionButton>
+              </>
             </div>
           );
         },
         enableSorting: false,
         enableHiding: false,
-        size: canManage ? 176 : 48,
+        size: 176,
       },
     ],
     [
-      canManage,
       formatDateLabel,
       getSupplierName,
       moneyFormatter,
@@ -467,7 +463,6 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate, can
         supplierName={
           detailBill ? getSupplierName(detailBill.supplierId) : ""
         }
-        canManage={canManage}
         onSaved={onUpdate}
       />
 

@@ -454,7 +454,6 @@ const InventoryService = () => {
                 onTransferStock={handleTransferStock}
                 onViewTracking={handleViewTracking}
                 onUpdate={() => {}}
-                canManage
               />
             )}
           </TabsContent>

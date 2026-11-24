@@ -18,7 +18,6 @@ import { cn } from "@/lib/utils";
 type Props = {
   personnel: Personnel[];
   topics: StoreCatalogItem[];
-  canEdit: boolean;
 };
 
 const topicPrice = (topic: StoreCatalogItem) =>
@@ -27,7 +26,6 @@ const topicPrice = (topic: StoreCatalogItem) =>
 export function PersonnelAppointmentTopicsSection({
   personnel,
   topics,
-  canEdit,
 }: Props) {
   const { toast } = useToast();
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -190,7 +188,6 @@ export function PersonnelAppointmentTopicsSection({
                               <Checkbox
                                 className="mt-0.5"
                                 checked={selected}
-                                disabled={!canEdit}
                                 onCheckedChange={(checked) =>
                                   setSelectedIds((current) =>
                                     checked === true
@@ -212,7 +209,7 @@ export function PersonnelAppointmentTopicsSection({
                               type="number"
                               min={0}
                               step={0.01}
-                              disabled={!canEdit || !selected}
+                              disabled={!selected}
                               value={override.price ?? ""}
                               placeholder={String(topicPrice(topic))}
                               aria-label={`${topic.customName} ${t("Staff price")}`}
@@ -225,7 +222,7 @@ export function PersonnelAppointmentTopicsSection({
                               min={5}
                               max={1440}
                               step={5}
-                              disabled={!canEdit || !selected}
+                              disabled={!selected}
                               value={override.durationMinutes ?? ""}
                               placeholder={String(topic.appointmentDurationMinutes ?? 30)}
                               aria-label={`${topic.customName} ${t("Staff duration")}`}
@@ -242,17 +239,15 @@ export function PersonnelAppointmentTopicsSection({
                       })}
                     </div>
                   )}
-                  {canEdit ? (
-                    <Button
-                      type="button"
-                      className="w-full"
-                      disabled={saving || availableTopics.length === 0}
-                      onClick={() => void save()}
-                    >
-                      <Save />
-                      {saving ? t("Saving...") : t("Save appointment topics")}
-                    </Button>
-                  ) : null}
+                  <Button
+                    type="button"
+                    className="w-full"
+                    disabled={saving || availableTopics.length === 0}
+                    onClick={() => void save()}
+                  >
+                    <Save />
+                    {saving ? t("Saving...") : t("Save appointment topics")}
+                  </Button>
                 </div>
               ) : null}
             </div>

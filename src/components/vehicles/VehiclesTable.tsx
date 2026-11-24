@@ -48,7 +48,6 @@ import type { Customer } from "@/lib/storage";
 interface VehiclesTableProps {
   vehicles: VehicleRecord[];
   customers: Customer[];
-  canManage: boolean;
   onEdit: (vehicle: VehicleRecord) => void;
   onChanged?: () => void;
 }
@@ -56,7 +55,6 @@ interface VehiclesTableProps {
 const VehiclesTable = ({
   vehicles,
   customers,
-  canManage,
   onEdit,
   onChanged,
 }: VehiclesTableProps) => {
@@ -263,7 +261,6 @@ const VehiclesTable = ({
             <DataTableIconActionButton
               aria-label={t("Edit")}
               onClick={() => onEdit(row.original)}
-              disabled={!canManage}
             >
               <Pencil className="h-4 w-4" />
             </DataTableIconActionButton>
@@ -271,7 +268,6 @@ const VehiclesTable = ({
               aria-label={t("Delete")}
               tone="danger"
               onClick={() => setPendingDelete(row.original)}
-              disabled={!canManage}
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
@@ -282,7 +278,7 @@ const VehiclesTable = ({
         size: 88,
       },
     ],
-    [canManage, customerByPublicId, onEdit],
+    [customerByPublicId, onEdit],
   );
 
   const table = useReactTable({

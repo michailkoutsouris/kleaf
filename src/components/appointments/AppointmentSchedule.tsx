@@ -49,7 +49,6 @@ type Props = {
   personnel: Personnel[];
   services: StoreCatalogItem[];
   locations: LocationRecord[];
-  canManage: boolean;
   onEdit: (appointment: ServiceAppointmentRecord) => void;
   onEditClosure: (closure: ServiceAppointmentRecord) => void;
   onCreate: (
@@ -282,7 +281,6 @@ function AppointmentCard({
   person,
   service,
   rangeStart,
-  canManage,
   interactionMode,
   onEdit,
   isDragging,
@@ -295,7 +293,6 @@ function AppointmentCard({
   person: Personnel;
   service?: StoreCatalogItem;
   rangeStart: number;
-  canManage: boolean;
   interactionMode: ScheduleInteractionMode;
   onEdit: () => void;
   isDragging: boolean;
@@ -317,7 +314,7 @@ function AppointmentCard({
   const price = formatMoney(appointment.totalPrice);
   const isClosure = isScheduleClosure(appointment.source);
   const draggable =
-    canManage && canMoveScheduleItem(appointment.source, interactionMode);
+    canMoveScheduleItem(appointment.source, interactionMode);
 
   return (
     <button
@@ -387,7 +384,6 @@ function ScheduleGrid({
   columns,
   appointments,
   services,
-  canManage,
   interactionMode,
   bookingPolicy,
   onEdit,
@@ -397,7 +393,6 @@ function ScheduleGrid({
   columns: ScheduleColumn[];
   appointments: ServiceAppointmentRecord[];
   services: StoreCatalogItem[];
-  canManage: boolean;
   interactionMode: ScheduleInteractionMode;
   bookingPolicy: Pick<
     AppointmentBookingPolicy,
@@ -814,7 +809,6 @@ function ScheduleGrid({
     column: (typeof columnsWithEvents)[number],
   ) => {
     if (
-      !canManage ||
       interactionMode !== "appointment" ||
       dragState?.dragging ||
       savingId ||
@@ -1056,7 +1050,6 @@ function ScheduleGrid({
                 style={{ height: bodyHeight }}
                 onPointerDown={(event) => {
                   if (
-                    !canManage ||
                     interactionMode !== "closure" ||
                     event.button !== 0 ||
                     event.target !== event.currentTarget
@@ -1309,7 +1302,6 @@ function ScheduleGrid({
                         : undefined
                     }
                     rangeStart={range.start}
-                    canManage={canManage}
                     interactionMode={interactionMode}
                     isDragging={
                       dragState?.dragging === true &&
@@ -1346,7 +1338,6 @@ export function AppointmentSchedule({
   personnel,
   services,
   locations,
-  canManage,
   bookingPolicy,
   onEdit,
   onEditClosure,
@@ -1667,7 +1658,6 @@ export function AppointmentSchedule({
           appointments={scheduleAppointments}
           personnel={personnel}
           services={services}
-          canManage={canManage}
           onEdit={(appointment) =>
             isScheduleClosure(appointment.source)
               ? onEditClosure(appointment)
@@ -1679,7 +1669,6 @@ export function AppointmentSchedule({
           columns={columns}
           appointments={scheduleAppointments}
           services={services}
-          canManage={canManage}
           interactionMode={interactionMode}
           bookingPolicy={resolvedBookingPolicy}
           onEdit={(appointment) =>

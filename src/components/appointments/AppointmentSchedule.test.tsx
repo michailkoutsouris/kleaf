@@ -61,7 +61,6 @@ const renderSchedule = () =>
       personnel={[personnel, secondPersonnel]}
       services={[]}
       locations={[location]}
-      canManage
       onEdit={() => undefined}
       onEditClosure={() => undefined}
       onCreate={() => undefined}

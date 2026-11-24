@@ -92,11 +92,9 @@ const EMPTY_STATE: DialogState = {
 
 export function SchedulesSection({
   saved,
-  canEdit,
   defaultRecipient,
 }: {
   saved: SavedReportRecord[];
-  canEdit: boolean;
   defaultRecipient?: string | null;
 }) {
   const { toast } = useToast();
@@ -239,12 +237,10 @@ export function SchedulesSection({
             {t("Email saved reports on a cadence, or get low-stock and receivables digests.")}
           </CardDescription>
         </div>
-        {canEdit ? (
-          <Button type="button" variant="outline" onClick={openNew}>
-            <Plus className="mr-1 h-4 w-4" />
-            {t("New schedule")}
-          </Button>
-        ) : null}
+        <Button type="button" variant="outline" onClick={openNew}>
+          <Plus className="mr-1 h-4 w-4" />
+          {t("New schedule")}
+        </Button>
       </CardHeader>
       <CardContent className="pt-0">
         {schedules.length === 0 ? (
@@ -272,41 +268,39 @@ export function SchedulesSection({
                     ) : null}
                   </p>
                 </div>
-                {canEdit ? (
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <Switch
-                      checked={s.enabled}
-                      onCheckedChange={(v) => onToggle(s, v)}
-                      aria-label={t("Enabled")}
-                    />
-                    <DataTableIconActionButton
-                      type="button"
-                      onClick={() => onRunNow(s)}
-                      disabled={runningId === s.id}
-                      aria-label={t("Send now")}
-                      title={t("Send now")}
-                    >
-                      <PaperPlaneRight className="h-4 w-4" />
-                    </DataTableIconActionButton>
-                    <DataTableIconActionButton
-                      type="button"
-                      onClick={() => openEdit(s)}
-                      aria-label={t("Edit schedule")}
-                      title={t("Edit schedule")}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </DataTableIconActionButton>
-                    <DataTableIconActionButton
-                      type="button"
-                      tone="danger"
-                      onClick={() => onDelete(s)}
-                      aria-label={t("Delete schedule")}
-                      title={t("Delete schedule")}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </DataTableIconActionButton>
-                  </div>
-                ) : null}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Switch
+                    checked={s.enabled}
+                    onCheckedChange={(v) => onToggle(s, v)}
+                    aria-label={t("Enabled")}
+                  />
+                  <DataTableIconActionButton
+                    type="button"
+                    onClick={() => onRunNow(s)}
+                    disabled={runningId === s.id}
+                    aria-label={t("Send now")}
+                    title={t("Send now")}
+                  >
+                    <PaperPlaneRight className="h-4 w-4" />
+                  </DataTableIconActionButton>
+                  <DataTableIconActionButton
+                    type="button"
+                    onClick={() => openEdit(s)}
+                    aria-label={t("Edit schedule")}
+                    title={t("Edit schedule")}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </DataTableIconActionButton>
+                  <DataTableIconActionButton
+                    type="button"
+                    tone="danger"
+                    onClick={() => onDelete(s)}
+                    aria-label={t("Delete schedule")}
+                    title={t("Delete schedule")}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </DataTableIconActionButton>
+                </div>
               </li>
             ))}
           </ul>
