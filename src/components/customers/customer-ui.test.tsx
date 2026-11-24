@@ -14,7 +14,7 @@ import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
-import { formatMoney, getCurrencyLocale } from "@/shared/currency";
+import { formatMoney } from "@/shared/currency";
 
 describe("CustomerCountryFigure", () => {
   beforeEach(() => {
@@ -36,6 +36,16 @@ describe("CustomerCountryFigure", () => {
     expect(screen.getByText("42 Ermou Street, 10563 Athens")).toBeInTheDocument();
     expect(container.querySelector("img, iframe, canvas, .leaflet-container")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("names the country in the interface language and follows a language switch", () => {
+    setLanguage("de");
+    const { rerender } = render(<CustomerCountryFigure fullAddress="42 Ermou Street" country="GRC" />);
+    expect(screen.getByText("Griechenland")).toBeInTheDocument();
+
+    setLanguage("it");
+    rerender(<CustomerCountryFigure fullAddress="42 Ermou Street" country="GRC" />);
+    expect(screen.getByText("Grecia")).toBeInTheDocument();
   });
 
   it("shows a country it does not know as typed", () => {
@@ -89,7 +99,6 @@ describe("CustomerCountryFigure", () => {
     const formattedThreshold = formatMoney(
       CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
       getCachedSettings().currency,
-      { locale: getCurrencyLocale("en") },
     );
 
     render(

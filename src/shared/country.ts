@@ -2,12 +2,13 @@ import * as countries from "i18n-iso-countries";
 import elLocale from "i18n-iso-countries/langs/el.json";
 import enLocale from "i18n-iso-countries/langs/en.json";
 
+import { countryName } from "@/lib/formats";
+
 countries.registerLocale(enLocale);
 countries.registerLocale(elLocale);
 
+// Bundled names only to read typed input; displayed names come from the platform.
 const COUNTRY_LOOKUP_LANGUAGES = ["en", "el"] as const;
-
-export type CountryLanguage = (typeof COUNTRY_LOOKUP_LANGUAGES)[number];
 
 const MANUAL_COUNTRY_ALIASES: Record<string, string> = {
   "czech republic": "CZ",
@@ -237,31 +238,13 @@ export function normalizeCountryToAlpha3(
   return resolved.status === "resolved" ? resolved.alpha3 : undefined;
 }
 
-function getLocalizedCountryName(
-  rawInput: string | number | null | undefined,
-  language: CountryLanguage = "en",
-) {
+/**
+ * A country's name from the platform's display names, in the interface language;
+ * input it cannot resolve is shown as typed.
+ */
+export function formatCountryDisplayName(rawInput: string | number | null | undefined) {
   const resolved = resolveCountryInput(rawInput);
-
-  if (resolved.status !== "resolved") {
-    return undefined;
-  }
-
-  return (
-    countries.getName(resolved.alpha2, language) ||
-    countries.getName(resolved.alpha2, "en") ||
-    resolved.name
-  );
-}
-
-export function formatCountryDisplayName(
-  rawInput: string | number | null | undefined,
-  language: CountryLanguage = "en",
-) {
-  const localizedName = getLocalizedCountryName(rawInput, language);
-  if (localizedName) {
-    return localizedName;
-  }
+  if (resolved.status === "resolved") return countryName(resolved.alpha2) || resolved.name;
 
   const fallback = rawInput === null || rawInput === undefined ? "" : String(rawInput).trim();
   return fallback || undefined;

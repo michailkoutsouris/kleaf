@@ -14,7 +14,7 @@ export function CustomerCountryFigure({
   country,
   className,
 }: CustomerCountryFigureProps) {
-  const countryLabel = formatCountryDisplayName(country, getLanguage() === "el" ? "el" : "en");
+  const countryLabel = formatCountryDisplayName(country);
 
   // The country is its own line, so drop it from the end of the address.
   let address = fullAddress?.trim() ?? "";
