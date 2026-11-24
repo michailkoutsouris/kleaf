@@ -26,7 +26,7 @@ import { pathToFileURL } from "node:url";
 
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
 import { createIdleLock } from "./idle-lock";
-import { applyNetworkPolicy, CONTENT_SECURITY_POLICY } from "./network-policy";
+import { applyNetworkPolicy, CONTENT_SECURITY_POLICY, SPELLCHECK } from "./network-policy";
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
 const ORIGIN = "app://korvin";
@@ -200,6 +200,7 @@ function createWindow() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      spellcheck: SPELLCHECK,
     },
   });
   win.webContents.on("input-event", () => idleLock.touch());
