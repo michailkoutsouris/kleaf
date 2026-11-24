@@ -10,26 +10,6 @@ export const el: Record<string, string> = {
   "Hide password": "Απόκρυψη κωδικού",
   "Show password": "Εμφάνιση κωδικού",
   "Loading": "Φόρτωση",
-  "Can't find": "Δεν βρέθηκαν αποτελέσματα για",
-  "Map Type": "Τύπος Χάρτη",
-  "Layers": "Επίπεδα",
-  "Select layers": "Επιλογή επιπέδων",
-  "Zoom controls": "Χειριστήρια ζουμ",
-  "Zoom in": "Μεγέθυνση",
-  "Zoom out": "Σμίκρυνση",
-  "Exit fullscreen": "Έξοδος από πλήρη οθόνη",
-  "Enter fullscreen": "Προβολή σε πλήρη οθόνη",
-  "Locating...": "Εντοπισμός...",
-  "Stop tracking": "Διακοπή παρακολούθησης",
-  "Track location": "Παρακολούθηση τοποθεσίας",
-  "Stop location tracking": "Διακοπή παρακολούθησης τοποθεσίας",
-  "Start location tracking": "Έναρξη παρακολούθησης τοποθεσίας",
-  "Draw": "Σχεδίαση",
-  "Edit shapes": "Επεξεργασία σχημάτων",
-  "Remove shapes": "Αφαίρεση σχημάτων",
-  "Drag handles or markers to edit.": "Σύρετε τις λαβές ή τους δείκτες για επεξεργασία.",
-  "Click on a shape to remove.": "Κάντε κλικ σε ένα σχήμα για αφαίρεση.",
-  "Undo": "Αναίρεση",
   "ABC-1234": "ΑΒΧ-1234",
   "Reverse camera": "Κάμερα οπισθοπορείας",
   "Lane assist": "Υποβοήθηση διατήρησης λωρίδας",
@@ -292,7 +272,6 @@ export const el: Record<string, string> = {
   "Select a currency": "Επιλέξτε νόμισμα",
   "Search currency": "Αναζήτηση νομίσματος",
   "No currency found": "Δεν βρέθηκε νόμισμα",
-  "Edit the selected address manually": "Επεξεργαστείτε χειροκίνητα την επιλεγμένη διεύθυνση",
   "Rows": "Γραμμές",
   "Close notifications": "Κλείσιμο ειδοποιήσεων",
   "Try again": "Δοκιμάστε ξανά",
@@ -484,9 +463,6 @@ export const el: Record<string, string> = {
   "Profile photo": "Φωτογραφία προφίλ",
   "No image uploaded yet": "Δεν έχει μεταφορτωθεί ακόμη εικόνα",
   "Upload image": "Μεταφόρτωση εικόνας",
-  "Image link": "Σύνδεσμος εικόνας",
-  "Load image link": "Φόρτωση συνδέσμου εικόνας",
-  "https://example.com/photo.jpg": "https://example.com/photo.jpg",
   Zoom: "Ζουμ",
   "Save photo": "Αποθήκευση φωτογραφίας",
   "Avatar updated": "Η φωτογραφία ενημερώθηκε",
@@ -511,12 +487,8 @@ export const el: Record<string, string> = {
     "Χρησιμοποιήστε εικόνα JPG, PNG ή WebP.",
   "Please use an image smaller than 8 MB.":
     "Χρησιμοποιήστε εικόνα μικρότερη από 8 MB.",
-  "Please use a valid http or https image link.":
-    "Χρησιμοποιήστε έγκυρο σύνδεσμο εικόνας http ή https.",
   "Please use a valid https image link.":
     "Χρησιμοποιήστε έγκυρο σύνδεσμο εικόνας https.",
-  "The image link could not be loaded.":
-    "Δεν ήταν δυνατή η φόρτωση του συνδέσμου εικόνας.",
   "The image could not be decoded.": "Δεν ήταν δυνατή η ανάγνωση της εικόνας.",
   "Image processing is not available in this browser.":
     "Η επεξεργασία εικόνας δεν είναι διαθέσιμη σε αυτό το πρόγραμμα περιήγησης.",
@@ -1681,8 +1653,6 @@ export const el: Record<string, string> = {
   Anonymous: "Ανώνυμος",
   "Not recorded": "Δεν έχει καταγραφεί",
   "Customer geography": "Γεωγραφία πελάτη",
-  "Unknown market": "Άγνωστη αγορά",
-  "Location pending": "Εκκρεμεί τοποθεσία",
   "Open workspace": "Άνοιγμα χώρου εργασίας",
   "Independent account": "Ανεξάρτητος λογαριασμός",
   "No contact details yet": "Δεν υπάρχουν ακόμη στοιχεία επικοινωνίας",
@@ -1726,24 +1696,7 @@ export const el: Record<string, string> = {
   "Show as table": "Εμφάνιση ως πίνακας",
   "Contact details": "Στοιχεία επικοινωνίας",
   "Address details": "Στοιχεία διεύθυνσης",
-  "Address line 2": "Γραμμή διεύθυνσης 2",
-  "Apartment, suite, unit, building": "Διαμέρισμα, σουίτα, μονάδα, κτίριο",
-  "Edit address": "Επεξεργασία διεύθυνσης",
-  "Clear address": "Καθαρισμός διεύθυνσης",
-  "No address found": "Δεν βρέθηκε διεύθυνση",
-  "Start typing an address": "Ξεκινήστε να πληκτρολογείτε μια διεύθυνση",
-  "Select a valid address from the list":
-    "Επιλέξτε μια έγκυρη διεύθυνση από τη λίστα",
-  "Address autocomplete is unavailable right now":
-    "Η αυτόματη συμπλήρωση διεύθυνσης δεν είναι διαθέσιμη αυτή τη στιγμή",
-  "Couldn't load the selected address":
-    "Δεν ήταν δυνατή η φόρτωση της επιλεγμένης διεύθυνσης",
   "Customer sales": "Πωλήσεις πελάτη",
-  "Country preview unavailable": "Δεν είναι διαθέσιμη προεπισκόπηση χώρας",
-  "Add a customer country to show the geographic view.":
-    "Προσθέστε χώρα πελάτη για να εμφανιστεί η γεωγραφική προβολή.",
-  "We couldn't match this country to a supported outline yet.":
-    "Δεν ήταν δυνατή η αντιστοίχιση αυτής της χώρας με κάποιο υποστηριζόμενο περίγραμμα ακόμη.",
 
   // Supplier detail + views
   "Loading supplier workspace...": "Φόρτωση χώρου εργασίας προμηθευτή...",
@@ -3888,10 +3841,8 @@ export const el: Record<string, string> = {
   "Looking up...": "Αναζήτηση...",
   "Company data loaded successfully":
     "Τα στοιχεία της εταιρείας φορτώθηκαν επιτυχώς",
-  "Business not found": "Η επιχείρηση δεν βρέθηκε",
   "Lookup failed. You can enter the data manually.":
     "Η αναζήτηση απέτυχε. Μπορείτε να εισάγετε τα στοιχεία χειροκίνητα.",
-  "Enter manually": "Χειροκίνητη εισαγωγή",
   "Tax ID (AFM)": "ΑΦΜ",
   Profession: "Επάγγελμα",
   Street: "Οδός",
