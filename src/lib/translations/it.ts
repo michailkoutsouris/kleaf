@@ -4615,4 +4615,18 @@ export const it: Record<string, string> = {
   "Choose a passphrase.": "Scelga una passphrase.",
   "Issue a new recovery key first.": "Emetta prima una nuova chiave di recupero.",
   "Open a business file first.": "Apra prima un file aziendale.",
+
+  // Desktop app: Remember on this computer (Linux keyring)
+  "Remember on this computer": "Ricorda su questo computer",
+  "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.": "Sblocca questo file aziendale senza la passphrase all'avvio di LM Korvin. Il portachiavi del suo desktop custodisce la chiave.",
+  "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.": "È una comodità che scambia un po' di protezione con la rapidità. Il portachiavi del suo desktop custodisce la chiave, quindi chiunque possa usare questa sessione del desktop, e qualsiasi programma lei esegua, può aprire questo file aziendale senza la passphrase. La lasci disattivata su computer condivisi o non affidabili.",
+  "LM Korvin uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.": "LM Korvin usa il portachiavi solo all'avvio. Dopo un blocco, chiede la passphrase. I backup si aprono ancora solo con la passphrase o con la chiave di recupero.",
+  "Turn on": "Attiva",
+  "Unlocking with your desktop keyring…": "Sblocco con il portachiavi del suo desktop…",
+  "Unlock with the passphrase or the recovery key.": "Sblocchi con la passphrase o con la chiave di recupero.",
+  "The keyring entry for this business file is missing on this computer.": "In questo computer manca la voce del portachiavi per questo file aziendale.",
+  "Your desktop keyring is locked or not available.": "Il portachiavi del suo desktop è bloccato o non disponibile.",
+  "Your desktop keyring has changed since you turned on Remember on this computer.": "Il portachiavi del suo desktop è cambiato da quando ha attivato «Ricorda su questo computer».",
+  "The keyring no longer opens this business file.": "Il portachiavi non apre più questo file aziendale.",
+  "After a lock, LM Korvin needs the passphrase until it restarts.": "Dopo un blocco, LM Korvin ha bisogno della passphrase finché non viene riavviato.",
 };

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -18,6 +18,9 @@ function fakeDesktop(overrides: Partial<KorvinDesktop> = {}) {
     reissueRecoveryKey: vi.fn(async () => ({ status: 200, body: { recoveryKey: NEW_KEY } })),
     confirmRecoveryKey: vi.fn(async () => ({ status: 200, body: null })),
     revealKey: vi.fn(async () => ({ status: 200, body: { databaseKey: DATABASE_KEY } })),
+    keyringSettings: vi.fn(async () => ({ status: 200, body: { offered: false, on: false } })),
+    rememberOnThisComputer: vi.fn(async () => ({ status: 200, body: null })),
+    forgetOnThisComputer: vi.fn(async () => ({ status: 200, body: null })),
     ...overrides,
   } as unknown as KorvinDesktop;
 }
@@ -122,5 +125,74 @@ describe("Business file security settings", () => {
     dialog = screen.getByRole("dialog");
     expect(within(dialog).queryByText(DATABASE_KEY, { exact: false })).not.toBeInTheDocument();
     expect(within(dialog).getByLabelText("Passphrase")).toHaveValue("");
+  });
+
+  describe("Remember on this computer", () => {
+    const keyring = (offered: boolean, on: boolean) =>
+      vi.fn(async () => ({ status: 200, body: { offered, on } }));
+
+    it("is hidden unless the shell has identified a real desktop keyring", async () => {
+      const api = fakeDesktop();
+      setup(api);
+      await waitFor(() => expect(api.keyringSettings).toHaveBeenCalled());
+      expect(screen.getByRole("button", { name: "Change passphrase" })).toBeInTheDocument();
+      expect(screen.queryByText("Remember on this computer")).not.toBeInTheDocument();
+      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    });
+
+    it("is off by default, and turning it on explains the trade-off and asks for the passphrase", async () => {
+      const api = fakeDesktop({ keyringSettings: keyring(true, false) });
+      const { user } = setup(api);
+      const toggle = await screen.findByRole("switch", { name: "Remember on this computer" });
+      expect(toggle).not.toBeChecked();
+
+      await user.click(toggle);
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByText(/a convenience that trades some protection for speed/)).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(/anyone who can use this desktop session, and any program you run, can open this business file/),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText(/Backups still open only with the passphrase or the recovery key/)).toBeInTheDocument();
+      expect(api.rememberOnThisComputer).not.toHaveBeenCalled();
+
+      await user.type(within(dialog).getByLabelText("Passphrase"), "the passphrase");
+      await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+
+      expect(api.rememberOnThisComputer).toHaveBeenCalledWith("the passphrase");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("switch", { name: "Remember on this computer" })).toBeChecked();
+    });
+
+    it("stays off when the passphrase is wrong, and says so", async () => {
+      const api = fakeDesktop({
+        keyringSettings: keyring(true, false),
+        rememberOnThisComputer: vi.fn(async () => ({ status: 401, body: { code: "WRONG_PASSPHRASE" } })),
+      });
+      const { user } = setup(api);
+      await user.click(await screen.findByRole("switch", { name: "Remember on this computer" }));
+      const dialog = screen.getByRole("dialog");
+      await user.type(within(dialog).getByLabelText("Passphrase"), "not it");
+      await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: "destructive", description: "The passphrase is not correct. Check it and try again." }),
+      );
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      expect(screen.getByRole("switch", { name: "Remember on this computer" })).not.toBeChecked();
+    });
+
+    it("turning it off removes it at once", async () => {
+      const api = fakeDesktop({ keyringSettings: keyring(true, true) });
+      const { user } = setup(api);
+      const toggle = await screen.findByRole("switch", { name: "Remember on this computer" });
+      expect(toggle).toBeChecked();
+
+      await user.click(toggle);
+
+      expect(api.forgetOnThisComputer).toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("switch", { name: "Remember on this computer" })).not.toBeChecked());
+    });
   });
 });

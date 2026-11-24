@@ -5925,4 +5925,18 @@ export const el: Record<string, string> = {
   "Choose a passphrase.": "Επιλέξτε μια φράση πρόσβασης.",
   "Issue a new recovery key first.": "Εκδώστε πρώτα νέο κλειδί ανάκτησης.",
   "Open a business file first.": "Ανοίξτε πρώτα ένα αρχείο επιχείρησης.",
+
+  // Desktop app: Remember on this computer (Linux keyring)
+  "Remember on this computer": "Απομνημόνευση σε αυτόν τον υπολογιστή",
+  "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.": "Ξεκλείδωμα αυτού του αρχείου επιχείρησης χωρίς τη φράση πρόσβασης όταν ξεκινά το LM Korvin. Το κλειδί το φυλάσσει η κλειδοθήκη της επιφάνειας εργασίας σας.",
+  "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.": "Πρόκειται για μια διευκόλυνση που θυσιάζει μέρος της προστασίας για χάρη της ταχύτητας. Το κλειδί το φυλάσσει η κλειδοθήκη της επιφάνειας εργασίας σας, οπότε όποιος μπορεί να χρησιμοποιήσει αυτήν τη συνεδρία της επιφάνειας εργασίας, καθώς και κάθε πρόγραμμα που εκτελείτε, μπορεί να ανοίξει αυτό το αρχείο επιχείρησης χωρίς τη φράση πρόσβασης. Αφήστε το απενεργοποιημένο σε κοινόχρηστους ή μη αξιόπιστους υπολογιστές.",
+  "LM Korvin uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.": "Το LM Korvin χρησιμοποιεί την κλειδοθήκη μόνο όταν ξεκινά. Μετά από κλείδωμα, ζητά τη φράση πρόσβασης. Τα αντίγραφα ασφαλείας ανοίγουν ακόμη μόνο με τη φράση πρόσβασης ή με το κλειδί ανάκτησης.",
+  "Turn on": "Ενεργοποίηση",
+  "Unlocking with your desktop keyring…": "Ξεκλείδωμα με την κλειδοθήκη της επιφάνειας εργασίας σας…",
+  "Unlock with the passphrase or the recovery key.": "Ξεκλειδώστε με τη φράση πρόσβασης ή με το κλειδί ανάκτησης.",
+  "The keyring entry for this business file is missing on this computer.": "Η καταχώριση της κλειδοθήκης για αυτό το αρχείο επιχείρησης λείπει από αυτόν τον υπολογιστή.",
+  "Your desktop keyring is locked or not available.": "Η κλειδοθήκη της επιφάνειας εργασίας σας είναι κλειδωμένη ή μη διαθέσιμη.",
+  "Your desktop keyring has changed since you turned on Remember on this computer.": "Η κλειδοθήκη της επιφάνειας εργασίας σας έχει αλλάξει από τότε που ενεργοποιήσατε την Απομνημόνευση σε αυτόν τον υπολογιστή.",
+  "The keyring no longer opens this business file.": "Η κλειδοθήκη δεν ανοίγει πλέον αυτό το αρχείο επιχείρησης.",
+  "After a lock, LM Korvin needs the passphrase until it restarts.": "Μετά από κλείδωμα, το LM Korvin χρειάζεται τη φράση πρόσβασης μέχρι να ξεκινήσει ξανά.",
 };

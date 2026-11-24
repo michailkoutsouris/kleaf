@@ -5803,4 +5803,18 @@ export const en: Record<string, string> = {
   "Choose a passphrase.": "Choose a passphrase.",
   "Issue a new recovery key first.": "Issue a new recovery key first.",
   "Open a business file first.": "Open a business file first.",
+
+  // Desktop app: Remember on this computer (Linux keyring)
+  "Remember on this computer": "Remember on this computer",
+  "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.": "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.",
+  "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.": "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.",
+  "LM Korvin uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.": "LM Korvin uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.",
+  "Turn on": "Turn on",
+  "Unlocking with your desktop keyring…": "Unlocking with your desktop keyring…",
+  "Unlock with the passphrase or the recovery key.": "Unlock with the passphrase or the recovery key.",
+  "The keyring entry for this business file is missing on this computer.": "The keyring entry for this business file is missing on this computer.",
+  "Your desktop keyring is locked or not available.": "Your desktop keyring is locked or not available.",
+  "Your desktop keyring has changed since you turned on Remember on this computer.": "Your desktop keyring has changed since you turned on Remember on this computer.",
+  "The keyring no longer opens this business file.": "The keyring no longer opens this business file.",
+  "After a lock, LM Korvin needs the passphrase until it restarts.": "After a lock, LM Korvin needs the passphrase until it restarts.",
 };

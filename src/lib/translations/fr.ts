@@ -4615,4 +4615,18 @@ export const fr: Record<string, string> = {
   "Choose a passphrase.": "Choisissez une phrase secrète.",
   "Issue a new recovery key first.": "Émettez d'abord une nouvelle clé de récupération.",
   "Open a business file first.": "Ouvrez d'abord un fichier d'entreprise.",
+
+  // Desktop app: Remember on this computer (Linux keyring)
+  "Remember on this computer": "Mémoriser sur cet ordinateur",
+  "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.": "Déverrouille ce fichier d'entreprise sans la phrase secrète au démarrage de LM Korvin. Le trousseau de clés de votre bureau conserve la clé.",
+  "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.": "C'est une commodité qui échange un peu de protection contre de la rapidité. Le trousseau de clés de votre bureau conserve la clé : toute personne qui peut utiliser cette session de bureau, ainsi que tout programme que vous exécutez, peut ouvrir ce fichier d'entreprise sans la phrase secrète. Laissez cette option désactivée sur les ordinateurs partagés ou peu fiables.",
+  "LM Korvin uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.": "LM Korvin n'utilise le trousseau de clés qu'au démarrage. Après un verrouillage, il demande la phrase secrète. Les sauvegardes s'ouvrent toujours uniquement avec la phrase secrète ou la clé de récupération.",
+  "Turn on": "Activer",
+  "Unlocking with your desktop keyring…": "Déverrouillage avec le trousseau de clés de votre bureau…",
+  "Unlock with the passphrase or the recovery key.": "Déverrouillez avec la phrase secrète ou la clé de récupération.",
+  "The keyring entry for this business file is missing on this computer.": "L'entrée du trousseau de clés pour ce fichier d'entreprise est absente de cet ordinateur.",
+  "Your desktop keyring is locked or not available.": "Le trousseau de clés de votre bureau est verrouillé ou indisponible.",
+  "Your desktop keyring has changed since you turned on Remember on this computer.": "Le trousseau de clés de votre bureau a changé depuis que vous avez activé « Mémoriser sur cet ordinateur ».",
+  "The keyring no longer opens this business file.": "Le trousseau de clés n'ouvre plus ce fichier d'entreprise.",
+  "After a lock, LM Korvin needs the passphrase until it restarts.": "Après un verrouillage, LM Korvin a besoin de la phrase secrète jusqu'à son redémarrage.",
 };
