@@ -1,10 +1,76 @@
 import { describe, expect, it } from "vitest";
 
-import { checkTaxId } from "@/shared/country-presets";
+import { checkTaxId, type CountryPreset, findCountryPresetProblems } from "@/shared/country-presets";
 
 import presetFile from "../../data/country-presets.json";
 
-const presets = presetFile.presets;
+// The data checks below prove the file has this shape; JSON imports widen literals to string.
+const presets = presetFile.presets as unknown as Record<string, CountryPreset>;
+
+// ISO 3166-1 alpha-2 codes of the 27 EU member states (Greece is GR, not its VAT prefix EL).
+const EU_27 = ["AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE",
+  "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK"];
+
+describe("country presets", () => {
+  it("cover the EU-27 and the UK by ISO country code, plus Other", () => {
+    expect(Object.keys(presets).sort()).toEqual([...EU_27, "GB", "OTHER"].sort());
+  });
+
+  it("flag Greece as needing certified software or an online channel, with a bilingual notice that stays on", () => {
+    const { documentValidity } = presets.GR;
+    expect(documentValidity.requiresCertifiedChannel).toBe(true);
+    expect(documentValidity.notice).toEqual({
+      text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" },
+      canTurnOff: false,
+    });
+  });
+
+  it("give Other no tax codes and a neutral notice that can be turned off", () => {
+    const other = presets.OTHER;
+    expect(other.taxCodes).toEqual([]);
+    expect(other.documentValidity.requiresCertifiedChannel).toBeNull();
+    expect(other.documentValidity.notice.canTurnOff).toBe(true);
+  });
+});
+
+describe("country preset data checks", () => {
+  it("pass for the shipped file", () => {
+    expect(findCountryPresetProblems(presetFile)).toEqual([]);
+  });
+
+  // Each case breaks one copy of the Greek preset; the checks must name it.
+  const broken: Array<[string, (preset: any) => void]> = [
+    ["no source date", (p) => delete p.sourceDate],
+    ["no tax-rate source", (p) => (p.taxSources = [])],
+    ["a source without a date", (p) => delete p.documentValidity.sources[0].accessed],
+    ["no document-validity source", (p) => (p.documentValidity.sources = [])],
+    ["a rate above 100%", (p) => (p.taxCodes[0].rate = 100.5)],
+    ["a negative rate", (p) => (p.taxCodes[0].rate = -1)],
+    ["a rate with 5 decimals", (p) => (p.taxCodes[0].rate = 24.00001)],
+    ["an unknown currency", (p) => (p.currency = "EUD")],
+    ["a group naming a missing code", (p) => p.taxGroups[0].codes.push("vat-99")],
+    ["a default group that does not exist", (p) => (p.defaultTaxGroup = "nope")],
+    ["a tax-ID format that does not compile", (p) => (p.taxId.format = "^(\\d{9}$")],
+    ["an unanchored tax-ID format", (p) => (p.taxId.format = "\\d{9}")],
+    ["no document titles", (p) => delete p.documentTitles],
+    ["a missing receipt title", (p) => delete p.documentTitles.el.receipt],
+    ["titles missing for one of its languages", (p) => delete p.documentTitles.en],
+    ["an exempt code without a printed note", (p) => {
+      const exempt = p.taxCodes.find((code: any) => code.kind === "exempt");
+      exempt.note.el = "";
+    }],
+    ["a tax code without a kind", (p) => delete p.taxCodes[0].kind],
+    ["a tax code without the apply-on-top flag", (p) => delete p.taxCodes[0].applyOnTop],
+  ];
+
+  it.each(broken)("fail for a preset with %s", (_, breakIt) => {
+    const greece = structuredClone(presets.GR);
+    breakIt(greece);
+    const problems = findCountryPresetProblems({ presets: { GR: greece } });
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems.every((problem) => problem.startsWith("GR"))).toBe(true);
+  });
+});
 
 describe("Greek tax ID (ΑΦΜ)", () => {
   const afm = presets.GR.taxId;
@@ -22,5 +88,53 @@ describe("Greek tax ID (ΑΦΜ)", () => {
     expect(checkTaxId(afm, "12345678")).toBe(false); // digit missing
     expect(checkTaxId(afm, "1234567833")).toBe(false); // digit doubled
     expect(checkTaxId(afm, "12345678O")).toBe(false); // letter O for zero
+  });
+});
+
+describe("EU and UK VAT-number formats", () => {
+  // [fabricated sample that passes its country's own check digit (generated with
+  // python-stdnum), ...mistyped variants]. Mistypes are a dropped or extra
+  // character, or the letter O typed for a zero-like digit.
+  const cases: Record<string, [string, ...string[]]> = {
+    AT: ["ATU71707691", "ATU7170769", "ATUO1707691", "AT71707691"],
+    BE: ["BE0175376000", "BE017537600", "BEO175376000"],
+    BG: ["BG834716523", "BG83471652", "BGO34716523"],
+    CY: ["CY24377080H", "CY24377080", "CYO4377080H"],
+    CZ: ["CZ39031543", "CZ3903154", "CZO9031543"],
+    DE: ["DE322810517", "DE32281051", "DEO22810517"],
+    DK: ["DK26 67 16 20", "DK26 67 16 2", "DKO6 67 16 20"],
+    EE: ["EE256943694", "EE25694369", "EEO56943694"],
+    ES: ["ESB29569399", "ESB2956939", "ESBO9569399"],
+    FI: ["FI44737530", "FI4473753", "FIO4737530"],
+    FR: ["FR39767860836", "FR3976786083", "FR397678608367"],
+    GR: ["EL448756087", "EL44875608", "ELO48756087"],
+    HR: ["HR17914787765", "HR1791478776", "HRO7914787765"],
+    HU: ["HU68811013", "HU6881101", "HUO8811013"],
+    IE: ["IE0444074I", "IE0444074", "IEO444074I"],
+    IT: ["IT89080630851", "IT8908063085", "ITO9080630851"],
+    LT: ["LT329155717", "LT32915571", "LTO29155717"],
+    LU: ["LU12748638", "LU1274863", "LUO2748638"],
+    LV: ["LV48692929432", "LV4869292943", "LVO8692929432"],
+    MT: ["MT61423593", "MT6142359", "MTO1423593"],
+    NL: ["NL014479540B01", "NL014479540B0", "NL014479540B017"],
+    PL: ["PL4043618223", "PL404361822", "PLO043618223"],
+    PT: ["PT857060090", "PT85706009", "PTO57060090"],
+    RO: ["RO36563757", "ROO6563757", "RO365637571234"],
+    SE: ["SE543694279001", "SE54369427900", "SEO43694279001"],
+    SI: ["SI91074274", "SI9107427", "SIO1074274"],
+    SK: ["SK8223473973", "SK822347397", "SKO223473973"],
+    GB: ["GB226478448", "GB22647844", "GBO26478448"],
+  };
+
+  it("covers every preset with a tax ID", () => {
+    const withTaxId = Object.entries(presets).filter(([, preset]) => preset.taxId).map(([key]) => key);
+    expect(Object.keys(cases).sort()).toEqual(withTaxId.sort());
+  });
+
+  it.each(Object.entries(cases))("%s accepts its sample with and without the prefix, rejects mistypes", (key, [sample, ...mistyped]) => {
+    const { taxId } = presets[key];
+    expect(checkTaxId(taxId, sample)).toBe(true);
+    expect(checkTaxId(taxId, sample.slice(2))).toBe(true);
+    for (const typo of mistyped) expect(checkTaxId(taxId, typo), typo).toBe(false);
   });
 });
