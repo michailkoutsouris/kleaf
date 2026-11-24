@@ -22,7 +22,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { createIdleLock, IDLE_LOCK_MS } from "./idle-lock";
+import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/desktop";
+import { createIdleLock } from "./idle-lock";
 
 const ORIGIN = "app://korvin";
 const ROOT = resolve(__dirname, "../..");
@@ -76,21 +77,34 @@ function call(request: ServiceRequest): Promise<Reply> {
   });
 }
 
-// ── remembered business file ────────────────────────────────────────────────
+// ── settings saved on this computer ─────────────────────────────────────────
+
+type DesktopSettings = { lastBusinessFile?: string; idlePeriodMinutes?: number };
 
 const settingsFile = () => join(app.getPath("userData"), "desktop-settings.json");
 
-async function lastBusinessFile(): Promise<string | undefined> {
+async function readSettings(): Promise<DesktopSettings> {
   const text = await readFile(settingsFile(), "utf8").catch(() => "{}");
   try {
-    return JSON.parse(text).lastBusinessFile;
+    return JSON.parse(text) ?? {};
   } catch {
-    return undefined;
+    return {};
   }
 }
 
-async function rememberBusinessFile(path: string) {
-  await writeFile(settingsFile(), JSON.stringify({ lastBusinessFile: path }), { mode: 0o600 });
+async function saveSettings(change: DesktopSettings) {
+  await writeFile(settingsFile(), JSON.stringify({ ...(await readSettings()), ...change }), { mode: 0o600 });
+}
+
+const lastBusinessFile = async () => (await readSettings()).lastBusinessFile;
+const rememberBusinessFile = (path: string) => saveSettings({ lastBusinessFile: path });
+
+const isIdlePeriod = (minutes: unknown): minutes is number => (IDLE_PERIOD_MINUTES as readonly unknown[]).includes(minutes);
+
+/** The saved idle period in minutes; the default when none (or an unknown one) is saved. */
+async function idlePeriod() {
+  const { idlePeriodMinutes } = await readSettings();
+  return isIdlePeriod(idlePeriodMinutes) ? idlePeriodMinutes : DEFAULT_IDLE_PERIOD_MINUTES;
 }
 
 /** The service's state; selects the last business file (locked) if none is. */
@@ -106,11 +120,8 @@ async function status(): Promise<Reply> {
 
 // ── windows, lock and business files ────────────────────────────────────────
 
-const idleLock = createIdleLock(
-  // shortcut: an env override for tests; the idle-period setting replaces it (#52).
-  Number(process.env.KORVIN_IDLE_LOCK_MS) || IDLE_LOCK_MS,
-  () => void lockEverywhere(),
-);
+const MINUTE = 60_000;
+const idleLock = createIdleLock(DEFAULT_IDLE_PERIOD_MINUTES * MINUTE, () => void lockEverywhere());
 
 function reloadAll() {
   for (const win of BrowserWindow.getAllWindows()) win.webContents.reload();
@@ -255,6 +266,16 @@ function registerIpc() {
   });
 
   ipcMain.handle("korvin:lock", (event) => (fromApp(event), lockEverywhere()));
+
+  ipcMain.handle("korvin:idle-period", (event) => (fromApp(event), idlePeriod()));
+
+  ipcMain.handle("korvin:set-idle-period", async (event, minutes: unknown) => {
+    fromApp(event);
+    if (!isIdlePeriod(minutes)) return invalid("Choose one of the offered idle periods.");
+    await saveSettings({ idlePeriodMinutes: minutes });
+    idleLock.setPeriod(minutes * MINUTE);
+    return { status: 200, body: null };
+  });
 }
 
 // ── start ───────────────────────────────────────────────────────────────────
@@ -289,6 +310,7 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     registerIpc();
+    void idlePeriod().then((minutes) => idleLock.setPeriod(minutes * MINUTE));
     Menu.setApplicationMenu(buildMenu());
     // Sleep locks on every OS; Electron reports screen lock on macOS and Windows only.
     powerMonitor.on("suspend", () => void lockEverywhere());

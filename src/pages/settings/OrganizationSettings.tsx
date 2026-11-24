@@ -4,12 +4,14 @@ import { Loader2, Pencil, Save, X } from "@/components/ui/phosphor-icons";
 import PageTransition from "@/components/PageTransition";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
+import { IdlePeriodSettingsCard } from "@/components/settings/IdlePeriodSettingsCard";
 import { MydataSettingsCard } from "@/components/settings/MydataSettingsCard";
 import { PaymentSettingsCard } from "@/components/settings/PaymentSettingsCard";
 import { ProcurementSettingsCard } from "@/components/settings/ProcurementSettingsCard";
 import { useToast } from "@/hooks/use-toast";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
+import { desktop } from "@/lib/desktop";
 import { getLanguage, t } from "@/lib/i18n";
 import { businessProfileSchema, validateInput } from "@/lib/validation";
 import {
@@ -306,6 +308,9 @@ const OrganizationSettings = () => {
 
           {/* ── Procurement approvals ───────────────── */}
           <ProcurementSettingsCard />
+
+          {/* ── Lock (desktop app only) ───────────────── */}
+          {desktop ? <IdlePeriodSettingsCard api={desktop} /> : null}
         </SettingsStack>
       </div>
     </PageTransition>

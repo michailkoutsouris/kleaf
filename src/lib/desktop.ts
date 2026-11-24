@@ -7,6 +7,10 @@ export type DesktopError = { code?: string; message?: string };
 export type BusinessFileStatus = { path: string | null; locked: boolean };
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 
+/** The idle periods, in minutes, that settings offer; the main process accepts only these. */
+export const IDLE_PERIOD_MINUTES = [1, 5, 10, 15, 30, 60] as const;
+export const DEFAULT_IDLE_PERIOD_MINUTES = 15;
+
 export type KorvinDesktop = {
   status(): Promise<DesktopReply<BusinessFileStatus>>;
   /** Asks where to save the new business file; null when the person cancels. */
@@ -15,6 +19,10 @@ export type KorvinDesktop = {
   open(): Promise<void>;
   unlock(secret: UnlockSecret): Promise<DesktopReply<null | DesktopError>>;
   lock(): Promise<void>;
+  /** Minutes with no input before the business file locks, saved on this computer. */
+  idlePeriod(): Promise<number>;
+  /** Saves one of IDLE_PERIOD_MINUTES; it applies at once. */
+  setIdlePeriod(minutes: number): Promise<DesktopReply<null | DesktopError>>;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
 };

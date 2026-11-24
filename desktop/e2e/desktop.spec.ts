@@ -149,17 +149,33 @@ for (const event of ["suspend", "lock-screen"]) {
   });
 }
 
-test("the app locks itself after the idle period with no input", async () => {
+test("the idle period is set in settings, applies at once, locks the app once it elapses and survives a restart", async () => {
+  test.setTimeout(180_000);
   let page;
-  ({ app, page } = await launch(space.userData, { KORVIN_IDLE_LOCK_MS: "2000" }));
+  ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Idle Test.korvin"));
+  await goTo(page, "/settings/organization");
+  const idlePeriod = page.getByRole("combobox", { name: "Idle period" });
+  await expect(idlePeriod).toHaveText("15 minutes");
+  await idlePeriod.click();
+  await page.getByRole("option", { name: "1 minute" }).click();
+  await expect(idlePeriod).toHaveText("1 minute");
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Idle Customer");
 
-  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible({ timeout: 10_000 });
+  // A minute with no input, and no restart in between.
+  const idleFrom = Date.now();
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible({ timeout: 90_000 });
+  expect(Date.now() - idleFrom).toBeGreaterThan(45_000);
   expect(await page.locator("body").innerText()).not.toContain("Idle Customer");
   const status = await page.evaluate(() => fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.status));
   expect(status).toBe(423);
+
+  await app.close();
+  ({ app, page } = await launch(space.userData));
+  await unlock(page);
+  await goTo(page, "/settings/organization");
+  await expect(page.getByRole("combobox", { name: "Idle period" })).toHaveText("1 minute");
 });
 
 test("customers are listed, created and edited, and a stale save in a second window is refused", async () => {

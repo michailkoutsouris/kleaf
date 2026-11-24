@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   open: () => ipcRenderer.invoke("korvin:open"),
   unlock: (secret: { passphrase: string } | { recoveryKey: string }) => ipcRenderer.invoke("korvin:unlock", secret),
   lock: () => ipcRenderer.invoke("korvin:lock"),
+  idlePeriod: () => ipcRenderer.invoke("korvin:idle-period"),
+  setIdlePeriod: (minutes: number) => ipcRenderer.invoke("korvin:set-idle-period", minutes),
   onStateChanged: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on("korvin:state-changed", listener);
