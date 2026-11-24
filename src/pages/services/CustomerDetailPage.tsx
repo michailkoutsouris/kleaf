@@ -602,19 +602,16 @@ const CustomerDetailPage = () => {
                 </CardContent>
               </Card>
 
-              {/* C. Address details with map */}
+              {/* C. Address details, as text */}
               <Card className="flex flex-col">
                 <CardHeader>
                   <CardTitle>{t("Address details")}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-1 flex-col">
                   <CustomerCountryFigure
-                    address={customer.address}
                     fullAddress={getCustomerAddress(customer)}
-                    city={customer.city}
-                    postalCode={customer.postal_code}
                     country={customer.country}
-                    className="min-h-[160px] flex-1"
+                    className="flex-1"
                   />
                 </CardContent>
               </Card>

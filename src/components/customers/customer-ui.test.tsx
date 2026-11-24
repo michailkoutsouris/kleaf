@@ -16,124 +16,42 @@ import {
 } from "@/shared/customer-segments";
 import { formatMoney, getCurrencyLocale } from "@/shared/currency";
 
-const geocodeState = vi.hoisted(() => ({
-  coordinates: [37.9838, 23.7275] as [number, number] | null,
-  zoom: 11,
-  isLoading: false,
-}));
-
-vi.mock("@/hooks/use-geocode", () => ({
-  useGeocode: () => ({
-    coordinates: geocodeState.coordinates,
-    zoom: geocodeState.zoom,
-    tier: geocodeState.coordinates ? "city" : "none",
-    isLoading: geocodeState.isLoading,
-  }),
-}));
-
-vi.mock("@/components/ui/map", () => ({
-  Map: ({
-    children,
-    className,
-    center,
-    zoom,
-  }: {
-    children?: React.ReactNode;
-    className?: string;
-    center: [number, number];
-    zoom: number;
-  }) => (
-    <div
-      data-testid="customer-country-map"
-      data-center={center.join(",")}
-      data-zoom={String(zoom)}
-      className={className}
-    >
-      {children}
-    </div>
-  ),
-  MapTileLayer: () => <div data-testid="customer-country-map-tile-layer" />,
-  MapMarker: ({ position }: { position: [number, number] }) => (
-    <div
-      data-testid="customer-country-map-marker"
-      data-position={position.join(",")}
-    />
-  ),
-}));
-
 describe("CustomerCountryFigure", () => {
   beforeEach(() => {
-    geocodeState.coordinates = [37.9838, 23.7275];
-    geocodeState.zoom = 11;
-    geocodeState.isLoading = false;
     setLanguage("en");
   });
 
-  it("renders the country map card for a supported country", () => {
-    render(
+  it("shows the address and the country as text, with no map and no request", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(
       <CustomerCountryFigure
+        fullAddress="42 Ermou Street, 10563 Athens, Greece"
         country="GRC"
-        city="Athens"
-        className="min-h-[240px]"
       />,
     );
 
-    expect(screen.getByTestId("customer-country-map")).toBeInTheDocument();
-    expect(screen.getByTestId("customer-country-map")).toHaveAttribute(
-      "data-center",
-      "37.9838,23.7275",
-    );
-    expect(
-      screen.getByTestId("customer-country-map-marker"),
-    ).toBeInTheDocument();
     expect(screen.getByText("Greece")).toBeInTheDocument();
-    expect(screen.getByText("Athens")).toBeInTheDocument();
+    expect(screen.getByText("42 Ermou Street, 10563 Athens")).toBeInTheDocument();
+    expect(container.querySelector("img, iframe, canvas, .leaflet-container")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("renders a graceful fallback for an unsupported country", () => {
-    geocodeState.coordinates = null;
+  it("shows a country it does not know as typed", () => {
+    render(<CustomerCountryFigure fullAddress="1 Harbour Lane, Atlantis" country="Atlantis" />);
 
-    render(
-      <CustomerCountryFigure
-        country="Atlantis"
-        city="Unknown"
-        className="min-h-[240px]"
-      />,
-    );
-
-    expect(screen.getByText("Country preview unavailable")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "We couldn't match this country to a supported outline yet.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("customer-country-map"),
-    ).not.toBeInTheDocument();
     expect(screen.getByText("Atlantis")).toBeInTheDocument();
-    expect(screen.getByText("Unknown")).toBeInTheDocument();
+    expect(screen.getByText("1 Harbour Lane")).toBeInTheDocument();
   });
 
-  it("renders a graceful fallback when the country is missing", () => {
-    geocodeState.coordinates = null;
+  it("says nothing is recorded when there is no address or country", () => {
+    render(<CustomerCountryFigure fullAddress={null} country={null} />);
 
-    render(
-      <CustomerCountryFigure
-        country={null}
-        city={null}
-        className="min-h-[240px]"
-      />,
-    );
-
-    expect(
-      screen.getByText("Add a customer country to show the geographic view."),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("customer-country-map"),
-    ).not.toBeInTheDocument();
+    expect(screen.getAllByText("Not recorded")).toHaveLength(2);
   });
 
-  it("formats customer addresses like the shared address autocomplete display", () => {
+  it("formats customer addresses on one line, ending with the country name", () => {
     expect(
       getCustomerAddress({
         id: "CUS-AAAABBBB",

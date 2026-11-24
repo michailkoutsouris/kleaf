@@ -16,11 +16,8 @@ import {
 } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
-import { CustomerCountryFigure } from "@/components/customers/customer-country-map";
-import {
-  buildCustomerAddressValue,
-  formatAddressDisplay,
-} from "@/shared/address";
+import { CustomerCountryFigure } from "@/components/customers/customer-country-figure";
+import { formatAddressDisplay } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
 import { formatMoney, getCurrencyLocale } from "@/shared/currency";
 import { formatPhoneDisplayValue } from "@/shared/phone";
@@ -136,15 +133,12 @@ function getSupplierLocation(supplier: InventorySupplier) {
 function getSupplierAddress(supplier: InventorySupplier) {
   return (
     formatAddressDisplay(
-      buildCustomerAddressValue(
-        {
-          address: supplier.address,
-          city: supplier.city,
-          postalCode: supplier.postalCode,
-          country: supplier.country,
-        },
-        getLanguage() === "el" ? "el" : "en",
-      ),
+      {
+        address: supplier.address,
+        city: supplier.city,
+        postalCode: supplier.postalCode,
+        country: supplier.country,
+      },
       getLanguage() === "el" ? "el" : "en",
     ) || t("Not recorded")
   );
