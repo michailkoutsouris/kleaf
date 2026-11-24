@@ -8,6 +8,13 @@
       "when": 1795535914239,
       "tag": "0000_same_kulan_gath",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795541363781,
+      "tag": "0001_green_moonstone",
+      "breakpoints": true
     }
   ]
 }

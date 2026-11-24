@@ -70,7 +70,20 @@ describe("customer handlers write History (parity)", () => {
     await expect(save("Second")).rejects.toMatchObject({ status: 409, code: "IDEMPOTENCY_KEY_REUSED" });
   });
 
-  // The script's delete checks ("delete logged", "delete of an absent row not
-  // logged") join when the delete guard runs on SQLite.
-  it.todo("logs a delete once, and nothing for an absent row (Deletes and History undo work on SQLite)");
+  it("logs a delete once, and nothing for an absent row", async () => {
+    const { service, path } = await freshBusinessFile();
+    const call = (name: string, args: Record<string, unknown>) => service.dispatch(name, args, "desktop") as Promise<any>;
+    const created = await call("customers.upsertCustomer", { fullName: "Nikos Test", country: "GR", clientMutationId: "cmid-1" });
+
+    await call("customers.deleteCustomer", { id: created.publicId, clientMutationId: "cmid-del" });
+    await call("customers.deleteCustomer", { id: created.publicId, clientMutationId: "cmid-del" });
+    await call("customers.deleteCustomer", { id: "CUS-ABSENT00", clientMutationId: "cmid-absent" });
+
+    const db = await inspect(path);
+    const deletes = db.all("SELECT entity_public_id, before, after FROM activity_log WHERE action = 'delete'");
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0].entity_public_id).toBe(created.publicId);
+    expect(JSON.parse(deletes[0].before).full_name).toBe("Nikos Test");
+    expect(deletes[0].after).toBeNull();
+  });
 });

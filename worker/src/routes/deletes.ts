@@ -2,31 +2,19 @@
 // block it, classified cascade (operational) vs manual (financial/historical), so
 // the client can pre-block + inform instead of optimistic-delete-then-revert. The
 // actual delete + operational cascade happen in each entity's delete handler
-// (which call guardDelete with args.cascade).
-import { createPool } from "../db/client";
-import { analyzeDelete, isGuardedEntity } from "../lib/deleteGuard";
+// (which run the guard with args.cascade). Entity types outside the guard's
+// allow-list have no dependents.
+import { analyzeDelete } from "../local/deleteGuard";
 import { HttpError } from "../session";
-import type { RpcHandler } from "./types";
+import type { LocalRpcHandler } from "./types";
 
-const deleteAnalyze: RpcHandler = async (ctx) => {
-  const entityType = String(ctx.args?.entityType ?? "").trim();
-  const id = String(ctx.args?.id ?? "").trim();
+const deleteAnalyze: LocalRpcHandler = async ({ db, session, args }) => {
+  const entityType = String(args.entityType ?? "").trim();
+  const id = String(args.id ?? "").trim();
   if (!entityType || !id) throw new HttpError(400, "Missing entityType or id");
-  if (!isGuardedEntity(entityType)) {
-    return {
-      entityType,
-      publicId: id,
-      blockers: [],
-      cascadeable: [],
-      manual: [],
-      canDelete: true,
-      canCascade: false,
-    };
-  }
-  const pool = ctx.pool ?? createPool(ctx.env);
-  return analyzeDelete(pool, ctx.session.organizationId, entityType, id);
+  return analyzeDelete(db, session.organizationId, entityType, id);
 };
 
-export const deletesHandlers: Record<string, RpcHandler> = {
+export const deletesHandlers: Record<string, LocalRpcHandler> = {
   "entities.deleteAnalyze": deleteAnalyze,
 };

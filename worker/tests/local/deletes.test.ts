@@ -1,0 +1,196 @@
+// Parity fixture ported from scripts/delete-guard-test.ts and
+// scripts/delete-guard-rpc-test.ts, for customers: the delete guard runs inside
+// the delete's write transaction on the business file, reports cascade and
+// manual dependents in the DeleteAnalysis shape DeleteConfirmDialog renders,
+// and refuses before anything is removed.
+import { describe, expect, it } from "vitest";
+
+import type { LocalService } from "../../src/local/service";
+import { freshBusinessFile, inspect } from "./helpers";
+
+const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  service.dispatch(name, args, "desktop") as Promise<any>;
+
+const createCustomer = async (service: LocalService, fullName: string) =>
+  (await call(service, "customers.upsertCustomer", {
+    fullName,
+    country: "GR",
+    clientMutationId: crypto.randomUUID(),
+  })).publicId as string;
+
+const deleteCustomer = (service: LocalService, id: string, extra: Record<string, unknown> = {}) =>
+  call(service, "customers.deleteCustomer", { id, clientMutationId: crypto.randomUUID(), ...extra });
+
+/**
+ * Rows that depend on a customer, seeded by raw SQL as the old scripts did:
+ * their modules' handlers are not on the business file yet.
+ */
+async function seedDependents(path: string, customerId: string, which: { cascade?: boolean; manual?: boolean }) {
+  const db = await inspect(path, { writable: true });
+  const row = (table: string, publicId: string, values: Record<string, unknown>) => {
+    const all = { id: crypto.randomUUID(), organization_id: "local", created_at: Date.now(), public_id: publicId, ...values };
+    const columns = Object.keys(all);
+    db.run(
+      `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+      ...Object.values(all),
+    );
+  };
+  const appointment = (publicId: string, status: string) =>
+    row("service_appointments", publicId, {
+      customer_id: customerId,
+      status,
+      appointment_type: "service",
+      scheduled_start: "2026-12-01T09:00",
+    });
+  if (which.cascade) {
+    appointment("APT-UPCOMING", "scheduled");
+    appointment("APT-DONE0001", "completed"); // finished work never blocks
+    row("vehicles", "VEH-LINKED01", {
+      ownership: "customer",
+      customer_id: customerId,
+      customer_public_id: customerId,
+      make: "Toyota",
+      model: "Yaris",
+    });
+  }
+  if (which.manual) {
+    row("repair_orders", "ROR-OPEN0001", { vehicle_id: "VEH-OTHER001", customer_id: customerId, status: "open" });
+    row("rental_agreements", "RNT-ACTIVE01", {
+      vehicle_id: "VEH-OTHER001",
+      customer_id: customerId,
+      pickup_at: "2026-11-20",
+      expected_return_at: "2026-11-30",
+      daily_rate: 40,
+      payment_status: "unpaid",
+      agreement_status: "active",
+    });
+  }
+  db.close();
+}
+
+const APPOINTMENTS = { key: "appointments", label: "upcoming appointment", kind: "cascade", count: 1 };
+const VEHICLES = { key: "linked_vehicles", label: "linked vehicle", kind: "cascade", count: 1 };
+const REPAIR_ORDERS = { key: "open_ros", label: "open repair order", kind: "manual", count: 1 };
+const RENTALS = { key: "active_rental", label: "active rental agreement", kind: "manual", count: 1 };
+
+describe("deleting a customer", () => {
+  it("reports cascade and manual dependents in the dialog's shape and removes nothing", async () => {
+    const { service, path } = await freshBusinessFile();
+    const id = await createCustomer(service, "Nikos Dimas");
+    await seedDependents(path, id, { cascade: true, manual: true });
+    const analysis = {
+      entityType: "customer",
+      publicId: id,
+      blockers: [APPOINTMENTS, VEHICLES, REPAIR_ORDERS, RENTALS],
+      cascadeable: [APPOINTMENTS, VEHICLES],
+      manual: [REPAIR_ORDERS, RENTALS],
+      canDelete: false,
+      canCascade: false,
+    };
+
+    expect(await call(service, "entities.deleteAnalyze", { entityType: "customer", id })).toEqual(analysis);
+    await expect(deleteCustomer(service, id)).rejects.toMatchObject({
+      status: 409,
+      code: "DELETE_BLOCKED",
+      message:
+        "Cannot delete — still referenced by 1 upcoming appointment, 1 linked vehicle, 1 open repair order, 1 active rental agreement",
+      details: analysis,
+    });
+    await expect(deleteCustomer(service, id, { cascade: true })).rejects.toMatchObject({
+      status: 409,
+      code: "DELETE_BLOCKED",
+      message: "Resolve these first: 1 open repair order, 1 active rental agreement",
+      details: analysis,
+    });
+
+    expect(await call(service, "customers.getCustomer", { id })).toMatchObject({ publicId: id });
+    const db = await inspect(path);
+    expect(db.all("SELECT public_id, deleted_at FROM service_appointments ORDER BY public_id")).toEqual([
+      { public_id: "APT-DONE0001", deleted_at: null },
+      { public_id: "APT-UPCOMING", deleted_at: null },
+    ]);
+    expect(db.all("SELECT customer_id, customer_public_id FROM vehicles")).toEqual([
+      { customer_id: id, customer_public_id: id },
+    ]);
+    expect(db.all("SELECT action FROM activity_log")).toEqual([{ action: "create" }]);
+    expect(db.all("SELECT operation_name FROM mutation_receipts")).toEqual([
+      { operation_name: "customers.upsertCustomer" },
+    ]);
+  });
+
+  it("with cascade, removes operational dependents along with the customer", async () => {
+    const { service, path } = await freshBusinessFile();
+    const id = await createCustomer(service, "Maria Kosta");
+    await seedDependents(path, id, { cascade: true });
+    expect(await call(service, "entities.deleteAnalyze", { entityType: "customer", id })).toMatchObject({
+      cascadeable: [APPOINTMENTS, VEHICLES],
+      manual: [],
+      canDelete: false,
+      canCascade: true,
+    });
+
+    expect(await deleteCustomer(service, id, { cascade: true })).toEqual({ success: true });
+
+    expect(await call(service, "customers.listCustomers")).toEqual([]);
+    const db = await inspect(path);
+    expect(db.all("SELECT public_id, deleted_at IS NOT NULL AS deleted, version FROM service_appointments ORDER BY public_id")).toEqual([
+      { public_id: "APT-DONE0001", deleted: 0, version: 1 },
+      { public_id: "APT-UPCOMING", deleted: 1, version: 2 },
+    ]);
+    expect(db.all("SELECT customer_id, customer_public_id, deleted_at, version FROM vehicles")).toEqual([
+      { customer_id: null, customer_public_id: null, deleted_at: null, version: 2 },
+    ]);
+    expect(db.all("SELECT action FROM activity_log ORDER BY rowid")).toEqual([{ action: "create" }, { action: "delete" }]);
+  });
+
+  it("soft-deletes a customer with no dependents and records it in History", async () => {
+    const { service, path } = await freshBusinessFile();
+    const id = await createCustomer(service, "Eleni Georgiou");
+
+    expect(await deleteCustomer(service, id)).toEqual({ success: true });
+
+    expect(await call(service, "customers.listCustomers")).toEqual([]);
+    expect(await call(service, "customers.getCustomer", { id })).toBeNull();
+    const db = await inspect(path);
+    expect(db.all("SELECT is_active, version, deleted_at IS NOT NULL AS deleted FROM customers")).toEqual([
+      { is_active: 0, version: 2, deleted: 1 },
+    ]);
+    expect(db.all("SELECT action, change_source, entity_public_id FROM activity_log ORDER BY rowid")).toEqual([
+      { action: "create", change_source: "desktop", entity_public_id: id },
+      { action: "delete", change_source: "desktop", entity_public_id: id },
+    ]);
+  });
+
+  it("is idempotent: a repeated client mutation id replays, and an already-deleted customer stays as it is", async () => {
+    const { service, path } = await freshBusinessFile();
+    const id = await createCustomer(service, "Petros Ioannou");
+
+    const first = await deleteCustomer(service, id, { clientMutationId: "cmid-delete" });
+    const repeated = await deleteCustomer(service, id, { clientMutationId: "cmid-delete" });
+    const again = await deleteCustomer(service, id); // a fresh id, as from a second window
+
+    expect(repeated).toEqual(first);
+    expect(again).toEqual({ success: true });
+    const db = await inspect(path);
+    expect(db.all("SELECT version FROM customers")).toEqual([{ version: 2 }]);
+    expect(db.all("SELECT action FROM activity_log ORDER BY rowid")).toEqual([{ action: "create" }, { action: "delete" }]);
+  });
+
+  it("takes table names only from the guard's allow-list: any other entity type has no dependents", async () => {
+    const { service, path } = await freshBusinessFile();
+    const id = await createCustomer(service, "Kept Ltd");
+    for (const entityType of ['customers" WHERE 1 = 1; DROP TABLE customers; --', "constructor", "__proto__"]) {
+      expect(await call(service, "entities.deleteAnalyze", { entityType, id })).toEqual({
+        entityType,
+        publicId: id,
+        blockers: [],
+        cascadeable: [],
+        manual: [],
+        canDelete: true,
+        canCascade: false,
+      });
+    }
+    const db = await inspect(path);
+    expect(db.all("SELECT public_id FROM customers")).toEqual([{ public_id: id }]);
+  });
+});

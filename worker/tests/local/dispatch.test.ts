@@ -13,7 +13,7 @@ describe("dispatch", () => {
 
   it("refuses registered RPCs that do not run on the business file yet", async () => {
     const { service } = await freshBusinessFile();
-    for (const name of ["locations.listLocations", "customers.deleteCustomer", "customers.updateCustomerAvatar"]) {
+    for (const name of ["locations.listLocations", "customers.updateCustomerAvatar"]) {
       await expect(service.dispatch(name, { id: "CUS-AAAAAAAA", clientMutationId: "c1" }, "desktop")).rejects.toMatchObject({
         status: 501,
         code: "RPC_NOT_AVAILABLE",

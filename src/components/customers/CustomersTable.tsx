@@ -267,11 +267,11 @@ const CustomersTable = ({
     });
   };
 
-  const confirmDelete = async () => {
+  const confirmDelete = async ({ cascade }: { cascade: boolean }) => {
     if (!deleteDialog.customerId) return;
 
     try {
-      await deleteCustomer(deleteDialog.customerId);
+      await deleteCustomer(deleteDialog.customerId, cascade);
       toast({
         title: t("Changes saved"),
         description: t("Customer deleted successfully"),
@@ -948,6 +948,8 @@ const CustomersTable = ({
         }
         onConfirm={confirmDelete}
         itemName={deleteDialog.customerName || ""}
+        entityType="customer"
+        entityId={deleteDialog.customerId ?? undefined}
       />
 
       <Dialog

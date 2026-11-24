@@ -359,7 +359,7 @@ export interface DeleteAnalysis {
   canCascade: boolean; // has cascadeable blockers AND no manual blockers
 }
 
-function guardWhereSql(where: string, publicId: string, orgId: string): SQL {
+export function guardWhereSql(where: string, publicId: string, orgId: string): SQL {
   const chunks = where.split(/(\$1|\$2)/g).filter(Boolean).map((chunk) => {
     if (chunk === "$1") return sql`${publicId}`;
     if (chunk === "$2") return sql`${orgId}`;
@@ -510,10 +510,7 @@ export async function guardDeleteInTransaction(
     return analysis;
   }
   if (analysis.manual.length > 0) {
-    const parts = analysis.manual.map(
-      (blocker) => `${blocker.count} ${blocker.label}${blocker.count === 1 ? "" : "s"}`,
-    );
-    throw new HttpError(409, `Resolve these first: ${parts.join(", ")}`);
+    throw new HttpError(409, manualBlockerMessage(analysis));
   }
   if (analysis.cascadeable.length > 0) {
     await cascadeDeleteDependentsInTransaction(tx, orgId, entityType, publicId, actor, now);
@@ -631,6 +628,12 @@ export function deleteBlockerMessage(a: DeleteAnalysis): string {
   return `Cannot delete — still referenced by ${parts.join(", ")}`;
 }
 
+/** 409 message for a cascade delete refused by MANUAL blockers. */
+export function manualBlockerMessage(a: DeleteAnalysis): string {
+  const parts = a.manual.map((b) => `${b.count} ${b.label}${b.count === 1 ? "" : "s"}`);
+  return `Resolve these first: ${parts.join(", ")}`;
+}
+
 /**
  * Gate a delete: throw 409 if MANUAL (financial/historical) blockers exist; else
  * soft-delete/unlink the operational dependents in one transaction so the entity
@@ -645,13 +648,7 @@ export async function cascadeOrReject(
 ): Promise<void> {
   const analysis = await analyzeDelete(pool, orgId, entityType, publicId);
   if (analysis.manual.length > 0) {
-    const parts = analysis.manual.map(
-      (b) => `${b.count} ${b.label}${b.count === 1 ? "" : "s"}`,
-    );
-    throw new HttpError(
-      409,
-      `Resolve these first: ${parts.join(", ")}`,
-    );
+    throw new HttpError(409, manualBlockerMessage(analysis));
   }
   if (analysis.cascadeable.length === 0) return;
   const client = await pool.connect();

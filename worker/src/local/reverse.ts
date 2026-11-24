@@ -1,0 +1,239 @@
+// History undo on a business file: the SQLite counterpart of the generic
+// reversal in ../lib/activityReverse.ts. It keeps that engine's allow-lists:
+// tables come only from ENTITY_REGISTRY (../lib/activity.ts) and columns only
+// from the table's own schema (pragma_table_info), so a snapshot key becomes an
+// identifier only when it names a real column, and user input never does.
+// Values are bound: booleans as 0/1 and objects as JSON text, as SQLite stores them.
+// It runs on the caller's write transaction, so the inverse and its History
+// bookkeeping commit or roll back together.
+import { sql, type SQL } from "drizzle-orm";
+
+import { descriptorFor, type EntityDescriptor } from "../lib/activity";
+import {
+  META_COLS,
+  NEVER_MATCH,
+  selfBlockerFor,
+  type ActivityEntryRow,
+  type ReverseAnalysis,
+  type ReverseBlocker,
+  type ReverseResult,
+} from "../lib/activityReverse";
+import type { ChangeSource } from "../routes/types";
+import type { LocalDb } from "./database";
+
+type Row = Record<string, any>;
+
+// shortcut: these entity types undo through Postgres-only strategies (stock
+// movements, sale lines, invoice cancellation) in ../lib/activityReverse.ts.
+// Port each strategy with its module ("Inventory items and stock movements",
+// "Customer sales and receivables", "Invoices and credit notes" on SQLite).
+const AWAITING_STRATEGY = new Set(["invoice", "inventory_item", "customer_sale"]);
+
+/** Whether History offers an undo for this entity type on a business file. */
+export const isReversible = (entityType: string) =>
+  Boolean(descriptorFor(entityType)?.reversible) && !AWAITING_STRATEGY.has(entityType);
+
+const identifier = (name: string) => sql.raw(`"${name}"`);
+const list = (parts: SQL[]) => sql.join(parts, sql.raw(", "));
+
+const bindable = (value: unknown) =>
+  typeof value === "boolean" ? Number(value) : value !== null && typeof value === "object" ? JSON.stringify(value) : (value ?? null);
+
+const columnsOf = (db: LocalDb, table: string) =>
+  new Set(db.all<{ name: string }>(sql`SELECT name FROM pragma_table_info(${table})`).map((c) => c.name));
+
+/** version + 1 and the update stamp, for the columns this table has. User ids stay null. */
+const touched = (columns: Set<string>, now: number): SQL[] => [
+  ...(columns.has("version") ? [sql`"version" = COALESCE("version", 1) + 1`] : []),
+  ...(columns.has("updated_at") ? [sql`"updated_at" = ${now}`] : []),
+  ...(columns.has("updated_by_user_id") ? [sql`"updated_by_user_id" = NULL`] : []),
+];
+
+function loadEntry(db: LocalDb, organizationId: string, entryId: string): ActivityEntryRow | null {
+  const row = db.get<Row>(sql`SELECT * FROM activity_log WHERE id = ${entryId} AND organization_id = ${organizationId} LIMIT 1`);
+  if (!row) return null;
+  const parse = (text: string | null) => (text == null ? null : JSON.parse(text));
+  return { ...row, before: parse(row.before), after: parse(row.after) } as ActivityEntryRow;
+}
+
+function loadEntity(db: LocalDb, desc: EntityDescriptor, organizationId: string, publicId: string | null): Row | null {
+  if (desc.lookup === "organizationId") {
+    return db.get<Row>(sql`SELECT * FROM ${identifier(desc.table)} WHERE organization_id = ${organizationId} LIMIT 1`) ?? null;
+  }
+  if (!publicId) return null;
+  return (
+    db.get<Row>(sql`
+      SELECT * FROM ${identifier(desc.table)} WHERE organization_id = ${organizationId} AND public_id = ${publicId} LIMIT 1`) ?? null
+  );
+}
+
+/**
+ * Live rows that still reference the entity, by blocker label. A table not in
+ * the business file yet (its module is not ported) has no rows, so it counts 0.
+ */
+function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string, uuid: string | null): ReverseBlocker[] {
+  const groups = new Map<string, { table: string; label: string; columns: string[]; where?: string }>();
+  for (const ref of desc.blockRefs) {
+    const label = ref.label ?? ref.table;
+    const key = `${ref.table}::${label}::${ref.where ?? ""}`;
+    const group = groups.get(key) ?? { table: ref.table, label, columns: [], where: ref.where };
+    group.columns.push(ref.column);
+    groups.set(key, group);
+  }
+  const byLabel = new Map<string, number>();
+  for (const group of groups.values()) {
+    const columns = columnsOf(db, group.table);
+    const usable = group.columns.filter((c) => columns.has(c));
+    if (usable.length === 0) continue;
+    const refers = sql.join(
+      usable.map((c) => sql`(${identifier(c)} = ${publicId} OR ${identifier(c)} = ${uuid ?? NEVER_MATCH})`),
+      sql.raw(" OR "),
+    );
+    const live = columns.has("deleted_at") ? sql` AND "deleted_at" IS NULL` : sql``;
+    const extra = group.where ? sql.raw(` AND (${group.where})`) : sql``;
+    const n = Number(
+      db.get<{ n: number }>(sql`SELECT count(*) AS n FROM ${identifier(group.table)} WHERE (${refers})${live}${extra}`)?.n ?? 0,
+    );
+    if (n > 0) byLabel.set(group.label, (byLabel.get(group.label) ?? 0) + n);
+  }
+  return [...byLabel.entries()].map(([label, count]) => ({ label, count }));
+}
+
+function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRow, current: Row | null) {
+  let blockers: ReverseBlocker[] = [];
+  if (entry.action === "create" && entry.entity_public_id) {
+    const uuid = (current?.id as string) ?? (entry.after?.id as string) ?? null;
+    blockers = collectBlockers(db, desc, entry.entity_public_id, uuid);
+  }
+  const self = selfBlockerFor(desc, entry, current);
+  return self ? [...blockers, self] : blockers;
+}
+
+/** Dry run: can this History entry be undone, and what blocks it. No writes. */
+export function analyzeReverse(db: LocalDb, organizationId: string, entryId: string): ReverseAnalysis {
+  const entry = loadEntry(db, organizationId, entryId);
+  if (!entry) {
+    return {
+      entryId,
+      action: "",
+      entityType: "",
+      entityPublicId: null,
+      entityLabel: null,
+      alreadyReversed: false,
+      reversible: false,
+      canReverse: false,
+      blockers: [],
+      reason: "not_found",
+    };
+  }
+  const base = {
+    entryId: entry.id,
+    action: entry.action,
+    entityType: entry.entity_type,
+    entityPublicId: entry.entity_public_id,
+    entityLabel: entry.entity_label,
+    alreadyReversed: entry.reversed_at != null,
+  };
+  const reversible = isReversible(entry.entity_type);
+  if (entry.reversed_at != null) return { ...base, reversible, canReverse: false, blockers: [], reason: "already_reversed" };
+  if (entry.action === "reverse") return { ...base, reversible: false, canReverse: false, blockers: [], reason: "is_reversal" };
+  if (!reversible) return { ...base, reversible: false, canReverse: false, blockers: [], reason: "entity_not_reversible" };
+
+  const desc = descriptorFor(entry.entity_type)!;
+  const blockers = blockersFor(db, desc, entry, loadEntity(db, desc, organizationId, entry.entity_public_id));
+  const canReverse = blockers.length === 0;
+  return { ...base, reversible: true, canReverse, blockers, reason: canReverse ? null : "blocked" };
+}
+
+// ── the generic inverses ───────────────────────────────────────────────────
+
+function softDelete(db: LocalDb, desc: EntityDescriptor, entity: Row, now: number) {
+  for (const ref of desc.cascadeRefs) {
+    const columns = columnsOf(db, ref.table);
+    if (!columns.has(ref.column) || !columns.has("deleted_at")) continue;
+    db.run(sql`
+      UPDATE ${identifier(ref.table)} SET "deleted_at" = ${now}, "deleted_by_user_id" = NULL
+      WHERE (${identifier(ref.column)} = ${entity.public_id} OR ${identifier(ref.column)} = ${entity.id ?? NEVER_MATCH})
+        AND "deleted_at" IS NULL`);
+  }
+  const columns = columnsOf(db, desc.table);
+  const sets = [sql`"deleted_at" = ${now}`, sql`"deleted_by_user_id" = NULL`];
+  if (columns.has("is_active")) sets.push(sql`"is_active" = 0`);
+  db.run(sql`UPDATE ${identifier(desc.table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+}
+
+/** Puts back only the fields this entry changed (before ≠ after), so later unrelated edits stay. */
+function restoreFields(db: LocalDb, table: string, entity: Row, before: Row, after: Row | null, now: number) {
+  const columns = columnsOf(db, table);
+  const sets: SQL[] = [];
+  for (const [column, value] of Object.entries(before)) {
+    if (META_COLS.has(column) || !columns.has(column)) continue;
+    if (after && JSON.stringify(after[column]) === JSON.stringify(value)) continue;
+    sets.push(sql`${identifier(column)} = ${bindable(value)}`);
+  }
+  if (sets.length === 0) return;
+  db.run(sql`UPDATE ${identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+}
+
+function undelete(db: LocalDb, table: string, entity: Row | null, before: Row, now: number) {
+  const columns = columnsOf(db, table);
+  if (entity) {
+    const sets = [sql`"deleted_at" = NULL`, sql`"deleted_by_user_id" = NULL`];
+    if (columns.has("is_active")) sets.push(sql`"is_active" = 1`);
+    db.run(sql`UPDATE ${identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+    return;
+  }
+  // The row was hard-removed: insert it again from the pre-delete snapshot.
+  const kept = Object.entries(before).filter(([column]) => columns.has(column));
+  const values = kept.map(([column, value]) =>
+    column === "deleted_at" || column === "deleted_by_user_id" ? sql`NULL` : sql`${bindable(value)}`,
+  );
+  db.run(sql`
+    INSERT INTO ${identifier(table)} (${list(kept.map(([column]) => identifier(column)))})
+    VALUES (${list(values)}) ON CONFLICT DO NOTHING`);
+}
+
+/**
+ * Applies the inverse of a History entry and records the undo, attributed to
+ * `changeSource`. Re-undoing an undone entry changes nothing. Returns why it
+ * could not, instead of throwing, so the History page can show blockers.
+ */
+export function applyReverse(
+  tx: LocalDb,
+  organizationId: string,
+  entryId: string,
+  changeSource: ChangeSource,
+  now = Date.now(),
+): ReverseResult {
+  const entry = loadEntry(tx, organizationId, entryId);
+  if (!entry) return { reversed: false, reason: "not_found" };
+  if (entry.reversed_at != null) return { reversed: false, alreadyReversed: true };
+  if (entry.action === "reverse") return { reversed: false, reason: "is_reversal" };
+  if (!isReversible(entry.entity_type)) return { reversed: false, reason: "entity_not_reversible" };
+  const desc = descriptorFor(entry.entity_type)!;
+  if (!entry.entity_public_id && desc.lookup !== "organizationId") return { reversed: false, reason: "no_entity" };
+
+  const entityBefore = loadEntity(tx, desc, organizationId, entry.entity_public_id);
+  const blockers = blockersFor(tx, desc, entry, entityBefore);
+  if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
+
+  if (entry.action === "create") {
+    if (entityBefore && entityBefore.deleted_at == null) softDelete(tx, desc, entityBefore, now);
+  } else if (entry.action === "update") {
+    if (entityBefore && entry.before) restoreFields(tx, desc.table, entityBefore, entry.before, entry.after, now);
+  } else if (entry.action === "delete") {
+    if (entry.before) undelete(tx, desc.table, entityBefore, entry.before, now);
+  }
+  const entityAfter = loadEntity(tx, desc, organizationId, entry.entity_public_id);
+
+  tx.run(sql`UPDATE activity_log SET reversed_at = ${now} WHERE id = ${entry.id} AND reversed_at IS NULL`);
+  tx.run(sql`
+    INSERT INTO activity_log
+      (id, organization_id, created_at, change_source, action, entity_type, entity_public_id,
+       entity_label, before, after, client_mutation_id, reversal_of_id)
+    VALUES (${crypto.randomUUID()}, ${organizationId}, ${now}, ${changeSource}, 'reverse', ${entry.entity_type},
+      ${entry.entity_public_id}, ${entry.entity_label}, ${bindable(entityBefore)}, ${bindable(entityAfter)},
+      ${`reverse:${entry.id}`}, ${entry.id})
+    ON CONFLICT DO NOTHING`);
+  return { reversed: true };
+}

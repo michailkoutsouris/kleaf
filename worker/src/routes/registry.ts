@@ -81,8 +81,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...mediaHandlers,
   ...profileHandlers,
   ...userEventHandlers,
-  ...activityHandlers,
-  ...deletesHandlers,
   ...recurringExpenseHandlers,
   ...reminderHandlers,
   ...locationHandlers,
@@ -105,13 +103,13 @@ export const rpcHandlers: Record<string, RpcHandler> = {
 // service (src/local/service.ts) serves them; index.ts no longer does.
 export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...customerHandlers,
+  ...deletesHandlers,
+  ...activityHandlers,
 };
 
-// shortcut: these local handlers still call Postgres-only helpers (the delete
-// guard, R2 cleanup), so the local service refuses them until "Deletes and
-// History undo work on SQLite" and "Attachments live in the business file".
+// shortcut: this local handler still calls a Postgres-only helper (R2 cleanup),
+// so the local service refuses it until "Attachments live in the business file".
 export const AWAITING_LOCAL_PORT = new Set<string>([
-  "customers.deleteCustomer",
   "customers.updateCustomerAvatar",
 ]);
 
@@ -124,19 +122,20 @@ export function isRegisteredRpc(name: string): boolean {
 
 // Handlers that enforce their own authorization beyond the org session, or
 // write only caller-owned rows — intentionally NOT editor-gated:
-// - activity.reverse / reverseAnalyze: owner/admin-gated inside the handler.
 // - profiles.updatePreferences: writes only the caller's own profile row.
 // - media.generateAvatarUploadUrl: mints a short-lived upload token; the
 //   storageId is only attached to entities via editor-gated mutations.
 const SELF_GATED_NAMES = new Set<string>([
-  "activity.reverse",
-  "activity.reverseAnalyze",
   "profiles.updatePreferences",
   "media.generateAvatarUploadUrl",
 ]);
 
 // Read-only handlers whose names don't start with a read verb.
-const READ_EXCEPTIONS = new Set<string>(["entities.deleteAnalyze", "tracking.lookupSerial"]);
+const READ_EXCEPTIONS = new Set<string>([
+  "activity.reverseAnalyze",
+  "entities.deleteAnalyze",
+  "tracking.lookupSerial",
+]);
 
 // Names that write data — these require an editor-or-above role
 // (requireWriteSession). Everything else only needs a valid org session.
@@ -144,6 +143,7 @@ export const MUTATION_NAMES = new Set<string>([
   "customers.upsertCustomer",
   "customers.deleteCustomer",
   "customers.updateCustomerAvatar",
+  "activity.reverse",
   "inventory.updateInventorySupplierAvatar",
   ...personnelMutations,
   ...settingsMutations,

@@ -38,6 +38,7 @@ import { useOrgRole } from "@/hooks/useOrgRole";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { queryClient } from "@/lib/query-client";
+import { reverseActivity } from "@/lib/storage";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
@@ -333,12 +334,7 @@ const HistoryService = () => {
     if (!target) return;
     setReversing(true);
     try {
-      const result = await rpcQuery<{
-        reversed: boolean;
-        alreadyReversed?: boolean;
-        blockers?: ReverseBlocker[];
-        reason?: string;
-      }>(api.activity.reverse, { id: target.id });
+      const result = await reverseActivity(target.id);
 
       if (result?.reversed) {
         toast({
