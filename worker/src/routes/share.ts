@@ -189,7 +189,6 @@ export function registerShareRoutes(app: App) {
     const session: OrgSession = {
       userId: link.createdByUserId ?? "share-link",
       organizationId: link.organizationId,
-      role: "editor",
       user: {
         id: link.createdByUserId ?? "share-link",
         email: "share-link",
@@ -200,7 +199,6 @@ export function registerShareRoutes(app: App) {
     const ctx = {
       db,
       env: c.env,
-      auth: null as never,
       headers: c.req.raw.headers,
       session,
       pool: c.get("pool"),

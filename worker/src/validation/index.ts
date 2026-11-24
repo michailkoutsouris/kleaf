@@ -20,7 +20,6 @@ import { mediaSchemas } from "./media";
 import { pageDataSchemas } from "./pageData";
 import { personnelSchemas } from "./personnel";
 import { productCatalogLinksSchemas } from "./productCatalogLinks";
-import { profilesSchemas } from "./profiles";
 import { purchaseOrdersSchemas } from "./purchaseOrders";
 import { registerClosuresSchemas } from "./registerClosures";
 import { locationsSchemas } from "./locations";
@@ -41,7 +40,6 @@ import { rentalAgreementsSchemas } from "./rentalAgreements";
 import { repairOrdersSchemas } from "./repairOrders";
 import { serviceAppointmentsSchemas } from "./serviceAppointments";
 import { settingsSchemas } from "./settings";
-import { userEventsSchemas } from "./userEvents";
 import { vehicleSalesListingsSchemas } from "./vehicleSalesListings";
 import { vehiclesSchemas } from "./vehicles";
 
@@ -63,7 +61,6 @@ export const rpcSchemas: Record<string, z.ZodTypeAny> = {
   ...pageDataSchemas,
   ...personnelSchemas,
   ...productCatalogLinksSchemas,
-  ...profilesSchemas,
   ...purchaseOrdersSchemas,
   ...registerClosuresSchemas,
   ...locationsSchemas,
@@ -84,7 +81,6 @@ export const rpcSchemas: Record<string, z.ZodTypeAny> = {
   ...repairOrdersSchemas,
   ...serviceAppointmentsSchemas,
   ...settingsSchemas,
-  ...userEventsSchemas,
   ...vehicleSalesListingsSchemas,
   ...vehiclesSchemas,
 };

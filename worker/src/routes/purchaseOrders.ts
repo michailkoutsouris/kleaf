@@ -3,7 +3,6 @@ import { createPool, type Db } from "../db/client";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { applyTrackedIncrease, itemTrackingMode, type TrackingDetail } from "./tracking";
 import { settings } from "../db/schema";
-import { MANAGE_ROLES } from "../lib/access";
 import {
   inventoryItems,
   inventoryStockMovements,
@@ -666,7 +665,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ env, pool, session, args }) => 
 };
 
 // ── approval workflow (Tier 2): orders at/over the org threshold need an
-//    owner/admin approval before they can advance or receive stock ──────────
+//    approval before they can advance or receive stock ─────────────────────
 
 async function poApprovalThreshold(db: Db, orgId: string): Promise<number | null> {
   const rows = await db.select().from(settings).where(eq(settings.organizationId, orgId)).limit(1);
@@ -687,9 +686,6 @@ const APPROVAL_GATED_STATUSES = new Set(["ordered", "partial", "received", "clos
 
 const approvePurchaseOrder: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Only owners and admins can approve purchase orders");
-  }
   const activePool = pool ?? createPool(env);
   try {
     return await runOrgMutation(

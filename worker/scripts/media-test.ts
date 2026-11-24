@@ -18,8 +18,8 @@ const filesStub = {
 };
 const env = {
   DATABASE_URL: process.env.DATABASE_URL,
-  BETTER_AUTH_SECRET: "test-secret-for-media-0123456789",
-  BETTER_AUTH_URL: "https://api.example.com/",
+  UPLOAD_TOKEN_SECRET: "test-secret-for-media-0123456789",
+  FRONTEND_URL: "https://api.example.com/",
   FILES: filesStub,
 } as unknown as Env;
 const db = getDb(env);

@@ -1,20 +1,12 @@
-// Operations → History RPCs: list the activity log (any org member) and reverse
-// a logged action (owner/admin only — gated here, stricter than the editor-level
-// MUTATION_NAMES, so these are intentionally NOT in that set).
+// Operations → History RPCs: list the activity log and reverse a logged action
+// (not in MUTATION_NAMES: reversal records its own History entry).
 import { and, desc, eq } from "drizzle-orm";
 import { createPool } from "../db/client";
-import { MANAGE_ROLES } from "../lib/access";
 import { descriptorFor } from "../lib/activity";
 import { analyzeReverse, applyReverse } from "../lib/activityReverse";
 import { activityLog } from "../db/schema";
 import { HttpError } from "../session";
 import type { RpcCtx, RpcHandler } from "./types";
-
-const requireManager = (ctx: RpcCtx) => {
-  if (!MANAGE_ROLES.has(ctx.session.role)) {
-    throw new HttpError(403, "Only owners and admins can reverse actions");
-  }
-};
 
 const poolFor = (ctx: RpcCtx) => ctx.pool ?? createPool(ctx.env);
 
@@ -60,18 +52,16 @@ const listActivity: RpcHandler = async (ctx) => {
 };
 
 // activity.reverseAnalyze — dry run: can this entry be reversed, and what blocks
-// it? Owner/admin only.
+// it?
 const reverseAnalyze: RpcHandler = async (ctx) => {
-  requireManager(ctx);
   const id = String(ctx.args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
   return analyzeReverse(poolFor(ctx), ctx.session.organizationId, id);
 };
 
-// activity.reverse — apply the inverse. Owner/admin only. Returns a structured
-// result (200) so the client can render blockers; throws only on auth/validation.
+// activity.reverse — apply the inverse. Returns a structured result (200) so
+// the client can render blockers; throws only on validation.
 const reverse: RpcHandler = async (ctx) => {
-  requireManager(ctx);
   const id = String(ctx.args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
   return applyReverse(poolFor(ctx), ctx.session.organizationId, id, {

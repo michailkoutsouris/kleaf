@@ -1,7 +1,6 @@
 import type { Hono, MiddlewareHandler } from "hono";
 import type { Pool } from "@neondatabase/serverless";
-import { createAuth } from "../auth";
-import { resolveAuthSession } from "../session";
+import { requireOrgSession } from "../session";
 import { extractAddressValueFromGooglePlace } from "../lib/address";
 import { resolveRegionCode } from "../lib/geo";
 import type { Env } from "../types";
@@ -101,7 +100,7 @@ export async function lookupByAfm(env: Env, afmRaw: string) {
 // ── Google Places address (port of convex/addressHttp.ts) ─────────────────────
 const PLACES_PRIMARY_TYPES = ["street_address", "subpremise", "route", "street_number", "landmark"];
 const resolveLanguageCode = (v: string | undefined | null) => (v === "el" ? "el" : "en");
-const placesFrontendUrl = (env: Env) => (env.FRONTEND_URL || env.BETTER_AUTH_URL || "https://app.lmkorvin.com").replace(/\/$/, "");
+const placesFrontendUrl = (env: Env) => (env.FRONTEND_URL || "https://app.lmkorvin.com").replace(/\/$/, "");
 
 export async function placesAutocomplete(env: Env, args: { input: string; country?: string; language?: string }) {
   const apiKey = (env.GOOGLE_PLACES_API_KEY ?? "").trim();
@@ -196,16 +195,13 @@ async function readWithinLimit(response: Response, limit: number) {
 }
 
 export function registerExternalRoutes(app: App) {
-  // All external proxies spend paid API quota (GEMI, Google Places) — they
-  // require a signed-in user. Every client caller is post-auth (org create
-  // form, in-app address autocomplete).
+  // All external proxies spend paid API quota (GEMI, Google Places), and
+  // without sign-in there is nobody to allow, so they refuse every request.
   const requireSession: MiddlewareHandler<{
     Bindings: Env;
     Variables: { pool: Pool };
-  }> = async (c, next) => {
-    const auth = createAuth(c.env, c.get("pool"));
-    const session = await resolveAuthSession(auth, c.req.raw.headers);
-    if (!session?.user) return c.json({ error: "Unauthorized" }, 401);
+  }> = async (_c, next) => {
+    requireOrgSession();
     return next();
   };
   app.use("/api/gemi-lookup/*", requireSession);
@@ -236,10 +232,7 @@ export function registerExternalRoutes(app: App) {
   });
 
   app.get("/api/media/avatar-source", async (c) => {
-    // Requires an authenticated session (matches the Convex resolveSession gate).
-    const auth = createAuth(c.env, c.get("pool"));
-    const session = await resolveAuthSession(auth, c.req.raw.headers);
-    if (!session?.user) return c.json({ error: "The image link could not be loaded." }, 401);
+    requireOrgSession();
 
     const raw = (c.req.query("url") || "").trim();
     let parsed: URL;

@@ -20,9 +20,7 @@ function errorName(error: unknown): string {
   return error instanceof Error && error.name ? error.name : "UnknownError";
 }
 
-const AUTH_SESSION_REPORT_COOLDOWN_MS = 60_000;
 const DATABASE_CAPACITY_REPORT_COOLDOWN_MS = 5 * 60_000;
-let lastAuthSessionReportAt = 0;
 let lastDatabaseCapacityReportAt = 0;
 
 export function reportDatabaseCapacityExhausted(args: {
@@ -58,41 +56,7 @@ export function reportDatabaseCapacityExhausted(args: {
   return true;
 }
 
-export function reportAuthSessionResolutionFailure(error: unknown): void {
-  if (isNeonComputeQuotaError(error)) {
-    reportDatabaseCapacityExhausted({ error, stage: "get_session" });
-    return;
-  }
-
-  const now = Date.now();
-  if (now - lastAuthSessionReportAt < AUTH_SESSION_REPORT_COOLDOWN_MS) {
-    return;
-  }
-  lastAuthSessionReportAt = now;
-  const context = {
-    component: "better_auth",
-    stage: "get_session",
-    errorName: errorName(error),
-  };
-  console.error(JSON.stringify({
-    event: "auth_session_resolution_failed",
-    ...context,
-  }));
-  Sentry.withScope((scope) => {
-    scope.setFingerprint([
-      "better-auth",
-      "get-session",
-      context.errorName,
-    ]);
-    scope.setTag("auth.component", context.component);
-    scope.setTag("auth.stage", context.stage);
-    scope.setContext("auth_session", context);
-    Sentry.captureException(error);
-  });
-}
-
 export function resetRuntimeObservabilityStateForTests(): void {
-  lastAuthSessionReportAt = 0;
   lastDatabaseCapacityReportAt = 0;
 }
 

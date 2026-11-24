@@ -929,7 +929,6 @@ export function registerBookingRoutes(app: App) {
     const session: OrgSession = {
       userId: "booking-page",
       organizationId,
-      role: "editor",
       user: { id: "booking-page", email: "booking-page", name: "Customer (booking page)" },
     };
     const durationMinutes = roundedServiceDuration(
@@ -958,7 +957,6 @@ export function registerBookingRoutes(app: App) {
       appointment = (await serviceAppointmentHandlers["serviceAppointments.upsertServiceAppointment"]({
         db,
         env: c.env,
-        auth: null as never,
         headers: c.req.raw.headers,
         session,
         pool: c.get("pool"),

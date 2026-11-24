@@ -6,7 +6,7 @@ import type { RpcHandler } from "./types";
 // 2-step flow: get URL → POST file → { storageId }.
 const generateAvatarUploadUrl: RpcHandler = async ({ env, session }) => {
   const token = await signUploadToken(env, { orgId: session.organizationId, userId: session.userId }, Date.now());
-  const base = (env.BETTER_AUTH_URL || "").replace(/\/+$/, "");
+  const base = (env.FRONTEND_URL || "").replace(/\/+$/, "");
   return `${base}/api/files?token=${encodeURIComponent(token)}`;
 };
 

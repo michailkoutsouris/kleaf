@@ -1,4 +1,3 @@
-import { adminHandlers, adminMutations } from "../src/routes/admin";
 import {
   localRpcHandlers,
   MUTATION_NAMES,
@@ -35,13 +34,6 @@ for (const name of MUTATION_NAMES) {
   }
 }
 
-for (const name of adminMutations) {
-  const source = String(adminHandlers[name]);
-  if (!EXECUTOR_MARKERS.some((marker) => source.includes(marker))) {
-    missing.push(name);
-  }
-}
-
 if (missing.length > 0) {
   throw new Error(
     `Mutation handlers bypass the fail-closed executor:\n${missing
@@ -52,5 +44,5 @@ if (missing.length > 0) {
 }
 
 console.log(
-  `Mutation executor coverage passed (${MUTATION_NAMES.size} RPC + ${adminMutations.length} admin mutations).`,
+  `Mutation executor coverage passed (${MUTATION_NAMES.size} RPC mutations).`,
 );

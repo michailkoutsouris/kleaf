@@ -13,13 +13,12 @@ import type { Pool } from "@neondatabase/serverless";
 import type { Db } from "../db/client";
 import { getDb } from "../db/client";
 import type { Env } from "../types";
-import type { Auth } from "../auth";
 import type { OrgSession } from "../session";
 import { rpcHandlers } from "../routes/registry";
 import { agentConversations, agentMessages } from "../db/schema";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { buildSystemPrompt } from "./prompt";
-import { BRO_TOOLS_BY_NAME, anthropicToolSpecs, toolsForRole } from "./tools";
+import { BRO_TOOLS_BY_NAME, allTools, anthropicToolSpecs } from "./tools";
 import { overBudget, recordUsage } from "./usage";
 
 const MODEL_DEFAULT = "claude-sonnet-5";
@@ -37,7 +36,6 @@ const STEP_TIMEOUT_MS = 120_000;
 // Retry a stalled/transient model step a few times before giving up, so a blip
 // (overloaded upstream, network hiccup) doesn't end the whole chat.
 const STEP_RETRIES = 3;
-const EDITOR_ROLES = new Set(["owner", "admin", "editor"]);
 
 export type SseEmit = (event: string, data: unknown) => Promise<void> | void;
 
@@ -60,7 +58,6 @@ interface BaseCtx {
   env: Env;
   db: Db;
   pool: Pool;
-  auth: Auth;
   headers: Headers;
   session: OrgSession;
   conversationId: string;
@@ -143,7 +140,6 @@ async function runTool(
     const result = await handler({
       db: ctx.db,
       env: ctx.env,
-      auth: ctx.auth,
       headers: ctx.headers,
       session: toolSession(ctx.session, !!def.mutates),
       pool: ctx.pool,
@@ -276,7 +272,7 @@ async function runLoop(ctx: BaseCtx, messages: Anthropic.MessageParam[]): Promis
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY!, maxRetries: 4 });
   const model = env.BRO_MODEL || MODEL_DEFAULT;
   const system = buildSystemPrompt({ session, organizationName: ctx.organizationName, nowIso: new Date(now).toISOString() });
-  const tools = toolsForRole(session.role);
+  const tools = allTools();
   const toolSpecs = anthropicToolSpecs(tools);
 
   for (let iter = 0; iter < MAX_TOOL_ITERATIONS; iter++) {
@@ -458,13 +454,6 @@ export async function resumeAfterConfirm(args: ConfirmArgs): Promise<void> {
     }
     if (!def || !def.mutates) {
       writeResults.push(toolResultBlock(action.id, false, "Unknown or non-write action."));
-      continue;
-    }
-    // Defence in depth: writes require editor+ even though viewers never see
-    // write tools.
-    if (!EDITOR_ROLES.has(session.role)) {
-      await emit("tool_end", { id: action.id, name: action.name, ok: false, result: "Your role can't make changes." });
-      writeResults.push(toolResultBlock(action.id, false, "The user's role is not permitted to make changes."));
       continue;
     }
     await emit("tool_start", { id: action.id, name: action.name, input: action.input, mutates: true });

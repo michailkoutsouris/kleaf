@@ -3,7 +3,6 @@ import { createPool, type Db } from "../db/client";
 import { settings } from "../db/schema";
 import { DEFAULT_BOOKING_HOURS, readBookingSettings, type BookingHoursDay } from "./booking";
 import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode } from "../lib/normalize";
-import { MANAGE_ROLES } from "../lib/access";
 import {
   buildCreateSyncFields,
 } from "../lib/sync";
@@ -88,12 +87,9 @@ const getSettings: RpcHandler = async ({ db, session }) => {
 };
 
 /** Save the org's payment identifiers for the IRIS/SEPA document QR
- *  (owner/admin). An empty IBAN clears the configuration. */
+ *  An empty IBAN clears the configuration. */
 const updatePaymentSettings: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId, userId } = session;
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Only owners and admins can change organization settings");
-  }
   const iban = String(args.iban ?? "").replaceAll(" ", "").toUpperCase();
   const beneficiary = String(args.beneficiary ?? "").trim();
   const bic = String(args.bic ?? "").trim().toUpperCase();
@@ -196,13 +192,6 @@ const updatePaymentSettings: RpcHandler = async ({ env, pool, session, args }) =
 
 const updateSettings: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId, userId } = session;
-  // Org settings are manager-only, matching the AC model (editor/viewer get
-  // settings:["read"]) and the UI, which gates the settings page behind
-  // canManage. The generic write gate (EDITOR_ROLES) would otherwise let an
-  // editor change these via a direct API call.
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Only owners and admins can change organization settings");
-  }
   const baseRegisterAmount = Number(args.baseRegisterAmount);
   if (!Number.isFinite(baseRegisterAmount) || baseRegisterAmount < 0) {
     throw new HttpError(400, "Base register amount must be a positive number");
@@ -301,12 +290,9 @@ const updateSettings: RpcHandler = async ({ env, pool, session, args }) => {
   }
 };
 
-/** PO approval threshold (owner/admin). Null/empty clears — approvals off. */
+/** PO approval threshold. Null/empty clears — approvals off. */
 const updateProcurementSettings: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId, userId } = session;
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Only owners and admins can change organization settings");
-  }
   const raw = args.poApprovalThreshold;
   const threshold = raw == null || raw === "" ? null : Number(raw);
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)) {
@@ -406,13 +392,10 @@ const updateProcurementSettings: RpcHandler = async ({ env, pool, session, args 
   }
 };
 
-/** Online booking page config (owner/admin). Enabling for the first time
+/** Online booking page config. Enabling for the first time
  *  mints the public page token; disabling keeps it (re-enable = same URL). */
 const updateBookingSettings: RpcHandler = async ({ db, env, session, args, pool }) => {
   const { organizationId, userId } = session;
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Only owners and admins can change organization settings");
-  }
   const existing = await findForOrg(db, organizationId);
   const current = readBookingSettings(existing);
   const enabled =
