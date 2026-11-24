@@ -15,7 +15,8 @@ const config: Configuration = {
   productName: "LM Korvin",
   copyright: "LM Korvin contributors, AGPL-3.0-or-later",
   electronVersion: devDependencies.electron,
-  directories: { app: "desktop/build/app", output: "desktop/build/release" },
+  // icon.png is public/favicon.svg (the project's own mark) rendered at 1024 px.
+  directories: { app: "desktop/build/app", output: "desktop/build/release", buildResources: "desktop/resources" },
   artifactName: "LM-Korvin-${version}-${os}-${arch}.${ext}",
 
   // SQLite3 Multiple Ciphers ships Node-API prebuilds for every target: nothing
