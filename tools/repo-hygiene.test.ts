@@ -46,7 +46,10 @@ describe("repository hygiene", () => {
     }
   });
 
-  it("has no in-app AI: no assistant tables, AI configuration or AI dependencies", () => {
+  it("has no in-app AI: no assistant code, tables, AI configuration or AI dependencies", () => {
+    // The B.R.O. assistant: its chat page, panel, context and client, server and handler scripts.
+    expect(tracked.filter((path) => /(^|\/)(bro\/|bro[-.]|Bro[A-Z])/.test(path))).toEqual([]);
+
     // worker/drizzle is the applied migration history of the retired Postgres database.
     const code = tracked.filter(
       (path) => /\.(tsx?|m?js|jsonc?|example)$/.test(path) && !path.startsWith("worker/drizzle/") && path !== "tools/repo-hygiene.test.ts",

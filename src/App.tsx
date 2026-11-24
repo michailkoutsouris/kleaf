@@ -18,7 +18,6 @@ import { ScrollToTop } from "./components/ScrollToTop";
 import { RouteInteractionGuard } from "@/components/RouteInteractionGuard";
 import Layout from "@/components/Layout";
 import { useLanguage } from "@/lib/i18n";
-import { BroProvider } from "@/context/BroContext";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { PageBackgroundProvider } from "@/context/PageBackgroundContext";
 import {
@@ -46,7 +45,6 @@ const OrganizationSettings = lazy(
 );
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const Operations = lazy(() => import("./pages/Operations"));
-const BroChat = lazy(() => import("./pages/BroChat"));
 const AccommodationService = lazy(
   () => import("./pages/services/AccommodationService"),
 );
@@ -114,16 +112,14 @@ const RouteChunkFallback = () => (
 const AppLayoutRoute = () => {
   return (
     <ConvexErrorBoundary>
-      <BroProvider>
-        <Layout>
-          {/* Inner boundary: a lazy page chunk suspends here, keeping the
-              sidebar/navbar shell mounted instead of bubbling to the outer
-              route-level Suspense. */}
-          <Suspense fallback={<RouteChunkFallback />}>
-            <Outlet />
-          </Suspense>
-        </Layout>
-      </BroProvider>
+      <Layout>
+        {/* Inner boundary: a lazy page chunk suspends here, keeping the
+            sidebar/navbar shell mounted instead of bubbling to the outer
+            route-level Suspense. */}
+        <Suspense fallback={<RouteChunkFallback />}>
+          <Outlet />
+        </Suspense>
+      </Layout>
     </ConvexErrorBoundary>
   );
 };
@@ -174,7 +170,6 @@ const AppRoutes = () => {
           element={<OrganizationSettings />}
         />
         <Route path="/operations" element={<Operations />} />
-        <Route path="/bro" element={<BroChat />} />
         <Route
           path="/operations/products-services"
           element={<ProductsServices />}

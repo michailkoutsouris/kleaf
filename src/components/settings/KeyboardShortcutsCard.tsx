@@ -64,7 +64,7 @@ const KeyboardShortcutsCard = () => {
         <div className="space-y-2 px-4 pb-4 sm:px-5">
           <MacroHint chip="1">
             {t(
-              "While held, number keys open the operations pages (top to bottom); D opens Dashboard and B opens the B.R.O. Agent.",
+              "While held, number keys open the operations pages (top to bottom) and D opens Dashboard.",
             )}
           </MacroHint>
           <MacroHint chip={tabLetters[0]}>

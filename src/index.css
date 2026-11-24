@@ -1679,9 +1679,8 @@
      it to a korvin-* class here instead of copy-pasting it. */
 
   /* Standard metric-tile grid at the top of every service page. */
-  /* Page-content container: page grids respond to the actual content width —
-     which shrinks when the B.R.O. dock pushes the shell — rather than the
-     viewport, so the layout stays responsive beside the docked panel. */
+  /* Page-content container: page grids respond to the actual content width
+     rather than the viewport. */
   .korvin-shell-content {
     container-type: inline-size;
     container-name: shell;
