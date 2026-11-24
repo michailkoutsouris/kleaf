@@ -234,11 +234,14 @@ async function install() {
   } else if (platform === "win32") {
     const local = process.env.LOCALAPPDATA!;
     const where = () =>
-      [join(local, "Programs", "LM Korvin", "LM Korvin.exe"), join(process.env.ProgramFiles!, "LM Korvin", "LM Korvin.exe")].find(existsSync);
+      [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
+        .flatMap((dir) => [join(dir, "LM Korvin", "LM Korvin.exe"), join(dir, "LM Korvin contributors", "LM Korvin", "LM Korvin.exe")])
+        .find(existsSync);
     const msiexec = "C:\\Windows\\System32\\msiexec.exe";
     const msi = find(".msi");
     // cmd's start /wait: the installers are GUI programs, which cmd would not wait for.
-    await installOffline("msi", ["start", "/wait", '""', msiexec, "/i", `"${msi}"`, "/qn", "/norestart"], { blocked: msiexec });
+    const msiLog = join(process.cwd(), MEASUREMENTS, `msi-install-${target}.log`);
+    await installOffline("msi", ["start", "/wait", '""', msiexec, "/i", `"${msi}"`, "/qn", "/norestart", "/l*v", `"${msiLog}"`], { blocked: msiexec });
     installed.msi = where() ?? "";
     if (!installed.msi) throw new Error("The MSI installed no LM Korvin.exe");
     await checkInstalledFuses(installed.msi, "msi");
