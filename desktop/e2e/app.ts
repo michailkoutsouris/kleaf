@@ -13,15 +13,24 @@ export async function workspace() {
   return { dir, userData: join(dir, "user-data"), cleanup: () => rm(dir, { recursive: true, force: true }) };
 }
 
-/** Launches the unpackaged app on `userData` (with extra Chromium `switches`) and returns its first window. */
-export async function launch(userData: string, env: Record<string, string> = {}, switches: string[] = []) {
+/**
+ * Launches the unpackaged app on `userData` (with extra Chromium `switches`) and
+ * returns its first window, in English unless `keepLanguage` leaves the
+ * remembered language alone.
+ */
+export async function launch(
+  userData: string,
+  env: Record<string, string> = {},
+  switches: string[] = [],
+  { keepLanguage = false } = {},
+) {
   const app = await electron.launch({
     args: [MAIN, ...switches],
     env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env },
   });
   const page = await app.firstWindow();
   // The tests read English text; the language choice lives on this computer.
-  if ((await page.evaluate(() => localStorage.getItem("language"))) !== "en") {
+  if (!keepLanguage && (await page.evaluate(() => localStorage.getItem("language"))) !== "en") {
     await page.evaluate(() => localStorage.setItem("language", "en"));
     await page.reload();
   }

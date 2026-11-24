@@ -1,16 +1,37 @@
 import { useSyncExternalStore } from "react";
 
+import { de } from "./translations/de";
 import { el } from "./translations/el";
 import { en } from "./translations/en";
+import { es } from "./translations/es";
+import { fr } from "./translations/fr";
+import { it } from "./translations/it";
 
 // One file per language under ./translations, keyed by the English source text.
-const translationTable = { el, en };
+const translationTable = { el, en, de, fr, es, it };
 
 export type Language = keyof typeof translationTable;
 
-const isLanguage = (value: string | null): value is Language =>
-  value !== null &&
-  Object.prototype.hasOwnProperty.call(translationTable, value);
+/**
+ * Every shipped language in picker order, by its own name, with its
+ * native-speaker review. The picker marks a language beta while its review is
+ * `pending`; once a native speaker's corrections are merged, replace that with
+ * `reviewed` naming the reviewer and the date.
+ */
+export const LANGUAGES: Record<
+  Language,
+  { name: string; review: { reviewed: string } | { pending: string } }
+> = {
+  el: { name: "Ελληνικά", review: { reviewed: "Greek is the app's original language." } },
+  en: { name: "English", review: { reviewed: "English is the source text." } },
+  de: { name: "Deutsch", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+  fr: { name: "Français", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+  es: { name: "Español", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+  it: { name: "Italiano", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+};
+
+export const isLanguage = (value: string | null | undefined): value is Language =>
+  value != null && Object.prototype.hasOwnProperty.call(translationTable, value);
 
 // Store current language in sessionStorage (per-tab during active session)
 // Falls back to localStorage for "remember me" functionality
@@ -23,6 +44,10 @@ const applyLanguageToDocument = (lang: Language): void => {
   document.documentElement.setAttribute("data-language", lang);
 };
 
+// The first of the computer's preferred languages that ships, e.g. "de" for de-AT.
+const computerLanguage = (): Language | undefined =>
+  navigator.languages.map((tag) => tag.split("-")[0].toLowerCase()).find(isLanguage);
+
 let currentLanguage: Language = (() => {
   if (typeof window !== "undefined") {
     // First check sessionStorage (active session, per-tab)
@@ -33,7 +58,7 @@ let currentLanguage: Language = (() => {
     }
     // Then check localStorage (remember-me across sessions)
     const stored = localStorage.getItem("language");
-    const resolved = isLanguage(stored) ? stored : "el";
+    const resolved = isLanguage(stored) ? stored : (computerLanguage() ?? "el");
     applyLanguageToDocument(resolved);
     return resolved;
   }
@@ -102,3 +127,27 @@ export const translationKeyParity = (
       }),
   );
 };
+
+// The {{name}} and {name} slots that callers fill in after t().
+const placeholdersOf = (text: string): string =>
+  (text.match(/\{\{\w+\}\}|\{\w+\}/g) ?? []).sort().join(" ");
+
+/**
+ * Per language other than English, the keys whose text does not carry exactly
+ * the placeholders of the English text. Missing keys are left to the parity check.
+ */
+export const translationPlaceholderMismatches = (
+  tables: Record<string, Record<string, string>> = translationTable,
+): Record<string, string[]> =>
+  Object.fromEntries(
+    Object.entries(tables)
+      .filter(([lang]) => lang !== "en")
+      .map(([lang, table]) => [
+        lang,
+        Object.keys(tables.en).filter(
+          (key) =>
+            table[key] !== undefined &&
+            placeholdersOf(table[key]) !== placeholdersOf(tables.en[key]),
+        ),
+      ]),
+  );

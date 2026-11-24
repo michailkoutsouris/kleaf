@@ -78,7 +78,7 @@ const InvoiceDraftDialog = ({
     if (!open) return;
     setCreatedInvoice(null);
     setSubmitting(false);
-    setLanguage(getLanguage());
+    setLanguage(getLanguage() === "el" ? "el" : "en");
     setIssueDate(new Date().toISOString().split("T")[0]);
     setDueDate("");
     setNotes("");

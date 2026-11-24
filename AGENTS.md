@@ -57,11 +57,18 @@ Read before you change anything:
 - **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`);
   `src/lib/rpc-api.ts` is a Proxy whose `api.<module>.<fn>` yields the dotted RPC name.
 - **Translations:** `t()` from `src/lib/i18n.ts`, with one file per language in
-  `src/lib/translations/` keyed by the English source text. User-facing strings
-  always go through `t()`. Add a new key to every language file in the same change:
-  `src/lib/i18n.test.ts` fails when a language lacks an English key or has one
-  English doesn't, and also pins every existing string to its pre-split text.
-  A new language is a new file there, registered in `translationTable`.
+  `src/lib/translations/` (`el`, `en`, `de`, `fr`, `es`, `it`) keyed by the English
+  source text. User-facing strings always go through `t()`. **Any change that adds
+  UI text adds its key to all six language files in the same change**, with a real
+  translation and the English text's `{{name}}`/`{name}` placeholders unchanged.
+  `src/lib/i18n.test.ts` fails when a language lacks an English key, has one English
+  doesn't, or drops or renames a placeholder. It also pins every Greek and English
+  string to its pre-split text. A new language is a new file there, registered in
+  `translationTable`, in `LANGUAGES` (its own name and its native-speaker review)
+  and in the boot script's `shipped` list in `index.html`. The language picker marks
+  a language beta while its `LANGUAGES` review is `pending`. When a native speaker's
+  corrections are merged, replace that entry with `reviewed`, naming the reviewer
+  and the date.
 
 ### Source of truth
 

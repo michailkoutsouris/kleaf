@@ -55,7 +55,7 @@ type Props = {
   onEdit: (appointment: ServiceAppointmentRecord) => void;
 };
 
-function formatDateTime(value: string, language: "en" | "el") {
+function formatDateTime(value: string, language: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(language === "el" ? "el-GR" : "en-GB", {

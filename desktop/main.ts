@@ -419,6 +419,9 @@ if (!app.requestSingleInstanceLock()) {
 
   // Lock before quitting so the database closes cleanly after any running write.
   app.on("before-quit", (event) => {
+    // Preferences such as the interface language live in localStorage, which
+    // Chromium writes to disk lazily: a choice made just before quitting is kept.
+    session.defaultSession.flushStorageData();
     if (quitting || !service) return;
     event.preventDefault();
     quitting = true;

@@ -12,18 +12,22 @@ import {
 } from "@/components/ui/phosphor-icons";
 
 import { AboutDialog } from "@/components/AboutDialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AnimatedIcon } from "@/components/ui/animated-action-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
 import { useToast } from "@/hooks/use-toast";
-import { t } from "@/lib/i18n";
+import { LANGUAGES, t, type Language } from "@/lib/i18n";
 import { newIssueUrl } from "@/lib/project-links";
 import { cn } from "@/lib/utils";
 import { APP_VERSION } from "@/lib/version";
@@ -90,7 +94,7 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
     }
   };
 
-  const handleLanguageChange = async (lang: "el" | "en") => {
+  const handleLanguageChange = async (lang: Language) => {
     if (preferenceControlsLocked || lang === language) return;
     const result = await setLanguagePreference(lang);
     if (!result.success) {
@@ -104,7 +108,7 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
 
   const menuContent = (
     <>
-      {/* Theme toggle + Border radius toggle + Language toggle — top */}
+      {/* Theme toggle + Border radius toggle — top */}
       <div
         className="flex flex-wrap items-center gap-2 px-3 py-2.5"
         onClick={(e) => e.preventDefault()}
@@ -203,39 +207,31 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
             </svg>
           </button>
         </div>
-
-        <div
-          className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-secondary/50 p-0.5"
-          aria-disabled={preferenceControlsLocked}
-        >
-          <button
-            type="button"
-            disabled={preferenceControlsLocked}
-            className={cn(
-              "flex h-10 items-center justify-center rounded-md px-3 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 lg:h-7 lg:px-2",
-              language === "el"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            onClick={() => handleLanguageChange("el")}
-          >
-            EL
-          </button>
-          <button
-            type="button"
-            disabled={preferenceControlsLocked}
-            className={cn(
-              "flex h-10 items-center justify-center rounded-md px-3 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 lg:h-7 lg:px-2",
-              language === "en"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            onClick={() => handleLanguageChange("en")}
-          >
-            EN
-          </button>
-        </div>
       </div>
+
+      <DropdownMenuSeparator />
+
+      <DropdownMenuLabel>{t("Language")}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        value={language}
+        onValueChange={(value) => handleLanguageChange(value as Language)}
+      >
+        {(Object.keys(LANGUAGES) as Language[]).map((code) => (
+          <DropdownMenuRadioItem
+            key={code}
+            value={code}
+            disabled={preferenceControlsLocked}
+            className="gap-3"
+          >
+            <span lang={code}>{LANGUAGES[code].name}</span>
+            {"pending" in LANGUAGES[code].review ? (
+              <Badge variant="secondary" icon={null} className="ml-auto">
+                {t("Beta")}
+              </Badge>
+            ) : null}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
 
       <DropdownMenuSeparator />
 

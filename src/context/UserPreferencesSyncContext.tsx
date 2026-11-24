@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getLanguage, setLanguage, type Language } from "@/lib/i18n";
+import { getLanguage, isLanguage, setLanguage, type Language } from "@/lib/i18n";
 import {
   applyVisualPreferences,
   readVisualPreferencesCache,
@@ -81,7 +81,7 @@ function normalizeBorderRadiusPreference(
 }
 
 function normalizeLanguagePreference(value?: string | null): Language {
-  return value === "en" ? "en" : DEFAULT_USER_PREFERENCES.language;
+  return isLanguage(value) ? value : DEFAULT_USER_PREFERENCES.language;
 }
 
 /**

@@ -171,7 +171,7 @@ export default function BookingPage() {
       ? payload.theme.languages
       : (["el", "en"] as const);
     const current = getLanguage();
-    if (!available.includes(current)) {
+    if (!(available as readonly string[]).includes(current)) {
       setLanguage(payload.theme.defaultLanguage);
       rerenderLanguage((value) => value + 1);
     }

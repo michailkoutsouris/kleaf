@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
-import { setLanguage } from "@/lib/i18n";
+import { getLanguage, LANGUAGES, setLanguage } from "@/lib/i18n";
 
 function renderPopup() {
   return render(
@@ -82,5 +82,49 @@ describe("SidebarUserPopup", () => {
     expect(within(about).getByText("https://github.com/michailkoutsouris/lm-korvin/releases")).toBeInTheDocument();
     expect(within(about).queryByRole("link")).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("lists every language by its own name and marks German, French, Spanish and Italian beta", async () => {
+    const user = userEvent.setup();
+    renderPopup();
+
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(screen.getAllByRole("menuitemradio").map((option) => option.textContent)).toEqual([
+      "Ελληνικά",
+      "English",
+      "DeutschBeta",
+      "FrançaisBeta",
+      "EspañolBeta",
+      "ItalianoBeta",
+    ]);
+  });
+
+  it("marks a language beta exactly while its native-speaker review is pending", async () => {
+    const user = userEvent.setup();
+    renderPopup();
+
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+
+    const beta = screen
+      .getAllByRole("menuitemradio")
+      .filter((option) => within(option).queryByText("Beta"))
+      .map((option) => option.querySelector("[lang]")?.getAttribute("lang"));
+    const pending = Object.entries(LANGUAGES)
+      .filter(([, { review }]) => "pending" in review)
+      .map(([code]) => code);
+    expect(beta).toEqual(pending);
+  });
+
+  it("switches the interface to the chosen language", async () => {
+    const user = userEvent.setup();
+    renderPopup();
+
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("menuitemradio", { name: /^Italiano/ }));
+
+    expect(getLanguage()).toBe("it");
+    expect(localStorage.getItem("language")).toBe("it");
+    expect(screen.getByRole("button", { name: "Impostazioni" })).toBeInTheDocument();
   });
 });

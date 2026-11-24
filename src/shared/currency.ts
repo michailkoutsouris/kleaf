@@ -2,7 +2,6 @@ import { currencies } from "country-data-list";
 
 export const DEFAULT_CURRENCY_CODE = "EUR";
 
-type CurrencyLanguage = "en" | "el";
 
 export type CurrencyData = {
   code: string;
@@ -123,7 +122,7 @@ export function getCurrencySearchAliases(
   );
 }
 
-export function getCurrencyLocale(language: CurrencyLanguage = "en") {
+export function getCurrencyLocale(language = "en") {
   return language === "el" ? "el-GR" : "en-US";
 }
 

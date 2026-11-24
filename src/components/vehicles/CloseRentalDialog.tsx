@@ -103,7 +103,7 @@ const CloseRentalDialog = ({
     );
     setDamageNotes(rental?.damageNotes ?? "");
     setPaymentMethod("card");
-    setLanguage(getLanguage());
+    setLanguage(getLanguage() === "el" ? "el" : "en");
     setInvoiceNotes("");
     setCreatedInvoice(null);
   }, [open, rental]);
