@@ -50,7 +50,10 @@ async function record(values: Record<string, unknown>) {
  * Runs `command` with all outbound traffic blocked, and returns every outbound
  * attempt the monitor saw (`app` names the Windows executable to block).
  */
-async function offline(command: string[], { app }: { app?: string } = {}): Promise<{ attempts: string[]; status: number }> {
+async function offline(
+  command: string[],
+  { app }: { app?: string } = {},
+): Promise<{ attempts: string[]; status: number; lookups?: string[] }> {
   const dir = mkdtempSync(join(tmpdir(), "korvin-egress-"));
   if (platform === "linux") {
     // The namespace's only routes lead into korvin0, a dummy interface that drops what it is
@@ -149,7 +152,8 @@ async function offline(command: string[], { app }: { app?: string } = {}): Promi
       .filter((line) => pids.has(line.split(" ")[0]))
       .map((line) => `DNS lookup by ${image} ${line}`),
   ];
-  return { attempts, status: result.status ?? 1 };
+  // Every lookup the DNS client logged during the run (the runner's own too), for the record.
+  return { attempts, status: result.status ?? 1, lookups: [lookups].flat() };
 }
 
 /** Proves the monitor sees an outbound attempt (a host lookup and a connection), then runs `command`. */
@@ -165,7 +169,7 @@ async function offlineChecked(command: string[], label: string, { app }: { app?:
   const file = join(MEASUREMENTS, `egress-${target}.json`);
   const runs = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
   await mkdir(MEASUREMENTS, { recursive: true });
-  await writeFile(file, JSON.stringify({ ...runs, [label]: { control: control.attempts, attempts: result.attempts, status: result.status } }, null, 2));
+  await writeFile(file, JSON.stringify({ ...runs, [label]: { control: [...control.attempts, ...(control.lookups ?? [])], attempts: result.attempts, lookups: result.lookups, status: result.status } }, null, 2));
   for (const attempt of result.attempts) console.error(`outbound attempt: ${attempt}`);
   if (result.attempts.length) throw new Error(`${label}: ${result.attempts.length} outbound attempts with the network blocked`);
   if (result.status !== 0) throw new Error(`${label} exited with ${result.status}`);
