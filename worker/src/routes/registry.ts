@@ -122,19 +122,20 @@ export function isRegisteredRpc(name: string): boolean {
 
 // Handlers that enforce their own authorization beyond the org session, or
 // write only caller-owned rows — intentionally NOT editor-gated:
-// - activity.reverse / reverseAnalyze: owner/admin-gated inside the handler.
 // - profiles.updatePreferences: writes only the caller's own profile row.
 // - media.generateAvatarUploadUrl: mints a short-lived upload token; the
 //   storageId is only attached to entities via editor-gated mutations.
 const SELF_GATED_NAMES = new Set<string>([
-  "activity.reverse",
-  "activity.reverseAnalyze",
   "profiles.updatePreferences",
   "media.generateAvatarUploadUrl",
 ]);
 
 // Read-only handlers whose names don't start with a read verb.
-const READ_EXCEPTIONS = new Set<string>(["entities.deleteAnalyze", "tracking.lookupSerial"]);
+const READ_EXCEPTIONS = new Set<string>([
+  "activity.reverseAnalyze",
+  "entities.deleteAnalyze",
+  "tracking.lookupSerial",
+]);
 
 // Names that write data — these require an editor-or-above role
 // (requireWriteSession). Everything else only needs a valid org session.
