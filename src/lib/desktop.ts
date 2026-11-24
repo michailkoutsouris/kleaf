@@ -11,9 +11,7 @@ export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
 export type BackupStatus = { folder: string | null; last: BackupRecord | null };
 
-/** The idle periods, in minutes, that settings offer; the main process accepts only these. */
-export const IDLE_PERIOD_MINUTES = [1, 5, 10, 15, 30, 60] as const;
-export const DEFAULT_IDLE_PERIOD_MINUTES = 15;
+export { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "./idle-periods";
 
 export type KorvinDesktop = {
   status(): Promise<DesktopReply<BusinessFileStatus>>;
