@@ -6,7 +6,6 @@ import {
   subscribeLanguage,
   t,
   translationKeyParity,
-  type Language,
 } from "@/lib/i18n";
 
 import beforeSplitJson from "./i18n.before-split.json";
@@ -15,7 +14,7 @@ import beforeSplitJson from "./i18n.before-split.json";
 // translation module, just before it was split into one file per language.
 // Frozen on purpose: change an entry only when a later change means to change
 // that text.
-const beforeSplit: Record<Language, Record<string, string>> = beforeSplitJson;
+const beforeSplit: Record<"el" | "en", Record<string, string>> = beforeSplitJson;
 
 afterEach(() => {
   setLanguage("en");
@@ -90,8 +89,15 @@ describe("translation key parity", () => {
 
   // Known untranslated strings go under a language's `missing`, so they stay
   // visible and a newly added key still fails until every language has it.
-  // Greek translates every English key.
+  // Every shipped language translates every English key.
   it("keeps every shipped language in step with English", () => {
-    expect(translationKeyParity()).toEqual({ el: { missing: [], extra: [] } });
+    const inStep = { missing: [], extra: [] };
+    expect(translationKeyParity()).toEqual({
+      el: inStep,
+      de: inStep,
+      fr: inStep,
+      es: inStep,
+      it: inStep,
+    });
   });
 });

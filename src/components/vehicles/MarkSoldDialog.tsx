@@ -97,7 +97,7 @@ const MarkSoldDialog = ({
     );
     setSoldAt(new Date().toISOString().split("T")[0]);
     setPaymentMethod("transfer");
-    setLanguage(getLanguage());
+    setLanguage(getLanguage() === "el" ? "el" : "en");
     setNotes("");
     setCreatedInvoice(null);
   }, [open, listing]);

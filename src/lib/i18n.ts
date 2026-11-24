@@ -1,10 +1,14 @@
 import { useSyncExternalStore } from "react";
 
+import { de } from "./translations/de";
 import { el } from "./translations/el";
 import { en } from "./translations/en";
+import { es } from "./translations/es";
+import { fr } from "./translations/fr";
+import { it } from "./translations/it";
 
 // One file per language under ./translations, keyed by the English source text.
-const translationTable = { el, en };
+const translationTable = { el, en, de, fr, es, it };
 
 export type Language = keyof typeof translationTable;
 
