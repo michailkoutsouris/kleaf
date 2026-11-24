@@ -136,11 +136,15 @@ function closeOthers(keep: BrowserWindow) {
  * Drops the data key (the service closes the database once a running write
  * commits) and reloads every window, which discards its query cache and all
  * in-memory UI state, open dialogs included. Each comes back on the unlock screen.
+ * The reload starts at once, so the records are off screen before the computer
+ * sleeps: the service drops access as soon as it reads the lock message, ahead
+ * of any call the reloaded windows make.
  */
 async function lockEverywhere() {
   idleLock.disarm();
-  await call({ op: "lock" });
+  const locked = call({ op: "lock" });
   reloadAll();
+  await locked;
 }
 
 async function openBusinessFile(win: BrowserWindow) {
