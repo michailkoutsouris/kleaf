@@ -8,8 +8,8 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.{ts,tsx}", "tools/**/*.test.ts"],
-    exclude: ["e2e/**", "dist/**", "node_modules/**"],
+    include: ["src/**/*.test.{ts,tsx}", "tools/**/*.test.ts", "desktop/**/*.test.ts"],
+    exclude: ["e2e/**", "desktop/e2e/**", "dist/**", "node_modules/**"],
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     clearMocks: true,
