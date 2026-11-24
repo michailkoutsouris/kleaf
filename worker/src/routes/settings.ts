@@ -7,7 +7,6 @@ import {
   buildCreateSyncFields,
 } from "../lib/sync";
 import { logEntityActivity } from "../lib/activity";
-import { queueR2CleanupIntent } from "../lib/r2-cleanup";
 import { runOrgMutation } from "../lib/mutation-executor";
 import {
   atomicVersionIncrement,
@@ -480,12 +479,6 @@ const updateBookingSettings: RpcHandler = async ({ db, env, session, args, pool 
       typeof args.homeUrl === "string"
         ? args.homeUrl.trim().slice(0, 200)
         : current.homeUrl,
-    logoKey:
-      args.logoKey === null
-        ? null
-        : typeof args.logoKey === "string" && args.logoKey.trim()
-          ? args.logoKey.trim()
-          : current.logoKey,
     staffClosures: Array.isArray(args.staffClosures)
       ? args.staffClosures
           .map((rule: Record<string, unknown>) => ({
@@ -553,12 +546,7 @@ const updateBookingSettings: RpcHandler = async ({ db, env, session, args, pool 
       policy: {
         isolation: "serializable",
         versionPolicy: "optional",
-        externalEffects: [
-          {
-            kind: "r2.deleteSupersededObject",
-            delivery: "transactional-outbox",
-          },
-        ],
+        externalEffects: "none",
       },
     },
     async ({ tx, expectedVersion }) => {
@@ -566,7 +554,6 @@ const updateBookingSettings: RpcHandler = async ({ db, env, session, args, pool 
         { table: "settings", publicId: organizationId },
       ]);
       const currentRow = await findForOrg(tx, organizationId);
-      const previousLogoKey = readBookingSettings(currentRow).logoKey;
       const now = Date.now();
       const nextData = {
         ...((currentRow?.data as Record<string, unknown>) ?? {}),
@@ -619,15 +606,6 @@ const updateBookingSettings: RpcHandler = async ({ db, env, session, args, pool 
         { db: tx, session, args },
         { action: "update", entityType: "settings", before: currentRow, after },
       );
-      if (previousLogoKey && previousLogoKey !== booking.logoKey) {
-        await queueR2CleanupIntent(tx, {
-          scopeType: "organization",
-          scopeId: organizationId,
-          objectKey: previousLogoKey,
-          clientMutationId: String(args.clientMutationId),
-          actorUserId: userId,
-        });
-      }
       return {
         result: { booking, version: after?.version ?? 1 },
         entityKinds: ["settings"],
