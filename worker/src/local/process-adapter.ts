@@ -18,7 +18,11 @@ export type ServiceRequest =
   | { op: "backupStatus" }
   | { op: "setBackupFolder"; path: string }
   | { op: "backUp" }
-  | { op: "restore"; backupPath: string; secret: UnlockSecret; path: string };
+  | { op: "restore"; backupPath: string; secret: UnlockSecret; path: string }
+  | { op: "changePassphrase"; current: UnlockSecret; newPassphrase: string }
+  | { op: "reissueRecoveryKey"; passphrase: string }
+  | { op: "confirmRecoveryKey"; recoveryKey: string }
+  | { op: "revealKey"; passphrase: string };
 
 export function createProcessAdapter(service: LocalService) {
   const lifecycle = {
@@ -35,6 +39,11 @@ export function createProcessAdapter(service: LocalService) {
     backUp: () => service.backUp(),
     restore: (r: { backupPath: string; secret: UnlockSecret; path: string }) =>
       service.restore(r.backupPath, r.secret, r.path),
+    changePassphrase: (r: { current: UnlockSecret; newPassphrase: string }) =>
+      service.changePassphrase(r.current, r.newPassphrase),
+    reissueRecoveryKey: (r: { passphrase: string }) => service.reissueRecoveryKey(r.passphrase),
+    confirmRecoveryKey: (r: { recoveryKey: string }) => service.confirmRecoveryKey(r.recoveryKey),
+    revealKey: (r: { passphrase: string }) => service.revealKey(r.passphrase),
   };
 
   return async function handle(request: ServiceRequest): Promise<ApiResponse> {

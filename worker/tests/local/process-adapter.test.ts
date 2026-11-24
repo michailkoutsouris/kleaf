@@ -104,4 +104,36 @@ describe("desktop process adapter", () => {
       body: [expect.objectContaining({ fullName: "Backed Up Customer" })],
     });
   });
+
+  it("runs the key lifecycle operations and answers a wrong passphrase with 401", async () => {
+    const { handle, path } = await adapter();
+    await handle({ op: "create", path, passphrase: PASSPHRASE });
+
+    expect(
+      await handle({ op: "changePassphrase", current: { passphrase: "wrong" }, newPassphrase: "new passphrase" }),
+    ).toMatchObject({ status: 401, body: { code: "WRONG_PASSPHRASE" } });
+    expect(
+      await handle({ op: "changePassphrase", current: { passphrase: PASSPHRASE }, newPassphrase: "new passphrase" }),
+    ).toEqual({ status: 200, body: null });
+
+    const issued = (await handle({ op: "reissueRecoveryKey", passphrase: "new passphrase" })) as {
+      body: { recoveryKey: string };
+    };
+    expect(issued.body.recoveryKey).toMatch(/^[A-Z2-7-]+$/);
+    expect(await handle({ op: "confirmRecoveryKey", recoveryKey: issued.body.recoveryKey })).toEqual({
+      status: 200,
+      body: null,
+    });
+
+    expect(await handle({ op: "revealKey", passphrase: "new passphrase" })).toMatchObject({
+      status: 200,
+      body: { databaseKey: expect.stringMatching(/^[0-9a-f]{64}$/) },
+    });
+    await handle({ op: "lock" });
+    expect(await handle({ op: "unlock", secret: { recoveryKey: issued.body.recoveryKey } })).toEqual({
+      status: 200,
+      body: null,
+    });
+  });
 });
+

@@ -4,7 +4,7 @@
 // lifecycle operations and its one dispatch operation. See AGENTS.md, "Local
 // service", for how to port a module onto it.
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, open as openFile, readdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
@@ -28,11 +28,15 @@ import {
 import {
   createEnvelope,
   measureArgon2,
+  newRecoverySlot,
   parseEnvelope,
+  passphraseSlot,
   unwrapWithPassphrase,
   unwrapWithRecoveryKey,
   type Argon2Params,
   type KeyEnvelope,
+  type RecoverySlot,
+  type SlotName,
 } from "./envelope";
 
 /**
@@ -123,6 +127,34 @@ function backupFailure(error: unknown) {
   return `The backup could not be written: ${(error as Error)?.message ?? String(error)}`;
 }
 
+const requirePassphrase = (passphrase: string) => {
+  if (!passphrase) {
+    throw new RpcError({ status: 400, code: "PASSPHRASE_REQUIRED", message: "Choose a passphrase." });
+  }
+};
+
+/**
+ * Replaces the key envelope atomically: the new one is written and flushed
+ * beside it, then renamed over it, so an interruption leaves the old envelope
+ * or the new one, never neither.
+ */
+async function writeEnvelope(folder: string, envelope: KeyEnvelope) {
+  const target = join(folder, BUSINESS_FILE.envelope);
+  const next = `${target}.next`;
+  await writeFile(next, JSON.stringify(envelope, null, 2), { mode: 0o600, flush: true });
+  try {
+    await rename(next, target);
+  } catch (error) {
+    await rm(next, { force: true });
+    throw error;
+  }
+  // The rename is durable once the folder itself is flushed (Windows can't open a folder for that).
+  if (process.platform !== "win32") {
+    const dir = await openFile(folder, "r");
+    await dir.sync().finally(() => dir.close());
+  }
+}
+
 /**
  * `argon2` pins the passphrase-slot cost instead of calibrating it to this
  * computer (about 0.5–1 s); tests pin the RFC 9106 floor to stay fast.
@@ -133,11 +165,32 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
   let file: { path: string; envelope: KeyEnvelope; backups: BackupState } | null = null;
   let open: { writer: Connection; reader: Connection } | null = null;
   const changeListeners = new Set<(change: LocalChange) => void>();
+  /** A recovery slot shown to the person but not stored until they confirm it. */
+  let issued: { path: string; slot: RecoverySlot } | null = null;
 
   const lockedError = () =>
     new RpcError({ status: 423, code: "LOCKED", message: "LM Korvin is locked." });
   const noBackupFolder = () =>
     new RpcError({ status: 409, code: "NO_BACKUP_FOLDER", message: "Choose a backup folder first." });
+
+  function selectedFile() {
+    if (!file) {
+      throw new RpcError({ status: 409, code: "NO_BUSINESS_FILE", message: "Open a business file first." });
+    }
+    return file;
+  }
+
+  /** Rewraps one slot on disk, then in memory. Runs alone, so two changes can't undo each other. */
+  function replaceSlot<S extends SlotName>(path: string, name: S, slot: KeyEnvelope["slots"][S]) {
+    return exclusive(async () => {
+      if (file?.path !== path) {
+        throw new RpcError({ status: 409, code: "NO_BUSINESS_FILE", message: "Open a business file first." });
+      }
+      const envelope = { ...file.envelope, slots: { ...file.envelope.slots, [name]: slot } };
+      await writeEnvelope(path, envelope);
+      if (file?.path === path) file.envelope = envelope; // in place: a backup under way then writes the new slots
+    });
+  }
 
   /**
    * Opens the writer (running pending migrations), then the read-only reader.
@@ -205,6 +258,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
     const closing = open;
     const selected = file;
     open = null;
+    issued = null; // its key left the screen with the lock
     if (!closing) return null;
     return exclusive(async () => {
       try {
@@ -221,9 +275,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
   return {
     /** Creates a business file in an empty or new folder and leaves it unlocked. */
     async create(path: string, passphrase: string): Promise<{ recoveryKey: string }> {
-      if (!passphrase) {
-        throw new RpcError({ status: 400, code: "PASSPHRASE_REQUIRED", message: "Choose a passphrase." });
-      }
+      requirePassphrase(passphrase);
       await requireNewFolder(path);
       await lock();
       file = null;
@@ -234,10 +286,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
         passphrase,
         options.argon2 ?? (await measureArgon2()),
       );
-      await writeFile(join(path, BUSINESS_FILE.envelope), JSON.stringify(envelope, null, 2), {
-        mode: 0o600,
-        flush: true,
-      });
+      await writeEnvelope(path, envelope);
       file = { path, envelope, backups: noBackups() };
       openDatabase(path, dataKey);
       return { recoveryKey };
@@ -253,10 +302,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
 
     /** Unlocks the selected business file with its passphrase or recovery key. */
     async unlock(secret: UnlockSecret) {
-      if (!file) {
-        throw new RpcError({ status: 409, code: "NO_BUSINESS_FILE", message: "Open a business file first." });
-      }
-      const { path, envelope } = file;
+      const { path, envelope } = selectedFile();
       const dataKey = await unwrapDataKey(envelope, secret);
       if (open || file?.path !== path) {
         dataKey.fill(0); // already unlocked meanwhile, or another file was opened
@@ -328,6 +374,69 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
     onChange(listener: (change: LocalChange) => void) {
       changeListeners.add(listener);
       return () => void changeListeners.delete(listener);
+    },
+
+    /**
+     * Sets a new passphrase, proven by the current passphrase or the recovery
+     * key. Only the passphrase slot is rewrapped: the data key, the database
+     * and every other slot stay as they are.
+     */
+    async changePassphrase(current: UnlockSecret, newPassphrase: string) {
+      requirePassphrase(newPassphrase);
+      const { path, envelope } = selectedFile();
+      const dataKey = await unwrapDataKey(envelope, current);
+      try {
+        const argon2 = options.argon2 ?? (await measureArgon2());
+        await replaceSlot(path, "passphrase", await passphraseSlot(envelope.fileId, dataKey, newPassphrase, argon2));
+      } finally {
+        dataKey.fill(0);
+      }
+    },
+
+    /**
+     * Makes a new recovery key, proven by the passphrase, and shows it. The old
+     * key keeps working until the person confirms they have stored the new one.
+     */
+    async reissueRecoveryKey(passphrase: string): Promise<{ recoveryKey: string }> {
+      const { path, envelope } = selectedFile();
+      const dataKey = await unwrapWithPassphrase(envelope, passphrase);
+      try {
+        const { slot, recoveryKey } = await newRecoverySlot(envelope.fileId, dataKey);
+        issued = { path, slot };
+        return { recoveryKey };
+      } finally {
+        dataKey.fill(0);
+      }
+    },
+
+    /** Stores the recovery key just issued, which retires the old one. */
+    async confirmRecoveryKey(recoveryKey: string) {
+      const { path, envelope } = selectedFile();
+      const pending = issued?.path === path ? issued : null;
+      // Only the key on screen opens the issued slot, so an older issue (another window's) can't be stored by mistake.
+      const dataKey = pending
+        ? await unwrapWithRecoveryKey({ ...envelope, slots: { ...envelope.slots, recovery: pending.slot } }, recoveryKey).catch(
+            () => null,
+          )
+        : null;
+      if (!pending || !dataKey) {
+        throw new RpcError({ status: 409, code: "RECOVERY_KEY_NOT_ISSUED", message: "Issue a new recovery key first." });
+      }
+      dataKey.fill(0);
+      await replaceSlot(path, "recovery", pending.slot);
+      if (issued === pending) issued = null; // after the write, so a failed one can be confirmed again
+    },
+
+    /**
+     * The raw data key, as hex, for opening the database in standard SQLCipher
+     * tools. Only the passphrase proves it (not the recovery key or a device
+     * unlock). It is never stored or logged; changing the passphrase keeps it.
+     */
+    async revealKey(passphrase: string): Promise<{ databaseKey: string }> {
+      const dataKey = await unwrapWithPassphrase(selectedFile().envelope, passphrase);
+      const databaseKey = Buffer.from(dataKey).toString("hex");
+      dataKey.fill(0);
+      return { databaseKey };
     },
 
     status() {

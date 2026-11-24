@@ -106,6 +106,15 @@ later browser view are thin adapters over it. Its interface is
   `NOT_A_BACKUP`, `BACKUP_VERSION_UNSUPPORTED`, `BACKUP_DAMAGED` (checksum or
   integrity check) and wrong secrets before creating anything, and always
   writes a new business file into a new or empty folder.
+- Key lifecycle, each rewrapping one slot of the key envelope and never the
+  database: `changePassphrase(current, newPassphrase)` (`current` is
+  `{ passphrase }` or `{ recoveryKey }`); `reissueRecoveryKey(passphrase)`
+  returns a new `recoveryKey` that is stored only by
+  `confirmRecoveryKey(recoveryKey)` with that same key (a lock forgets it);
+  `revealKey(passphrase)` returns the raw `databaseKey` as hex, never stored
+  or logged (`docs/open-with-sqlcipher.md`). The envelope is replaced
+  atomically (write, flush, rename, flush the folder) and keeps every slot it
+  does not rewrap.
 - `dispatch(name, args, changeSource)` runs one RPC as the fixed local owner
   (organization `"local"`, user ids null). It refuses names missing from
   `routes/registry.ts`, validates `args` with `rpcSchemas`, and uses
@@ -121,7 +130,7 @@ later browser view are thin adapters over it. Its interface is
   desktop shell forwards it to every window, which invalidates its RPC
   queries; nothing polls.
 - Every failure is an `RpcError` with a code: `LOCKED`, `WRONG_PASSPHRASE`,
-  `WRONG_RECOVERY_KEY`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
+  `WRONG_RECOVERY_KEY`, `RECOVERY_KEY_NOT_ISSUED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
   not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
@@ -209,6 +218,10 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   restore and the new business file's place in native dialogs. A failed
   automatic backup (on lock, quit, opening another file or restoring) is shown
   in a message box and in Settings, never hidden.
+- Settings > Business file security (`BusinessFileSecurity`, desktop only)
+  changes the passphrase, issues a new recovery key and reveals the database
+  key, each after the secret is typed again. `RecoveryKeyPrintout` is the one
+  recovery-key sheet (setup and reissue); printing shows only it.
 - Lock (File > Lock, Ctrl/Cmd+L, or 15 minutes idle, `desktop/idle-lock.ts`)
   locks the service and reloads every window. The reload is what clears the
   query cache and all UI state; the query cache is in memory only.

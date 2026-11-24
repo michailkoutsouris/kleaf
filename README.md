@@ -21,6 +21,7 @@ the working reference. There is no release yet.
 - `GLOSSARY.md`: the domain language.
 - `docs/adr/`: the decisions so far (desktop shell, encrypted SQLite, licence).
 - `docs/offline-desktop-plan.md` and `docs/offline-research/`: the plan and its evidence.
+- `docs/open-with-sqlcipher.md`: reading your own business file with standard SQLCipher tools.
 
 ## Develop
 

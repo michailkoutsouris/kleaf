@@ -1,6 +1,7 @@
 // The desktop shell's preload API (desktop/preload.ts), present only when the
 // app runs in the Electron window. Lifecycle calls answer like the API: a
 // status and a JSON body, the body of an error being the RpcError's JSON.
+import { t } from "@/lib/i18n";
 
 export type DesktopReply<T = unknown> = { status: number; body: T };
 export type DesktopError = { code?: string; message?: string };
@@ -32,6 +33,13 @@ export type KorvinDesktop = {
   restore(secret: UnlockSecret): Promise<DesktopReply<BackupRecord | null | DesktopError> | null>;
   /** Writes text to the clipboard; the window's own clipboard access is refused. */
   copyText(text: string): Promise<void>;
+  /** Rewraps only the passphrase slot; the current passphrase or the recovery key proves it. */
+  changePassphrase(current: UnlockSecret, newPassphrase: string): Promise<DesktopReply<null | DesktopError>>;
+  /** Shows a new recovery key; the old one works until `confirmRecoveryKey`. */
+  reissueRecoveryKey(passphrase: string): Promise<DesktopReply<{ recoveryKey: string } | DesktopError>>;
+  confirmRecoveryKey(recoveryKey: string): Promise<DesktopReply<null | DesktopError>>;
+  /** The raw database key as hex, for standard SQLCipher tools. Never store it. */
+  revealKey(passphrase: string): Promise<DesktopReply<{ databaseKey: string } | DesktopError>>;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
   /** Records changed: a save in any window, or by an agent. */
@@ -52,3 +60,12 @@ export function onShowRestoreScreen(callback: () => void) {
 
 /** Copies text to the clipboard, through the shell in the desktop app. */
 export const copyText = (text: string) => (desktop ? desktop.copyText(text) : navigator.clipboard.writeText(text));
+
+export const MIN_PASSPHRASE_LENGTH = 8;
+
+/** What to tell the person when a lifecycle call fails. */
+export function desktopErrorText(body: unknown) {
+  const { code, message } = (body ?? {}) as DesktopError;
+  if (code === "WRONG_PASSPHRASE") return t("The passphrase is not correct. Check it and try again.");
+  return t(message || "Something went wrong. Please try again.");
+}

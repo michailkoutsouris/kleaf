@@ -44,8 +44,8 @@ export async function measureArgon2(): Promise<Argon2Params> {
 }
 
 type WrappedKey = { salt: string; iv: string; wrappedKey: string };
-type PassphraseSlot = WrappedKey & { kdf: "argon2id" } & Argon2Params;
-type RecoverySlot = WrappedKey & { kdf: "hkdf-sha256" };
+export type PassphraseSlot = WrappedKey & { kdf: "argon2id" } & Argon2Params;
+export type RecoverySlot = WrappedKey & { kdf: "hkdf-sha256" };
 
 export type KeyEnvelope = {
   format: "lm-korvin-key-envelope";
@@ -54,7 +54,7 @@ export type KeyEnvelope = {
   slots: { passphrase: PassphraseSlot; recovery: RecoverySlot };
 };
 
-type SlotName = keyof KeyEnvelope["slots"];
+export type SlotName = keyof KeyEnvelope["slots"];
 
 const encoder = new TextEncoder();
 const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
@@ -135,6 +135,32 @@ async function parseRecoveryKey(text: string) {
   return expected.every((b, i) => b === bytes[32 + i]) ? secret : null;
 }
 
+/** A passphrase slot for `dataKey` with a fresh salt. */
+export async function passphraseSlot(
+  fileId: string,
+  dataKey: Uint8Array,
+  passphrase: string,
+  argon2: Argon2Params,
+): Promise<PassphraseSlot> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const kek = await deriveArgon2(passphrase, salt, argon2);
+  return { kdf: "argon2id", ...argon2, ...(await wrap(kek, dataKey, aad(fileId, "passphrase"), salt)) };
+}
+
+/** A recovery slot over a new printed secret, and that secret's text. */
+export async function newRecoverySlot(
+  fileId: string,
+  dataKey: Uint8Array,
+): Promise<{ slot: RecoverySlot; recoveryKey: string }> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const secret = crypto.getRandomValues(new Uint8Array(32));
+  const kek = await deriveRecovery(secret, salt);
+  const slot: RecoverySlot = { kdf: "hkdf-sha256", ...(await wrap(kek, dataKey, aad(fileId, "recovery"), salt)) };
+  const recoveryKey = await formatRecoveryKey(secret);
+  secret.fill(0);
+  return { slot, recoveryKey };
+}
+
 /** Wraps `dataKey` in a passphrase slot and a new recovery slot. */
 export async function createEnvelope(
   dataKey: Uint8Array,
@@ -142,37 +168,13 @@ export async function createEnvelope(
   argon2: Argon2Params,
 ): Promise<{ envelope: KeyEnvelope; recoveryKey: string }> {
   const fileId = crypto.randomUUID();
-  const passphraseSalt = crypto.getRandomValues(new Uint8Array(16));
-  const recoverySalt = crypto.getRandomValues(new Uint8Array(16));
-  const recoverySecret = crypto.getRandomValues(new Uint8Array(32));
+  const { slot: recovery, recoveryKey } = await newRecoverySlot(fileId, dataKey);
   const envelope: KeyEnvelope = {
     format: "lm-korvin-key-envelope",
     version: 1,
     fileId,
-    slots: {
-      passphrase: {
-        kdf: "argon2id",
-        ...argon2,
-        ...(await wrap(
-          await deriveArgon2(passphrase, passphraseSalt, argon2),
-          dataKey,
-          aad(fileId, "passphrase"),
-          passphraseSalt,
-        )),
-      },
-      recovery: {
-        kdf: "hkdf-sha256",
-        ...(await wrap(
-          await deriveRecovery(recoverySecret, recoverySalt),
-          dataKey,
-          aad(fileId, "recovery"),
-          recoverySalt,
-        )),
-      },
-    },
+    slots: { passphrase: await passphraseSlot(fileId, dataKey, passphrase, argon2), recovery },
   };
-  const recoveryKey = await formatRecoveryKey(recoverySecret);
-  recoverySecret.fill(0);
   return { envelope, recoveryKey };
 }
 

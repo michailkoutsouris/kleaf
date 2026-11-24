@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Pencil, Save, X } from "@/components/ui/phosphor-icons";
 
 import PageTransition from "@/components/PageTransition";
+import { BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity";
 import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
@@ -291,6 +292,9 @@ const OrganizationSettings = () => {
 
           {/* ── Backups (desktop app only) ────────────────────────── */}
           <BackupSettingsCard />
+
+          {/* ── Passphrase, recovery key, database key (desktop app) ─ */}
+          <BusinessFileSecurity />
 
           {/* ── Cash Register ────────────────────────────────────── */}
           <SettingsCashRegisterSection

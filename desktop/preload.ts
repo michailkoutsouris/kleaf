@@ -16,6 +16,11 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   copyText: (text: string) => ipcRenderer.invoke("korvin:copy-text", text),
   onStateChanged: (callback: () => void) => subscribe("korvin:state-changed", callback),
   onChanged: (callback: () => void) => subscribe("korvin:changed", callback),
+  changePassphrase: (current: { passphrase: string } | { recoveryKey: string }, newPassphrase: string) =>
+    ipcRenderer.invoke("korvin:change-passphrase", current, newPassphrase),
+  reissueRecoveryKey: (passphrase: string) => ipcRenderer.invoke("korvin:reissue-recovery-key", passphrase),
+  confirmRecoveryKey: (recoveryKey: string) => ipcRenderer.invoke("korvin:confirm-recovery-key", recoveryKey),
+  revealKey: (passphrase: string) => ipcRenderer.invoke("korvin:reveal-key", passphrase),
 });
 
 function subscribe(channel: string, callback: () => void) {
