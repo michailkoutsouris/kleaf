@@ -13,14 +13,12 @@ import {
   Home,
   Menu,
   PanelLeftClose,
-  Robot,
   Search,
   X,
 } from "@/components/ui/phosphor-icons";
 
 import BrandLogo from "@/components/BrandLogo";
 import CommandPalette from "@/components/CommandPalette";
-import { useBro } from "@/context/BroContext";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { Button } from "@/components/ui/button";
 import { AnimatedIcon } from "@/components/ui/animated-action-icon";
@@ -35,7 +33,7 @@ import { usePageActions } from "@/context/PageActionsContext";
 import { usePageBackground } from "@/context/PageBackgroundContext";
 import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
 import {
-  BRO_KEY,
+  DASHBOARD_CODE,
   DASHBOARD_KEY,
   MAX_NAV_SHORTCUTS,
   PEEK_HOLD_MS,
@@ -47,7 +45,6 @@ import {
   isTextEntryElement,
   navIndexFromCode,
   navKeyLabelForIndex,
-  pageTargetFromCode,
   tabIndexFromCode,
 } from "@/lib/keyboard-macros";
 import { t, useLanguage } from "@/lib/i18n";
@@ -90,7 +87,6 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { path: "/dashboard", icon: Home, label: "Dashboard", section: "Core" },
-  { path: "/bro", icon: Robot, label: "B.R.O. Agent", section: "Core" },
   {
     path: "/operations",
     icon: SECTION_IDENTITY_ICONS.operations,
@@ -402,9 +398,6 @@ const Layout = ({ children }: LayoutProps) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     getInitialSidebarCollapsed,
   );
-  // B.R.O. is a full page (route /bro) reached from the left sidebar; its nav
-  // item only shows once the server confirms the agent is enabled.
-  const { enabled: broEnabled } = useBro();
 
   const backgroundClassName = pageBackground?.className ?? undefined;
   const backgroundGradient = pageBackground?.gradient ?? undefined;
@@ -434,19 +427,16 @@ const Layout = ({ children }: LayoutProps) => {
     );
 
     return {
-      // The B.R.O. entry only appears once the server confirms the agent is on.
-      Core: NAV_ITEMS.filter(
-        (item) => item.section === "Core" && (item.path !== "/bro" || broEnabled),
-      ),
+      Core: NAV_ITEMS.filter((item) => item.section === "Core"),
       Operations: operationItems.filter(
         (item) => !item.operationId || pinnedOperationSet.has(item.operationId),
       ),
       hasPinnedOperationModules,
     };
-  }, [pinnedOperationSet, broEnabled]);
+  }, [pinnedOperationSet]);
 
-  // Keyboard macro shortcut map: Dashboard = D, B.R.O. = B (mnemonic letters, off
-  // the QWERTY tab row), and the operations MODULES numbered 1..9,0 top-to-bottom
+  // Keyboard macro shortcut map: Dashboard = D (a mnemonic letter, off the
+  // QWERTY tab row), and the operations MODULES numbered 1..9,0 top-to-bottom
   // — numbering starts at the first module, skipping the "All Operations" landing.
   // `keys` drives the reveal overlay; `modulePaths` is what a number key targets.
   const navMacro = useMemo(() => {
@@ -456,9 +446,6 @@ const Layout = ({ children }: LayoutProps) => {
 
     const keys = new Map<string, string>();
     keys.set("/dashboard", DASHBOARD_KEY);
-    if (broEnabled) {
-      keys.set("/bro", BRO_KEY);
-    }
     modulePaths.forEach((path, index) => {
       const label = navKeyLabelForIndex(index);
       // Only the first MAX_NAV_SHORTCUTS modules get a number; the rest stay bare.
@@ -467,14 +454,12 @@ const Layout = ({ children }: LayoutProps) => {
       }
     });
     return { keys, modulePaths };
-  }, [groupedNav, broEnabled]);
+  }, [groupedNav]);
 
   // Refs so the window-level shortcut engine reads current values without
   // re-subscribing on every pin/route change.
   const modulePathsRef = useRef(navMacro.modulePaths);
   modulePathsRef.current = navMacro.modulePaths;
-  const broEnabledRef = useRef(broEnabled);
-  broEnabledRef.current = broEnabled;
   // `useNavigate`'s identity changes on every navigation (it closes over the
   // location), so the engine reads it through a ref to subscribe only once.
   const navigateRef = useRef(navigate);
@@ -562,7 +547,7 @@ const Layout = ({ children }: LayoutProps) => {
 
   // ── Keyboard macro actions ─────────────────────────────────────────────
   // While the MASTER modifier is held (the provider drives the overlays):
-  //   master+1..9,0 → operations pages · master+D/B → Dashboard/B.R.O.
+  //   master+1..9,0 → operations pages · master+D → Dashboard
   //   master+letter row → the current page's tabs (Cmd/Ctrl skip Q/W — the
   //   browser owns Cmd+Q and Cmd/Ctrl+W and a page cannot cancel them)
   //   master+Backspace → previous page: tap toggles, hold peeks (release snaps
@@ -616,11 +601,9 @@ const Layout = ({ children }: LayoutProps) => {
         return;
       }
 
-      const pageTarget = pageTargetFromCode(event.code);
-      if (pageTarget) {
+      if (event.code === DASHBOARD_CODE) {
         event.preventDefault();
-        if (pageTarget === "dashboard") navigateRef.current("/dashboard");
-        else if (broEnabledRef.current) navigateRef.current("/bro");
+        navigateRef.current("/dashboard");
         return;
       }
 

@@ -105,9 +105,7 @@ export const el: Record<string, string> = {
   "This backup was created by an older, incompatible version and can't be imported": "Αυτό το αντίγραφο δημιουργήθηκε από παλαιότερη, μη συμβατή έκδοση και δεν μπορεί να εισαχθεί",
   "Failed to analyze backup": "Αποτυχία ανάλυσης αντιγράφου",
   "Failed to import backup": "Αποτυχία εισαγωγής αντιγράφου",
-  "Upload failed": "Η μεταφόρτωση απέτυχε",
   "Request failed": "Το αίτημα απέτυχε",
-  "B.R.O. is unavailable.": "Ο B.R.O. δεν είναι διαθέσιμος.",
   "This link is no longer available": "Αυτός ο σύνδεσμος δεν είναι πλέον διαθέσιμος",
   "Authentication is unavailable": "Η ταυτοποίηση δεν είναι διαθέσιμη",
   "The service is temporarily unavailable. Please try again later.": "Η υπηρεσία είναι προσωρινά μη διαθέσιμη. Παρακαλώ δοκιμάστε ξανά αργότερα.",
@@ -442,8 +440,8 @@ export const el: Record<string, string> = {
   "Master key": "Βασικό πλήκτρο",
   "Saved on this device. With Cmd or Ctrl the tab letters start at E — the browser reserves Cmd/Ctrl+Q and W, so they can never be used.":
     "Αποθηκεύεται σε αυτή τη συσκευή. Με Cmd ή Ctrl τα γράμματα των καρτελών ξεκινούν από το E — ο περιηγητής δεσμεύει τα Cmd/Ctrl+Q και W και δεν μπορούν ποτέ να χρησιμοποιηθούν.",
-  "While held, number keys open the operations pages (top to bottom); D opens Dashboard and B opens the B.R.O. Agent.":
-    "Όσο το κρατάτε, τα αριθμητικά πλήκτρα ανοίγουν τις σελίδες λειτουργιών (από πάνω προς τα κάτω)· το D ανοίγει τον Πίνακα Ελέγχου και το B τον B.R.O. Agent.",
+  "While held, number keys open the operations pages (top to bottom) and D opens Dashboard.":
+    "Όσο το κρατάτε, τα αριθμητικά πλήκτρα ανοίγουν τις σελίδες λειτουργιών (από πάνω προς τα κάτω) και το D ανοίγει τον Πίνακα Ελέγχου.",
   "The letter row switches the current page's tabs, left to right.":
     "Η σειρά γραμμάτων εναλλάσσει τις καρτέλες της τρέχουσας σελίδας, από αριστερά προς τα δεξιά.",
   "Backspace jumps back to the previous page; hold it to peek and release to snap back.":
@@ -1090,7 +1088,6 @@ export const el: Record<string, string> = {
   // Delete Confirmation Dialog
   Delete: "Διαγραφή",
   Deleting: "Διαγραφή",
-  Send: "Αποστολή",
   Sending: "Αποστολή",
   "Delete Bill": "Διαγραφή Λογαριασμού",
   "Delete Supplier": "Διαγραφή Προμηθευτή",
@@ -2040,7 +2037,6 @@ export const el: Record<string, string> = {
     "Η προσφορά και οι γραμμές της αφαιρέθηκαν.",
   "Your changes were saved.": "Οι αλλαγές σας αποθηκεύτηκαν.",
   "The quote is ready to send.": "Η προσφορά είναι έτοιμη για αποστολή.",
-  "B.R.O. Agent": "Πράκτορας B.R.O.",
   "Pick date & time": "Επιλέξτε ημερομηνία & ώρα",
   Hour: "Ώρα",
   Minute: "Λεπτό",
@@ -2301,13 +2297,7 @@ export const el: Record<string, string> = {
     "Επιλέξτε πληρωμένο πλάνο πριν ανοίξετε τη διαχείριση συνδρομής.",
   "Subscription management is not available for this organization yet.":
     "Η διαχείριση συνδρομής δεν είναι ακόμη διαθέσιμη για αυτόν τον οργανισμό.",
-  "Credits used": "Credits που χρησιμοποιήθηκαν",
   "top-up credits remaining": "credits top-up που απομένουν",
-  "Credits remaining": "Credits που απομένουν",
-  "B.R.O. credits exhausted": "Τα credits του B.R.O. εξαντλήθηκαν",
-  "Top up or upgrade your plan to continue using B.R.O.":
-    "Ανανεώστε credits ή αναβαθμίστε το πλάνο για να συνεχίσετε να χρησιμοποιείτε τον B.R.O.",
-  "Open billing": "Άνοιγμα χρέωσης",
   "Item reactivated": "Το στοιχείο ενεργοποιήθηκε ξανά",
   "The entry is available for new sales.":
     "Η εγγραφή είναι διαθέσιμη για νέες πωλήσεις.",
@@ -5324,115 +5314,13 @@ export const el: Record<string, string> = {
   "Couldn't start the camera": "Δεν ήταν δυνατή η εκκίνηση της κάμερας",
   "Camera is not supported in this browser.":
     "Η κάμερα δεν υποστηρίζεται σε αυτό το πρόγραμμα περιήγησης.",
-  // B.R.O. agent (Business Records Orchestrator)
-  "Business Records Orchestrator": "Ενορχηστρωτής Επιχειρηματικών Εγγραφών",
-  "Open B.R.O.": "Άνοιγμα B.R.O.",
-  "Ask B.R.O. about your business": "Ρωτήστε τον B.R.O. για την επιχείρησή σας",
-  "New chat": "Νέα συνομιλία",
-  "B.R.O. replied": "Ο B.R.O. απάντησε",
-  "You have a new message from B.R.O.": "Έχετε νέο μήνυμα από τον B.R.O.",
-  "Open chat": "Άνοιγμα συνομιλίας",
-  "Recent chats": "Πρόσφατες συνομιλίες",
-  Assistant: "Βοηθός",
-  Conversations: "Συνομιλίες",
-  "Awaiting your review": "Αναμένουν τον έλεγχό σας",
-  "Tokens used today": "Tokens που χρησιμοποιήθηκαν σήμερα",
-  "Tokens remaining": "Tokens που απομένουν",
-  "Back to chat": "Επιστροφή στη συνομιλία",
-  "No conversations yet": "Δεν υπάρχουν συνομιλίες ακόμη",
-  "Untitled chat": "Συνομιλία χωρίς τίτλο",
-  "just now": "μόλις τώρα",
-  "Awaiting you": "Αναμένει εσάς",
-  "In progress": "Σε εξέλιξη",
-  "I can look up your customers, stock, sales, invoices and more.":
-    "Μπορώ να αναζητήσω πελάτες, απόθεμα, πωλήσεις, τιμολόγια και άλλα.",
-  "Ask B.R.O. anything about your business…":
-    "Ρωτήστε τον B.R.O. οτιδήποτε για την επιχείρησή σας…",
-  "Thinking…": "Σκέφτομαι…",
-  "B.R.O. is thinking…": "Ο B.R.O. σκέφτεται…",
-  "B.R.O. is working…": "Ο B.R.O. εργάζεται…",
-  "B.R.O. is looking things up…": "Ο B.R.O. αναζητά στοιχεία…",
-  "Approve or decline above to continue":
-    "Εγκρίνετε ή απορρίψτε παραπάνω για να συνεχίσετε",
-  result: "αποτέλεσμα",
-  "B.R.O. failed to respond.": "Ο B.R.O. δεν μπόρεσε να απαντήσει.",
-  "B.R.O. can only see this organization's data. It can make mistakes — double-check important results.":
-    "Ο B.R.O. βλέπει μόνο τα δεδομένα αυτού του οργανισμού. Μπορεί να κάνει λάθη — ελέγξτε τα σημαντικά αποτελέσματα.",
-  "How many customers do we have?": "Πόσους πελάτες έχουμε;",
-  "Which items are low on stock?": "Ποια είδη έχουν χαμηλό απόθεμα;",
-  "Show me the latest invoices": "Δείξε μου τα τελευταία τιμολόγια",
-  "What happened in the last few actions?":
-    "Τι έγινε στις τελευταίες ενέργειες;",
-  "Add a new supplier and log a paid bill from an invoice":
-    "Πρόσθεσε νέο προμηθευτή και κατέγραψε πληρωμένο λογαριασμό από ένα τιμολόγιο",
-  "Add these products to inventory and set their selling prices":
-    "Πρόσθεσε αυτά τα προϊόντα στο απόθεμα και όρισε τις τιμές πώλησής τους",
-  "Record a customer sale with several items and issue its invoice":
-    "Κατέγραψε μια πώληση πελάτη με πολλά είδη και έκδωσε το τιμολόγιό της",
-  "Import a batch of receipts and post the suppliers, stock and bills":
-    "Εισήγαγε μια παρτίδα αποδείξεων και καταχώρησε προμηθευτές, απόθεμα και λογαριασμούς",
-  "B.R.O. is not available.": "Ο B.R.O. δεν είναι διαθέσιμος.",
-  // B.R.O. tool status labels
-  "Looking up customers": "Αναζήτηση πελατών",
-  "Looking up products & services": "Αναζήτηση προϊόντων & υπηρεσιών",
-  "Looking up inventory": "Αναζήτηση αποθέματος",
-  "Checking low stock": "Έλεγχος χαμηλού αποθέματος",
-  "Looking up suppliers": "Αναζήτηση προμηθευτών",
-  "Looking up purchase orders": "Αναζήτηση παραγγελιών αγοράς",
-  "Looking up sales": "Αναζήτηση πωλήσεων",
-  "Looking up invoices": "Αναζήτηση τιμολογίων",
-  "Looking up vehicles": "Αναζήτηση οχημάτων",
-  "Looking up repair orders": "Αναζήτηση εντολών επισκευής",
-  "Looking up appointments": "Αναζήτηση ραντεβού",
-  "Reviewing recent activity": "Έλεγχος πρόσφατης δραστηριότητας",
-  "Saving customer": "Αποθήκευση πελάτη",
-  "Saving supplier": "Αποθήκευση προμηθευτή",
-  "Saving inventory item": "Αποθήκευση είδους αποθέματος",
-  "Recording stock movement": "Καταγραφή κίνησης αποθέματος",
-  "Saving product / service": "Αποθήκευση προϊόντος / υπηρεσίας",
-  "Recording expense bill": "Καταγραφή λογαριασμού εξόδου",
-  // B.R.O. write confirmation
-  "B.R.O. wants to make this change:":
-    "Ο B.R.O. θέλει να κάνει αυτή την αλλαγή:",
-  "B.R.O. wants to make these changes:":
-    "Ο B.R.O. θέλει να κάνει αυτές τις αλλαγές:",
   Approve: "Έγκριση",
-  "Approve all": "Έγκριση όλων",
   Decline: "Απόρριψη",
-  "Decision recorded.": "Η απόφαση καταγράφηκε.",
-  "Create customer": "Δημιουργία πελάτη",
-  "Update customer": "Ενημέρωση πελάτη",
-  "Create supplier": "Δημιουργία προμηθευτή",
-  "Update supplier": "Ενημέρωση προμηθευτή",
-  "Create inventory item": "Δημιουργία είδους αποθέματος",
-  "Update inventory item": "Ενημέρωση είδους αποθέματος",
-  "Record stock movement": "Καταγραφή κίνησης αποθέματος",
-  "Add product / service": "Προσθήκη προϊόντος / υπηρεσίας",
-  "Update product / service": "Ενημέρωση προϊόντος / υπηρεσίας",
-  "Record expense bill": "Καταγραφή λογαριασμού εξόδου",
-  "Update expense bill": "Ενημέρωση λογαριασμού εξόδου",
-  Movement: "Κίνηση",
-  // B.R.O. attachments
-  "Attach files": "Επισύναψη αρχείων",
-  "Remove attachment": "Αφαίρεση συνημμένου",
-  "Couldn't attach file": "Δεν ήταν δυνατή η επισύναψη του αρχείου",
-  // B.R.O. bulk import
-  "Bulk import": "Μαζική εισαγωγή",
-  files: "αρχεία",
-  "Reading documents…": "Ανάγνωση παραστατικών…",
   failed: "απέτυχαν",
   new: "νέος",
-  exists: "υπάρχει",
-  "new item": "νέο είδος",
-  restock: "αναπλήρωση",
-  "possible duplicate": "πιθανό διπλότυπο",
-  "Apply import": "Εφαρμογή εισαγωγής",
-  applied: "εφαρμόστηκαν",
-  "Bulk import failed": "Η μαζική εισαγωγή απέτυχε",
   paid: "εξοφλημένο",
   unpaid: "ανεξόφλητο",
   partial: "μερική εξόφληση",
-  "Stock items": "Είδη αποθέματος",
   // I18n audit additions - shared app strings
   "Command Palette": "Παλέτα Εντολών",
   "Search for actions, pages, and more":

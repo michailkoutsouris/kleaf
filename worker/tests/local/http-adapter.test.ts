@@ -55,6 +55,11 @@ describe("dev HTTP adapter", () => {
       ["GET", "/api/rpc/customers.listCustomers"],
       ["POST", "/api/auth/sign-in/email"],
       ["GET", "/api/organization/current"],
+      // The removed in-app assistant: chat, confirm, attachments and ingest apply.
+      ["POST", "/api/bro/chat"],
+      ["POST", "/api/bro/confirm"],
+      ["POST", "/api/bro/upload"],
+      ["POST", "/api/bro/ingest/job-1/apply"],
     ]) {
       const response = await fetch(`${base}${path}`, { method });
       expect(response.status, `${method} ${path}`).toBe(404);

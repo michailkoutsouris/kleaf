@@ -12,7 +12,6 @@ import {
   ensureFreeAllowance,
   grantAllowance,
 } from "../src/lib/credits";
-import { overBudget } from "../src/bro/usage";
 import type { Env } from "../src/types";
 
 const env = { DATABASE_URL: process.env.DATABASE_URL } as Env;
@@ -87,26 +86,7 @@ async function main() {
   const grantedStatus = await creditStatus(env, orgStatus);
   check("creditStatus after grant → hasRow true, remaining 30", grantedStatus.hasRow && grantedStatus.remaining === 30);
 
-  // overBudget self-heal (armed): an entitled org with NO balance row must not be
-  // permanently blocked — it self-heals to the plan allowance instead of reading 0.
   const armed = { ...env, BILLING_ENABLED: "true" } as Env;
-  const orgHeal = `${base}-heal`;
-  await sql`INSERT INTO org_subscriptions (id, organization_id, created_at, plan, status)
-            VALUES (${crypto.randomUUID()}, ${orgHeal}, ${Date.now()}, 'growth', 'active')`;
-  check("self-heal precondition: no balance row", !(await creditStatus(env, orgHeal)).hasRow);
-  const healGate = await overBudget(armed, null as never, orgHeal, user, Date.now());
-  check("overBudget self-heal → not over", healGate.over === false && healGate.reason === "credits");
-  const healed = await creditStatus(env, orgHeal);
-  check("overBudget self-heal → seeded the 2500 growth balance", healed.hasRow && healed.remaining === 2500);
-
-  // Drained org (row present, 0 remaining) → over budget.
-  const orgDrain = `${base}-drain`;
-  await sql`INSERT INTO org_subscriptions (id, organization_id, created_at, plan, status)
-            VALUES (${crypto.randomUUID()}, ${orgDrain}, ${Date.now()}, 'growth', 'active')`;
-  await grantAllowance(armed, orgDrain, 1, null);
-  await consumeCredits(armed, orgDrain, user, 5000, "bro_turn");
-  const drainGate = await overBudget(armed, null as never, orgDrain, user, Date.now());
-  check("overBudget drained → over", drainGate.over === true && drainGate.reason === "credits");
 
   // Free allowance renews lazily at the period boundary and preserves top-ups.
   const orgFree = `${base}-free`;
@@ -126,7 +106,7 @@ async function main() {
   );
 
   // cleanup
-  for (const o of [org, orgOver, orgConc, orgStatus, orgHeal, orgDrain, orgFree]) {
+  for (const o of [org, orgOver, orgConc, orgStatus, orgFree]) {
     await sql`DELETE FROM credit_ledger WHERE organization_id = ${o}`;
     await sql`DELETE FROM credit_balances WHERE organization_id = ${o}`;
     await sql`DELETE FROM org_subscriptions WHERE organization_id = ${o}`;

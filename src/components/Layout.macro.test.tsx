@@ -92,6 +92,16 @@ describe("Layout keyboard macro (master modifier)", () => {
     expect(screen.getByTestId("pathname")).toHaveTextContent("/dashboard");
   });
 
+  it("has no assistant: no sidebar entry, and master + B opens nothing", () => {
+    renderLayout("/operations");
+    holdAlt();
+    expect(screen.queryByRole("link", { name: /agent|B\.R\.O/i })).toBeNull();
+    expect(screen.queryByText("B")).toBeNull();
+
+    fire("keydown", { key: "b", code: "KeyB", altKey: true });
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations");
+  });
+
   it("ignores mapped keys without the master modifier", () => {
     renderLayout("/operations");
     fire("keydown", { key: "1", code: "Digit1" });

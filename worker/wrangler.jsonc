@@ -22,7 +22,6 @@
     "FRONTEND_URL": "http://localhost:8080",
     "CORS_ORIGINS": "http://localhost:8080,http://127.0.0.1:8080",
     "TURNSTILE_ENABLED": "false",
-    "BRO_ENABLED": "false",
     "MYDATA_ENABLED": "false",
     "BILLING_ENABLED": "false"
   },

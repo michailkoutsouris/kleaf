@@ -32,7 +32,7 @@ credentials, email bodies, and files are never stored in `external_intents`.
 
 | Priority | Effect | Concrete path | Required conversion |
 | --- | --- | --- | --- |
-| P1 | R2 orphan collection | `worker/src/index.ts` (`POST /api/files`) and `worker/src/routes/bro.ts` upload path | Upload creates an unattached object before the owning row exists. Add attachment state/expiry and a scheduled orphan collector. Do not infer attachment from upload success. |
+| P1 | R2 orphan collection | `worker/src/index.ts` (`POST /api/files`) | Upload creates an unattached object before the owning row exists. Add attachment state/expiry and a scheduled orphan collector. Do not infer attachment from upload success. |
 | P1 | Delivery-client registration (DCL) | `worker/src/lib/mydata.ts` (`sendDeliveryClientRegistrationsToAade`) | The provider function exists but has no active route caller. Any future caller must adopt the myDATA intent boundary before activation. |
 | P2 | Platform webhook dispatch | `platform_webhooks` / `webhook_events` schema | No active outbound dispatcher exists in current Worker source. A future dispatcher must atomically claim deliveries and use the event ID as the provider key. |
 

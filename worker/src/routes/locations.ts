@@ -104,7 +104,7 @@ export async function requireLocation(
  * org-scoped). Without one, fall back ONLY when the org has exactly one active
  * location (no choice to make) — with several, guessing is dangerous, so the
  * caller gets a 400 and must pick explicitly. Keeps automated creators
- * (B.R.O. bulk ingest, appointment→RO conversion) working on single-location
+ * (appointment→RO conversion) working on single-location
  * orgs while the invariant stays "every new row HAS a location".
  */
 export async function resolveRequiredLocation(

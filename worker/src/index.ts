@@ -5,7 +5,6 @@ import type { Pool } from "@neondatabase/serverless";
 import { createPool, getDb, getSql } from "./db/client";
 import { MUTATION_NAMES, rpcHandlers } from "./routes/registry";
 import { registerExternalRoutes } from "./routes/external";
-import { registerBroRoutes } from "./routes/bro";
 import { registerBillingRoutes } from "./routes/billing";
 import { runDueSchedules } from "./routes/schedules";
 import { registerShareRoutes } from "./routes/share";
@@ -139,7 +138,7 @@ app.use("/api/*", async (c, next) => {
 });
 
 // Notify every organization/user scope changed by any committed write origin:
-// RPC, public booking, cron-facing HTTP, webhook, import, or B.R.O. The
+// RPC, public booking, cron-facing HTTP, webhook or import. The
 // database feed is authoritative and duplicate/coalesced notifications are
 // intentionally harmless.
 app.use("/api/*", async (c, next) => {
@@ -172,7 +171,7 @@ app.use("/api/*", async (c, next) => {
 // user-facing errors are thrown as HttpError and keep their own message.
 const GENERIC_SERVER_ERROR = "Something went wrong. Please try again.";
 
-// Custom routes (bro, external) throw HttpError for session/validation
+// Custom routes (external) throw HttpError for session/validation
 // failures; convert them to their intended status instead of a bare 500. The
 // RPC dispatcher still handles its own errors inline (returns typed bodies).
 app.onError((err, c) => {
@@ -238,17 +237,6 @@ app.use("/api/rpc/enterprise.submitLead", async (c, next) => {
   return next();
 });
 
-// B.R.O. chat spends paid LLM tokens — throttle POST turns per IP (the daily
-// per-org token budget is the harder cap; this is the burst guard).
-for (const broPath of ["/api/bro/chat", "/api/bro/confirm", "/api/bro/upload", "/api/bro/ingest", "/api/bro/ingest/*"]) {
-  app.use(broPath, async (c, next) => {
-    if (c.req.method === "POST" && (await overLimit(c.env.RL_EXTERNAL, clientIp(c)))) {
-      return c.json({ error: "Too many requests. Please slow down." }, 429);
-    }
-    return next();
-  });
-}
-
 // Public booking page: token-capability slot reads + bookings (no session).
 app.use("/api/booking/*", async (c, next) => {
   if (await overLimit(c.env.RL_EXTERNAL, clientIp(c))) {
@@ -311,9 +299,6 @@ registerRealtimeRoutes(app);
 registerExternalRoutes(app);
 registerShareRoutes(app);
 registerBookingRoutes(app);
-
-// ── B.R.O. agent (streaming chat + conversations) ─────────────────────────
-registerBroRoutes(app);
 
 // ── Billing (Polar.sh webhook) ────────────────────────────────────────────
 registerBillingRoutes(app);

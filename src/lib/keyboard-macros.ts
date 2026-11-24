@@ -5,7 +5,7 @@
  * the shortcut overlays and, while held, maps:
  *
  *   master + 1..9,0      → the Nth operations page (top→bottom, first module = 1)
- *   master + D / B       → Dashboard / B.R.O. Agent
+ *   master + D           → Dashboard
  *   master + letter row  → the current page's tabs (left→right)
  *   master + Backspace   → previous page: tap toggles, hold peeks (release snaps back)
  *
@@ -139,20 +139,9 @@ export const tabLetterForIndex = (
 /** How many operations pages / page tabs can carry a shortcut. */
 export const MAX_NAV_SHORTCUTS = 10;
 
-/** The mnemonic letters for the two non-operations pages. */
+/** The mnemonic letter for the Dashboard, the one non-operations page. */
 export const DASHBOARD_KEY = "D";
-export const BRO_KEY = "B";
-const DASHBOARD_CODE = "KeyD";
-const BRO_CODE = "KeyB";
-
-/** Which fixed page a letter targets (Dashboard / B.R.O.), or null. */
-export type PageLetterTarget = "dashboard" | "bro";
-
-export const pageTargetFromCode = (code: string): PageLetterTarget | null => {
-  if (code === DASHBOARD_CODE) return "dashboard";
-  if (code === BRO_CODE) return "bro";
-  return null;
-};
+export const DASHBOARD_CODE = "KeyD";
 
 /** master + Backspace = previous-page toggle (tap) / peek (hold). */
 export const TOGGLE_CODE = "Backspace";
@@ -169,7 +158,7 @@ export const PEEK_HOLD_MS = 400;
 /**
  * Map a number-row code to its 0-based operations-page index, or null.
  * Digit1→0 … Digit9→8, Digit0→9 (numpad equivalents accepted). Numbering starts
- * at the FIRST operations module (Dashboard/B.R.O. use their letters instead).
+ * at the FIRST operations module (the Dashboard uses its letter instead).
  */
 export const navIndexFromCode = (code: string): number | null => {
   const match = /^(?:Digit|Numpad)([0-9])$/.exec(code);
