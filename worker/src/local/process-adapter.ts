@@ -1,8 +1,9 @@
 // The desktop adapter: the message handler the Electron shell's utility
 // process runs over the local service. The main process sends it the
 // renderer's API calls (from the app protocol) and the lifecycle operations
-// only the main process may start. The renderer never names a path: `create`
-// and `open` take the folder the person picked in a native dialog.
+// only the main process may start. The renderer never names a path: `create`,
+// `open`, `setBackupFolder` and `restore` take what the person picked in a
+// native dialog.
 import { isRpcError } from "../lib/rpc-error";
 import { handleApiRequest, type ApiResponse } from "./http-adapter";
 import type { LocalService, UnlockSecret } from "./service";
@@ -13,7 +14,11 @@ export type ServiceRequest =
   | { op: "create"; path: string; passphrase: string }
   | { op: "open"; path: string }
   | { op: "unlock"; secret: UnlockSecret }
-  | { op: "lock" };
+  | { op: "lock" }
+  | { op: "backupStatus" }
+  | { op: "setBackupFolder"; path: string }
+  | { op: "backUp" }
+  | { op: "restore"; backupPath: string; secret: UnlockSecret; path: string };
 
 export function createProcessAdapter(service: LocalService) {
   const lifecycle = {
@@ -25,6 +30,11 @@ export function createProcessAdapter(service: LocalService) {
     open: (r: { path: string }) => service.open(r.path),
     unlock: (r: { secret: UnlockSecret }) => service.unlock(r.secret),
     lock: () => service.lock(),
+    backupStatus: async () => service.status().backup,
+    setBackupFolder: (r: { path: string }) => service.setBackupFolder(r.path),
+    backUp: () => service.backUp(),
+    restore: (r: { backupPath: string; secret: UnlockSecret; path: string }) =>
+      service.restore(r.backupPath, r.secret, r.path),
   };
 
   return async function handle(request: ServiceRequest): Promise<ApiResponse> {

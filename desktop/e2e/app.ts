@@ -45,8 +45,12 @@ export async function clickMenu(app: ElectronApplication, id: string) {
   await app.evaluate(({ Menu }, itemId) => Menu.getApplicationMenu()!.getMenuItemById(itemId)!.click(), id);
 }
 
-/** First run: creates a business file at `path` and returns its recovery key, ending in the app. */
-export async function createBusinessFile(app: ElectronApplication, page: Page, path: string) {
+/**
+ * First run: creates a business file at `path` and returns its recovery key,
+ * ending in the app. Setup's backup-folder step is answered with
+ * `backupFolder`, or skipped.
+ */
+export async function createBusinessFile(app: ElectronApplication, page: Page, path: string, backupFolder?: string) {
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat the passphrase").fill(PASSPHRASE);
@@ -58,8 +62,20 @@ export async function createBusinessFile(app: ElectronApplication, page: Page, p
   const recoveryKey = (await key.textContent())!;
   await page.getByLabel("I have stored my recovery key somewhere safe").check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await answerBackupFolderStep(app, page, backupFolder);
   return recoveryKey;
+}
+
+/** Setup's backup-folder step: chooses `folder`, or "Not now", ending on the dashboard. */
+export async function answerBackupFolderStep(app: ElectronApplication, page: Page, folder?: string) {
+  await expect(page.getByRole("heading", { name: "Choose a backup folder" })).toBeVisible();
+  if (folder) {
+    await answerOpenDialog(app, folder);
+    await page.getByRole("button", { name: "Choose backup folder" }).click();
+  } else {
+    await page.getByRole("button", { name: "Not now" }).click();
+  }
+  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
 }
 
 export async function unlock(page: Page, passphrase = PASSPHRASE) {

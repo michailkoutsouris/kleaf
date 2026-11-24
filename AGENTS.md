@@ -86,7 +86,20 @@ later browser view are thin adapters over it. Its interface is
   leaves it unlocked and returns the `recoveryKey` to print. `open(path)`
   selects one, locked (closing any previous one). `unlock({ passphrase })` or
   `unlock({ recoveryKey })` opens it; `lock()` closes it. `status()` reports
-  the path, the lock state and each connection's settings.
+  the path, the lock state, the backup folder and last backup, and each
+  connection's settings.
+- Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
+  demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
+  one `.korvin-backup` file: magic, format version, the passphrase and
+  recovery slots (never a device slot), a `VACUUM INTO` snapshot taken on the
+  read connection (still encrypted with the data key, integrity-checked,
+  written under a temporary name, flushed, renamed) and a SHA-256. Closing a
+  business file (`lock()`, so also quit and idle lock) writes the day's
+  automatic backup when a folder is chosen and returns that attempt; only the
+  14 newest automatic backups this file wrote are kept. Restore refuses
+  `NOT_A_BACKUP`, `BACKUP_VERSION_UNSUPPORTED`, `BACKUP_DAMAGED` (checksum or
+  integrity check) and wrong secrets before creating anything, and always
+  writes a new business file into a new or empty folder.
 - `dispatch(name, args, changeSource)` runs one RPC as the fixed local owner
   (organization `"local"`, user ids null). It refuses names missing from
   `routes/registry.ts`, validates `args` with `rpcSchemas`, and uses
@@ -139,8 +152,10 @@ empty or error state.
 A business file is a folder: `business.db` (SQLCipher v4 format through
 SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
 `better-sqlite3` alias; WAL, `synchronous=FULL`, `temp_store=MEMORY`, foreign
-keys on) and `key-envelope.json` (the data key wrapped by an Argon2id
-passphrase slot and an HKDF recovery slot). Packaging must ship
+keys on), `key-envelope.json` (the data key wrapped by an Argon2id
+passphrase slot and an HKDF recovery slot) and, once a backup folder is
+chosen, `backups.json` (the folder, the last attempt and the automatic
+backups to prune; no records). Packaging must ship
 `worker/drizzle-local/` (the migrations) and unpack the `better-sqlite3` addon.
 
 **Porting a module** onto it:
@@ -176,8 +191,14 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   typed in `src/lib/desktop.ts`). The main process picks every path in a native
   dialog: never add a preload call that takes a path.
 - `BusinessFileGate` (`src/components/desktop/`) renders nothing from the
-  records until the business file is unlocked: first-run setup with the
-  recovery key, or the unlock screen. The dev web build has no gate.
+  records until the business file is unlocked: first-run setup (the recovery
+  key, then the backup folder), restoring a backup, or the unlock screen. The
+  dev web build has no gate.
+- Backups: Settings > Organization shows `BackupSettingsCard` (folder, last
+  backup, Back up now, Restore a backup). The person picks the backup to
+  restore and the new business file's place in native dialogs. A failed
+  automatic backup (on lock, quit, opening another file or restoring) is shown
+  in a message box and in Settings, never hidden.
 - Lock (File > Lock, Ctrl/Cmd+L, or 15 minutes idle, `desktop/idle-lock.ts`)
   locks the service and reloads every window. The reload is what clears the
   query cache and all UI state, so the desktop app keeps its query cache in

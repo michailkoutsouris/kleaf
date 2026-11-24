@@ -78,4 +78,30 @@ describe("desktop process adapter", () => {
     });
     expect(await handle({ op: "format-disk" } as never)).toMatchObject({ status: 404, body: { code: "NOT_FOUND" } });
   });
+
+  it("backs up into the chosen folder, reports the last backup and restores into a new business file", async () => {
+    const { handle, api, path } = await adapter();
+    const { body } = (await handle({ op: "create", path, passphrase: PASSPHRASE })) as {
+      body: { recoveryKey: string };
+    };
+    await api("customers.upsertCustomer", { fullName: "Backed Up Customer", country: "GR", clientMutationId: "c1" });
+    const folder = await tempFolder();
+
+    expect(await handle({ op: "backupStatus" })).toEqual({ status: 200, body: { folder: null, last: null } });
+    expect(await handle({ op: "backUp" })).toMatchObject({ status: 409, body: { code: "NO_BACKUP_FOLDER" } });
+    expect(await handle({ op: "setBackupFolder", path: folder })).toEqual({ status: 200, body: null });
+    const backup = (await handle({ op: "backUp" })) as { status: number; body: { path: string } };
+    expect(backup).toMatchObject({ status: 200, body: { ok: true, automatic: false, path: expect.stringContaining(folder) } });
+    expect(await handle({ op: "backupStatus" })).toEqual({ status: 200, body: { folder, last: backup.body } });
+
+    const restored = join(await tempFolder(), "Restored.korvin");
+    expect(
+      await handle({ op: "restore", backupPath: backup.body.path, secret: { recoveryKey: body.recoveryKey }, path: restored }),
+    ).toMatchObject({ status: 200, body: { ok: true, automatic: true } }); // the closed file's automatic backup
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: restored, locked: false } });
+    expect(await api("customers.listCustomers", {})).toMatchObject({
+      status: 200,
+      body: [expect.objectContaining({ fullName: "Backed Up Customer" })],
+    });
+  });
 });

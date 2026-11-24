@@ -18,7 +18,7 @@ import {
 } from "electron";
 import { existsSync, statSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { basename, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { createIdleLock, IDLE_LOCK_MS } from "./idle-lock";
@@ -127,8 +127,22 @@ function closeOthers(keep: BrowserWindow) {
  */
 async function lockEverywhere() {
   idleLock.disarm();
-  await call({ op: "lock" });
+  const reply = await call({ op: "lock" });
   reloadAll();
+  await reportBackupFailure(reply);
+}
+
+/** Closing writes the day's automatic backup; a failure is shown, never hidden. */
+async function reportBackupFailure(reply: Reply) {
+  const record = reply.body as { ok?: boolean; message?: string } | null;
+  if (reply.status !== 200 || record?.ok !== false) return;
+  const options = {
+    type: "warning" as const,
+    message: "The automatic backup failed",
+    detail: `${record.message ?? ""}\n\nYour records are safe in the business file. Settings shows the last backup.`,
+  };
+  const win = focusedOrFirst();
+  await (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options));
 }
 
 async function openBusinessFile(win: BrowserWindow) {
@@ -139,6 +153,8 @@ async function openBusinessFile(win: BrowserWindow) {
   if (canceled || !filePaths[0]) return;
   idleLock.disarm();
   // Opening closes the previous business file even when the new one is refused.
+  // Closing it here first shows a failed automatic backup instead of hiding it.
+  await reportBackupFailure(await call({ op: "lock" }));
   const reply = await call({ op: "open", path: filePaths[0] });
   if (reply.status === 200) await rememberBusinessFile(filePaths[0]);
   else dialog.showErrorBox("This business file can't be opened", (reply.body as { message?: string }).message ?? "");
@@ -210,6 +226,16 @@ function fromApp(event: IpcMainInvokeEvent) {
 
 const invalid = (message: string): Reply => ({ status: 400, body: { status: 400, code: "VALIDATION_ERROR", message } });
 
+function unlockSecret(secret: unknown) {
+  const s = secret as { passphrase?: unknown; recoveryKey?: unknown } | null;
+  if (typeof s?.passphrase === "string") return { passphrase: s.passphrase };
+  if (typeof s?.recoveryKey === "string") return { recoveryKey: s.recoveryKey };
+  return null;
+}
+
+/** The backup each window picked to restore, so the renderer never names a path. */
+const chosenBackups = new Map<number, string>();
+
 function registerIpc() {
   ipcMain.handle("korvin:status", (event) => (fromApp(event), status()));
 
@@ -236,13 +262,7 @@ function registerIpc() {
 
   ipcMain.handle("korvin:unlock", async (event, secret: unknown) => {
     fromApp(event);
-    const s = secret as { passphrase?: unknown; recoveryKey?: unknown } | null;
-    const checked =
-      typeof s?.passphrase === "string"
-        ? { passphrase: s.passphrase }
-        : typeof s?.recoveryKey === "string"
-          ? { recoveryKey: s.recoveryKey }
-          : null;
+    const checked = unlockSecret(secret);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
     const reply = await call({ op: "unlock", secret: checked });
     if (reply.status === 200) {
@@ -254,6 +274,57 @@ function registerIpc() {
   });
 
   ipcMain.handle("korvin:lock", (event) => (fromApp(event), lockEverywhere()));
+
+  ipcMain.handle("korvin:backup-status", (event) => (fromApp(event), call({ op: "backupStatus" })));
+
+  ipcMain.handle("korvin:choose-backup-folder", async (event) => {
+    const win = fromApp(event);
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: "Choose a backup folder",
+      buttonLabel: "Choose",
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (canceled || !filePaths[0]) return null;
+    return call({ op: "setBackupFolder", path: filePaths[0] });
+  });
+
+  ipcMain.handle("korvin:back-up", (event) => (fromApp(event), call({ op: "backUp" })));
+
+  ipcMain.handle("korvin:choose-backup", async (event) => {
+    const win = fromApp(event);
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: "Choose a backup to restore",
+      properties: ["openFile"],
+      filters: [{ name: "LM Korvin backups", extensions: ["korvin-backup"] }],
+    });
+    if (canceled || !filePaths[0]) return null;
+    chosenBackups.set(event.sender.id, filePaths[0]);
+    return basename(filePaths[0]);
+  });
+
+  ipcMain.handle("korvin:restore", async (event, secret: unknown) => {
+    const win = fromApp(event);
+    const backupPath = chosenBackups.get(event.sender.id);
+    if (!backupPath) return invalid("Choose a backup first.");
+    const checked = unlockSecret(secret);
+    if (!checked) return invalid("Enter the passphrase or the recovery key.");
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      title: "Save the restored business file",
+      buttonLabel: "Restore",
+      defaultPath: join(app.getPath("documents"), "Restored business.korvin"),
+    });
+    if (canceled || !filePath) return null;
+    const path = filePath.endsWith(".korvin") ? filePath : `${filePath}.korvin`;
+    const reply = await call({ op: "restore", backupPath, secret: checked, path });
+    if (reply.status === 200) {
+      chosenBackups.delete(event.sender.id);
+      await rememberBusinessFile(path);
+      closeOthers(win);
+      idleLock.arm();
+      void reportBackupFailure(reply); // the business file it closed
+    }
+    return reply;
+  });
 }
 
 // ── start ───────────────────────────────────────────────────────────────────
@@ -305,6 +376,8 @@ if (!app.requestSingleInstanceLock()) {
     event.preventDefault();
     quitting = true;
     idleLock.disarm();
-    void call({ op: "lock" }).finally(() => app.quit());
+    void call({ op: "lock" })
+      .then(reportBackupFailure)
+      .finally(() => app.quit());
   });
 }
