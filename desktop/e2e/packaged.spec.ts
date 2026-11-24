@@ -1,0 +1,375 @@
+// The first-milestone acceptance and the feasibility spike's checks (#12). With
+// KORVIN_APP set, these drive the installed test build: CI runs them on every
+// target with all outbound traffic blocked and monitored (desktop/e2e/offline-run.ts).
+// Measurements go to test-results/measurements for docs/packaging-spike.md.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { execFileSync, spawnSync } from "node:child_process";
+import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  addAvatar,
+  addCustomer,
+  answerBackupFolderStep,
+  answerOpenDialog,
+  answerSaveDialog,
+  appProcesses,
+  clickMenu,
+  createBusinessFile,
+  customerId,
+  goTo,
+  launch,
+  PACKAGED,
+  PASSPHRASE,
+  recordMeasurements,
+  storedAvatar,
+  unlock,
+  workspace,
+} from "./app";
+
+let space: Awaited<ReturnType<typeof workspace>>;
+let app: ElectronApplication | undefined;
+let page: Page;
+
+test.beforeEach(async () => {
+  space = await workspace();
+});
+test.afterEach(async () => {
+  await app?.close().catch(() => undefined);
+  app = undefined;
+  await space.cleanup();
+});
+
+const backupsSection = () => page.getByRole("region", { name: "Backups" });
+const sha256 = async (base64: string) =>
+  Buffer.from(await crypto.subtle.digest("SHA-256", Buffer.from(base64, "base64"))).toString("hex");
+
+test("first-milestone acceptance: a customer and an attachment survive lock and restart, and a backup restores on a clean computer with the recovery key", async () => {
+  test.setTimeout(180_000);
+  ({ app, page } = await launch(space.userData));
+  const folder = join(space.dir, "Backup drive");
+  await mkdir(folder);
+  // Setup asks for no business profile: it ends on the dashboard.
+  const recoveryKey = await createBusinessFile(app, page, join(space.dir, "Milestone.korvin"), folder);
+
+  await goTo(page, "/operations/customers");
+  await addCustomer(page, "Milestone Customer");
+  const id = await customerId(page, "Milestone Customer");
+  await addAvatar(page, id);
+  const checksum = await sha256(await storedAvatar(page, id));
+  expect(checksum).toMatch(/^[0-9a-f]{64}$/);
+
+  await clickMenu(app, "lock");
+  await unlock(page);
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
+  expect(await sha256(await storedAvatar(page, id))).toBe(checksum);
+
+  await app.close();
+  ({ app, page } = await launch(space.userData));
+  await unlock(page, "not the passphrase");
+  await expect(page.getByRole("alert")).toHaveText("The passphrase is not correct. Check it and try again.");
+  await unlock(page);
+  await goTo(page, `/operations/customers/customer/${id}`);
+  await expect(page.getByText("Milestone Customer").first()).toBeVisible();
+  expect(await sha256(await storedAvatar(page, id))).toBe(checksum);
+
+  await goTo(page, "/settings/organization");
+  await backupsSection().getByRole("button", { name: "Back up now" }).click();
+  await expect(backupsSection().getByText(/^Succeeded/)).toBeVisible();
+  await app.close();
+
+  // A clean computer: no remembered business file, and the backup carried over on its own.
+  const [backup] = (await readdir(folder)).filter((name) => !name.includes("automatic"));
+  const carried = join(space.dir, "USB stick");
+  await mkdir(carried);
+  await copyFile(join(folder, backup), join(carried, backup));
+  ({ app, page } = await launch(join(space.dir, "clean computer")));
+  await page.getByRole("button", { name: "Restore a backup" }).click();
+  await answerOpenDialog(app, join(carried, backup));
+  await page.getByRole("button", { name: "Choose backup file" }).click();
+  const restored = join(space.dir, "Restored.korvin");
+  await answerSaveDialog(app, restored);
+  await page.getByLabel("Passphrase", { exact: true }).fill("not the passphrase");
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("The passphrase is not correct. Check it and try again.");
+  expect(await readdir(space.dir)).not.toContain("Restored.korvin");
+
+  await page.getByRole("button", { name: "Use the recovery key instead" }).click();
+  await page.getByLabel("Recovery key", { exact: true }).fill(recoveryKey);
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await answerBackupFolderStep(app, page);
+  expect(await customerId(page, "Milestone Customer")).toBe(id);
+  expect(await sha256(await storedAvatar(page, id))).toBe(checksum);
+});
+
+/** Every file under `dir` (when it exists), changed at or after `since` if given. */
+async function filesUnder(dir: string, since = 0): Promise<string[]> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []);
+  const files: string[] = [];
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    if (since && (await stat(path).catch(() => null))?.mtimeMs! < since) continue;
+    files.push(path);
+  }
+  return files;
+}
+
+test("after a forced exit, no app-owned file holds a plaintext marker from the records", async () => {
+  test.setTimeout(180_000);
+  const started = Date.now() - 1_000;
+  ({ app, page } = await launch(space.userData));
+  const folder = join(space.dir, "Backup drive");
+  await mkdir(folder);
+  await createBusinessFile(app, page, join(space.dir, "Marker.korvin"), folder);
+  await goTo(page, "/operations/customers");
+  await addCustomer(page, "Plaintextmarker Zq8Lm Customer");
+  const id = await customerId(page, "Plaintextmarker Zq8Lm Customer");
+  await addAvatar(page, id);
+  const attachment = Buffer.from(await storedAvatar(page, id), "base64");
+  expect(attachment.length).toBeGreaterThan(200);
+  await goTo(page, "/settings/organization");
+  await backupsSection().getByRole("button", { name: "Back up now" }).click();
+  await expect(backupsSection().getByText(/^Succeeded/)).toBeVisible();
+  await goTo(page, "/operations/customers");
+  await expect(page.getByText("Plaintextmarker Zq8Lm Customer").first()).toBeVisible();
+
+  // Where the app writes on this OS, besides the business file, the backups and the user data (all in space.dir).
+  const places = await app.evaluate(({ app }) => {
+    const path = (name: Parameters<typeof app.getPath>[0]) => {
+      try {
+        return app.getPath(name);
+      } catch {
+        return null;
+      }
+    };
+    return { logs: path("logs"), crashDumps: path("crashDumps"), temp: path("temp"), home: path("home") };
+  });
+  const cache = {
+    darwin: join(places.home!, "Library/Caches"),
+    win32: process.env.LOCALAPPDATA ?? "",
+  }[process.platform as "darwin"] ?? (process.env.XDG_CACHE_HOME || join(places.home!, ".cache"));
+  const owned = [space.dir, places.logs, places.crashDumps].filter(Boolean) as string[];
+  for (const name of ["LM Korvin", "com.lmkorvin.desktop", "lm-korvin"]) owned.push(join(cache, name));
+  if (process.platform === "darwin") {
+    owned.push(
+      join(places.home!, "Library/Saved Application State/com.lmkorvin.desktop.savedState"),
+      join(execFileSync("getconf", ["DARWIN_USER_CACHE_DIR"], { encoding: "utf8" }).trim(), "com.lmkorvin.desktop"),
+    );
+  }
+
+  // The forced exit: every process of the app killed at once, mid-session and unlocked.
+  const pids = (await appProcesses(app)).map((p) => p.pid);
+  for (const pid of pids) process.kill(pid, "SIGKILL");
+  const alive = (pid: number) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  await expect.poll(() => pids.filter(alive), { timeout: 15_000 }).toEqual([]);
+  app = undefined;
+
+  const markers = [
+    Buffer.from("Plaintextmarker Zq8Lm", "utf8"),
+    Buffer.from("Plaintextmarker Zq8Lm", "utf16le"),
+    attachment.subarray(64, 96), // the attachment's stored bytes, past the PNG header
+    Buffer.from(attachment.subarray(66, 114).toString("base64")), // the same bytes in transit form
+  ];
+  const scanned = [...(await Promise.all(owned.map((dir) => filesUnder(dir)))).flat(), ...(await filesUnder(places.temp!, started))];
+  const holding: string[] = [];
+  for (const file of new Set(scanned)) {
+    const bytes = await readFile(file).catch(() => Buffer.alloc(0));
+    if (markers.some((marker) => bytes.includes(marker))) holding.push(file);
+  }
+  await recordMeasurements({ plaintextScan: { filesScanned: new Set(scanned).size, places: owned, holding } });
+  expect(scanned.some((file) => file.endsWith("business.db-wal"))).toBe(true); // the exit left the open database's journal
+  expect(holding).toEqual([]);
+});
+
+test("the shipped business file runs with WAL, full synchronous commits, memory-only temporary storage, foreign keys and the SQLCipher v4 format", async () => {
+  ({ app, page } = await launch(space.userData));
+  const path = join(space.dir, "Settings.korvin");
+  await createBusinessFile(app, page, path);
+
+  const { body } = await page.evaluate(() =>
+    (window as never as { korvinDesktop: { status(): Promise<{ body: { connections: Record<string, Record<string, unknown>> } }> } }).korvinDesktop.status(),
+  );
+  const shipped = {
+    journalMode: "wal",
+    synchronous: 2, // FULL
+    tempStore: 2, // MEMORY
+    foreignKeys: 1,
+    cipher: "sqlcipher",
+    legacy: "4", // SQLCipher v4: 4096-byte pages, HMAC-SHA512, PBKDF2-HMAC-SHA512
+    pageSize: "4096",
+    hmacAlgorithm: "2",
+    kdfAlgorithm: "2",
+  };
+  expect(body.connections.writer).toMatchObject({ ...shipped, queryOnly: 0 });
+  expect(body.connections.reader).toMatchObject({ ...shipped, queryOnly: 1 });
+  // Encrypted from the first byte: no SQLite header in the clear.
+  const header = (await readFile(join(path, "business.db"))).subarray(0, 16).toString("latin1");
+  expect(header).not.toBe("SQLite format 3\0");
+
+  const runtime = await app.evaluate(({ app }) => {
+    const fs = process.getBuiltinModule("node:fs");
+    const prebuilds = `${process.resourcesPath}/app.asar.unpacked/node_modules/better-sqlite3/prebuilds`;
+    return {
+      platform: process.platform,
+      arch: process.arch,
+      electron: process.versions.electron,
+      packaged: app.isPackaged,
+      prebuilds: fs.existsSync(prebuilds) ? fs.readdirSync(prebuilds) : null,
+      glibc: (process.report.getReport() as { header: { glibcVersionRuntime?: string } }).header.glibcVersionRuntime ?? null,
+    };
+  });
+  await recordMeasurements({ runtime, database: body.connections.writer });
+  // The addon loaded in the local service from the target's own prebuild, and from no other.
+  if (PACKAGED) expect(runtime.prebuilds).toEqual([`${runtime.platform}-${runtime.arch}.node`]);
+});
+
+/** How the OS's file manager shows `path`: as one item or a folder, and with which type. */
+function fileManagerView(path: string) {
+  if (process.platform === "darwin") {
+    const script = `ObjC.import("Foundation");
+      function run(argv) {
+        const url = $.NSURL.fileURLWithPath(argv[0]);
+        const value = (key) => { const ref = Ref(); url.getResourceValueForKeyError(ref, key, null); return ObjC.unwrap(ref[0]); };
+        return JSON.stringify({ singleItem: value($.NSURLIsPackageKey) === true, type: value($.NSURLLocalizedTypeDescriptionKey) });
+      }`;
+    return JSON.parse(execFileSync("osascript", ["-l", "JavaScript", "-e", script, path], { encoding: "utf8" }));
+  }
+  if (process.platform === "win32") {
+    const script = `$item = (New-Object -ComObject Shell.Application).NameSpace((Split-Path $env:KORVIN_PATH)).ParseName((Split-Path $env:KORVIN_PATH -Leaf))
+      @{ singleItem = -not $item.IsFolder; type = $item.Type } | ConvertTo-Json -Compress`;
+    return JSON.parse(
+      execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, KORVIN_PATH: path } }),
+    );
+  }
+  const type = execFileSync("gio", ["info", "-a", "standard::content-type", path], { encoding: "utf8" }).match(
+    /standard::content-type: (\S+)/,
+  )![1];
+  return { singleItem: type !== "inode/directory", type };
+}
+
+/** Opens `path` from the file manager, as a double-click does. */
+function openFromFileManager(path: string) {
+  const [command, ...args] = { darwin: ["open", path], win32: ["explorer.exe", path] }[process.platform as "darwin"] ?? ["xdg-open", path];
+  spawnSync(command, args, { timeout: 15_000 });
+}
+
+const EXPECTED_TYPE: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: "LM Korvin business file",
+  win32: "LM Korvin business file",
+  linux: "application/x-lmkorvin-business-file",
+};
+
+test("a business file shows as a single item of the app's file type in the file manager, and opening it there opens it in the app", async () => {
+  test.skip(!PACKAGED, "needs the installed app, registered with the OS");
+  // docs/packaging-spike.md: a failed gate item on Windows and Linux, written up with its cause.
+  test.fail(process.platform !== "darwin", "Explorer and Linux file managers show a folder as a folder");
+  ({ app, page } = await launch(space.userData));
+  const opened = join(space.dir, "Opened From The File Manager.korvin");
+  await createBusinessFile(app, page, opened);
+  await clickMenu(app, "lock");
+  await page.getByRole("button", { name: "Create a new business file" }).click();
+  await createBusinessFile(app, page, join(space.dir, "Another.korvin"));
+
+  const view = fileManagerView(opened);
+  await recordMeasurements({ fileManagerView: view });
+  expect(view).toEqual({ singleItem: true, type: EXPECTED_TYPE[process.platform] });
+
+  openFromFileManager(opened);
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  await expect(page.getByText("Opened From The File Manager", { exact: true })).toBeVisible();
+  await unlock(page);
+  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+});
+
+/** Accessibility violations on the current screen (axe-core), by rule. */
+async function accessibility(page: Page) {
+  // Legacy mode runs axe in the window itself; the default opens a blank page, which Electron refuses.
+  const { violations } = await new AxeBuilder({ page }).setLegacyMode(true).analyze();
+  return violations.map(({ id, impact, nodes }) => ({ id, impact, nodes: nodes.length }));
+}
+
+test("measures printing the recovery key, accessibility, and the keyring backend on Linux", async () => {
+  test.setTimeout(180_000);
+  ({ app, page } = await launch(space.userData));
+  await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
+  const setup = await accessibility(page);
+
+  await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
+  await page.getByLabel("Repeat the passphrase").fill(PASSPHRASE);
+  await answerSaveDialog(app, join(space.dir, "Measured.korvin"));
+  await page.getByRole("button", { name: "Create business file" }).click();
+  const shown = page.getByLabel("Recovery key", { exact: true });
+  await expect(shown).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){13}$/);
+  const key = (await shown.textContent())!;
+
+  // Printing the recovery key: the print view shows only the printout, then Chromium's print path
+  // renders it to PDF and, where the OS has a printer for tests (KORVIN_TEST_PRINTER), to its queue.
+  await page.emulateMedia({ media: "print" });
+  const printView = await page.locator("body").innerText();
+  await page.emulateMedia({ media: "screen" });
+  expect(printView).toContain(key);
+  expect(printView).not.toContain("Continue"); // only the printout prints
+  const pdf = Buffer.from(
+    await app.evaluate(async ({ BrowserWindow }) =>
+      Buffer.from(await BrowserWindow.getAllWindows()[0].webContents.printToPDF({})).toString("base64"),
+    ),
+    "base64",
+  );
+  const pdfFile = fileURLToPath(new URL(`../../test-results/measurements/recovery-key-${process.platform}-${process.arch}.pdf`, import.meta.url));
+  await mkdir(join(pdfFile, ".."), { recursive: true });
+  await writeFile(pdfFile, pdf);
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  const printer = process.env.KORVIN_TEST_PRINTER;
+  const paper = printer
+    ? await app.evaluate(
+        ({ BrowserWindow }, deviceName) =>
+          new Promise((resolve) =>
+            BrowserWindow.getAllWindows()[0].webContents.print({ silent: true, deviceName }, (success, failureReason) =>
+              resolve({ success, failureReason }),
+            ),
+          ),
+        printer,
+      )
+    : null;
+  const printers = await app.evaluate(async ({ BrowserWindow }) =>
+    (await BrowserWindow.getAllWindows()[0].webContents.getPrintersAsync()).map((p) => p.name),
+  );
+
+  await page.getByLabel("I have stored my recovery key somewhere safe").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await answerBackupFolderStep(app, page);
+  await goTo(page, "/operations/customers");
+  await addCustomer(page, "Accessible Customer");
+  const customers = await accessibility(page);
+  await clickMenu(app, "lock");
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  const unlockScreen = await accessibility(page);
+
+  // Linux: whether Electron's safeStorage found a real keyring (not its basic_text fallback).
+  const keyring =
+    process.platform === "linux"
+      ? await app.evaluate(({ safeStorage }) => {
+          safeStorage.isEncryptionAvailable(); // selects the backend
+          return safeStorage.getSelectedStorageBackend();
+        })
+      : null;
+
+  await recordMeasurements({
+    printing: { printView: printView.trim().split("\n").filter(Boolean), pdfBytes: pdf.length, pdfPages: (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length, printers, paper },
+    accessibility: { setup, unlock: unlockScreen, customers },
+    keyring: keyring && { backend: keyring, realKeyring: !["basic_text", "unknown"].includes(keyring) },
+  });
+  if (printer) expect(paper).toEqual({ success: true, failureReason: "" });
+  // Critical problems block the gate; the rest are measured and listed in docs/packaging-spike.md.
+  expect([...setup, ...unlockScreen, ...customers].filter((v) => v.impact === "critical")).toEqual([]);
+});

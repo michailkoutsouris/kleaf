@@ -1,6 +1,6 @@
 import { _electron as electron, expect, type ElectronApplication, type Page } from "@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -150,4 +150,60 @@ export function internetSockets(pids: number[], { listening = false } = {}): str
     if (line.startsWith("n")) for (const end of line.slice(1).split("->")) sockets.push(`${protocol} ${end}`);
   }
   return sockets;
+}
+
+/** The id of the one customer named `fullName`, from the service. */
+export async function customerId(page: Page, fullName: string): Promise<string> {
+  const customers: Array<{ publicId: string; fullName: string }> = await page.evaluate(() =>
+    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
+  );
+  return customers.find((c) => c.fullName === fullName)!.publicId;
+}
+
+/** Gives the customer an avatar (an attachment) through its detail page's dialog. */
+export async function addAvatar(page: Page, publicId: string) {
+  await goTo(page, `/operations/customers/customer/${publicId}`);
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext("2d")!;
+    for (let x = 0; x < 96; x += 8) {
+      ctx.fillStyle = `hsl(${x * 3}, 70%, 50%)`; // varied pixels, so the stored bytes are distinctive
+      ctx.fillRect(x, 0, 8, 96);
+    }
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByRole("button", { name: "Change profile photo" }).click();
+  await page.getByRole("menuitem", { name: "Update" }).click();
+  const dialog = page.getByRole("dialog", { name: "Profile photo" });
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await dialog.getByRole("button", { name: "Save photo" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The stored bytes of the customer's avatar, as the app serves them (base64). */
+export async function storedAvatar(page: Page, publicId: string): Promise<string> {
+  return page.evaluate(async (id) => {
+    const customer: { avatarUrl?: string | null } = await fetch("/api/rpc/customers.getCustomer", {
+      method: "POST",
+      body: JSON.stringify({ id }),
+    }).then((r) => r.json());
+    if (!customer.avatarUrl) throw new Error(`No avatar: ${JSON.stringify(customer)}`);
+    const bytes = new Uint8Array((await fetch(customer.avatarUrl).then((r) => r.arrayBuffer())) as ArrayBuffer);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  }, publicId);
+}
+
+/**
+ * Adds `values` to this computer's measurements file (test-results/measurements/
+ * <platform>-<arch>.json), which CI keeps for docs/packaging-spike.md.
+ */
+export async function recordMeasurements(values: Record<string, unknown>) {
+  const dir = fileURLToPath(new URL("../../test-results/measurements/", import.meta.url));
+  const file = join(dir, `${process.platform}-${process.arch}.json`);
+  await mkdir(dir, { recursive: true });
+  const current = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
+  await writeFile(file, JSON.stringify({ ...current, ...values }, null, 2));
 }
