@@ -5,6 +5,7 @@ import {
   setLanguage,
   subscribeLanguage,
   t,
+  translationKeyParity,
   type Language,
 } from "@/lib/i18n";
 
@@ -75,4 +76,22 @@ describe("language switching", () => {
       expect(document.documentElement.lang).toBe(starts);
     },
   );
+});
+
+describe("translation key parity", () => {
+  it("lists the keys a language lacks and adds compared with English", () => {
+    const parity = translationKeyParity({
+      en: { Save: "Save", Close: "Close" },
+      el: { Save: "Αποθήκευση", Open: "Άνοιγμα" },
+    });
+
+    expect(parity).toEqual({ el: { missing: ["Close"], extra: ["Open"] } });
+  });
+
+  // Known untranslated strings go under a language's `missing`, so they stay
+  // visible and a newly added key still fails until every language has it.
+  // Greek translates every English key.
+  it("keeps every shipped language in step with English", () => {
+    expect(translationKeyParity()).toEqual({ el: { missing: [], extra: [] } });
+  });
 });

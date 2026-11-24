@@ -78,3 +78,27 @@ export const useLanguage = (): Language =>
 export const t = (key: string): string => {
   return translationTable[currentLanguage]?.[key] || key;
 };
+
+/**
+ * Per language other than English, the English keys it has no entry for
+ * (untranslated) and the keys English doesn't have (extra).
+ */
+export const translationKeyParity = (
+  tables: Record<string, Record<string, string>> = translationTable,
+): Record<string, { missing: string[]; extra: string[] }> => {
+  const english = new Set(Object.keys(tables.en));
+  return Object.fromEntries(
+    Object.entries(tables)
+      .filter(([lang]) => lang !== "en")
+      .map(([lang, table]) => {
+        const keys = new Set(Object.keys(table));
+        return [
+          lang,
+          {
+            missing: [...english].filter((key) => !keys.has(key)),
+            extra: [...keys].filter((key) => !english.has(key)),
+          },
+        ];
+      }),
+  );
+};
