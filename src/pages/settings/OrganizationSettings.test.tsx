@@ -1,0 +1,70 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+
+import OrganizationSettings from "@/pages/settings/OrganizationSettings";
+
+const saveBusinessProfileMock = vi.fn();
+
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: () => ({ data: undefined }),
+}));
+
+vi.mock("@/hooks/use-toast", () => ({
+  useToast: () => ({ toast: vi.fn() }),
+}));
+
+vi.mock("@/lib/storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/storage")>()),
+  getSettings: () => Promise.resolve({}),
+  saveBusinessProfile: (...args: unknown[]) => saveBusinessProfileMock(...args),
+}));
+
+// The other settings cards read their own data; this test is about the profile.
+vi.mock("@/components/settings/MydataSettingsCard", () => ({ MydataSettingsCard: () => null }));
+vi.mock("@/components/settings/PaymentSettingsCard", () => ({ PaymentSettingsCard: () => null }));
+vi.mock("@/components/settings/ProcurementSettingsCard", () => ({ ProcurementSettingsCard: () => null }));
+
+describe("Business profile settings", () => {
+  it("has no tax-number lookup and saves every issuer field exactly as typed", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    saveBusinessProfileMock.mockResolvedValue({ version: 1 });
+
+    render(
+      <MemoryRouter>
+        <OrganizationSettings />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
+    const typed = {
+      companyName: ["Company Name", "Example Trading Ltd"],
+      taxId: ["Tax ID (AFM)", "123456783"],
+      taxOffice: ["Tax Office", "Athens A'"],
+      gemiNumber: ["GEMI Number", "000000000000"],
+      gemiOffice: ["Competent GEMI Service", "Athens Chamber"],
+      businessProfession: ["Business Profession", "Wholesale of hardware"],
+      street: ["Street", "Ermou"],
+      streetNumber: ["Street Number", "42A"],
+      city: ["City", "Athens"],
+      postalCode: ["Postal Code", "105 63"],
+      region: ["Region", "Attica"],
+    } as const;
+    for (const [label, value] of Object.values(typed)) {
+      await user.type(screen.getByRole("textbox", { name: label }), value);
+    }
+
+    expect(screen.queryByRole("button", { name: /look ?up|fetch|search|registry/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+
+    expect(saveBusinessProfileMock).toHaveBeenCalledWith(
+      Object.fromEntries(Object.entries(typed).map(([field, [, value]]) => [field, value])),
+      0,
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

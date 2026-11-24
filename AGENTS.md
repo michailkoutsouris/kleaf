@@ -214,6 +214,7 @@ it.** Canonical homes:
 | Page shell / accents | `ServicePageShell` + `OPERATION_PAGE_ACCENTS` / `korvin-page-accent-*` (index.css) | every module has its own accent; History = slate |
 | Animated module icons | Phosphor icons + CSS motion: `AnimatedIcon` (`ui/animated-action-icon.tsx`) with `OPERATION_MODULE_ICONS` (`lib/operation-icons.ts`) | the motion is `.korvin-animated-icon` (index.css): one tilt after a 150 ms hover on the enclosing button/link/menuitem/`[data-icon-target]`, scoped to `prefers-reduced-motion: no-preference`. Empty states use the still `StaticModuleIcon`; the loader is `LoadingSpinner` (`motion-safe:animate-spin`). Never add an icon pack, a Lottie player or per-icon animation files |
 | Inputs/controls | `ui/input.tsx`, `MoneyInput`, `date-picker-field`, selects — all sized by `--control-h` | icon buttons beside inputs: `size="icon"` matches automatically |
+| Address fields | `AddressFields` (`ui/address-fields.tsx`) | plain hand-typed address, city, postal code, optional region and country; never an online lookup, autocomplete or map |
 
 Rules:
 - ESLint (`no-restricted-syntax`) **fails the build** if the banned literals are

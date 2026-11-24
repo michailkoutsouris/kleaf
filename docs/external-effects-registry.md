@@ -36,9 +36,6 @@ credentials, email bodies, and files are never stored in `external_intents`.
 
 ## No outbox required
 
-- `worker/src/routes/external.ts` performs authenticated GEMI, Google Places,
-  and avatar-source reads. These spend quota but do not mutate provider state;
-  bounded reads, caching, and rate limits are the relevant controls.
 - `worker/src/routes/media.ts` only signs a short-lived upload URL. The actual R2
   upload and its orphan lifecycle are tracked separately above.
 - Turnstile verification is a read-only provider check. It must not be

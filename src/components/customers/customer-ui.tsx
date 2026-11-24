@@ -19,11 +19,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { CustomerCountryFigure } from "@/components/customers/customer-country-map";
-import {
-  buildCustomerAddressValue,
-  formatAddressDisplay,
-} from "@/shared/address";
+import { CustomerCountryFigure } from "@/components/customers/customer-country-figure";
+import { formatAddressDisplay } from "@/shared/address";
 import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
@@ -154,15 +151,12 @@ function getCustomerLocation(customer: Customer) {
 function getCustomerAddress(customer: Customer) {
   return (
     formatAddressDisplay(
-      buildCustomerAddressValue(
-        {
-          address: customer.address,
-          city: customer.city,
-          postalCode: customer.postal_code,
-          country: customer.country,
-        },
-        getLanguage() === "el" ? "el" : "en",
-      ),
+      {
+        address: customer.address,
+        city: customer.city,
+        postalCode: customer.postal_code,
+        country: customer.country,
+      },
       getLanguage() === "el" ? "el" : "en",
     ) || t("Not recorded")
   );

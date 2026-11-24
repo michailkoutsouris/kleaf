@@ -48,10 +48,6 @@ export interface Env {
   TURNSTILE_ENABLED?: string;
   TURNSTILE_SECRET_KEY?: string;
 
-  // External integrations (Phase 5). Routes degrade to 503 when unset.
-  GOOGLE_PLACES_API_KEY?: string;
-  GEMI_API_KEY?: string;
-
   // Error tracking (optional): set via `wrangler secret put SENTRY_DSN` to
   // enable Sentry; absent = no-op.
   SENTRY_DSN?: string;

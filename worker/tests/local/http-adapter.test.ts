@@ -61,6 +61,12 @@ describe("dev HTTP adapter", () => {
       ["POST", "/api/bro/upload"],
       ["POST", "/api/bro/ingest/job-1/apply"],
       ["POST", "/api/billing/webhook"],
+      // The online lookups are gone: business registry, address and avatar source.
+      ["GET", "/api/business-registry/lookup/094014201"],
+      ["GET", "/api/gemi-lookup/094014201"],
+      ["GET", "/api/address/autocomplete?input=Ermou"],
+      ["GET", "/api/address/place?placeId=abc"],
+      ["GET", "/api/media/avatar-source?url=https%3A%2F%2Fexample.com%2Fa.png"],
     ]) {
       const response = await fetch(`${base}${path}`, { method });
       expect(response.status, `${method} ${path}`).toBe(404);

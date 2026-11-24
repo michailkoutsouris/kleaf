@@ -559,19 +559,16 @@ const SupplierDetailPage = () => {
                 </CardContent>
               </Card>
 
-              {/* C. Address details with map */}
+              {/* C. Address details, as text */}
               <Card className="flex flex-col">
                 <CardHeader>
                   <CardTitle>{t("Address details")}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-1 flex-col">
                   <SupplierCountryFigure
-                    address={supplier.address}
                     fullAddress={getSupplierAddress(supplier)}
-                    city={supplier.city}
-                    postalCode={supplier.postalCode}
                     country={supplier.country}
-                    className="min-h-[160px] flex-1"
+                    className="flex-1"
                   />
                 </CardContent>
               </Card>

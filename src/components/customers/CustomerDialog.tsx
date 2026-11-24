@@ -3,7 +3,7 @@ import {
   Dialog,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+import { AddressFields } from "@/components/ui/address-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -21,16 +21,12 @@ import { Info, Phone, SlidersHorizontal, X, Save, Plus } from "@/components/ui/p
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
 import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
 import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { customerSchema, validateInput } from "@/lib/validation";
-import {
-  addressValueToCustomerFields,
-  buildCustomerAddressValue,
-} from "@/shared/address";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 import { MoneyInput } from "@/components/ui/money-input";
 import { rpcApi, rpcQuery } from "@/lib/rpc-client";
@@ -67,7 +63,6 @@ const CustomerDialog = ({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [addressSearchInput, setAddressSearchInput] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [country, setCountry] = useState("GRC");
@@ -79,7 +74,6 @@ const CustomerDialog = ({
   const [priceListId, setPriceListId] = useState("");
   const [creditLimit, setCreditLimit] = useState("");
   const [priceLists, setPriceLists] = useState<PriceListRecord[]>([]);
-  const addressLanguage = getLanguage() === "el" ? "el" : "en";
 
   // Reset form when dialog opens/closes or customer changes
   // Price lists are an optional assignment — load them when the dialog opens
@@ -109,7 +103,6 @@ const CustomerDialog = ({
         setEmail(customer.email || "");
         setPhone(customer.phone || "");
         setAddress(customer.address || "");
-        setAddressSearchInput("");
         setCity(customer.city || "");
         setPostalCode(customer.postal_code || "");
         setCountry(customer.country);
@@ -128,7 +121,6 @@ const CustomerDialog = ({
         setEmail("");
         setPhone("");
         setAddress("");
-        setAddressSearchInput("");
         setCity("");
         setPostalCode("");
         setCountry("GRC");
@@ -366,35 +358,17 @@ const CustomerDialog = ({
                 />
               </Field>
 
-              {/* Address */}
-              <Field>
-                <FieldLabel htmlFor="address-autocomplete">{t("Address")}</FieldLabel>
-                <AddressAutocomplete
-                  id="address-autocomplete"
-                  address={buildCustomerAddressValue(
-                    {
-                      address,
-                      city,
-                      postalCode,
-                      country,
-                    },
-                    addressLanguage,
-                  )}
-                  setAddress={(nextAddress) => {
-                    const nextFields = addressValueToCustomerFields(nextAddress);
-                    setAddress(nextFields.address);
-                    setCity(nextFields.city);
-                    setPostalCode(nextFields.postalCode);
-                    setCountry(nextFields.country || country || "GRC");
-                  }}
-                  searchInput={addressSearchInput}
-                  setSearchInput={setAddressSearchInput}
-                  dialogTitle={t("Address details")}
-                  placeholder={t("Enter street address")}
-                  preserveCountryOnClear
-                  countryRequired
-                />
-              </Field>
+              <AddressFields
+                idPrefix="customer"
+                value={{ address, city, postalCode, country }}
+                onChange={(patch) => {
+                  if (patch.address !== undefined) setAddress(patch.address);
+                  if (patch.city !== undefined) setCity(patch.city);
+                  if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+                  if (patch.country !== undefined) setCountry(patch.country || "GRC");
+                }}
+                countryRequired
+              />
             </TabbedFormContent>
 
             {/* Preferences Tab */}

@@ -1,46 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   clampAvatarCropToPreview,
-  fetchAvatarImageBlob,
   getAvatarPreviewGeometry,
 } from "@/lib/profile-image";
-
-const fetchMock = vi.fn();
-
-describe("fetchAvatarImageBlob", () => {
-  beforeEach(() => {
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
-  });
-
-  it("loads remote avatar images through the authenticated proxy route", async () => {
-    const blob = new Blob(["avatar"], { type: "image/png" });
-    fetchMock.mockResolvedValue({
-      ok: true,
-      blob: vi.fn().mockResolvedValue(blob),
-    });
-
-    await expect(
-      fetchAvatarImageBlob("https://example.com/photo.png"),
-    ).resolves.toBe(blob);
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/media/avatar-source?url=https%3A%2F%2Fexample.com%2Fphoto.png",
-      {
-        credentials: "include",
-      },
-    );
-  });
-
-  it("rejects invalid URLs before calling the proxy", async () => {
-    await expect(fetchAvatarImageBlob("notaurl")).rejects.toThrow(
-      "Please use a valid http or https image link.",
-    );
-
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-});
 
 describe("getAvatarPreviewGeometry", () => {
   it("uses the full smaller preview dimension as the max crop size", () => {
