@@ -1,6 +1,5 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import type { Db as PostgresDb } from "../db/client";
-import { guardDeleteInTransaction } from "../lib/deleteGuard";
 import type { LocalDb as Db } from "../local/database";
 import { customerSales, customers, priceLists, type Customer } from "../local/schema";
 import {
@@ -12,6 +11,7 @@ import {
 } from "../lib/sync";
 import { isPhonePrefixOnly, normalizeCountryToAlpha3, normalizePhoneToE164 } from "../lib/geo";
 import { logEntityActivity } from "../local/activity";
+import { guardDelete } from "../local/deleteGuard";
 import {
   atomicVersionIncrement,
   lockMutationResources,
@@ -337,10 +337,8 @@ const deleteCustomer: RpcHandler = async ({ pool, session, args }) => {
         ]);
         const existing = await findByPublicId(tx, organizationId, id);
         if (existing && existing.deletedAt == null) {
-          await guardDeleteInTransaction(
-            // shortcut: the delete guard is still Postgres-only, so the local service
-            // refuses this handler until "Deletes and History undo work on SQLite".
-            tx as unknown as PostgresDb,
+          guardDelete(
+            tx,
             organizationId,
             "customer",
             existing.publicId,

@@ -107,11 +107,9 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...customerHandlers,
 };
 
-// shortcut: these local handlers still call Postgres-only helpers (the delete
-// guard, R2 cleanup), so the local service refuses them until "Deletes and
-// History undo work on SQLite" and "Attachments live in the business file".
+// shortcut: this local handler still calls a Postgres-only helper (R2 cleanup),
+// so the local service refuses it until "Attachments live in the business file".
 export const AWAITING_LOCAL_PORT = new Set<string>([
-  "customers.deleteCustomer",
   "customers.updateCustomerAvatar",
 ]);
 
