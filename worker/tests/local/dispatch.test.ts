@@ -47,6 +47,21 @@ describe("dispatch", () => {
     }
   });
 
+  it("has no bug-report or feature-request operation: issues go to the public tracker", async () => {
+    const { service } = await freshBusinessFile();
+    for (const name of [
+      "feedback.submitBugReport",
+      "feedback.listBugReports",
+      "feedback.submitFeatureRequest",
+      "feedback.listFeatureRequests",
+    ]) {
+      await expect(
+        service.dispatch(name, { title: "Crash", clientMutationId: "c1" }, "desktop"),
+        name,
+      ).rejects.toMatchObject({ status: 404, code: "RPC_NOT_FOUND" });
+    }
+  });
+
   it("refuses registered RPCs that do not run on the business file yet", async () => {
     const { service } = await freshBusinessFile();
     for (const name of ["locations.listLocations", "customers.updateCustomerAvatar"]) {

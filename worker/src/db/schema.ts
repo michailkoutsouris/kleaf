@@ -2212,44 +2212,6 @@ export const activityLog = pgTable(
   }),
 );
 
-export const featureRequests = pgTable(
-  "feature_requests",
-  {
-    id: pk(),
-    ...orgTimestamps(),
-    ...syncState(),
-    userId: text().notNull(),
-    title: text().notNull(),
-    description: text(),
-    status: text().notNull(), // open | under_review | planned | in_progress | completed | declined
-    priority: text().notNull(), // low | medium | high
-  },
-  (t) => ({
-    byOrg: index("feature_req_org").on(t.organizationId),
-    byUser: index("feature_req_user").on(t.userId),
-    byStatus: index("feature_req_status").on(t.organizationId, t.status),
-  }),
-);
-
-export const bugReports = pgTable(
-  "bug_reports",
-  {
-    id: pk(),
-    ...orgTimestamps(),
-    ...syncState(),
-    userId: text().notNull(),
-    title: text().notNull(),
-    description: text(),
-    status: text().notNull(), // open | confirmed | in_progress | resolved | closed | wont_fix
-    severity: text().notNull(), // low | medium | high | critical
-  },
-  (t) => ({
-    byOrg: index("bug_reports_org").on(t.organizationId),
-    byUser: index("bug_reports_user").on(t.userId),
-    byStatus: index("bug_reports_status").on(t.organizationId, t.status),
-  }),
-);
-
 // ── idempotency receipts ────────────────────────────────────────────────────
 
 export const mutationReceipts = pgTable(

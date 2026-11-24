@@ -8,7 +8,6 @@ import { calendarHandlers, calendarMutations } from "./calendar";
 import { catalogHandlers, catalogMutations } from "./catalog";
 import { customerHandlers } from "./customers";
 import { customerSaleHandlers, customerSaleMutations } from "./customerSales";
-import { feedbackHandlers, feedbackMutations } from "./feedback";
 import { inventoryHandlers, inventoryMutations } from "./inventory";
 import { invoiceHandlers, invoiceMutations } from "./invoices";
 import { mediaHandlers } from "./media";
@@ -72,7 +71,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...repairOrderHandlers,
   ...vehicleSalesListingHandlers,
   ...rentalAgreementHandlers,
-  ...feedbackHandlers,
   ...calendarHandlers,
   ...bookingHandlers,
   ...pageDataHandlers,
@@ -152,7 +150,6 @@ export const MUTATION_NAMES = new Set<string>([
   ...repairOrderMutations,
   ...vehicleSalesListingMutations,
   ...rentalAgreementMutations,
-  ...feedbackMutations,
   ...calendarMutations,
   ...bookingMutations,
   ...recurringExpenseMutations,

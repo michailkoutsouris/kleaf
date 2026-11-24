@@ -2,12 +2,10 @@ import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
-  Bug,
   Building2,
   ChevronLeft,
   ChevronRight,
   Euro,
-  Lightbulb,
   RefreshCw,
   ShoppingBag,
   Store,
@@ -26,7 +24,6 @@ import {
   type Supplier,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { useSetPageActions } from "@/context/PageActionsContext";
 import { PageHeader } from "@/components/ui/glass";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -77,16 +74,7 @@ import {
   GlowingBarShape,
   HatchedBarShape,
 } from "@/components/dashboard/EvilCharts";
-import {
-  FeatureRequestDialog,
-  BugReportDialog,
-} from "@/components/dashboard/FeedbackDialogs";
 import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 type SeasonTimeframe = "spring" | "summer" | "fall" | "winter";
 type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";
@@ -476,9 +464,6 @@ const Dashboard = () => {
     null,
   );
 
-  const [featureDialogOpen, setFeatureDialogOpen] = useState(false);
-  const [bugDialogOpen, setBugDialogOpen] = useState(false);
-
   const locale = getLanguage() === "en" ? "en-US" : "el-GR";
   const evilBarConfig = {
     revenue: { label: t("Revenue"), color: "hsl(var(--chart-1))" },
@@ -495,39 +480,6 @@ const Dashboard = () => {
       color: "hsl(var(--destructive))",
     },
   } satisfies ChartConfig;
-
-  useSetPageActions(
-    <div className="flex items-center gap-2">
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 shrink-0"
-            aria-label={t("Feature Request")}
-            onClick={() => setFeatureDialogOpen(true)}
-          >
-            <Lightbulb className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t("Feature Request")}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 shrink-0"
-            aria-label={t("Bug Report")}
-            onClick={() => setBugDialogOpen(true)}
-          >
-            <Bug className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t("Bug Report")}</TooltipContent>
-      </Tooltip>
-    </div>,
-  );
 
   const moneyFormatter = useMemo(
     () =>
@@ -1791,14 +1743,6 @@ const Dashboard = () => {
             </>
           ) : null}
         </div>
-        <FeatureRequestDialog
-          open={featureDialogOpen}
-          onClose={() => setFeatureDialogOpen(false)}
-        />
-        <BugReportDialog
-          open={bugDialogOpen}
-          onClose={() => setBugDialogOpen(false)}
-        />
       </PageTransition>
     </>
   );
