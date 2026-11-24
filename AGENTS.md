@@ -97,8 +97,16 @@ later browser view are thin adapters over it. Its interface is
 - Every failure is an `RpcError` with a code: `LOCKED`, `WRONG_PASSPHRASE`,
   `WRONG_RECOVERY_KEY`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
   not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
-  `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `HTTP_ERROR` (a handler's own
-  `HttpError`), `INTERNAL_ERROR`.
+  `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
+  refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
+  renders), `HTTP_ERROR` (a handler's own `HttpError`), `INTERNAL_ERROR` (also
+  for an unmapped unique or foreign-key violation, as on Postgres).
+- Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
+  and `src/local/reverse.ts` are the SQLite counterparts of `lib/deleteGuard.ts`
+  and `lib/activityReverse.ts` and keep their allow-lists. `activity.reverse` is
+  a mutation (a fresh `clientMutationId` per undo) recorded in History with its
+  change source. Undo for `invoice`, `inventory_item` and `customer_sale` still
+  needs its Postgres-only strategy ported, so it is refused until then.
 
 A business file is a folder: `business.db` (SQLCipher v4 format through
 SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
@@ -114,13 +122,17 @@ passphrase slot and an HKDF recovery slot). Packaging must ship
 2. In the route file, import the schema from `../local/schema`, `Db` from
    `../local/database`, `runOrgMutation`, `lockMutationResources` and
    `atomicVersionIncrement` from `../local/mutations`, `logEntityActivity` from
-   `../local/activity`, and `LocalRpcHandler` from `./types`. Drop
-   `createPool(env)`: `pool` always comes from dispatch. Port its raw SQL.
+   `../local/activity`, `guardDelete` from `../local/deleteGuard` (delete
+   handlers), and `LocalRpcHandler` from `./types`. Drop `createPool(env)`:
+   `pool` always comes from dispatch. Port its raw SQL. A check on a Postgres
+   SQLSTATE uses `sqlState()` (`lib/mutation-races.ts`), which reads SQLite's
+   unique and foreign-key violations as `23505` and `23503`.
 3. Move its handlers from `rpcHandlers` to `localRpcHandlers` in
    `routes/registry.ts`. From then on only the local service serves them.
 4. Re-point its `worker/scripts/*-test.ts` as `worker/tests/local/*.test.ts`,
    each on a fresh business file (`tests/local/helpers.ts`; `inspect()` gives
-   raw-SQL access like the scripts' own pool).
+   raw-SQL access like the scripts' own pool, and `{ writable: true }` seeds
+   rows for modules not ported yet).
 
 ## Shared UI primitives — never re-code these inline
 
