@@ -1,9 +1,9 @@
 export type LocalAvatarKind = "customer" | "supplier" | "profile";
 
 /**
- * Avatars are served directly from their R2-backed source URL; there is no
- * offline blob cache. This hook keeps its former signature so callers
- * (`LocalAvatarImage`, `ProfileAvatarButton`) stay unchanged.
+ * Avatars are read from the business file through their `/api/files/<id>`
+ * URL; there is no separate cache. This hook keeps its former signature so
+ * callers (`LocalAvatarImage`, `ProfileAvatarButton`) stay unchanged.
  */
 export function useLocalAvatarUrl(
   _kind: LocalAvatarKind,

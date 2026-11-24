@@ -7,7 +7,6 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
-import { rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { t } from "@/lib/i18n";
 import { type LocalAvatarKind } from "@/lib/local-media";
 import {
@@ -31,7 +30,8 @@ interface ProfileAvatarEditorDialogProps {
     kind: LocalAvatarKind;
     id: string;
   };
-  onSave: (storageId: string, localImageUrl: string) => Promise<void>;
+  /** Stores the cropped image (the page calls its avatar domain function). */
+  onSave: (image: Blob, localImageUrl: string) => Promise<void>;
   shape?: "circle" | "square";
 }
 
@@ -167,30 +167,12 @@ export function ProfileAvatarEditorDialog({
     setIsSaving(true);
     try {
       const blob = await renderAvatarBlob(source, crop, previewGeometry);
-      const uploadUrl = await rpcMutation<string>(
-        rpcApi.media.generateAvatarUploadUrl,
-        {},
-      );
-      const response = await fetch(uploadUrl, {
-        method: "POST",
-        headers: { "Content-Type": blob.type },
-        body: blob,
-      });
-      if (!response.ok) {
-        throw new Error("The avatar image could not be uploaded.");
-      }
-
-      const { storageId } = (await response.json()) as { storageId?: string };
-      if (!storageId) {
-        throw new Error("The avatar image could not be uploaded.");
-      }
-
       const localImageUrl = await blobToDataUrl(blob);
       if (!localImageUrl) {
         throw new Error("The avatar image could not be cached.");
       }
 
-      await onSave(storageId, localImageUrl);
+      await onSave(blob, localImageUrl);
       toast({
         title: t("Avatar updated"),
         description: t("The profile photo has been saved."),
