@@ -505,7 +505,7 @@ const SalesService = () => {
             </CardContent>
           </Card>
 
-          <ReceivablesSection currency={organizationCurrency} canManage />
+          <ReceivablesSection currency={organizationCurrency} />
 
           <SectionHeader
             title={t("Sales ledger")}
@@ -532,7 +532,6 @@ const SalesService = () => {
               customers={customers}
               sales={sales}
               loading={isLoading}
-              canManage
               onEditSale={handleEditSale}
               onDeleteSale={handleDeleteSale}
               onSendForInvoicing={handleSendForInvoicing}

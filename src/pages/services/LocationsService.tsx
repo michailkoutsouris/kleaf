@@ -213,7 +213,6 @@ const LocationsService = () => {
             <LocationsTable
               locations={locations}
               onEdit={handleEditLocation}
-              canManage
             />
           )}
         </div>

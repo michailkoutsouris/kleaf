@@ -27,7 +27,6 @@ import {
   resolveConditionalWrite,
 } from "../lib/mutation-races";
 import { HttpError } from "../session";
-import { requireFeature } from "../lib/entitlements";
 import type { RpcHandler } from "./types";
 
 // ── registry types (server-only; hold SQL fragments) ─────────────────────────
@@ -334,7 +333,6 @@ const getReportSchema: RpcHandler = async () => {
 
 /** Distinct values for a filterable dimension, with resolved FK labels. */
 const getFilterOptions: RpcHandler = async ({ env, session, args }) => {
-  await requireFeature(env, session.organizationId, "reportBuilder");
   const src = resolveSource(args.source);
   const dim = src.dims[String(args.field ?? "")];
   if (!dim) throw new HttpError(400, "Unknown filter field");
@@ -444,7 +442,6 @@ export async function runReportQuery(
 }
 
 const getReportData: RpcHandler = async ({ env, session, args }) => {
-  await requireFeature(env, session.organizationId, "reportBuilder");
   return runReportQuery(env, session.organizationId, args);
 };
 
@@ -470,8 +467,7 @@ export async function findReport(db: Parameters<RpcHandler>[0]["db"], organizati
   return rows[0] ?? null;
 }
 
-const listReports: RpcHandler = async ({ db, env, session }) => {
-  await requireFeature(env, session.organizationId, "reportBuilder");
+const listReports: RpcHandler = async ({ db, session }) => {
   const rows = await db
     .select()
     .from(savedReports)
@@ -480,8 +476,7 @@ const listReports: RpcHandler = async ({ db, env, session }) => {
   return rows.map(savedReportResponse);
 };
 
-const getReport: RpcHandler = async ({ db, env, session, args }) => {
-  await requireFeature(env, session.organizationId, "reportBuilder");
+const getReport: RpcHandler = async ({ db, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) return null;
   const row = await findReport(db, session.organizationId, id);
@@ -490,7 +485,6 @@ const getReport: RpcHandler = async ({ db, env, session, args }) => {
 };
 
 const saveReport: RpcHandler = async ({ env, pool, session, args }) => {
-  await requireFeature(env, session.organizationId, "reportBuilder");
   const { organizationId, userId } = session;
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Report name is required");
@@ -608,7 +602,6 @@ const saveReport: RpcHandler = async ({ env, pool, session, args }) => {
 };
 
 const deleteReport: RpcHandler = async ({ env, pool, session, args }) => {
-  await requireFeature(env, session.organizationId, "reportBuilder");
   const { organizationId, userId } = session;
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A report is required");

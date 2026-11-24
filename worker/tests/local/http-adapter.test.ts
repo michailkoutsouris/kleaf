@@ -60,6 +60,7 @@ describe("dev HTTP adapter", () => {
       ["POST", "/api/bro/confirm"],
       ["POST", "/api/bro/upload"],
       ["POST", "/api/bro/ingest/job-1/apply"],
+      ["POST", "/api/billing/webhook"],
     ]) {
       const response = await fetch(`${base}${path}`, { method });
       expect(response.status, `${method} ${path}`).toBe(404);

@@ -96,7 +96,6 @@ interface CustomersTableProps {
   customers: Customer[];
   onEdit: (customer: Customer) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
 type SortField =
@@ -145,7 +144,6 @@ const CustomersTable = ({
   customers,
   onEdit,
   onUpdate,
-  canManage = true,
 }: CustomersTableProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -497,49 +495,47 @@ const CustomersTable = ({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const customer = row.original;
-          return (
-            <div
-              className="flex items-center justify-end gap-1"
-              onClick={(event) => event.stopPropagation()}
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => {
+        const customer = row.original;
+        return (
+          <div
+            className="flex items-center justify-end gap-1"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DataTableIconActionButton
+              onClick={() => setHistoryCustomer(customer)}
+              title={t("Purchase History")}
+              aria-label={t("Purchase History")}
             >
-              <DataTableIconActionButton
-                onClick={() => setHistoryCustomer(customer)}
-                title={t("Purchase History")}
-                aria-label={t("Purchase History")}
-              >
-                <ShoppingCart className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                onClick={() => onEdit(customer)}
-                title={t("Edit customer")}
-                aria-label={t("Edit customer")}
-              >
-                <Pencil className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                tone="danger"
-                onClick={() => handleDelete(customer)}
-                title={t("Delete customer")}
-                aria-label={t("Delete customer")}
-              >
-                <Trash2 className="h-4 w-4" />
-              </DataTableIconActionButton>
-            </div>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 132,
-      });
-    }
+              <ShoppingCart className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              onClick={() => onEdit(customer)}
+              title={t("Edit customer")}
+              aria-label={t("Edit customer")}
+            >
+              <Pencil className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              tone="danger"
+              onClick={() => handleDelete(customer)}
+              title={t("Delete customer")}
+              aria-label={t("Delete customer")}
+            >
+              <Trash2 className="h-4 w-4" />
+            </DataTableIconActionButton>
+          </div>
+        );
+      },
+      enableSorting: false,
+      enableHiding: false,
+      size: 132,
+    });
     return defs;
-  }, [canManage, onEdit, segmentFilterOptions, typeFilterOptions]);
+  }, [onEdit, segmentFilterOptions, typeFilterOptions]);
 
   const customerTable = useReactTable({
     data: sortedCustomers,
@@ -778,49 +774,37 @@ const CustomersTable = ({
         </div>
 
         <CardFooter className="border-t border-border/60 p-1 pt-1">
-          {canManage ? (
-            <div className="grid w-full grid-cols-3 gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2"
-                onClick={() => setHistoryCustomer(customer)}
-              >
-                <ShoppingCart className="h-4 w-4" />
-                {t("History")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2"
-                onClick={() => onEdit(customer)}
-              >
-                <Pencil className="h-4 w-4" />
-                {t("Edit")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2 text-destructive hover:text-destructive"
-                onClick={() => handleDelete(customer)}
-                aria-label={t("Delete customer")}
-                title={t("Delete customer")}
-              >
-                <Trash2 className="h-4 w-4" />
-                {t("Delete")}
-              </Button>
-            </div>
-          ) : (
+          <div className="grid w-full grid-cols-3 gap-2">
             <Button
               size="sm"
               variant="ghost"
-              className="w-full justify-center"
+              className="w-full min-w-0 justify-center px-2"
               onClick={() => setHistoryCustomer(customer)}
             >
               <ShoppingCart className="h-4 w-4" />
-              {t("Purchase History")}
+              {t("History")}
             </Button>
-          )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full min-w-0 justify-center px-2"
+              onClick={() => onEdit(customer)}
+            >
+              <Pencil className="h-4 w-4" />
+              {t("Edit")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full min-w-0 justify-center px-2 text-destructive hover:text-destructive"
+              onClick={() => handleDelete(customer)}
+              aria-label={t("Delete customer")}
+              title={t("Delete customer")}
+            >
+              <Trash2 className="h-4 w-4" />
+              {t("Delete")}
+            </Button>
+          </div>
         </CardFooter>
       </Card>
     );

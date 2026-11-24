@@ -94,7 +94,7 @@ const formatWhen = (ms?: number | null) =>
  * Entries auto-append from repair orders and rentals; this tab covers
  * walk-ins, exits, transmission and corrections.
  */
-export function ClientRegistryTab({ canManage }: { canManage: boolean }) {
+export function ClientRegistryTab() {
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [plate, setPlate] = useState("");
@@ -315,62 +315,60 @@ export function ClientRegistryTab({ canManage }: { canManage: boolean }) {
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const entry = row.original;
-          return (
-            // Always-visible action buttons — never a dots menu.
-            <div className="flex items-center justify-end gap-1">
-              <DataTableIconActionButton
-                aria-label={t("Record exit")}
-                title={t("Record exit")}
-                disabled={entry.exitedAt != null}
-                onClick={() =>
-                  void runAction(
-                    rpcApi.clientRegistry.recordExit,
-                    { id: entry.publicId },
-                    t("Exit recorded"),
-                  )
-                }
-              >
-                <LogOut className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                aria-label={t("Transmit to AADE")}
-                title={t("Transmit to AADE")}
-                disabled={entry.dclStatus === "submitted"}
-                onClick={() =>
-                  void runAction(
-                    rpcApi.clientRegistry.submitEntry,
-                    { id: entry.publicId },
-                    t("Transmitted to AADE"),
-                  )
-                }
-              >
-                <PaperPlaneRight className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                tone="danger"
-                aria-label={t("Delete entry")}
-                disabled={entry.dclStatus === "submitted"}
-                onClick={() => setPendingDelete(entry)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </DataTableIconActionButton>
-            </div>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 124,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => {
+        const entry = row.original;
+        return (
+          // Always-visible action buttons — never a dots menu.
+          <div className="flex items-center justify-end gap-1">
+            <DataTableIconActionButton
+              aria-label={t("Record exit")}
+              title={t("Record exit")}
+              disabled={entry.exitedAt != null}
+              onClick={() =>
+                void runAction(
+                  rpcApi.clientRegistry.recordExit,
+                  { id: entry.publicId },
+                  t("Exit recorded"),
+                )
+              }
+            >
+              <LogOut className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              aria-label={t("Transmit to AADE")}
+              title={t("Transmit to AADE")}
+              disabled={entry.dclStatus === "submitted"}
+              onClick={() =>
+                void runAction(
+                  rpcApi.clientRegistry.submitEntry,
+                  { id: entry.publicId },
+                  t("Transmitted to AADE"),
+                )
+              }
+            >
+              <PaperPlaneRight className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              tone="danger"
+              aria-label={t("Delete entry")}
+              disabled={entry.dclStatus === "submitted"}
+              onClick={() => setPendingDelete(entry)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </DataTableIconActionButton>
+          </div>
+        );
+      },
+      enableSorting: false,
+      enableHiding: false,
+      size: 124,
+    });
 
     return defs;
-  }, [canManage, runAction]);
+  }, [runAction]);
 
   const table = useReactTable({
     data: allEntries,
@@ -402,23 +400,19 @@ export function ClientRegistryTab({ canManage }: { canManage: boolean }) {
             "Vehicle entries appear here automatically from repair orders and rentals — walk-ins can be added manually.",
           )}
           action={
-            canManage ? (
-              <Button onClick={() => setDialogOpen(true)}>
-                <Plus className="h-4 w-4" />
-                {t("Record entry")}
-              </Button>
-            ) : null
+            <Button onClick={() => setDialogOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t("Record entry")}
+            </Button>
           }
         />
       ) : (
         <DataTable table={table} summaryLabel={t("entries")}>
           <DataTableToolbar table={table}>
-            {canManage ? (
-              <Button variant="outline" onClick={() => setDialogOpen(true)}>
-                <Plus className="h-4 w-4" />
-                {t("Record entry")}
-              </Button>
-            ) : null}
+            <Button variant="outline" onClick={() => setDialogOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t("Record entry")}
+            </Button>
           </DataTableToolbar>
         </DataTable>
       )}

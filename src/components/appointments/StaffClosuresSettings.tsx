@@ -30,7 +30,6 @@ type BookingSettingsResponse = {
 
 type Props = {
   personnel: Personnel[];
-  canEdit: boolean;
 };
 
 const WEEKDAYS = [
@@ -43,7 +42,7 @@ const WEEKDAYS = [
   [7, "Sun"],
 ] as const;
 
-export function StaffClosuresSettings({ personnel, canEdit }: Props) {
+export function StaffClosuresSettings({ personnel }: Props) {
   const { toast } = useToast();
   const { data } = useRpcQuery<BookingSettingsResponse>(
     rpcApi.settings.getSettings,
@@ -173,7 +172,6 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
                   >
                     <Checkbox
                       checked={staffIds.includes(person.id)}
-                      disabled={!canEdit}
                       onCheckedChange={(checked) =>
                         setStaffIds((current) =>
                           checked === true
@@ -267,7 +265,6 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
               type="button"
               variant="outline"
               className="sm:col-span-2"
-              disabled={!canEdit}
               onClick={addRule}
             >
               <Plus />
@@ -306,7 +303,6 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
                   type="button"
                   size="icon"
                   variant="ghost"
-                  disabled={!canEdit}
                   onClick={() =>
                     setRules((current) => current.filter((item) => item.id !== rule.id))
                   }
@@ -319,17 +315,15 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
           )}
         </div>
 
-        {canEdit ? (
-          <Button
-            type="button"
-            className="w-full"
-            disabled={saving}
-            onClick={() => void save()}
-          >
-            <Save />
-            {saving ? t("Saving...") : t("Save staff closures")}
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          className="w-full"
+          disabled={saving}
+          onClick={() => void save()}
+        >
+          <Save />
+          {saving ? t("Saving...") : t("Save staff closures")}
+        </Button>
       </div>
     </section>
   );

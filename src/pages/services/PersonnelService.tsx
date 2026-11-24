@@ -173,7 +173,6 @@ const PersonnelService = () => {
         }
       >
         <OfficialJobTitleLibrary
-          canEdit
           onAddWithTitle={handleAddPersonnel}
         />
 
@@ -204,7 +203,6 @@ const PersonnelService = () => {
             <PersonnelTable
               personnel={personnel}
               onEdit={handleEditPersonnel}
-              canManage
             />
           )}
         </section>
@@ -213,11 +211,10 @@ const PersonnelService = () => {
           <PersonnelAppointmentTopicsSection
             personnel={personnel}
             topics={productsPageData?.catalog ?? []}
-            canEdit
           />
         ) : null}
 
-        <ShiftsSection personnel={personnel} canEdit />
+        <ShiftsSection personnel={personnel} />
       </ServicePageShell>
 
       <PersonnelDialog

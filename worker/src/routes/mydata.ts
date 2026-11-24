@@ -18,7 +18,6 @@ import {
   type Invoice,
 } from "../db/schema";
 import { logEntityActivity } from "../lib/activity";
-import { requireFeature } from "../lib/entitlements";
 import {
   beginExternalEffect,
   confirmExternalEffect,
@@ -275,7 +274,6 @@ const submitInvoice: RpcHandler = async ({ db, env, session, args, pool }) => {
   const orgId = session.organizationId;
   const clientMutationId = requireClientMutationId(args);
   requireTransmissionReady(env);
-  await requireFeature(env, orgId, "myData");
   const receipt = await getMutationReceipt(db, orgId, args.clientMutationId);
   if (receipt) return receipt.result;
 

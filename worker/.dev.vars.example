@@ -22,20 +22,4 @@ CORS_ORIGINS="http://localhost:8080,http://127.0.0.1:8080"
 TURNSTILE_ENABLED="false"
 # RESEND_FROM_* are non-secret → set them in wrangler.jsonc `vars`.
 
-# ── Billing (Polar.sh) — Phase 1. Secrets → `wrangler secret put`; non-secrets
-# (POLAR_SERVER / POLAR_ORG_ID / POLAR_PRODUCT_* / BILLING_ENABLED) → wrangler.jsonc
-# vars in prod, here for local dev. Leave BILLING_ENABLED unset to stay dormant.
-POLAR_ACCESS_TOKEN="polar_oat_..."          # secret
-POLAR_WEBHOOK_SECRET="whsec_..."            # secret
-POLAR_SERVER="sandbox"                      # sandbox | production
-POLAR_ORG_ID="..."
-POLAR_PRODUCT_STARTER="..."                 # product ids (from Polar dashboard)
-POLAR_PRODUCT_GROWTH="..."
-POLAR_PRODUCT_BUSINESS="..."
-POLAR_PRODUCT_ENTERPRISE="..."
-POLAR_PRODUCT_STARTER_ANNUAL="..."
-POLAR_PRODUCT_GROWTH_ANNUAL="..."
-POLAR_PRODUCT_BUSINESS_ANNUAL="..."
-POLAR_PRODUCT_TOPUP="..."
-# BILLING_ENABLED="true"                    # arm entitlements/credits/seat gates
 MYDATA_ENABLED=true

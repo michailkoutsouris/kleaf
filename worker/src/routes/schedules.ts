@@ -21,7 +21,6 @@ import type { Pool } from "@neondatabase/serverless";
 import { createPool, getDb, type Db } from "../db/client";
 import { inventoryItems, reportSchedules, type ReportSchedule } from "../db/schema";
 import { emailConfigured } from "../lib/email";
-import { requireFeature } from "../lib/entitlements";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import {
   buildCreateSyncFields,
@@ -256,8 +255,6 @@ export function buildExpiringLotsEmail(
 async function buildEmailFor(env: Env, db: Db, s: ReportSchedule, dateKey: string): Promise<ScheduleEmail> {
   if (s.kind === "report") {
     if (!s.savedReportPublicId) throw new HttpError(400, "Schedule has no saved report");
-    // Entitlement re-checked at run time — a lapsed plan stops the emails too.
-    await requireFeature(env, s.organizationId, "reportBuilder");
     const report = await findReport(db, s.organizationId, s.savedReportPublicId);
     if (!report || report.deletedAt != null) throw new HttpError(404, "Saved report no longer exists");
     const result = await runReportQuery(env, s.organizationId, (report.config ?? {}) as Record<string, any>);
@@ -494,7 +491,6 @@ const saveSchedule: RpcHandler = async ({ env, pool, session, args }) => {
   const requestedReportId = safeNormalizePublicId(args.savedReportId);
   const requestedName = String(args.name ?? "").trim();
   if (kind === "report") {
-    await requireFeature(env, organizationId, "reportBuilder");
     if (!requestedReportId) {
       throw new HttpError(400, "A saved report is required");
     }

@@ -58,7 +58,6 @@ interface InventoryItemsTableProps {
   onTransferStock: (item: InventoryItem) => void;
   onViewTracking: (item: InventoryItem) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
 const getStatusBadge = (status: InventoryItemStatus) => {
@@ -128,7 +127,6 @@ const InventoryItemsTable = ({
   onTransferStock,
   onViewTracking,
   onUpdate,
-  canManage = true,
 }: InventoryItemsTableProps) => {
   const { toast } = useToast();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -374,79 +372,76 @@ const InventoryItemsTable = ({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const item = row.original;
-          return (
-            // Always-visible action buttons — never a dots menu.
-            <div className="flex items-center justify-end gap-1">
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => {
+        const item = row.original;
+        return (
+          // Always-visible action buttons — never a dots menu.
+          <div className="flex items-center justify-end gap-1">
+            <DataTableIconActionButton
+              tone="accent"
+              onClick={() => onAdjustStock(item)}
+              title={t("Adjust Stock")}
+              aria-label={t("Adjust Stock")}
+            >
+              <Plus className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              onClick={() => onCountStock(item)}
+              title={t("Count Stock")}
+              aria-label={t("Count Stock")}
+            >
+              <ClipboardList className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              onClick={() => onTransferStock(item)}
+              title={t("Transfer stock")}
+              aria-label={t("Transfer stock")}
+            >
+              <ArrowsLeftRight className="h-4 w-4" />
+            </DataTableIconActionButton>
+            {item.trackingMode ? (
               <DataTableIconActionButton
-                tone="accent"
-                onClick={() => onAdjustStock(item)}
-                title={t("Adjust Stock")}
-                aria-label={t("Adjust Stock")}
+                onClick={() => onViewTracking(item)}
+                title={item.trackingMode === "lot" ? t("Lot register") : t("Serial register")}
+                aria-label={item.trackingMode === "lot" ? t("Lot register") : t("Serial register")}
               >
-                <Plus className="h-4 w-4" />
+                <Barcode className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton
-                onClick={() => onCountStock(item)}
-                title={t("Count Stock")}
-                aria-label={t("Count Stock")}
-              >
-                <ClipboardList className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                onClick={() => onTransferStock(item)}
-                title={t("Transfer stock")}
-                aria-label={t("Transfer stock")}
-              >
-                <ArrowsLeftRight className="h-4 w-4" />
-              </DataTableIconActionButton>
-              {item.trackingMode ? (
-                <DataTableIconActionButton
-                  onClick={() => onViewTracking(item)}
-                  title={item.trackingMode === "lot" ? t("Lot register") : t("Serial register")}
-                  aria-label={item.trackingMode === "lot" ? t("Lot register") : t("Serial register")}
-                >
-                  <Barcode className="h-4 w-4" />
-                </DataTableIconActionButton>
-              ) : null}
-              <DataTableIconActionButton
-                onClick={() => onEdit(item)}
-                title={t("Edit item")}
-                aria-label={t("Edit item")}
-              >
-                <Pencil className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                tone="danger"
-                onClick={() =>
-                  setDeleteDialog({
-                    open: true,
-                    itemId: item.id,
-                    itemName: item.name,
-                  })
-                }
-                title={t("Delete item")}
-                aria-label={t("Delete item")}
-              >
-                <Trash2 className="h-4 w-4" />
-              </DataTableIconActionButton>
-            </div>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-      });
-    }
+            ) : null}
+            <DataTableIconActionButton
+              onClick={() => onEdit(item)}
+              title={t("Edit item")}
+              aria-label={t("Edit item")}
+            >
+              <Pencil className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              tone="danger"
+              onClick={() =>
+                setDeleteDialog({
+                  open: true,
+                  itemId: item.id,
+                  itemName: item.name,
+                })
+              }
+              title={t("Delete item")}
+              aria-label={t("Delete item")}
+            >
+              <Trash2 className="h-4 w-4" />
+            </DataTableIconActionButton>
+          </div>
+        );
+      },
+      enableSorting: false,
+      enableHiding: false,
+    });
 
     return defs;
   }, [
     categories,
-    canManage,
     onEdit,
     onAdjustStock,
     onCountStock,

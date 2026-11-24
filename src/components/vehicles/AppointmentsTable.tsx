@@ -60,7 +60,6 @@ import {
 interface AppointmentsTableProps {
   appointments: ServiceAppointmentRecord[];
   vehicles: VehicleRecord[];
-  canManage: boolean;
   onEdit: (appointment: ServiceAppointmentRecord) => void;
   onChanged?: () => void;
   personnel?: Personnel[];
@@ -70,7 +69,6 @@ interface AppointmentsTableProps {
 const AppointmentsTable = ({
   appointments,
   vehicles,
-  canManage,
   onEdit,
   onChanged,
   personnel,
@@ -325,7 +323,7 @@ const AppointmentsTable = ({
                   value as ServiceAppointmentStatus,
                 )
               }
-              disabled={!canManage || actingId === appointment.publicId}
+              disabled={actingId === appointment.publicId}
             >
               <SelectTrigger
                 className="h-8 w-full max-w-[12rem]"
@@ -403,7 +401,7 @@ const AppointmentsTable = ({
                   aria-label={t("Convert to Repair Order")}
                   tone="accent"
                   onClick={() => void runConvert(appointment)}
-                  disabled={!canManage || acting}
+                  disabled={acting}
                 >
                   <ArrowRightCircle className="h-4 w-4" />
                 </DataTableIconActionButton>
@@ -411,7 +409,6 @@ const AppointmentsTable = ({
               <DataTableIconActionButton
                 aria-label={t("Edit")}
                 onClick={() => onEdit(appointment)}
-                disabled={!canManage}
               >
                 <Pencil className="h-4 w-4" />
               </DataTableIconActionButton>
@@ -419,7 +416,6 @@ const AppointmentsTable = ({
                 aria-label={t("Delete")}
                 tone="danger"
                 onClick={() => setPendingDelete(appointment)}
-                disabled={!canManage}
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
@@ -433,7 +429,6 @@ const AppointmentsTable = ({
     ],
     [
       actingId,
-      canManage,
       onEdit,
       personnelById,
       servicesById,

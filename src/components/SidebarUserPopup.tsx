@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import {
   Building2,
   Circle,
-  CreditCard,
   Monitor,
   Moon,
   Settings,
@@ -241,14 +240,6 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
       >
         <AnimatedIcon icon={Building2} className="h-4 w-4" />
         {t("Business profile")}
-      </DropdownMenuItem>
-
-      <DropdownMenuItem
-        data-icon-target="true"
-        onClick={() => handleNavigate("/settings/billing")}
-      >
-        <AnimatedIcon icon={CreditCard} className="h-4 w-4" />
-        {t("Subscriptions & usage")}
       </DropdownMenuItem>
     </>
   );

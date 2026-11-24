@@ -77,7 +77,6 @@ interface PurchaseOrdersTableProps {
   onEdit: (order: PurchaseOrder) => void;
   onReceive: (order: PurchaseOrder) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
 const STATUS_STYLES: Record<
@@ -242,7 +241,6 @@ const PurchaseOrdersTable = ({
   onEdit,
   onReceive,
   onUpdate,
-  canManage = true,
 }: PurchaseOrdersTableProps) => {
   const { toast } = useToast();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -571,45 +569,43 @@ const PurchaseOrdersTable = ({
               >
                 <Eye className="h-4 w-4" />
               </DataTableIconActionButton>
-              {canManage ? (
-                <>
-                  <DataTableIconActionButton
-                    aria-label={t("Order actions")}
-                    title={t("Actions")}
-                    onClick={() => setActionsId(order.id)}
-                  >
-                    <FlowArrow className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                  <DataTableIconActionButton
-                    aria-label={t("Edit")}
-                    title={t("Edit")}
-                    disabled={!canEdit(order)}
-                    onClick={() => onEdit(order)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                  <DataTableIconActionButton
-                    tone="danger"
-                    aria-label={
-                      order.status === "draft" ? t("Delete") : t("Cancel")
-                    }
-                    title={order.status === "draft" ? t("Delete") : t("Cancel")}
-                    disabled={!canDelete(order)}
-                    onClick={() => handleDeleteClick(order)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                </>
-              ) : null}
+              <>
+                <DataTableIconActionButton
+                  aria-label={t("Order actions")}
+                  title={t("Actions")}
+                  onClick={() => setActionsId(order.id)}
+                >
+                  <FlowArrow className="h-4 w-4" />
+                </DataTableIconActionButton>
+                <DataTableIconActionButton
+                  aria-label={t("Edit")}
+                  title={t("Edit")}
+                  disabled={!canEdit(order)}
+                  onClick={() => onEdit(order)}
+                >
+                  <Pencil className="h-4 w-4" />
+                </DataTableIconActionButton>
+                <DataTableIconActionButton
+                  tone="danger"
+                  aria-label={
+                    order.status === "draft" ? t("Delete") : t("Cancel")
+                  }
+                  title={order.status === "draft" ? t("Delete") : t("Cancel")}
+                  disabled={!canDelete(order)}
+                  onClick={() => handleDeleteClick(order)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </DataTableIconActionButton>
+              </>
             </div>
           );
         },
         enableSorting: false,
         enableHiding: false,
-        size: canManage ? 176 : 48,
+        size: 176,
       },
     ],
-    [approvalThreshold, canManage, onEdit, suppliers],
+    [approvalThreshold, onEdit, suppliers],
   );
 
   const table = useReactTable({
@@ -662,7 +658,6 @@ const PurchaseOrdersTable = ({
         open={Boolean(detailOrder)}
         onClose={() => setDetailId(null)}
         order={detailOrder}
-        canManage={canManage}
         busy={busyId !== null}
         availableStatuses={availableStatusesFor(detailOrder)}
         canApprove={detailOrder ? needsApproval(detailOrder) : false}

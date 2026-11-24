@@ -21,7 +21,6 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
-    "@polar-sh/sdk": "^0.48.1",
     "@sentry/cloudflare": "^10.63.0",
     "better-sqlite3": "npm:better-sqlite3-multiple-ciphers@^13.2.0",
     "drizzle-orm": "^0.44.0",

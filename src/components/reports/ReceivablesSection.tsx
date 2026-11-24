@@ -68,10 +68,8 @@ type Aging = {
  */
 export function ReceivablesSection({
   currency,
-  canManage,
 }: {
   currency: string;
-  canManage: boolean;
 }) {
   const { toast } = useToast();
   const [remindingId, setRemindingId] = useState<string | null>(null);
@@ -207,36 +205,32 @@ export function ReceivablesSection({
       enableSorting: false,
       meta: { label: t("Outstanding") },
     },
-    ...(canManage
-      ? [
-          {
-            id: "actions",
-            header: () => <span className="sr-only">{t("Actions")}</span>,
-            cell: ({ row }) => (
-              <div className="flex items-center justify-end gap-1">
-                <DataTableIconActionButton
-                  aria-label={t("Send reminder")}
-                  title={
-                    row.original.customerEmail
-                      ? t("Send reminder")
-                      : t("Customer has no email on file")
-                  }
-                  disabled={
-                    !row.original.customerPublicId ||
-                    !row.original.customerEmail ||
-                    remindingId === row.original.customerPublicId
-                  }
-                  onClick={() => void sendReminder(row.original)}
-                >
-                  <Mail className="h-4 w-4" />
-                </DataTableIconActionButton>
-              </div>
-            ),
-            enableSorting: false,
-            enableHiding: false,
-          } satisfies ColumnDef<AgingRow>,
-        ]
-      : []),
+    {
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1">
+          <DataTableIconActionButton
+            aria-label={t("Send reminder")}
+            title={
+              row.original.customerEmail
+                ? t("Send reminder")
+                : t("Customer has no email on file")
+            }
+            disabled={
+              !row.original.customerPublicId ||
+              !row.original.customerEmail ||
+              remindingId === row.original.customerPublicId
+            }
+            onClick={() => void sendReminder(row.original)}
+          >
+            <Mail className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
   ];
 
   const table = useReactTable({

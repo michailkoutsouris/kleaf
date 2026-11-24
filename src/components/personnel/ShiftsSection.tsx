@@ -62,10 +62,8 @@ interface DialogState {
  *  per-person totals; feeds the accountant export's hours CSV. */
 export function ShiftsSection({
   personnel,
-  canEdit,
 }: {
   personnel: Personnel[];
-  canEdit: boolean;
 }) {
   const { toast } = useToast();
   const [anchor, setAnchor] = useState(() => new Date());
@@ -157,25 +155,23 @@ export function ShiftsSection({
           <DataTableIconActionButton type="button" onClick={() => shiftWeek(1)} aria-label={t("Next week")}>
             <ChevronRight className="h-4 w-4" />
           </DataTableIconActionButton>
-          {canEdit ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setDialog({
-                  personnelId: activePeople[0]?.id ?? "",
-                  date: iso(new Date()),
-                  startTime: "09:00",
-                  endTime: "17:00",
-                  breakMinutes: "30",
-                  notes: "",
-                })
-              }
-            >
-              <Plus className="mr-1 h-4 w-4" />
-              {t("Add shift")}
-            </Button>
-          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              setDialog({
+                personnelId: activePeople[0]?.id ?? "",
+                date: iso(new Date()),
+                startTime: "09:00",
+                endTime: "17:00",
+                breakMinutes: "30",
+                notes: "",
+              })
+            }
+          >
+            <Plus className="mr-1 h-4 w-4" />
+            {t("Add shift")}
+          </Button>
         </div>
       </CardHeader>
       <CardContent className="pt-0">
@@ -195,35 +191,33 @@ export function ShiftsSection({
                     {shift.breakMinutes ? ` (−${shift.breakMinutes}′)` : ""}
                   </span>
                   <span className="w-14 text-right font-mono tabular-nums">{shift.hours}{t("h")}</span>
-                  {canEdit ? (
-                    <span className="flex items-center gap-1">
-                      <DataTableIconActionButton
-                        type="button"
-                        onClick={() =>
-                          setDialog({
-                            id: shift.id,
-                            personnelId: shift.personnelId,
-                            date: shift.date,
-                            startTime: shift.startTime,
-                            endTime: shift.endTime,
-                            breakMinutes: String(shift.breakMinutes ?? 0),
-                            notes: shift.notes ?? "",
-                          })
-                        }
-                        aria-label={t("Edit shift")}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </DataTableIconActionButton>
-                      <DataTableIconActionButton
-                        type="button"
-                        tone="danger"
-                        onClick={() => void onDelete(shift)}
-                        aria-label={t("Delete shift")}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </DataTableIconActionButton>
-                    </span>
-                  ) : null}
+                  <span className="flex items-center gap-1">
+                    <DataTableIconActionButton
+                      type="button"
+                      onClick={() =>
+                        setDialog({
+                          id: shift.id,
+                          personnelId: shift.personnelId,
+                          date: shift.date,
+                          startTime: shift.startTime,
+                          endTime: shift.endTime,
+                          breakMinutes: String(shift.breakMinutes ?? 0),
+                          notes: shift.notes ?? "",
+                        })
+                      }
+                      aria-label={t("Edit shift")}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </DataTableIconActionButton>
+                    <DataTableIconActionButton
+                      type="button"
+                      tone="danger"
+                      onClick={() => void onDelete(shift)}
+                      aria-label={t("Delete shift")}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </DataTableIconActionButton>
+                  </span>
                 </li>
               ))}
             </ul>

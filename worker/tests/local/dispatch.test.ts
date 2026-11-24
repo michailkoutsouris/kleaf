@@ -11,6 +11,26 @@ describe("dispatch", () => {
     });
   });
 
+  it("refuses billing, credit, admin and enterprise-lead RPCs as unknown", async () => {
+    const { service } = await freshBusinessFile();
+    for (const name of [
+      "billing.getEntitlements",
+      "billing.getCreditMeter",
+      "billing.listLedger",
+      "billing.createCheckout",
+      "billing.createPortalSession",
+      "billing.cancelSubscription",
+      "billing.createTopUp",
+      "admin.listOrgs",
+      "enterprise.submitLead",
+    ]) {
+      await expect(service.dispatch(name, { clientMutationId: "c1" }, "desktop"), name).rejects.toMatchObject({
+        status: 404,
+        code: "RPC_NOT_FOUND",
+      });
+    }
+  });
+
   it("refuses registered RPCs that do not run on the business file yet", async () => {
     const { service } = await freshBusinessFile();
     for (const name of ["locations.listLocations", "customers.updateCustomerAvatar"]) {

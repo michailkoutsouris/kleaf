@@ -97,7 +97,6 @@ describe("RepairOrdersTable", () => {
       <RepairOrdersTable
         repairOrders={[repairOrder]}
         vehicles={[vehicle]}
-        canManage
         onEdit={vi.fn()}
         onChanged={vi.fn()}
       />,

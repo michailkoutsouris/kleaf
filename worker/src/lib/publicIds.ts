@@ -40,8 +40,6 @@ export const PUBLIC_ID_PREFIXES = {
   calendarSources: "CLS",
   calendarEvents: "CAL",
   savedReports: "RPT",
-  creditLedger: "CRL",
-  enterpriseLeads: "ELD",
   locations: "LOC",
   clientRegistryEntries: "CRE",
   quotes: "QUO",

@@ -66,7 +66,6 @@ interface PurchaseOrderDetailDialogProps {
   onClose: () => void;
   /** The list-row summary — paints instantly while the full order loads. */
   order: PurchaseOrder | null;
-  canManage: boolean;
   busy: boolean;
   availableStatuses: PurchaseOrderStatus[];
   canApprove: boolean;
@@ -82,7 +81,6 @@ export function PurchaseOrderDetailDialog({
   open,
   onClose,
   order,
-  canManage,
   busy,
   availableStatuses,
   canApprove,
@@ -177,37 +175,35 @@ export function PurchaseOrderDetailDialog({
     );
   }
 
-  const actions: SidecarAction[] = canManage
-    ? [
-        {
-          id: "actions",
-          label: t("Actions"),
-          icon: FlowArrow,
-          render: ({ close }) => (
-            <PurchaseOrderActionsDialog
-              open
-              onClose={close}
-              order={view}
-              busy={busy}
-              availableStatuses={availableStatuses}
-              canApprove={canApprove}
-              canReceive={canReceive}
-              onStatusChange={onStatusChange}
-              onApprove={onApprove}
-              onReceive={onReceive}
-            />
-          ),
-        },
-        {
-          id: "payment",
-          label: t("Manage payment"),
-          icon: Wallet,
-          render: ({ close }) => (
-            <ExpenseActionsDialog open onClose={close} bill={billFromOrder(view)} />
-          ),
-        },
-      ]
-    : [];
+  const actions: SidecarAction[] = [
+    {
+      id: "actions",
+      label: t("Actions"),
+      icon: FlowArrow,
+      render: ({ close }) => (
+        <PurchaseOrderActionsDialog
+          open
+          onClose={close}
+          order={view}
+          busy={busy}
+          availableStatuses={availableStatuses}
+          canApprove={canApprove}
+          canReceive={canReceive}
+          onStatusChange={onStatusChange}
+          onApprove={onApprove}
+          onReceive={onReceive}
+        />
+      ),
+    },
+    {
+      id: "payment",
+      label: t("Manage payment"),
+      icon: Wallet,
+      render: ({ close }) => (
+        <ExpenseActionsDialog open onClose={close} bill={billFromOrder(view)} />
+      ),
+    },
+  ];
 
   return (
     <DialogSidecarHost

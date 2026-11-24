@@ -11,13 +11,11 @@ safe merely because its surrounding business mutation is idempotent.
 | Accountant export email | `worker/src/routes/accountant.ts` (`accountant.emailExport`) | Organization-scoped intent. `clientMutationId` is also sent to Resend as `Idempotency-Key`; HTTP rejection is `failed`, while timeout/network failure is `unknown_reconcile`. Confirmed delivery replays without sending. |
 | myDATA invoice submission | `worker/src/routes/mydata.ts` (`mydata.submitInvoice`) | One semantic provider key per organization/invoice submission. MARK/UID are persisted as provider result/request IDs. Provider rejection is retryable only as a new logical mutation; transport ambiguity is recorded in both the intent and transmission audit and is never resent. |
 | myDATA invoice cancellation | `worker/src/routes/mydata.ts` (`mydata.cancelInvoice`) | One semantic provider key per organization/invoice/MARK cancellation. Confirmed cancellation repairs local state after a post-provider crash; ambiguous outcomes require reconciliation. |
-| Polar checkout, portal, top-up, cancellation | `worker/src/routes/billing.ts` | Organization-scoped intents protect every outbound SDK call. Checkout/portal URLs are replayed from confirmed intents. Cancellation uses the subscription/mode as its semantic provider key. SDK transport outcomes are treated as ambiguous, not blindly retried. |
 | Superseded customer avatar deletion | `worker/src/routes/customers.ts` (`customers.updateCustomerAvatar`) | The replacement row is written first. `worker/src/lib/r2-cleanup.ts` persists an R2 deletion intent before deleting; failed/ambiguous deletion remains observable as pending reconciliation instead of being silently swallowed. |
 | Superseded booking logo deletion | `worker/src/routes/settings.ts` (`settings.updateBookingSettings`) | The prior delete-before-write race is removed. Settings, receipt, and activity state are written before the old logo is handed to the durable R2 cleanup boundary. |
-| Polar webhook delivery | `worker/src/routes/billing.ts` (`POST /api/billing/webhook`) | The signed `webhook-id` is mandatory. An organization-scoped intent and semantic advisory lock atomically claim one handler; concurrent delivery returns non-success so Polar retries. Confirmed deliveries replay without domain effects, while definite local failures release the claim for safe retry. |
 | Receivables reminder email | `worker/src/routes/receivables.ts` (`receivables.sendReminder`) | Each logical mutation is claimed before Resend, uses a provider idempotency key, and distinguishes provider rejection from unknown transport outcome. |
 | Scheduled report/alert email | `worker/src/routes/schedules.ts` (`executeSchedule`, `schedules.runNow`) | Each schedule run and recipient gets a stable SHA-256 delivery identity with no recipient PII in the key. Manual runs use transactional prepare/finalize executors around provider delivery. Partial runs replay confirmed recipients without sending them again; unknown delivery remains blocked for reconciliation rather than being blindly retried. |
-| R2 cleanup queue/reconciliation | `worker/src/lib/r2-cleanup.ts`, scheduled from `worker/src/index.ts` | `queueR2CleanupIntent(tx, ...)` lets new callers enqueue in the same business transaction, eliminating the commit-to-enqueue gap. The hourly cron safely processes requested, expired-pending, and `unknown_reconcile` R2 deletes because deletion is idempotent; email, billing, and myDATA unknowns are deliberately excluded. |
+| R2 cleanup queue/reconciliation | `worker/src/lib/r2-cleanup.ts`, scheduled from `worker/src/index.ts` | `queueR2CleanupIntent(tx, ...)` lets new callers enqueue in the same business transaction, eliminating the commit-to-enqueue gap. The hourly cron safely processes requested, expired-pending, and `unknown_reconcile` R2 deletes because deletion is idempotent; email and myDATA unknowns are deliberately excluded. |
 | Invoice PDF email | `worker/src/routes/invoices.ts` (`invoices.emailInvoice`) | Validation/OCC and intent enqueue commit transactionally before Resend. Delivery uses a stable provider idempotency key; rejection becomes `failed` and ambiguous transport becomes `unknown_reconcile`. Confirmed delivery records `lastEmailed*` and increments invoice version in a second executor transaction without resending. |
 | Superseded supplier avatar deletion | `worker/src/routes/inventory.ts` (`inventory.updateInventorySupplierAvatar`) | Supplier update, receipt, activity/feed state, and the R2 deletion intent commit together. The old object is processed only after the owning row references the replacement. |
 
@@ -43,13 +41,13 @@ credentials, email bodies, and files are never stored in `external_intents`.
   bounded reads, caching, and rate limits are the relevant controls.
 - `worker/src/routes/media.ts` only signs a short-lived upload URL. The actual R2
   upload and its orphan lifecycle are tracked separately above.
-- Turnstile verification and Polar customer-state reconciliation are read-only
-  provider checks. They must not be represented as successful external writes.
+- Turnstile verification is a read-only provider check. It must not be
+  represented as a successful external write.
 
 ## Remaining operational work
 
-- Add provider-specific reconciliation for myDATA and Polar. A generic retry of
-  an unknown intent is forbidden.
+- Add provider-specific reconciliation for myDATA. A generic retry of an
+  unknown intent is forbidden.
 - Add metrics/alerts for intent age, pending leases, unknown outcomes, failed
   deliveries, and reconciliation latency.
 - Add an orphan attachment table or equivalent durable ownership record before

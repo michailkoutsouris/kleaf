@@ -57,12 +57,6 @@ export const el: Record<string, string> = {
   "appointments": "ραντεβού",
   "Add products or services first, then make them available for appointments.": "Προσθέστε πρώτα προϊόντα ή υπηρεσίες και μετά κάντε τα διαθέσιμα στα ραντεβού.",
   "This booking will be permanently deleted.": "Η κράτηση θα διαγραφεί οριστικά.",
-  "Request sent": "Το αίτημα στάλθηκε",
-  "Sales will follow up by email.": "Το τμήμα πωλήσεων θα επικοινωνήσει μαζί σας με email.",
-  "Seats and organizations must be numbers.": "Οι θέσεις και οι οργανισμοί πρέπει να είναι αριθμοί.",
-  "Tell us what you need for an Enterprise plan.": "Πείτε μας τι χρειάζεστε για ένα πλάνο Enterprise.",
-  "Organizations": "Οργανισμοί",
-  "Send request": "Αποστολή αιτήματος",
   "Set the public page's language order, currency and scheduling timezone.": "Ορίστε τη σειρά γλωσσών, το νόμισμα και τη ζώνη ώρας προγραμματισμού για τη δημόσια σελίδα.",
   "LM Korvin is a business management platform for managing operations, customers, inventory, suppliers, and financial reporting in one workspace.": "Το LM Korvin είναι μια πλατφόρμα επιχειρηματικής διαχείρισης για λειτουργίες, πελάτες, αποθήκη, προμηθευτές και οικονομικές αναφορές, όλα σε έναν χώρο εργασίας.",
   "m": "λ",
@@ -311,8 +305,6 @@ export const el: Record<string, string> = {
   "Financial settings updated": "Οι οικονομικές ρυθμίσεις ενημερώθηκαν",
   "This will permanently remove the user from the organization. This action cannot be undone.": "Αυτό θα αφαιρέσει οριστικά τον χρήστη από τον οργανισμό. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
   "Removing": "Αφαίρεση",
-  "Updating your subscription and credit balance…": "Ενημέρωση της συνδρομής σας και του υπολοίπου credits…",
-  "credits remaining": "credits που απομένουν",
   "Create your organization first to unlock dashboard metrics, live totals and business reporting.": "Δημιουργήστε πρώτα τον οργανισμό σας για να ξεκλειδώσετε τις μετρήσεις του Πίνακα Ελέγχου, τα σύνολα σε πραγματικό χρόνο και τις επιχειρηματικές αναφορές.",
   "Your account was created, but we could not finish signing you in. Please log in to continue.": "Ο λογαριασμός σας δημιουργήθηκε, αλλά δεν μπορέσαμε να ολοκληρώσουμε τη σύνδεσή σας. Παρακαλώ συνδεθείτε για να συνεχίσετε.",
 
@@ -2132,92 +2124,7 @@ export const el: Record<string, string> = {
   "Something went wrong. Please try again.":
     "Κάτι πήγε στραβά. Δοκιμάστε ξανά.",
   "Report name is required": "Απαιτείται όνομα αναφοράς.",
-  "Plans & pricing": "Πλάνα & τιμές",
-  "Pick the plan that fits your team. Every plan includes B.R.O. AI credits — upgrade any time.":
-    "Επιλέξτε το πλάνο που ταιριάζει στην ομάδα σας. Κάθε πλάνο περιλαμβάνει credits AI του B.R.O. — αναβαθμίστε όποτε θέλετε.",
-  "Most popular": "Δημοφιλέστερο",
-  "credits/mo": "credits/μήνα",
-  seats: "θέσεις",
-  Included: "Περιλαμβάνεται",
-  "Contact sales": "Επικοινωνία με πωλήσεις",
-  Annual: "Ετήσια",
-  "/yr": "/έτος",
-  "Annual billing includes two months free.":
-    "Η ετήσια χρέωση περιλαμβάνει δύο μήνες δωρεάν.",
-  "Billing period": "Περίοδος χρέωσης",
-  Upgrade: "Αναβάθμιση",
-  Downgrade: "Υποβάθμιση",
-  "Redirecting…": "Ανακατεύθυνση…",
   "Saving…": "Αποθήκευση…",
-  "Only owners and admins can change the plan":
-    "Μόνο ιδιοκτήτες και διαχειριστές μπορούν να αλλάξουν το πλάνο",
-  "Ask an owner or admin to change the plan.":
-    "Ζητήστε από έναν ιδιοκτήτη ή διαχειριστή να αλλάξει το πλάνο.",
-  "Couldn't start checkout": "Δεν ήταν δυνατή η έναρξη πληρωμής",
-  "Couldn't change plan": "Δεν ήταν δυνατή η αλλαγή πλάνου",
-  "Core operations modules": "Βασικές ενότητες λειτουργιών",
-  "CSV export": "Εξαγωγή CSV",
-  "All core modules": "Όλες οι βασικές ενότητες",
-  "Standard reports": "Τυπικές αναφορές",
-  "Report builder": "Δημιουργός αναφορών",
-  "myDATA / AADE submission": "Υποβολή myDATA / ΑΑΔΕ",
-  "Accounting export": "Λογιστική εξαγωγή",
-  "Priority support": "Υποστήριξη προτεραιότητας",
-  "Multi-organization": "Πολλαπλοί οργανισμοί",
-  "Bulk B.R.O. ingest": "Μαζική εισαγωγή B.R.O.",
-  "Basic SSO": "Βασικό SSO",
-  "SLA + dedicated support": "SLA + αποκλειστική υποστήριξη",
-  "Custom limits & invoicing": "Προσαρμοσμένα όρια & τιμολόγηση",
-  "B.R.O. usage is measured in agent credits.":
-    "Η χρήση του B.R.O. μετριέται σε agent credits.",
-  "Prices include VAT.": "Οι τιμές περιλαμβάνουν ΦΠΑ.",
-  "VAT included": "Συμπεριλαμβάνεται ΦΠΑ",
-  "Billing & usage": "Συνδρομές & χρήση",
-  "Subscriptions & usage": "Συνδρομές & χρήση",
-  "Your plan, B.R.O. AI credits, and payment management.":
-    "Το πλάνο σας, τα credits AI του B.R.O. και η διαχείριση πληρωμών.",
-  "/mo": "/μήνα",
-  "Current plan": "Τρέχον πλάνο",
-  Trial: "Δοκιμή",
-  "Past due": "Εκκρεμής πληρωμή",
-  Canceled: "Ακυρωμένο",
-  Paused: "Σε παύση",
-  "Your subscription is active.": "Η συνδρομή σας είναι ενεργή.",
-  "Your trial is active until the listed reset date.":
-    "Η δοκιμή σας είναι ενεργή μέχρι την αναγραφόμενη ημερομηνία ανανέωσης.",
-  "Update your payment method to avoid interrupted billing features.":
-    "Ενημερώστε τον τρόπο πληρωμής για να αποφύγετε διακοπές στις λειτουργίες χρέωσης.",
-  "Your subscription has been canceled. Choose a plan to reactivate.":
-    "Η συνδρομή σας έχει ακυρωθεί. Επιλέξτε πλάνο για επανενεργοποίηση.",
-  "Billing is paused. Manage billing or choose a plan to resume.":
-    "Η χρέωση είναι σε παύση. Διαχειριστείτε τη χρέωση ή επιλέξτε πλάνο για συνέχιση.",
-  "Review your billing status.": "Ελέγξτε την κατάσταση χρέωσης.",
-  "Choose a plan": "Επιλογή πλάνου",
-  "Upgrade, downgrade, or switch plans any time.":
-    "Αναβαθμίστε, υποβαθμίστε ή αλλάξτε πλάνο όποτε θέλετε.",
-  "Downgrade to Free": "Υποβάθμιση σε Free",
-  "Choose when the paid plan should end. You can keep paid access until the current billing period ends, or cancel immediately.":
-    "Επιλέξτε πότε θα λήξει το πληρωμένο πλάνο. Μπορείτε να κρατήσετε την πληρωμένη πρόσβαση μέχρι το τέλος της τρέχουσας περιόδου ή να ακυρώσετε άμεσα.",
-  "Keep current plan": "Διατήρηση τρέχοντος πλάνου",
-  "Cancel at period end": "Ακύρωση στο τέλος περιόδου",
-  "Keep paid access until the current billing period ends.":
-    "Κρατήστε την πληρωμένη πρόσβαση μέχρι το τέλος της τρέχουσας περιόδου χρέωσης.",
-  "Cancel immediately": "Άμεση ακύρωση",
-  "End the paid plan now. The workspace drops to Free right away.":
-    "Τερματίστε το πληρωμένο πλάνο τώρα. Ο χώρος εργασίας μεταπίπτει άμεσα στο Free.",
-  "Cancellation scheduled": "Η ακύρωση προγραμματίστηκε",
-  "Subscription canceled": "Η συνδρομή ακυρώθηκε",
-  "Your paid plan stays active until the current billing period ends.":
-    "Το πληρωμένο πλάνο παραμένει ενεργό μέχρι το τέλος της τρέχουσας περιόδου.",
-  "Your organization is now on the Free plan.":
-    "Ο οργανισμός σας είναι πλέον στο Free πλάνο.",
-  "Change plan": "Αλλαγή πλάνου",
-  "Upgrade plan": "Αναβάθμιση πλάνου",
-  "You're using all": "Χρησιμοποιείτε και τις",
-  "seats on your plan. Upgrade to invite more members.":
-    "θέσεις του πλάνου σας. Αναβαθμίστε για να προσκαλέσετε περισσότερα μέλη.",
-  "You've reached your plan's seat limit.":
-    "Φτάσατε το όριο θέσεων του πλάνου σας.",
   // Locations module
   "Warehouse & site management": "Διαχείριση αποθηκών & εγκαταστάσεων",
   "Create your organization first to unlock location management.":
@@ -2271,33 +2178,10 @@ export const el: Record<string, string> = {
   Site: "Εγκατάσταση",
   "Postal code": "Ταχυδρομικός κώδικας",
   "Save changes": "Αποθήκευση αλλαγών",
-  "Manage billing": "Διαχείριση χρέωσης",
-  "Manage subscription": "Διαχείριση συνδρομής",
-  "Choose a paid plan": "Επιλέξτε πληρωμένο πλάνο",
-  "Opening…": "Άνοιγμα…",
-  "B.R.O. AI credits": "Credits AI του B.R.O.",
-  credits: "credits",
-  Unlimited: "Απεριόριστα",
-  "Credits exhausted — B.R.O. is paused until you top up or upgrade.":
-    "Τα credits εξαντλήθηκαν — ο B.R.O. είναι σε παύση μέχρι να ανανεώσετε ή να αναβαθμίσετε.",
-  "Couldn't start top-up": "Δεν ήταν δυνατή η έναρξη ανανέωσης credits",
-  "Buy top-up": "Αγορά top-up",
-  Resets: "Ανανεώνεται",
-  Seats: "Θέσεις",
   included: "περιλαμβάνονται",
   used: "σε χρήση",
   left: "διαθέσιμες",
   "Manage team": "Διαχείριση ομάδας",
-  "Couldn't open the billing portal":
-    "Δεν ήταν δυνατό το άνοιγμα της πύλης χρέωσης",
-  "Premium features": "Premium λειτουργίες",
-  "Available in your plan": "Διαθέσιμο στο πλάνο σας",
-  "Upgrade to unlock": "Αναβαθμίστε για ξεκλείδωμα",
-  "Choose a paid plan before opening subscription management.":
-    "Επιλέξτε πληρωμένο πλάνο πριν ανοίξετε τη διαχείριση συνδρομής.",
-  "Subscription management is not available for this organization yet.":
-    "Η διαχείριση συνδρομής δεν είναι ακόμη διαθέσιμη για αυτόν τον οργανισμό.",
-  "top-up credits remaining": "credits top-up που απομένουν",
   "Item reactivated": "Το στοιχείο ενεργοποιήθηκε ξανά",
   "The entry is available for new sales.":
     "Η εγγραφή είναι διαθέσιμη για νέες πωλήσεις.",
@@ -3727,7 +3611,6 @@ export const el: Record<string, string> = {
   "Toggle Sidebar": "Εναλλαγή πλαϊνής μπάρας",
   "View Product": "Δείτε το προϊόν",
   "View all features": "Δείτε όλες τις δυνατότητες",
-  "View plans": "Δείτε τα πλάνα",
   more: "περισσότερα",
   movements: "κινήσεις",
   myDATA: "myDATA",
@@ -3967,20 +3850,12 @@ export const el: Record<string, string> = {
   "Failed to reject invitation": "Αποτυχία απόρριψης πρόσκλησης",
 
   // ── Sidebar User Popup ─────────────────────────────────────────────
-  Billing: "Χρεώσεις",
   "Coming soon": "Σύντομα",
   "Log out": "Αποσύνδεση",
 
   // ── Organization Settings Tabs ─────────────────────────────────────
   "Cash Register": "Ταμειακή Μηχανή",
-  "Billing management will be available in a future update.":
-    "Η διαχείριση χρεώσεων θα είναι διαθέσιμη σε επόμενη έκδοση.",
   "Base Register Amount": "Βασικό Ποσό Ταμείου",
-
-  // ── Plan Limits ────────────────────────────────────────────────────
-  "Organization limit reached": "Συμπληρώθηκε το όριο οργανισμών",
-  "You have reached the maximum number of organizations for your plan.":
-    "Φτάσατε τον μέγιστο αριθμό οργανισμών για το πλάνο σας.",
 
   // ── Missing Organization / Onboarding Strings ─────────────────────
   "Organization Setup": "Ρύθμιση Οργανισμού",
@@ -4020,8 +3895,6 @@ export const el: Record<string, string> = {
   "No pending notifications": "Δεν υπάρχουν εκκρεμείς ειδοποιήσεις",
   from: "από",
   "Manage your organization": "Διαχείριση οργανισμού",
-  "Business details, team members, data management and billing.":
-    "Στοιχεία επιχείρησης, μέλη ομάδας, διαχείριση δεδομένων και χρεώσεις.",
   "Organization updated successfully": "Ο οργανισμός ενημερώθηκε επιτυχώς",
   "Failed to update organization": "Αποτυχία ενημέρωσης οργανισμού",
   "Send an invitation to join this organization":
@@ -4032,8 +3905,6 @@ export const el: Record<string, string> = {
     "Διαχειριστείτε ποιος έχει πρόσβαση σε αυτόν τον οργανισμό",
   "Cash register updated": "Η ταμειακή ενημερώθηκε",
   Number: "Αριθμός",
-  "Billing and subscription management will be available in a future update.":
-    "Η διαχείριση χρεώσεων και συνδρομών θα είναι διαθέσιμη σε μελλοντική ενημέρωση.",
   "Sync conflict": "Σφάλμα συγχρονισμού",
   "This record changed elsewhere. Your unsaved changes were kept for review.":
     "Αυτή η εγγραφή άλλαξε αλλού. Οι μη αποθηκευμένες αλλαγές σας διατηρήθηκαν για έλεγχο.",

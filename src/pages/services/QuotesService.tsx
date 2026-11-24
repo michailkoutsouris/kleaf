@@ -553,7 +553,6 @@ const QuotesService = () => {
         open={Boolean(detailQuote)}
         onClose={() => setDetailId(null)}
         quote={detailQuote}
-        canEdit
         busy={busyId !== null}
         onSend={(quote) =>
           void runStatus(quote, "sent", "Quote marked as sent")

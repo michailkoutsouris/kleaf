@@ -1173,14 +1173,12 @@ function CalendarEventDialog({
 function CalendarEventDetailDialog({
   event,
   calendars,
-  canEdit,
   onClose,
   onEdit,
   onDeleted,
 }: {
   event: CalendarEventRecord | null;
   calendars: CalendarSourceRecord[];
-  canEdit: boolean;
   onClose: () => void;
   onEdit: (event: CalendarEventRecord) => void;
   onDeleted: () => void;
@@ -1188,7 +1186,7 @@ function CalendarEventDetailDialog({
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
   const calendar = calendars.find((source) => source.id === event?.calendarId);
-  const canModifyCustomEvent = Boolean(event && event.source === "custom" && canEdit);
+  const canModifyCustomEvent = Boolean(event && event.source === "custom");
 
   const handleDelete = async () => {
     if (!event?.recordId || event.source !== "custom") {
@@ -2674,7 +2672,6 @@ const CalendarService = () => {
       <CalendarEventDetailDialog
         event={selectedEvent}
         calendars={calendars}
-        canEdit
         onClose={() => setSelectedEvent(null)}
         onEdit={(event) => {
           setSelectedEvent(null);

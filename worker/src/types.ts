@@ -62,25 +62,4 @@ export interface Env {
   // never set it in deployed environments.
   MYDATA_ENABLED?: string;
   MYDATA_MOCK?: string;
-
-  // ── Billing (Polar.sh) — dormant until BILLING_ENABLED === "true". While
-  // unset/false, entitlements resolve to UNLIMITED and B.R.O. keeps its legacy
-  // per-org daily token cap, so nothing gates. ───────────────────────────────
-  BILLING_ENABLED?: string;
-  // Polar API. Secret: `wrangler secret put POLAR_ACCESS_TOKEN` / POLAR_WEBHOOK_SECRET.
-  // Routes degrade to 503 when the access token is unset.
-  POLAR_ACCESS_TOKEN?: string;
-  POLAR_WEBHOOK_SECRET?: string;
-  POLAR_SERVER?: string; // "sandbox" | "production"
-  POLAR_ORG_ID?: string;
-  // Polar product ids (non-secret vars) — set after creating the sandbox/prod
-  // products; consumed by the product↔plan map in lib/polar.ts.
-  POLAR_PRODUCT_STARTER?: string;
-  POLAR_PRODUCT_GROWTH?: string;
-  POLAR_PRODUCT_BUSINESS?: string;
-  POLAR_PRODUCT_ENTERPRISE?: string;
-  POLAR_PRODUCT_STARTER_ANNUAL?: string;
-  POLAR_PRODUCT_GROWTH_ANNUAL?: string;
-  POLAR_PRODUCT_BUSINESS_ANNUAL?: string;
-  POLAR_PRODUCT_TOPUP?: string;
 }

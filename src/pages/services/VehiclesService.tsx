@@ -385,7 +385,6 @@ const VehiclesService = () => {
                 <VehiclesTable
                   vehicles={vehicles}
                   customers={customers}
-                  canManage
                   onEdit={openEditVehicle}
                 />
               )}
@@ -414,7 +413,6 @@ const VehiclesService = () => {
                 <RepairOrdersTable
                   repairOrders={repairOrders}
                   vehicles={vehicles}
-                  canManage
                   onEdit={openEditRepairOrder}
                   onSendForInvoicing={(order) => setInvoicingRepairOrder(order)}
                 />
@@ -444,7 +442,6 @@ const VehiclesService = () => {
                 <AppointmentsTable
                   appointments={appointments}
                   vehicles={vehicles}
-                  canManage
                   onEdit={openEditAppointment}
                 />
               )}
@@ -484,7 +481,6 @@ const VehiclesService = () => {
                     <VehicleSalesListingsTable
                       listings={listings}
                       vehicles={vehicles}
-                      canManage
                       onEdit={openEditListing}
                       onMarkSold={(listing) => setMarkSoldListing(listing)}
                     />
@@ -497,7 +493,6 @@ const VehiclesService = () => {
                       rentals={rentals}
                       vehicles={vehicles}
                       customers={customers}
-                      canManage
                       onEdit={openEditRental}
                       onClose={(rental) => setClosingRental(rental)}
                     />
@@ -507,7 +502,7 @@ const VehiclesService = () => {
             </TabsContent>
             <TabsContent value="client-registry" className="space-y-4">
               <SectionHeader className="pt-1" title={t("Owner records")} />
-              <ClientRegistryTab canManage />
+              <ClientRegistryTab />
             </TabsContent>
           </Tabs>
         </div>

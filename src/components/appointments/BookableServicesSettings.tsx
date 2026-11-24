@@ -8,9 +8,9 @@ import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 
-type Props = { services: StoreCatalogItem[]; canEdit: boolean };
+type Props = { services: StoreCatalogItem[] };
 
-export function BookableServicesSettings({ services, canEdit }: Props) {
+export function BookableServicesSettings({ services }: Props) {
   const { toast } = useToast();
   const eligible = services.filter(
     (service) =>
@@ -89,7 +89,6 @@ export function BookableServicesSettings({ services, canEdit }: Props) {
                     max={1440}
                     step={5}
                     value={value.duration}
-                    disabled={!canEdit}
                     onChange={(event) =>
                       setDraft((current) => ({
                         ...current,
@@ -105,7 +104,6 @@ export function BookableServicesSettings({ services, canEdit }: Props) {
                 </label>
                 <Switch
                   checked={value.enabled}
-                  disabled={!canEdit}
                   onCheckedChange={(enabled) =>
                     setDraft((current) => ({
                       ...current,
@@ -119,7 +117,7 @@ export function BookableServicesSettings({ services, canEdit }: Props) {
           })
         )}
       </div>
-      {canEdit && eligible.length > 0 ? (
+      {eligible.length > 0 ? (
         <div className="flex justify-end">
           <Button onClick={() => void save()} disabled={saving}>
             {saving ? t("Saving...") : t("Save bookable services")}

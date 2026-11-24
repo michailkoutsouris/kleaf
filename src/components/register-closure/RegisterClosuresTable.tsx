@@ -62,7 +62,6 @@ interface RegisterClosuresTableProps {
   /** LOC- publicId → display name, for the location line under each date. */
   locationNames?: Record<string, string>;
   onEdit: (closure: RegisterClosureRecord) => void;
-  canManage?: boolean;
 }
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
@@ -124,7 +123,6 @@ const RegisterClosuresTable = ({
   baseRegisterAmount,
   locationNames,
   onEdit,
-  canManage = true,
 }: RegisterClosuresTableProps) => {
   const { toast } = useToast();
   const [showSuggestions, setShowSuggestions] = useState(true);
@@ -179,9 +177,9 @@ const RegisterClosuresTable = ({
 
   // ── Visible suggestions ──────────────────────────────────────────
   const visibleSuggestions = useMemo(() => {
-    if (!showSuggestions || !canManage) return [];
+    if (!showSuggestions) return [];
     return suggestions.filter((s) => !dismissedSuggestions.has(s.date));
-  }, [suggestions, showSuggestions, canManage, dismissedSuggestions]);
+  }, [suggestions, showSuggestions, dismissedSuggestions]);
 
   // ── Handlers ─────────────────────────────────────────────────────
   const handleDelete = (closure: RegisterClosureRecord) => {
@@ -469,37 +467,35 @@ const RegisterClosuresTable = ({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <div
-            className="flex items-center justify-end gap-1"
-            onClick={(event) => event.stopPropagation()}
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div
+          className="flex items-center justify-end gap-1"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <DataTableIconActionButton
+            aria-label={t("Edit Closure")}
+            onClick={() => onEdit(row.original)}
           >
-            <DataTableIconActionButton
-              aria-label={t("Edit Closure")}
-              onClick={() => onEdit(row.original)}
-            >
-              <Pencil className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              aria-label={t("Delete")}
-              onClick={() => handleDelete(row.original)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+            <Pencil className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            aria-label={t("Delete")}
+            onClick={() => handleDelete(row.original)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
     return defs;
-  }, [canManage, locationNames, onEdit, periodFilterOptions]);
+  }, [locationNames, onEdit, periodFilterOptions]);
 
   const table = useReactTable({
     data: closures,
@@ -577,25 +573,23 @@ const RegisterClosuresTable = ({
         <TableCell>
           <Badge variant="secondary">{t("Suggested")}</Badge>
         </TableCell>
-        {canManage ? (
-          <DataTableActionsCell>
-            <DataTableIconActionButton
-              aria-label={t("Accept suggestion")}
-              onClick={() => void handleAcceptSuggestion(suggestion)}
-              disabled={isAccepting}
-            >
-              <Check className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              aria-label={t("Dismiss suggestion")}
-              onClick={() => handleDismissSuggestion(suggestion.date)}
-              disabled={isAccepting}
-            >
-              <X className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </DataTableActionsCell>
-        ) : null}
+        <DataTableActionsCell>
+          <DataTableIconActionButton
+            aria-label={t("Accept suggestion")}
+            onClick={() => void handleAcceptSuggestion(suggestion)}
+            disabled={isAccepting}
+          >
+            <Check className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            aria-label={t("Dismiss suggestion")}
+            onClick={() => handleDismissSuggestion(suggestion.date)}
+            disabled={isAccepting}
+          >
+            <X className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </DataTableActionsCell>
       </TableRow>
     );
   });

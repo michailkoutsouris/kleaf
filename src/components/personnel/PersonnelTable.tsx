@@ -53,7 +53,6 @@ import {
 interface PersonnelTableProps {
   personnel: Personnel[];
   onEdit: (personnel: Personnel) => void;
-  canManage?: boolean;
 }
 
 const employmentTypes: PersonnelEmploymentType[] = [
@@ -89,7 +88,6 @@ const statusBadgeConfig: Record<
 const PersonnelTable = ({
   personnel,
   onEdit,
-  canManage = true,
 }: PersonnelTableProps) => {
   const { toast } = useToast();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -354,45 +352,41 @@ const PersonnelTable = ({
       },
     ];
 
-    // Viewers get no actions column at all — an always-present column would
-    // pin an empty sticky strip to the right edge for them.
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-1">
-            <DataTableIconActionButton
-              type="button"
-              aria-label={t("Edit Personnel")}
-              onClick={() => onEdit(row.original)}
-            >
-              <Pencil className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              type="button"
-              tone="danger"
-              aria-label={t("Delete Personnel")}
-              onClick={() =>
-                setDeleteDialog({
-                  open: true,
-                  id: row.original.id,
-                  name: row.original.fullName,
-                })
-              }
-            >
-              <Trash2 className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1">
+          <DataTableIconActionButton
+            type="button"
+            aria-label={t("Edit Personnel")}
+            onClick={() => onEdit(row.original)}
+          >
+            <Pencil className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            type="button"
+            tone="danger"
+            aria-label={t("Delete Personnel")}
+            onClick={() =>
+              setDeleteDialog({
+                open: true,
+                id: row.original.id,
+                name: row.original.fullName,
+              })
+            }
+          >
+            <Trash2 className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
 
     return defs;
-  }, [canManage, language, onEdit]);
+  }, [language, onEdit]);
 
   const table = useReactTable({
     data: personnel,

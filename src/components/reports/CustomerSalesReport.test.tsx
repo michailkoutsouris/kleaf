@@ -73,7 +73,6 @@ describe("CustomerSalesReport", () => {
       <CustomerSalesReport
         customers={CUSTOMERS_FIXTURES}
         sales={SALES_FIXTURES}
-        canManage={false}
       />,
     );
 
@@ -92,7 +91,6 @@ describe("CustomerSalesReport", () => {
       <CustomerSalesReport
         customers={CUSTOMERS_FIXTURES}
         sales={SALES_FIXTURES}
-        canManage
         onSendForInvoicing={onSendForInvoicing}
       />,
     );
@@ -111,7 +109,6 @@ describe("CustomerSalesReport", () => {
       <CustomerSalesReport
         customers={CUSTOMERS_FIXTURES}
         sales={SALES_FIXTURES}
-        canManage={false}
       />,
     );
 

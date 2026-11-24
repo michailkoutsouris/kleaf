@@ -74,12 +74,10 @@ const cadenceLabel = (c: Cadence) =>
   })[c];
 
 interface RecurringExpensesPanelProps {
-  canManage?: boolean;
   suppliers?: CoreSupplier[];
 }
 
 export default function RecurringExpensesPanel({
-  canManage = false,
   suppliers = [],
 }: RecurringExpensesPanelProps) {
   const { toast } = useToast();
@@ -259,43 +257,41 @@ export default function RecurringExpensesPanel({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const expense = row.original;
-          const due = expense.nextDueDate <= today;
-          return (
-            <div className="flex items-center justify-end gap-1.5">
-              <Button
-                variant={due ? "default" : "outline"}
-                size="sm"
-                disabled={busyId === expense.id}
-                onClick={() => handleGenerate(expense)}
-              >
-                <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                {t("Create bill")}
-              </Button>
-              <DataTableIconActionButton
-                tone="danger"
-                aria-label={t("Delete")}
-                disabled={busyId === expense.id}
-                onClick={() => handleDelete(expense)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </DataTableIconActionButton>
-            </div>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 200,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => {
+        const expense = row.original;
+        const due = expense.nextDueDate <= today;
+        return (
+          <div className="flex items-center justify-end gap-1.5">
+            <Button
+              variant={due ? "default" : "outline"}
+              size="sm"
+              disabled={busyId === expense.id}
+              onClick={() => handleGenerate(expense)}
+            >
+              <RefreshCw className="mr-1 h-3.5 w-3.5" />
+              {t("Create bill")}
+            </Button>
+            <DataTableIconActionButton
+              tone="danger"
+              aria-label={t("Delete")}
+              disabled={busyId === expense.id}
+              onClick={() => handleDelete(expense)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </DataTableIconActionButton>
+          </div>
+        );
+      },
+      enableSorting: false,
+      enableHiding: false,
+      size: 200,
+    });
 
     return defs;
-  }, [canManage, busyId, today]);
+  }, [busyId, today]);
 
   const table = useReactTable({
     data: expenses,
@@ -319,12 +315,10 @@ export default function RecurringExpensesPanel({
               </CardDescription>
             </div>
             <div className="flex items-center gap-2 sm:shrink-0">
-              {canManage ? (
-                <Button variant="outline" onClick={openCreate}>
-                  <Plus className="mr-1.5 h-4 w-4" />
-                  {t("Add recurring expense")}
-                </Button>
-              ) : null}
+              <Button variant="outline" onClick={openCreate}>
+                <Plus className="mr-1.5 h-4 w-4" />
+                {t("Add recurring expense")}
+              </Button>
               <CollapsibleTrigger asChild>
                 <Button
                   variant="ghost"
@@ -355,7 +349,7 @@ export default function RecurringExpensesPanel({
           table={table}
           className="gap-0"
           hidePagination
-          onRowClick={canManage ? (expense) => openEdit(expense) : undefined}
+          onRowClick={(expense) => openEdit(expense)}
         />
               )}
             </CardContent>

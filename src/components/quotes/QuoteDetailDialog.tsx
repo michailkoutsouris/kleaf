@@ -45,7 +45,6 @@ interface QuoteDetailDialogProps {
    *  (with line items) loads. */
   quote: QuoteRecord | null;
   /** When true (editor), the Actions dialog is offered as a sidecar button. */
-  canEdit: boolean;
   busy: boolean;
   onSend: (quote: QuoteRecord) => void;
   onAccept: (quote: QuoteRecord) => void;
@@ -58,7 +57,6 @@ export function QuoteDetailDialog({
   open,
   onClose,
   quote,
-  canEdit,
   busy,
   onSend,
   onAccept,
@@ -106,30 +104,28 @@ export function QuoteDetailDialog({
 
   const status = view.status;
 
-  // Offer the Actions dialog as a sidecar button when the caller can act on the
-  // quote. The Actions dialog itself disables options that the current status
-  // doesn't support (they stay visible with their reason). Copying the public
+  // Offer the Actions dialog as a sidecar button. The Actions dialog itself
+  // disables options that the current status doesn't support (they stay
+  // visible with their reason). Copying the public
   // link lives on the table row, not here — it isn't a lifecycle action.
-  const actions: SidecarAction[] = canEdit
-    ? [
-        {
-          id: "actions",
-          label: t("Actions"),
-          icon: FlowArrow,
-          render: ({ close }) => (
-            <QuoteActionsDialog
-              open
-              onClose={close}
-              quote={view}
-              busy={busy}
-              onSend={onSend}
-              onAccept={onAccept}
-              onDecline={onDecline}
-            />
-          ),
-        },
-      ]
-    : [];
+  const actions: SidecarAction[] = [
+    {
+      id: "actions",
+      label: t("Actions"),
+      icon: FlowArrow,
+      render: ({ close }) => (
+        <QuoteActionsDialog
+          open
+          onClose={close}
+          quote={view}
+          busy={busy}
+          onSend={onSend}
+          onAccept={onAccept}
+          onDecline={onDecline}
+        />
+      ),
+    },
+  ];
 
   return (
     <DialogSidecarHost

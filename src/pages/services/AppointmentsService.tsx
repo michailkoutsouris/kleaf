@@ -351,7 +351,6 @@ const AppointmentsService = () => {
                 personnel={personnel}
                 services={catalog}
                 locations={locations}
-                canManage
                 bookingPolicy={appointmentSettingsData?.booking}
                 onEdit={openEditAppointment}
                 onEditClosure={openEditClosure}
@@ -362,24 +361,22 @@ const AppointmentsService = () => {
 
             <TabsContent value="potential-sales" className="space-y-4">
               {/* PotentialSalesManager renders this tab's own header. */}
-              <PotentialSalesManager items={catalog} canManage />
+              <PotentialSalesManager items={catalog} />
             </TabsContent>
 
             <TabsContent value="staff-schedules" className="space-y-6">
               {/* PersonnelAvailabilitySection renders this tab's own header. */}
               <PersonnelAvailabilitySection
                 personnel={personnel}
-                canEdit
               />
               <StaffClosuresSettings
                 personnel={personnel}
-                canEdit
               />
             </TabsContent>
 
             <TabsContent value="public-booking" className="space-y-4">
               {/* BookableServicesSettings renders this tab's own header. */}
-              <BookableServicesSettings services={catalog} canEdit />
+              <BookableServicesSettings services={catalog} />
               <BookingSettingsCard />
             </TabsContent>
           </Tabs>

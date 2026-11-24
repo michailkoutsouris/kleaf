@@ -197,7 +197,6 @@ const CustomerService = () => {
               customers={customers}
               onEdit={handleEditCustomer}
               onUpdate={() => {}}
-              canManage
             />
           )}
         </div>

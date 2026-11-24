@@ -473,7 +473,6 @@ const VehicleDetailPage = () => {
               <RepairOrdersTable
                 repairOrders={linkedRepairOrders}
                 vehicles={[vehicle]}
-                canManage
                 onEdit={(order) => {
                   setEditingRepairOrder(order);
                   setRepairDialogOpen(true);
@@ -485,7 +484,6 @@ const VehicleDetailPage = () => {
               <AppointmentsTable
                 appointments={linkedAppointments}
                 vehicles={[vehicle]}
-                canManage
                 onEdit={(appointment) => {
                   setEditingAppointment(appointment);
                   setAppointmentDialogOpen(true);
@@ -500,7 +498,6 @@ const VehicleDetailPage = () => {
                   <VehicleSalesListingsTable
                     listings={linkedListings}
                     vehicles={[vehicle]}
-                    canManage
                     onEdit={(listing) => {
                       setEditingListing(listing);
                       setListingDialogOpen(true);
@@ -513,7 +510,6 @@ const VehicleDetailPage = () => {
                     rentals={linkedRentals}
                     vehicles={[vehicle]}
                     customers={data.customers}
-                    canManage
                     onEdit={(rental) => {
                       setEditingRental(rental);
                       setRentalDialogOpen(true);
