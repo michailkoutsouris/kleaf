@@ -1,0 +1,65 @@
+# Security policy
+
+LM Korvin keeps a business's records in an encrypted business file on the
+owner's own computer and makes no outbound requests. A flaw that lets someone
+read, change or destroy those records, or that makes the app reach the network,
+is a security issue. [The encryption threat model](docs/encryption-threat-model.md)
+explains what the encryption is meant to protect against and what it is not.
+
+## Report a vulnerability privately
+
+Use GitHub's private vulnerability reporting:
+<https://github.com/michailkoutsouris/lm-korvin/security/advisories/new>
+(the repository's **Security** tab, then **Report a vulnerability**). Only the
+maintainers see the report.
+
+Please do not open a public issue, discussion or pull request about it.
+
+A useful report says:
+
+- the LM Korvin version or commit, and the operating system and its version;
+- what an attacker needs first (for example a copy of a backup, a second account
+  on the same computer, or the app left unlocked);
+- the steps to reproduce it, and what you expected instead.
+
+Never attach a real business file, backup or recovery key. Make a business
+file with made-up records to show the problem.
+
+## How a report is handled
+
+1. Within 14 days a maintainer acknowledges the report and says whether it is
+   accepted as a vulnerability.
+2. The fix is prepared in a private fork of the advisory, so nothing is public
+   before the release. You are invited to review it.
+3. A release with the fix ships, then the advisory is published with a CVE
+   where one applies, and with credit to you unless you prefer otherwise.
+4. Disclosure is coordinated with you. The aim is a fix within 90 days of the
+   report; if it takes longer, the maintainer tells you why and agrees a new date.
+
+LM Korvin is maintained by volunteers, so there is no bug bounty.
+
+## Supported versions
+
+There is no release yet. Until the first release, fixes go to the development
+branch only.
+
+From the first release on, security fixes go to the latest release only. LM
+Korvin has no automatic updates: you install a new release yourself. A release
+ships for every new Electron major version, so the bundled Chromium keeps
+receiving security fixes; update when one comes out.
+
+| Version | Security fixes |
+| --- | --- |
+| Latest release | Yes |
+| Older releases | No: update to the latest |
+| Development branch | Yes |
+
+## Scope
+
+In scope: the desktop app and its local service, the business file and its
+encryption, backups and restore, the recovery key, and the build and release
+pipeline in this repository.
+
+Out of scope: the weaknesses the threat model lists as not protected against
+(for example malware running while the business file is unlocked), and the
+retired hosted web version, which no longer runs.
