@@ -102,6 +102,40 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
   await answerBackupFolderStep(app, page);
   expect(await customerId(page, "Milestone Customer")).toBe(id);
   expect(await sha256(await storedAvatar(page, id))).toBe(checksum);
+
+  // CI restores this backup on the other operating systems too (the next test).
+  if (process.env.KORVIN_EXPORT_BACKUP) {
+    const out = join(process.env.KORVIN_EXPORT_BACKUP, `${process.platform}-${process.arch}`);
+    await mkdir(out, { recursive: true });
+    await copyFile(join(carried, backup), join(out, "milestone.korvin-backup"));
+    await writeFile(join(out, "expected.json"), JSON.stringify({ recoveryKey, id, checksum }));
+  }
+});
+
+test("backups made on other computers restore here with their recovery keys, with the same customer and attachment", async () => {
+  const from = process.env.KORVIN_FOREIGN_BACKUPS;
+  test.skip(!from, "set KORVIN_FOREIGN_BACKUPS to a folder of exported milestone backups");
+  test.setTimeout(300_000);
+  const restoredFrom: Record<string, boolean> = {};
+  for (const origin of await readdir(from!)) {
+    const expected = JSON.parse(await readFile(join(from!, origin, "expected.json"), "utf8"));
+    ({ app, page } = await launch(join(space.dir, `clean computer for ${origin}`)));
+    await page.getByRole("button", { name: "Restore a backup" }).click();
+    await answerOpenDialog(app, join(from!, origin, "milestone.korvin-backup"));
+    await page.getByRole("button", { name: "Choose backup file" }).click();
+    await answerSaveDialog(app, join(space.dir, `From ${origin}.korvin`));
+    await page.getByRole("button", { name: "Use the recovery key instead" }).click();
+    await page.getByLabel("Recovery key", { exact: true }).fill(expected.recoveryKey);
+    await page.getByRole("button", { name: "Restore", exact: true }).click();
+    await answerBackupFolderStep(app, page);
+    expect(await customerId(page, "Milestone Customer"), origin).toBe(expected.id);
+    expect(await sha256(await storedAvatar(page, expected.id)), origin).toBe(expected.checksum);
+    restoredFrom[origin] = true;
+    await app.close();
+    app = undefined;
+  }
+  await recordMeasurements({ restoredBackupsFrom: restoredFrom });
+  expect(Object.keys(restoredFrom).length).toBeGreaterThan(0);
 });
 
 /** Every file under `dir` (when it exists), changed at or after `since` if given. */

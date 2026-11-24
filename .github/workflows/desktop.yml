@@ -119,7 +119,13 @@ jobs:
           bun desktop/ci/spike.ts test-build
           echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
       - name: Desktop suite on the test build, all outbound traffic blocked and monitored
+        env:
+          KORVIN_EXPORT_BACKUP: ${{ github.workspace }}/test-results/milestone-backups
         run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milestone-backup-${{ runner.os }}-${{ matrix.arch }}
+          path: test-results/milestone-backups
       - name: Linux keyring backend with GNOME Keyring running
         if: runner.os == 'Linux'
         run: |
@@ -133,6 +139,67 @@ jobs:
         if: always()
         with:
           name: measurements-${{ runner.os }}-${{ matrix.arch }}
+          path: |
+            test-results/measurements
+            test-results/desktop
+
+  # A backup restores on any computer: each OS restores the first-milestone
+  # backups every other target made, with their recovery keys.
+  restore-elsewhere:
+    name: Restore elsewhere, ${{ matrix.name }}
+    needs: package
+    if: ${{ !cancelled() }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS arm64, runner: macos-15, arch: arm64 }
+          - { name: Windows x64, runner: windows-2022, arch: x64 }
+          - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Linux tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm libfuse2 xvfb tcpdump
+      - name: Install
+        run: |
+          bun install --frozen-lockfile
+          (cd worker && bun install --frozen-lockfile)
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-${{ runner.os }}-${{ matrix.arch }}
+          path: desktop/build/release
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: milestone-backup-*
+          path: test-results/foreign-backups
+          merge-multiple: true
+      - name: Install and launch every package with the network disconnected
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun desktop/ci/spike.ts install
+      - name: Make the test build
+        run: |
+          bun desktop/ci/spike.ts test-build
+          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+      - name: Restore the other computers' backups, all outbound traffic blocked and monitored
+        env:
+          KORVIN_FOREIGN_BACKUPS: ${{ github.workspace }}/test-results/foreign-backups
+          KORVIN_EGRESS_LABEL: restore elsewhere
+        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g "other computers"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measurements-restore-${{ runner.os }}-${{ matrix.arch }}
           path: |
             test-results/measurements
             test-results/desktop
