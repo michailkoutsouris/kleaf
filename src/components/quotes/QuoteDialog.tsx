@@ -34,7 +34,8 @@ import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
 import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { NUMERIC_DATE } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { getResolvedPrices } from "@/lib/price-lists-storage";
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
@@ -84,8 +85,7 @@ interface QuoteDialogProps {
 export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps) {
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
-  const locale = getLanguage() === "el" ? "el-GR" : "en-US";
-  const money = (value: number) => formatMoney(value, currencyCode, { locale });
+  const money = (value: number) => formatMoney(value, currencyCode);
 
   const [customerId, setCustomerId] = useState("");
   const [validUntil, setValidUntil] = useState("");
@@ -338,7 +338,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
               valueType="string"
               label={t("Valid until")}
               placeholder={t("Pick a date")}
-              displayFormat="dd/MM/yyyy"
+              displayFormat={NUMERIC_DATE}
               value={validUntil}
               onChange={setValidUntil}
             />

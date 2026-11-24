@@ -1,6 +1,4 @@
 import * as React from "react";
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import { CalendarIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
@@ -12,8 +10,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { formatDate } from "@/lib/formats";
 import { cn } from "@/lib/utils";
-import { t, getLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
@@ -180,8 +179,8 @@ interface DateTimePickerFieldProps {
   label?: React.ReactNode;
   /** Placeholder shown when no value is selected. */
   placeholder?: string;
-  /** Display format (date-fns token). @default "dd MMM yyyy · HH:mm" */
-  displayFormat?: string;
+  /** How the chosen moment reads, in the format locale. @default { dateStyle: "medium", timeStyle: "short" } */
+  displayFormat?: Intl.DateTimeFormatOptions;
   value: Date | undefined;
   onChange: (value: Date | undefined) => void;
   required?: boolean;
@@ -200,7 +199,7 @@ interface DateTimePickerFieldProps {
 function DateTimePickerField({
   label,
   placeholder,
-  displayFormat = "dd MMM yyyy · HH:mm",
+  displayFormat = { dateStyle: "medium", timeStyle: "short" },
   value,
   onChange,
   required = false,
@@ -213,7 +212,6 @@ function DateTimePickerField({
   const [open, setOpen] = React.useState(false);
   const [timeHeight, setTimeHeight] = React.useState(288);
   const observerRef = React.useRef<ResizeObserver | null>(null);
-  const locale = getLanguage() === "el" ? el : enUS;
 
   const selectedHour = value ? value.getHours() : null;
   const selectedMinute = value ? value.getMinutes() : null;
@@ -279,7 +277,7 @@ function DateTimePickerField({
           >
             <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
             {value
-              ? format(value, displayFormat, { locale })
+              ? formatDate(value, displayFormat)
               : placeholder || t("Pick date & time")}
           </Button>
         </PopoverTrigger>
@@ -300,7 +298,6 @@ function DateTimePickerField({
                   selected: value,
                   onSelect: handleSelectDate,
                   defaultMonth: value,
-                  locale,
                   disabled: disabledDates,
                 } as CalendarProps)}
               />

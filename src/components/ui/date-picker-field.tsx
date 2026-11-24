@@ -1,6 +1,4 @@
 import * as React from "react";
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import { CalendarIcon } from "@/components/ui/phosphor-icons";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -12,8 +10,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { formatDate } from "@/lib/formats";
 import { cn } from "@/lib/utils";
-import { t, getLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -47,8 +46,8 @@ interface DatePickerFieldBaseProps {
   label?: React.ReactNode;
   /** Placeholder text shown when no date is selected. */
   placeholder?: string;
-  /** Date display format (date-fns token). @default "dd MMMM yyyy" */
-  displayFormat?: string;
+  /** How the chosen date reads, in the format locale. @default { dateStyle: "long" } */
+  displayFormat?: Intl.DateTimeFormatOptions;
   /** Disable the entire control. */
   disabled?: boolean;
   /** Extra className applied to the outermost wrapper. */
@@ -103,7 +102,7 @@ function DatePickerField(props: DatePickerFieldProps) {
   const {
     label,
     placeholder,
-    displayFormat = "dd MMMM yyyy",
+    displayFormat = { dateStyle: "long" },
     disabled = false,
     className,
     triggerClassName,
@@ -116,9 +115,6 @@ function DatePickerField(props: DatePickerFieldProps) {
   } = props;
 
   const [open, setOpen] = React.useState(false);
-
-  // Resolve the current locale
-  const locale = getLanguage() === "el" ? el : enUS;
 
   // Normalise value → Date | undefined regardless of mode
   const selectedDate: Date | undefined =
@@ -141,7 +137,7 @@ function DatePickerField(props: DatePickerFieldProps) {
   };
 
   const displayText = selectedDate
-    ? format(selectedDate, displayFormat, { locale })
+    ? formatDate(selectedDate, displayFormat)
     : null;
 
   return (
@@ -184,7 +180,6 @@ function DatePickerField(props: DatePickerFieldProps) {
               selected: selectedDate,
               onSelect: handleSelect,
               defaultMonth: selectedDate,
-              locale,
               disabled: disabledDates,
               ...calendarProps,
             } as CalendarProps)}

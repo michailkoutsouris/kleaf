@@ -20,10 +20,11 @@ import {
 import { TabsTrigger } from "@/components/ui/tabs";
 import { User, CalendarGlyph, Home, X, Plus, Save } from "@/components/ui/phosphor-icons";
 import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
+import { NUMERIC_DATE } from "@/lib/formats";
 import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
-import { format } from "date-fns";
+import { formatISO } from "date-fns";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { bookingSchema, validateInput } from "@/lib/validation";
@@ -168,8 +169,8 @@ const BookingDialog = ({
         guest_phone: sanitizeText(guestPhone, 30) || undefined,
         guest_country: sanitizeText(guestCountry, 100) || undefined,
         guest_tax_id: sanitizeText(guestTaxId, 30) || undefined,
-        check_in_date: format(checkInDate, "yyyy-MM-dd"),
-        check_out_date: format(checkOutDate, "yyyy-MM-dd"),
+        check_in_date: formatISO(checkInDate, { representation: "date" }),
+        check_out_date: formatISO(checkOutDate, { representation: "date" }),
         num_nights: numNights ? parseInt(numNights, 10) : 0,
         num_guests: numGuests ? parseInt(numGuests, 10) : 1,
         total_price: totalPrice ? parseFloat(totalPrice) : 0,
@@ -353,7 +354,7 @@ const BookingDialog = ({
                   required
                   value={checkInDate}
                   onChange={setCheckInDate}
-                  displayFormat="dd/MM/yyyy"
+                  displayFormat={NUMERIC_DATE}
                 />
 
                 <DatePickerField
@@ -361,7 +362,7 @@ const BookingDialog = ({
                   required
                   value={checkOutDate}
                   onChange={setCheckOutDate}
-                  displayFormat="dd/MM/yyyy"
+                  displayFormat={NUMERIC_DATE}
                 />
 
                 <Field>

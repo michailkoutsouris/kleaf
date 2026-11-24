@@ -73,6 +73,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatDate, formatLocale, formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -94,7 +95,7 @@ import {
   deleteCalendarEvent,
   saveCalendarEvent,
 } from "@/lib/calendar-storage";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 
 type CalendarView =
@@ -565,30 +566,17 @@ function sourceTitle(source: CalendarSourceRecord | undefined) {
   return source ? t(source.title) : t("Calendar");
 }
 
-function calendarLocale() {
-  return getLanguage() === "el" ? "el-GR" : "en-US";
-}
-
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  const locale = calendarLocale();
-  if (allDay) {
-    return date.toLocaleDateString(locale, {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
-  }
-  return date.toLocaleString(locale, {
+  return formatDate(date, {
     day: "2-digit",
     month: "long",
     year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+    ...(allDay ? {} : { hour: "2-digit", minute: "2-digit" }),
   });
 }
 
@@ -1719,10 +1707,8 @@ function autoFitRowHeight(
 
 function startOfWeekUtc(date: Date) {
   const d = new Date(date);
-  // Match `firstDay={1}` (Monday) — go back to the most recent Monday.
-  const day = d.getDay();
-  const diff = (day + 6) % 7;
-  d.setDate(d.getDate() - diff);
+  // Match FullCalendar's `firstDay`: go back to the most recent first day of the week.
+  d.setDate(d.getDate() - ((d.getDay() - weekStartsOn() + 7) % 7));
   d.setHours(0, 0, 0, 0);
   return d;
 }
@@ -2386,7 +2372,7 @@ const CalendarService = () => {
               title={t("Visible Events")}
               value={
                 <span className="font-mono tabular-nums">
-                  {visibleCount.toLocaleString()}
+                  {formatNumber(visibleCount)}
                 </span>
               }
               icon={Eye}
@@ -2395,7 +2381,7 @@ const CalendarService = () => {
               title={t("All Events")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.totalEvents ?? events.length).toLocaleString()}
+                  {formatNumber(metrics?.totalEvents ?? events.length)}
                 </span>
               }
               icon={CalendarGlyph}
@@ -2404,7 +2390,7 @@ const CalendarService = () => {
               title={t("Upcoming Events")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.upcomingEvents ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.upcomingEvents ?? 0)}
                 </span>
               }
               icon={Clock}
@@ -2413,7 +2399,7 @@ const CalendarService = () => {
               title={t("Selected Calendars")}
               value={
                 <span className="font-mono tabular-nums">
-                  {selectedCount.toLocaleString()}
+                  {formatNumber(selectedCount)}
                 </span>
               }
               icon={ListFilter}
@@ -2430,7 +2416,7 @@ const CalendarService = () => {
             filters={calendarFilterSections}
             filterValues={calendarFilterValues}
             onFiltersChange={handleCalendarFiltersChange}
-            summary={`${t("Showing")} ${visibleCount.toLocaleString()} ${t("of")} ${events.length.toLocaleString()} ${t("events")}`}
+            summary={`${t("Showing")} ${formatNumber(visibleCount)} ${t("of")} ${formatNumber(events.length)} ${t("events")}`}
             trailing={
               <>
                 <DataTableDisplayPanel className="w-64">
@@ -2591,7 +2577,8 @@ const CalendarService = () => {
                 eventStartEditable
                 eventDurationEditable
                 selectMirror
-                firstDay={1}
+                firstDay={weekStartsOn()}
+                locale={formatLocale()}
                 slotMinTime="06:00:00"
                 slotMaxTime="22:00:00"
                 eventMinHeight={26}
