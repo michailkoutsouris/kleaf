@@ -28,7 +28,9 @@ You need [Bun](https://bun.sh). No accounts or API keys are needed.
 
 ```sh
 bun install
+bun run desktop         # build and start the desktop app from source
 bun run test:frontend   # vitest
+bun run test:desktop    # drive the desktop app with Playwright
 bun run lint
 bun run build
 ```

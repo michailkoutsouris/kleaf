@@ -149,6 +149,37 @@ passphrase slot and an HKDF recovery slot). Packaging must ship
    raw-SQL access like the scripts' own pool, and `{ writable: true }` seeds
    rows for modules not ported yet).
 
+## Desktop shell (`desktop/`)
+
+Electron, latest supported major (ADR-0001). `desktop/main.ts` serves `dist/`
+over `app://korvin` and forwards `/api/*` to the local service in a Node
+utility process (`desktop/service-process.ts`, running `createProcessAdapter`
+from `worker/src/local/process-adapter.ts`), so no TCP port opens and the RPC
+client is unchanged. The desktop and dev HTTP adapters share one route,
+`handleApiRequest`.
+
+- Renderers run with context isolation and the sandbox on and no Node
+  integration. Their only API is `window.korvinDesktop` (`desktop/preload.ts`,
+  typed in `src/lib/desktop.ts`). The main process picks every path in a native
+  dialog: never add a preload call that takes a path.
+- `BusinessFileGate` (`src/components/desktop/`) renders nothing from the
+  records until the business file is unlocked: first-run setup with the
+  recovery key, or the unlock screen. The dev web build has no gate.
+- Lock (File > Lock, Ctrl/Cmd+L, or 15 minutes idle, `desktop/idle-lock.ts`)
+  locks the service and reloads every window. The reload is what clears the
+  query cache and all UI state, so the desktop app keeps its query cache in
+  memory only.
+- Opening or creating another business file closes every other window and
+  starts on the dashboard. Every download goes through a native save dialog.
+- Menu labels are English for now. Packaging and fuses are later tickets.
+
+`bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
+it from source. The service bundle goes to `worker/build/desktop/` so its
+migrations folder and packages (the SQLite addon is never bundled) resolve as
+from `worker/src/local`. `bun run test:desktop` runs the Playwright Electron
+suite in `desktop/e2e/` (English UI; `KORVIN_USER_DATA_DIR` and
+`KORVIN_IDLE_LOCK_MS` isolate a run and shorten the idle period).
+
 ## Shared UI primitives — never re-code these inline
 
 The app looked consistent only by copy-paste: the dialog field-label class
@@ -319,8 +350,11 @@ bun run dev:local      # local service on a dev business file, 127.0.0.1:8787
 bun run dev            # vite dev server (proxies /api to dev:local)
 bun run build          # vite build → dist/ (esbuild: does NOT typecheck)
 bun run lint
-bun run test:frontend  # vitest over src/** and tools/**
+bun run test:frontend  # vitest over src/**, tools/** and desktop/**
 bunx tsc -p tsconfig.app.json --noEmit   # frontend typecheck
+bun run desktop        # the Electron app from source
+bun run typecheck:desktop
+bun run test:desktop   # Playwright drives the unpackaged Electron app
 
 cd worker && bun install && bun run typecheck
 bun run test           # worker unit tests (still in worker/)
@@ -339,7 +373,8 @@ Node 22 or later (its `node` shebang does this even under `bun run`).
 - Implementation complete; focused tests pass; full `bun run test:frontend`
   passes; `bun run lint` + `bun run build` pass; the frontend typecheck adds no
   new errors; for worker changes `cd worker && bun run typecheck`, `bun run test`
-  and `bun run test:local` pass too.
+  and `bun run test:local` pass too; for desktop changes `bun run
+  typecheck:desktop` and `bun run test:desktop`.
   Run the full frontend suite with no dev server running.
 - Add or update tests for every meaningful behaviour change (correct RPC name +
   args, fresh clientMutationId, `invalidateRpc` covers the affected queries,
