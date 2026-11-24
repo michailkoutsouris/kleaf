@@ -12,9 +12,9 @@
 //   bun desktop/ci/spike.ts glibc       records the minimum glibc of Electron and of the SQLite module
 //
 // Blocking and monitoring per OS: Linux runs the command in its own network namespace whose only
-// route leads into a dummy interface, captured with tcpdump; macOS runs it under a sandbox profile
-// that denies outbound network use, and reads the kernel's denial reports; Windows blocks the app's
-// executable in the firewall and reads the audited blocked connections and the DNS client's queries.
+// route leads into a dummy interface, captured with tcpdump; macOS traces every connect() of the
+// app's processes with DTrace (monitored only, see offline()); Windows blocks the app's executable
+// in the firewall and reads the audited blocked connections and the DNS client's queries.
 import { execFileSync, spawn, spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -45,14 +45,6 @@ async function record(values: Record<string, unknown>) {
 }
 
 // ── offline: blocked and monitored ──────────────────────────────────────────
-
-/** A sandbox profile (macOS) allowing everything but outbound network use beyond this computer. */
-const MAC_PROFILE = `(version 1)
-(allow default)
-(deny network-outbound (remote ip "*:*"))
-(deny network-outbound (remote unix-socket (path-literal "/private/var/run/mDNSResponder")))
-(allow network-outbound (remote ip "localhost:*"))
-`;
 
 /**
  * Runs `command` with all outbound traffic blocked, and returns every outbound
@@ -90,10 +82,10 @@ async function offline(command: string[], { app }: { app?: string } = {}): Promi
     return { attempts: packets.split("\n").filter(Boolean), status: result.status ?? 1 };
   }
   if (platform === "darwin") {
-    // The sandbox refuses the connection without a report, so DTrace records each
-    // connect() (and each addressed sendto()) of the watched processes as it is made.
-    const profile = join(dir, "offline.sb");
-    writeFileSync(profile, MAC_PROFILE);
+    // Monitored, not blocked: Chromium's helpers cannot start their own sandbox inside a
+    // sandbox-exec profile, and pf cannot tell the app's traffic from the runner's own
+    // (docs/packaging-spike.md). DTrace records each connect() and addressed sendto() of
+    // the watched processes, the DNS resolver's socket included, as it is made.
     const trace = join(dir, "connects.log");
     const names = (app === "curl" ? ["curl"] : ["LM Korvin", "LM Korvin Helper"]).map((name) => `execname == "${name}"`).join(" || ");
     const script = `
@@ -111,7 +103,7 @@ async function offline(command: string[], { app }: { app?: string } = {}): Promi
     const dtrace = spawn("sudo", ["dtrace", "-q", "-o", trace, "-n", script], { stdio: "inherit" });
     await new Promise((resolve) => setTimeout(resolve, 5_000)); // compiling and enabling the probes
     if (dtrace.exitCode !== null) throw new Error("DTrace did not start");
-    const result = spawnSync("sandbox-exec", ["-f", profile, ...command], { stdio: "inherit" });
+    const result = spawnSync(command[0], command.slice(1), { stdio: "inherit" });
     await new Promise((resolve) => setTimeout(resolve, 1_000));
     spawnSync("sudo", ["pkill", "-INT", "-x", "dtrace"]);
     await new Promise((resolve) => dtrace.once("exit", resolve));
