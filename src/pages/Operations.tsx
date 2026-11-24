@@ -18,7 +18,6 @@ import {
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/glass";
 import { Button } from "@/components/ui/button";
-import { PremiumFeatureBadge } from "@/components/billing/PremiumFeatureBadge";
 import { AnimatedIcon } from "@/components/ui/animated-action-icon";
 import {
   Tooltip,
@@ -31,7 +30,6 @@ import {
   CreditCard,
 } from "@/components/ui/phosphor-icons";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import type { PremiumFeatureKey } from "@/lib/plans";
 
 type OperationCard = {
   id: OperationModuleId;
@@ -40,7 +38,6 @@ type OperationCard = {
   path: string;
   iconShellClass: string;
   hoverSurfaceClass: string;
-  premiumFeatures?: PremiumFeatureKey[];
 };
 
 const Operations = () => {
@@ -67,7 +64,6 @@ const Operations = () => {
         "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
       hoverSurfaceClass:
         "bg-[radial-gradient(circle_at_2.75rem_2.75rem,rgba(16,185,129,0.18)_0%,rgba(16,185,129,0.12)_18%,rgba(16,185,129,0.07)_36%,rgba(16,185,129,0.03)_56%,transparent_74%)]",
-      premiumFeatures: ["myData"],
     },
     {
       id: "inventory" as OperationModuleId,
@@ -158,7 +154,6 @@ const Operations = () => {
         "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
       hoverSurfaceClass:
         "bg-[radial-gradient(circle_at_2.75rem_2.75rem,rgba(14,165,233,0.2)_0%,rgba(14,165,233,0.14)_18%,rgba(14,165,233,0.08)_36%,rgba(14,165,233,0.03)_56%,transparent_74%)]",
-      premiumFeatures: ["accountingExport"],
     },
     {
       id: "suppliers-orders" as OperationModuleId,
@@ -225,7 +220,6 @@ const Operations = () => {
         "border-[rgb(20_184_166_/_0.25)] bg-[rgb(20_184_166_/_0.1)] text-[rgb(13_148_136)] dark:text-[rgb(45_212_191)]",
       hoverSurfaceClass:
         "bg-[radial-gradient(circle_at_2.75rem_2.75rem,rgba(20,184,166,0.2)_0%,rgba(20,184,166,0.14)_18%,rgba(20,184,166,0.08)_36%,rgba(20,184,166,0.03)_56%,transparent_74%)]",
-      premiumFeatures: ["reportBuilder"],
     },
     {
       id: "history" as OperationModuleId,
@@ -318,12 +312,7 @@ const Operations = () => {
                       </Tooltip>
                     </div>
                     <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle>{operation.title}</CardTitle>
-                        {operation.premiumFeatures?.map((feature) => (
-                          <PremiumFeatureBadge key={feature} feature={feature} />
-                        ))}
-                      </div>
+                      <CardTitle>{operation.title}</CardTitle>
                       <CardDescription>{operation.description}</CardDescription>
                     </div>
                   </CardHeader>

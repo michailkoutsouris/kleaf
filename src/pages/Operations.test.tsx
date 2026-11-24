@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,8 +18,14 @@ vi.mock("@/components/PageTransition", () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock("@/components/billing/PremiumFeatureBadge", () => ({
-  PremiumFeatureBadge: () => null,
+// An old plan that included nothing: Operations must not ask for it or show it.
+const useRpcQueryMock = vi.fn((..._args: unknown[]) => ({
+  data: { plan: "free", features: {} },
+  isPending: false,
+  isError: false,
+}));
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
 }));
 
 const renderOperations = () =>
@@ -62,6 +68,21 @@ describe("Operations page pins", () => {
         name: "Unpin operation from sidebar: Accommodation",
       }),
     ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("offers every module with no plan badge or lock", () => {
+    renderOperations();
+
+    // The three modules that used to carry a plan badge.
+    for (const title of ["Accommodation", "Invoicing", "Reports"]) {
+      const card = screen.getByText(title).closest<HTMLElement>("[data-icon-target]");
+      expect(card, title).not.toBeNull();
+      expect(
+        within(card as HTMLElement).queryByText(/^(Free|Starter|Growth|Business|Enterprise)$/),
+        title,
+      ).toBeNull();
+    }
+    expect(useRpcQueryMock).not.toHaveBeenCalled();
   });
 
   it("keeps card navigation working outside the star button", () => {

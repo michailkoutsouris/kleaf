@@ -14,10 +14,6 @@ import {
   YAxis,
 } from "recharts";
 
-import {
-  PremiumFeatureLockedState,
-  usePremiumFeatureAccess,
-} from "@/components/billing/PremiumFeatureBadge";
 import { ExportReportsDialog } from "@/components/reports/ExportReportsDialog";
 import { SaveReportDialog } from "@/components/reports/SaveReportDialog";
 import { SchedulesSection } from "@/components/reports/SchedulesSection";
@@ -316,22 +312,14 @@ function ReportChart({
 export default function ReportBuilderService() {
   const { toast } = useToast();
   const { formatAmount } = useOrganizationCurrency();
-  const {
-    hasFeature,
-    isPending: entitlementsPending,
-    isResolved: entitlementsResolved,
-  } = usePremiumFeatureAccess();
-  const canUseReportBuilder = !entitlementsResolved || hasFeature("reportBuilder");
 
   const { data: catalog, isPending: catalogLoading } = useRpcQuery<ReportCatalog>(
     api.reports.getReportSchema,
     {},
-    { enabled: canUseReportBuilder },
   );
   const { data: savedData } = useRpcQuery<SavedReportRecord[]>(
     api.reports.listReports,
     {},
-    { enabled: canUseReportBuilder },
   );
   const saved = useMemo(() => savedData ?? [], [savedData]);
 
@@ -345,12 +333,10 @@ export default function ReportBuilderService() {
 
   // Combined Export action in the navbar (top-right).
   useSetPageActions(
-    canUseReportBuilder ? (
-      <Button type="button" size="sm" variant="outline" onClick={() => setExportOpen(true)}>
-        <Export className="mr-1 h-4 w-4" />
-        {t("Export")}
-      </Button>
-    ) : null,
+    <Button type="button" size="sm" variant="outline" onClick={() => setExportOpen(true)}>
+      <Export className="mr-1 h-4 w-4" />
+      {t("Export")}
+    </Button>,
   );
 
   useEffect(() => {
@@ -391,7 +377,7 @@ export default function ReportBuilderService() {
   const { data: result, isFetching } = useRpcQuery<ReportResult>(
     api.reports.getReportData,
     (query ?? {}) as unknown as Record<string, unknown>,
-    { enabled: canUseReportBuilder && !!query },
+    { enabled: !!query },
   );
 
   const isMoney = metricDef?.money ?? false;
@@ -495,19 +481,6 @@ export default function ReportBuilderService() {
     }
   };
 
-  if (entitlementsResolved && !canUseReportBuilder) {
-    return (
-      <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.reports}
-        kicker={t("Operations")}
-        title={t("Reports")}
-        description={t("Build charts and export from your business data")}
-      >
-        <PremiumFeatureLockedState feature="reportBuilder" />
-      </ServicePageShell>
-    );
-  }
-
   const aggOptions = metricDef?.aggs ?? ["sum"];
   const hasRows = (result?.rows.length ?? 0) > 0;
   const activePreset = DATE_PRESETS.find((p) => { const r = p.range(); return r.from === state?.from && r.to === state?.to; })?.key;
@@ -520,7 +493,7 @@ export default function ReportBuilderService() {
       kicker={t("Operations")}
       title={t("Reports")}
       description={t("Build charts and export from your business data")}
-      showInitialSkeleton={(catalogLoading && !catalog) || entitlementsPending}
+      showInitialSkeleton={catalogLoading && !catalog}
       initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
       metrics={
         <div className="korvin-metric-grid">

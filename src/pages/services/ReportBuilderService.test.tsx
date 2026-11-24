@@ -34,13 +34,6 @@ vi.mock("@/lib/reports-storage", async (importActual) => ({
 vi.mock("@/components/ui/static-module-icon", () => ({
   StaticModuleIcon: () => <div data-testid="module-icon" />,
 }));
-vi.mock("@/components/billing/PremiumFeatureBadge", () => ({
-  PremiumFeatureLockedState: () => null,
-  usePremiumFeatureAccess: () => ({
-    hasFeature: () => true,
-    isPending: false,
-  }),
-}));
 vi.mock("@/components/services/ServicePageShell", () => ({
   ServicePageShell: ({ metrics, children }: { metrics?: ReactNode; children?: ReactNode }) => (
     <div>
@@ -123,6 +116,15 @@ describe("/operations/reports", () => {
     expect(screen.getByRole("tab", { name: "Table" })).toBeInTheDocument();
     // Saved-reports list (now inside the collapsible filters card) empty state.
     expect(screen.getByText("No saved reports yet")).toBeInTheDocument();
+  });
+
+  it("opens for everyone, with no plan check", () => {
+    render(<ReportBuilderService />);
+
+    const requested = useRpcQueryMock.mock.calls.map(([ref]) => ref);
+    expect(requested).toContain("reports.getReportSchema");
+    expect(requested.filter((ref) => String(ref).startsWith("billing."))).toEqual([]);
+    expect(screen.queryByText("Upgrade to unlock")).not.toBeInTheDocument();
   });
 
   it("offers date presets and a full-width add-filter control", () => {
