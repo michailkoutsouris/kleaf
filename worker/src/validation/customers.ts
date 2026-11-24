@@ -10,6 +10,7 @@ import {
   shortText,
   z,
 } from "./common";
+import { avatarUpload } from "./files";
 
 const upsertCustomer = z
   .object({
@@ -49,7 +50,7 @@ export const customersSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       id: idArg,
-      storageId: z.string().max(200).optional().nullable(),
+      file: avatarUpload,
     })
     .passthrough(),
 };

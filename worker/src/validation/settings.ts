@@ -37,7 +37,6 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
       bookingCurrency: z.string().regex(/^[A-Z]{3}$/).optional().nullable(),
       timezone: z.string().min(1).max(100).optional().nullable(),
       homeUrl: z.string().max(200).optional().nullable(),
-      logoKey: z.string().max(200).optional().nullable(),
       staffClosures: z.array(z.object({
         id: z.string().min(1).max(100),
         staffIds: z.array(idArg).min(1).max(100),

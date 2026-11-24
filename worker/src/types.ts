@@ -9,7 +9,6 @@ export interface RateLimiter {
 // the secrets documented in .dev.vars.example.
 export interface Env {
   // Bindings
-  FILES: R2Bucket;
   SYNC_HUB: DurableObjectNamespace<SyncHubBase>;
   // Rate limits (optional: middleware soft-fails when absent, e.g. older dev
   // environments). See wrangler.jsonc "unsafe.bindings".
@@ -28,16 +27,9 @@ export interface Env {
   // Database (Neon Postgres) — connection string from the Cloudflare↔Neon
   // integration / `wrangler secret put DATABASE_URL`.
   DATABASE_URL: string;
-  // Neon control-plane usage monitoring. NEON_API_KEY should be a
-  // project-scoped read key; project id and allowance are non-secret vars.
-  NEON_API_KEY?: string;
-  NEON_PROJECT_ID?: string;
-  NEON_COMPUTE_HOUR_LIMIT?: string;
 
   // Secrets / config (from .dev.vars locally, `wrangler secret put` in prod)
   FRONTEND_URL?: string;
-  // HMAC key for the short-lived avatar upload tokens (lib/uploadToken.ts).
-  UPLOAD_TOKEN_SECRET: string;
   CORS_ORIGINS?: string;
 
   RESEND_API_KEY?: string;

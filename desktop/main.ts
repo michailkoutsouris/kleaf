@@ -30,7 +30,7 @@ const DIST = join(ROOT, "dist");
 // migrations folder and its packages resolve as they do from worker/src/local.
 const SERVICE_ENTRY = join(ROOT, "worker/build/desktop/service.mjs");
 
-type Reply = { status: number; body: unknown };
+type Reply = { status: number; body: unknown; contentType?: string };
 type ServiceRequest = Record<string, unknown> & { op: string };
 
 protocol.registerSchemesAsPrivileged([
@@ -270,7 +270,11 @@ if (!app.requestSingleInstanceLock()) {
       if (url.host !== "korvin") return new Response("Not found", { status: 404 });
       if (url.pathname.startsWith("/api/")) {
         const reply = await call({ op: "api", method: request.method, path: url.pathname, body: await request.text() });
-        return Response.json(reply.body, { status: reply.status, headers: { "Cache-Control": "no-store" } });
+        // no-store: nothing from the records may land in Chromium's disk cache.
+        const headers = { "Cache-Control": "no-store" };
+        return reply.contentType // a stored file's bytes (GET /api/files/<id>)
+          ? new Response(reply.body as Uint8Array<ArrayBuffer>, { status: reply.status, headers: { ...headers, "Content-Type": reply.contentType } })
+          : Response.json(reply.body, { status: reply.status, headers });
       }
       const file = resolve(DIST, `.${decodeURIComponent(url.pathname)}`);
       const isAsset = file.startsWith(DIST + sep) && existsSync(file) && statSync(file).isFile();

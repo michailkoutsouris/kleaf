@@ -62,7 +62,6 @@ type BookingPayload = {
     currency: string;
     timezone: string;
     homeUrl: string;
-    logoUrl: string | null;
   };
   resources: {
     locations: Array<{ id: string; name: string }>;
@@ -301,13 +300,6 @@ export default function BookingPage() {
       <div className="mx-auto w-full max-w-6xl space-y-5">
         <header className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            {payload?.theme.logoUrl ? (
-              <img
-                src={payload.theme.logoUrl}
-                alt={payload.orgName}
-                className="h-10 max-w-40 object-contain"
-              />
-            ) : null}
             <div className="min-w-0">
               <p className="korvin-eyebrow truncate">{payload?.orgName || "LM Korvin"}</p>
               <h1 className="text-2xl font-semibold tracking-tight">

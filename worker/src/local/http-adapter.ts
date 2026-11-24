@@ -9,30 +9,37 @@ import type { ChangeSource } from "../routes/types";
 import type { LocalService } from "./service";
 
 const RPC_PATH = /^\/api\/rpc\/([\w.]+)$/;
+const FILE_PATH = /^\/api\/files\/([\w-]+)$/;
 
-export type ApiResponse = { status: number; body: unknown };
+/** JSON, or a stored file's bytes with its `contentType`. */
+export type ApiResponse = { status: number; body: unknown; contentType?: string };
 
 /**
- * The one route every UI adapter serves: `POST /api/rpc/<name>` with a JSON
- * body, answered with the dispatch result or the RpcError's JSON. The dev HTTP
- * server and the desktop app protocol both go through here.
+ * The routes every UI adapter serves: `POST /api/rpc/<name>` with a JSON body,
+ * answered with the dispatch result or the RpcError's JSON, and
+ * `GET /api/files/<id>`, answered with a stored file's bytes (an `<img src>`
+ * reads it). The dev HTTP server and the desktop app protocol both go through here.
  */
 export async function handleApiRequest(
   service: LocalService,
   request: { method: string; path: string; body: string },
   changeSource: ChangeSource = "desktop",
 ): Promise<ApiResponse> {
-  const name = request.method === "POST" ? RPC_PATH.exec(request.path)?.[1] : undefined;
+  const fileId = request.method === "GET" ? FILE_PATH.exec(request.path)?.[1] : undefined;
+  const name = request.method === "POST" ? RPC_PATH.exec(request.path)?.[1] : fileId && "files.getFile";
   if (!name) return { status: 404, body: { status: 404, code: "NOT_FOUND", message: "Not found" } };
 
   let args: unknown;
   try {
-    args = JSON.parse(request.body || "{}");
+    args = fileId ? { id: fileId } : JSON.parse(request.body || "{}");
   } catch {
     return { status: 400, body: { status: 400, code: "VALIDATION_ERROR", message: "The request body is not JSON." } };
   }
   try {
-    return { status: 200, body: await service.dispatch(name, args, changeSource) };
+    const result = await service.dispatch(name, args, changeSource);
+    if (!fileId) return { status: 200, body: result };
+    const file = result as { mimeType: string; data: string };
+    return { status: 200, body: Buffer.from(file.data, "base64"), contentType: file.mimeType };
   } catch (error) {
     if (isRpcError(error)) return { status: error.status, body: error.toJSON() };
     console.error(`[api] ${name} failed:`, error);
@@ -47,12 +54,13 @@ export function createHttpAdapter(service: LocalService, changeSource: ChangeSou
   return createServer(async (request, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
-    const { status, body } = await handleApiRequest(
+    const { status, body, contentType } = await handleApiRequest(
       service,
       { method: request.method ?? "GET", path: request.url ?? "", body: Buffer.concat(chunks).toString("utf8") },
       changeSource,
     );
-    response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-    response.end(JSON.stringify(body));
+    // no-store: nothing from the records may land in a browser's disk cache.
+    response.writeHead(status, { "Content-Type": contentType ?? "application/json", "Cache-Control": "no-store" });
+    response.end(contentType ? (body as Buffer) : JSON.stringify(body));
   });
 }

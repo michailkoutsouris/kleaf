@@ -1,4 +1,4 @@
-import { customType, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { blob, customType, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 /**
  * The business file's tables in Drizzle's SQLite dialect (ADR-0002), ported
@@ -333,6 +333,48 @@ export const rentalAgreements = sqliteTable(
   ],
 );
 
+// ── suppliers ───────────────────────────────────────────────────────────────
+
+// Only the supplier avatar handler runs here so far; the rest of the supplier
+// handlers move with "Suppliers on SQLite".
+export const inventorySuppliers = sqliteTable(
+  "inventory_suppliers",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    companyName: text().notNull(),
+    tradeName: text(),
+    taxId: text(),
+    taxOffice: text(),
+    phone: text(),
+    mobile: text(),
+    email: text(),
+    website: text(),
+    address: text(),
+    city: text(),
+    postalCode: text(),
+    country: text(),
+    paymentTerms: text(),
+    paymentMethod: text(),
+    supplierType: text(),
+    creditLimit: money(),
+    currency: text(),
+    bankName: text(),
+    bankIban: text(),
+    rating: real(),
+    avatarKey: text(),
+    notes: text(),
+    isActive: bool(),
+  },
+  (t) => [
+    index("inv_sup_org").on(t.organizationId),
+    uniqueIndex("inv_sup_public").on(t.organizationId, t.publicId),
+    index("inv_sup_company").on(t.organizationId, t.companyName),
+  ],
+);
+
 // ── business profile ────────────────────────────────────────────────────────
 
 /**
@@ -362,6 +404,24 @@ export const businessProfile = sqliteTable(
 );
 
 export type BusinessProfile = typeof businessProfile.$inferSelect;
+
+// ── attachments ─────────────────────────────────────────────────────────────
+
+/**
+ * Uploaded files (today: customer and supplier avatars), kept as rows so they
+ * are encrypted with the records that point at them (`avatarKey` holds the id).
+ */
+export const files = sqliteTable(
+  "files",
+  {
+    id: pk(),
+    organizationId: text().notNull(),
+    createdAt: integer().notNull(),
+    mimeType: text().notNull(),
+    data: blob({ mode: "buffer" }).notNull(),
+  },
+  (t) => [index("files_org").on(t.organizationId)],
+);
 
 // ── History ─────────────────────────────────────────────────────────────────
 

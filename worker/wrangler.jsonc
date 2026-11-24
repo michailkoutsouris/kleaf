@@ -33,13 +33,6 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/health", "/version.json"]
   },
-  // Storage: Cloudflare R2 (replaces Convex `_storage`).
-  "r2_buckets": [
-    {
-      "binding": "FILES",
-      "bucket_name": "lm-korvin-r2"
-    }
-  ],
   // Payload-free realtime hints. One SQLite-backed object is addressed as
   // org:<organizationId> or user:<userId>; Neon remains business source of truth.
   "durable_objects": {

@@ -108,7 +108,6 @@ export type AppointmentBookingPolicy = {
   currency: string;
   timezone: string;
   homeUrl: string;
-  logoKey: string | null;
   staffClosures: StaffClosureRule[];
   hours: StaffWorkingHours;
 };

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,6 @@ interface BookingConfig {
   currency: string;
   timezone: string;
   homeUrl: string;
-  logoKey: string | null;
   closures: string[];
   recurringClosures: Array<{ monthDay: string; label?: string }>;
   specialHours: Record<string, HoursDay>;
@@ -153,9 +152,6 @@ export function BookingSettingsCard() {
   );
   const [config, setConfig] = useState<BookingConfig | null>(null);
   const [saving, setSaving] = useState(false);
-  const [logoBusy, setLogoBusy] = useState(false);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (data?.booking && !config) setConfig(data.booking);
@@ -195,7 +191,6 @@ export function BookingSettingsCard() {
           bookingCurrency: config.currency,
           timezone: config.timezone,
           homeUrl: config.homeUrl,
-          logoKey: config.logoKey,
           closures: config.closures,
           recurringClosures: config.recurringClosures,
           specialHours: config.specialHours,
@@ -216,47 +211,6 @@ export function BookingSettingsCard() {
       });
     } finally {
       setSaving(false);
-    }
-  };
-
-  const uploadLogo = async (file: File) => {
-    if (
-      !file.type.match(/^image\/(jpeg|png|webp)$/) ||
-      file.size > 400 * 1024
-    ) {
-      toast({
-        title: t("Couldn't upload logo"),
-        description: t("Use a JPEG, PNG or WebP image up to 400 KB."),
-        variant: "destructive",
-      });
-      return;
-    }
-    setLogoBusy(true);
-    try {
-      const uploadUrl = await rpcMutation<string>(
-        rpcApi.media.generateAvatarUploadUrl,
-        {},
-      );
-      const response = await fetch(uploadUrl, {
-        method: "POST",
-        headers: { "content-type": file.type },
-        body: file,
-      });
-      if (!response.ok) throw new Error(t("Logo upload failed."));
-      const body = (await response.json()) as { storageId?: string };
-      if (!body.storageId) throw new Error(t("Logo upload failed."));
-      patch({ logoKey: body.storageId });
-      if (logoPreview?.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
-      setLogoPreview(URL.createObjectURL(file));
-    } catch (error) {
-      toast({
-        title: t("Couldn't upload logo"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
-    } finally {
-      setLogoBusy(false);
-      if (logoInputRef.current) logoInputRef.current.value = "";
     }
   };
 
@@ -356,58 +310,6 @@ export function BookingSettingsCard() {
               className="w-full sm:w-72"
               maxLength={200}
             />
-          </SettingRow>
-          <SettingRow
-            title={t("Booking page logo")}
-            description={t(
-              "JPEG, PNG or WebP up to 400 KB. A transparent 512 × 256 image works best.",
-            )}
-            stacked
-          >
-            <div className="flex flex-wrap items-center gap-3">
-              {logoPreview || (config.logoKey && config.token) ? (
-                <img
-                  src={logoPreview || `/api/booking/${config.token}/logo`}
-                  alt={t("Booking page logo")}
-                  className="h-14 max-w-48 rounded-md border border-border bg-background object-contain p-2"
-                />
-              ) : (
-                <span className="flex h-14 min-w-40 items-center justify-center rounded-md border border-dashed border-border px-4 text-xs text-muted-foreground">
-                  {t("No logo")}
-                </span>
-              )}
-              <input
-                ref={logoInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void uploadLogo(file);
-                }}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={logoBusy}
-                onClick={() => logoInputRef.current?.click()}
-              >
-                {config.logoKey ? t("Change logo") : t("Upload logo")}
-              </Button>
-              {config.logoKey ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={logoBusy}
-                  onClick={() => {
-                    patch({ logoKey: null });
-                    setLogoPreview(null);
-                  }}
-                >
-                  {t("Remove logo")}
-                </Button>
-              ) : null}
-            </div>
           </SettingRow>
         </SettingsPanel>
       </section>
