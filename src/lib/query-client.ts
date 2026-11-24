@@ -9,6 +9,7 @@ import { del, get, set } from "idb-keyval";
 import { APP_VERSION } from "@/lib/version";
 import { RpcAuthUnavailableError, RpcError, getRpcScope } from "@/lib/rpc-client";
 import { isDatabaseCapacityOutageActive } from "@/lib/database-capacity";
+import { desktop } from "@/lib/desktop";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -295,8 +296,16 @@ export function removeRpcPageRow(
   );
 }
 
+// The desktop app keeps records only in the encrypted business file: its query
+// cache never reaches disk, and a lock (a reload) leaves nothing to restore.
+const memoryOnly: typeof persister = {
+  persistClient: async () => {},
+  restoreClient: async () => undefined,
+  removeClient: async () => {},
+};
+
 export const queryPersistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
-  persister,
+  persister: desktop ? memoryOnly : persister,
   maxAge: DAY_MS,
   // Version-bust the persisted cache on deploys so schema changes in query
   // payloads never hydrate stale shapes.

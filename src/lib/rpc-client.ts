@@ -199,15 +199,6 @@ async function rpcCall<T>(
     });
   }
 
-  if (mutation && typeof navigator !== "undefined" && !navigator.onLine) {
-    throw new RpcError({
-      status: 0,
-      code: "OFFLINE_WRITE_DISABLED",
-      message: t("Changes cannot be saved while offline."),
-      retryable: true,
-    });
-  }
-
   const name = rpcName(reference);
   const requestId = createRequestId();
   const capturedGeneration = activeScope.generation;

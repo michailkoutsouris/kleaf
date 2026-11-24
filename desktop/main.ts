@@ -1,0 +1,306 @@
+// The Electron main process (ADR-0001). It serves the built SPA over the
+// internal app:// protocol and forwards /api calls to the local service in a
+// Node utility process, so no TCP port opens and the RPC client is unchanged.
+// Only this process starts lifecycle operations, each from a native dialog or
+// a menu command; renderers get the narrow preload API and nothing else.
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  net,
+  protocol,
+  session,
+  utilityProcess,
+  type IpcMainInvokeEvent,
+  type UtilityProcess,
+} from "electron";
+import { existsSync, statSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
+import { join, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { createIdleLock, IDLE_LOCK_MS } from "./idle-lock";
+
+const ORIGIN = "app://korvin";
+const ROOT = resolve(__dirname, "../..");
+const DIST = join(ROOT, "dist");
+// The service bundle sits two levels under worker/ (see build.mjs), so its
+// migrations folder and its packages resolve as they do from worker/src/local.
+const SERVICE_ENTRY = join(ROOT, "worker/build/desktop/service.mjs");
+
+type Reply = { status: number; body: unknown };
+type ServiceRequest = Record<string, unknown> & { op: string };
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+app.setName("LM Korvin");
+// KORVIN_USER_DATA_DIR keeps test runs apart from the person's own settings.
+app.setPath("userData", process.env.KORVIN_USER_DATA_DIR || join(app.getPath("appData"), "LM Korvin"));
+
+// ── the local service in a utility process ─────────────────────────────────
+
+let service: UtilityProcess | null = null;
+let quitting = false;
+let nextId = 0;
+const pending = new Map<number, (reply: Reply) => void>();
+
+function startService() {
+  const child = utilityProcess.fork(SERVICE_ENTRY, [], { serviceName: "LM Korvin local service" });
+  child.on("message", ({ id, reply }: { id: number; reply: Reply }) => {
+    pending.get(id)?.(reply);
+    pending.delete(id);
+  });
+  child.on("exit", () => {
+    if (service !== child) return;
+    service = null;
+    for (const settle of pending.values()) {
+      settle({ status: 503, body: { status: 503, code: "SERVICE_STOPPED", message: "Please try again." } });
+    }
+    pending.clear();
+    // The key went with the process: every window goes back to the unlock screen.
+    if (!quitting) reloadAll();
+  });
+  service = child;
+}
+
+function call(request: ServiceRequest): Promise<Reply> {
+  if (!service) startService();
+  const id = ++nextId;
+  return new Promise((settle) => {
+    pending.set(id, settle);
+    service!.postMessage({ id, request });
+  });
+}
+
+// ── remembered business file ────────────────────────────────────────────────
+
+const settingsFile = () => join(app.getPath("userData"), "desktop-settings.json");
+
+async function lastBusinessFile(): Promise<string | undefined> {
+  const text = await readFile(settingsFile(), "utf8").catch(() => "{}");
+  try {
+    return JSON.parse(text).lastBusinessFile;
+  } catch {
+    return undefined;
+  }
+}
+
+async function rememberBusinessFile(path: string) {
+  await writeFile(settingsFile(), JSON.stringify({ lastBusinessFile: path }), { mode: 0o600 });
+}
+
+/** The service's state; selects the last business file (locked) if none is. */
+async function status(): Promise<Reply> {
+  const reply = await call({ op: "status" });
+  const last = await lastBusinessFile();
+  if ((reply.body as { path: string | null }).path === null && last && existsSync(join(last, "key-envelope.json"))) {
+    await call({ op: "open", path: last });
+    return call({ op: "status" });
+  }
+  return reply;
+}
+
+// ── windows, lock and business files ────────────────────────────────────────
+
+const idleLock = createIdleLock(
+  // shortcut: an env override for tests; the idle-period setting replaces it (#52).
+  Number(process.env.KORVIN_IDLE_LOCK_MS) || IDLE_LOCK_MS,
+  () => void lockEverywhere(),
+);
+
+function reloadAll() {
+  for (const win of BrowserWindow.getAllWindows()) win.webContents.reload();
+}
+
+/** Closes every window but `keep`, so nothing from the previous business file stays open. */
+function closeOthers(keep: BrowserWindow) {
+  for (const win of BrowserWindow.getAllWindows()) if (win !== keep) win.destroy();
+}
+
+/**
+ * Drops the data key (the service closes the database once a running write
+ * commits) and reloads every window, which discards its query cache and all
+ * in-memory UI state, open dialogs included. Each comes back on the unlock screen.
+ */
+async function lockEverywhere() {
+  idleLock.disarm();
+  await call({ op: "lock" });
+  reloadAll();
+}
+
+async function openBusinessFile(win: BrowserWindow) {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: "Open a business file",
+    properties: ["openDirectory"],
+  });
+  if (canceled || !filePaths[0]) return;
+  idleLock.disarm();
+  // Opening closes the previous business file even when the new one is refused.
+  const reply = await call({ op: "open", path: filePaths[0] });
+  if (reply.status === 200) await rememberBusinessFile(filePaths[0]);
+  else dialog.showErrorBox("This business file can't be opened", (reply.body as { message?: string }).message ?? "");
+  closeOthers(win);
+  void win.loadURL(`${ORIGIN}/`); // a route of the previous file means nothing in this one
+}
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 860,
+    title: "LM Korvin",
+    webPreferences: {
+      preload: join(__dirname, "preload.cjs"),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+  win.webContents.on("input-event", () => idleLock.touch());
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("will-navigate", (event, url) => {
+    if (!url.startsWith(`${ORIGIN}/`)) event.preventDefault();
+  });
+  // A page's beforeunload must never keep records on screen through a lock.
+  win.webContents.on("will-prevent-unload", (event) => event.preventDefault());
+  void win.loadURL(`${ORIGIN}/`);
+  return win;
+}
+
+const focusedOrFirst = () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+
+function buildMenu() {
+  const isMac = process.platform === "darwin";
+  return Menu.buildFromTemplate([
+    ...(isMac ? [{ role: "appMenu" as const }] : []),
+    {
+      label: "File",
+      submenu: [
+        { id: "new-window", label: "New Window", accelerator: "CmdOrCtrl+N", click: () => createWindow() },
+        {
+          id: "open-business-file",
+          label: "Open Business File…",
+          accelerator: "CmdOrCtrl+O",
+          click: () => {
+            const win = focusedOrFirst() ?? createWindow();
+            void openBusinessFile(win);
+          },
+        },
+        { type: "separator" },
+        { id: "lock", label: "Lock", accelerator: "CmdOrCtrl+L", click: () => void lockEverywhere() },
+        { type: "separator" },
+        isMac ? { role: "close" as const } : { role: "quit" as const },
+      ],
+    },
+    { role: "editMenu" },
+    { role: "viewMenu" },
+    { role: "windowMenu" },
+  ]);
+}
+
+// ── the preload API ─────────────────────────────────────────────────────────
+
+/** Only the app's own pages may call the preload API. */
+function fromApp(event: IpcMainInvokeEvent) {
+  if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error("Refused: not an LM Korvin window.");
+  return BrowserWindow.fromWebContents(event.sender)!;
+}
+
+const invalid = (message: string): Reply => ({ status: 400, body: { status: 400, code: "VALIDATION_ERROR", message } });
+
+function registerIpc() {
+  ipcMain.handle("korvin:status", (event) => (fromApp(event), status()));
+
+  ipcMain.handle("korvin:create", async (event, passphrase: unknown) => {
+    const win = fromApp(event);
+    if (typeof passphrase !== "string" || !passphrase) return invalid("Choose a passphrase.");
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      title: "Create a business file",
+      buttonLabel: "Create",
+      defaultPath: join(app.getPath("documents"), "My business.korvin"),
+    });
+    if (canceled || !filePath) return null;
+    const path = filePath.endsWith(".korvin") ? filePath : `${filePath}.korvin`;
+    const reply = await call({ op: "create", path, passphrase });
+    if (reply.status === 200) {
+      await rememberBusinessFile(path);
+      closeOthers(win);
+      idleLock.arm();
+    }
+    return reply;
+  });
+
+  ipcMain.handle("korvin:open", (event) => openBusinessFile(fromApp(event)));
+
+  ipcMain.handle("korvin:unlock", async (event, secret: unknown) => {
+    fromApp(event);
+    const s = secret as { passphrase?: unknown; recoveryKey?: unknown } | null;
+    const checked =
+      typeof s?.passphrase === "string"
+        ? { passphrase: s.passphrase }
+        : typeof s?.recoveryKey === "string"
+          ? { recoveryKey: s.recoveryKey }
+          : null;
+    if (!checked) return invalid("Enter the passphrase or the recovery key.");
+    const reply = await call({ op: "unlock", secret: checked });
+    if (reply.status === 200) {
+      idleLock.arm();
+      // Every window, the sender too: it may have reloaded while Argon2 ran.
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:state-changed");
+    }
+    return reply;
+  });
+
+  ipcMain.handle("korvin:lock", (event) => (fromApp(event), lockEverywhere()));
+}
+
+// ── start ───────────────────────────────────────────────────────────────────
+
+if (!app.requestSingleInstanceLock()) {
+  // A second copy on the same user data would be a second writer: hand over.
+  app.quit();
+} else {
+  app.on("second-instance", () => createWindow());
+
+  app.whenReady().then(() => {
+    protocol.handle("app", async (request) => {
+      const url = new URL(request.url);
+      if (url.host !== "korvin") return new Response("Not found", { status: 404 });
+      if (url.pathname.startsWith("/api/")) {
+        const reply = await call({ op: "api", method: request.method, path: url.pathname, body: await request.text() });
+        return Response.json(reply.body, { status: reply.status, headers: { "Cache-Control": "no-store" } });
+      }
+      const file = resolve(DIST, `.${decodeURIComponent(url.pathname)}`);
+      const isAsset = file.startsWith(DIST + sep) && existsSync(file) && statSync(file).isFile();
+      // Any other path is a client-side route of the SPA.
+      return net.fetch(pathToFileURL(isAsset ? file : join(DIST, "index.html")).toString());
+    });
+
+    // Every browser-style download asks where to save; cancelling writes nothing.
+    session.defaultSession.on("will-download", (event, item, contents) => {
+      const win = BrowserWindow.fromWebContents(contents);
+      const options = { defaultPath: join(app.getPath("downloads"), item.getFilename()) };
+      const filePath = win ? dialog.showSaveDialogSync(win, options) : dialog.showSaveDialogSync(options);
+      if (filePath) item.setSavePath(filePath);
+      else event.preventDefault();
+    });
+
+    registerIpc();
+    Menu.setApplicationMenu(buildMenu());
+    startService();
+    createWindow();
+  });
+
+  app.on("window-all-closed", () => app.quit());
+
+  // Lock before quitting so the database closes cleanly after any running write.
+  app.on("before-quit", (event) => {
+    if (quitting || !service) return;
+    event.preventDefault();
+    quitting = true;
+    idleLock.disarm();
+    void call({ op: "lock" }).finally(() => app.quit());
+  });
+}

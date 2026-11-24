@@ -1,0 +1,82 @@
+import { _electron as electron, expect, type ElectronApplication, type Page } from "@playwright/test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const MAIN = fileURLToPath(new URL("../build/main.cjs", import.meta.url));
+export const PASSPHRASE = "correct horse battery staple";
+
+/** A temp folder for one test: the app's user data and the business files. */
+export async function workspace() {
+  const dir = await mkdtemp(join(tmpdir(), "korvin-desktop-"));
+  return { dir, userData: join(dir, "user-data"), cleanup: () => rm(dir, { recursive: true, force: true }) };
+}
+
+/** Launches the unpackaged app on `userData` and returns its first window. */
+export async function launch(userData: string, env: Record<string, string> = {}) {
+  const app = await electron.launch({ args: [MAIN], env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env } });
+  const page = await app.firstWindow();
+  // The tests read English text; the language choice lives on this computer.
+  if ((await page.evaluate(() => localStorage.getItem("language"))) !== "en") {
+    await page.evaluate(() => localStorage.setItem("language", "en"));
+    await page.reload();
+  }
+  return { app, page };
+}
+
+/** Makes the next native save dialog (business file or download) answer `filePath`. */
+export async function answerSaveDialog(app: ElectronApplication, filePath: string | undefined) {
+  await app.evaluate(({ dialog }, chosen) => {
+    dialog.showSaveDialog = (async () => ({ canceled: !chosen, filePath: chosen ?? "" })) as never;
+    dialog.showSaveDialogSync = (() => chosen) as never;
+  }, filePath);
+}
+
+/** Makes the next native open dialog answer `folder`. */
+export async function answerOpenDialog(app: ElectronApplication, folder: string) {
+  await app.evaluate(({ dialog }, chosen) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [chosen] })) as never;
+  }, folder);
+}
+
+/** Clicks an item of the application menu by its id, as the person would. */
+export async function clickMenu(app: ElectronApplication, id: string) {
+  await app.evaluate(({ Menu }, itemId) => Menu.getApplicationMenu()!.getMenuItemById(itemId)!.click(), id);
+}
+
+/** First run: creates a business file at `path` and returns its recovery key, ending in the app. */
+export async function createBusinessFile(app: ElectronApplication, page: Page, path: string) {
+  await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
+  await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
+  await page.getByLabel("Repeat the passphrase").fill(PASSPHRASE);
+  await answerSaveDialog(app, path);
+  await page.getByRole("button", { name: "Create business file" }).click();
+
+  const key = page.getByLabel("Recovery key", { exact: true });
+  await expect(key).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){13}$/);
+  const recoveryKey = (await key.textContent())!;
+  await page.getByLabel("I have stored my recovery key somewhere safe").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  return recoveryKey;
+}
+
+export async function unlock(page: Page, passphrase = PASSPHRASE) {
+  await page.getByLabel("Passphrase", { exact: true }).fill(passphrase);
+  await page.getByRole("button", { name: "Unlock" }).click();
+}
+
+/** Adds a customer through the customers page's dialog. */
+export async function addCustomer(page: Page, fullName: string) {
+  await page.getByRole("button", { name: "Add Customer" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add Customer" });
+  await dialog.getByLabel(/full name/i).fill(fullName);
+  await dialog.getByRole("button", { name: "Add Customer" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(fullName).first()).toBeVisible();
+}
+
+export async function goTo(page: Page, path: string) {
+  await page.goto(`app://korvin${path}`);
+}

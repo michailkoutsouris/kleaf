@@ -2005,6 +2005,8 @@ export interface Customer {
   created_at: string;
   updated_at: string;
   created_by: number;
+  /** The server row's version: an edit sends it back so a stale save is refused. */
+  version?: number;
 }
 
 export interface CustomerStats {
@@ -2047,6 +2049,7 @@ export type ConvexCustomerRow = {
   isActive?: boolean;
   createdAt: number;
   updatedAt?: number;
+  version?: number;
 };
 
 export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
@@ -2086,6 +2089,7 @@ export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   created_at: new Date(row.createdAt).toISOString(),
   updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
   created_by: 0,
+  version: row.version,
 });
 
 const CUSTOMERS_COLLECTION = "customers";
@@ -2254,6 +2258,9 @@ export const updateCustomer = async (
     rpcApi.customers.upsertCustomer,
     {
       ...buildCustomerMutationArgs(customer),
+      // The version the edit started from, not the server's current one:
+      // a newer save from another window must refuse this one.
+      ...(customerData.version != null ? { expectedVersion: customerData.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );

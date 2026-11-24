@@ -52,6 +52,13 @@ describe("rpc-client transport", () => {
     expect(JSON.parse(init.body)).toEqual({ q: "x" });
   });
 
+  it("rpcMutation saves with no network connection, because the business file is local", async () => {
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    fetchMock.mockResolvedValueOnce(jsonResponse({ id: "CUS-3" }, 200));
+    const result = await rpcMutation(rpcApi.customers.upsertCustomer, { fullName: "Offline" });
+    expect(result).toEqual({ id: "CUS-3" });
+  });
+
   it("rpcMutation posts args and returns the result", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: "CUS-2" }, 200));
     const result = await rpcMutation(rpcApi.customers.upsertCustomer, {

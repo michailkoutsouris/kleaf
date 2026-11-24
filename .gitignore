@@ -98,3 +98,8 @@ tools/.demo-org.json
 
 # Marketing site build output (vite.config.site.ts)
 dist-site
+
+# Desktop shell build output and Playwright results
+desktop/build/
+worker/build/
+test-results/

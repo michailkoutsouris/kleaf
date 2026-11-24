@@ -124,6 +124,7 @@ export { PencilSimpleLineIcon as Edit } from "@phosphor-icons/react/dist/csr/Pen
 export { PentagonIcon } from "@phosphor-icons/react/dist/csr/Pentagon";
 export { PhoneIcon as Phone } from "@phosphor-icons/react/dist/csr/Phone";
 export { PlusIcon as Plus, PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+export { PrinterIcon as Printer } from "@phosphor-icons/react/dist/csr/Printer";
 export { PlusCircleIcon as PlusCircle } from "@phosphor-icons/react/dist/csr/PlusCircle";
 export { ProhibitIcon as CircleOff } from "@phosphor-icons/react/dist/csr/Prohibit";
 export { ReceiptIcon as Receipt} from "@phosphor-icons/react/dist/csr/Receipt";

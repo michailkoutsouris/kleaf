@@ -27,10 +27,10 @@ import {
 } from "@/context/UserPreferencesSyncContext";
 import { UniversalLoaderProvider } from "@/context/UniversalLoaderContext";
 import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
-import OfflineModePrompt from "@/components/OfflineModePrompt";
 import { ConvexErrorBoundary } from "@/components/ConvexErrorBoundary";
 import { VersionUpdatePrompt } from "@/components/VersionUpdatePrompt";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
+import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
 // Pages are lazy route-level chunks: the initial bundle carries only the shell
 // (providers, layout, guards); each page loads on first navigation and is
 // cached by the browser afterwards.
@@ -347,7 +347,6 @@ const PreferenceAwareAppShell = () => {
             <ScrollToTop />
             <RouteInteractionGuard />
             <AppRoutes />
-            <OfflineModePrompt />
           </PageBackgroundProvider>
         </PageActionsProvider>
       </ConvexErrorBoundary>
@@ -363,15 +362,17 @@ const App = () => (
     <IconContext.Provider value={{ weight: "bold" }}>
       <TooltipProvider>
         <Toaster />
-        <BrowserRouter
-          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-        >
-          <UniversalLoaderProvider>
-            <UserPreferencesSyncProvider>
-              <PreferenceAwareAppShell />
-            </UserPreferencesSyncProvider>
-          </UniversalLoaderProvider>
-        </BrowserRouter>
+        <BusinessFileGate>
+          <BrowserRouter
+            future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+          >
+            <UniversalLoaderProvider>
+              <UserPreferencesSyncProvider>
+                <PreferenceAwareAppShell />
+              </UserPreferencesSyncProvider>
+            </UniversalLoaderProvider>
+          </BrowserRouter>
+        </BusinessFileGate>
       </TooltipProvider>
     </IconContext.Provider>
   </PersistQueryClientProvider>
