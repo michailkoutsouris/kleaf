@@ -111,13 +111,23 @@ later browser view are thin adapters over it. Its interface is
   change source. Undo for `invoice`, `inventory_item` and `customer_sale` still
   needs its Postgres-only strategy ported, so it is refused until then.
 
+**Attachments** are rows in the business file's `files` table, never files on
+disk or in object storage (`src/local/files.ts`). A mutation that takes a file
+carries it as base64 in its arguments (`{ mimeType, data }`, e.g. the `file`
+of `customers.updateCustomerAvatar`) and calls `replaceFile` inside its write
+transaction, which stores the new row and deletes the superseded one, so a
+repeated client mutation id stores one file and no orphaned rows remain. The
+record keeps the file's id (`avatarKey`) and returns its URL, `/api/files/<id>`,
+which every UI adapter answers with the bytes (`files.getFile`, `no-store`).
+
 There is no sign-in, no organization switch and no roles: every surface is
 the fixed local owner. The business profile (the optional issuer details on
 business documents) is `businessProfile.getBusinessProfile` /
 `saveBusinessProfile`, one `business_profile` row per business file.
 
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
-`POST /api/rpc/<module>.<function>` (change source `"desktop"`), so the SPA
+`POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
+files as `GET /api/files/<id>`, so the SPA
 runs on the local service with the RPC client unchanged. `bun run dev:local`
 (root or `worker/`) opens or creates `worker/dev-business.korvin` (git-ignored;
 `KORVIN_BUSINESS_FILE` and `KORVIN_PASSPHRASE` override it, the default
