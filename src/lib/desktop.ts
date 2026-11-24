@@ -30,8 +30,12 @@ export type KorvinDesktop = {
    * restores the chosen backup. A 200 carries the closed business file's automatic backup attempt.
    */
   restore(secret: UnlockSecret): Promise<DesktopReply<BackupRecord | null | DesktopError> | null>;
+  /** Writes text to the clipboard; the window's own clipboard access is refused. */
+  copyText(text: string): Promise<void>;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
+  /** Records changed: a save in any window, or by an agent. */
+  onChanged(callback: () => void): () => void;
 };
 
 export const desktop = (globalThis as { korvinDesktop?: KorvinDesktop }).korvinDesktop;
@@ -45,3 +49,6 @@ export function onShowRestoreScreen(callback: () => void) {
   window.addEventListener(RESTORE_EVENT, callback);
   return () => window.removeEventListener(RESTORE_EVENT, callback);
 }
+
+/** Copies text to the clipboard, through the shell in the desktop app. */
+export const copyText = (text: string) => (desktop ? desktop.copyText(text) : navigator.clipboard.writeText(text));

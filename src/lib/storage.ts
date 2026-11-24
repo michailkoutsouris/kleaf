@@ -1045,36 +1045,6 @@ export const deleteRegisterClosure = async (
   invalidateRpc(REGISTER_CLOSURE_RPC_QUERIES);
 };
 
-export const submitFeatureRequest = async (payload: {
-  title: string;
-  description?: string;
-  priority: "low" | "medium" | "high";
-}) => {
-  await rpcMutation(rpcApi.feedback.submitFeatureRequest, {
-    syncId: createClientSyncId("feature-request"),
-    clientMutationId: createClientMutationId(),
-    title: payload.title,
-    description: payload.description,
-    priority: payload.priority,
-  });
-  invalidateRpc([]);
-};
-
-export const submitBugReport = async (payload: {
-  title: string;
-  description?: string;
-  severity: "low" | "medium" | "high" | "critical";
-}) => {
-  await rpcMutation(rpcApi.feedback.submitBugReport, {
-    syncId: createClientSyncId("bug-report"),
-    clientMutationId: createClientMutationId(),
-    title: payload.title,
-    description: payload.description,
-    severity: payload.severity,
-  });
-  invalidateRpc([]);
-};
-
 // ============ CUSTOMER SALES (SERVICES/REPORTS) ============
 
 const CUSTOMER_SALE_RPC_QUERIES = [

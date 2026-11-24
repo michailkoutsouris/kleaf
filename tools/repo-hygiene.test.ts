@@ -95,6 +95,28 @@ describe("repository hygiene", () => {
     expect(code.filter((path) => lookups.test(read(path)))).toEqual([]);
   });
 
+  it("reports nothing and polls nothing: no error reporting, bot challenge, update poll, persisted cache or realtime hub", () => {
+    const removed = /sentry|turnstile|^idb-keyval$|^@tanstack\/(query-async-storage-persister|react-query-persist-client)$/i;
+    for (const manifest of tracked.filter((path) => path.endsWith("package.json"))) {
+      const { dependencies = {}, devDependencies = {}, trustedDependencies = [] } = JSON.parse(read(manifest));
+      const names = [...Object.keys({ ...dependencies, ...devDependencies }), ...trustedDependencies];
+      expect({ manifest, removed: names.filter((name) => removed.test(name)) }).toEqual({ manifest, removed: [] });
+    }
+    for (const lockfile of tracked.filter((path) => path.endsWith("bun.lock"))) {
+      expect({ lockfile, packages: read(lockfile).match(/"@sentry\/[^"@]+@|turnstile[^"]*@|"idb-keyval@|persist-client[^"]*@/gi) }).toEqual({ lockfile, packages: null });
+    }
+
+    const code = tracked.filter(
+      (path) =>
+        /\.(tsx?|m?js|html|jsonc?|example|ya?ml)$/.test(path) &&
+        !path.startsWith("worker/drizzle/") &&
+        !/(^|\/)(bun\.lock|repo-hygiene\.test\.ts)$/.test(path),
+    );
+    const identifiers =
+      /sentry|turnstile|\/version\.json|\/api\/sync\/|SyncHub|SYNC_HUB|PersistQueryClient|idb-keyval|korvin:sync-cursor|X-Korvin-Sync-Cursor/i;
+    expect(code.filter((path) => identifiers.test(read(path)))).toEqual([]);
+  });
+
   it("keeps hosted-era operational details out of the agent instructions", () => {
     expect(read("AGENTS.md")).not.toMatch(
       /lmkorvin\.com|workers\.dev|neon\.tech|neonctl|royal-fog|jolly-cherry|sentry\.io|wrangler secret|-R michailkoutsouris/i,

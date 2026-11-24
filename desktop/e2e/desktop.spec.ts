@@ -172,6 +172,30 @@ test("customers are listed, created and edited, and a stale save in a second win
   expect(stored.map((c: { fullName: string }) => c.fullName)).toEqual(["Newer Change"]);
 });
 
+test("saving a customer in one window refreshes the customer list in another, without polling or a reload", async () => {
+  let page;
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Refresh Test.korvin"));
+  await goTo(page, "/operations/customers");
+  const opened = app.waitForEvent("window");
+  await clickMenu(app, "new-window");
+  const second = await opened;
+  await goTo(second, "/operations/customers");
+  await expect(second.getByText("No customers yet")).toBeVisible();
+  await second.evaluate(() => ((window as never as { sameDocument: boolean }).sameDocument = true));
+
+  // Left alone, the second window asks the service for nothing: there is no poll.
+  const calls: string[] = [];
+  second.on("request", (request) => calls.push(request.url()));
+  await second.waitForTimeout(3_000);
+  expect(calls).toEqual([]);
+
+  await addCustomer(page, "Seen In Both Windows");
+  await expect(second.getByText("Seen In Both Windows").first()).toBeVisible();
+  expect(calls).toContain("app://korvin/api/rpc/customers.listCustomers");
+  expect(await second.evaluate(() => (window as never as { sameDocument?: boolean }).sameDocument)).toBe(true);
+});
+
 test("opening another business file closes everything from the previous one", async () => {
   let page;
   ({ app, page } = await launch(space.userData));

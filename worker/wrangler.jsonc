@@ -9,9 +9,6 @@
   // record every request (fine at current volume). Lower it (e.g. 0.1) once real
   // traffic makes 100% ingestion noisy/expensive.
   "observability": { "enabled": true, "head_sampling_rate": 1 },
-  // Upload Worker source maps with each deployment so Sentry can resolve
-  // Worker and Durable Object stack traces to the TypeScript sources.
-  "upload_source_maps": true,
   // Local development configuration only. The hosted deployment this Worker
   // once served is gone; nothing in this repository deploys it. Secrets such
   // as DATABASE_URL go in the git-ignored .dev.vars.
@@ -21,28 +18,17 @@
     "APP_VERSION": "dev",
     "FRONTEND_URL": "http://localhost:8080",
     "CORS_ORIGINS": "http://localhost:8080,http://127.0.0.1:8080",
-    "TURNSTILE_ENABLED": "false",
     "MYDATA_ENABLED": "false"
   },
   // Frontend: the built Vite SPA is served as Workers Static Assets from the
   // SAME Worker as the API (single origin, no CORS).
-  // `run_worker_first` sends API/health/version to the Hono app; every other
+  // `run_worker_first` sends API and health to the Hono app; every other
   // path serves a static asset, with SPA fallback (index.html) for client routes.
   "assets": {
     "directory": "../dist",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/health", "/version.json"]
+    "run_worker_first": ["/api/*", "/health"]
   },
-  // Payload-free realtime hints. One SQLite-backed object is addressed as
-  // org:<organizationId> or user:<userId>; Neon remains business source of truth.
-  "durable_objects": {
-    "bindings": [
-      { "name": "SYNC_HUB", "class_name": "SyncHub" }
-    ]
-  },
-  "migrations": [
-    { "tag": "v1-sync-hub", "new_sqlite_classes": ["SyncHub"] }
-  ],
   // Per-IP rate limits (Workers Rate Limiting binding). Middleware in
   // src/index.ts soft-fails when a binding is absent, so removing one here
   // only disables that limit — it never breaks the app.
@@ -61,6 +47,6 @@
   // its connectionString instead.
   //
   // Secrets (DATABASE_URL,
-  // RESEND_API_KEY, TURNSTILE_SECRET_KEY, …) come from `.dev.vars` locally and
+  // RESEND_API_KEY, …) come from `.dev.vars` locally and
   // `wrangler secret put` in production. See .dev.vars.example.
 }

@@ -6,12 +6,14 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
   net,
   protocol,
   session,
+  shell,
   utilityProcess,
   type IpcMainInvokeEvent,
   type UtilityProcess,
@@ -22,6 +24,8 @@ import { basename, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { createIdleLock, IDLE_LOCK_MS } from "./idle-lock";
+import { applyNetworkPolicy, CONTENT_SECURITY_POLICY } from "./network-policy";
+import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
 const ORIGIN = "app://korvin";
 const ROOT = resolve(__dirname, "../..");
@@ -49,9 +53,13 @@ const pending = new Map<number, (reply: Reply) => void>();
 
 function startService() {
   const child = utilityProcess.fork(SERVICE_ENTRY, [], { serviceName: "LM Korvin local service" });
-  child.on("message", ({ id, reply }: { id: number; reply: Reply }) => {
-    pending.get(id)?.(reply);
-    pending.delete(id);
+  child.on("message", (message: { id: number; reply: Reply } | { change: unknown }) => {
+    if ("change" in message) {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:changed", message.change);
+      return;
+    }
+    pending.get(message.id)?.(message.reply);
+    pending.delete(message.id);
   });
   child.on("exit", () => {
     if (service !== child) return;
@@ -175,7 +183,11 @@ function createWindow() {
     },
   });
   win.webContents.on("input-event", () => idleLock.touch());
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    // "Report an issue": the person's own browser opens the public tracker; the app sends nothing.
+    if (url.startsWith(`${NEW_ISSUE_URL}?`)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
   win.webContents.on("will-navigate", (event, url) => {
     if (!url.startsWith(`${ORIGIN}/`)) event.preventDefault();
   });
@@ -325,6 +337,12 @@ function registerIpc() {
     }
     return reply;
   });
+
+  // The permission policy refuses the web clipboard, so copy buttons write through here.
+  ipcMain.handle("korvin:copy-text", (event, text: unknown) => {
+    fromApp(event);
+    if (typeof text === "string") clipboard.writeText(text);
+  });
 }
 
 // ── start ───────────────────────────────────────────────────────────────────
@@ -350,8 +368,13 @@ if (!app.requestSingleInstanceLock()) {
       const file = resolve(DIST, `.${decodeURIComponent(url.pathname)}`);
       const isAsset = file.startsWith(DIST + sep) && existsSync(file) && statSync(file).isFile();
       // Any other path is a client-side route of the SPA.
-      return net.fetch(pathToFileURL(isAsset ? file : join(DIST, "index.html")).toString());
+      const page = await net.fetch(pathToFileURL(isAsset ? file : join(DIST, "index.html")).toString());
+      const headers = new Headers(page.headers);
+      headers.set("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+      return new Response(page.body, { status: page.status, headers });
     });
+    // The app protocol reads its pages from dist/ with file: requests, which the session must let through.
+    applyNetworkPolicy(session.defaultSession, { origin: ORIGIN, files: `${pathToFileURL(DIST).href}/` });
 
     // Every browser-style download asks where to save; cancelling writes nothing.
     session.defaultSession.on("will-download", (event, item, contents) => {

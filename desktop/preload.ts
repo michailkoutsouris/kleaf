@@ -13,9 +13,13 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   backUp: () => ipcRenderer.invoke("korvin:back-up"),
   chooseBackup: () => ipcRenderer.invoke("korvin:choose-backup"),
   restore: (secret: { passphrase: string } | { recoveryKey: string }) => ipcRenderer.invoke("korvin:restore", secret),
-  onStateChanged: (callback: () => void) => {
-    const listener = () => callback();
-    ipcRenderer.on("korvin:state-changed", listener);
-    return () => void ipcRenderer.removeListener("korvin:state-changed", listener);
-  },
+  copyText: (text: string) => ipcRenderer.invoke("korvin:copy-text", text),
+  onStateChanged: (callback: () => void) => subscribe("korvin:state-changed", callback),
+  onChanged: (callback: () => void) => subscribe("korvin:changed", callback),
 });
+
+function subscribe(channel: string, callback: () => void) {
+  const listener = () => callback();
+  ipcRenderer.on(channel, listener);
+  return () => void ipcRenderer.removeListener(channel, listener);
+}

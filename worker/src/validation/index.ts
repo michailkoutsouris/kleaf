@@ -13,7 +13,6 @@ import { customersSchemas } from "./customers";
 import { recurringExpensesSchemas } from "./recurringExpenses";
 import { remindersSchemas } from "./reminders";
 import { deletesSchemas } from "./deletes";
-import { feedbackSchemas } from "./feedback";
 import { inventorySchemas } from "./inventory";
 import { invoicesSchemas } from "./invoices";
 import { filesSchemas } from "./files";
@@ -53,7 +52,6 @@ export const rpcSchemas: Record<string, z.ZodTypeAny> = {
   ...recurringExpensesSchemas,
   ...remindersSchemas,
   ...deletesSchemas,
-  ...feedbackSchemas,
   ...inventorySchemas,
   ...invoicesSchemas,
   ...filesSchemas,

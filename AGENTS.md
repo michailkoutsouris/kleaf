@@ -32,8 +32,14 @@ Read before you change anything:
   allows redistribution. Do not add third-party logos or trademarks.
 - Do not reintroduce removed systems: the local-first sync engine (IndexedDB
   mutation queue, tombstones, offline write queue, per-record sync status),
-  Convex, Docker/Compose, JWT-in-storage or bearer-token browser auth, or a
-  `/core` page.
+  Convex, Docker/Compose, JWT-in-storage or bearer-token browser auth, a
+  `/core` page, error reporting (Sentry), a bot challenge (Turnstile), an
+  update check, a persisted query cache, the realtime hub or the feedback
+  forms. `tools/repo-hygiene.test.ts` keeps their packages and code out.
+- Anything that would reach outside the computer goes in
+  `docs/external-effects-registry.md` with the ticket that removes or replaces
+  it; `worker/tests/external-effects-registry.test.ts` fails for an RPC or
+  endpoint with no audit row.
 
 ## Current architecture (web-era code, being ported)
 
@@ -110,6 +116,10 @@ later browser view are thin adapters over it. Its interface is
   included, reaches handlers only through `dispatch`:
   `worker/tests/dispatch-only.test.ts` fails when a module outside `routes/`
   imports a handler table.
+- `onChange(listener)` announces `{ rpc, changeSource }` after every RPC that
+  committed a change (also when the handler threw after committing). The
+  desktop shell forwards it to every window, which invalidates its RPC
+  queries; nothing polls.
 - Every failure is an `RpcError` with a code: `LOCKED`, `WRONG_PASSPHRASE`,
   `WRONG_RECOVERY_KEY`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
   not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
@@ -201,8 +211,14 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   in a message box and in Settings, never hidden.
 - Lock (File > Lock, Ctrl/Cmd+L, or 15 minutes idle, `desktop/idle-lock.ts`)
   locks the service and reloads every window. The reload is what clears the
-  query cache and all UI state, so the desktop app keeps its query cache in
-  memory only.
+  query cache and all UI state; the query cache is in memory only.
+- Network policy (`desktop/network-policy.ts`): a deny-by-default Content
+  Security Policy on every app page (no inline scripts, nothing remote), a
+  session-level block on every request not addressed to the app protocol, a
+  permission handler that grants only the camera (barcode scanning), and no
+  spellchecker dictionary download. The window cannot write the clipboard:
+  copy goes through `korvinDesktop.copyText`. The one outside address the app
+  hands over is the "Report an issue" page, opened in the system browser.
 - Opening or creating another business file closes every other window and
   starts on the dashboard. Every download goes through a native save dialog.
 - Menu labels are English for now. Packaging and fuses are later tickets.

@@ -3,7 +3,6 @@ import type { ReactNode, ErrorInfo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
-import { Sentry } from "@/lib/sentry";
 
 interface Props {
   children: ReactNode;
@@ -32,11 +31,6 @@ export class ConvexErrorBoundary extends Component<Props, State> {
       error.message,
       info.componentStack,
     );
-
-    // React render errors never reach window.onerror — report them here.
-    Sentry.captureException(error, {
-      contexts: { react: { componentStack: info.componentStack } },
-    });
   }
 
   private handleRetry = () => {

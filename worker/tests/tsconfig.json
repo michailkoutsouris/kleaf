@@ -1,8 +1,7 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "moduleResolution": "Bundler",
-    "types": ["@cloudflare/vitest-pool-workers/types"]
+    "moduleResolution": "Bundler"
   },
   "include": ["./**/*.ts", "../src/types.ts"]
 }

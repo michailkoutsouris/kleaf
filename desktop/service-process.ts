@@ -3,7 +3,11 @@
 import { createProcessAdapter } from "../worker/src/local/process-adapter";
 import { createLocalService } from "../worker/src/local/service";
 
-const handle = createProcessAdapter(createLocalService());
+const service = createLocalService();
+const handle = createProcessAdapter(service);
+
+// Every committed change goes to the main process, which tells every window.
+service.onChange((change) => process.parentPort.postMessage({ change }));
 
 process.parentPort.on("message", async ({ data }) => {
   const { id, request } = data;

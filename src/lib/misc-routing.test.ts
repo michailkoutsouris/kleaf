@@ -194,23 +194,6 @@ describe("misc storage server-authoritative routing", () => {
     );
   });
 
-  it("submits feature requests via feedback.submitFeatureRequest", async () => {
-    rpcMutationMock.mockResolvedValue({ success: true });
-    const { submitFeatureRequest } = await import("./storage");
-
-    await submitFeatureRequest({
-      title: "A feature",
-      description: "please",
-      priority: "high",
-    });
-
-    const [ref, args] = rpcMutationMock.mock.calls[0];
-    expect(ref).toBe("feedback.submitFeatureRequest");
-    expect(args.title).toBe("A feature");
-    expect(args.priority).toBe("high");
-    expect(args.clientMutationId).toBe("cmid-test");
-    expect(invalidateRpcMock).toHaveBeenCalled();
-  });
 });
 
 describe("calendar storage server-authoritative routing", () => {

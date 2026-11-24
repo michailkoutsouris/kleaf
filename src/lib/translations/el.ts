@@ -5876,4 +5876,9 @@ export const el: Record<string, string> = {
   "The backup folder can't be found. Connect its drive or choose another folder.": "Ο φάκελος αντιγράφων ασφαλείας δεν βρέθηκε. Συνδέστε τον δίσκο του ή επιλέξτε άλλον φάκελο.",
   "The backup folder's drive is full.": "Ο δίσκος του φακέλου αντιγράφων ασφαλείας είναι γεμάτος.",
   "LM Korvin may not write to the backup folder.": "Το LM Korvin δεν έχει άδεια να γράψει στον φάκελο αντιγράφων ασφαλείας.",
+
+  // Help: report an issue and About
+  "Report an issue": "Αναφορά προβλήματος",
+  "Releases": "Εκδόσεις",
+  "LM Korvin never checks for updates. To update, download a newer release from this address.": "Το LM Korvin δεν ελέγχει ποτέ για ενημερώσεις. Για να ενημερώσετε, κατεβάστε μια νεότερη έκδοση από αυτή τη διεύθυνση.",
 };

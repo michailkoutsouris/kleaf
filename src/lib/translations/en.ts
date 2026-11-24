@@ -5754,4 +5754,9 @@ export const en: Record<string, string> = {
   "The backup folder can't be found. Connect its drive or choose another folder.": "The backup folder can't be found. Connect its drive or choose another folder.",
   "The backup folder's drive is full.": "The backup folder's drive is full.",
   "LM Korvin may not write to the backup folder.": "LM Korvin may not write to the backup folder.",
+
+  // Help: report an issue and About
+  "Report an issue": "Report an issue",
+  "Releases": "Releases",
+  "LM Korvin never checks for updates. To update, download a newer release from this address.": "LM Korvin never checks for updates. To update, download a newer release from this address.",
 };

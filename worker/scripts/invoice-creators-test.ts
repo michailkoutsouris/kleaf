@@ -1,10 +1,9 @@
-// Direct handler test for invoice document creators (RO / vehicle-sale / rental) + feedback.
+// Direct handler test for invoice document creators (RO / vehicle-sale / rental).
 //   DATABASE_URL=... bun scripts/invoice-creators-test.ts
 import { getDb } from "../src/db/client";
 import { catalogHandlers } from "../src/routes/catalog";
 import { customerHandlers } from "../src/routes/customers";
 import { customerSaleHandlers } from "../src/routes/customerSales";
-import { feedbackHandlers } from "../src/routes/feedback";
 import { inventoryHandlers } from "../src/routes/inventory";
 import { invoiceHandlers } from "../src/routes/invoices";
 import { locationHandlers } from "../src/routes/locations";
@@ -20,7 +19,7 @@ const session = {
   userId: "u-inv", organizationId: `invc-org-${Date.now()}`, role: "owner",
   user: { id: "u-inv", email: "invc@test" },
 };
-const all = { ...customerHandlers, ...vehicleHandlers, ...catalogHandlers, ...inventoryHandlers, ...customerSaleHandlers, ...repairOrderHandlers, ...vehicleSalesListingHandlers, ...rentalAgreementHandlers, ...invoiceHandlers, ...feedbackHandlers, ...locationHandlers };
+const all = { ...customerHandlers, ...vehicleHandlers, ...catalogHandlers, ...inventoryHandlers, ...customerSaleHandlers, ...repairOrderHandlers, ...vehicleSalesListingHandlers, ...rentalAgreementHandlers, ...invoiceHandlers, ...locationHandlers };
 const call = (name: string, args: Record<string, unknown>): Promise<any> =>
   all[name]({ db, env, auth: null as never, headers: new Headers(), session, args });
 
@@ -86,16 +85,6 @@ check("fleet vehicle mileage 9000", (await call("vehicles.getVehicle", { id: fle
 check("rental sale created (3 total)", (await saleCount()) === 3);
 const rnInv2 = await call("invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-05", finalAmount: 300, clientMutationId: "rninv2" });
 check("rental invoice idempotent", rnInv2.id === rnInv.id && (await invCount()) === 3 && (await saleCount()) === 3);
-
-// ── feedback ──────────────────────────────────────────────────────────────
-const fr = await call("feedback.submitFeatureRequest", { title: "Dark mode", description: "please", priority: "high", clientMutationId: "fr1", syncId: "FR-sync-1" });
-check("feature request id", typeof fr === "string" && fr.length > 0);
-check("feature list 1", (await call("feedback.listFeatureRequests", {})).length === 1);
-await call("feedback.submitFeatureRequest", { title: "Dark mode", priority: "high", clientMutationId: "fr2", syncId: "FR-sync-1" });
-check("feature syncId dedup (still 1)", (await call("feedback.listFeatureRequests", {})).length === 1);
-const br = await call("feedback.submitBugReport", { title: "Crash", severity: "critical", clientMutationId: "br1", syncId: "BR-sync-1" });
-check("bug report id", typeof br === "string" && br.length > 0);
-check("bug list 1", (await call("feedback.listBugReports", {})).length === 1);
 
 console.log(failed === 0 ? "\nALL PASS" : `\n${failed} FAILED`);
 if (failed) process.exit(1);

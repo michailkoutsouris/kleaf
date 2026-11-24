@@ -2120,36 +2120,3 @@ export const personnelSchema = z
 
 type PersonnelInput = z.infer<typeof personnelSchema>;
 
-// Feedback — feature request dialog
-export const featureRequestSchema = z.object({
-  title: z
-    .string()
-    .min(1, "Please add a title before submitting.")
-    .max(200, "Title must not exceed 200 characters")
-    .trim(),
-  description: z
-    .string()
-    .max(2000, "Description must not exceed 2000 characters")
-    .trim()
-    .optional(),
-  priority: z.enum(["low", "medium", "high"]),
-});
-
-export type FeatureRequestInput = z.infer<typeof featureRequestSchema>;
-
-// Feedback — bug report dialog
-export const bugReportSchema = z.object({
-  title: z
-    .string()
-    .min(1, "Please add a title before submitting.")
-    .max(200, "Title must not exceed 200 characters")
-    .trim(),
-  description: z
-    .string()
-    .max(2000, "Description must not exceed 2000 characters")
-    .trim()
-    .optional(),
-  severity: z.enum(["low", "medium", "high", "critical"]),
-});
-
-export type BugReportInput = z.infer<typeof bugReportSchema>;

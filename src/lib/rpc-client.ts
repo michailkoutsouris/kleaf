@@ -170,19 +170,6 @@ async function readErrorBody(response: Response): Promise<RpcErrorBody> {
   }
 }
 
-function emitCursor(cursor: string, scope: RpcRequestOptions): void {
-  if (typeof window === "undefined" || !/^\d+$/.test(cursor)) return;
-  window.dispatchEvent(
-    new CustomEvent("korvin:sync-cursor", {
-      detail: {
-        cursor,
-        organizationId: scope.organizationId ?? null,
-        userId: scope.userId ?? null,
-      },
-    }),
-  );
-}
-
 async function rpcCall<T>(
   reference: unknown,
   args: Record<string, unknown> = {},
@@ -265,9 +252,6 @@ async function rpcCall<T>(
       details: { expectedOrganizationId: organizationId, responseOrganizationId },
     });
   }
-
-  const syncCursor = header(response, "X-Korvin-Sync-Cursor");
-  if (syncCursor) emitCursor(syncCursor, { organizationId, userId });
 
   if (response.status === 401) {
     throw new RpcAuthUnavailableError(t("Session expired"), true);
