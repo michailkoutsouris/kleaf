@@ -5,7 +5,10 @@ import { t } from "@/lib/i18n";
 
 export type DesktopReply<T = unknown> = { status: number; body: T };
 export type DesktopError = { code?: string; message?: string };
-export type BusinessFileStatus = { path: string | null; locked: boolean };
+/** `keyringUnlock`: the unlock screen tries "Remember on this computer" before asking for the passphrase. */
+export type BusinessFileStatus = { path: string | null; locked: boolean; keyringUnlock?: boolean };
+/** "Remember on this computer" (Linux): offered only with a real desktop keyring. */
+export type KeyringSettings = { offered: boolean; on: boolean };
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 /** One backup attempt, as the local service records it. */
 export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
@@ -20,6 +23,13 @@ export type KorvinDesktop = {
   /** Asks which business file to open; the window then reloads. */
   open(): Promise<void>;
   unlock(secret: UnlockSecret): Promise<DesktopReply<null | DesktopError>>;
+  /** Unlocks with the desktop keyring's entry; an error says why the passphrase is needed instead. */
+  unlockWithKeyring(): Promise<DesktopReply<null | DesktopError>>;
+  keyringSettings(): Promise<DesktopReply<KeyringSettings>>;
+  /** Adds the keyring slot, proven by the passphrase, and keeps its secret in the desktop keyring. */
+  rememberOnThisComputer(passphrase: string): Promise<DesktopReply<null | DesktopError>>;
+  /** Removes the keyring slot and deletes the keyring entry. */
+  forgetOnThisComputer(): Promise<DesktopReply<null | DesktopError>>;
   lock(): Promise<void>;
   backupStatus(): Promise<DesktopReply<BackupStatus | null>>;
   /** Asks for the backup folder; null when the person cancels. */

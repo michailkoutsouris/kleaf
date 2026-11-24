@@ -13,6 +13,7 @@ import {
   net,
   powerMonitor,
   protocol,
+  safeStorage,
   session,
   shell,
   utilityProcess,
@@ -26,6 +27,7 @@ import { pathToFileURL } from "node:url";
 
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
 import { createIdleLock } from "./idle-lock";
+import { createRemember } from "./keyring";
 import { applyNetworkPolicy, CONTENT_SECURITY_POLICY } from "./network-policy";
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
@@ -115,15 +117,27 @@ async function idlePeriod() {
   return isIdlePeriod(idlePeriodMinutes) ? idlePeriodMinutes : DEFAULT_IDLE_PERIOD_MINUTES;
 }
 
-/** The service's state; selects the last business file (locked) if none is. */
+// "Remember on this computer" (Linux): the keyring slot's secret, kept through safeStorage.
+const remember = createRemember({
+  call,
+  safeStorage,
+  platform: process.platform,
+  file: join(app.getPath("userData"), "keyring.json"),
+});
+
+/**
+ * The service's state; selects the last business file (locked) if none is.
+ * `keyringUnlock` tells the unlock screen to try the keyring first.
+ */
 async function status(): Promise<Reply> {
-  const reply = await call({ op: "status" });
+  let reply = await call({ op: "status" });
   const last = await lastBusinessFile();
   if ((reply.body as { path: string | null }).path === null && last && existsSync(join(last, "key-envelope.json"))) {
     await call({ op: "open", path: last });
-    return call({ op: "status" });
+    reply = await call({ op: "status" });
   }
-  return reply;
+  const body = reply.body as { keyringSlot?: boolean };
+  return { ...reply, body: { ...body, keyringUnlock: remember.offersUnlock(Boolean(body.keyringSlot)) } };
 }
 
 // ── windows, lock and business files ────────────────────────────────────────
@@ -150,6 +164,7 @@ function closeOthers(keep: BrowserWindow) {
  */
 async function lockEverywhere() {
   idleLock.disarm();
+  remember.locked(); // until a restart, unlocking takes the passphrase again
   const locked = call({ op: "lock" });
   reloadAll();
   await reportBackupFailure(await locked);
@@ -251,6 +266,12 @@ function fromApp(event: IpcMainInvokeEvent) {
   return BrowserWindow.fromWebContents(event.sender)!;
 }
 
+function unlocked() {
+  idleLock.arm();
+  // Every window, the sender too: it may have reloaded while Argon2 ran.
+  for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:state-changed");
+}
+
 const invalid = (message: string): Reply => ({ status: 400, body: { status: 400, code: "VALIDATION_ERROR", message } });
 
 function unlockSecret(secret: unknown) {
@@ -292,13 +313,25 @@ function registerIpc() {
     const checked = unlockSecret(secret);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
     const reply = await call({ op: "unlock", secret: checked });
-    if (reply.status === 200) {
-      idleLock.arm();
-      // Every window, the sender too: it may have reloaded while Argon2 ran.
-      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:state-changed");
-    }
+    if (reply.status === 200) unlocked();
     return reply;
   });
+
+  ipcMain.handle("korvin:unlock-with-keyring", async (event) => {
+    fromApp(event);
+    const reply = await remember.unlock();
+    if (reply.status === 200) unlocked();
+    return reply;
+  });
+
+  // "Remember on this computer" (Linux). Turning it on needs the passphrase typed again.
+  ipcMain.handle("korvin:keyring-settings", async (event) => (fromApp(event), { status: 200, body: await remember.settings() }));
+  ipcMain.handle("korvin:remember", (event, passphrase: unknown) => {
+    fromApp(event);
+    if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
+    return remember.turnOn(passphrase);
+  });
+  ipcMain.handle("korvin:forget", (event) => (fromApp(event), remember.turnOff()));
 
   ipcMain.handle("korvin:lock", (event) => (fromApp(event), lockEverywhere()));
 
