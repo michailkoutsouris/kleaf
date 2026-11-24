@@ -14,10 +14,10 @@ import { descriptorFor, type ActivityActor, type EntityDescriptor } from "./acti
 // A value that can never equal a real publicId or uuid — used as the second
 // bind when an entity has no internal uuid to match against. Computed (not a
 // bare string literal) to stay clear of editor control-byte hazards.
-const NEVER_MATCH = ["__activity", "no", "match__"].join("/");
+export const NEVER_MATCH = ["__activity", "no", "match__"].join("/");
 
 // Snapshot/meta columns never restored field-by-field on an update reversal.
-const META_COLS = new Set([
+export const META_COLS = new Set([
   "id",
   "organization_id",
   "public_id",
@@ -130,7 +130,7 @@ async function loadDescEntity(
 
 /** Self-condition blocker (e.g. received PO, invoiced RO). Update entries only
  *  block when the entry itself moved the column into/out of a blocked value. */
-function selfBlockerFor(
+export function selfBlockerFor(
   desc: EntityDescriptor,
   entry: ActivityEntryRow,
   currentRow: Record<string, any> | null,

@@ -81,7 +81,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...mediaHandlers,
   ...profileHandlers,
   ...userEventHandlers,
-  ...activityHandlers,
   ...recurringExpenseHandlers,
   ...reminderHandlers,
   ...locationHandlers,
@@ -105,6 +104,7 @@ export const rpcHandlers: Record<string, RpcHandler> = {
 export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...customerHandlers,
   ...deletesHandlers,
+  ...activityHandlers,
 };
 
 // shortcut: this local handler still calls a Postgres-only helper (R2 cleanup),
@@ -142,6 +142,7 @@ export const MUTATION_NAMES = new Set<string>([
   "customers.upsertCustomer",
   "customers.deleteCustomer",
   "customers.updateCustomerAvatar",
+  "activity.reverse",
   "inventory.updateInventorySupplierAvatar",
   ...personnelMutations,
   ...settingsMutations,
