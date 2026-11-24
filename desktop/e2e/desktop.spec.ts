@@ -124,6 +124,31 @@ test("lock clears the query cache and every open dialog, shows no records, and f
   await expect(page.getByText("Unsaved Draft")).toHaveCount(0);
 });
 
+// Electron reports sleep as `suspend` on every OS, and screen lock as
+// `lock-screen` on macOS and Windows; the test fires them as the OS would.
+for (const event of ["suspend", "lock-screen"]) {
+  test(`the OS ${event} event locks the business file and leaves nothing from the records on screen`, async () => {
+    let page;
+    ({ app, page } = await launch(space.userData));
+    await createBusinessFile(app, page, join(space.dir, "Power Test.korvin"));
+    await goTo(page, "/operations/customers");
+    await addCustomer(page, "Seen Before Sleep");
+
+    await app.evaluate(({ powerMonitor }, name) => void powerMonitor.emit(name), event);
+    await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+    expect(await page.evaluate(() => document.body.innerHTML.includes("Seen Before Sleep"))).toBe(false);
+    const status = await page.evaluate(() => fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.status));
+    expect(status).toBe(423);
+
+    // Waking the computer or unlocking the screen opens nothing by itself.
+    await app.evaluate(({ powerMonitor }) => void (powerMonitor.emit("resume"), powerMonitor.emit("unlock-screen")));
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+    await unlock(page);
+    await expect(page.getByText("Seen Before Sleep").first()).toBeVisible();
+  });
+}
+
 test("the app locks itself after the idle period with no input", async () => {
   let page;
   ({ app, page } = await launch(space.userData, { KORVIN_IDLE_LOCK_MS: "2000" }));

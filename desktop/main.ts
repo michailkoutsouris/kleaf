@@ -10,6 +10,7 @@ import {
   ipcMain,
   Menu,
   net,
+  powerMonitor,
   protocol,
   session,
   utilityProcess,
@@ -289,6 +290,9 @@ if (!app.requestSingleInstanceLock()) {
 
     registerIpc();
     Menu.setApplicationMenu(buildMenu());
+    // Sleep locks on every OS; Electron reports screen lock on macOS and Windows only.
+    powerMonitor.on("suspend", () => void lockEverywhere());
+    powerMonitor.on("lock-screen", () => void lockEverywhere());
     startService();
     createWindow();
   });
