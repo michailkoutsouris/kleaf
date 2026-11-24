@@ -29,11 +29,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/ui/glass";
-import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
-import {
-  addressValueToOrganizationFields,
-  buildOrganizationAddressValue,
-} from "@/shared/address";
 import { formatMoney } from "@/shared/currency";
 
 const EMPTY_PROFILE: BusinessProfile = {
@@ -58,7 +53,6 @@ const OrganizationSettings = () => {
     api.businessProfile.getBusinessProfile,
   );
   const [editMode, setEditMode] = useState(false);
-  const [addressSearchInput, setAddressSearchInput] = useState("");
   const [metadata, setMetadata] = useState<BusinessProfile>(EMPTY_PROFILE);
   const [saving, setSaving] = useState(false);
 
@@ -70,13 +64,11 @@ const OrganizationSettings = () => {
     DEFAULT_SETTINGS.currency,
   );
   const [savingBaseAmount, setSavingBaseAmount] = useState(false);
-  const addressLanguage = getLanguage() === "el" ? "el" : "en";
 
   // Show the saved profile whenever the owner is not editing it.
   useEffect(() => {
     if (savedProfile && !editMode) {
       setMetadata({ ...EMPTY_PROFILE, ...savedProfile });
-      setAddressSearchInput("");
     }
   }, [savedProfile, editMode]);
 
@@ -153,17 +145,21 @@ const OrganizationSettings = () => {
     }
   };
 
-  const organizationAddress = [
-    metadata.street && metadata.streetNumber
-      ? `${metadata.street} ${metadata.streetNumber}`
-      : metadata.street || "",
-    metadata.postalCode && metadata.city
-      ? `${metadata.postalCode} ${metadata.city}`
-      : metadata.city || metadata.postalCode || "",
-    metadata.region ? `${t("Region")} ${metadata.region}` : "",
-  ]
-    .filter(Boolean)
-    .join(", ");
+  // One plain, hand-typed field per row; nothing is looked up online.
+  const textRow = (
+    field: Exclude<keyof BusinessProfile, "businessProfession">,
+    title: string,
+    description?: string,
+  ) => (
+    <SettingsRow wideControl title={title} description={description}>
+      <Input
+        value={metadata[field]}
+        onChange={(e) => setMetadata({ ...metadata, [field]: e.target.value })}
+        disabled={!editMode}
+        aria-label={title}
+      />
+    </SettingsRow>
+  );
 
   return (
     <PageTransition>
@@ -233,65 +229,27 @@ const OrganizationSettings = () => {
             <SettingsPanel>
               {/* Fields stay inputs and go disabled outside edit mode, so the
                   row layout doesn't reflow when Edit is toggled. */}
-              <SettingsRow
-                wideControl
-                title={t("Company Name")}
-                description={t("The legal name your business trades under.")}
-              >
-                <Input
-                  value={metadata.companyName}
-                  onChange={(e) =>
-                    setMetadata({ ...metadata, companyName: e.target.value })
-                  }
-                  disabled={!editMode}
-                  aria-label={t("Company Name")}
-                />
-              </SettingsRow>
-
-              <SettingsRow
-                wideControl
-                title={t("Tax ID (AFM)")}
-                description={t("Printed on every invoice and receipt.")}
-              >
-                <Input
-                  value={metadata.taxId}
-                  onChange={(e) =>
-                    setMetadata({ ...metadata, taxId: e.target.value })
-                  }
-                  disabled={!editMode}
-                  aria-label={t("Tax ID (AFM)")}
-                />
-              </SettingsRow>
-
-              <SettingsRow
-                wideControl
-                title={t("GEMI Number")}
-                description={t("Your business registry number.")}
-              >
-                <Input
-                  value={metadata.gemiNumber}
-                  onChange={(e) =>
-                    setMetadata({ ...metadata, gemiNumber: e.target.value })
-                  }
-                  disabled={!editMode}
-                  aria-label={t("GEMI Number")}
-                />
-              </SettingsRow>
-
-              <SettingsRow
-                wideControl
-                title={t("Competent GEMI Service")}
-                description={t("The chamber your registration is filed with.")}
-              >
-                <Input
-                  value={metadata.gemiOffice}
-                  onChange={(e) =>
-                    setMetadata({ ...metadata, gemiOffice: e.target.value })
-                  }
-                  disabled={!editMode}
-                  aria-label={t("Competent GEMI Service")}
-                />
-              </SettingsRow>
+              {textRow(
+                "companyName",
+                t("Company Name"),
+                t("The legal name your business trades under."),
+              )}
+              {textRow(
+                "taxId",
+                t("Tax ID (AFM)"),
+                t("Printed on every invoice and receipt."),
+              )}
+              {textRow("taxOffice", t("Tax Office"))}
+              {textRow(
+                "gemiNumber",
+                t("GEMI Number"),
+                t("Your business registry number."),
+              )}
+              {textRow(
+                "gemiOffice",
+                t("Competent GEMI Service"),
+                t("The chamber your registration is filed with."),
+              )}
 
               {/* Stacked + textarea: the activity description runs far longer
                   than the other fields (the full ΚΑΔ wording), so it needs the
@@ -318,43 +276,15 @@ const OrganizationSettings = () => {
                 />
               </SettingsRow>
 
-              {/* Address: the autocomplete is far too wide to sit beside its
-                  label, so this row stacks. */}
-              {editMode ? (
-                <SettingsRow
-                  stacked
-                  title={t("Address")}
-                  description={t("Where the business is registered.")}
-                >
-                  <AddressAutocomplete
-                    id="organization-settings-address"
-                    address={buildOrganizationAddressValue(
-                      metadata,
-                      addressLanguage,
-                    )}
-                    setAddress={(nextAddress) =>
-                      setMetadata((prev) => ({
-                        ...prev,
-                        ...addressValueToOrganizationFields(nextAddress),
-                      }))
-                    }
-                    searchInput={addressSearchInput}
-                    setSearchInput={setAddressSearchInput}
-                    dialogTitle={t("Address details")}
-                    placeholder={t("Enter street address")}
-                    disabled={saving}
-                    showCountryField={false}
-                  />
-                </SettingsRow>
-              ) : (
-                <SettingsRow
-                  wideControl
-                  title={t("Business Address")}
-                  description={t("Where the business is registered.")}
-                >
-                  <p className="text-sm">{organizationAddress || "—"}</p>
-                </SettingsRow>
+              {textRow(
+                "street",
+                t("Street"),
+                t("Where the business is registered."),
               )}
+              {textRow("streetNumber", t("Street Number"))}
+              {textRow("city", t("City"))}
+              {textRow("postalCode", t("Postal Code"))}
+              {textRow("region", t("Region"))}
             </SettingsPanel>
           </SettingsSection>
 

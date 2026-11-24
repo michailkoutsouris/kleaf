@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -19,11 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
-import {
-  buildCustomerAddressValue,
-  type AddressAutocompleteValue,
-} from "@/shared/address";
+import { t } from "@/lib/i18n";
 import {
   LOCATION_TYPES,
   saveLocation,
@@ -83,13 +79,10 @@ export function LocationDialog({
 }: LocationDialogProps) {
   const { toast } = useToast();
   const [form, setForm] = useState<LocationForm>(emptyForm);
-  const [addressSearchInput, setAddressSearchInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const addressLanguage = getLanguage() === "el" ? "el" : "en";
 
   useEffect(() => {
     if (!open) return;
-    setAddressSearchInput("");
     setForm(
       location
         ? {
@@ -148,23 +141,6 @@ export function LocationDialog({
     }
   };
 
-  const applyAddress = (next: AddressAutocompleteValue) => {
-    setForm((current) => ({
-      ...current,
-      // Store a single-line street address, plus the structured parts the
-      // Places lookup resolves (mirrors the customer/supplier dialogs).
-      address:
-        [next.streetName, next.streetNumber].filter(Boolean).join(" ").trim() ||
-        next.address1 ||
-        next.formattedAddress ||
-        "",
-      city: next.city ?? "",
-      postalCode: next.postalCode ?? "",
-      region: next.region ?? "",
-      country: next.countryAlpha3 || next.country || "",
-    }));
-  };
-
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <FormDialogShell
@@ -217,27 +193,11 @@ export function LocationDialog({
               </SelectContent>
             </Select>
           </Field>
-          <Field>
-            <FieldLabel htmlFor="location-address">{t("Address")}</FieldLabel>
-            <AddressAutocomplete
-              id="location-address"
-              address={buildCustomerAddressValue(
-                {
-                  address: form.address,
-                  city: form.city,
-                  postalCode: form.postalCode,
-                  country: form.country,
-                },
-                addressLanguage,
-              )}
-              setAddress={applyAddress}
-              searchInput={addressSearchInput}
-              setSearchInput={setAddressSearchInput}
-              dialogTitle={t("Address details")}
-              placeholder={t("Enter street address")}
-              preserveCountryOnClear
-            />
-          </Field>
+          <AddressFields
+            idPrefix="location"
+            value={form}
+            onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
+          />
           <Field>
             <FieldLabel htmlFor="location-phone">{t("Phone")}</FieldLabel>
             <Input

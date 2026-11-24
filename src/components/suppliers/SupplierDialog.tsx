@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,7 @@ import {
   type InventorySupplierPaymentTerms,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { measureAsync } from "@/lib/performanceMarks";
 import {
   Plus,
@@ -50,10 +50,6 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
 import { inventorySupplierProfileSchema, validateInput } from "@/lib/validation";
 import { cn } from "@/lib/utils";
-import {
-  addressValueToSupplierFields,
-  buildSupplierAddressValue,
-} from "@/shared/address";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 
 interface SupplierDialogProps {
@@ -117,11 +113,9 @@ const SupplierDialog = ({
   const [mobile, setMobile] = useState("");
   const [website, setWebsite] = useState("");
   const [address, setAddress] = useState("");
-  const [addressSearchInput, setAddressSearchInput] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [country, setCountry] = useState("GRC");
-  const addressLanguage = getLanguage() === "el" ? "el" : "en";
 
   // Form state - Financial
   const [paymentTerms, setPaymentTerms] =
@@ -174,7 +168,6 @@ const SupplierDialog = ({
         setMobile(supplier.mobile || "");
         setWebsite(supplier.website || "");
         setAddress(supplier.address || "");
-        setAddressSearchInput("");
         setCity(supplier.city || "");
         setPostalCode(supplier.postalCode || "");
         setCountry(supplier.country || "GRC");
@@ -199,7 +192,6 @@ const SupplierDialog = ({
         setMobile("");
         setWebsite("");
         setAddress("");
-        setAddressSearchInput("");
         setCity("");
         setPostalCode("");
         setCountry("GRC");
@@ -617,34 +609,16 @@ const SupplierDialog = ({
                 />
               </Field>
 
-              {/* Address */}
-              <Field>
-                <FieldLabel htmlFor="supplier-address-autocomplete">{t("Address")}</FieldLabel>
-                <AddressAutocomplete
-                  id="supplier-address-autocomplete"
-                  address={buildSupplierAddressValue(
-                    {
-                      address,
-                      city,
-                      postalCode,
-                      country,
-                    },
-                    addressLanguage,
-                  )}
-                  setAddress={(nextAddress) => {
-                    const nextFields = addressValueToSupplierFields(nextAddress);
-                    setAddress(nextFields.address);
-                    setCity(nextFields.city);
-                    setPostalCode(nextFields.postalCode);
-                    setCountry(nextFields.country);
-                  }}
-                  searchInput={addressSearchInput}
-                  setSearchInput={setAddressSearchInput}
-                  dialogTitle={t("Address details")}
-                  placeholder={t("Enter street address")}
-                  preserveCountryOnClear
-                />
-              </Field>
+              <AddressFields
+                idPrefix="supplier"
+                value={{ address, city, postalCode, country }}
+                onChange={(patch) => {
+                  if (patch.address !== undefined) setAddress(patch.address);
+                  if (patch.city !== undefined) setCity(patch.city);
+                  if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+                  if (patch.country !== undefined) setCountry(patch.country);
+                }}
+              />
             </TabbedFormContent>
 
             {/* Financial Tab */}

@@ -8,10 +8,6 @@ const saveCustomerMock = vi.fn();
 const updateCustomerMock = vi.fn();
 const toastMock = vi.fn();
 
-vi.mock("@/components/ui/address-autocomplete", () => ({
-  AddressAutocomplete: () => <input aria-label="Address" />,
-}));
-
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: toastMock }),
 }));
@@ -63,5 +59,34 @@ describe("CustomerDialog local-first submit", () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue(new Response("[]"));
+    vi.stubGlobal("fetch", fetchMock);
+    saveCustomerMock.mockResolvedValue({ id: "CUS-TYPED001" });
+
+    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/full name/i), "Maria Example");
+    await user.click(screen.getByRole("tab", { name: /contact details/i }));
+    await user.type(screen.getByRole("textbox", { name: "Address" }), "Odos Ermou 42, 2nd floor");
+    await user.type(screen.getByRole("textbox", { name: "City" }), "Athens");
+    await user.type(screen.getByRole("textbox", { name: "Postal Code" }), "105 63");
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+
+    expect(saveCustomerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: "Odos Ermou 42, 2nd floor",
+        city: "Athens",
+        postal_code: "105 63",
+        country: "GRC",
+      }),
+    );
+    // Only the app's own RPC calls (the price lists); nothing looks the address up.
+    for (const [url] of fetchMock.mock.calls) expect(String(url)).toMatch(/^\/api\/rpc\//);
   });
 });
