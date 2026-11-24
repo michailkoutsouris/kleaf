@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   reissueRecoveryKey: (passphrase: string) => ipcRenderer.invoke("korvin:reissue-recovery-key", passphrase),
   confirmRecoveryKey: (recoveryKey: string) => ipcRenderer.invoke("korvin:confirm-recovery-key", recoveryKey),
   revealKey: (passphrase: string) => ipcRenderer.invoke("korvin:reveal-key", passphrase),
+  idlePeriod: () => ipcRenderer.invoke("korvin:idle-period"),
+  setIdlePeriod: (minutes: number) => ipcRenderer.invoke("korvin:set-idle-period", minutes),
 });
 
 function subscribe(channel: string, callback: () => void) {

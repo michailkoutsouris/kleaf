@@ -131,17 +131,58 @@ test("lock clears the query cache and every open dialog, shows no records, and f
   await expect(page.getByText("Unsaved Draft")).toHaveCount(0);
 });
 
-test("the app locks itself after the idle period with no input", async () => {
+// Electron reports sleep as `suspend` on every OS, and screen lock as
+// `lock-screen` on macOS and Windows; the test fires them as the OS would.
+for (const event of ["suspend", "lock-screen"]) {
+  test(`the OS ${event} event locks the business file and leaves nothing from the records on screen`, async () => {
+    let page;
+    ({ app, page } = await launch(space.userData));
+    await createBusinessFile(app, page, join(space.dir, "Power Test.korvin"));
+    await goTo(page, "/operations/customers");
+    await addCustomer(page, "Seen Before Sleep");
+
+    await app.evaluate(({ powerMonitor }, name) => void powerMonitor.emit(name), event);
+    await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+    expect(await page.evaluate(() => document.body.innerHTML.includes("Seen Before Sleep"))).toBe(false);
+    const status = await page.evaluate(() => fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.status));
+    expect(status).toBe(423);
+
+    // Waking the computer or unlocking the screen opens nothing by itself.
+    await app.evaluate(({ powerMonitor }) => void (powerMonitor.emit("resume"), powerMonitor.emit("unlock-screen")));
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+    await unlock(page);
+    await expect(page.getByText("Seen Before Sleep").first()).toBeVisible();
+  });
+}
+
+test("the idle period is set in settings, applies at once, locks the app once it elapses and survives a restart", async () => {
+  test.setTimeout(180_000);
   let page;
-  ({ app, page } = await launch(space.userData, { KORVIN_IDLE_LOCK_MS: "2000" }));
+  ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Idle Test.korvin"));
+  await goTo(page, "/settings/organization");
+  const idlePeriod = page.getByRole("combobox", { name: "Idle period" });
+  await expect(idlePeriod).toHaveText("15 minutes");
+  await idlePeriod.click();
+  await page.getByRole("option", { name: "1 minute" }).click();
+  await expect(idlePeriod).toHaveText("1 minute");
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Idle Customer");
 
-  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible({ timeout: 10_000 });
+  // A minute with no input, and no restart in between.
+  const idleFrom = Date.now();
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible({ timeout: 90_000 });
+  expect(Date.now() - idleFrom).toBeGreaterThan(45_000);
   expect(await page.locator("body").innerText()).not.toContain("Idle Customer");
   const status = await page.evaluate(() => fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.status));
   expect(status).toBe(423);
+
+  await app.close();
+  ({ app, page } = await launch(space.userData));
+  await unlock(page);
+  await goTo(page, "/settings/organization");
+  await expect(page.getByRole("combobox", { name: "Idle period" })).toHaveText("1 minute");
 });
 
 test("customers are listed, created and edited, and a stale save in a second window is refused", async () => {

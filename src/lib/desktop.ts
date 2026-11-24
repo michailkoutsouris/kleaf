@@ -11,6 +11,10 @@ export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
 export type BackupStatus = { folder: string | null; last: BackupRecord | null };
 
+/** The idle periods, in minutes, that settings offer; the main process accepts only these. */
+export const IDLE_PERIOD_MINUTES = [1, 5, 10, 15, 30, 60] as const;
+export const DEFAULT_IDLE_PERIOD_MINUTES = 15;
+
 export type KorvinDesktop = {
   status(): Promise<DesktopReply<BusinessFileStatus>>;
   /** Asks where to save the new business file; null when the person cancels. */
@@ -40,6 +44,10 @@ export type KorvinDesktop = {
   confirmRecoveryKey(recoveryKey: string): Promise<DesktopReply<null | DesktopError>>;
   /** The raw database key as hex, for standard SQLCipher tools. Never store it. */
   revealKey(passphrase: string): Promise<DesktopReply<{ databaseKey: string } | DesktopError>>;
+  /** Minutes with no input before the business file locks, saved on this computer. */
+  idlePeriod(): Promise<number>;
+  /** Saves one of IDLE_PERIOD_MINUTES; it applies at once. */
+  setIdlePeriod(minutes: number): Promise<DesktopReply<null | DesktopError>>;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
   /** Records changed: a save in any window, or by an agent. */

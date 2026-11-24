@@ -118,7 +118,7 @@ describe("database connections", () => {
 });
 
 describe("while locked", () => {
-  it("holds no open database and refuses every dispatch call", async () => {
+  it("holds no open database and refuses every dispatch call, from the window and from an agent", async () => {
     const { service, path } = await freshBusinessFile();
     await saveCustomer(service, "Kostas Dimitriou");
     await service.lock();
@@ -132,7 +132,9 @@ describe("while locked", () => {
       ["customers.upsertCustomer", { fullName: "X", country: "GR", clientMutationId: "c1" }],
       ["no.suchRpc", {}],
     ] as const) {
-      await expect(service.dispatch(name, args, "desktop")).rejects.toMatchObject({ code: "LOCKED", status: 423 });
+      for (const source of ["desktop", "mcp:Test agent"] as const) {
+        await expect(service.dispatch(name, args, source)).rejects.toMatchObject({ code: "LOCKED", status: 423 });
+      }
     }
   });
 });
