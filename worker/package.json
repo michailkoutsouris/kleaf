@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "dev:local": "tsx scripts/dev-local.ts",
     "build:app": "cd .. && bun run build",
     "test": "bun x vitest run --config vitest.config.ts",
     "test:runtime": "bun x vitest run --config vitest.worker.config.ts",
@@ -40,6 +41,7 @@
     "@cloudflare/workers-types": "5.20260715.1",
     "@types/ws": "^8.5.13",
     "drizzle-kit": "^0.31.0",
+    "tsx": "4.22.4",
     "typescript": "^5.8.3",
     "vitest": "^4.0.10",
     "wrangler": "^4.105.0",
