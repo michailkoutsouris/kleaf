@@ -82,7 +82,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...profileHandlers,
   ...userEventHandlers,
   ...activityHandlers,
-  ...deletesHandlers,
   ...recurringExpenseHandlers,
   ...reminderHandlers,
   ...locationHandlers,
@@ -105,6 +104,7 @@ export const rpcHandlers: Record<string, RpcHandler> = {
 // service (src/local/service.ts) serves them; index.ts no longer does.
 export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...customerHandlers,
+  ...deletesHandlers,
 };
 
 // shortcut: this local handler still calls a Postgres-only helper (R2 cleanup),
