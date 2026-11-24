@@ -67,7 +67,6 @@ export function useOrganizationCurrency() {
   return {
     currencyCode,
     currencySuffix: getCurrencyInputSuffix(currencyCode),
-    formatAmount: (amount: number | string | null | undefined, locale?: string) =>
-      formatMoney(amount, currencyCode, { locale }),
+    formatAmount: (amount: number | string | null | undefined) => formatMoney(amount, currencyCode),
   };
 }

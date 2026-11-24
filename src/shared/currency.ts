@@ -1,5 +1,7 @@
 import { currencies } from "country-data-list";
 
+import { formatNumber } from "@/lib/formats";
+
 export const DEFAULT_CURRENCY_CODE = "EUR";
 
 
@@ -122,16 +124,11 @@ export function getCurrencySearchAliases(
   );
 }
 
-export function getCurrencyLocale(language = "en") {
-  return language === "el" ? "el-GR" : "en-US";
-}
-
 export function formatMoney(
   amount: number | string | null | undefined,
   currencyCode: string | null | undefined,
   options: {
     fallbackCurrency?: string;
-    locale?: string;
     minimumFractionDigits?: number;
     maximumFractionDigits?: number;
   } = {},
@@ -145,10 +142,10 @@ export function formatMoney(
   const value = Number(amount ?? 0);
   const fallbackDigits = currency?.decimals ?? 2;
 
-  return new Intl.NumberFormat(options.locale || "en-US", {
+  return formatNumber(value, {
     style: "currency",
     currency: currency?.code || DEFAULT_CURRENCY_CODE,
     minimumFractionDigits: options.minimumFractionDigits ?? fallbackDigits,
     maximumFractionDigits: options.maximumFractionDigits ?? fallbackDigits,
-  }).format(Number.isFinite(value) ? value : 0);
+  });
 }
