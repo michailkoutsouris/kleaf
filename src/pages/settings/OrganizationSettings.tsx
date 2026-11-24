@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Pencil, Save, X } from "@/components/ui/phosphor-icons";
 
 import PageTransition from "@/components/PageTransition";
+import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
 import { MydataSettingsCard } from "@/components/settings/MydataSettingsCard";
@@ -287,6 +288,9 @@ const OrganizationSettings = () => {
               {textRow("region", t("Region"))}
             </SettingsPanel>
           </SettingsSection>
+
+          {/* ── Backups (desktop app only) ────────────────────────── */}
+          <BackupSettingsCard />
 
           {/* ── Cash Register ────────────────────────────────────── */}
           <SettingsCashRegisterSection

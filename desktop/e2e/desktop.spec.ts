@@ -7,6 +7,7 @@ import { join } from "node:path";
 
 import {
   addCustomer,
+  answerBackupFolderStep,
   answerOpenDialog,
   answerSaveDialog,
   clickMenu,
@@ -62,7 +63,7 @@ test("first run creates a business file, prints the recovery key and opens the a
   await page.getByLabel("I have stored my recovery key somewhere safe").check();
   await proceed.click();
 
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await answerBackupFolderStep(app, page);
   expect(readdirSync(path).sort()).toEqual(expect.arrayContaining(["business.db", "key-envelope.json"]));
 });
 

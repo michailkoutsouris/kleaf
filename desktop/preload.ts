@@ -8,6 +8,11 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   open: () => ipcRenderer.invoke("korvin:open"),
   unlock: (secret: { passphrase: string } | { recoveryKey: string }) => ipcRenderer.invoke("korvin:unlock", secret),
   lock: () => ipcRenderer.invoke("korvin:lock"),
+  backupStatus: () => ipcRenderer.invoke("korvin:backup-status"),
+  chooseBackupFolder: () => ipcRenderer.invoke("korvin:choose-backup-folder"),
+  backUp: () => ipcRenderer.invoke("korvin:back-up"),
+  chooseBackup: () => ipcRenderer.invoke("korvin:choose-backup"),
+  restore: (secret: { passphrase: string } | { recoveryKey: string }) => ipcRenderer.invoke("korvin:restore", secret),
   onStateChanged: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on("korvin:state-changed", listener);

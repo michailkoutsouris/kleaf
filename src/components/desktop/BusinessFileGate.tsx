@@ -1,7 +1,8 @@
 // In the desktop app, nothing from the records renders until a business file
-// is unlocked. The gate shows first-run setup (create a business file, then its
-// recovery key) or the unlock screen. Lock reloads every window (main process),
-// so the gate is also what a locked window shows.
+// is unlocked. The gate shows first-run setup (create a business file, its
+// recovery key, then the backup folder), restoring a backup, or the unlock
+// screen. Lock reloads every window (main process), so the gate is also what a
+// locked window shows.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -10,9 +11,24 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { ArrowLeft, ArrowRight, FolderOpen, Loader2, Plus, Printer, Unlock } from "@/components/ui/phosphor-icons";
+import {
+  ArrowLeft,
+  ArrowRight,
+  FolderOpen,
+  Loader2,
+  Plus,
+  Printer,
+  RotateCcw,
+  Unlock,
+} from "@/components/ui/phosphor-icons";
 import { Spinner } from "@/components/ui/spinner";
-import { desktop, type BusinessFileStatus, type DesktopError, type KorvinDesktop } from "@/lib/desktop";
+import {
+  desktop,
+  onShowRestoreScreen,
+  type BusinessFileStatus,
+  type DesktopError,
+  type KorvinDesktop,
+} from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
 const MIN_PASSPHRASE_LENGTH = 8;
@@ -52,10 +68,12 @@ function ErrorLine({ text }: { text: string | null }) {
 function CreateScreen({
   api,
   onCreated,
+  onRestore,
   onBack,
 }: {
   api: KorvinDesktop;
   onCreated: (recoveryKey: string) => void;
+  onRestore: () => void;
   onBack?: () => void;
 }) {
   const [passphrase, setPassphrase] = useState("");
@@ -123,7 +141,166 @@ function CreateScreen({
           <FolderOpen className="h-4 w-4" />
           {t("Open an existing business file")}
         </Button>
+        <Button variant="ghost" onClick={onRestore}>
+          <RotateCcw className="h-4 w-4" />
+          {t("Restore a backup")}
+        </Button>
       </div>
+    </Screen>
+  );
+}
+
+/** The passphrase or recovery-key field, with the link that switches between them. */
+function SecretField({
+  useRecoveryKey,
+  value,
+  onChange,
+  onToggle,
+}: {
+  useRecoveryKey: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  onToggle: () => void;
+}) {
+  return (
+    <>
+      <Field>
+        <FieldLabel htmlFor="unlock-secret">{useRecoveryKey ? t("Recovery key") : t("Passphrase")}</FieldLabel>
+        {useRecoveryKey ? (
+          <Input
+            id="unlock-secret"
+            autoComplete="off"
+            autoFocus
+            className="font-mono"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        ) : (
+          <PasswordInput
+            id="unlock-secret"
+            autoComplete="current-password"
+            autoFocus
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        )}
+      </Field>
+      <Button type="button" variant="link" className="px-0" onClick={onToggle}>
+        {useRecoveryKey ? t("Use the passphrase instead") : t("Use the recovery key instead")}
+      </Button>
+    </>
+  );
+}
+
+/** Restores a backup as a new business file; one the person already has is never changed. */
+function RestoreScreen({
+  api,
+  onRestored,
+  onBack,
+}: {
+  api: KorvinDesktop;
+  onRestored: () => void;
+  onBack: () => void;
+}) {
+  const [backupName, setBackupName] = useState<string | null>(null);
+  const [useRecoveryKey, setUseRecoveryKey] = useState(false);
+  const [secret, setSecret] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const choose = async () => {
+    const name = await api.chooseBackup();
+    if (name) setBackupName(name);
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const reply = await api.restore(useRecoveryKey ? { recoveryKey: secret } : { passphrase: secret });
+      if (!reply) return; // the person cancelled the save dialog
+      if (reply.status === 200) onRestored();
+      else setError(errorText(reply.body));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen
+      title={t("Restore a backup")}
+      description={t(
+        "Restoring makes a new business file from a backup, at a place you choose. A business file you already have is never changed.",
+      )}
+    >
+      <div className="space-y-2">
+        <Button variant="outline" className="w-full" onClick={() => void choose()}>
+          <FolderOpen className="h-4 w-4" />
+          {t("Choose backup file")}
+        </Button>
+        {backupName ? <p className="break-all text-center text-sm text-muted-foreground">{backupName}</p> : null}
+      </div>
+      <form className="space-y-4" onSubmit={submit}>
+        <SecretField
+          useRecoveryKey={useRecoveryKey}
+          value={secret}
+          onChange={setSecret}
+          onToggle={() => {
+            setUseRecoveryKey((value) => !value);
+            setSecret("");
+            setError(null);
+          }}
+        />
+        <ErrorLine text={error} />
+        <Button type="submit" className="w-full" disabled={busy || !secret || !backupName}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+          {t("Restore")}
+        </Button>
+      </form>
+      <Button variant="ghost" onClick={onBack}>
+        <ArrowLeft className="h-4 w-4" />
+        {t("Back")}
+      </Button>
+    </Screen>
+  );
+}
+
+/** Setup's last step: where automatic backups go. It can be chosen later in Settings. */
+function BackupFolderScreen({ api, onDone }: { api: KorvinDesktop; onDone: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const choose = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const reply = await api.chooseBackupFolder();
+      if (!reply) return; // the person cancelled the folder dialog
+      if (reply.status === 200) onDone();
+      else setError(errorText(reply.body));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen
+      title={t("Choose a backup folder")}
+      description={t(
+        "Each day you close LM Korvin, it writes an encrypted backup of your business file to this folder and keeps the last 14. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.",
+      )}
+    >
+      <ErrorLine text={error} />
+      <Button className="w-full" disabled={busy} onClick={() => void choose()}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}
+        {t("Choose backup folder")}
+      </Button>
+      <Button variant="ghost" className="w-full" disabled={busy} onClick={onDone}>
+        <ArrowRight className="h-4 w-4" />
+        {t("Not now")}
+      </Button>
+      <p className="text-sm text-muted-foreground">{t("You can choose or change it later in Settings.")}</p>
     </Screen>
   );
 }
@@ -191,44 +368,22 @@ function UnlockScreen({
   return (
     <Screen title={t("Unlock your business file")} description={fileName(path)}>
       <form className="space-y-4" onSubmit={submit}>
-        <Field>
-          <FieldLabel htmlFor="unlock-secret">{useRecoveryKey ? t("Recovery key") : t("Passphrase")}</FieldLabel>
-          {useRecoveryKey ? (
-            <Input
-              id="unlock-secret"
-              autoComplete="off"
-              autoFocus
-              className="font-mono"
-              value={secret}
-              onChange={(event) => setSecret(event.target.value)}
-            />
-          ) : (
-            <PasswordInput
-              id="unlock-secret"
-              autoComplete="current-password"
-              autoFocus
-              value={secret}
-              onChange={(event) => setSecret(event.target.value)}
-            />
-          )}
-        </Field>
+        <SecretField
+          useRecoveryKey={useRecoveryKey}
+          value={secret}
+          onChange={setSecret}
+          onToggle={() => {
+            setUseRecoveryKey((value) => !value);
+            setSecret("");
+            setError(null);
+          }}
+        />
         <ErrorLine text={error} />
         <Button type="submit" className="w-full" disabled={busy || !secret}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Unlock className="h-4 w-4" />}
           {t("Unlock")}
         </Button>
       </form>
-      <Button
-        variant="link"
-        className="px-0"
-        onClick={() => {
-          setUseRecoveryKey((value) => !value);
-          setSecret("");
-          setError(null);
-        }}
-      >
-        {useRecoveryKey ? t("Use the passphrase instead") : t("Use the recovery key instead")}
-      </Button>
       <div className="flex flex-wrap gap-2">
         <Button variant="ghost" onClick={() => void api.open()}>
           <FolderOpen className="h-4 w-4" />
@@ -246,13 +401,14 @@ function UnlockScreen({
 function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNode }) {
   const [status, setStatus] = useState<BusinessFileStatus | null>(null);
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [screen, setScreen] = useState<"create" | "restore" | "backup-folder" | null>(null);
 
   const refresh = useCallback(async () => setStatus((await api.status()).body), [api]);
   useEffect(() => {
     void refresh();
     return api.onStateChanged(() => void refresh());
   }, [api, refresh]);
+  useEffect(() => onShowRestoreScreen(() => setScreen("restore")), []);
 
   if (!status) {
     return (
@@ -266,19 +422,42 @@ function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNod
       <RecoveryKeyScreen
         recoveryKey={recoveryKey}
         onDone={() => {
-          // A new business file starts on the dashboard, whatever route the window had.
-          window.history.replaceState(null, "", "/");
           setRecoveryKey(null);
-          setCreating(false);
+          setScreen("backup-folder");
         }}
       />
     );
   }
-  if (!status.path || creating) {
+  if (screen === "backup-folder") {
+    return (
+      <BackupFolderScreen
+        api={api}
+        onDone={() => {
+          // A new business file starts on the dashboard, whatever route the window had.
+          window.history.replaceState(null, "", "/");
+          setScreen(null);
+        }}
+      />
+    );
+  }
+  if (screen === "restore") {
+    return (
+      <RestoreScreen
+        api={api}
+        onBack={() => setScreen(null)}
+        onRestored={() => {
+          setScreen("backup-folder");
+          void refresh();
+        }}
+      />
+    );
+  }
+  if (!status.path || screen === "create") {
     return (
       <CreateScreen
         api={api}
-        onBack={status.path ? () => setCreating(false) : undefined}
+        onBack={status.path ? () => setScreen(null) : undefined}
+        onRestore={() => setScreen("restore")}
         onCreated={(key) => {
           setRecoveryKey(key);
           void refresh();
@@ -287,7 +466,9 @@ function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNod
     );
   }
   if (status.locked) {
-    return <UnlockScreen api={api} path={status.path} onUnlocked={() => void refresh()} onCreate={() => setCreating(true)} />;
+    return (
+      <UnlockScreen api={api} path={status.path} onUnlocked={() => void refresh()} onCreate={() => setScreen("create")} />
+    );
   }
   return <>{children}</>;
 }

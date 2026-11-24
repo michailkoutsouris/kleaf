@@ -6,6 +6,9 @@ export type DesktopReply<T = unknown> = { status: number; body: T };
 export type DesktopError = { code?: string; message?: string };
 export type BusinessFileStatus = { path: string | null; locked: boolean };
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
+/** One backup attempt, as the local service records it. */
+export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
+export type BackupStatus = { folder: string | null; last: BackupRecord | null };
 
 export type KorvinDesktop = {
   status(): Promise<DesktopReply<BusinessFileStatus>>;
@@ -15,8 +18,30 @@ export type KorvinDesktop = {
   open(): Promise<void>;
   unlock(secret: UnlockSecret): Promise<DesktopReply<null | DesktopError>>;
   lock(): Promise<void>;
+  backupStatus(): Promise<DesktopReply<BackupStatus | null>>;
+  /** Asks for the backup folder; null when the person cancels. */
+  chooseBackupFolder(): Promise<DesktopReply<null | DesktopError> | null>;
+  /** Backs up the open business file into the backup folder now. */
+  backUp(): Promise<DesktopReply<BackupRecord | DesktopError>>;
+  /** Asks which backup to restore and returns its file name; null when the person cancels. */
+  chooseBackup(): Promise<string | null>;
+  /**
+   * Asks where to save the restored business file (null when cancelled), then
+   * restores the chosen backup. A 200 carries the closed business file's automatic backup attempt.
+   */
+  restore(secret: UnlockSecret): Promise<DesktopReply<BackupRecord | null | DesktopError> | null>;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
 };
 
 export const desktop = (globalThis as { korvinDesktop?: KorvinDesktop }).korvinDesktop;
+
+const RESTORE_EVENT = "korvin:show-restore";
+
+/** Shows the restore screen over the app (Settings → Backups); the gate listens for it. */
+export const showRestoreScreen = () => window.dispatchEvent(new Event(RESTORE_EVENT));
+
+export function onShowRestoreScreen(callback: () => void) {
+  window.addEventListener(RESTORE_EVENT, callback);
+  return () => window.removeEventListener(RESTORE_EVENT, callback);
+}
