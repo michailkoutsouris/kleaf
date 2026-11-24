@@ -55,6 +55,7 @@ describe("dev HTTP adapter", () => {
       ["GET", "/api/rpc/customers.listCustomers"],
       ["POST", "/api/auth/sign-in/email"],
       ["GET", "/api/organization/current"],
+      ["POST", "/api/billing/webhook"],
     ]) {
       const response = await fetch(`${base}${path}`, { method });
       expect(response.status, `${method} ${path}`).toBe(404);

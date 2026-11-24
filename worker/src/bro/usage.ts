@@ -5,8 +5,6 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { agentUsage } from "../db/schema";
 import type { Env } from "../types";
-import { billingEnabled, resolveEntitlements } from "../lib/entitlements";
-import { consumeCredits, creditStatus, ensureBalance, ensureFreeAllowance } from "../lib/credits";
 
 export const DEFAULT_DAILY_TOKEN_BUDGET = 2_000_000;
 
@@ -41,9 +39,7 @@ export async function tokensUsedToday(
   return Number(row.inputTokens ?? 0) + Number(row.outputTokens ?? 0);
 }
 
-// The B.R.O. budget gate. When billing is armed → the org's remaining prepaid
-// credits; otherwise → the legacy per-org daily token cap (unchanged behaviour
-// while dormant). `reason` lets the caller pick the right message/upsell.
+// The B.R.O. budget gate: the per-org daily token cap.
 export async function overBudget(
   env: Env,
   db: Db,
@@ -51,20 +47,6 @@ export async function overBudget(
   userId: string,
   now: number,
 ): Promise<{ over: boolean; reason: "credits" | "daily" }> {
-  if (billingEnabled(env)) {
-    const ent = await resolveEntitlements(env, organizationId);
-    if (ent.plan === "free") await ensureFreeAllowance(env, organizationId);
-    const { remaining, hasRow } = await creditStatus(env, organizationId);
-    if (hasRow) return { over: remaining <= 0, reason: "credits" };
-    // No balance row: the create-org trial seed failed/hasn't landed, or a paid
-    // org lost its row. Self-heal from the resolved entitlement (idempotent) so a
-    // legitimately-entitled org is never permanently blocked by a missing row.
-    if (ent.isActive && Number.isFinite(ent.creditAllowance) && ent.creditAllowance > 0) {
-      await ensureBalance(env, organizationId, ent.creditAllowance, ent.periodEnd);
-      return { over: false, reason: "credits" };
-    }
-    return { over: true, reason: "credits" };
-  }
   const used = await tokensUsedToday(db, organizationId, userId, now);
   return { over: used >= dailyBudget(env), reason: "daily" };
 }
@@ -100,10 +82,4 @@ export async function recordUsage(
         updatedAt: now,
       },
     });
-
-  // agent_usage above is telemetry (per user/day, kept regardless). The billing
-  // meter is the credit ledger — decrement it only when billing is armed.
-  if (billingEnabled(env)) {
-    await consumeCredits(env, organizationId, userId, inputTokens + outputTokens, "bro_turn");
-  }
 }

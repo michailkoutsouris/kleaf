@@ -6,15 +6,11 @@ import { createPool, getDb, getSql } from "./db/client";
 import { MUTATION_NAMES, rpcHandlers } from "./routes/registry";
 import { registerExternalRoutes } from "./routes/external";
 import { registerBroRoutes } from "./routes/bro";
-import { registerBillingRoutes } from "./routes/billing";
 import { runDueSchedules } from "./routes/schedules";
 import { registerShareRoutes } from "./routes/share";
 import { registerBookingRoutes } from "./routes/booking";
-import { submitEnterpriseLead } from "./routes/enterprise";
 import { HttpError, requireOrgSession } from "./session";
 import { verifyUploadToken } from "./lib/uploadToken";
-import { enterpriseSubmitLeadSchema } from "./validation/enterprise";
-import { verifyTurnstile } from "./lib/turnstile";
 import { isRpcError, RpcError } from "./lib/rpc-error";
 import { requireClientMutationId } from "./lib/mutation-contract";
 import { reconcileUnknownR2Cleanups } from "./lib/r2-cleanup";
@@ -231,13 +227,6 @@ app.use("/api/rpc/*", async (c, next) => {
   return next();
 });
 
-app.use("/api/rpc/enterprise.submitLead", async (c, next) => {
-  if (c.req.method === "POST" && (await overLimit(c.env.RL_EXTERNAL, clientIp(c)))) {
-    return c.json({ error: "Too many requests. Please slow down." }, 429);
-  }
-  return next();
-});
-
 // B.R.O. chat spends paid LLM tokens — throttle POST turns per IP (the daily
 // per-org token budget is the harder cap; this is the burst guard).
 for (const broPath of ["/api/bro/chat", "/api/bro/confirm", "/api/bro/upload", "/api/bro/ingest", "/api/bro/ingest/*"]) {
@@ -315,49 +304,9 @@ registerBookingRoutes(app);
 // ── B.R.O. agent (streaming chat + conversations) ─────────────────────────
 registerBroRoutes(app);
 
-// ── Billing (Polar.sh webhook) ────────────────────────────────────────────
-registerBillingRoutes(app);
-
 // ── Business RPC dispatch ──────────────────────────────────────────────────
 app.post("/api/rpc/:name", async (c) => {
   const name = c.req.param("name");
-
-  // Public pricing-page lead capture. It intentionally does not require an org
-  // session because enterprise prospects can contact sales before signing up.
-  if (name === "enterprise.submitLead") {
-    try {
-      const rawArgs = (await c.req.json().catch(() => ({}))) as Record<string, any>;
-      const parsed = enterpriseSubmitLeadSchema.safeParse(rawArgs);
-      if (!parsed.success) {
-        return c.json(
-          {
-            status: 400,
-            code: "VALIDATION_ERROR",
-            message: `Invalid arguments: ${formatArgsError(parsed.error)}`,
-            retryable: false,
-            requestId: c.res.headers.get("X-Korvin-Request-Id"),
-          },
-          400,
-        );
-      }
-      // Bot guard (no-op when Turnstile is disabled). Public unauthenticated route.
-      if (!(await verifyTurnstile(c.env, parsed.data.turnstileToken, clientIp(c)))) {
-        return c.json({ error: "Verification failed. Please try again." }, 400);
-      }
-      const result = await submitEnterpriseLead(c.env, parsed.data);
-      return c.json(result);
-    } catch (err) {
-      const capacityResponse = handleDatabaseCapacityError(
-        c,
-        err,
-        `rpc:${name}`,
-      );
-      if (capacityResponse) return capacityResponse;
-      console.error("[public rpc] enterprise.submitLead failed:", err);
-      Sentry.captureException(err, { data: { rpc: name } });
-      return c.json({ error: GENERIC_SERVER_ERROR }, 500);
-    }
-  }
 
   const handler = rpcHandlers[name];
   if (!handler) return c.json({

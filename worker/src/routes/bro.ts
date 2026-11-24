@@ -8,8 +8,6 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Env } from "../types";
 import { getDb, createPool } from "../db/client";
 import { requireOrgSession } from "../session";
-import { billingEnabled, requireFeature, resolveEntitlements } from "../lib/entitlements";
-import { creditStatus, creditsUsedInCurrentPeriod, ensureFreeAllowance } from "../lib/credits";
 import { agentConversations, agentJobs, agentMessages } from "../db/schema";
 import {
   ensureConversation,
@@ -54,24 +52,6 @@ export function registerBroRoutes(app: App) {
     if (!broEnabled(c.env)) return c.json({ enabled: false }, 200);
     const db = getDb(c.env);
     const now = Date.now();
-    if (billingEnabled(c.env)) {
-      const ent = await resolveEntitlements(c.env, session.organizationId);
-      if (ent.plan === "free") await ensureFreeAllowance(c.env, session.organizationId);
-      const balance = await creditStatus(c.env, session.organizationId);
-      const allowance = Number.isFinite(ent.creditAllowance) ? ent.creditAllowance : null;
-      return c.json({
-        enabled: true,
-        plan: ent.plan,
-        paused: balance.hasRow && balance.remaining <= 0,
-        credits: {
-          allowance,
-          topupRemaining: balance.hasRow ? balance.topup : 0,
-          remaining: balance.hasRow ? balance.remaining : allowance,
-          used: await creditsUsedInCurrentPeriod(c.env, session.organizationId),
-          periodEnd: balance.periodEnd ?? ent.periodEnd,
-        },
-      });
-    }
     const used = await tokensUsedToday(db, session.organizationId, session.userId, now);
     const budget = dailyBudget(c.env);
     return c.json({
@@ -295,7 +275,6 @@ export function registerBroRoutes(app: App) {
     const pool = c.get("pool");
     const session = requireOrgSession();
     if (!broEnabled(c.env)) return c.json({ error: "B.R.O. is not available." }, 503);
-    await requireFeature(c.env, session.organizationId, "bulkIngest");
     const body = (await c.req.json().catch(() => ({}))) as {
       conversationId?: string;
       instruction?: string;
@@ -326,7 +305,6 @@ export function registerBroRoutes(app: App) {
     const pool = c.get("pool");
     const session = requireOrgSession();
     if (!broEnabled(c.env)) return c.json({ error: "B.R.O. is not available." }, 503);
-    await requireFeature(c.env, session.organizationId, "bulkIngest");
     const res = await stepIngestJob(
       { db: getDb(c.env), env: c.env, pool, session, bucket: c.env.FILES },
       c.req.param("id"),
@@ -340,7 +318,6 @@ export function registerBroRoutes(app: App) {
     const pool = c.get("pool");
     const session = requireOrgSession();
     if (!broEnabled(c.env)) return c.json({ error: "B.R.O. is not available." }, 503);
-    await requireFeature(c.env, session.organizationId, "bulkIngest");
     const body = (await c.req.json().catch(() => ({}))) as { decisions?: IngestDecisions };
     const res = await applyIngestJob(
       { db: getDb(c.env), env: c.env, pool, session },

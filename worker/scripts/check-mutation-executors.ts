@@ -9,10 +9,6 @@ import {
 // tests/registry; sending a provider request inside runOrgMutation is forbidden.
 const EXTERNAL_INTENT_MUTATIONS = new Set([
   "accountant.emailExport",
-  "billing.cancelSubscription",
-  "billing.createCheckout",
-  "billing.createPortalSession",
-  "billing.createTopUp",
   "mydata.cancelInvoice",
   "mydata.submitInvoice",
   "receivables.sendReminder",

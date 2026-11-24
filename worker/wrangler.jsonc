@@ -23,8 +23,7 @@
     "CORS_ORIGINS": "http://localhost:8080,http://127.0.0.1:8080",
     "TURNSTILE_ENABLED": "false",
     "BRO_ENABLED": "false",
-    "MYDATA_ENABLED": "false",
-    "BILLING_ENABLED": "false"
+    "MYDATA_ENABLED": "false"
   },
   // Frontend: the built Vite SPA is served as Workers Static Assets from the
   // SAME Worker as the API (single origin, no CORS).

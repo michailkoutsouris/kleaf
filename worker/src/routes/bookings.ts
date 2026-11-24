@@ -12,7 +12,6 @@ import { logEntityActivity } from "../lib/activity";
 import { runOrgMutation } from "../lib/mutation-executor";
 import { atomicVersionIncrement, lockMutationResources, resolveConditionalWrite } from "../lib/mutation-races";
 import { HttpError } from "../session";
-import { requireFeature } from "../lib/entitlements";
 import type { RpcHandler } from "./types";
 
 type Booking = typeof bookings.$inferSelect;
@@ -132,7 +131,6 @@ const upsertBooking: RpcHandler = async ({ env, pool, session, args }) => {
 
 const setMyDataStatus: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
-  await requireFeature(env, orgId, "myData");
   return runOrgMutation(
     { pool: pool ?? createPool(env), organizationId: orgId, operationName: "bookings.setMyDataStatus", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "read-committed", versionPolicy: "optional", externalEffects: "none" } },
     async ({ tx, expectedVersion }) => {
