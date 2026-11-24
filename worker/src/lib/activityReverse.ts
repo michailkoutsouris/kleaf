@@ -40,6 +40,7 @@ export interface ActivityEntryRow {
   entity_label: string | null;
   before: Record<string, any> | null;
   after: Record<string, any> | null;
+  client_mutation_id?: string | null;
   reversed_at: number | null;
   reversal_of_id: string | null;
 }
