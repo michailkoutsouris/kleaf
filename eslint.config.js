@@ -87,7 +87,6 @@ export default tseslint.config(
       "src/components/ui/navigation-menu.tsx",
       "src/components/ui/sonner.tsx",
       "src/components/ui/toggle.tsx",
-      "src/context/AuthContext.tsx",
     ],
     rules: {
       "react-refresh/only-export-components": "off",
