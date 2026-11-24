@@ -48,7 +48,26 @@ describe("dev HTTP adapter", () => {
     expect(await response.json()).toMatchObject({ code: "RPC_NOT_AVAILABLE" });
   });
 
-  it("refuses anything but POST /api/rpc/<name>", async () => {
+  it("serves a stored file's bytes at GET /api/files/<id>, never to be cached", async () => {
+    const { rpc, base } = await adapter();
+    const customer = await (await rpc("customers.upsertCustomer", { fullName: "File Owner", country: "GR", clientMutationId: "c1" })).json();
+    const bytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const updated = await (
+      await rpc("customers.updateCustomerAvatar", {
+        id: customer.publicId,
+        file: { mimeType: "image/png", data: Buffer.from(bytes).toString("base64") },
+        clientMutationId: "c2",
+      })
+    ).json();
+
+    const response = await fetch(`${base}${updated.avatarUrl}`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+
+  it("refuses anything but POST /api/rpc/<name> and GET /api/files/<id>", async () => {
     const { base } = await adapter();
 
     for (const [method, path] of [
@@ -61,6 +80,9 @@ describe("dev HTTP adapter", () => {
       ["POST", "/api/bro/upload"],
       ["POST", "/api/bro/ingest/job-1/apply"],
       ["POST", "/api/billing/webhook"],
+      // Files are uploaded inside the mutation that stores them, never posted on their own.
+      ["POST", "/api/files"],
+      ["POST", "/api/files/0f6c2a1e-0000-4000-8000-000000000000"],
       // The online lookups are gone: business registry, address and avatar source.
       ["GET", "/api/business-registry/lookup/094014201"],
       ["GET", "/api/gemi-lookup/094014201"],
