@@ -14,7 +14,15 @@ import { AWAITING_LOCAL_PORT, isRegisteredRpc, localRpcHandlers, MUTATION_NAMES 
 import type { ChangeSource, LocalSession } from "../routes/types";
 import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
-import { connectionSettings, exclusive, openConnection, readOnlyPool, writePool, type Connection } from "./database";
+import {
+  connectionSettings,
+  exclusive,
+  openConnection,
+  readOnlyPool,
+  writePool,
+  type Connection,
+  type LocalPool,
+} from "./database";
 import {
   createEnvelope,
   measureArgon2,
@@ -35,6 +43,8 @@ const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle-local", import.me
 const CHANGE_SOURCE = /^(desktop|browser|mcp:.+)$/;
 
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
+/** Announced after an RPC committed a change, so every surface can refresh what it shows. */
+export type LocalChange = { rpc: string; changeSource: ChangeSource };
 export type LocalService = ReturnType<typeof createLocalService>;
 
 /**
@@ -44,6 +54,7 @@ export type LocalService = ReturnType<typeof createLocalService>;
 export function createLocalService(options: { argon2?: Argon2Params } = {}) {
   let file: { path: string; envelope: KeyEnvelope } | null = null;
   let open: { writer: Connection; reader: Connection } | null = null;
+  const changeListeners = new Set<(change: LocalChange) => void>();
 
   const lockedError = () =>
     new RpcError({ status: 423, code: "LOCKED", message: "LM Korvin is locked." });
@@ -143,6 +154,12 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
 
     lock,
 
+    /** Calls `listener` after every RPC that committed a change; returns the unsubscribe. */
+    onChange(listener: (change: LocalChange) => void) {
+      changeListeners.add(listener);
+      return () => void changeListeners.delete(listener);
+    },
+
     status() {
       return {
         path: file?.path ?? null,
@@ -193,10 +210,19 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
         userId: null,
         changeSource,
       };
+      let committed = false;
+      const writes = writePool(current.writer);
+      const pool: LocalPool = {
+        transaction: async (work) => {
+          const result = await writes.transaction(work);
+          committed = true;
+          return result;
+        },
+      };
       try {
         const result = await handler({
           db: current.reader.db,
-          pool: isMutation ? writePool(current.writer) : readOnlyPool,
+          pool: isMutation ? pool : readOnlyPool,
           session,
           args: validArgs,
         });
@@ -214,7 +240,20 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
           message: "Something went wrong. Please try again.",
           cause: error,
         });
+      } finally {
+        // Also after a failure: a handler may have committed before it threw.
+        if (committed) announce({ rpc: name, changeSource });
       }
     },
   };
+
+  function announce(change: LocalChange) {
+    for (const listener of changeListeners) {
+      try {
+        listener(change);
+      } catch (error) {
+        console.error("[local service] a change listener failed:", error); // the change itself is committed
+      }
+    }
+  }
 }
