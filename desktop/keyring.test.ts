@@ -228,6 +228,20 @@ describe("unlocking with the keyring", () => {
     expect(shell(service).offersUnlock(true)).toBe(true);
   });
 
+  it("does not unlock when a lock comes while the keyring answers", async () => {
+    const service = await remembered();
+    const safeStorage = fakeSafeStorage();
+    const remember = shell(service, safeStorage);
+    const decrypt = safeStorage.decryptStringAsync.getMockImplementation()!;
+    safeStorage.decryptStringAsync.mockImplementationOnce(async (encrypted) => {
+      remember.locked();
+      return decrypt(encrypted);
+    });
+
+    expect(await remember.unlock()).toMatchObject({ status: 423, body: { code: "KEYRING_AFTER_LOCK" } });
+    expect(askedToUnlock(service)).toBe(false);
+  });
+
   it("is never tried off Linux", async () => {
     const service = await remembered();
     const remember = shell(service, fakeSafeStorage(), "darwin");

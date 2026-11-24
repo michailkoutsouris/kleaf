@@ -122,9 +122,6 @@ export function createRemember({
 
     /** Unlocks with the kept secret, or says why the passphrase is needed instead. */
     async unlock(): Promise<Reply> {
-      if (lockedThisRun) {
-        return refused(423, "KEYRING_AFTER_LOCK", "After a lock, LM Korvin needs the passphrase until it restarts.");
-      }
       const { path } = await selected();
       const entry = path ? (await readEntries())[path] : undefined;
       const keyring = await identify();
@@ -144,6 +141,10 @@ export function createRemember({
         .decryptStringAsync(Buffer.from(entry.secret, "base64"))
         .then(({ result }) => result, () => null);
       if (keyringSecret === null) return unavailable();
+      // Checked last, so a lock while the keyring answered still wins.
+      if (lockedThisRun) {
+        return refused(423, "KEYRING_AFTER_LOCK", "After a lock, LM Korvin needs the passphrase until it restarts.");
+      }
       return call({ op: "unlock", secret: { keyringSecret } });
     },
   };
