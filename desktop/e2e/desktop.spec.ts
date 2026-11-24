@@ -1,6 +1,6 @@
 // The desktop app driven through Playwright's Electron launcher, unpackaged.
 // These become Seam 3 (packaged app) tests once the app is packaged.
-import { expect, test, type ElectronApplication } from "@playwright/test";
+import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,6 +17,12 @@ import {
   unlock,
   workspace,
 } from "./app";
+import { LANGUAGES, type Language } from "../../src/lib/i18n";
+import { de } from "../../src/lib/translations/de";
+import { en } from "../../src/lib/translations/en";
+import { es } from "../../src/lib/translations/es";
+import { fr } from "../../src/lib/translations/fr";
+import { it as italian } from "../../src/lib/translations/it";
 
 // The customer list shows cards ("Edit") or a table ("Edit customer").
 const EDIT = /^Edit( customer)?$/;
@@ -289,4 +295,81 @@ test("a browser-style download opens a native save dialog and writes only where 
   await page.waitForTimeout(1_000);
   expect(existsSync(downloads) ? readdirSync(downloads) : []).toEqual([]);
   expect(readdirSync(join(space.dir, "chosen"))).toEqual(["customers.csv"]);
+});
+
+// The text of every text node under `selector`, in document order, apart from
+// text marked as another language (the picker's language names). Text nodes
+// rather than innerText, which would apply CSS uppercasing.
+const texts = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const out: string[] = [];
+    while (walker.nextNode()) {
+      const text = walker.currentNode.textContent!.trim();
+      if (text && !walker.currentNode.parentElement!.closest("body [lang]")) out.push(text);
+    }
+    return out;
+  });
+
+const keysByEnglishText = new Map<string, string[]>();
+for (const [key, text] of Object.entries(en)) {
+  keysByEnglishText.set(text, [...(keysByEnglishText.get(text) ?? []), key]);
+}
+
+// Where `shown` differs from the English texts as `table` translates them: each
+// English UI string must appear as its translation, and anything else (names,
+// numbers, shortcuts) as it is.
+const untranslated = (english: string[], shown: string[], table: Record<string, string>) =>
+  english.flatMap((text, i) => {
+    const expected = (keysByEnglishText.get(text) ?? [text]).map((key) => table[key] ?? key);
+    return expected.includes(shown[i]) ? [] : [{ english: text, expected, shown: shown[i] ?? null }];
+  });
+
+test("each new language translates navigation and settings with no English left, and survives a restart", async () => {
+  let page;
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Languages.korvin"));
+  await page.getByRole("button", { name: "Settings" }).click();
+  const englishMenu = await texts(page, "[role=menu]");
+  await page.keyboard.press("Escape");
+  const englishNavigation = await texts(page, "aside");
+  await goTo(page, "/settings/organization");
+  await expect(page.getByRole("heading", { name: "Business profile" })).toBeVisible();
+  const englishSettings = await texts(page, "main");
+  // Enough UI strings that "nothing left in English" says something.
+  const uiStrings = [...englishMenu, ...englishNavigation, ...englishSettings].filter((text) =>
+    keysByEnglishText.has(text),
+  );
+  expect(uiStrings.length).toBeGreaterThan(40);
+
+  const tables: [Language, Record<string, string>][] = [
+    ["de", de],
+    ["fr", fr],
+    ["es", es],
+    ["it", italian],
+  ];
+  let current: Record<string, string> = en;
+  for (const [lang, table] of tables) {
+    await goTo(page, "/dashboard");
+    await page.getByRole("button", { name: current["Settings"] }).click();
+    await page.getByRole("menuitemradio", { name: new RegExp(`^${LANGUAGES[lang].name}`) }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+
+    await page.getByRole("button", { name: table["Settings"] }).click();
+    expect(untranslated(englishMenu, await texts(page, "[role=menu]"), table), `${lang} menu`).toEqual([]);
+    await page.keyboard.press("Escape");
+    expect(untranslated(englishNavigation, await texts(page, "aside"), table), `${lang} navigation`).toEqual([]);
+    await goTo(page, "/settings/organization");
+    await expect(page.getByRole("heading", { name: table["Business profile"] })).toBeVisible();
+    expect(untranslated(englishSettings, await texts(page, "main"), table), `${lang} settings`).toEqual([]);
+
+    await app.close();
+    ({ app, page } = await launch(space.userData, {}, { keepLanguage: true }));
+    await expect(page.getByRole("heading", { name: table["Unlock your business file"] })).toBeVisible();
+    await page.getByLabel(table["Passphrase"], { exact: true }).fill(PASSPHRASE);
+    await page.getByRole("button", { name: table["Unlock"] }).click();
+    await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+    expect(untranslated(englishNavigation, await texts(page, "aside"), table), `${lang} after restart`).toEqual([]);
+    current = table;
+  }
 });
