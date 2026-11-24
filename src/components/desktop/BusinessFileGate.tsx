@@ -6,22 +6,21 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { ArrowLeft, ArrowRight, FolderOpen, Loader2, Plus, Printer, Unlock } from "@/components/ui/phosphor-icons";
+import { ArrowLeft, ArrowRight, FolderOpen, Loader2, Plus, Unlock } from "@/components/ui/phosphor-icons";
 import { Spinner } from "@/components/ui/spinner";
-import { desktop, type BusinessFileStatus, type DesktopError, type KorvinDesktop } from "@/lib/desktop";
+import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
+import {
+  desktop,
+  desktopErrorText,
+  MIN_PASSPHRASE_LENGTH,
+  type BusinessFileStatus,
+  type KorvinDesktop,
+} from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
-const MIN_PASSPHRASE_LENGTH = 8;
-
-function errorText(body: unknown) {
-  const { code, message } = (body ?? {}) as DesktopError;
-  if (code === "WRONG_PASSPHRASE") return t("The passphrase is not correct. Check it and try again.");
-  return t(message || "Something went wrong. Please try again.");
-}
 
 const fileName = (path: string) => path.split(/[\\/]/).pop()!.replace(/\.korvin$/, "");
 
@@ -73,7 +72,7 @@ function CreateScreen({
       const reply = await api.create(passphrase);
       if (!reply) return; // the person cancelled the save dialog
       if (reply.status === 200) onCreated((reply.body as { recoveryKey: string }).recoveryKey);
-      else setError(errorText(reply.body));
+      else setError(desktopErrorText(reply.body));
     } finally {
       setBusy(false);
     }
@@ -131,26 +130,8 @@ function CreateScreen({
 function RecoveryKeyScreen({ recoveryKey, onDone }: { recoveryKey: string; onDone: () => void }) {
   const [stored, setStored] = useState(false);
   return (
-    <Screen
-      title={t("Your recovery key")}
-      description={t(
-        "If you forget your passphrase, this key is the only way to open your business file. Print it or write it down and keep it somewhere safe, away from this computer. Anyone who has it can open your records.",
-      )}
-    >
-      <p
-        aria-label={t("Recovery key")}
-        className="select-all break-words rounded-md border border-border bg-secondary/40 p-4 text-center font-mono text-lg leading-relaxed tracking-wide"
-      >
-        {recoveryKey}
-      </p>
-      <Button variant="outline" className="w-full print:hidden" onClick={() => window.print()}>
-        <Printer className="h-4 w-4" />
-        {t("Print recovery key")}
-      </Button>
-      <div className="flex items-center gap-2 print:hidden">
-        <Checkbox id="recovery-key-stored" checked={stored} onCheckedChange={(value) => setStored(value === true)} />
-        <FieldLabel htmlFor="recovery-key-stored">{t("I have stored my recovery key somewhere safe")}</FieldLabel>
-      </div>
+    <Screen title={t("Your recovery key")}>
+      <RecoveryKeyPrintout recoveryKey={recoveryKey} stored={stored} onStoredChange={setStored} />
       <Button className="w-full print:hidden" disabled={!stored} onClick={onDone}>
         <ArrowRight className="h-4 w-4" />
         {t("Continue")}
@@ -182,7 +163,7 @@ function UnlockScreen({
     try {
       const reply = await api.unlock(useRecoveryKey ? { recoveryKey: secret } : { passphrase: secret });
       if (reply.status === 200) onUnlocked();
-      else setError(errorText(reply.body));
+      else setError(desktopErrorText(reply.body));
     } finally {
       setBusy(false);
     }

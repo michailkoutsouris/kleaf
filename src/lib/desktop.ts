@@ -1,6 +1,7 @@
 // The desktop shell's preload API (desktop/preload.ts), present only when the
 // app runs in the Electron window. Lifecycle calls answer like the API: a
 // status and a JSON body, the body of an error being the RpcError's JSON.
+import { t } from "@/lib/i18n";
 
 export type DesktopReply<T = unknown> = { status: number; body: T };
 export type DesktopError = { code?: string; message?: string };
@@ -27,3 +28,12 @@ export type KorvinDesktop = {
 };
 
 export const desktop = (globalThis as { korvinDesktop?: KorvinDesktop }).korvinDesktop;
+
+export const MIN_PASSPHRASE_LENGTH = 8;
+
+/** What to tell the person when a lifecycle call fails. */
+export function desktopErrorText(body: unknown) {
+  const { code, message } = (body ?? {}) as DesktopError;
+  if (code === "WRONG_PASSPHRASE") return t("The passphrase is not correct. Check it and try again.");
+  return t(message || "Something went wrong. Please try again.");
+}

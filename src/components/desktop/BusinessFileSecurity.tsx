@@ -1,0 +1,318 @@
+// Settings → Business file security, in the desktop app only: change the
+// passphrase, issue a new recovery key and reveal the database key. Each asks
+// for the secret again (device unlock never counts) and the local service
+// rewraps only one slot of the key envelope, so each takes effect at once.
+import { useState } from "react";
+
+import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { Check, Eye, Key, KeyRound, Loader2, X } from "@/components/ui/phosphor-icons";
+import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { useToast } from "@/hooks/use-toast";
+import { desktop, desktopErrorText, MIN_PASSPHRASE_LENGTH, type KorvinDesktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
+import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
+
+type DialogName = "passphrase" | "recovery" | "reveal";
+type DialogProps = { api: KorvinDesktop; onClose: () => void };
+
+/** Outside the desktop app (the dev web build) there is no business file to protect. */
+export function BusinessFileSecurity() {
+  return desktop ? <BusinessFileSecuritySection api={desktop} /> : null;
+}
+
+export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
+  const [open, setOpen] = useState<DialogName | null>(null);
+  const onClose = () => setOpen(null);
+  const action = (name: DialogName, icon: React.ReactNode, label: string) => (
+    <Button variant="outline" size="settings-action" onClick={() => setOpen(name)}>
+      <SettingsButtonContent icon={icon} label={label} showLabelOnMobile />
+    </Button>
+  );
+
+  return (
+    <SettingsSection
+      title={t("Business file security")}
+      description={t("The passphrase and the recovery key protect your business file on this computer.")}
+    >
+      <SettingsPanel>
+        <SettingsRow
+          title={t("Passphrase")}
+          description={t("Change the passphrase you unlock with. If you forgot it, the recovery key proves it's you.")}
+        >
+          {action("passphrase", <Key className="h-4 w-4" />, t("Change passphrase"))}
+        </SettingsRow>
+        <SettingsRow
+          title={t("Recovery key")}
+          description={t("Retire the old recovery key, for example if a printout was lost.")}
+        >
+          {action("recovery", <KeyRound className="h-4 w-4" />, t("Issue new recovery key"))}
+        </SettingsRow>
+        <SettingsRow
+          title={t("Database key (advanced)")}
+          description={t("For opening your business file in standard SQLCipher tools.")}
+        >
+          {action("reveal", <Eye className="h-4 w-4" />, t("Reveal database key"))}
+        </SettingsRow>
+      </SettingsPanel>
+
+      {/* Each dialog mounts only while open, so nothing typed or shown outlives it. */}
+      <Dialog open={open !== null} onOpenChange={(value) => !value && onClose()}>
+        {open === "passphrase" ? <ChangePassphraseDialog api={api} onClose={onClose} /> : null}
+        {open === "recovery" ? <NewRecoveryKeyDialog api={api} onClose={onClose} /> : null}
+        {open === "reveal" ? <RevealKeyDialog api={api} onClose={onClose} /> : null}
+      </Dialog>
+    </SettingsSection>
+  );
+}
+
+function CancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => void; busy?: boolean; label?: string }) {
+  return (
+    <Button variant="outline" onClick={onClose} disabled={busy}>
+      <X className="h-4 w-4" />
+      {label}
+    </Button>
+  );
+}
+
+const BusyIcon = ({ busy, icon }: { busy: boolean; icon: React.ReactNode }) =>
+  busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{icon}</>;
+
+function PassphraseField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <PasswordInput id={id} autoComplete="off" value={value} onChange={(event) => onChange(event.target.value)} />
+    </Field>
+  );
+}
+
+function ChangePassphraseDialog({ api, onClose }: DialogProps) {
+  const { toast } = useToast();
+  const [useRecoveryKey, setUseRecoveryKey] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [repeated, setRepeated] = useState("");
+  const [busy, setBusy] = useState(false);
+  const fail = (description: string) =>
+    toast({ title: t("Couldn't change the passphrase"), description, variant: "destructive" });
+
+  const submit = async () => {
+    if (next.length < MIN_PASSPHRASE_LENGTH) return fail(t("Use at least 8 characters."));
+    if (next !== repeated) return fail(t("The passphrases do not match."));
+    setBusy(true);
+    try {
+      const reply = await api.changePassphrase(useRecoveryKey ? { recoveryKey: current } : { passphrase: current }, next);
+      if (reply.status !== 200) return fail(desktopErrorText(reply.body));
+      toast({
+        title: t("Passphrase changed"),
+        description: t(
+          "Backups made before this change still open with the old passphrase or the recovery key. The next backup uses the new passphrase.",
+        ),
+      });
+      onClose();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <FormDialogShell
+      title={t("Change passphrase")}
+      description={t("The change takes effect at once. Your records are not re-encrypted.")}
+      contentClassName="sm:max-w-md"
+    >
+      <div className="space-y-4">
+        <Field>
+          <FieldLabel htmlFor="current-secret">{useRecoveryKey ? t("Recovery key") : t("Current passphrase")}</FieldLabel>
+          {useRecoveryKey ? (
+            <Input
+              id="current-secret"
+              autoComplete="off"
+              className="font-mono"
+              value={current}
+              onChange={(event) => setCurrent(event.target.value)}
+            />
+          ) : (
+            <PasswordInput
+              id="current-secret"
+              autoComplete="off"
+              value={current}
+              onChange={(event) => setCurrent(event.target.value)}
+            />
+          )}
+          <Button
+            variant="link"
+            className="h-auto justify-start px-0"
+            onClick={() => {
+              setUseRecoveryKey((value) => !value);
+              setCurrent("");
+            }}
+          >
+            {useRecoveryKey ? t("Use the passphrase instead") : t("Use the recovery key instead")}
+          </Button>
+        </Field>
+        <PassphraseField id="next-passphrase" label={t("New passphrase")} value={next} onChange={setNext} />
+        <PassphraseField id="repeat-next-passphrase" label={t("Repeat the new passphrase")} value={repeated} onChange={setRepeated} />
+      </div>
+      <FormDialogFooter>
+        <CancelButton onClose={onClose} busy={busy} />
+        <Button onClick={() => void submit()} disabled={busy || !current || !next}>
+          <BusyIcon busy={busy} icon={<Check className="h-4 w-4" />} />
+          {t("Change passphrase")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
+  );
+}
+
+function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
+  const { toast } = useToast();
+  const [passphrase, setPassphrase] = useState("");
+  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
+  const [stored, setStored] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const run = async (call: () => Promise<{ status: number; body: unknown }>, done: (body: unknown) => void) => {
+    setBusy(true);
+    try {
+      const reply = await call();
+      if (reply.status === 200) return done(reply.body);
+      toast({ title: t("Couldn't issue a new recovery key"), description: desktopErrorText(reply.body), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const issue = () =>
+    run(
+      () => api.reissueRecoveryKey(passphrase),
+      (body) => setRecoveryKey((body as { recoveryKey: string }).recoveryKey),
+    );
+
+  const confirm = () =>
+    run(
+      () => api.confirmRecoveryKey(recoveryKey!),
+      () => {
+        toast({
+          title: t("New recovery key stored"),
+          description: t(
+            "Backups made before this change still open with the old recovery key or the passphrase. The next backup uses the new recovery key.",
+          ),
+        });
+        onClose();
+      },
+    );
+
+  if (!recoveryKey) {
+    return (
+      <FormDialogShell
+        title={t("Issue new recovery key")}
+        description={t("Once you confirm the new key, the old recovery key no longer opens your business file.")}
+        contentClassName="sm:max-w-md"
+      >
+        <PassphraseField id="recovery-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
+        <FormDialogFooter>
+          <CancelButton onClose={onClose} busy={busy} />
+          <Button onClick={() => void issue()} disabled={busy || !passphrase}>
+            <BusyIcon busy={busy} icon={<KeyRound className="h-4 w-4" />} />
+            {t("Issue new recovery key")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
+    );
+  }
+
+  return (
+    <FormDialogShell
+      title={t("Your new recovery key")}
+      description={t("Until you confirm, your old recovery key keeps working.")}
+      contentClassName="sm:max-w-md"
+    >
+      <RecoveryKeyPrintout recoveryKey={recoveryKey} stored={stored} onStoredChange={setStored} />
+      <FormDialogFooter>
+        <CancelButton onClose={onClose} busy={busy} />
+        <Button onClick={() => void confirm()} disabled={busy || !stored}>
+          <BusyIcon busy={busy} icon={<Check className="h-4 w-4" />} />
+          {t("Confirm")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
+  );
+}
+
+function RevealKeyDialog({ api, onClose }: DialogProps) {
+  const { toast } = useToast();
+  const [passphrase, setPassphrase] = useState("");
+  // Held only in this dialog's state: never stored, never sent anywhere.
+  const [databaseKey, setDatabaseKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const reveal = async () => {
+    setBusy(true);
+    try {
+      const reply = await api.revealKey(passphrase);
+      if (reply.status === 200) setDatabaseKey((reply.body as { databaseKey: string }).databaseKey);
+      else toast({ title: t("Couldn't reveal the key"), description: desktopErrorText(reply.body), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const warning = (
+    <p className="text-sm font-medium text-destructive">
+      {t(
+        "Anyone who has this key can read your business file without the passphrase. Changing the passphrase does not change this key.",
+      )}
+    </p>
+  );
+
+  if (!databaseKey) {
+    return (
+      <FormDialogShell title={t("Reveal database key")} contentClassName="sm:max-w-md">
+        <div className="space-y-4">
+          {warning}
+          <PassphraseField id="reveal-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
+        </div>
+        <FormDialogFooter>
+          <CancelButton onClose={onClose} busy={busy} />
+          <Button onClick={() => void reveal()} disabled={busy || !passphrase}>
+            <BusyIcon busy={busy} icon={<Eye className="h-4 w-4" />} />
+            {t("Reveal key")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
+    );
+  }
+
+  const literal = `x'${databaseKey}'`;
+  return (
+    <FormDialogShell title={t("Database key")} contentClassName="sm:max-w-lg">
+      <div className="space-y-4">
+        {warning}
+        <p
+          aria-label={t("Database key")}
+          className="select-all break-all rounded-md border border-border bg-secondary/40 p-3 font-mono text-sm"
+        >
+          {literal}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "To open your business file in SQLCipher tools: lock LM Korvin, copy business.db out of the business file folder, open the copy, and run this before anything else. It uses the SQLCipher 4 settings, the default.",
+          )}
+        </p>
+        <p className="select-all break-all rounded-md border border-border bg-secondary/40 p-3 font-mono text-xs">
+          {`PRAGMA key = "${literal}";`}
+        </p>
+      </div>
+      <FormDialogFooter>
+        <CancelButton onClose={onClose} label={t("Close")} />
+      </FormDialogFooter>
+    </FormDialogShell>
+  );
+}

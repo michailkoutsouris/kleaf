@@ -1668,6 +1668,18 @@
     @apply text-xs uppercase tracking-[0.08em] text-muted-foreground;
   }
 
+  /* While a print sheet (the recovery key) is on screen, printing shows only it,
+     even from inside a dialog over a page. */
+  @media print {
+    body:has(.korvin-print-sheet) * {
+      visibility: hidden;
+    }
+    .korvin-print-sheet,
+    .korvin-print-sheet * {
+      visibility: visible;
+    }
+  }
+
   .korvin-dialog-error-text {
     color: hsl(var(--destructive));
   }
