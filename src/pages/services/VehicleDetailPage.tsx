@@ -19,7 +19,6 @@ import {
   type LucideIcon,
 } from "@/components/ui/phosphor-icons";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -34,10 +33,8 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Customer } from "@/lib/storage";
@@ -165,8 +162,6 @@ const VehicleInfoItem = ({
 const VehicleDetailPage = () => {
   const { vehicleId } = useParams<{ vehicleId: string }>();
   const navigate = useNavigate();
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
 
   useEffect(() => {
     document.title = `LM Korvin - ${t("Vehicle")}`;
@@ -175,7 +170,6 @@ const VehicleDetailPage = () => {
   const { data: pageData, isPending: isInitialLoading } = useRpcQuery(
     api.pageData.getVehiclesPageData,
     {},
-    { enabled: hasOrganization },
   );
   const data = pageData as VehiclesPageData | undefined;
 
@@ -265,7 +259,7 @@ const VehicleDetailPage = () => {
   );
 
   useSetPageActions(
-    canEdit && vehicle ? (
+    vehicle ? (
       <Button onClick={() => setVehicleDialogOpen(true)}>
         <Edit className="h-4 w-4" />
         {t("Edit Vehicle")}
@@ -273,16 +267,6 @@ const VehicleDetailPage = () => {
     ) : null,
   );
 
-  if (!hasOrganization) {
-    return (
-      <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.vehicles}
-        title={t("Vehicle")}
-        showEmptyState
-        emptyState={<OrganizationRequiredState />}
-      />
-    );
-  }
 
   if (isInitialLoading || !data) {
     return (
@@ -489,7 +473,7 @@ const VehicleDetailPage = () => {
               <RepairOrdersTable
                 repairOrders={linkedRepairOrders}
                 vehicles={[vehicle]}
-                canManage={canEdit}
+                canManage
                 onEdit={(order) => {
                   setEditingRepairOrder(order);
                   setRepairDialogOpen(true);
@@ -501,7 +485,7 @@ const VehicleDetailPage = () => {
               <AppointmentsTable
                 appointments={linkedAppointments}
                 vehicles={[vehicle]}
-                canManage={canEdit}
+                canManage
                 onEdit={(appointment) => {
                   setEditingAppointment(appointment);
                   setAppointmentDialogOpen(true);
@@ -516,7 +500,7 @@ const VehicleDetailPage = () => {
                   <VehicleSalesListingsTable
                     listings={linkedListings}
                     vehicles={[vehicle]}
-                    canManage={canEdit}
+                    canManage
                     onEdit={(listing) => {
                       setEditingListing(listing);
                       setListingDialogOpen(true);
@@ -529,7 +513,7 @@ const VehicleDetailPage = () => {
                     rentals={linkedRentals}
                     vehicles={[vehicle]}
                     customers={data.customers}
-                    canManage={canEdit}
+                    canManage
                     onEdit={(rental) => {
                       setEditingRental(rental);
                       setRentalDialogOpen(true);
@@ -543,69 +527,67 @@ const VehicleDetailPage = () => {
         </div>
       </ServicePageShell>
 
-      {canEdit ? (
-        <>
-          <VehicleDialog
-            open={vehicleDialogOpen}
-            onClose={() => setVehicleDialogOpen(false)}
-            vehicle={vehicle}
-            customers={data.customers}
-          />
-          <RepairOrderDialog
-            open={repairDialogOpen}
-            onClose={() => {
-              setRepairDialogOpen(false);
-              setEditingRepairOrder(undefined);
-            }}
-            repairOrder={editingRepairOrder}
-            vehicles={data.vehicles}
-            customers={data.customers}
-            productsServices={data.productsServices}
-            inventoryItems={data.inventoryItems}
-          />
-          <AppointmentDialog
-            open={appointmentDialogOpen}
-            onClose={() => {
-              setAppointmentDialogOpen(false);
-              setEditingAppointment(undefined);
-            }}
-            appointment={editingAppointment}
-            vehicles={data.vehicles}
-            customers={data.customers}
-          />
-          <VehicleSalesListingDialog
-            open={listingDialogOpen}
-            onClose={() => {
-              setListingDialogOpen(false);
-              setEditingListing(undefined);
-            }}
-            listing={editingListing}
-            vehicles={data.vehicles}
-            customers={data.customers}
-          />
-          <MarkSoldDialog
-            open={Boolean(markSoldListing)}
-            onClose={() => setMarkSoldListing(null)}
-            listing={markSoldListing}
-            customers={data.customers}
-          />
-          <RentalAgreementDialog
-            open={rentalDialogOpen}
-            onClose={() => {
-              setRentalDialogOpen(false);
-              setEditingRental(undefined);
-            }}
-            rental={editingRental}
-            vehicles={data.vehicles}
-            customers={data.customers}
-          />
-          <CloseRentalDialog
-            open={Boolean(closingRental)}
-            onClose={() => setClosingRental(null)}
-            rental={closingRental}
-          />
-        </>
-      ) : null}
+      <>
+        <VehicleDialog
+          open={vehicleDialogOpen}
+          onClose={() => setVehicleDialogOpen(false)}
+          vehicle={vehicle}
+          customers={data.customers}
+        />
+        <RepairOrderDialog
+          open={repairDialogOpen}
+          onClose={() => {
+            setRepairDialogOpen(false);
+            setEditingRepairOrder(undefined);
+          }}
+          repairOrder={editingRepairOrder}
+          vehicles={data.vehicles}
+          customers={data.customers}
+          productsServices={data.productsServices}
+          inventoryItems={data.inventoryItems}
+        />
+        <AppointmentDialog
+          open={appointmentDialogOpen}
+          onClose={() => {
+            setAppointmentDialogOpen(false);
+            setEditingAppointment(undefined);
+          }}
+          appointment={editingAppointment}
+          vehicles={data.vehicles}
+          customers={data.customers}
+        />
+        <VehicleSalesListingDialog
+          open={listingDialogOpen}
+          onClose={() => {
+            setListingDialogOpen(false);
+            setEditingListing(undefined);
+          }}
+          listing={editingListing}
+          vehicles={data.vehicles}
+          customers={data.customers}
+        />
+        <MarkSoldDialog
+          open={Boolean(markSoldListing)}
+          onClose={() => setMarkSoldListing(null)}
+          listing={markSoldListing}
+          customers={data.customers}
+        />
+        <RentalAgreementDialog
+          open={rentalDialogOpen}
+          onClose={() => {
+            setRentalDialogOpen(false);
+            setEditingRental(undefined);
+          }}
+          rental={editingRental}
+          vehicles={data.vehicles}
+          customers={data.customers}
+        />
+        <CloseRentalDialog
+          open={Boolean(closingRental)}
+          onClose={() => setClosingRental(null)}
+          rental={closingRental}
+        />
+      </>
     </>
   );
 };

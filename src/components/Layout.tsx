@@ -20,8 +20,6 @@ import {
 
 import BrandLogo from "@/components/BrandLogo";
 import CommandPalette from "@/components/CommandPalette";
-import { NotificationCenter } from "@/components/NotificationCenter";
-import OrganizationSwitcher from "@/components/OrganizationSwitcher";
 import { useBro } from "@/context/BroContext";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { Button } from "@/components/ui/button";
@@ -401,7 +399,6 @@ const Layout = ({ children }: LayoutProps) => {
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     getInitialSidebarCollapsed,
   );
@@ -684,13 +681,7 @@ const Layout = ({ children }: LayoutProps) => {
   useEffect(() => {
     setMobileOpen(false);
     setCommandPaletteOpen(false);
-    setNotificationCenterOpen(false);
   }, [location.pathname]);
-
-  const handleNotificationOpen = useCallback(() => {
-    setMobileOpen(false);
-    setNotificationCenterOpen(true);
-  }, []);
 
   const handleSearchOpen = useCallback(() => {
     setCommandPaletteOpen(true);
@@ -813,10 +804,7 @@ const Layout = ({ children }: LayoutProps) => {
             sidebarCollapsed ? "flex flex-col items-center gap-2" : "space-y-2",
           )}
         >
-          <SidebarUserPopup
-            collapsed={sidebarCollapsed}
-            onNotificationOpen={handleNotificationOpen}
-          />
+          <SidebarUserPopup collapsed={sidebarCollapsed} />
         </div>
       </aside>
 
@@ -829,7 +817,7 @@ const Layout = ({ children }: LayoutProps) => {
         {/* ── Navbar ────────────────────────────────────────────────── */}
         <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
           <div className="flex w-full items-center justify-between gap-2 px-[var(--layout-pad)] py-3 sm:gap-3 lg:pl-3">
-            {/* Left: mobile menu + store info */}
+            {/* Left: mobile menu */}
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger asChild>
@@ -908,18 +896,11 @@ const Layout = ({ children }: LayoutProps) => {
                       </div>
                     </VerticalScrollFades>
                     <div className="space-y-2 border-t border-border p-4 pt-3">
-                      <SidebarUserPopup
-                        collapsed={false}
-                        onNotificationOpen={handleNotificationOpen}
-                      />
+                      <SidebarUserPopup collapsed={false} />
                     </div>
                   </div>
                 </SheetContent>
               </Sheet>
-
-              <div className="flex min-w-0 flex-1 overflow-hidden">
-                <OrganizationSwitcher />
-              </div>
             </div>
 
             {/* Right: page-level actions */}
@@ -955,10 +936,6 @@ const Layout = ({ children }: LayoutProps) => {
       <CommandPalette
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
-      />
-      <NotificationCenter
-        open={notificationCenterOpen}
-        onOpenChange={setNotificationCenterOpen}
       />
     </div>
   );

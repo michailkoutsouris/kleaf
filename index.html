@@ -36,39 +36,20 @@
         var theme = null;
         var borderRadius = null;
         var language = null;
-        var user = null;
 
         try {
-          var rawSnapshot = window.localStorage.getItem(
-            "korvin:offline-auth-snapshot",
-          );
-          var snapshot = rawSnapshot ? JSON.parse(rawSnapshot) : null;
-          user = snapshot && snapshot.user ? snapshot.user : null;
-          var userId = user && (user.baUserId || user.userId);
+          // Preferences belong to this computer (there are no user accounts).
           var rawVisualPreferences = window.localStorage.getItem(
             "korvin:visual-preferences",
           );
           var visualPreferences = rawVisualPreferences
             ? JSON.parse(rawVisualPreferences)
             : null;
-          var visualPreferencesUserId =
-            visualPreferences && visualPreferences.userId;
-          var canUseVisualPreferences =
-            visualPreferences &&
-            (!visualPreferencesUserId ||
-              !userId ||
-              visualPreferencesUserId === userId);
 
-          if (canUseVisualPreferences) {
+          if (visualPreferences) {
             theme = visualPreferences.theme;
             borderRadius = visualPreferences.borderRadius;
             language = visualPreferences.language;
-          }
-
-          if (user) {
-            theme = theme || user.theme;
-            borderRadius = borderRadius || user.borderRadius;
-            language = language || user.language;
           }
 
           var storedLanguage = window.localStorage.getItem("language");
@@ -82,15 +63,6 @@
           window.localStorage.setItem("language", language);
         } catch (_error) {
           language = root.lang || "el";
-        }
-
-        // Login / signup pages present with a fixed look regardless of cached
-        // preferences: always rounded corners and the system colour scheme.
-        // Keep in sync with useAuthPagePresentation().
-        var path = window.location.pathname;
-        if (path === "/login" || path === "/signup") {
-          theme = "system";
-          borderRadius = "rounded";
         }
 
         var prefersDark = false;
@@ -108,8 +80,7 @@
     <!-- Boot loader: shown immediately before React/Vite JS loads.
          Visually identical to UniversalLoaderOverlay:
          Phosphor SpinnerGap spinner, pulsing BrandLogo, dark background.
-         Defaults to dark because LM Korvin is primarily a dark app and
-         the user's profile theme isn't available until after auth resolves.
+         Defaults to dark because LM Korvin is primarily a dark app.
          This prevents the white-flash → dark-flash double-loader mismatch. -->
     <div id="boot-loader" aria-busy="true" aria-label="Loading LM Korvin">
       <div class="boot-loader-inner">
@@ -210,10 +181,7 @@
           "/": "Dashboard",
           "/dashboard": "Dashboard",
           "/core": "Core",
-          "/settings/account": "Account Settings",
-          "/settings/organization": "Organization Settings",
-          "/login": "Login",
-          "/signup": "Sign Up",
+          "/settings/organization": "Settings",
           "/operations": "Operations",
           "/operations/accommodation": "Accommodation",
           "/operations/inventory": "Inventory",
@@ -228,10 +196,7 @@
           "/": "Πίνακας Ελέγχου",
           "/dashboard": "Πίνακας Ελέγχου",
           "/core": "Βασικά",
-          "/settings/account": "Ρυθμίσεις Λογαριασμού",
-          "/settings/organization": "Ρυθμίσεις Οργανισμού",
-          "/login": "Σύνδεση",
-          "/signup": "Εγγραφή",
+          "/settings/organization": "Ρυθμίσεις",
           "/operations": "Λειτουργίες",
           "/operations/accommodation": "Καταλύματα",
           "/operations/inventory": "Αποθήκη",

@@ -9,7 +9,6 @@ import {
   type LucideIcon,
 } from "@/components/ui/phosphor-icons";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import RegisterClosuresTable from "@/components/register-closure/RegisterClosuresTable";
 import RegisterClosureDialog, {
   type RegisterClosureRecord,
@@ -27,8 +26,6 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useAuth } from "@/context/AuthContext";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { downloadCsv } from "@/lib/csv-export";
 import { getLanguage, t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -57,8 +54,6 @@ type RegisterClosurePageMetrics = {
 };
 
 const RegisterClosureService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const [closureDialog, setClosureDialog] = useState<{
     open: boolean;
     closure?: RegisterClosureRecord;
@@ -85,7 +80,6 @@ const RegisterClosureService = () => {
     }>(
       api.pageData.getRegisterClosurePageData,
       {},
-      { enabled: hasOrganization },
     );
 
   const closures = useMemo(
@@ -97,7 +91,7 @@ const RegisterClosureService = () => {
   // location per day, so the location is part of the row's identity).
   const { data: locations } = useRpcQuery<
     Array<{ publicId: string; name: string }>
-  >(api.locations.listLocations, {}, { enabled: hasOrganization });
+  >(api.locations.listLocations, {});
   const locationNames = useMemo(() => {
     const map: Record<string, string> = {};
     const list = Array.isArray(locations) ? locations : [];
@@ -150,16 +144,14 @@ const RegisterClosureService = () => {
   const locale = getCurrencyLocale(getLanguage());
 
   const handleAddClosure = useCallback(() => {
-    if (!canEdit) return;
     setClosureDialog({ open: true });
-  }, [canEdit]);
+  }, []);
 
   const handleEditClosure = useCallback(
     (closure: RegisterClosureRecord) => {
-      if (!canEdit) return;
       setClosureDialog({ open: true, closure });
     },
-    [canEdit],
+    [],
   );
 
   const handleCloseDialog = useCallback(() => {
@@ -189,25 +181,23 @@ const RegisterClosureService = () => {
   }, [closures]);
 
   useSetPageActions(
-    hasOrganization && canEdit ? (
-      <>
-        <Button onClick={handleAddClosure}>
-          <AnimatedAddIcon />
-          {t("Add Closure")}
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-          aria-label={t("Export CSV")}
-          title={t("Export CSV")}
-          onClick={handleExportCsv}
-          disabled={closures.length === 0}
-        >
-          <Upload className="h-4 w-4" />
-        </Button>
-      </>
-    ) : null,
+    <>
+      <Button onClick={handleAddClosure}>
+        <AnimatedAddIcon />
+        {t("Add Closure")}
+      </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
+        aria-label={t("Export CSV")}
+        title={t("Export CSV")}
+        onClick={handleExportCsv}
+        disabled={closures.length === 0}
+      >
+        <Upload className="h-4 w-4" />
+      </Button>
+    </>,
   );
 
   const metrics = useMemo<RegisterClosurePageMetrics>(() => {
@@ -290,14 +280,6 @@ const RegisterClosureService = () => {
             metricsGridClassName="korvin-metric-grid"
           />
         }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to unlock register closure tracking.",
-            )}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             {registerClosureMetrics.map((metric) => (
@@ -335,7 +317,7 @@ const RegisterClosureService = () => {
               baseRegisterAmount={baseRegisterAmount ?? 100}
               locationNames={locationNames}
               onEdit={handleEditClosure}
-              canManage={canEdit}
+              canManage
             />
           )}
         </div>

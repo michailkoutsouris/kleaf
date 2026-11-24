@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import { Card, CardContent } from "@/components/ui/card";
 import { t, getLanguage } from "@/lib/i18n";
 import { Plus, Users, UserPlus, Crown, TrendingUp } from "@/components/ui/phosphor-icons";
@@ -19,8 +18,6 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { PriceListsDialog } from "@/components/customers/PriceListsDialog";
 import { Tag } from "@/components/ui/phosphor-icons";
-import { useAuth } from "@/context/AuthContext";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -37,8 +34,6 @@ type CustomerServiceMetrics = {
 };
 
 const CustomerService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const [priceListsOpen, setPriceListsOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | undefined>(
@@ -67,7 +62,6 @@ const CustomerService = () => {
   } = useRpcQuery<ConvexCustomerRow[]>(
     api.customers.listCustomers,
     customerListArgs,
-    { enabled: hasOrganization },
   );
   const customers = useMemo(
     () => (customerRows ?? []).map(mapConvexCustomer).sort(customerNameSort),
@@ -118,18 +112,16 @@ const CustomerService = () => {
   };
 
   useSetPageActions(
-    canEdit ? (
-      <div className="flex items-center gap-2">
-        <Button variant="outline" onClick={() => setPriceListsOpen(true)}>
-          <Tag className="h-4 w-4" />
-          {t("Price lists")}
-        </Button>
-        <Button onClick={handleAddCustomer}>
-          <AnimatedAddIcon />
-          {t("Add Customer")}
-        </Button>
-      </div>
-    ) : null
+    <div className="flex items-center gap-2">
+      <Button variant="outline" onClick={() => setPriceListsOpen(true)}>
+        <Tag className="h-4 w-4" />
+        {t("Price lists")}
+      </Button>
+      <Button onClick={handleAddCustomer}>
+        <AnimatedAddIcon />
+        {t("Add Customer")}
+      </Button>
+    </div>
   );
 
   const showInitialSkeleton = isLoading;
@@ -150,8 +142,6 @@ const CustomerService = () => {
             metricsGridClassName="korvin-metric-grid"
           />
         }
-        showEmptyState={!hasOrganization}
-        emptyState={<OrganizationRequiredState description={t("Create your organization first to start building customer records and sales history.")} />}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
@@ -194,12 +184,10 @@ const CustomerService = () => {
                     "Add your first customer to start tracking relationships and sales history."
                   )}
                   action={
-                    canEdit ? (
-                      <Button onClick={handleAddCustomer}>
-                        <Plus className="h-4 w-4" />
-                        {t("Add Customer")}
-                      </Button>
-                    ) : null
+                    <Button onClick={handleAddCustomer}>
+                      <Plus className="h-4 w-4" />
+                      {t("Add Customer")}
+                    </Button>
                   }
                 />
               </CardContent>
@@ -209,21 +197,19 @@ const CustomerService = () => {
               customers={customers}
               onEdit={handleEditCustomer}
               onUpdate={() => {}}
-              canManage={canEdit}
+              canManage
             />
           )}
         </div>
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <PriceListsDialog open={priceListsOpen} onClose={() => setPriceListsOpen(false)} />
-      ) : null}
-      {hasOrganization && canEdit ? <CustomerDialog
+      <PriceListsDialog open={priceListsOpen} onClose={() => setPriceListsOpen(false)} />
+      <CustomerDialog
         open={dialogOpen}
         onClose={handleCloseDialog}
         customer={editingCustomer}
         onUpdate={() => {}}
-      /> : null}
+      />
     </>
   );
 };

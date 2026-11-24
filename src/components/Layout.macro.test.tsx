@@ -10,12 +10,6 @@ const PINNED_OPERATIONS_STORAGE_KEY = "korvin_pinned_operations";
 
 vi.mock("@/components/BrandLogo", () => ({ default: () => <div>Brand</div> }));
 vi.mock("@/components/CommandPalette", () => ({ default: () => null }));
-vi.mock("@/components/NotificationCenter", () => ({
-  NotificationCenter: () => null,
-}));
-vi.mock("@/components/OrganizationSwitcher", () => ({
-  default: () => <div>Organization switcher</div>,
-}));
 vi.mock("@/components/SidebarUserPopup", () => ({
   default: () => <div>Sidebar user</div>,
 }));

@@ -10,12 +10,7 @@ import {
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { createPortal } from "react-dom";
 
-type UniversalLoaderReason =
-  | "auth-bootstrap"
-  | "organization-switch"
-  | "organization-create-activate"
-  | "reload-boundary"
-  | "navigation";
+type UniversalLoaderReason = "reload-boundary" | "navigation";
 
 interface UniversalLoaderContextType {
   active: boolean;
@@ -89,8 +84,7 @@ export const UniversalLoaderProvider = ({ children }: { children: ReactNode }) =
   // Retire the HTML boot loader once the React overlay is ready to take over.
   // We wait until a loader reason is active (isActive=true) so there is no
   // flash of unstyled page between the boot loader fading out and the React
-  // overlay fading in.  If no reason fires within 1.5s (e.g. the user lands
-  // on /login which doesn't trigger auth-bootstrap), retire it anyway.
+  // overlay fading in. If no reason fires within 0.8s, retire it anyway.
   useEffect(() => {
     const bootLoader = document.getElementById("boot-loader");
     if (!bootLoader) return;
@@ -101,8 +95,8 @@ export const UniversalLoaderProvider = ({ children }: { children: ReactNode }) =
       return;
     }
 
-    // Fallback: if no loader reason fires soon, remove the boot loader
-    // so it doesn't block the login/signup pages indefinitely.
+    // Fallback: if no loader reason fires soon, remove the boot loader so it
+    // doesn't block the app indefinitely.
     const timer = setTimeout(() => {
       bootLoader.classList.add("boot-hiding");
       setTimeout(() => bootLoader.remove(), 100);

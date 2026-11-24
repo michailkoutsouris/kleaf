@@ -1,10 +1,9 @@
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Bell,
+  Building2,
   Circle,
   CreditCard,
-  LogOut,
   Monitor,
   Moon,
   Settings,
@@ -20,18 +19,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  NotificationCenter,
-  useInvitationCount,
-} from "@/components/NotificationCenter";
-import { UserAvatar } from "@/components/UserAvatar";
-import { useAuth } from "@/context/AuthContext";
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
@@ -39,15 +26,11 @@ import { cn } from "@/lib/utils";
 
 interface SidebarUserPopupProps {
   collapsed: boolean;
-  onNotificationOpen?: () => void;
 }
 
-export default function SidebarUserPopup({
-  collapsed,
-  onNotificationOpen,
-}: SidebarUserPopupProps) {
+/** The sidebar's settings menu: this computer's preferences and the business settings. */
+export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
   const {
     theme,
     language,
@@ -57,16 +40,10 @@ export default function SidebarUserPopup({
     setLanguagePreference,
     setBorderRadiusPreference,
   } = useUserPreferencesSync();
-  const invitationCount = useInvitationCount();
   const { toast } = useToast();
 
   const [open, setOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
 
-  if (!user) return null;
-
-  const displayName =
-    [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
   const preferenceControlsLocked =
     pendingFields.theme || pendingFields.language || pendingFields.borderRadius;
 
@@ -118,26 +95,6 @@ export default function SidebarUserPopup({
         description: t(result.error || "Failed to update preferences"),
       });
     }
-  };
-
-  const handleLogout = async () => {
-    setOpen(false);
-    await logout();
-  };
-
-  const handleNotificationOpen = () => {
-    setOpen(false);
-    if (onNotificationOpen) {
-      onNotificationOpen();
-      return;
-    }
-    setNotifOpen(true);
-  };
-
-  const handleNotificationClick = (event: MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    handleNotificationOpen();
   };
 
   const menuContent = (
@@ -280,23 +237,10 @@ export default function SidebarUserPopup({
       {/* Navigation items */}
       <DropdownMenuItem
         data-icon-target="true"
-        onClick={handleNotificationOpen}
+        onClick={() => handleNavigate("/settings/organization")}
       >
-        <span className="relative inline-flex">
-          <AnimatedIcon icon={Bell} className="h-4 w-4" />
-          {invitationCount > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent" />
-          ) : null}
-        </span>
-        {t("Notifications")}
-      </DropdownMenuItem>
-
-      <DropdownMenuItem
-        data-icon-target="true"
-        onClick={() => handleNavigate("/settings/account")}
-      >
-        <AnimatedIcon icon={Settings} className="h-4 w-4" />
-        {t("Account Settings")}
+        <AnimatedIcon icon={Building2} className="h-4 w-4" />
+        {t("Business profile")}
       </DropdownMenuItem>
 
       <DropdownMenuItem
@@ -306,116 +250,42 @@ export default function SidebarUserPopup({
         <AnimatedIcon icon={CreditCard} className="h-4 w-4" />
         {t("Subscriptions & usage")}
       </DropdownMenuItem>
-
-      <DropdownMenuSeparator />
-
-      <DropdownMenuItem
-        data-icon-target="true"
-        className="text-destructive focus:text-destructive focus:bg-destructive/10"
-        onClick={handleLogout}
-      >
-        <AnimatedIcon icon={LogOut} className="h-4 w-4" />
-        {t("Logout")}
-      </DropdownMenuItem>
     </>
   );
 
   return (
-    <>
-      {collapsed ? (
-        <>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        {collapsed ? (
           <Button
             type="button"
             variant="ghost"
             data-icon-target="true"
             className="h-10 w-10 rounded-md px-0 text-muted-foreground transition-[color,box-shadow] duration-300 ease-out hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={handleNotificationOpen}
-            aria-label={t("Notifications")}
+            aria-label={t("Settings")}
           >
-            <span className="relative inline-flex">
-              <AnimatedIcon icon={Bell} className="h-5 w-5" />
-              {invitationCount > 0 ? (
-                <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent" />
-              ) : null}
-            </span>
+            <AnimatedIcon icon={Settings} className="h-5 w-5" />
           </Button>
-
-          <DropdownMenu open={open} onOpenChange={setOpen}>
-            <DropdownMenuTrigger asChild>
-              <div
-                role="button"
-                tabIndex={0}
-                aria-label={t("Open user menu")}
-                className="relative flex h-10 w-10 items-center justify-center rounded-md text-left transition-[color,box-shadow] duration-300 ease-out hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <UserAvatar className="h-8 w-8 shrink-0 text-[0.65rem]" />
-              </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              side="top"
-              align="center"
-              sideOffset={8}
-              className="z-[120] w-fit max-w-[calc(100vw-1rem)]"
-            >
-              {menuContent}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </>
-      ) : (
-        <DropdownMenu open={open} onOpenChange={setOpen}>
-          <DropdownMenuTrigger asChild>
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label={t("Open user menu")}
-              className={cn(
-                "korvin-user-menu-trigger relative flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-[background-color,color,box-shadow] hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                "min-w-0",
-              )}
-            >
-              <UserAvatar className="h-8 w-8 shrink-0 text-[0.65rem]" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{displayName}</p>
-                <p className="truncate text-[0.68rem] text-muted-foreground">
-                  {user.email}
-                </p>
-              </div>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                data-icon-target="true"
-                className="korvin-user-notification-button relative ml-auto shrink-0 rounded-md text-muted-foreground hover:bg-transparent hover:text-foreground"
-                aria-label={t("Notifications")}
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                }}
-                onClick={handleNotificationClick}
-              >
-                <AnimatedIcon icon={Bell} className="h-5 w-5" />
-                {invitationCount > 0 ? (
-                  <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" />
-                ) : null}
-              </Button>
-            </div>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side="top"
-            align="start"
-            sideOffset={8}
-            className="z-[120] w-fit max-w-[calc(100vw-1rem)]"
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            data-icon-target="true"
+            className="korvin-user-menu-trigger w-full min-w-0 justify-start gap-2.5 px-2 text-left"
           >
-            {menuContent}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-
-      {/* Notification Center Sheet */}
-      {!onNotificationOpen ? (
-        <NotificationCenter open={notifOpen} onOpenChange={setNotifOpen} />
-      ) : null}
-    </>
+            <AnimatedIcon icon={Settings} className="h-5 w-5 shrink-0" />
+            <span className="truncate text-sm font-medium">{t("Settings")}</span>
+          </Button>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="top"
+        align={collapsed ? "center" : "start"}
+        sideOffset={8}
+        className="z-[120] w-fit max-w-[calc(100vw-1rem)]"
+      >
+        {menuContent}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

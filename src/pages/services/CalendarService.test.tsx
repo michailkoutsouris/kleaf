@@ -41,20 +41,8 @@ vi.mock("@fullcalendar/react", async () => {
   };
 });
 
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({
-    hasOrganization: true,
-  }),
-}));
-
 vi.mock("@/context/PageActionsContext", () => ({
   useSetPageActions: () => undefined,
-}));
-
-vi.mock("@/hooks/useOrgRole", () => ({
-  useOrgRole: () => ({
-    canEdit: true,
-  }),
 }));
 
 vi.mock("@/lib/rpc-hooks", () => ({

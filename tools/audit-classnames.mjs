@@ -74,13 +74,11 @@ console.log(`\n${rows.length} repeated class literals (>= ${minRepeat} occurrenc
 /* ------------------------------------------------------------------ */
 
 const isUi = (f) => f.includes("/components/ui/");
-const isAuthPage = (f) => /\/pages\/(Login|Signup)\.tsx$/.test(f);
 // Files allowed to use the raw Radix dialog parts (special surfaces).
 const RAW_DIALOG_ALLOWED = new Set(["src/components/CommandPalette.tsx"]);
 // Reviewed deviations that are deliberate — suppressed to keep the report
 // actionable. Re-review before extending this list.
 const KNOWN_EXCEPTIONS = new Set([
-  "src/components/OrganizationCreateForm.tsx", // dark-tone onboarding panel: themed labels
   "src/pages/services/CalendarService.tsx", // toolbar month title, not a section header
   "src/components/ConvexErrorBoundary.tsx", // standalone full-page error surface
 ]);
@@ -114,8 +112,8 @@ for (const f of files) {
   }
 
   // 3. Raw <label>/<Label htmlFor> directly above a form control — field
-  //    labels are <FieldLabel> (auth pages keep their own visual language).
-  if (!isUi(f) && !isAuthPage(f)) {
+  //    labels are <FieldLabel>.
+  if (!isUi(f)) {
     for (const m of text.matchAll(/<(label|Label)\b[^>]*htmlFor=[^>]*>[\s\S]{0,220}?<(Input|Textarea|Select|MoneyInput)\b/g)) {
       findings.push(`${rel}:${lineOf(m.index)}  <${m[1]} htmlFor> above <${m[2]}> — use <FieldLabel>`);
     }

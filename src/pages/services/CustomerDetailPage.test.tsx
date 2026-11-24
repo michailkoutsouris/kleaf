@@ -9,18 +9,6 @@ import type { CustomerSaleRecord } from "@/lib/storage";
 
 const useRpcQueryMock = vi.fn();
 
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({
-    hasOrganization: true,
-  }),
-}));
-
-vi.mock("@/hooks/useOrgRole", () => ({
-  useOrgRole: () => ({
-    canEdit: true,
-  }),
-}));
-
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
 }));

@@ -21,7 +21,6 @@ import interactionPlugin from "@fullcalendar/interaction";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import { Link } from "react-router-dom";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -73,10 +72,8 @@ import { type FilterValues } from "@/components/ui/table-filters";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useToast } from "@/hooks/use-toast";
 import {
   CalendarEventFormValues,
@@ -146,19 +143,6 @@ function isCalendarView(value: string | null): value is CalendarView {
   return value !== null && CALENDAR_VIEW_VALUES.has(value as CalendarView);
 }
 
-function getCalendarViewStorageKey({
-  organizationId,
-  userId,
-}: {
-  organizationId?: string | null;
-  userId?: string | null;
-} = {}) {
-  const scope = [userId, organizationId].filter(Boolean).join(":");
-  return scope
-    ? `${CALENDAR_VIEW_STORAGE_KEY}:${scope}`
-    : CALENDAR_VIEW_STORAGE_KEY;
-}
-
 function readStoredCalendarView(storageKey = CALENDAR_VIEW_STORAGE_KEY) {
   if (typeof window === "undefined") {
     return null;
@@ -219,17 +203,8 @@ function clampLayoutValue(value: number, axis: keyof CalendarLayoutOverrides) {
   return Math.round(clampNumber(value, min, max));
 }
 
-function getCalendarLayoutStorageKey({
-  organizationId,
-  userId,
-  view,
-}: {
-  organizationId?: string | null;
-  userId?: string | null;
-  view: CalendarView;
-}) {
-  const scope = [userId, organizationId, view].filter(Boolean).join(":");
-  return `${CALENDAR_LAYOUT_STORAGE_KEY}:${scope}`;
+function getCalendarLayoutStorageKey(view: CalendarView) {
+  return `${CALENDAR_LAYOUT_STORAGE_KEY}:${view}`;
 }
 
 function isFiniteRecord(value: unknown): value is Record<string, number> {
@@ -1804,8 +1779,6 @@ const CalendarService = () => {
   const calendarRef = useRef<FullCalendar | null>(null);
   const calendarShellRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
-  const { activeOrganizationId, hasOrganization, user } = useAuth();
-  const { canEdit } = useOrgRole();
   const [range, setRange] = useState(() => getCalendarRangeForDate());
   const [calendarTitle, setCalendarTitle] = useState("");
   const [currentView, setCurrentView] = useState<CalendarView>(
@@ -1830,24 +1803,8 @@ const CalendarService = () => {
     EMPTY_CALENDAR_LAYOUT_OVERRIDES,
   );
 
-  const calendarViewStorageKey = useMemo(
-    () =>
-      getCalendarViewStorageKey({
-        organizationId: activeOrganizationId,
-        userId: user?.baUserId,
-      }),
-    [activeOrganizationId, user?.baUserId],
-  );
-
-  const calendarLayoutStorageKey = useMemo(
-    () =>
-      getCalendarLayoutStorageKey({
-        organizationId: activeOrganizationId,
-        userId: user?.baUserId,
-        view: currentView,
-      }),
-    [activeOrganizationId, currentView, user?.baUserId],
-  );
+  const calendarViewStorageKey = CALENDAR_VIEW_STORAGE_KEY;
+  const calendarLayoutStorageKey = getCalendarLayoutStorageKey(currentView);
 
   // Restore the saved per-column / per-row sizes whenever the current view
   // (or scope) changes so each view keeps its own custom layout.
@@ -1930,7 +1887,6 @@ const CalendarService = () => {
   const { data: calendarData, isPending: isInitialLoading } = useRpcQuery(
     api.calendar.listCalendarPageData,
     queryArgs,
-    { enabled: hasOrganization },
   );
 
   useEffect(() => {
@@ -2302,9 +2258,6 @@ const CalendarService = () => {
   };
 
   const handleSelect = (selection: DateSelectArg) => {
-    if (!canEdit) {
-      return;
-    }
     openAddEvent({
       start: selection.start,
       end: selection.end,
@@ -2329,7 +2282,7 @@ const CalendarService = () => {
     allDay: boolean,
     revert: () => void,
   ) => {
-    if (!canEdit || rawEvent.source !== "custom" || !rawEvent.recordId || !start) {
+    if (rawEvent.source !== "custom" || !rawEvent.recordId || !start) {
       revert();
       return;
     }
@@ -2404,16 +2357,12 @@ const CalendarService = () => {
   };
 
   useSetPageActions(
-    hasOrganization ? (
-      <div className="flex flex-wrap items-center gap-2">
-        {canEdit ? (
-          <Button onClick={() => openAddEvent()}>
-            <AnimatedAddIcon />
-            {t("Add Event")}
-          </Button>
-        ) : null}
-      </div>
-    ) : null,
+    <div className="flex flex-wrap items-center gap-2">
+      <Button onClick={() => openAddEvent()}>
+        <AnimatedAddIcon />
+        {t("Add Event")}
+      </Button>
+    </div>,
   );
 
   const selectedCount = activeCalendarIds.length;
@@ -2431,12 +2380,6 @@ const CalendarService = () => {
           <ServicePageInitialSkeleton
             metricsCount={4}
             contentHeightClassName="h-[520px]"
-          />
-        }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t("Create your organization first to use the operations calendar.")}
           />
         }
         metrics={
@@ -2645,10 +2588,10 @@ const CalendarService = () => {
                 headerToolbar={false}
                 height="auto"
                 nowIndicator
-                selectable={canEdit}
-                editable={canEdit}
-                eventStartEditable={canEdit}
-                eventDurationEditable={canEdit}
+                selectable
+                editable
+                eventStartEditable
+                eventDurationEditable
                 selectMirror
                 firstDay={1}
                 slotMinTime="06:00:00"
@@ -2711,29 +2654,27 @@ const CalendarService = () => {
         </div>
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <CalendarEventDialog
-          open={eventDialogOpen}
-          event={editingEvent}
-          preset={dialogPreset}
-          calendars={calendars}
-          defaultCalendarId={activeCalendarIds[0] ?? "custom"}
-          onClose={() => {
-            setEventDialogOpen(false);
-            setEditingEvent(undefined);
-            setDialogPreset(undefined);
-          }}
-          onSaved={() => {
-            setEditingEvent(undefined);
-            setDialogPreset(undefined);
-          }}
-        />
-      ) : null}
+      <CalendarEventDialog
+        open={eventDialogOpen}
+        event={editingEvent}
+        preset={dialogPreset}
+        calendars={calendars}
+        defaultCalendarId={activeCalendarIds[0] ?? "custom"}
+        onClose={() => {
+          setEventDialogOpen(false);
+          setEditingEvent(undefined);
+          setDialogPreset(undefined);
+        }}
+        onSaved={() => {
+          setEditingEvent(undefined);
+          setDialogPreset(undefined);
+        }}
+      />
 
       <CalendarEventDetailDialog
         event={selectedEvent}
         calendars={calendars}
-        canEdit={canEdit}
+        canEdit
         onClose={() => setSelectedEvent(null)}
         onEdit={(event) => {
           setSelectedEvent(null);

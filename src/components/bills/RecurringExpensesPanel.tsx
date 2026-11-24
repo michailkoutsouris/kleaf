@@ -50,7 +50,6 @@ import "@/components/ui/data-table/types";
 import { useQuery } from "@tanstack/react-query";
 import { rpcQueryKey } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import {
@@ -83,7 +82,6 @@ export default function RecurringExpensesPanel({
   canManage = false,
   suppliers = [],
 }: RecurringExpensesPanelProps) {
-  const { hasOrganization, activeOrganizationId } = useAuth();
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<RecurringExpenseRecord | null>(null);
@@ -91,13 +89,8 @@ export default function RecurringExpensesPanel({
   const [sectionOpen, setSectionOpen] = useState(false);
 
   const { data } = useQuery({
-    queryKey: rpcQueryKey(
-      api.recurringExpenses.listRecurringExpenses,
-      activeOrganizationId,
-      {},
-    ),
+    queryKey: rpcQueryKey(api.recurringExpenses.listRecurringExpenses, null, {}),
     queryFn: () => getRecurringExpenses(),
-    enabled: hasOrganization,
   });
   const expenses = useMemo(() => data ?? [], [data]);
 

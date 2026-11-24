@@ -9,7 +9,6 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import {
   Card,
   CardContent,
@@ -86,8 +85,6 @@ import {
   CircleOff,
 } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useAuth } from "@/context/AuthContext";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 
@@ -105,8 +102,6 @@ type ProductsPageMetrics = {
 
 const ProductsServices = () => {
   const { toast } = useToast();
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
 
   useEffect(() => {
     const appName = "LM Korvin";
@@ -208,7 +203,6 @@ const ProductsServices = () => {
 
   const { data: productsData, isPending: templatesInitialLoading } =
     useRpcQuery(api.pageData.getProductsServicesPageData, productQueryArgs, {
-      enabled: hasOrganization,
     });
   const hasResolvedProductsPage = productsData !== undefined;
 
@@ -219,7 +213,6 @@ const ProductsServices = () => {
   } = useRpcQuery<StoreCatalogItem[]>(
     api.catalog.listCatalogItems,
     catalogListArgs,
-    { enabled: hasOrganization },
   );
   const catalog = useMemo(
     () => [...(catalogRows ?? [])].sort(catalogNameSort),
@@ -282,7 +275,7 @@ const ProductsServices = () => {
     templateFilters.sector.length > 0;
 
   const showInitialSkeleton =
-    hasOrganization && catalogInitialLoading && !hasResolvedCatalog;
+    catalogInitialLoading && !hasResolvedCatalog;
 
   const openCreateDialog = (template: ProductServiceTemplate) => {
     setCreateMode("template");
@@ -532,30 +525,28 @@ const ProductsServices = () => {
       },
     ];
 
-    if (canEdit) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => openCreateDialog(row.original)}
-            >
-              <Plus className="h-4 w-4" />
-              {t("Add")}
-            </Button>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => openCreateDialog(row.original)}
+          >
+            <Plus className="h-4 w-4" />
+            {t("Add")}
+          </Button>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
 
     return defs;
-  }, [canEdit]);
+  }, []);
 
   const templateTableInstance = useReactTable({
     data: filteredTemplates,
@@ -687,15 +678,13 @@ const ProductsServices = () => {
           const item = row.original;
           return (
             <div className="flex items-center gap-3">
-              {canEdit ? (
-                <Switch
-                  checked={item.isActive}
-                  disabled={rowActionId === item.id}
-                  onCheckedChange={(checked) =>
-                    handleToggleActive(item, checked)
-                  }
-                />
-              ) : null}
+              <Switch
+                checked={item.isActive}
+                disabled={rowActionId === item.id}
+                onCheckedChange={(checked) =>
+                  handleToggleActive(item, checked)
+                }
+              />
               {rowActionId === item.id ? (
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
               ) : (
@@ -738,37 +727,35 @@ const ProductsServices = () => {
       },
     ];
 
-    if (canEdit) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-1">
-            <DataTableIconActionButton
-              onClick={() => openEditDialog(row.original)}
-              disabled={rowActionId === row.original.id}
-              aria-label={t("Edit catalog item")}
-            >
-              <Pencil className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              onClick={() => handleDeleteCatalogItem(row.original)}
-              disabled={rowActionId === row.original.id}
-              aria-label={t("Delete item")}
-            >
-              <Trash2 className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1">
+          <DataTableIconActionButton
+            onClick={() => openEditDialog(row.original)}
+            disabled={rowActionId === row.original.id}
+            aria-label={t("Edit catalog item")}
+          >
+            <Pencil className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            onClick={() => handleDeleteCatalogItem(row.original)}
+            disabled={rowActionId === row.original.id}
+            aria-label={t("Delete item")}
+          >
+            <Trash2 className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
 
     return defs;
-  }, [canEdit, rowActionId, currencyFormatter]);
+  }, [rowActionId, currencyFormatter]);
 
   const catalogTableInstance = useReactTable({
     data: catalog,
@@ -882,12 +869,10 @@ const ProductsServices = () => {
                 "Add your first manual item or pull in a template to start building the store catalog.",
               )}
               action={
-                canEdit ? (
-                  <Button onClick={openManualCreateDialog}>
-                    <Plus className="h-4 w-4" />
-                    {t("Add manual item")}
-                  </Button>
-                ) : null
+                <Button onClick={openManualCreateDialog}>
+                  <Plus className="h-4 w-4" />
+                  {t("Add manual item")}
+                </Button>
               }
             />
           </CardContent>
@@ -903,14 +888,12 @@ const ProductsServices = () => {
   };
 
   useSetPageActions(
-    hasOrganization && canEdit ? (
-      <>
-        <Button onClick={openManualCreateDialog}>
-          <AnimatedAddIcon />
-          {t("Add manual item")}
-        </Button>
-      </>
-    ) : null,
+    <>
+      <Button onClick={openManualCreateDialog}>
+        <AnimatedAddIcon />
+        {t("Add manual item")}
+      </Button>
+    </>,
   );
 
   return (
@@ -924,14 +907,6 @@ const ProductsServices = () => {
         )}
         showInitialSkeleton={showInitialSkeleton}
         initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to unlock the template library and your store catalog.",
-            )}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
@@ -971,106 +946,96 @@ const ProductsServices = () => {
           </div>
         }
       >
-        {hasOrganization ? (
-          <Collapsible
-            open={templateSectionOpen}
-            onOpenChange={setTemplateSectionOpen}
-          >
-            <Card>
-              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <BookOpenText className="h-5 w-5 text-primary" />
-                    {t("Template library")}
-                  </CardTitle>
-                  <CardDescription className="font-body">
-                    {t(
-                      "Search Greek government templates and add them to your catalog.",
-                    )}
-                  </CardDescription>
-                </div>
-                <CollapsibleTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-center px-0 sm:w-[var(--control-h)] sm:min-w-[var(--control-h)] sm:shrink-0"
-                    aria-label={
-                      templateSectionOpen
-                        ? t("Collapse template library")
-                        : t("Expand template library")
-                    }
-                  >
-                    {templateSectionOpen ? (
-                      <ChevronUp className="h-5 w-5" />
-                    ) : (
-                      <ChevronDown className="h-5 w-5" />
-                    )}
-                  </Button>
-                </CollapsibleTrigger>
-              </CardHeader>
-              <CollapsibleContent asChild>
-                <CardContent className="space-y-4">
-                  {templateTable()}
-                </CardContent>
-              </CollapsibleContent>
-            </Card>
-          </Collapsible>
-        ) : null}
+        <Collapsible
+          open={templateSectionOpen}
+          onOpenChange={setTemplateSectionOpen}
+        >
+          <Card>
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpenText className="h-5 w-5 text-primary" />
+                  {t("Template library")}
+                </CardTitle>
+                <CardDescription className="font-body">
+                  {t(
+                    "Search Greek government templates and add them to your catalog.",
+                  )}
+                </CardDescription>
+              </div>
+              <CollapsibleTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-center px-0 sm:w-[var(--control-h)] sm:min-w-[var(--control-h)] sm:shrink-0"
+                  aria-label={
+                    templateSectionOpen
+                      ? t("Collapse template library")
+                      : t("Expand template library")
+                  }
+                >
+                  {templateSectionOpen ? (
+                    <ChevronUp className="h-5 w-5" />
+                  ) : (
+                    <ChevronDown className="h-5 w-5" />
+                  )}
+                </Button>
+              </CollapsibleTrigger>
+            </CardHeader>
+            <CollapsibleContent asChild>
+              <CardContent className="space-y-4">
+                {templateTable()}
+              </CardContent>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
 
-        {hasOrganization ? (
-          <section className="space-y-4 section-change">
-            <div>
-              <h2 className="text-2xl font-heading font-semibold">
-                {t("Store catalog")}
-              </h2>
-            </div>
-            {catalogServerError && catalog.length > 0 ? (
-              <p className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground">
-                {t("Showing local catalog data while sync retries.")}
-              </p>
-            ) : null}
-            {catalogTable()}
-          </section>
-        ) : null}
+        <section className="space-y-4 section-change">
+          <div>
+            <h2 className="text-2xl font-heading font-semibold">
+              {t("Store catalog")}
+            </h2>
+          </div>
+          {catalogServerError && catalog.length > 0 ? (
+            <p className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground">
+              {t("Showing local catalog data while sync retries.")}
+            </p>
+          ) : null}
+          {catalogTable()}
+        </section>
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <CatalogItemDialog
-          open={createDialogOpen}
-          mode="create"
-          template={createMode === "template" ? selectedTemplate : null}
-          manualMode={createMode === "manual"}
-          onClose={closeCreateDialog}
-          onSubmit={handleCreateSubmit}
-        />
-      ) : null}
+      <CatalogItemDialog
+        open={createDialogOpen}
+        mode="create"
+        template={createMode === "template" ? selectedTemplate : null}
+        manualMode={createMode === "manual"}
+        onClose={closeCreateDialog}
+        onSubmit={handleCreateSubmit}
+      />
 
-      {hasOrganization && canEdit ? (
-        <CatalogItemDialog
-          open={editDialogOpen}
-          mode="edit"
-          item={editingItem}
-          onClose={closeEditDialog}
-          onSubmit={handleEditSubmit}
-        />
-      ) : null}
+      <CatalogItemDialog
+        open={editDialogOpen}
+        mode="edit"
+        item={editingItem}
+        onClose={closeEditDialog}
+        onSubmit={handleEditSubmit}
+      />
 
-      {hasOrganization && canEdit ? (
-        <DeleteConfirmDialog
-          open={deleteDialog.open}
-          entityType="product_service"
-          entityId={deleteDialog.item?.id ?? undefined}
-          title={t("Delete catalog item")}
-          description={t(
-            "This permanently removes the entry from your store catalog. This action cannot be undone.",
-          )}
-          itemName={deleteDialog.item?.customName}
-          onConfirm={confirmDeleteCatalogItem}
-          onCancel={closeDeleteDialog}
-          isLoading={deleteLoading}
-          confirmButtonText={t("Delete")}
-          loadingButtonText={t("Deleting")}
-        />
-      ) : null}
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        entityType="product_service"
+        entityId={deleteDialog.item?.id ?? undefined}
+        title={t("Delete catalog item")}
+        description={t(
+          "This permanently removes the entry from your store catalog. This action cannot be undone.",
+        )}
+        itemName={deleteDialog.item?.customName}
+        onConfirm={confirmDeleteCatalogItem}
+        onCancel={closeDeleteDialog}
+        isLoading={deleteLoading}
+        confirmButtonText={t("Delete")}
+        loadingButtonText={t("Deleting")}
+      />
     </>
   );
 };
