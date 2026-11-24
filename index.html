@@ -52,15 +52,19 @@
             language = visualPreferences.language;
           }
 
-          var storedLanguage = window.localStorage.getItem("language");
-          if (language !== "en" && language !== "el") {
-            language = storedLanguage === "en" ? "en" : "el";
+          // The shipped languages, as registered in src/lib/i18n.ts.
+          var shipped = ["el", "en", "de", "fr", "es", "it"];
+          if (shipped.indexOf(language) < 0) {
+            language = window.localStorage.getItem("language");
           }
 
-          root.lang = language;
-          root.setAttribute("data-language", language);
-          window.sessionStorage.setItem("language", language);
-          window.localStorage.setItem("language", language);
+          // Until a language is chosen, src/lib/i18n.ts starts from the computer's.
+          if (shipped.indexOf(language) >= 0) {
+            root.lang = language;
+            root.setAttribute("data-language", language);
+            window.sessionStorage.setItem("language", language);
+            window.localStorage.setItem("language", language);
+          }
         } catch (_error) {
           language = root.lang || "el";
         }
@@ -206,7 +210,7 @@
           "/operations/products-services": "Προϊόντα & Υπηρεσίες",
         };
 
-        const titles = language === "en" ? titlesEn : titlesEl;
+        const titles = language === "el" ? titlesEl : titlesEn;
         pageName =
           titles[path] || (language === "en" ? "LM Korvin" : "LM Korvin");
 

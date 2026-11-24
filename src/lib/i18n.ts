@@ -44,6 +44,10 @@ const applyLanguageToDocument = (lang: Language): void => {
   document.documentElement.setAttribute("data-language", lang);
 };
 
+// The first of the computer's preferred languages that ships, e.g. "de" for de-AT.
+const computerLanguage = (): Language | undefined =>
+  navigator.languages.map((tag) => tag.split("-")[0].toLowerCase()).find(isLanguage);
+
 let currentLanguage: Language = (() => {
   if (typeof window !== "undefined") {
     // First check sessionStorage (active session, per-tab)
@@ -54,7 +58,7 @@ let currentLanguage: Language = (() => {
     }
     // Then check localStorage (remember-me across sessions)
     const stored = localStorage.getItem("language");
-    const resolved = isLanguage(stored) ? stored : "el";
+    const resolved = isLanguage(stored) ? stored : (computerLanguage() ?? "el");
     applyLanguageToDocument(resolved);
     return resolved;
   }
