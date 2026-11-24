@@ -4,7 +4,6 @@ import { cors } from "hono/cors";
 import type { Pool } from "@neondatabase/serverless";
 import { createPool, getDb, getSql } from "./db/client";
 import { MUTATION_NAMES, rpcHandlers } from "./routes/registry";
-import { registerExternalRoutes } from "./routes/external";
 import { registerBroRoutes } from "./routes/bro";
 import { registerBillingRoutes } from "./routes/billing";
 import { runDueSchedules } from "./routes/schedules";
@@ -172,7 +171,7 @@ app.use("/api/*", async (c, next) => {
 // user-facing errors are thrown as HttpError and keep their own message.
 const GENERIC_SERVER_ERROR = "Something went wrong. Please try again.";
 
-// Custom routes (bro, external) throw HttpError for session/validation
+// Custom routes (bro, share, booking) throw HttpError for session/validation
 // failures; convert them to their intended status instead of a bare 500. The
 // RPC dispatcher still handles its own errors inline (returns typed bodies).
 app.onError((err, c) => {
@@ -265,16 +264,6 @@ app.use("/api/share/*", async (c, next) => {
   return next();
 });
 
-// External proxies spend paid API quota (GEMI, Google Places).
-for (const path of ["/api/gemi-lookup/*", "/api/business-registry/*", "/api/address/*"]) {
-  app.use(path, async (c, next) => {
-    if (await overLimit(c.env.RL_EXTERNAL, clientIp(c))) {
-      return c.json({ error: "Rate limit exceeded" }, 429);
-    }
-    return next();
-  });
-}
-
 // ── Health + version (replaces server-prod.js /health proxy + /version.json) ─
 app.get("/health", (c) =>
   c.json({ status: "ok", env: c.env.APP_ENV ?? "development" }),
@@ -307,8 +296,6 @@ app.get("/api/health/database", async (c) => {
 // Durable catch-up feed + authenticated hibernating WebSocket transport.
 registerRealtimeRoutes(app);
 
-// ── External integrations: GEMI lookup, avatar-source proxy, Places (Phase 5) ─
-registerExternalRoutes(app);
 registerShareRoutes(app);
 registerBookingRoutes(app);
 

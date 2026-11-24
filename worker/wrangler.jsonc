@@ -59,7 +59,7 @@
     "bindings": [
       // Business RPC: generous ceiling far above real usage, stops runaway abuse.
       { "name": "RL_RPC", "type": "ratelimit", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } },
-      // External proxies (GEMI / Google Places) spend paid API quota.
+      // Session-free public endpoints (booking, share links) and paid ones.
       { "name": "RL_EXTERNAL", "type": "ratelimit", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } }
     ]
   }

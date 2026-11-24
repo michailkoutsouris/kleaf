@@ -8,9 +8,6 @@ NEON_API_KEY=""
 APP_ENV="development"
 APP_VERSION="local-dev"
 UPLOAD_TOKEN_SECRET="generate-with: openssl rand -hex 32"
-# External APIs
-GOOGLE_PLACES_API_KEY=""
-GEMI_API_KEY=""
 # Email (Resend) — optional; email features degrade gracefully if unset
 RESEND_API_KEY=""
 # Captcha (Cloudflare Turnstile) — optional secret
