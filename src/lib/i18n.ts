@@ -12,9 +12,26 @@ const translationTable = { el, en, de, fr, es, it };
 
 export type Language = keyof typeof translationTable;
 
-const isLanguage = (value: string | null): value is Language =>
-  value !== null &&
-  Object.prototype.hasOwnProperty.call(translationTable, value);
+/**
+ * Every shipped language in picker order, by its own name, with its
+ * native-speaker review. The picker marks a language beta while its review is
+ * `pending`; once a native speaker's corrections are merged, replace that with
+ * `reviewed` naming the reviewer and the date.
+ */
+export const LANGUAGES: Record<
+  Language,
+  { name: string; review: { reviewed: string } | { pending: string } }
+> = {
+  el: { name: "Ελληνικά", review: { reviewed: "Greek is the app's original language." } },
+  en: { name: "English", review: { reviewed: "English is the source text." } },
+  de: { name: "Deutsch", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+  fr: { name: "Français", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+  es: { name: "Español", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+  it: { name: "Italiano", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+};
+
+export const isLanguage = (value: string | null | undefined): value is Language =>
+  value != null && Object.prototype.hasOwnProperty.call(translationTable, value);
 
 // Store current language in sessionStorage (per-tab during active session)
 // Falls back to localStorage for "remember me" functionality

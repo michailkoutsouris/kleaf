@@ -1,4 +1,4 @@
-import { setLanguage, type Language } from "@/lib/i18n";
+import { isLanguage, setLanguage, type Language } from "@/lib/i18n";
 import { resolveThemeIsDark } from "@/lib/user-preferences";
 
 type VisualPreferenceSource = {
@@ -18,7 +18,7 @@ const VISUAL_PREFERENCES_STORAGE_KEY = "korvin:visual-preferences";
 const VISUAL_SETTLE_MS = 250;
 
 const normalizeVisualLanguage = (language?: string | null): Language =>
-  language === "en" ? "en" : "el";
+  isLanguage(language) ? language : "el";
 
 /**
  * Synchronously read the boot-time visual preference cache from localStorage.
