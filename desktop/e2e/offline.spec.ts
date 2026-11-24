@@ -2,9 +2,11 @@
 // through LM Korvin. These become Seam 3 (packaged app) tests once the app is
 // packaged.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { execFileSync, spawnSync } from "node:child_process";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { createBusinessFile, launch, workspace } from "./app";
+import { addCustomer, clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -161,4 +163,154 @@ test("Report an issue opens the public tracker's new-issue page in the system br
   expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/lm-korvin/issues/new");
   expect(url.searchParams.get("body")).toContain(`LM Korvin version: ${version}`);
   expect(app.windows()).toHaveLength(1); // no window of the app showed the page
+});
+
+/** Files under `dir` holding `text`, as UTF-8 or UTF-16 (Chromium's storage uses both). */
+async function filesContaining(dir: string, text: string) {
+  const needles = [Buffer.from(text, "utf8"), Buffer.from(text, "utf16le")];
+  const found: string[] = [];
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    const bytes = await readFile(path).catch(() => Buffer.alloc(0));
+    if (needles.some((needle) => bytes.includes(needle))) found.push(path);
+  }
+  return found;
+}
+
+test("after a session that saves customers, the app's browser profile holds no text from the records", async () => {
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Marker Test.korvin"));
+  await goTo(page, "/operations/customers");
+  await addCustomer(page, "Plaintextmarker Qx7Vw Customer");
+  // The scan does see what a window keeps in the profile: this control value is written to localStorage.
+  await page.evaluate(() => localStorage.setItem("scan-control", "Scancontrol Kd4Rp"));
+  await app.close();
+  app = undefined;
+
+  expect(await filesContaining(space.userData, "Scancontrol Kd4Rp")).not.toEqual([]);
+  expect(await filesContaining(space.userData, "Plaintextmarker Qx7Vw")).toEqual([]);
+});
+
+/**
+ * Watches every outbound connection attempt of the app while `run` runs: Chromium's
+ * network log covers every request, host lookup and socket of Chromium's network stack
+ * in every process, and sampling the app's processes' internet sockets covers Node
+ * (the main process and the local service), which bypasses that stack.
+ * shortcut: sampling misses a Node socket that opens and closes between two samples, and
+ * uses lsof (macOS, Linux); the blocked-egress release gate on the packaged app (#12, #66)
+ * is the complete check.
+ */
+async function outboundAttempts(run: (app: ElectronApplication, page: Page) => Promise<void>) {
+  const netLogPath = join(space.dir, "net-log.json");
+  ({ app, page } = await launch(space.userData, {}, [`--log-net-log=${netLogPath}`]));
+  const root = app.process().pid!;
+  const sockets = new Set<string>();
+  let sampling = true;
+  const sampler = (async () => {
+    while (sampling) {
+      for (const socket of internetSockets(root)) if (!/^(127(\.\d+){3}|\[::1\]):\d+$/.test(socket.split(" ")[1])) sockets.add(socket);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  })();
+  try {
+    await run(app, page);
+  } finally {
+    sampling = false;
+    await sampler;
+    await app.close();
+    app = undefined;
+  }
+
+  const log: NetLog = JSON.parse(await readFile(netLogPath, "utf8"));
+  const source = Object.fromEntries(Object.entries(log.constants.logSourceType).map(([name, id]) => [id, name]));
+  const network = log.events
+    .map((event) => source[event.source.type] ?? String(event.source.type))
+    .filter((type) => /URL_REQUEST|SOCKET|HOST_RESOLVER|DNS|CONNECT_JOB|HTTP_STREAM|WEBSOCKET|QUIC_SESSION$/.test(type));
+  return { network: [...new Set(network)], sockets: [...sockets] };
+}
+
+type NetLog = {
+  constants: { logSourceType: Record<string, number> };
+  events: Array<{ source: { type: number } }>;
+};
+
+/** "<protocol> <address>" for every endpoint of every internet socket of `root` and its descendant processes. */
+function internetSockets(root: number): string[] {
+  const parents = execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" })
+    .trim()
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/).map(Number));
+  const tree = new Set([root]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [pid, ppid] of parents) {
+      if (tree.has(ppid) && !tree.has(pid)) {
+        tree.add(pid);
+        grew = true;
+      }
+    }
+  }
+  const out = spawnSync("lsof", ["-nP", "-a", "-i", "-p", [...tree].join(","), "-F", "Pn"], { encoding: "utf8" }).stdout;
+  const sockets: string[] = [];
+  let protocol = "";
+  for (const line of out.split("\n")) {
+    if (line.startsWith("P")) protocol = line.slice(1);
+    if (line.startsWith("n")) for (const end of line.slice(1).split("->")) sockets.push(`${protocol} ${end}`);
+  }
+  return sockets;
+}
+
+test("the traffic monitor notices a host lookup in Chromium and an internet socket in Node", async () => {
+  const seen = await outboundAttempts(async (app) => {
+    await expect(app.evaluate(({ session }) => session.defaultSession.resolveHost("localhost").then(() => "resolved"))).resolves.toBe("resolved");
+    // Binding a UDP socket opens it on every interface without sending anything.
+    await app.evaluate(async () => {
+      const socket = process.getBuiltinModule("node:dgram").createSocket("udp4");
+      await new Promise<void>((resolve) => socket.bind(0, "0.0.0.0", resolve));
+      setTimeout(() => socket.close(), 1_000);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  });
+
+  expect(seen.network).toEqual(expect.arrayContaining([expect.stringMatching(/HOST_RESOLVER/)]));
+  expect(seen.sockets).toEqual(expect.arrayContaining([expect.stringMatching(/^UDP \*:\d+$/)]));
+});
+
+test("a run through first run, unlock, a customer save, typing, printing and About attempts no outbound connection", async () => {
+  const refused: string[] = [];
+  const seen = await outboundAttempts(async (app, page) => {
+    page.on("console", (message) => {
+      if (/Content Security Policy/i.test(message.text())) refused.push(message.text());
+    });
+
+    await createBusinessFile(app, page, join(space.dir, "Egress Test.korvin"));
+    await clickMenu(app, "lock");
+    await unlock(page);
+    await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+
+    await goTo(page, "/operations/customers");
+    await addCustomer(page, "Egress Check Customer");
+    // Typing, misspellings included, is when a spellchecker would fetch its dictionaries.
+    await page.getByRole("button", { name: "Add Customer" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Add Customer" });
+    await dialog.getByLabel(/full name/i).pressSequentially("Typed custmer naem wiht mispellings", { delay: 20 });
+    await page.waitForTimeout(1_000);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+
+    // Printing: list the printers and render the page as the print path does, to PDF, so no paper comes out.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getPrintersAsync());
+    const printed = await app.evaluate(async ({ BrowserWindow }) =>
+      (await BrowserWindow.getAllWindows()[0].webContents.printToPDF({})).length,
+    );
+    expect(printed).toBeGreaterThan(1_000);
+
+    await page.getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("menuitem", { name: "About LM Korvin" }).click();
+    await expect(page.getByRole("dialog", { name: "About LM Korvin" })).toContainText("releases");
+    await page.waitForTimeout(1_000);
+  });
+
+  expect(seen).toEqual({ network: [], sockets: [] });
+  expect(refused).toEqual([]); // the app itself runs within its Content Security Policy
 });
