@@ -15,6 +15,7 @@ import {
   shortText,
   z,
 } from "./common";
+import { avatarUpload } from "./files";
 
 // Statuses/types are plain text columns and the handlers accept arbitrary
 // strings ("active" / "inactive" get special-cased) — bounded string, no enum.
@@ -218,7 +219,7 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       id: idArg,
-      storageId: z.string().max(200).optional().nullable(),
+      file: avatarUpload,
     })
     .passthrough(),
   "inventory.listCoreSuppliers": noArgs,

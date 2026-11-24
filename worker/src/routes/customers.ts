@@ -1,5 +1,4 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
-import type { Db as PostgresDb } from "../db/client";
 import type { LocalDb as Db } from "../local/database";
 import { customerSales, customers, priceLists, type Customer } from "../local/schema";
 import {
@@ -11,26 +10,26 @@ import {
 } from "../lib/sync";
 import { isPhonePrefixOnly, normalizeCountryToAlpha3, normalizePhoneToE164 } from "../lib/geo";
 import { logEntityActivity } from "../local/activity";
+import { fileUrl, replaceFile } from "../local/files";
 import { guardDelete } from "../local/deleteGuard";
 import {
   atomicVersionIncrement,
   lockMutationResources,
   runOrgMutation,
 } from "../local/mutations";
-import { queueR2CleanupIntent } from "../lib/r2-cleanup";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
-function customerResponse(row: Customer, withAvatar: boolean) {
+function customerResponse(row: Customer) {
   return {
     ...row,
     // Compatibility shims for the local-first layer (was Convex doc shape).
     _id: row.id,
     _creationTime: row.createdAt,
-    avatarUrl: withAvatar && row.avatarKey ? `/api/files/${row.avatarKey}` : null,
+    avatarUrl: fileUrl(row.avatarKey),
   };
 }
 
@@ -89,7 +88,7 @@ const listCustomers: RpcHandler = async ({ db, session }) => {
     .from(customers)
     .where(NOT_DELETED(session.organizationId))
     .orderBy(asc(customers.fullName));
-  return rows.map((r) => customerResponse(r, false));
+  return rows.map((r) => customerResponse(r));
 };
 
 const getCustomer: RpcHandler = async ({ db, session, args }) => {
@@ -97,7 +96,7 @@ const getCustomer: RpcHandler = async ({ db, session, args }) => {
   if (!id) return null;
   const row = await findByPublicId(db, session.organizationId, id);
   if (!row || row.isActive === false || row.deletedAt != null) return null;
-  return customerResponse(row, true);
+  return customerResponse(row);
 };
 
 const getCustomerStats: RpcHandler = async ({ db, session }) => {
@@ -251,7 +250,7 @@ const upsertCustomer: RpcHandler = async ({ pool, session, args }) => {
                 updated,
                 expectedVersion,
                 loadCurrent: () => findByPublicId(tx, organizationId, publicId),
-                safeCurrent: (row) => customerResponse(row, false),
+                safeCurrent: (row) => customerResponse(row),
               });
             } else if (updated.length === 0) {
               throw new HttpError(409, "The customer was deleted by another change");
@@ -302,7 +301,7 @@ const upsertCustomer: RpcHandler = async ({ pool, session, args }) => {
           },
         );
         return {
-          result: customerResponse(saved, false),
+          result: customerResponse(saved),
           entityKinds: ["customers"],
           touchedSyncIds: [
             String(saved.syncId ?? args.syncId ?? saved.publicId),
@@ -376,7 +375,7 @@ const deleteCustomer: RpcHandler = async ({ pool, session, args }) => {
               updated,
               expectedVersion,
               loadCurrent: () => findByPublicId(tx, organizationId, id),
-              safeCurrent: (row) => customerResponse(row, false),
+              safeCurrent: (row) => customerResponse(row),
             });
           }
           await logEntityActivity(
@@ -393,7 +392,7 @@ const deleteCustomer: RpcHandler = async ({ pool, session, args }) => {
             updated: [],
             expectedVersion,
             loadCurrent: async () => existing,
-            safeCurrent: (row) => customerResponse(row, false),
+            safeCurrent: (row) => customerResponse(row),
           });
         }
         return {
@@ -410,7 +409,6 @@ const deleteCustomer: RpcHandler = async ({ pool, session, args }) => {
 const updateCustomerAvatar: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId, userId } = session;
   const id = normalizePublicId(String(args.id));
-  const nextKey = args.storageId ? String(args.storageId) : null;
   return await runOrgMutation(
       {
         pool,
@@ -424,12 +422,7 @@ const updateCustomerAvatar: RpcHandler = async ({ pool, session, args }) => {
         policy: {
           isolation: "serializable",
           versionPolicy: "optional",
-          externalEffects: [
-            {
-              kind: "r2.deleteSupersededObject",
-              delivery: "transactional-outbox",
-            },
-          ],
+          externalEffects: "none",
         },
       },
       async ({ tx, expectedVersion }) => {
@@ -440,6 +433,8 @@ const updateCustomerAvatar: RpcHandler = async ({ pool, session, args }) => {
         if (!existing || existing.deletedAt != null) {
           throw new HttpError(404, "Customer not found");
         }
+        // The new file and the superseded one's removal commit with the customer row.
+        const nextKey = await replaceFile(tx, organizationId, existing.avatarKey, args.file);
         const updatedRows = await tx
           .update(customers)
           .set({
@@ -468,23 +463,12 @@ const updateCustomerAvatar: RpcHandler = async ({ pool, session, args }) => {
             updated: updatedRows,
             expectedVersion,
             loadCurrent: () => findByPublicId(tx, organizationId, id),
-            safeCurrent: (row) => customerResponse(row, true),
-          });
-        }
-        if (existing.avatarKey && existing.avatarKey !== nextKey) {
-          // shortcut: R2 cleanup is Postgres-only; the local service refuses this
-          // handler until "Attachments live in the business file".
-          await queueR2CleanupIntent(tx as unknown as PostgresDb, {
-            scopeType: "organization",
-            scopeId: organizationId,
-            objectKey: existing.avatarKey,
-            clientMutationId: String(args.clientMutationId),
-            actorUserId: userId,
+            safeCurrent: (row) => customerResponse(row),
           });
         }
         const updated = (await findByPublicId(tx, organizationId, id))!;
         return {
-          result: customerResponse(updated, true),
+          result: customerResponse(updated),
           entityKinds: ["customers"],
           touchedSyncIds: [String(updated.syncId ?? updated.publicId)],
         };

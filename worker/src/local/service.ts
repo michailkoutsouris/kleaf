@@ -10,7 +10,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError } from "../lib/rpc-error";
-import { AWAITING_LOCAL_PORT, isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
+import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
 import type { ChangeSource, LocalSession } from "../routes/types";
 import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
@@ -165,7 +165,7 @@ export function createLocalService(options: { argon2?: Argon2Params } = {}) {
       if (!isRegisteredRpc(name)) {
         throw new RpcError({ status: 404, code: "RPC_NOT_FOUND", message: `Unknown RPC: ${name}` });
       }
-      const handler = AWAITING_LOCAL_PORT.has(name) ? undefined : localRpcHandlers[name];
+      const handler = localRpcHandlers[name];
       if (!handler) {
         throw new RpcError({
           status: 501,
