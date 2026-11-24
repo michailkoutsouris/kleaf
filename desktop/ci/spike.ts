@@ -245,14 +245,15 @@ async function install() {
       [join(local, "Programs", "LM Korvin", "LM Korvin.exe"), join(process.env.ProgramFiles!, "LM Korvin", "LM Korvin.exe")].find(existsSync);
     const msiexec = "C:\\Windows\\System32\\msiexec.exe";
     const msi = find(".msi");
-    await installOffline("msi", [msiexec, "/i", `"${msi}"`, "/qn", "/norestart"], { blocked: msiexec });
+    // cmd's start /wait: the installers are GUI programs, which cmd would not wait for.
+    await installOffline("msi", ["start", "/wait", '""', msiexec, "/i", `"${msi}"`, "/qn", "/norestart"], { blocked: msiexec });
     installed.msi = where() ?? "";
     if (!installed.msi) throw new Error("The MSI installed no LM Korvin.exe");
     await checkInstalledFuses(installed.msi, "msi");
     await smoke(installed.msi, "msi");
     run(msiexec, ["/x", msi, "/qn", "/norestart"]);
     const nsis = find(".exe");
-    await installOffline("nsis", [`"${nsis}"`, "/S"], { blocked: nsis });
+    await installOffline("nsis", ["start", "/wait", '""', `"${nsis}"`, "/S"], { blocked: nsis });
     // The NSIS installer may return before its files are all in place.
     for (let i = 0; i < 60 && !where(); i++) await new Promise((resolve) => setTimeout(resolve, 1_000));
     kept = installed.nsis = where() ?? "";
