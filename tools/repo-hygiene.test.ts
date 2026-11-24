@@ -68,6 +68,10 @@ describe("repository hygiene", () => {
     for (const lockfile of tracked.filter((path) => path.endsWith("bun.lock"))) {
       expect({ lockfile, sdk: /"(@anthropic-ai\/sdk|xlsx)@/.test(read(lockfile)) }).toEqual({ lockfile, sdk: false });
     }
+
+    for (const doc of ["AGENTS.md", "README.md", "docs/external-effects-registry.md"]) {
+      expect({ doc, mentions: read(doc).match(/B\.R\.O\.|\bbro[-./]|in-app (AI )?assistant/gi) }).toEqual({ doc, mentions: null });
+    }
   });
 
   it("has exactly one agent-instructions file, which the per-tool names point to", () => {

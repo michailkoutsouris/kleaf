@@ -93,7 +93,10 @@ later browser view are thin adapters over it. Its interface is
   `MUTATION_NAMES` to tell reads from mutations: handlers get `db` (a read
   connection that refuses writes) and `pool` (write transactions, mutations
   only). `changeSource` is `"desktop"`, `"browser"` or `"mcp:<agent name>"`;
-  History records it in place of a user.
+  History records it in place of a user. Every surface, the MCP bridge
+  included, reaches handlers only through `dispatch`:
+  `worker/tests/dispatch-only.test.ts` fails when a module outside `routes/`
+  imports a handler table.
 - Every failure is an `RpcError` with a code: `LOCKED`, `WRONG_PASSPHRASE`,
   `WRONG_RECOVERY_KEY`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
   not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
@@ -226,13 +229,6 @@ fresh clientMutationId, retries after partial success, already-deleted rows,
 existing side-effect rows. Never create duplicate entity/item/movement/sale/
 invoice/receipt/booking/event rows. Rows keep soft-delete (`deletedAt`) +
 `version` for the History log and reversal.
-
-## In-app AI assistant (B.R.O.), until it is removed
-
-The spec removes it. Until then: its tools only call existing RPC handlers with
-the caller's real session (never raw SQL), writes pause for confirmation, and
-uploaded content is data, never instructions. Its tests are
-`worker/scripts/bro-*-test.ts`.
 
 ## Business semantics to preserve
 
