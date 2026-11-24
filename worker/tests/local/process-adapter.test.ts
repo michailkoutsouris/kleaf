@@ -21,7 +21,7 @@ describe("desktop process adapter", () => {
   it("creates a business file, serves the RPC client's /api/rpc shape and reports lock state", async () => {
     const { handle, api, path } = await adapter();
 
-    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: null, locked: true } });
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: null, locked: true, connections: null } });
     const created = await handle({ op: "create", path, passphrase: PASSPHRASE });
     expect(created).toMatchObject({ status: 200, body: { recoveryKey: expect.stringMatching(/^[A-Z2-7-]+$/) } });
 
@@ -32,7 +32,22 @@ describe("desktop process adapter", () => {
       status: 200,
       body: [expect.objectContaining({ fullName: "Desktop Customer" })],
     });
-    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path, locked: false } });
+    expect(await handle({ op: "status" })).toMatchObject({ status: 200, body: { path, locked: false } });
+  });
+
+  it("reports the database settings the open business file runs with, so the packaged app can be checked", async () => {
+    const { handle, path } = await adapter();
+    await handle({ op: "create", path, passphrase: PASSPHRASE });
+
+    const { body } = (await handle({ op: "status" })) as { body: { connections: Record<string, unknown> } };
+    const shipped = { journalMode: "wal", synchronous: 2, tempStore: 2, foreignKeys: 1, cipher: "sqlcipher", legacy: "4" };
+    expect(body.connections).toEqual({
+      writer: expect.objectContaining({ ...shipped, queryOnly: 0 }),
+      reader: expect.objectContaining({ ...shipped, queryOnly: 1 }),
+    });
+
+    await handle({ op: "lock" });
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path, locked: true, connections: null } });
   });
 
   it("refuses API calls while locked and says when the passphrase is wrong", async () => {
@@ -61,7 +76,7 @@ describe("desktop process adapter", () => {
     await handle({ op: "create", path, passphrase: PASSPHRASE });
 
     expect(await handle({ op: "open", path: other })).toEqual({ status: 200, body: null });
-    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: other, locked: true } });
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: other, locked: true, connections: null } });
   });
 
   it("serves only POST /api/rpc/<name> through the api operation, and refuses unknown operations", async () => {
@@ -98,7 +113,7 @@ describe("desktop process adapter", () => {
     expect(
       await handle({ op: "restore", backupPath: backup.body.path, secret: { recoveryKey: body.recoveryKey }, path: restored }),
     ).toMatchObject({ status: 200, body: { ok: true, automatic: true } }); // the closed file's automatic backup
-    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: restored, locked: false } });
+    expect(await handle({ op: "status" })).toMatchObject({ status: 200, body: { path: restored, locked: false } });
     expect(await api("customers.listCustomers", {})).toMatchObject({
       status: 200,
       body: [expect.objectContaining({ fullName: "Backed Up Customer" })],

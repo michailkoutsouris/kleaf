@@ -26,9 +26,10 @@ export type ServiceRequest =
 
 export function createProcessAdapter(service: LocalService) {
   const lifecycle = {
+    // The database settings (no records, no key) let the packaged app's tests read back what ships.
     status: async () => {
-      const { path, locked } = service.status();
-      return { path, locked };
+      const { path, locked, connections } = service.status();
+      return { path, locked, connections };
     },
     create: (r: { path: string; passphrase: string }) => service.create(r.path, r.passphrase),
     open: (r: { path: string }) => service.open(r.path),
