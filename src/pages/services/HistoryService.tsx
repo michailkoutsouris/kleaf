@@ -81,6 +81,7 @@ interface ReverseAnalysis {
 // Localized display name per entity type (entity_type stored snake_case).
 const ENTITY_TYPE_LABELS: Record<string, string> = {
   customer: "Customer",
+  customer_import: "Customer import",
   vehicle: "Vehicle",
   inventory_item: "Inventory item",
   inventory_supplier: "Supplier",
@@ -200,6 +201,9 @@ const diffFields = (
 const reverseExplanation = (action: string, entityType?: string): string => {
   // Invoices carry a legal sequential number, so reverse-of-create voids the
   // document instead of removing it.
+  if (action === "create" && entityType === "customer_import") {
+    return t("This removes every customer this import created.");
+  }
   if (action === "create" && entityType === "invoice") {
     return t("This cancels the invoice. The numbered document is kept and marked as cancelled.");
   }
