@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 
 import {
   Select,
@@ -28,8 +28,9 @@ import { saveBusinessTimeZone } from "@/lib/storage";
 /**
  * The business file's time zone: what today, this month and a business
  * document's date are. A new business file starts with the computer's.
+ * Memoized: the settings page re-renders on every keystroke, and the zone list is long.
  */
-export function BusinessTimeZoneSettingsCard() {
+export const BusinessTimeZoneSettingsCard = memo(function BusinessTimeZoneSettingsCard() {
   const { toast } = useToast();
   const { data } = useRpcQuery<{ timeZone?: string }>(api.settings.getSettings, {});
   useBusinessTimeZone(); // re-render with the new today
@@ -88,4 +89,4 @@ export function BusinessTimeZoneSettingsCard() {
       </SettingsPanel>
     </SettingsSection>
   );
-}
+});

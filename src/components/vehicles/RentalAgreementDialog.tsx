@@ -60,6 +60,8 @@ import {
   RENTAL_STATUS_LABELS,
   formatVehicleHeadline,
 } from "./vehicle-ui";
+import { formatISO } from "date-fns";
+import { businessTodayDate } from "@/lib/formats";
 
 
 interface RentalAgreementDialogProps {
@@ -212,14 +214,14 @@ const RentalAgreementDialog = ({
       setDamageNotes(rental.damageNotes ?? "");
       setNotes(rental.notes ?? "");
     } else {
-      const start = new Date();
+      const start = businessTodayDate();
       const end = new Date(start);
       end.setDate(end.getDate() + 3);
       setVehicleId("");
       setCustomerId("");
-      setPickupDate(start.toISOString().split("T")[0]);
+      setPickupDate(formatISO(start, { representation: "date" }));
       setPickupTime("10:00");
-      setReturnDate(end.toISOString().split("T")[0]);
+      setReturnDate(formatISO(end, { representation: "date" }));
       setReturnTime("10:00");
       setPickupMileage("");
       setDailyRate("");

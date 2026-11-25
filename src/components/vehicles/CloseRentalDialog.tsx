@@ -34,6 +34,7 @@ import {
   type CustomerSalePaymentMethod,
   type RentalAgreementRecord,
 } from "@/lib/vehicles-storage";
+import { businessToday } from "@/lib/formats";
 
 
 interface CloseRentalDialogProps {
@@ -92,8 +93,7 @@ const CloseRentalDialog = ({
 
   useEffect(() => {
     if (!open) return;
-    const now = new Date();
-    setReturnDate(now.toISOString().split("T")[0]);
+    setReturnDate(businessToday());
     setReturnTime("10:00");
     setReturnMileage("");
     setFinalAmount(

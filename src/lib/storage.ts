@@ -1,6 +1,6 @@
 // Domain data access. Business reads/writes go through the Worker RPC transport
 // (`rpcQuery`/`rpcMutation`); TanStack Query caches and invalidates them.
-import { dateKeyInTimeZone } from "@/lib/formats";
+import { businessDate, businessToday } from "@/lib/formats";
 import {
   createClientMutationId,
   getRpcScope,
@@ -99,7 +99,7 @@ function buildOptimisticPurchaseOrder(
     supplierEmail: order.supplierEmail,
     supplierPhone: order.supplierPhone,
     status: order.status || "draft",
-    orderDate: order.orderDate || new Date().toISOString().slice(0, 10),
+    orderDate: order.orderDate || businessToday(),
     expectedDate: order.expectedDate,
     receivedDate: order.receivedDate,
     subtotal,
@@ -1726,7 +1726,7 @@ const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
   gross_revenue: row.grossRevenue,
   booking_status: row.bookingStatus ?? "confirmed",
   booking_date:
-    row.bookingDate ?? new Date(row.createdAt).toISOString().split("T")[0],
+    row.bookingDate ?? businessDate(row.createdAt),
   created_at: new Date(row.createdAt).toISOString(),
   updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
   synced_at: row.syncedAt ? new Date(row.syncedAt).toISOString() : undefined,
@@ -1862,7 +1862,7 @@ export const saveBooking = async (
             : undefined,
         bookingStatus: bookingData.booking_status || "confirmed",
         bookingDate:
-          bookingData.booking_date || new Date().toISOString().split("T")[0],
+          bookingData.booking_date || businessToday(),
         syncedAt: bookingData.synced_at
           ? Date.parse(bookingData.synced_at)
           : undefined,
@@ -1925,7 +1925,7 @@ export const updateBooking = async (
             : undefined,
         bookingStatus: bookingData.booking_status || "confirmed",
         bookingDate:
-          bookingData.booking_date || new Date().toISOString().split("T")[0],
+          bookingData.booking_date || businessToday(),
         syncedAt: bookingData.synced_at
           ? Date.parse(bookingData.synced_at)
           : undefined,
@@ -2164,10 +2164,6 @@ function buildCustomerMutationArgs(customer: Customer) {
     priceListId: customer.price_list_id || undefined,
     creditLimit: customer.credit_limit ?? undefined,
   };
-}
-
-function getCurrentDateKey() {
-  return dateKeyInTimeZone("Europe/Athens");
 }
 
 const CUSTOMER_RPC_QUERIES = [
@@ -2461,7 +2457,7 @@ export type ConvexPersonnelRow = {
 };
 
 function calculatePersonnelMetrics(personnel: Personnel[]): PersonnelMetrics {
-  const today = new Date(getCurrentDateKey());
+  const today = new Date(businessToday());
   const inThirtyDays = new Date(today);
   inThirtyDays.setUTCDate(inThirtyDays.getUTCDate() + 30);
 

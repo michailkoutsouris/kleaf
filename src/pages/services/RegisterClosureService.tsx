@@ -30,7 +30,7 @@ import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatMoney } from "@/shared/currency";
-import { formatLocale } from "@/lib/formats";
+import { businessToday, formatLocale } from "@/lib/formats";
 import { api } from "@/lib/rpc-api";
 
 const REGISTER_CLOSURE_ACCENT =
@@ -161,7 +161,7 @@ const RegisterClosureService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-register-closures-${new Date().toISOString().slice(0, 10)}.csv`,
+      `lm-korvin-register-closures-${businessToday()}.csv`,
       [
         t("Date"),
         t("Cash Sales"),

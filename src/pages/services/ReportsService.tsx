@@ -27,7 +27,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -190,7 +190,7 @@ const SalesService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-sales-${new Date().toISOString().slice(0, 10)}.csv`,
+      `lm-korvin-sales-${businessToday()}.csv`,
       [
         t("Date"),
         t("Customer"),

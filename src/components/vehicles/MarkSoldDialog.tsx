@@ -38,6 +38,7 @@ import {
   type VehicleSalesListingRecord,
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "./EntityPicker";
+import { businessToday } from "@/lib/formats";
 
 
 interface MarkSoldDialogProps {
@@ -65,7 +66,7 @@ const MarkSoldDialog = ({
   const [customerId, setCustomerId] = useState("");
   const [soldPrice, setSoldPrice] = useState("");
   const [soldAt, setSoldAt] = useState(
-    new Date().toISOString().split("T")[0],
+    businessToday(),
   );
   const [paymentMethod, setPaymentMethod] =
     useState<CustomerSalePaymentMethod>("transfer");
@@ -95,7 +96,7 @@ const MarkSoldDialog = ({
         ? String(listing.askingPrice)
         : "",
     );
-    setSoldAt(new Date().toISOString().split("T")[0]);
+    setSoldAt(businessToday());
     setPaymentMethod("transfer");
     setLanguage(getLanguage() === "el" ? "el" : "en");
     setNotes("");

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatNumber } from "@/lib/formats";
+import { businessDate, businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { Plus, Users, UserPlus, Crown, TrendingUp } from "@/components/ui/phosphor-icons";
 import {
@@ -72,15 +72,16 @@ const CustomerService = () => {
   );
   const hasResolvedCustomerPage = customerRows !== undefined;
 
+  const businessTimeZone = useBusinessTimeZone();
   const metrics = useMemo<CustomerServiceMetrics>(() => {
-    const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+    const currentMonthPrefix = businessToday().slice(0, 7);
     const totalPurchaseValue = customers.reduce((sum, customer) => {
       return sum + Number(customer.average_purchase_value ?? 0);
     }, 0);
     return {
       totalCustomers: customers.length,
       newThisMonth: customers.filter((customer) =>
-        String(customer.customer_since ?? "").startsWith(currentMonthPrefix),
+        businessDate(customer.customer_since ?? "").startsWith(currentMonthPrefix),
       ).length,
       vipCustomers: customers.filter(
         (customer) => customer.customer_segment === "vip",
@@ -88,7 +89,7 @@ const CustomerService = () => {
       avgPurchaseValue:
         customers.length > 0 ? totalPurchaseValue / customers.length : 0,
     };
-  }, [customers]);
+  }, [customers, businessTimeZone]);
 
   // ── Handlers ───────────────────────────────────────────────────────
 

@@ -15,7 +15,7 @@ import {
 import { useSetPageBackground } from "@/context/PageBackgroundContext";
 import PageTransition from "@/components/PageTransition";
 import { NEUTRAL_PAGE_ACCENT } from "@/components/services/ServicePageShell";
-import { formatDate, formatLocale, numberFormat } from "@/lib/formats";
+import { businessTodayDate, formatDate, formatLocale, numberFormat, useBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
   type Bill,
@@ -178,7 +178,7 @@ const buildMonthlyRevenueSeries = (
         (monthlyTotals[monthKey] || 0) + clampMoney(sale.totalAmount);
     });
   } else {
-    const now = new Date();
+    const now = businessTodayDate();
     now.setDate(1);
 
     for (let offset = months - 1; offset >= 0; offset -= 1) {
@@ -217,8 +217,7 @@ const buildDailyRevenueSeries = (
   months: number,
   locale: string,
 ): RevenueDatum[] => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = businessTodayDate();
 
   const startDate = new Date(
     today.getFullYear(),
@@ -265,8 +264,7 @@ const buildPaymentMethodsSeries = (
   monthOffset: number,
   locale: string,
 ): PaymentMethodDatum[] => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = businessTodayDate();
 
   const targetMonthDate = new Date(
     today.getFullYear(),
@@ -466,6 +464,7 @@ const Dashboard = () => {
   );
 
   const locale = formatLocale(); // memo key: formats changed
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const evilBarConfig = {
     revenue: { label: t("Revenue"), color: "hsl(var(--chart-1))" },
   } satisfies ChartConfig;
@@ -520,8 +519,7 @@ const Dashboard = () => {
       return dashboardData.metrics as DashboardMetrics;
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = businessTodayDate();
     const todayKey = toDateKey(today);
 
     const yesterday = new Date(today);
@@ -573,7 +571,7 @@ const Dashboard = () => {
       lastMonthSales,
       allTimeIncome,
     };
-  }, [bills, dashboardData?.metrics, sales]);
+  }, [bills, dashboardData?.metrics, sales, businessTimeZone]);
 
   const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale]);
 
@@ -630,7 +628,7 @@ const Dashboard = () => {
     }
 
     return buildMonthlyRevenueSeries(sales, Number(revenueTimeframe), locale);
-  }, [sales, revenueTimeframe, locale]);
+  }, [sales, revenueTimeframe, locale, businessTimeZone]);
 
   const paymentMethodsData = useMemo(
     () =>
@@ -640,11 +638,11 @@ const Dashboard = () => {
         paymentMethodsMonthOffset,
         locale,
       ),
-    [sales, settings, paymentMethodsMonthOffset, locale],
+    [sales, settings, paymentMethodsMonthOffset, locale, businessTimeZone],
   );
 
   const paymentMethodsMonthLabel = useMemo(() => {
-    const now = new Date();
+    const now = businessTodayDate();
     const targetMonthDate = new Date(
       now.getFullYear(),
       now.getMonth() - paymentMethodsMonthOffset,
@@ -654,7 +652,7 @@ const Dashboard = () => {
       month: "long",
       year: "numeric",
     });
-  }, [paymentMethodsMonthOffset, locale]);
+  }, [paymentMethodsMonthOffset, locale, businessTimeZone]);
 
   const topSuppliersData = useMemo(
     () => buildTopSuppliersSeries(bills, suppliers, supplierTab),

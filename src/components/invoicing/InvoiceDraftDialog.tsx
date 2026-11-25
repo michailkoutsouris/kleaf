@@ -26,6 +26,7 @@ import type {
   InvoicePaymentMethod,
   InvoiceRecord,
 } from "@/lib/invoices-storage";
+import { businessToday } from "@/lib/formats";
 
 
 type InvoiceDraftValues = {
@@ -79,7 +80,7 @@ const InvoiceDraftDialog = ({
     setCreatedInvoice(null);
     setSubmitting(false);
     setLanguage(getLanguage() === "el" ? "el" : "en");
-    setIssueDate(new Date().toISOString().split("T")[0]);
+    setIssueDate(businessToday());
     setDueDate("");
     setNotes("");
     setPaymentMethod(defaultPaymentMethod);

@@ -32,7 +32,7 @@ import {
   Pencil,
   Trash2,
 } from "@/components/ui/phosphor-icons";
-import { formatDate } from "@/lib/formats";
+import { businessDate, formatDate } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
@@ -47,7 +47,7 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 const parseDateString = (dateStr: unknown): string | null => {
   if (typeof dateStr !== "string") {
     if (dateStr instanceof Date && !Number.isNaN(dateStr.getTime())) {
-      return dateStr.toISOString().slice(0, 10);
+      return businessDate(dateStr);
     }
     return null;
   }
