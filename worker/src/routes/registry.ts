@@ -117,6 +117,7 @@ export function isRegisteredRpc(name: string): boolean {
 // Read-only handlers whose names don't start with a read verb.
 const READ_EXCEPTIONS = new Set<string>([
   "activity.reverseAnalyze",
+  "catalog.searchCatalog",
   "entities.deleteAnalyze",
   "tracking.lookupSerial",
 ]);
