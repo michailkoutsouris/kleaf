@@ -94,6 +94,17 @@ Read before you change anything:
   locale, an `Intl` formatter, `toLocale*String` or date-fns display formatting
   anywhere else in `src/` (`tools/formats-lint.test.ts`); machine dates use
   date-fns `formatISO`.
+- **Business currency:** a business file has one, an ISO 4217 code in its
+  settings (`currency`, null until setup or the owner chooses one). Amounts on
+  screen take it through `useOrganizationCurrency()` (which reads
+  `settings.getSettings` with `useRpcQuery`, never browser storage), or the
+  record's own currency for a document; `formatMoney(amount, null)` shows a
+  plain number, never a made-up currency. A total over records that carry
+  their own currency is one total per currency (`formatTotalsByCurrency`), never
+  a sum across currencies. The euro lives only in the country preset data:
+  `tools/currency-literals.test.ts` fails on a euro sign, an `EUR` literal, a
+  euro icon or the word euro in UI, handler or desktop code (the EPC payment
+  QR's one standard line aside).
 
 ### Source of truth
 
@@ -219,7 +230,8 @@ There is no sign-in, no organization switch and no roles: every surface is
 the fixed local owner. The business profile (the optional issuer details on
 business documents) is `businessProfile.getBusinessProfile` /
 `saveBusinessProfile`, one `business_profile` row per business file. The
-general, payment and procurement settings are one `settings` row
+general (base register amount and business currency), payment and
+procurement settings are one `settings` row
 (`settings.getSettings` returns the defaults until the first save); undoing a
 settings change from History restores its previous values.
 `settings.updateBookingSettings` stays on Postgres (`routes/bookingSettings.ts`)
@@ -256,7 +268,9 @@ A failure there is logged, never thrown. The packaged app ships
    `money()`, `rate()` and `quantity()` (REAL rounded to 2, 4 and 3 decimals on
    save), JSON uses `text({ mode: "json" })`. A table with a `location_id`
    adds `locationReference(...)`, the foreign key to the location's LOC-
-   publicId. Run `bun run db:generate:local`.
+   publicId. A table with a currency stores the business currency
+   (`settings.currency`) when a request names none, never a default one.
+   Run `bun run db:generate:local`.
 2. In the route file, import the schema from `../local/schema`, `Db` from
    `../local/database`, `runOrgMutation`, `lockMutationResources` and
    `atomicVersionIncrement` from `../local/mutations`, `logEntityActivity` from
