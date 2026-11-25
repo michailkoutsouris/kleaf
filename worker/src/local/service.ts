@@ -167,6 +167,8 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
   const changeListeners = new Set<(change: LocalChange) => void>();
   /** A recovery slot shown to the person but not stored until they confirm it. */
   let issued: { path: string; slot: RecoverySlot } | null = null;
+  /** How many locks so far, so an unlock can tell that one came while it derived the key. */
+  let locks = 0;
 
   const lockedError = () =>
     new RpcError({ status: 423, code: "LOCKED", message: "LM Korvin is locked." });
@@ -258,6 +260,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
     const closing = open;
     const selected = file;
     open = null;
+    locks++;
     issued = null; // its key left the screen with the lock
     if (!closing) return null;
     return exclusive(async () => {
@@ -303,7 +306,13 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
     /** Unlocks the selected business file with its passphrase or recovery key. */
     async unlock(secret: UnlockSecret) {
       const { path, envelope } = selectedFile();
+      const locksBefore = locks;
       const dataKey = await unwrapDataKey(envelope, secret);
+      // A lock that came while the key was derived wins over this unlock.
+      if (locks !== locksBefore) {
+        dataKey.fill(0);
+        throw lockedError();
+      }
       if (open || file?.path !== path) {
         dataKey.fill(0); // already unlocked meanwhile, or another file was opened
         return;
