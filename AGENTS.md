@@ -225,6 +225,17 @@ settings change from History restores its previous values.
 `settings.updateBookingSettings` stays on Postgres (`routes/bookingSettings.ts`)
 until it moves with the internal schedule.
 
+Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
+run on the business file. A staff member is an ordinary record and grants no
+access. Working hours, bookable services and per-service overrides are JSON
+text. The official job title (an ESCO occupation) is optional: each title field
+is kept as given, and a save without one clears it. Shift hours are computed on
+save (`computeShiftHours`). Both log to History as `personnel` and `work_shift`.
+Undoing a staff member's creation waits until their shifts are gone. The
+accountant export still reads shifts on Postgres through
+`routes/shiftsPostgres.ts` until it is ported. Tests:
+`worker/tests/local/staff.test.ts`, `worker/tests/local/shifts.test.ts`.
+
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
 files as `GET /api/files/<id>`, so the SPA
