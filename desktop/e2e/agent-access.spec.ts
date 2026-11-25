@@ -48,7 +48,7 @@ function agent(bridge: string, env: Record<string, string>) {
     });
   const search = async (query: string) => {
     const { result } = await request("tools/call", { name: "search_catalog", arguments: { query } });
-    return result.isError ? { error: result.content[0].text as string } : { items: JSON.parse(result.content[0].text) };
+    return result.isError ? { error: result.content[0].text as string } : { items: JSON.parse(result.content[0].text).items };
   };
   return { request, search, stop: () => child.kill() };
 }

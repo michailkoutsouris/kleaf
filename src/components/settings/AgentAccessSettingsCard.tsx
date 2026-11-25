@@ -59,7 +59,7 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
       aria-label={t("Agent access")}
       title={t("Agent access")}
       description={t(
-        "An AI agent you run yourself can search this business file's catalog through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.",
+        "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.",
       )}
       actions={
         <Button variant="outline" size="settings-action" onClick={() => setCreating(true)}>
@@ -163,7 +163,7 @@ function CreateGrantDialog({ api, onClose }: { api: KorvinDesktop; onClose: () =
       <div className="space-y-4">
         <p className="text-sm font-medium text-destructive">
           {t(
-            "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog.",
+            "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog and stock levels.",
           )}
         </p>
         <Field>

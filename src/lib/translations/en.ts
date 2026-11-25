@@ -5905,7 +5905,7 @@ export const en: Record<string, string> = {
 
   // Agent access (local connector, agent grants)
   "Agent access": "Agent access",
-  "An AI agent you run yourself can search this business file's catalog through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.": "An AI agent you run yourself can search this business file's catalog through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.",
+  "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.": "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.",
   "Create agent grant": "Create agent grant",
   "Local connector": "Local connector",
   "The local connector is not available on Windows yet.": "The local connector is not available on Windows yet.",
@@ -5922,7 +5922,7 @@ export const en: Record<string, string> = {
   "Give the agent this token as LMK_GRANT in its MCP settings. It is shown only now.": "Give the agent this token as LMK_GRANT in its MCP settings. It is shown only now.",
   "Token": "Token",
   "Copy token": "Copy token",
-  "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog.": "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog.",
+  "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog and stock levels.": "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog and stock levels.",
   "Agent name": "Agent name",
   "History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.": "History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.",
   "Create grant": "Create grant",

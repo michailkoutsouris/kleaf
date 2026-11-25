@@ -21,6 +21,7 @@ import {
   inventoryStockCounts,
   inventoryStockMovements,
   inventorySuppliers,
+  locations,
   productsServices,
   roundTo,
   type InventoryItem as Item,
@@ -562,6 +563,31 @@ const listInventoryItems: RpcHandler = async ({ db, session, args }) => {
     mapped = mapped.filter((m) => (args.sellable ? m.isSellable : !m.isSellable));
   }
   return mapped;
+};
+
+/**
+ * Stock levels per item and location, for an agent grant (spec story 131): the
+ * inventory list's quantities with an allow-list of fields, so no cost, selling
+ * or other price leaves it. By name, then location.
+ */
+const listStockLevels: RpcHandler = async (ctx) => {
+  const { db, session, args } = ctx;
+  const [items, places] = await Promise.all([
+    listInventoryItems({ ...ctx, args: { q: args.query } }) as Promise<ReturnType<typeof itemBase>[]>,
+    db.select().from(locations).where(eq(locations.organizationId, session.organizationId)),
+  ]);
+  const placeName = new Map(places.map((p) => [p.publicId, p.name]));
+  return items
+    .map((item) => ({
+      id: item.id,
+      sku: item.sku,
+      name: item.name,
+      unit: item.unit,
+      location: item.locationId ? { id: item.locationId, name: placeName.get(item.locationId) ?? null } : null,
+      quantityOnHand: item.currentStock,
+    }))
+    .sort((l, r) => l.name.localeCompare(r.name) || (l.location?.name ?? "").localeCompare(r.location?.name ?? ""))
+    .slice(0, Number(args.limit ?? 20));
 };
 
 const getInventoryItem: RpcHandler = async ({ db, session, args }) => {
@@ -1558,6 +1584,7 @@ export const inventoryHandlers: Record<string, RpcHandler> = {
   "inventory.listStockCounts": listStockCounts,
   "inventory.reconcileStockCount": reconcileStockCount,
   "inventory.listCountDueItems": listCountDueItems,
+  "inventory.listStockLevels": listStockLevels,
 };
 
 export const inventoryMutations = [

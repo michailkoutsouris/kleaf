@@ -1,13 +1,14 @@
 // Seam 1: the tools an agent grant allows, run through the local service's
-// dispatch with the grant's change source (spec story 131, catalog part). v1
-// has one tool, catalog search, and its results carry no cost or selling
-// prices. The concurrency cases put an agent's read beside a revoke, a lock
-// and a window's save.
+// dispatch with the grant's change source (spec stories 131 and 136). v1 has
+// two read-only tools, catalog search and a stock summary; neither result
+// carries a cost or selling price, and each is capped in rows. The concurrency
+// cases put an agent's read beside a revoke, a lock and a window's save.
 import { describe, expect, it } from "vitest";
 
-import { AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
+import { AGENT_CALLS_PER_MINUTE, AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile } from "./helpers";
+import { MUTATION_NAMES } from "../../src/routes/registry";
+import { freshBusinessFile, inspect, type ServiceOptions } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
@@ -15,12 +16,15 @@ const call = (service: LocalService, name: string, args: Record<string, unknown>
 const grantToken = async (service: LocalService, agentName = "Claude Desktop") =>
   ((await call(service, "agentGrants.createGrant", { agentName })) as { id: string; token: string });
 
-const search = (service: LocalService, token: string, input: Record<string, unknown>) =>
-  runAgentTool(service, { token, tool: "search_catalog", input }) as Promise<Array<Record<string, unknown>>>;
+const search = async (service: LocalService, token: string, input: Record<string, unknown>) =>
+  (await runAgentTool(service, { token, tool: "search_catalog", input })).items as Array<Record<string, unknown>>;
 
-/** A business file with a location and a few catalog items that have prices and a supplier cost. */
+/**
+ * A business file with a location and a few catalog items that have prices and
+ * a supplier cost. The sweeps below make more calls a minute than a grant's limit.
+ */
 async function catalogFile() {
-  const file = await freshBusinessFile();
+  const file = await freshBusinessFile({ agentCallsPerMinute: 1_000 });
   await call(file.service, "locations.upsertLocation", { name: "Shop", type: "store" });
   const save = (customName: string, extra: Record<string, unknown> = {}) =>
     call(file.service, "catalog.upsertCatalogItem", {
@@ -37,13 +41,18 @@ async function catalogFile() {
   return { ...file, coffee, beans, repair };
 }
 
-describe("the agent's catalog search", () => {
-  it("is the only tool, and is marked read-only", () => {
+describe("the agent's tools", () => {
+  it("are catalog search and the stock summary, both marked read-only, over RPCs that write nothing", () => {
+    const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     expect(AGENT_TOOLS.map((tool) => [tool.name, tool.annotations])).toEqual([
-      ["search_catalog", { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }],
+      ["search_catalog", readOnly],
+      ["stock_summary", readOnly],
     ]);
+    expect(AGENT_TOOLS.filter((tool) => MUTATION_NAMES.has(tool.rpc))).toEqual([]);
   });
+});
 
+describe("the agent's catalog search", () => {
   it("finds items by name or classification, in any letter case and without accents", async () => {
     const { service, coffee, beans, repair } = await catalogFile();
     const { token } = await grantToken(service);
@@ -64,7 +73,6 @@ describe("the agent's catalog search", () => {
     expect(all).toHaveLength(3);
     expect(JSON.stringify(all)).not.toMatch(/price|cost|12\.5|"40"|:40\b/i);
     expect(await search(service, token, { query: "", limit: 2 })).toHaveLength(2);
-    await expect(search(service, token, { limit: 10_000 })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
   it("is refused without a grant, and for an unknown tool", async () => {
@@ -75,6 +83,172 @@ describe("the agent's catalog search", () => {
     await expect(runAgentTool(service, { token, tool: "list_customers", input: {} })).rejects.toMatchObject({
       code: "TOOL_NOT_FOUND",
     });
+  });
+});
+
+const stock = (service: LocalService, token: string, input: Record<string, unknown> = {}) =>
+  runAgentTool(service, { token, tool: "stock_summary", input }) as Promise<{
+    items: Array<Record<string, unknown>>;
+    truncated: boolean;
+  }>;
+
+/** Two locations, and items with cost, selling and wholesale prices and some stock at each. */
+async function stockFile(options?: ServiceOptions) {
+  const file = await freshBusinessFile(options);
+  const { service } = file;
+  const warehouse = await call(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
+  const shop = await call(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  const save = (args: Record<string, unknown>) => call(service, "inventory.upsertInventoryItem", { locationId: warehouse.publicId, ...args });
+  const supplier = await call(service, "inventory.upsertInventorySupplier", { name: "Acme" });
+  const bolt = await save({
+    sku: "BLT-8",
+    name: "Bolt M8",
+    unit: "pcs",
+    costPrice: 1.37,
+    sellingPrice: 4.19,
+    wholesalePrice: 2.83,
+    currentStock: 40,
+    primarySupplierId: supplier.id,
+    suppliers: [{ supplierId: supplier.id, costPrice: 1.29, isPreferred: true }],
+  });
+  const oil = await save({ sku: "OIL-5", name: "Engine oil 5L", unit: "l", costPrice: 21.73, sellingPrice: 38.91, currentStock: 6, locationId: shop.publicId });
+  return { ...file, warehouse, shop, bolt, oil };
+}
+
+describe("the agent's stock summary", () => {
+  it("lists each item's identity, unit, location and quantity on hand, as the inventory handlers keep it after stock movements", async () => {
+    const { service, warehouse, shop, bolt, oil } = await stockFile();
+    const { token } = await grantToken(service);
+    await call(service, "inventory.createStockMovement", { itemId: bolt.id, movementType: "out", quantity: 15 });
+    await call(service, "inventory.createStockMovement", { itemId: oil.id, movementType: "in", quantity: 4 });
+    const moved = await call(service, "inventory.transferStock", { itemId: bolt.id, toLocationId: shop.publicId, quantity: 5 });
+
+    const { items, truncated } = await stock(service, token);
+
+    expect(truncated).toBe(false);
+    // By name, then location: the transfer made a second Bolt M8 item at the shop.
+    expect(items).toEqual([
+      { id: moved.destinationItemId, sku: "BLT-8", name: "Bolt M8", unit: "pcs", location: { id: shop.publicId, name: "Shop" }, quantityOnHand: 5 },
+      { id: bolt.id, sku: "BLT-8", name: "Bolt M8", unit: "pcs", location: { id: warehouse.publicId, name: "Warehouse" }, quantityOnHand: 20 },
+      { id: oil.id, sku: "OIL-5", name: "Engine oil 5L", unit: "l", location: { id: shop.publicId, name: "Shop" }, quantityOnHand: 10 },
+    ]);
+    // The same quantities the inventory handlers show for every item.
+    const listed = await call(service, "inventory.listInventoryItems");
+    expect(Object.fromEntries(items.map((row) => [row.id, row.quantityOnHand]))).toEqual(
+      Object.fromEntries(listed.map((item: { id: string; currentStock: number }) => [item.id, item.currentStock])),
+    );
+  });
+
+  it("never returns a cost, selling or other price, whatever the arguments", async () => {
+    const { service, bolt } = await stockFile();
+    const { token } = await grantToken(service);
+    // The seeded prices as JSON writes them, and every price or supplier field's name.
+    const prices = /1\.37|4\.19|2\.83|1\.29|21\.73|38\.91|price|cost|wholesale|retail|supplier|acme/i;
+    const inputs: Array<Record<string, unknown>> = [
+      {},
+      { query: "bolt" },
+      { query: "BLT-8", limit: 50 },
+      { query: "1.37" },
+      { limit: 10_000 },
+      { fields: ["costPrice", "sellingPrice"], includePrices: true, select: "*" },
+      { query: "", limit: 1, costPrice: true },
+    ];
+    for (const input of inputs) {
+      const result = await stock(service, token, input);
+      expect(JSON.stringify(result)).not.toMatch(prices);
+      for (const row of result.items) expect(Object.keys(row).sort()).toEqual(["id", "location", "name", "quantityOnHand", "sku", "unit"]);
+    }
+    // The inventory handlers do keep those prices.
+    expect(await call(service, "inventory.getInventoryItem", { id: bolt.id })).toMatchObject({ costPrice: 1.37, sellingPrice: 4.19 });
+  });
+
+  it("writes nothing to the business file when an agent calls it", async () => {
+    const { service, path } = await stockFile();
+    const { token } = await grantToken(service);
+    const db = await inspect(path);
+    const version = () => db.all("PRAGMA data_version")[0].data_version as number;
+    const before = { version: version(), history: await call(service, "activity.list") };
+    const changes: unknown[] = [];
+    const unsubscribe = service.onChange((change) => changes.push(change));
+
+    for (const input of [{}, { query: "oil" }, { limit: 10_000 }]) expect((await stock(service, token, input)).items.length).toBeGreaterThan(0);
+
+    unsubscribe();
+    expect(changes).toEqual([]);
+    expect(version()).toBe(before.version); // no other connection committed anything
+    expect(await call(service, "activity.list")).toEqual(before.history);
+  });
+});
+
+describe("every tool's row cap", () => {
+  it.each([
+    ["search_catalog", (service: LocalService, n: number) =>
+      call(service, "catalog.upsertCatalogItem", { customName: `Item ${n}`, defaultPrice: 9.99, manualTemplate: { templateName: `Item ${n}` } })],
+    ["stock_summary", (service: LocalService, n: number) =>
+      call(service, "inventory.upsertInventoryItem", { sku: `SKU-${n}`, name: `Item ${n}`, costPrice: 4.44, currentStock: n })],
+  ] as const)("returns at most %s rows a call: a larger limit is clamped, and the result says it was truncated", async (tool, save) => {
+    const { service } = await freshBusinessFile();
+    await call(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    for (let n = 0; n < AGENT_ROW_CAP + 5; n++) await save(service, n);
+    const { token } = await grantToken(service);
+    const run = (input: Record<string, unknown>) => runAgentTool(service, { token, tool, input });
+
+    expect(AGENT_ROW_CAP).toBe(50);
+    for (const limit of [AGENT_ROW_CAP + 1, 10_000, Number.MAX_SAFE_INTEGER]) {
+      const { items, truncated } = await run({ limit });
+      expect(items).toHaveLength(50);
+      expect(truncated).toBe(true);
+    }
+    expect(await run({})).toMatchObject({ items: { length: 20 }, truncated: true });
+    expect(await run({ limit: 3 })).toMatchObject({ items: { length: 3 }, truncated: true });
+    // A request that fits says nothing was left out.
+    expect(await run({ query: "Item 7", limit: 50 })).toMatchObject({ items: { length: 1 }, truncated: false });
+    await expect(run({ limit: 0 })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+});
+
+describe("each agent grant's rate limit", () => {
+  it("refuses a grant's calls past its limit with a clear error, and lets it read again once a minute has passed", async () => {
+    let clock = Date.parse("2026-11-25T10:00:00Z");
+    const { service } = await stockFile({ now: () => new Date(clock) });
+    const { token } = await grantToken(service);
+
+    expect(AGENT_CALLS_PER_MINUTE).toBe(60);
+    for (let n = 0; n < 60; n++) {
+      await stock(service, token);
+      clock += 500;
+    }
+    // The first call was 30 s ago.
+    await expect(stock(service, token)).rejects.toMatchObject({
+      status: 429,
+      code: "RATE_LIMITED",
+      message: "LM Korvin allows an agent 60 requests a minute, and this agent has made them. Try again in 30 seconds.",
+    });
+    clock += 29_000;
+    await expect(search(service, token, {})).rejects.toMatchObject({ code: "RATE_LIMITED", message: /Try again in 1 second\./ });
+    clock += 1_000; // the first call is a minute old now
+    expect((await stock(service, token)).items).toHaveLength(2);
+    await expect(stock(service, token)).rejects.toMatchObject({ code: "RATE_LIMITED" });
+  });
+
+  it("does not slow another grant or the app window while one grant is at its limit", async () => {
+    const { service } = await stockFile({ now: () => new Date("2026-11-25T10:00:00Z") });
+    const claude = await grantToken(service, "Claude Desktop");
+    const cursor = await grantToken(service, "Cursor");
+    for (let n = 0; n < 60; n++) await stock(service, claude.token);
+
+    const started = performance.now();
+    const [limited, other, window] = await Promise.all([
+      Promise.allSettled(Array.from({ length: 50 }, () => stock(service, claude.token))),
+      Promise.all(Array.from({ length: 50 }, () => stock(service, cursor.token))),
+      Promise.all(Array.from({ length: 10 }, () => call(service, "inventory.listInventoryItems"))),
+    ]);
+
+    // Refused at once: nothing waits for the limited grant's minute to pass.
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(limited.every((r) => r.status === "rejected" && r.reason.code === "RATE_LIMITED")).toBe(true);
+    expect(other.every((r) => r.items.length === 2)).toBe(true);
+    expect(window.every((items) => items.length === 2)).toBe(true);
   });
 });
 
