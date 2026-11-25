@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import type { LocalDb as Db } from "../local/database";
-import { activityLog, customerSales, customers, priceLists, type Customer } from "../local/schema";
+import { customerSales, customers, priceLists, type Customer } from "../local/schema";
 import {
   allocatePublicId,
   normalizePublicId,
@@ -12,13 +12,13 @@ import { isPhonePrefixOnly, normalizeCountryToAlpha3, normalizePhoneToE164 } fro
 import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
 import { guardDelete } from "../local/deleteGuard";
+import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import {
   atomicVersionIncrement,
   lockMutationResources,
   runOrgMutation,
 } from "../local/mutations";
 import { resolveConditionalWrite } from "../lib/mutation-races";
-import { RpcError } from "../lib/rpc-error";
 import { businessToday, dateInTimeZone } from "../lib/zonedDateTime";
 import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
@@ -37,15 +37,6 @@ function customerResponse(row: Customer) {
 }
 
 // Country/phone normalization (parity with convex/customers.ts via worker/lib/geo).
-/** A 400 that names the customer field it is about, so an import can report it per row. */
-class FieldError extends HttpError {
-  constructor(
-    readonly field: string,
-    message: string,
-  ) {
-    super(400, message);
-  }
-}
 
 function toRequiredAlpha3Country(value: string | undefined, label: string) {
   const next = value?.trim() ?? "";
@@ -551,130 +542,51 @@ const IMPORT_FIELDS = [
   "notes",
 ] as const;
 
-type ImportRowError = { row: number; field: string | null; message: string };
-type ImportArgs = { rows: string[][]; mapping: Partial<Record<(typeof IMPORT_FIELDS)[number], number | null>> };
-
-/**
- * Checks every row of an import exactly as a customer form save is checked:
- * the save's argument schema, then the fields it stores. Row numbers are the
- * file's (row 1 is the header); rows whose mapped cells are all blank are skipped.
- */
-function checkImportRows({ rows, mapping }: ImportArgs) {
-  const customers: Array<{ row: number; fields: ReturnType<typeof customerFields> }> = [];
-  const errors: ImportRowError[] = [];
-  rows.forEach((cells, index) => {
-    const row = index + 2;
-    const values: Record<string, string> = {};
-    for (const field of IMPORT_FIELDS) {
-      const column = mapping[field];
-      const value = column == null ? "" : (cells[column] ?? "").trim();
-      if (value) values[field] = value;
-    }
-    if (Object.keys(values).length === 0) return;
-
-    const rowErrors: ImportRowError[] = [];
-    let fields: ReturnType<typeof customerFields> | null = null;
-    try {
-      fields = customerFields(values);
-    } catch (error) {
-      if (!(error instanceof FieldError)) throw error;
-      rowErrors.push({ row, field: error.field, message: error.message });
-    }
-    const parsed = customersSchemas["customers.upsertCustomer"].safeParse(values);
-    for (const issue of parsed.success ? [] : parsed.error.issues) {
-      const field = String(issue.path[0] ?? "");
-      if (!rowErrors.some((e) => e.field === field)) rowErrors.push({ row, field, message: issue.message });
-    }
-    if (rowErrors.length > 0) errors.push(...rowErrors);
-    else customers.push({ row, fields: fields! });
-  });
-  return { customers, errors };
-}
+/** Checks every row exactly as a customer form save is checked: the save's argument schema, then the fields it stores. */
+const checkImportRows = (args: Record<string, any>) =>
+  checkRows(args as ImportRequest, IMPORT_FIELDS, customersSchemas["customers.upsertCustomer"], customerFields);
 
 /** customers.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
 const getImportPreview: RpcHandler = async ({ args }) => {
-  const { customers: rows, errors } = checkImportRows(args as ImportArgs);
-  return { customers: rows.map(({ row, fields }) => ({ row, ...fields })), errors };
+  const { records, errors } = await checkImportRows(args);
+  return { customers: records.map(({ row, record }) => ({ row, ...record })), errors };
 };
 
 /**
  * customers.importCustomers: creates every row as a customer in one write
- * transaction, or none. Any row failing the checks refuses the whole import
- * before anything is written; a row that fails while it is written rolls back
- * the rows before it. Each customer gets its own History entry, and one more
- * entry stands for the import: undoing that one undoes them all.
+ * transaction, or none (runImport). Each customer gets its own History entry,
+ * and one more entry stands for the import: undoing that one undoes them all.
  */
 const importCustomers: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId, userId } = session;
-  const { customers: rows, errors } = checkImportRows(args as ImportArgs);
-  if (errors.length > 0) {
-    throw new RpcError({
-      status: 422,
-      code: "IMPORT_ROWS_INVALID",
-      message: "Some rows can't be imported, so nothing was imported.",
-      details: { errors },
-    });
-  }
-  if (rows.length === 0) throw new HttpError(400, "The file has no customers to import");
-  return await runOrgMutation(
+  return await runImport(
+    { pool, session, args },
     {
-      pool,
-      organizationId,
       operationName: "customers.importCustomers",
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "not-applicable", externalEffects: "none" },
-    },
-    async ({ tx }) => {
-      const publicIds: string[] = [];
-      for (const { row, fields } of rows) {
-        try {
-          const publicId = await allocatePublicId(
-            "customers",
-            async (candidate) => (await findByPublicId(tx, organizationId, candidate)) !== null,
-          );
-          const now = Date.now();
-          await tx.insert(customers).values({
-            organizationId,
-            publicId,
-            totalPurchases: 0,
-            totalVisits: 0,
-            averagePurchaseValue: 0,
-            createdByUserId: userId,
-            createdAt: now,
-            ...buildCreateSyncFields({ now, userId }),
-            ...fields,
-          });
-          const saved = (await findByPublicId(tx, organizationId, publicId))!;
-          await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "customer", after: saved });
-          publicIds.push(publicId);
-        } catch (error) {
-          throw new RpcError({
-            status: 500,
-            code: "IMPORT_FAILED",
-            message: `Row ${row} couldn't be saved, so nothing was imported.`,
-            details: { errors: [{ row, field: null, message: "This row couldn't be saved." }] },
-            cause: error,
-          });
-        }
-      }
-      await tx.insert(activityLog).values({
-        organizationId,
-        createdAt: Date.now(),
-        changeSource: session.changeSource,
-        action: "create",
-        entityType: "customer_import",
-        entityLabel: args.fileName?.trim() || null,
-        after: { imported: publicIds.length, public_ids: publicIds },
-        clientMutationId: String(args.clientMutationId),
-      });
-      return {
-        result: { imported: publicIds.length, publicIds },
-        entityKinds: ["customers"],
-        touchedSyncIds: publicIds,
-      };
+      entityType: "customer_import",
+      entityKinds: ["customers"],
+      check: () => checkImportRows(args),
+      write: async (tx, fields) => {
+        const publicId = await allocatePublicId(
+          "customers",
+          async (candidate) => (await findByPublicId(tx, organizationId, candidate)) !== null,
+        );
+        const now = Date.now();
+        await tx.insert(customers).values({
+          organizationId,
+          publicId,
+          totalPurchases: 0,
+          totalVisits: 0,
+          averagePurchaseValue: 0,
+          createdByUserId: userId,
+          createdAt: now,
+          ...buildCreateSyncFields({ now, userId }),
+          ...fields,
+        });
+        const saved = (await findByPublicId(tx, organizationId, publicId))!;
+        await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "customer", after: saved });
+        return publicId;
+      },
     },
   );
 };

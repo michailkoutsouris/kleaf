@@ -3633,3 +3633,52 @@ export const generateRecurringExpenseBill = async (
   ]);
   return result ?? { billId: "", generatedForDate: "" };
 };
+
+// ============ IMPORTS FROM A FILE ============
+
+/** A file's rows below its header, the column (by position) each mapped field takes, and the file's name. */
+export type ImportRequest = {
+  rows: string[][];
+  mapping: Partial<Record<string, number>>;
+  fileName?: string;
+  /** Catalog items: the type of every item, when no column says it. */
+  itemType?: "product" | "service";
+};
+
+/** The rows as they would be imported, and why any can't be. */
+export interface ImportPreview {
+  records: Array<{ row: number } & Record<string, unknown>>;
+  errors: CustomerImportRowError[];
+}
+
+export type ImportResult = { imported: number; publicIds: string[] };
+
+/**
+ * One import kind's preview (a read: writes nothing) and import (every row or
+ * none; on refusal the RpcError's details carry the failing rows), which
+ * refreshes the kind's queries and History.
+ */
+const importCalls = (preview: string, run: string, refreshed: readonly string[]) => ({
+  preview: (request: ImportRequest) => rpcQuery<ImportPreview>(preview, request),
+  run: async (request: ImportRequest) => {
+    const result = await rpcMutation<ImportResult>(run, { ...request, clientMutationId: createClientMutationId() });
+    invalidateRpc([...refreshed, "activity.list"]);
+    return result;
+  },
+});
+
+export const { preview: previewSupplierImport, run: importSuppliers } = importCalls(
+  rpcApi.inventory.getSupplierImportPreview,
+  rpcApi.inventory.importSuppliers,
+  INVENTORY_SUPPLIER_RPC_QUERIES,
+);
+export const { preview: previewCatalogImport, run: importCatalogItems } = importCalls(
+  rpcApi.catalog.getImportPreview,
+  rpcApi.catalog.importCatalogItems,
+  CATALOG_RPC_QUERIES,
+);
+export const { preview: previewOpeningStockImport, run: importOpeningStock } = importCalls(
+  rpcApi.inventory.getOpeningStockImportPreview,
+  rpcApi.inventory.importOpeningStock,
+  [...INVENTORY_ITEM_RPC_QUERIES, ...INVENTORY_STOCK_RPC_QUERIES],
+);

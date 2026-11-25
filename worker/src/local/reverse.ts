@@ -34,10 +34,18 @@ const AWAITING_STRATEGY = new Set(["invoice"]);
 
 /**
  * History entries that stand for a whole import, by the entity type of the
- * records it created. Undoing one undoes each of those records' own create
- * entries (written under the import's client mutation id), all or none.
+ * records it wrote. Undoing one undoes each of those records' own create (or,
+ * for opening stock on an existing item, update) entries written under the
+ * import's client mutation id, all or none. An opening stock import's
+ * movements (reference "import", that id) are removed rather than compensated,
+ * so it is refused while any other live movement touches one of its items.
  */
-const IMPORTS: Record<string, string> = { customer_import: "customer" };
+const IMPORTS: Record<string, string> = {
+  customer_import: "customer",
+  supplier_import: "inventory_supplier",
+  catalog_import: "product_service",
+  opening_stock_import: "inventory_item",
+};
 const isImport = (entityType: string) => Object.hasOwn(IMPORTS, entityType);
 
 /**
@@ -128,7 +136,7 @@ function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRo
   return self ? [...blockers, self] : blockers;
 }
 
-/** An import's not-yet-undone create entries, and what blocks undoing any of them (counts added up by label). */
+/** An import's not-yet-undone entries, and what blocks undoing any of them (counts added up by label). */
 function importMembers(db: LocalDb, organizationId: string, entry: ActivityEntryRow) {
   const type = IMPORTS[entry.entity_type];
   const desc = descriptorFor(type)!;
@@ -136,12 +144,22 @@ function importMembers(db: LocalDb, organizationId: string, entry: ActivityEntry
     .all<{ id: string }>(sql`
       SELECT id FROM activity_log
       WHERE organization_id = ${organizationId} AND client_mutation_id = ${entry.client_mutation_id}
-        AND entity_type = ${type} AND action = 'create' AND reversed_at IS NULL`)
+        AND entity_type = ${type} AND action IN ('create', 'update') AND reversed_at IS NULL`)
     .map(({ id }) => loadEntry(db, organizationId, id)!);
   const counts = new Map<string, number>();
   for (const member of members) {
     const current = loadEntity(db, desc, organizationId, member.entity_public_id);
-    for (const { label, count } of blockersFor(db, desc, member, current)) counts.set(label, (counts.get(label) ?? 0) + count);
+    const blockers = blockersFor(db, desc, member, current);
+    if (type === "inventory_item") {
+      const later = Number(
+        db.get<{ n: number }>(sql`
+          SELECT count(*) AS n FROM inventory_stock_movements
+          WHERE organization_id = ${organizationId} AND inventory_item_id = ${member.entity_public_id} AND deleted_at IS NULL
+            AND NOT (reference_type = 'import' AND reference_id = ${entry.client_mutation_id})`)?.n ?? 0,
+      );
+      if (later > 0) blockers.push({ label: "stock movement", count: later });
+    }
+    for (const { label, count } of blockers) counts.set(label, (counts.get(label) ?? 0) + count);
   }
   return { members, blockers: [...counts].map(([label, count]) => ({ label, count })) };
 }
@@ -486,6 +504,8 @@ export function applyReverse(
   entryId: string,
   changeSource: ChangeSource,
   now = Date.now(),
+  /** Undone as part of its import, whose stock movements are removed rather than compensated. */
+  ofImport = false,
 ): ReverseResult {
   const entry = loadEntry(tx, organizationId, entryId);
   if (!entry) return { reversed: false, reason: "not_found" };
@@ -495,7 +515,13 @@ export function applyReverse(
   if (isImport(entry.entity_type)) {
     const { members, blockers } = importMembers(tx, organizationId, entry);
     if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
-    for (const member of members) applyReverse(tx, organizationId, member.id, changeSource, now);
+    if (IMPORTS[entry.entity_type] === "inventory_item") {
+      tx.run(sql`
+        UPDATE inventory_stock_movements SET deleted_at = ${now}, deleted_by_user_id = NULL
+        WHERE organization_id = ${organizationId} AND reference_type = 'import'
+          AND reference_id = ${entry.client_mutation_id} AND deleted_at IS NULL`);
+    }
+    for (const member of members) applyReverse(tx, organizationId, member.id, changeSource, now, true);
     recordReverse(tx, organizationId, entry, changeSource, now, null, null);
     return { reversed: true };
   }
@@ -513,7 +539,7 @@ export function applyReverse(
   } else if (entry.action === "update") {
     if (entityBefore && entry.before) {
       const { before, after } =
-        entry.entity_type === "inventory_item"
+        entry.entity_type === "inventory_item" && !ofImport
           ? compensateStock(tx, organizationId, entry, entityBefore, now)
           : { before: entry.before, after: entry.after };
       restoreFields(tx, desc.table, entityBefore, before, after, now);

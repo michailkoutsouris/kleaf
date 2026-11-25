@@ -3,6 +3,8 @@
 // own required-field/normalization errors (name, SKU, counted quantity).
 import {
   idArg,
+  importColumn,
+  importSchemas,
   listLimit,
   longText,
   mediumText,
@@ -66,6 +68,22 @@ const upsertInventorySupplier = z
   })
   .passthrough();
 
+const supplierImport = importSchemas({
+  name: importColumn,
+  legalName: importColumn.nullish(),
+  taxId: importColumn.nullish(),
+  taxOffice: importColumn.nullish(),
+  email: importColumn.nullish(),
+  phone: importColumn.nullish(),
+  mobile: importColumn.nullish(),
+  website: importColumn.nullish(),
+  address: importColumn.nullish(),
+  city: importColumn.nullish(),
+  postalCode: importColumn.nullish(),
+  country: importColumn.nullish(),
+  notes: importColumn.nullish(),
+});
+
 // ── items ───────────────────────────────────────────────────────────────────
 
 const itemSupplierLink = z
@@ -113,6 +131,21 @@ const upsertInventoryItem = z
       .nullable(),
     suppliers: z.array(itemSupplierLink).max(1000).optional().nullable(),
   })
+  .passthrough();
+
+const openingStockImport = importSchemas({
+  sku: importColumn,
+  quantity: importColumn,
+  name: importColumn.nullish(),
+  costPrice: importColumn.nullish(),
+  unit: importColumn.nullish(),
+  location: importColumn.nullish(),
+});
+
+/** An opening stock row's text cells, bounded as an inventory item save bounds them. */
+export const openingStockCells = z
+  .object({ sku: z.string().max(200), name: z.string().max(300), unit: z.string().max(50) })
+  .partial()
   .passthrough();
 
 // ── stock movements / counts ────────────────────────────────────────────────
@@ -225,6 +258,8 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
   "inventory.listCoreSuppliers": noArgs,
   "inventory.getInventorySupplier": z.object({ id: optionalIdArg }).passthrough(),
   "inventory.upsertInventorySupplier": upsertInventorySupplier,
+  "inventory.getSupplierImportPreview": supplierImport.preview,
+  "inventory.importSuppliers": supplierImport.import,
   "inventory.deleteInventorySupplier": z
     .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
     .passthrough(),
@@ -245,6 +280,8 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
   "inventory.listInventoryItems": listItems,
   "inventory.getInventoryItem": z.object({ id: optionalIdArg }).passthrough(),
   "inventory.upsertInventoryItem": upsertInventoryItem,
+  "inventory.getOpeningStockImportPreview": openingStockImport.preview,
+  "inventory.importOpeningStock": openingStockImport.import,
   "inventory.deleteInventoryItem": z
     .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
     .passthrough(),

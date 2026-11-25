@@ -21,6 +21,7 @@ import {
 } from "@/lib/storage";
 import InventoryItemsTable from "@/components/inventory/InventoryItemsTable";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
+import { ImportDialog, OPENING_STOCK_IMPORT } from "@/components/import/ImportDialog";
 import CategoriesManager from "@/components/inventory/CategoriesManager";
 import StockMovementsTable from "@/components/inventory/StockMovementsTable";
 import StockAdjustmentDialog from "@/components/inventory/StockAdjustmentDialog";
@@ -59,6 +60,7 @@ const InventoryService = () => {
   const navigate = useNavigate();
   const [replenishing, setReplenishing] = useState(false);
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | undefined>(
     undefined,
   );
@@ -307,6 +309,10 @@ const InventoryService = () => {
             : `${t("Replenish")} (${lowStockCount})`}
         </Button>
       ) : null}
+      <Button variant="outline" onClick={() => setImportOpen(true)}>
+        <Upload className="h-4 w-4" />
+        {t("Import opening stock")}
+      </Button>
       <Button onClick={handleAddItem}>
         <AnimatedAddIcon />
         {t("Add Item")}
@@ -474,6 +480,7 @@ const InventoryService = () => {
         </Tabs>
       </ServicePageShell>
 
+      <ImportDialog kind={OPENING_STOCK_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <InventoryItemDialog
         open={itemDialogOpen}
         onClose={handleCloseItemDialog}

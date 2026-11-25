@@ -12,6 +12,7 @@ import {
   Coins,
   Factory,
   Mailbox,
+  Upload,
 } from "@/components/ui/phosphor-icons";
 import {
   type Bill,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/storage";
 import SuppliersTable from "@/components/suppliers/SuppliersTable";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
+import { ImportDialog, SUPPLIER_IMPORT } from "@/components/import/ImportDialog";
 import PurchaseOrdersTable from "@/components/purchase-orders/PurchaseOrdersTable";
 import PurchaseOrderDialog from "@/components/purchase-orders/PurchaseOrderDialog";
 import BillDialog from "@/components/bills/BillDialog";
@@ -102,6 +104,7 @@ const SuppliersAndOrdersService = () => {
   };
 
   const [supplierDialogOpen, setSupplierDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<
     InventorySupplier | undefined
   >(undefined);
@@ -274,10 +277,16 @@ const SuppliersAndOrdersService = () => {
   useSetPageActions(
     <>
       {activeTab === "suppliers" ? (
-        <Button onClick={handleAddSupplier}>
-          <AnimatedAddIcon />
-          {t("Add Supplier")}
-        </Button>
+        <>
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <Upload className="h-4 w-4" />
+            {t("Import")}
+          </Button>
+          <Button onClick={handleAddSupplier}>
+            <AnimatedAddIcon />
+            {t("Add Supplier")}
+          </Button>
+        </>
       ) : activeTab === "orders" ? (
         <Button onClick={handleAddOrder}>
           <AnimatedAddIcon />
@@ -462,6 +471,7 @@ const SuppliersAndOrdersService = () => {
         suppliers={coreSuppliers}
       />
 
+      <ImportDialog kind={SUPPLIER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <SupplierDialog
         open={supplierDialogOpen}
         onClose={handleCloseSupplierDialog}

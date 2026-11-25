@@ -4,6 +4,8 @@
 // dedup. The item type is the owner's choice; the classification code is optional.
 import {
   idArg,
+  importColumn,
+  importSchemas,
   mediumText,
   money,
   mutationBase,
@@ -49,6 +51,32 @@ const upsertCatalogItem = z
   })
   .passthrough();
 
+const catalogImport = importSchemas(
+  {
+    name: importColumn,
+    itemType: importColumn.nullish(),
+    categoryCode: importColumn.nullish(),
+    defaultPrice: importColumn.nullish(),
+    vatRate: importColumn.nullish(),
+    unit: importColumn.nullish(),
+    location: importColumn.nullish(),
+    notes: importColumn.nullish(),
+  },
+  // The owner's one choice for the whole file, when no column says it per item.
+  { itemType: z.enum(["product", "service"]).optional().nullable() },
+);
+
+/** An imported row's text cells, bounded as a catalog item save bounds them. */
+export const catalogImportCells = z
+  .object({
+    name: z.string().max(500),
+    categoryCode: z.string().max(64),
+    unit: shortText,
+    notes: mediumText,
+  })
+  .partial()
+  .passthrough();
+
 export const catalogSchemas: Record<string, z.ZodTypeAny> = {
   "catalog.listTemplates": z
     .object({
@@ -69,6 +97,8 @@ export const catalogSchemas: Record<string, z.ZodTypeAny> = {
     })
     .passthrough(),
   "catalog.upsertCatalogItem": upsertCatalogItem,
+  "catalog.getImportPreview": catalogImport.preview,
+  "catalog.importCatalogItems": catalogImport.import,
   "catalog.deleteCatalogItem": z
     .object({
       ...mutationBase,

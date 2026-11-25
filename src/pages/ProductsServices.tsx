@@ -47,6 +47,7 @@ import {
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
+import { CATALOG_IMPORT, ImportDialog } from "@/components/import/ImportDialog";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import {
@@ -83,6 +84,7 @@ import {
   Trash2,
   CheckCircle2,
   CircleOff,
+  Upload,
 } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -119,6 +121,7 @@ const ProductsServices = () => {
   const [selectedTemplate, setSelectedTemplate] =
     useState<ProductServiceTemplate | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [createMode, setCreateMode] = useState<"template" | "manual">(
     "template",
   );
@@ -881,6 +884,10 @@ const ProductsServices = () => {
 
   useSetPageActions(
     <>
+      <Button variant="outline" onClick={() => setImportOpen(true)}>
+        <Upload className="h-4 w-4" />
+        {t("Import")}
+      </Button>
       <Button onClick={openManualCreateDialog}>
         <AnimatedAddIcon />
         {t("Add manual item")}
@@ -996,6 +1003,7 @@ const ProductsServices = () => {
         </section>
       </ServicePageShell>
 
+      <ImportDialog kind={CATALOG_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <CatalogItemDialog
         open={createDialogOpen}
         mode="create"

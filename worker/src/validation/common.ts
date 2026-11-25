@@ -48,4 +48,23 @@ export const listLimit = z.number().int().min(1).max(1_000).optional();
 /** An args object with no expected fields (still passthrough for safety). */
 export const noArgs = z.object({}).passthrough();
 
+// A file the import wizard read: its rows (the header row left out) as text
+// cells, and the column each field takes. The wizard refuses files over the
+// same row and column limits (src/lib/import-file.ts) before sending.
+export const importColumn = z.number().int().min(0).max(99);
+
+/** An import kind's preview (a read) and import (a mutation), given the column each field may take. */
+export function importSchemas(mapping: z.ZodRawShape, extra: z.ZodRawShape = {}) {
+  const request = {
+    rows: z.array(z.array(z.string().max(5_000)).max(100)).min(1).max(5_000),
+    mapping: z.object(mapping),
+    fileName: z.string().max(255).optional(),
+    ...extra,
+  };
+  return {
+    preview: z.object(request).passthrough(),
+    import: z.object({ ...mutationBase, ...request }).passthrough(),
+  };
+}
+
 export { z };
