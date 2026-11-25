@@ -22,6 +22,11 @@ async function invoicingFile({ currency = "EUR" as string | null } = {}) {
   const file = await freshBusinessFile();
   const { service } = file;
   if (currency) await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency });
+  await mutate(service, "settings.updateCountrySettings", {
+    taxCodes: [{ id: "vat-24", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
+    taxGroups: [{ id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] }],
+    defaultTaxGroup: "vat-24",
+  });
   await mutate(service, "locations.upsertLocation", { name: "Test HQ", type: "warehouse" });
   const business = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",
@@ -81,6 +86,15 @@ describe("invoicing a customer sale", () => {
     });
     expect(await call(service, "invoices.getInvoice", { id: invoice.id })).toEqual(invoice);
     expect(await call(service, "invoices.listInvoices")).toEqual([invoice]);
+  });
+
+  it("carries the tax each sale line saved from its tax group", async () => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+
+    // 200 tax-included under the 24% default group.
+    expect(invoice.totals).toMatchObject({ netAmount: 161.29, vatAmount: 38.71, grossAmount: 200 });
+    expect(invoice.lineItems).toEqual([expect.objectContaining({ vatRate: 24, netAmount: 161.29, vatAmount: 38.71, grossAmount: 200 })]);
   });
 
   it("issues an individual's sale as a retail receipt in its own series", async () => {

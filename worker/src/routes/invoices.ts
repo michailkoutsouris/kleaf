@@ -498,12 +498,20 @@ const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) =>
     const { sale, items, customer } = await loadSale(tx, orgId, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, orgId);
     const lines = items.length > 0
-      ? items.map((item) => lineFromGross({
-          id: item.publicId, description: item.name ?? item.notes ?? "Line item",
-          quantity: Number(item.quantity ?? 1), unit: item.unitLabel ?? "pcs",
-          unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
-          vatRate: Number(item.vatRate ?? 0), grossAmount: Number(item.lineTotal ?? 0), notes: item.notes ?? undefined,
-        }))
+      ? items.map((item) => {
+          const line = lineFromGross({
+            id: item.publicId, description: item.name ?? item.notes ?? "Line item",
+            quantity: Number(item.quantity ?? 1), unit: item.unitLabel ?? "pcs",
+            unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
+            vatRate: Number(item.vatRate ?? 0), grossAmount: Number(item.lineTotal ?? 0), notes: item.notes ?? undefined,
+          });
+          // Tax-group lines (#43) save their net and tax instead of a vatRate.
+          if (item.netAmount == null) return line;
+          const taxes = (item.taxes as Array<{ rate: number; amount: number }> | null) ?? [];
+          // shortcut: the shown rate adds up the taxed codes' rates, approximate for applyOnTop groups; #45 moves invoices onto the engine.
+          const vatRate = taxes.reduce((sum, tax) => sum + (tax.amount ? tax.rate : 0), 0);
+          return { ...line, vatRate, netAmount: Number(item.netAmount), vatAmount: Number(item.taxAmount ?? 0) };
+        })
       : [lineFromGross({ id: sale.publicId, description: `Customer sale ${sale.publicId}`, grossAmount: Number(sale.amount ?? 0) })];
     const result = await insertInvoiceSnapshot(tx, {
       session, org: await loadBusinessProfile(tx, orgId),
