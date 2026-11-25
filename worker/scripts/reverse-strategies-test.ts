@@ -1,7 +1,7 @@
 // Entity-specific reversal strategies: customer_sale (stock + totals round
-// trip), purchase_order / repair_order guards, inventory_item compensating
-// stock movement. The settings case runs on the business file
-// (tests/local/settings.test.ts).
+// trip), purchase_order / repair_order guards. The settings and inventory_item
+// cases run on the business file (tests/local/settings.test.ts,
+// tests/local/inventory.test.ts).
 // Run: DATABASE_URL=... bun scripts/reverse-strategies-test.ts
 import { getDb, createPool } from "../src/db/client";
 import { customerSaleHandlers } from "../src/routes/customerSales";
@@ -108,22 +108,6 @@ try {
   await pool.query(`UPDATE purchase_orders SET status='draft' WHERE organization_id=$1 AND public_id=$2`, [org, poPub]);
   const rPo = await applyReverse(pool, org, ePo!, actor);
   check("draft PO create reversed", rPo.reversed === true, rPo.reason ?? "");
-
-  // ── inventory_item: stock change reverses via compensating movement ───────
-  await call(inventoryHandlers, "inventory.createStockMovement", {
-    itemId: itemPub, movementType: "out", quantity: 10, syncId: "MOV-RVST0001", clientMutationId: "s-mov-1",
-  });
-  check("manual movement consumed (95→85)", (await stockOf(itemPub)) === 85);
-  const eItem = (await pool.query(
-    `SELECT id FROM activity_log WHERE organization_id=$1 AND entity_type='inventory_item' AND action='update' ORDER BY created_at DESC LIMIT 1`,
-    [org],
-  )).rows[0]?.id as string;
-  const movCountBefore = Number((await pool.query(`SELECT count(*)::int n FROM inventory_stock_movements WHERE organization_id=$1`, [org])).rows[0].n);
-  const rItem = await applyReverse(pool, org, eItem, actor);
-  check("stock update reversed", rItem.reversed === true, rItem.reason ?? "");
-  check("stock compensated back (85→95)", (await stockOf(itemPub)) === 95);
-  const movCountAfter = Number((await pool.query(`SELECT count(*)::int n FROM inventory_stock_movements WHERE organization_id=$1`, [org])).rows[0].n);
-  check("compensating movement appended (not overwritten)", movCountAfter === movCountBefore + 1);
 } catch (error) {
   console.error("ERROR", error);
   failed += 1;

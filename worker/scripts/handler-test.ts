@@ -1,8 +1,8 @@
 // Direct handler test against Neon — bypasses `wrangler dev` (which serves a
-// stale bundle in this environment). Exercises the full inventory surface with
-// real DB writes. Run:  DATABASE_URL=... bun scripts/handler-test.ts
+// stale bundle in this environment). The stock-count cases of the inventory
+// surface, still on Postgres. Run:  DATABASE_URL=... bun scripts/handler-test.ts
 import { getDb } from "../src/db/client";
-import { inventoryHandlers } from "../src/routes/inventory";
+import { stockCountHandlers } from "../src/routes/stockCountsPostgres";
 import type { Env } from "../src/types";
 
 const env = { DATABASE_URL: process.env.DATABASE_URL } as Env;
@@ -14,7 +14,7 @@ const session = {
   user: { id: "u-test", email: "t@test" },
 };
 const call = (name: string, args: Record<string, unknown>): Promise<any> =>
-  inventoryHandlers[name]({
+  stockCountHandlers[name]({
     db,
     env,
     auth: null as never,
@@ -40,66 +40,18 @@ const check = (label: string, cond: boolean, extra = "") => {
   if (!cond) failed++;
 };
 
-// ── categories ──────────────────────────────────────────────────────────────
-// Suppliers run on the business file (tests/local/suppliers.test.ts); the items
-// below only need one to link to, so it is seeded here.
-const sup = { id: "SUP-TESTSEED" };
+// ── items ───────────────────────────────────────────────────────────────────
+// Categories, items, movements, the low-stock list and deletes run on the
+// business file (tests/local/inventory.test.ts); the stock count below only
+// needs an item with 15 in stock, so it is seeded here.
+const item = { id: "ITM-TESTSEED" };
 {
   const { getSql } = await import("../src/db/client");
   await getSql(env)`
-    INSERT INTO inventory_suppliers (id, organization_id, public_id, created_at, company_name)
-    VALUES (${crypto.randomUUID()}, ${session.organizationId}, ${sup.id}, ${Date.now()}, 'Acme')
+    INSERT INTO inventory_items (id, organization_id, public_id, created_at, sku, item_name, current_stock, location_id)
+    VALUES (${crypto.randomUUID()}, ${session.organizationId}, ${item.id}, ${Date.now()}, 'SKU1', 'Bolt', 15, 'LOC-TESTSEED')
   `;
 }
-
-const cat = await call("inventory.upsertInventoryCategory", {
-  name: "Engine", sortOrder: 1, clientMutationId: "cat1",
-});
-check("category created", cat.name === "Engine" && /^CTG-/.test(cat.id));
-
-// ── items ───────────────────────────────────────────────────────────────────
-const item = await call("inventory.upsertInventoryItem", {
-  sku: "SKU1", name: "Bolt", categoryId: cat.id, costPrice: 1.25,
-  sellingPrice: 3.5, currentStock: 10, minimumStock: 2,
-  primarySupplierId: sup.id,
-  suppliers: [{ supplierId: sup.id, costPrice: 1.1, isPreferred: true }],
-  clientMutationId: "i-c1",
-});
-check("item created", item.name === "Bolt" && /^ITM-/.test(item.id));
-check("item cost real", item.costPrice === 1.25);
-check("item stock 10", item.currentStock === 10);
-check("item not low", item.lowStock === false);
-check("item category", item.categoryId === cat.id);
-check("item supplier link", item.suppliers?.[0]?.supplierId === sup.id);
-check("item primary supplier name", item.primarySupplierName === "Acme");
-
-const movs0 = await call("inventory.listStockMovements", { itemId: item.id });
-check("initial movement", movs0.some((m: any) => m.movementType === "initial"));
-
-// ── stock movements ─────────────────────────────────────────────────────────
-const mIn = await call("inventory.createStockMovement", {
-  itemId: item.id, movementType: "in", quantity: 5,
-  clientMutationId: "m1", syncId: "MOV-AAAA1111",
-});
-check("in -> 15", mIn.stockAfter === 15);
-const mOut = await call("inventory.createStockMovement", {
-  itemId: item.id, movementType: "out", quantity: 3,
-  clientMutationId: "m2", syncId: "MOV-BBBB2222",
-});
-check("out -> 12", mOut.stockAfter === 12);
-let insufficient = false;
-try {
-  await call("inventory.createStockMovement", {
-    itemId: item.id, movementType: "out", quantity: 100,
-    clientMutationId: "m3", syncId: "MOV-CCCC3333",
-  });
-} catch (e: any) { insufficient = /Insufficient/.test(e.message); }
-check("insufficient rejected", insufficient);
-const mDup = await call("inventory.createStockMovement", {
-  itemId: item.id, movementType: "in", quantity: 999,
-  clientMutationId: "m4", syncId: "MOV-AAAA1111",
-});
-check("movement idempotent (still 15)", mDup.stockAfter === 15);
 
 // ── stock count reconcile ───────────────────────────────────────────────────
 const rc = await call("inventory.reconcileStockCount", {
@@ -108,28 +60,20 @@ const rc = await call("inventory.reconcileStockCount", {
   clientMutationId: "rc1",
 });
 check("reconcile adjustment", rc.movements?.some((m: any) => m.movementType === "adjustment"));
-const afterRc = await call("inventory.getInventoryItem", { id: item.id });
-check("item now 20", afterRc.currentStock === 20);
+const stockOf = async () => {
+  const { getSql } = await import("../src/db/client");
+  const [row] = await getSql(env)`
+    SELECT current_stock FROM inventory_items WHERE organization_id = ${session.organizationId} AND public_id = ${item.id}
+  `;
+  return Number(row?.current_stock);
+};
+check("item now 20", (await stockOf()) === 20);
 await call("inventory.reconcileStockCount", {
   syncId: "STK-AAAA1111",
   items: [{ itemId: item.id, countItemId: "SCI-AAAA1111", countedQuantity: 999 }],
   clientMutationId: "rc2",
 });
-const afterRc2 = await call("inventory.getInventoryItem", { id: item.id });
-check("reconcile idempotent (still 20)", afterRc2.currentStock === 20);
-
-// ── low stock ───────────────────────────────────────────────────────────────
-await call("inventory.upsertInventoryItem", {
-  sku: "SKU2", name: "Washer", currentStock: 0, minimumStock: 5, clientMutationId: "i-c2",
-});
-const low = await call("inventory.listLowStockItems", {});
-check("washer low stock", low.some((i: any) => i.name === "Washer"));
-
-// ── deletes ─────────────────────────────────────────────────────────────────
-// The supplier delete guard runs on the business file (tests/local/deletes.test.ts).
-const delItem = await call("inventory.deleteInventoryItem", { id: item.id, clientMutationId: "i-d1" });
-check("item delete ok", delItem.success === true);
-check("item gone", (await call("inventory.getInventoryItem", { id: item.id })) === null);
+check("reconcile idempotent (still 20)", (await stockOf()) === 20);
 
 console.log(failed === 0 ? "\nALL PASS" : `\n${failed} FAILED`);
 if (failed) process.exit(1);
