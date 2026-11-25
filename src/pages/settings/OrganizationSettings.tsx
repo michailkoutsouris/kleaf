@@ -6,6 +6,7 @@ import { BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity"
 import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
+import { BusinessTimeZoneSettingsCard } from "@/components/settings/BusinessTimeZoneSettingsCard";
 import { FormatsSettingsCard } from "@/components/settings/FormatsSettingsCard";
 import { IdlePeriodSettingsCard } from "@/components/settings/IdlePeriodSettingsCard";
 import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
@@ -316,6 +317,9 @@ const OrganizationSettings = () => {
 
           {/* ── Procurement approvals ───────────────── */}
           <ProcurementSettingsCard />
+
+          {/* ── Business time zone (the business file's) ─ */}
+          <BusinessTimeZoneSettingsCard />
 
           {/* ── Formats (this computer) ───────────────── */}
           <FormatsSettingsCard />

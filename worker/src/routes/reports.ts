@@ -28,6 +28,7 @@ import {
 } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
+import { addDays, sessionTimeZone, startOfDayInTimeZone } from "../lib/zonedDateTime";
 
 // ── registry types (server-only; hold SQL fragments) ─────────────────────────
 type DateFormat = "date-text" | "datetime-text" | "epoch-ms";
@@ -227,9 +228,10 @@ function resolveSource(key: unknown): SourceDef {
 }
 
 /** SQL expression that buckets the source's date column at `gran`. */
-function timeBucketExpr(fmt: DateFormat, col: string, gran: string): string {
+function timeBucketExpr(fmt: DateFormat, col: string, gran: string, zone: () => string): string {
   if (fmt === "epoch-ms") {
-    const ts = `to_timestamp(${col} / 1000.0)`;
+    // Days, months and years of the business time zone, which is a bound parameter.
+    const ts = `(to_timestamp(${col} / 1000.0) AT TIME ZONE ${zone()}::text)`;
     switch (gran) {
       case "day": return `to_char(${ts}, 'YYYY-MM-DD')`;
       case "month": return `to_char(${ts}, 'YYYY-MM')`;
@@ -249,10 +251,10 @@ function timeBucketExpr(fmt: DateFormat, col: string, gran: string): string {
 }
 
 /** Resolve a groupBy selector to its SQL expr + kind (for label resolution). */
-function resolveGroupBy(src: SourceDef, groupBy: unknown): { expr: string; kind: DimKind } {
+function resolveGroupBy(src: SourceDef, groupBy: unknown, zone: () => string): { expr: string; kind: DimKind } {
   const key = String(groupBy ?? "");
   if (TIME_FIELDS.has(key)) {
-    return { expr: timeBucketExpr(src.dateFormat, src.dateColumn, key), kind: "time" };
+    return { expr: timeBucketExpr(src.dateFormat, src.dateColumn, key, zone), kind: "time" };
   }
   const dim = src.dims[key];
   if (!dim) throw new HttpError(400, "Unknown group-by dimension");
@@ -271,8 +273,9 @@ function resolveMetric(src: SourceDef, field: unknown, agg: unknown): { expr: st
 }
 
 const NOT_DELETED_SQL = "deleted_at IS NULL";
-const dayStartMs = (d: string) => Date.parse(`${d}T00:00:00.000Z`);
-const dayEndMs = (d: string) => Date.parse(`${d}T23:59:59.999Z`);
+// A date range runs from the business day's midnight to the last moment before the next one.
+const dayStartMs = (d: string, timeZone: string) => startOfDayInTimeZone(d, timeZone);
+const dayEndMs = (d: string, timeZone: string) => startOfDayInTimeZone(addDays(d, 1), timeZone) - 1;
 
 // ── FK label resolution ──────────────────────────────────────────────────────
 type SqlFn = ReturnType<typeof getSql>;
@@ -359,11 +362,11 @@ export async function runReportQuery(
   env: Parameters<RpcHandler>[0]["env"],
   organizationId: string,
   args: Record<string, any>,
+  timeZone: string,
 ) {
   const src = resolveSource(args.source);
   const metricArg = (args.metric ?? {}) as { field?: unknown; agg?: unknown };
   const metric = resolveMetric(src, metricArg.field, metricArg.agg);
-  const group = resolveGroupBy(src, args.groupBy);
 
   const params: unknown[] = [];
   const add = (v: unknown) => {
@@ -372,6 +375,7 @@ export async function runReportQuery(
   };
 
   const where = [`organization_id = ${add(organizationId)}`, NOT_DELETED_SQL];
+  const group = resolveGroupBy(src, args.groupBy, () => add(timeZone));
   if (src.baseWhere) where.push(src.baseWhere);
 
   // Date range on the primary date column.
@@ -380,8 +384,8 @@ export async function runReportQuery(
   const to = typeof range.to === "string" && range.to ? range.to.slice(0, 10) : null;
   if (from || to) {
     if (src.dateFormat === "epoch-ms") {
-      if (from) where.push(`${src.dateColumn} >= ${add(dayStartMs(from))}`);
-      if (to) where.push(`${src.dateColumn} <= ${add(dayEndMs(to))}`);
+      if (from) where.push(`${src.dateColumn} >= ${add(dayStartMs(from, timeZone))}`);
+      if (to) where.push(`${src.dateColumn} <= ${add(dayEndMs(to, timeZone))}`);
     } else {
       const day = `substr(${src.dateColumn}, 1, 10)`;
       if (from) where.push(`${day} >= ${add(from)}`);
@@ -442,7 +446,7 @@ export async function runReportQuery(
 }
 
 const getReportData: RpcHandler = async ({ env, session, args }) => {
-  return runReportQuery(env, session.organizationId, args);
+  return runReportQuery(env, session.organizationId, args, sessionTimeZone(session));
 };
 
 // ── saved-report CRUD ────────────────────────────────────────────────────────

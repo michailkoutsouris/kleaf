@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError } from "../lib/rpc-error";
 import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
+import { createSettings, readBusinessTimeZone } from "../routes/settings";
 import type { ChangeSource, LocalSession } from "../routes/types";
 import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
@@ -339,6 +340,7 @@ export function createLocalService(
       await writeEnvelope(path, envelope);
       file = { path, envelope, backups: noBackups() };
       await openDatabase(path, dataKey);
+      await createSettings(open!.writer.db, LOCAL_ORGANIZATION_ID);
       await markFolder(path);
       return { recoveryKey };
     },
@@ -581,6 +583,7 @@ export function createLocalService(
         organizationId: LOCAL_ORGANIZATION_ID,
         userId: null,
         changeSource,
+        timeZone: await readBusinessTimeZone(current.reader.db, LOCAL_ORGANIZATION_ID),
       };
       let committed = false;
       const writes = writePool(current.writer);

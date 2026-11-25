@@ -51,6 +51,7 @@ import {
   LISTING_STATUS_LABELS,
   formatVehicleHeadline,
 } from "./vehicle-ui";
+import { businessToday } from "@/lib/formats";
 
 
 interface VehicleSalesListingDialogProps {
@@ -154,7 +155,7 @@ const VehicleSalesListingDialog = ({
     } else {
       setVehicleId("");
       setAcquisitionCost("");
-      setAcquisitionDate(new Date().toISOString().split("T")[0]);
+      setAcquisitionDate(businessToday());
       setAcquisitionSource("");
       setAskingPrice("");
       setMinimumPrice("");

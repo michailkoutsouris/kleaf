@@ -8,7 +8,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { downloadCsv } from "@/lib/csv-export";
-import { formatDate, formatNumber } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { rpcApi, rpcQuery } from "@/lib/rpc-client";
 import {
@@ -65,7 +65,7 @@ export function ExportReportsDialog({
     });
 
   const chosen = useMemo(() => saved.filter((r) => selected.has(r.publicId)), [saved, selected]);
-  const dateStamp = () => new Date().toISOString().slice(0, 10);
+  const dateStamp = businessToday;
 
   const describe = (report: SavedReportRecord) => {
     const l = resolveReportLabels(catalog, report.config);

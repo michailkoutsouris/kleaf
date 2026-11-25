@@ -73,6 +73,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatISO } from "date-fns";
 import { formatDate, formatLocale, formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
@@ -1571,7 +1572,7 @@ function maxEventsInDay(events: CalendarEventRecord[]): number {
   for (const event of events) {
     const date = new Date(event.start);
     if (Number.isNaN(date.getTime())) continue;
-    const key = date.toISOString().slice(0, 10);
+    const key = formatISO(date, { representation: "date" }); // the calendar shows days in the computer's zone
     perDay.set(key, (perDay.get(key) ?? 0) + 1);
   }
   let max = 0;

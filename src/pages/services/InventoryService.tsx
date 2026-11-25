@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
   Plus,
@@ -215,7 +215,7 @@ const InventoryService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-inventory-${new Date().toISOString().slice(0, 10)}.csv`,
+      `lm-korvin-inventory-${businessToday()}.csv`,
       [
         t("SKU"),
         t("Name"),

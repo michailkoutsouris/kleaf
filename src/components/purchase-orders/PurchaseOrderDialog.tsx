@@ -70,6 +70,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
+import { businessToday } from "@/lib/formats";
 
 // The VAT rates in use in Greece: mainland (24/13/6), reduced Aegean-island
 // rates (17/9/4), and 0% (exempt / intra-community).
@@ -127,7 +128,7 @@ const PurchaseOrderDialog = ({
     [inventoryItems, extraItems],
   );
   const [orderDate, setOrderDate] = useState<string>(
-    new Date().toISOString().slice(0, 10)
+    businessToday()
   );
   const [expectedDate, setExpectedDate] = useState<string>("");
   // Order status is never edited here — new orders start as "draft" and change
@@ -201,7 +202,7 @@ const PurchaseOrderDialog = ({
       } else {
         // Reset form for new order
         setSupplierId("");
-        setOrderDate(new Date().toISOString().slice(0, 10));
+        setOrderDate(businessToday());
         setExpectedDate("");
         setStatus("draft");
         setCurrency(organizationCurrency);

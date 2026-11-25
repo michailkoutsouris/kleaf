@@ -76,7 +76,7 @@ import { EntityPicker } from "@/components/vehicles/EntityPicker";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { formatDate } from "@/lib/formats";
+import { businessToday, formatDate } from "@/lib/formats";
 import {
   addLeadActivity,
   convertLead,
@@ -401,7 +401,7 @@ export default function CrmService() {
     });
   }, [serverLeads]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessToday();
   const metrics = useMemo(() => {
     const open = serverLeads.filter((lead) => !isClosedStage(lead.stage));
     return {

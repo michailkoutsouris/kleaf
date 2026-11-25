@@ -33,12 +33,12 @@ import {
 } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
+import { businessToday } from "../lib/zonedDateTime";
 
 type RepairOrder = typeof repairOrders.$inferSelect;
 type RepairOrderItem = typeof repairOrderItems.$inferSelect;
 
 const roundMoney = (v: number) => Math.round(v * 100) / 100;
-const todayIso = () => new Date().toISOString().split("T")[0];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
   db.select({ id: table.id }).from(table)
@@ -367,7 +367,7 @@ const upsertRepairOrder: RpcHandler = async ({ env, pool, session, args }) => {
         customerId: customerPublicId,
         customerPublicId,
         status: String(args.status ?? "draft"),
-        openedAt: toOptionalString(args.openedAt) ?? todayIso(),
+        openedAt: toOptionalString(args.openedAt) ?? businessToday(session),
         mileageAtService: args.mileageAtService ?? null,
         complaint: toOptionalString(args.complaint),
         diagnosis: toOptionalString(args.diagnosis),
@@ -579,7 +579,7 @@ const completeRepairOrder: RpcHandler = async ({ env, session, args, pool }) => 
       });
       const rows = await tx.update(repairOrders).set({
         status: "completed",
-        closedAt: todayIso(),
+        closedAt: businessToday(session),
         updatedAt: now,
         updatedByUserId: userId,
         version: atomicVersionIncrement(repairOrders.version),
@@ -650,7 +650,7 @@ const invoiceRepairOrder: RpcHandler = async ({ env, session, args, pool }) => {
       const customer = await getActive<typeof customers.$inferSelect>(tx, customers, orgId, existing.customerPublicId);
       if (!customer) throw new HttpError(404, "Customer not found");
       const now = Date.now();
-      const saleDate = toOptionalString(args.saleDate) ?? todayIso();
+      const saleDate = toOptionalString(args.saleDate) ?? businessToday(session);
       if (existing.status !== "completed") {
         await consumePartStock(tx, { organizationId: orgId, userId, ro: existing, now });
       }

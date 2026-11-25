@@ -31,6 +31,8 @@ export interface LocalSession {
   organizationId: string;
   userId: null;
   changeSource: ChangeSource;
+  /** The business time zone (settings), read for each call: what "today" and this month mean. */
+  timeZone: string;
 }
 
 export interface LocalRpcCtx {

@@ -24,6 +24,7 @@ import {
   invoiceDisplayNumber,
   type DeliveryPurpose,
 } from "@/lib/invoices-storage";
+import { businessToday } from "@/lib/formats";
 
 export const DELIVERY_PURPOSE_LABELS: Record<DeliveryPurpose, string> = {
   sale: "Sale",
@@ -41,7 +42,7 @@ interface DeliveryNoteDialogProps {
   saleSummary?: ReactNode;
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = businessToday;
 
 /**
  * Issues a δελτίο αποστολής (delivery note) for a customer sale — a numbered

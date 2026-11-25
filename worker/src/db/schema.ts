@@ -2312,10 +2312,10 @@ export const reportSchedules = pgTable(
     cadence: text().notNull(), // 'daily' | 'weekly' | 'monthly'
     dayOfWeek: integer(), // ISO 1=Mon … 7=Sun (weekly)
     dayOfMonth: integer(), // 1–28 (monthly)
-    hourLocal: integer().notNull(), // 0–23, Europe/Athens
+    hourLocal: integer().notNull(), // 0–23, business time zone
     recipients: jsonb().notNull(), // string[] of emails
     enabled: boolean().notNull(),
-    lastRunAt: ms(), // claim marker: at most one run per Athens day
+    lastRunAt: ms(), // claim marker: at most one run per business day
     lastStatus: text(), // 'sent' | 'skipped' | 'empty' | 'error'
     lastError: text(),
     createdByUserId: text(),

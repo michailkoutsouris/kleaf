@@ -4706,4 +4706,9 @@ export const de: Record<string, string> = {
   "You can undo this from History.": "Sie können dies im Verlauf rückgängig machen.",
   "calendar event": "Kalenderereignis",
   "lead": "Lead",
+  "Business time zone": "Zeitzone des Unternehmens",
+  "Today, this month and the dates of business documents follow this time zone. A new business file starts with the computer's.": "Heute, der laufende Monat und die Daten der Geschäftsbelege richten sich nach dieser Zeitzone. Eine neue Geschäftsdatei beginnt mit der Zeitzone des Computers.",
+  "Time zone": "Zeitzone",
+  "Today in this time zone:": "Heute in dieser Zeitzone:",
+  "Schedules use the business time zone, which you change in Settings.": "Zeitpläne verwenden die Zeitzone des Unternehmens, die Sie in den Einstellungen ändern.",
 };

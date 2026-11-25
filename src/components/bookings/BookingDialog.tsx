@@ -20,7 +20,7 @@ import {
 import { TabsTrigger } from "@/components/ui/tabs";
 import { User, CalendarGlyph, Home, X, Plus, Save } from "@/components/ui/phosphor-icons";
 import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
-import { NUMERIC_DATE } from "@/lib/formats";
+import { businessToday, NUMERIC_DATE } from "@/lib/formats";
 import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
@@ -215,7 +215,7 @@ const BookingDialog = ({
         host_service_fee: validation.data.host_service_fee,
         gross_revenue: validation.data.gross_revenue,
         net_amount: validation.data.net_amount,
-        booking_date: new Date().toISOString().split("T")[0],
+        booking_date: businessToday(),
       } satisfies Partial<Booking>;
 
       setSaving(true);

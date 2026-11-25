@@ -19,6 +19,7 @@ import {
 } from "../local/mutations";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { RpcError } from "../lib/rpc-error";
+import { businessToday, dateInTimeZone } from "../lib/zonedDateTime";
 import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
 import type { LocalRpcHandler as RpcHandler } from "./types";
@@ -155,13 +156,13 @@ const getCustomerStats: RpcHandler = async ({ db, session }) => {
     .from(customers)
     .where(NOT_DELETED(session.organizationId));
 
-  const monthKey = (d?: string | null) => {
-    if (!d) return null;
-    const parsed = new Date(d);
-    if (Number.isNaN(parsed.getTime())) return null;
-    return `${parsed.getUTCFullYear()}-${String(parsed.getUTCMonth() + 1).padStart(2, "0")}`;
+  // The business month a customer joined: their "customer since" date, else the day they were added.
+  const monthJoined = (c: Customer) => {
+    if (c.customerSince && /^\d{4}-\d{2}-\d{2}$/.test(c.customerSince)) return c.customerSince.slice(0, 7);
+    const at = c.customerSince ? Date.parse(c.customerSince) : c.createdAt;
+    return Number.isFinite(at) ? dateInTimeZone(session.timeZone, at).slice(0, 7) : null;
   };
-  const currentMonth = monthKey(new Date().toISOString());
+  const currentMonth = businessToday(session).slice(0, 7);
   const totalRevenue = rows.reduce(
     (s, c) => s + Number(c.totalPurchases ?? 0),
     0,
@@ -181,8 +182,7 @@ const getCustomerStats: RpcHandler = async ({ db, session }) => {
     inactive_customers: seg("inactive"),
     avg_purchase_value: rows.length > 0 ? totalAvg / rows.length : 0,
     total_revenue: totalRevenue,
-    new_this_month: rows.filter((c) => monthKey(c.customerSince) === currentMonth)
-      .length,
+    new_this_month: rows.filter((c) => monthJoined(c) === currentMonth).length,
   };
 };
 

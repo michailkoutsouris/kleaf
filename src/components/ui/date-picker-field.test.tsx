@@ -1,9 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { setFormatOverride } from "@/lib/formats";
+import { setBusinessTimeZone, setFormatOverride } from "@/lib/formats";
 
 afterEach(() => setFormatOverride(null));
 
@@ -39,5 +39,32 @@ describe("date pickers follow the format locale", () => {
 
     expect(weekdays(grid)[0]).toBe("Sunday");
     expect(screen.getAllByRole("button", { name: /November 25, 2026/ }).length).toBeGreaterThan(0);
+  });
+});
+
+// A fixed clock at 23:30 on 30 November in the business time zone, which is
+// already 1 December in UTC and on a computer set to UTC.
+describe("date pickers' today is the business time zone's", () => {
+  const computerZone = process.env.TZ;
+  afterEach(() => {
+    vi.useRealTimers();
+    setBusinessTimeZone(null);
+    process.env.TZ = computerZone;
+  });
+
+  it.each([
+    { zone: "America/Los_Angeles", now: "2026-12-01T07:30:00Z", today: "Monday, November 30, 2026" },
+    { zone: "Pacific/Auckland", now: "2026-11-30T10:30:00Z", today: "Monday, November 30, 2026" },
+    { zone: "Pacific/Auckland", now: "2026-11-30T11:30:00Z", today: "Tuesday, December 1, 2026" }, // 00:30 there
+  ])("marks $today as today in $zone at $now", async ({ zone, now, today }) => {
+    process.env.TZ = "UTC";
+    setFormatOverride("en-US");
+    setBusinessTimeZone(zone);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(now));
+
+    const grid = await openPicker("");
+
+    expect(within(grid).getByRole("button", { name: `Today, ${today}` })).toBeInTheDocument();
   });
 });

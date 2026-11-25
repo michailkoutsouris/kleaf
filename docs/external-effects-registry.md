@@ -93,7 +93,7 @@ writes only the database.
 | `reports` | `deleteReport`, `getFilterOptions`, `getReport`, `getReportData`, `getReportSchema`, `listReports`, `saveReport` | None |
 | `schedules` | `deleteSchedule`, `listSchedules`, `runNow`, `saveSchedule` | `runNow`, `saveSchedule`: scheduled report and alert email |
 | `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `emailServiceAppointmentConfirmation`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | `emailServiceAppointmentConfirmation`: appointment confirmation email |
-| `settings` | `getSettings`, `updateBookingSettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateSettings` | `updateBookingSettings`: mints the public booking page's token. The others: none (local service) |
+| `settings` | `getSettings`, `updateBookingSettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateSettings`, `updateTimeZone` | `updateBookingSettings`: mints the public booking page's token. The others: none (local service) |
 | `share` | `createLink`, `listLinks`, `revokeLink` | Share links |
 | `shifts` | `deleteShift`, `listShifts`, `upsertShift` | None |
 | `tracking` | `listLots`, `listSerials`, `lookupSerial`, `updateSerial` | None |

@@ -124,8 +124,15 @@ export function formatNumber(
 export const numberFormat = (options: Intl.NumberFormatOptions = {}, locale = formatLocale()) =>
   cached("number", locale, options, () => new Intl.NumberFormat(locale, options));
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// A date-only value ("2026-11-30") is a calendar date: it reads as that day, never as UTC midnight.
 const toDate = (value: Date | string | number | null | undefined) =>
-  value instanceof Date ? value : value == null || value === "" ? null : new Date(value);
+  value instanceof Date
+    ? value
+    : value == null || value === ""
+      ? null
+      : new Date(typeof value === "string" && DATE_ONLY.test(value) ? `${value}T00:00:00` : value);
 
 /** A date in digits only, in the locale's order: 25.11.2026, 25/11/2026, 11/25/2026. */
 export const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
@@ -167,3 +174,41 @@ export function dateKeyInTimeZone(timeZone: string, date = new Date()): string {
   // en-CA writes dates as YYYY-MM-DD in Latin digits; this is a key, not a display format.
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
+
+// ── The business time zone ──────────────────────────────────────────────────
+// The business file's own zone (Settings > Business time zone, read by
+// useBusinessTimeZoneSync) decides what today, this month and a business date
+// are; the computer's zone stands in until the settings load. Times still
+// display in the computer's zone.
+
+let businessTimeZone: string | null = null;
+
+/** The business time zone, or the computer's while none is known. */
+export const getBusinessTimeZone = (): string => businessTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** Sets the business time zone from the business file's settings; null falls back to the computer's. */
+export function setBusinessTimeZone(timeZone: string | null) {
+  if (timeZone === businessTimeZone) return;
+  businessTimeZone = timeZone;
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
+/** Re-renders when the business time zone changes; returns it. */
+export const useBusinessTimeZone = (): string => useSyncExternalStore(subscribeFormats, getBusinessTimeZone);
+
+/** The business date ("YYYY-MM-DD") of a moment, now by default; a date-only value already is one ("" if invalid). */
+export function businessDate(value: Date | string | number = Date.now()): string {
+  const date = toDate(value);
+  if (!date || Number.isNaN(date.getTime())) return "";
+  return typeof value === "string" && DATE_ONLY.test(value) ? value : dateKeyInTimeZone(getBusinessTimeZone(), date);
+}
+
+/** Today in the business time zone, "YYYY-MM-DD": the default for every business date. */
+export const businessToday = (): string => businessDate();
+
+/** Every IANA time zone this platform knows (its canonical names), for the business time zone picker. */
+export const timeZoneNames = (): string[] =>
+  (Intl as unknown as { supportedValuesOf(key: "timeZone"): string[] }).supportedValuesOf("timeZone");
+
+/** Today in the business time zone as a local-midnight Date, for date pickers and date-fns calendar arithmetic. */
+export const businessTodayDate = (): Date => new Date(`${businessToday()}T00:00:00`);

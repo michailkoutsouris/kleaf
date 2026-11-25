@@ -23,7 +23,7 @@ import {
   atomicVersionIncrement,
   lockMutationResources,
 } from "../lib/mutation-races";
-import { appointmentUtcRange } from "../lib/zonedDateTime";
+import { appointmentUtcRange, businessToday, computerTimeZone } from "../lib/zonedDateTime";
 import { sendMailWithIntent } from "../lib/resend-effect";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
@@ -67,7 +67,6 @@ function versionConflict(
 const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
   db.select({ id: table.id }).from(table)
     .where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r) => r.length > 0);
-const todayIso = () => new Date().toISOString().split("T")[0];
 const buildResponse = (r: Appointment) => ({ ...r, id: r.publicId });
 const escapeHtml = (value: string) =>
   value.replace(
@@ -160,10 +159,10 @@ async function getAppointmentTimeZone(
       new Intl.DateTimeFormat("en", { timeZone: configured }).format();
       return configured;
     } catch {
-      // Fall through to the product's established default.
+      // Fall through to the computer's zone, as the web-era Worker has no business file.
     }
   }
-  return "Europe/Athens";
+  return computerTimeZone();
 }
 
 const listServiceAppointments: RpcHandler = async ({ db, session, args }) => {
@@ -822,7 +821,7 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ env, pool, session,
             customerId: existing.customerId,
             customerPublicId: existing.customerPublicId,
             status: "draft",
-            openedAt: todayIso(),
+            openedAt: businessToday(session),
             mileageAtService: vehicle?.mileage ?? null,
             complaint: existing.notes,
             technicianName: existing.assignedTechnicianName,

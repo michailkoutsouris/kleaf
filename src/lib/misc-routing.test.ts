@@ -115,6 +115,18 @@ describe("misc storage server-authoritative routing", () => {
     );
   });
 
+  it("saves the business time zone via settings.updateTimeZone with a fresh mutation id", async () => {
+    rpcMutationMock.mockResolvedValue({ timeZone: "America/Los_Angeles", version: 2 });
+    const { saveBusinessTimeZone } = await import("./storage");
+
+    await saveBusinessTimeZone("America/Los_Angeles");
+
+    expect(rpcMutationMock.mock.calls).toEqual([
+      ["settings.updateTimeZone", { timeZone: "America/Los_Angeles", clientMutationId: "cmid-test" }],
+    ]);
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(["settings.getSettings"]));
+  });
+
   it("saves the business profile via businessProfile.saveBusinessProfile", async () => {
     rpcMutationMock.mockResolvedValue({ companyName: "Example Workshop Ltd", version: 2 });
     const { saveBusinessProfile } = await import("./storage");

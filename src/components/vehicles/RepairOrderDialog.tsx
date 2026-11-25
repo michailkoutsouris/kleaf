@@ -62,6 +62,7 @@ import {
   formatVehicleCurrency,
   formatVehicleHeadline,
 } from "./vehicle-ui";
+import { businessToday } from "@/lib/formats";
 
 type ProductServiceOption = {
   publicId: string;
@@ -341,7 +342,7 @@ const RepairOrderDialog = ({
       setVehicleId("");
       setCustomerId("");
       setStatus("estimate");
-      setOpenedAt(new Date().toISOString().split("T")[0]);
+      setOpenedAt(businessToday());
       setMileageAtService("");
       setComplaint("");
       setDiagnosis("");

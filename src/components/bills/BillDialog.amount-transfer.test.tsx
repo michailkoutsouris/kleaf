@@ -13,7 +13,7 @@
  */
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // jsdom doesn't implement Pointer Events API methods that Radix Select uses
 // internally. Shim them as no-ops so the Supplier select is interactable.
@@ -39,6 +39,7 @@ beforeAll(() => {
 });
 
 import BillDialog from "@/components/bills/BillDialog";
+import { setBusinessTimeZone } from "@/lib/formats";
 import type { Bill, Supplier } from "@/lib/storage";
 
 const { toast, saveBill } = vi.hoisted(() => ({
@@ -210,5 +211,30 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: expect.stringMatching(/validation/i) }),
     );
+  });
+});
+
+describe("BillDialog's default date", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    setBusinessTimeZone(null);
+  });
+
+  // 23:30 on 30 November in Los Angeles is already 1 December in UTC.
+  it("is today in the business time zone", async () => {
+    saveBill.mockReset().mockResolvedValue(undefined);
+    setBusinessTimeZone("America/Los_Angeles");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T07:30:00Z"));
+    const user = userEvent.setup();
+    render(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={undefined} />);
+
+    await user.click(screen.getByRole("combobox", { name: /supplier/i }));
+    await user.click(await screen.findByRole("option", { name: /^mike$/i }));
+    await user.type(screen.getByLabelText(/^amount/i), "75");
+    await user.click(screen.getByRole("button", { name: /^add bill$/i }));
+
+    await waitFor(() => expect(saveBill).toHaveBeenCalledTimes(1));
+    expect(saveBill.mock.calls[0][0].date).toBe("2026-11-30");
   });
 });

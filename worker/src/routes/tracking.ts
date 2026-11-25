@@ -36,6 +36,7 @@ import {
 } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
+import { addDays, addMonths, businessToday } from "../lib/zonedDateTime";
 
 export type TrackingMode = "serial" | "lot";
 
@@ -240,12 +241,6 @@ export async function applyTrackedIncrease(
 
 // ── stock-decrease: consume units ────────────────────────────────────────────
 
-const addMonths = (fromMs: number, months: number): string => {
-  const d = new Date(fromMs);
-  d.setMonth(d.getMonth() + months);
-  return d.toISOString().slice(0, 10);
-};
-
 /** Consume units of a tracked item. Explicit detail is validated against the
  *  register; with `autoPick` the server picks FIFO serials / FEFO lots. The
  *  returned detail is what the movement must store. */
@@ -261,6 +256,8 @@ export async function applyTrackedDecrease(
     consumeStatus: "sold" | "consumed" | "removed";
     refType?: string | null;
     refId?: string | null;
+    /** The business date of a sale, which its warranty runs from. */
+    today?: string;
   },
 ): Promise<TrackingDetail> {
   const mode = itemTrackingMode(args.item);
@@ -304,7 +301,7 @@ export async function applyTrackedDecrease(
           soldAt: now,
           soldRefType: args.refType ?? null,
           soldRefId: args.refId ?? null,
-          warrantyUntil: args.consumeStatus === "sold" && months ? addMonths(now, months) : null,
+          warrantyUntil: args.consumeStatus === "sold" && months ? addMonths(args.today ?? businessToday(args), months) : null,
           ...buildUpdateSyncFields({ now, currentVersion: row.version, userId: args.userId }),
         })
         .where(eq(inventorySerials.id, row.id));
@@ -459,6 +456,7 @@ export async function listExpiringLots(
   db: Db,
   orgId: string,
   withinDays: number,
+  today: string,
 ): Promise<Array<{ itemName: string; sku: string; lotNumber: string; expiryDate: string; quantityRemaining: number; daysLeft: number }>> {
   const [lots, items] = await Promise.all([
     db
@@ -471,8 +469,7 @@ export async function listExpiringLots(
       .where(eq(inventoryItems.organizationId, orgId)),
   ]);
   const itemById = new Map(items.map((i) => [i.publicId, i]));
-  const today = new Date().toISOString().slice(0, 10);
-  const cutoffDate = new Date(Date.now() + withinDays * 86400000).toISOString().slice(0, 10);
+  const cutoffDate = addDays(today, withinDays);
   return lots
     .filter((l) => l.expiryDate && Number(l.quantityRemaining) > 0 && l.expiryDate <= cutoffDate)
     .map((l) => ({
@@ -488,7 +485,7 @@ export async function listExpiringLots(
 
 // ── RPC handlers ─────────────────────────────────────────────────────────────
 
-function serialResponse(row: InventorySerial) {
+function serialResponse(row: InventorySerial, today: string) {
   return {
     id: row.publicId,
     itemId: row.inventoryItemId,
@@ -502,7 +499,7 @@ function serialResponse(row: InventorySerial) {
     soldRefId: row.soldRefId,
     warrantyMonths: row.warrantyMonths,
     warrantyUntil: row.warrantyUntil,
-    warrantyActive: row.warrantyUntil ? row.warrantyUntil >= new Date().toISOString().slice(0, 10) : null,
+    warrantyActive: row.warrantyUntil ? row.warrantyUntil >= today : null,
     notes: row.notes,
   };
 }
@@ -530,7 +527,7 @@ const listSerials: RpcHandler = async ({ db, session, args }) => {
   return rows
     .filter((r) => !status || r.status === status)
     .sort((a, b) => b.receivedAt - a.receivedAt)
-    .map(serialResponse);
+    .map((row) => serialResponse(row, businessToday(session)));
 };
 
 const listLots: RpcHandler = async ({ db, session, args }) => {
@@ -566,7 +563,7 @@ const lookupSerial: RpcHandler = async ({ db, session, args }) => {
   return {
     found: true,
     matches: rows.map((r) => ({
-      ...serialResponse(r),
+      ...serialResponse(r, businessToday(session)),
       itemName: itemById.get(r.inventoryItemId)?.itemName ?? r.inventoryItemId,
       sku: itemById.get(r.inventoryItemId)?.sku ?? "",
     })),
@@ -666,7 +663,7 @@ const updateSerial: RpcHandler = async ({ env, pool, session, args }) => {
             expectedVersion,
             loadCurrent,
             safeCurrent: (row) => ({
-              ...serialResponse(row),
+              ...serialResponse(row, businessToday(session)),
               version: row.version,
               deletedAt: row.deletedAt,
             }),
@@ -674,7 +671,7 @@ const updateSerial: RpcHandler = async ({ env, pool, session, args }) => {
         }
         const current = (await loadCurrent())!;
         return {
-          result: serialResponse(current),
+          result: serialResponse(current, businessToday(session)),
           entityKinds: ["inventorySerials"],
           touchedSyncIds: [String(current.syncId ?? current.publicId)],
         };

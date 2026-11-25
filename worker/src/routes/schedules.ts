@@ -9,10 +9,11 @@
 //
 //  2. The Worker's hourly cron trigger (wrangler.jsonc `triggers.crons` →
 //     `runDueSchedules` from the `scheduled` handler in index.ts). Schedules
-//     store their send hour in EUROPE/ATHENS local time; the cron computes the
-//     current Athens wall clock (DST-safe via Intl) and fires anything due.
-//     `lastRunAt` is claimed BEFORE sending, so a schedule fires at most once
-//     per Athens day even if cron deliveries overlap or retry.
+//     store their send hour in the business time zone (the computer's here,
+//     as the web-era Worker has no business file); the cron computes that wall
+//     clock (DST-safe via Intl) and fires anything due. `lastRunAt` is claimed
+//     BEFORE sending, so a schedule fires at most once per business day even
+//     if cron deliveries overlap or retry.
 //
 // Report execution reuses the whitelisted aggregation core (runReportQuery) —
 // the cron never widens what reaches SQL.
@@ -41,6 +42,7 @@ import { listExpiringLots } from "./tracking";
 import { listCountDueItems } from "./inventory";
 import { findReport, runReportQuery } from "./reports";
 import type { RpcHandler } from "./types";
+import { computerTimeZone } from "../lib/zonedDateTime";
 
 export type ScheduleKind = "report" | "low_stock" | "receivables" | "expiring_lots" | "count_due" | "followups_due";
 export type ScheduleCadence = "daily" | "weekly" | "monthly";
@@ -49,32 +51,33 @@ const KINDS: ReadonlySet<string> = new Set(["report", "low_stock", "receivables"
 const CADENCES: ReadonlySet<string> = new Set(["daily", "weekly", "monthly"]);
 const MAX_RECIPIENTS = 10;
 
-// ── Athens clock (DST-safe) ──────────────────────────────────────────────────
+// ── business clock (DST-safe) ────────────────────────────────────────────────
 
-export interface AthensClock {
+export interface BusinessClock {
   hour: number; // 0–23
   isoWeekday: number; // 1=Mon … 7=Sun
   dayOfMonth: number; // 1–31
-  dateKey: string; // "YYYY-MM-DD" in Athens — the periodization unit
+  dateKey: string; // "YYYY-MM-DD" in the business time zone — the periodization unit
 }
 
-const ATHENS_FMT = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Athens",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  hour12: false,
-  weekday: "short",
-});
+const clockFormat = (timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hour12: false,
+    weekday: "short",
+  });
 
 const ISO_WEEKDAYS: Record<string, number> = {
   Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7,
 };
 
-export function athensClock(at: Date = new Date()): AthensClock {
+export function businessClock(at: Date = new Date(), timeZone = computerTimeZone()): BusinessClock {
   const parts = Object.fromEntries(
-    ATHENS_FMT.formatToParts(at).map((p) => [p.type, p.value]),
+    clockFormat(timeZone).formatToParts(at).map((p) => [p.type, p.value]),
   ) as Record<string, string>;
   // Intl can render midnight as "24" with hour12:false — normalize to 0.
   const hour = Number(parts.hour) % 24;
@@ -86,18 +89,18 @@ export function athensClock(at: Date = new Date()): AthensClock {
   };
 }
 
-/** Pure due-check: cadence + Athens hour match, and not already run today
- *  (compared by Athens date so a 23:00 UTC run doesn't block the next day). */
+/** Pure due-check: cadence + business hour match, and not already run today
+ *  (compared by business date so a 23:00 UTC run doesn't block the next day). */
 export function isDue(
   s: Pick<ReportSchedule, "enabled" | "cadence" | "dayOfWeek" | "dayOfMonth" | "hourLocal" | "lastRunAt">,
-  clock: AthensClock,
+  clock: BusinessClock,
 ): boolean {
   if (!s.enabled) return false;
   if (s.hourLocal !== clock.hour) return false;
   if (s.cadence === "weekly" && (s.dayOfWeek ?? 1) !== clock.isoWeekday) return false;
   if (s.cadence === "monthly" && (s.dayOfMonth ?? 1) !== clock.dayOfMonth) return false;
-  if (s.lastRunAt != null && athensClock(new Date(s.lastRunAt)).dateKey === clock.dateKey) {
-    return false; // already ran this Athens day
+  if (s.lastRunAt != null && businessClock(new Date(s.lastRunAt)).dateKey === clock.dateKey) {
+    return false; // already ran this business day
   }
   return true;
 }
@@ -266,7 +269,7 @@ async function buildEmailFor(env: Env, db: Db, s: ReportSchedule, dateKey: strin
     if (!s.savedReportPublicId) throw new HttpError(400, "Schedule has no saved report");
     const report = await findReport(db, s.organizationId, s.savedReportPublicId);
     if (!report || report.deletedAt != null) throw new HttpError(404, "Saved report no longer exists");
-    const result = await runReportQuery(env, s.organizationId, (report.config ?? {}) as Record<string, any>);
+    const result = await runReportQuery(env, s.organizationId, (report.config ?? {}) as Record<string, any>, computerTimeZone());
     return buildReportEmail(report.name, dateKey, result);
   }
   if (s.kind === "low_stock") {
@@ -291,7 +294,7 @@ async function buildEmailFor(env: Env, db: Db, s: ReportSchedule, dateKey: strin
     return buildReceivablesEmail(dateKey, await computeAging(db, s.organizationId));
   }
   if (s.kind === "expiring_lots") {
-    return buildExpiringLotsEmail(dateKey, await listExpiringLots(db, s.organizationId, 30));
+    return buildExpiringLotsEmail(dateKey, await listExpiringLots(db, s.organizationId, 30, dateKey));
   }
   if (s.kind === "count_due") {
     return buildCountDueEmail(dateKey, await listCountDueItems(db, s.organizationId, 90));
@@ -333,7 +336,7 @@ export async function executeSchedule(
   s: ReportSchedule,
   options: { pool?: Pool; runIdentity?: string } = {},
 ): Promise<{ status: RunOutcome; error?: string; subject?: string }> {
-  const clock = athensClock();
+  const clock = businessClock();
   let outcome: { status: RunOutcome; error?: string; subject?: string };
   try {
     const email = await buildEmailFor(env, db, s, clock.dateKey);
@@ -389,7 +392,7 @@ export async function executeSchedule(
 /** Cron entry point (index.ts `scheduled`): fire everything due this hour. */
 export async function runDueSchedules(env: Env, at: Date = new Date()): Promise<{ ran: number; due: number }> {
   const db = getDb(env);
-  const clock = athensClock(at);
+  const clock = businessClock(at);
   const candidates = await db
     .select()
     .from(reportSchedules)
@@ -401,7 +404,7 @@ export async function runDueSchedules(env: Env, at: Date = new Date()): Promise<
     : null;
   try {
     for (const s of due) {
-      // Claim before sending: at most one attempt per Athens day per schedule,
+      // Claim before sending: at most one attempt per business day per schedule,
       // even across overlapping cron invocations.
       const claimed = await db
         .update(reportSchedules)
@@ -742,7 +745,7 @@ const runNow: RpcHandler = async ({ db, env, session, args, pool }) => {
   let email: ScheduleEmail | null = null;
   let buildError: string | null = null;
   try {
-    email = await buildEmailFor(env, db, existing, athensClock().dateKey);
+    email = await buildEmailFor(env, db, existing, businessClock().dateKey);
   } catch (error) {
     buildError = error instanceof Error ? error.message : String(error);
   }

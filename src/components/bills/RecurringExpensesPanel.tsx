@@ -60,6 +60,7 @@ import {
   type RecurringExpenseRecord,
   type Supplier as CoreSupplier,
 } from "@/lib/storage";
+import { businessToday } from "@/lib/formats";
 
 const NO_SUPPLIER = "none";
 
@@ -104,7 +105,7 @@ export default function RecurringExpensesPanel({
     setName("");
     setAmount("");
     setCadence("monthly");
-    setNextDueDate(new Date().toISOString().slice(0, 10));
+    setNextDueDate(businessToday());
     setSupplierId(NO_SUPPLIER);
     setDialogOpen(true);
   };
@@ -190,7 +191,7 @@ export default function RecurringExpensesPanel({
     }
   };
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessToday();
 
   const columns = useMemo<ColumnDef<RecurringExpenseRecord>[]>(() => {
     const defs: ColumnDef<RecurringExpenseRecord>[] = [

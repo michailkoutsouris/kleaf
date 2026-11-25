@@ -16,7 +16,7 @@ export interface ScheduleRecord {
   cadence: ScheduleCadence;
   dayOfWeek: number | null; // ISO 1=Mon … 7=Sun
   dayOfMonth: number | null; // 1–28
-  hourLocal: number; // 0–23 Europe/Athens
+  hourLocal: number; // 0–23, business time zone
   recipients: string[];
   enabled: boolean;
   lastRunAt: number | null;

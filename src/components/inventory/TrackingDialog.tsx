@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { X } from "@/components/ui/phosphor-icons";
-import { formatDate } from "@/lib/formats";
+import { businessToday, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -167,7 +167,7 @@ export function TrackingDialog({
                         {" · "}
                         {t("Received")} {dateFmt(l.receivedAt)}
                       </span>
-                      {l.expiryDate && l.expiryDate < new Date().toISOString().slice(0, 10) && l.quantityRemaining > 0 ? (
+                      {l.expiryDate && l.expiryDate < businessToday() && l.quantityRemaining > 0 ? (
                         <Badge variant="destructive">{t("Expired")}</Badge>
                       ) : null}
                     </li>

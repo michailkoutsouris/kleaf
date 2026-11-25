@@ -19,6 +19,7 @@ import { runOrgMutation } from "../lib/mutation-executor";
 import { atomicVersionIncrement, lockMutationResources, resolveConditionalWrite } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
+import { businessToday } from "../lib/zonedDateTime";
 
 type Vehicle = typeof vehicles.$inferSelect;
 
@@ -26,7 +27,6 @@ type Vehicle = typeof vehicles.$inferSelect;
 const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
   db.select({ id: table.id }).from(table)
     .where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r) => r.length > 0);
-const todayIso = () => new Date().toISOString().split("T")[0];
 
 function buildVehicleResponse(v: Vehicle) {
   return { ...v, id: v.publicId };
@@ -51,7 +51,7 @@ async function resolveCustomer(db: Db, orgId: string, customerPublicId?: string 
   return c.publicId;
 }
 
-function buildPayload(args: Record<string, any>, customerPublicId: string | null) {
+function buildPayload(args: Record<string, any>, customerPublicId: string | null, today: string) {
   const make = String(args.make ?? "").trim();
   const model = String(args.model ?? "").trim();
   if (!make || !model) throw new HttpError(400, "Make and model are required");
@@ -74,7 +74,7 @@ function buildPayload(args: Record<string, any>, customerPublicId: string | null
     enginePowerKw: args.enginePowerKw ?? null,
     driveType: toOptionalString(args.driveType),
     mileage,
-    mileageUpdatedAt: typeof mileage === "number" ? todayIso() : undefined,
+    mileageUpdatedAt: typeof mileage === "number" ? today : undefined,
     firstRegistrationDate: toOptionalString(args.firstRegistrationDate),
     nextServiceDueDate: toOptionalString(args.nextServiceDueDate),
     nextServiceDueMileage: args.nextServiceDueMileage ?? null,
@@ -122,7 +122,7 @@ const upsertVehicle: RpcHandler = async ({ env, pool, session, args }) => {
       const providedLocationId = args.locationId != null && String(args.locationId).trim() !== ""
         ? await requireLocation(tx, orgId, args.locationId)
         : undefined;
-      const payload = buildPayload(args, customerPublicId);
+      const payload = buildPayload(args, customerPublicId, businessToday(session));
       const now = Date.now();
       let saved: Vehicle;
       if (existing) {
@@ -269,7 +269,7 @@ const updateVehicleMileage: RpcHandler = async ({ env, pool, session, args }) =>
       const existing = await getVehicleRow(tx, orgId, publicId);
       if (!existing || existing.deletedAt != null) throw new HttpError(404, "Vehicle not found");
       const updatedRows = await tx.update(vehicles).set({
-        mileage, mileageUpdatedAt: todayIso(), version: atomicVersionIncrement(vehicles.version),
+        mileage, mileageUpdatedAt: businessToday(session), version: atomicVersionIncrement(vehicles.version),
         updatedAt: Date.now(), updatedByUserId: userId,
       }).where(and(
         eq(vehicles.organizationId, orgId), eq(vehicles.publicId, publicId), isNull(vehicles.deletedAt),
