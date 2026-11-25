@@ -29,8 +29,8 @@ const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 // customer sales moved to the business file (ADR-0002), so their reads here
 // only work again once this module is ported too. The products & services
 // page's read moved with the catalog (routes/catalog.ts), the procurement
-// page's with purchase orders (routes/purchaseOrders.ts), the Sales page's
-// with customer sales (routes/customerSales.ts).
+// page's and the Expenses tab's with purchase orders (routes/purchaseOrders.ts),
+// the Sales page's with customer sales (routes/customerSales.ts).
 const HANDLERS: Record<string, RpcHandler> = {
   ...registerClosureHandlers,
   ...vehicleHandlers,
@@ -270,9 +270,6 @@ function buildCorePagePayload(rows: { suppliers: any[]; bills: any[]; closureDat
 }
 
 // ── handlers ─────────────────────────────────────────────────────────────────
-const getCorePageData: RpcHandler = async (ctx) =>
-  buildCorePagePayload(await getCorePageRows(ctx.db, ctx.session.organizationId, sessionTimeZone(ctx.session)));
-
 const getDashboardPageData: RpcHandler = async (ctx) => {
   const core = buildCorePagePayload(await getCorePageRows(ctx.db, ctx.session.organizationId, sessionTimeZone(ctx.session)));
   return { ...core, metrics: calculateDashboardMetrics(core.bills, core.sales, businessToday(ctx.session)) };
@@ -327,7 +324,6 @@ const getAccommodationPageData: RpcHandler = async (ctx) => {
 };
 
 export const pageDataHandlers: Record<string, RpcHandler> = {
-  "pageData.getCorePageData": getCorePageData,
   "pageData.getDashboardPageData": getDashboardPageData,
   "pageData.getCustomerServicePageData": getCustomerServicePageData,
   "pageData.getPersonnelPageData": getPersonnelPageData,

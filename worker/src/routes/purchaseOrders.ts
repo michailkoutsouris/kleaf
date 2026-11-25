@@ -375,6 +375,8 @@ const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
         return {
           id: o.publicId,
           supplierId: supById.get(o.supplierId ?? "")?.publicId ?? "",
+          // An order with lines is named by its id; an expense by its title (the notes).
+          name: itemCount > 0 ? o.publicId : o.notes || o.publicId,
           amount,
           paidAmount: computePaidAmount(ps, amount, o.paidAmount ?? undefined, ps === "paid" ? amount : 0),
           status: paymentStatusToCoreBill(ps),
@@ -575,6 +577,18 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       const nextPaymentStatus = (toOptionalString(args.paymentStatus) ??
         (existing.paymentStatus as string) ?? "unpaid") as
         "unpaid" | "partial" | "paid";
+      const shippingCost = args.shippingCost !== undefined
+        ? money(args.shippingCost, 0)
+        : money(existing.shippingCost, 0);
+      const discountAmount = args.discountAmount !== undefined
+        ? money(args.discountAmount, 0)
+        : money(existing.discountAmount, 0);
+      if (!hasLineItems && typeof args.subtotal === "number" && !initialItems.some((i) => i.deletedAt == null)) {
+        // A header-only expense: its amount is the subtotal it is saved with.
+        set.subtotal = money(args.subtotal, 0);
+        set.taxAmount = 0;
+        set.totalAmount = money(set.subtotal + shippingCost - discountAmount, 0);
+      }
       if (hasLineItems) {
         const totals = await replaceOrderItems(
           tx,
@@ -583,12 +597,6 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           userId,
           args.items,
         );
-        const shippingCost = args.shippingCost !== undefined
-          ? money(args.shippingCost, 0)
-          : money(existing.shippingCost, 0);
-        const discountAmount = args.discountAmount !== undefined
-          ? money(args.discountAmount, 0)
-          : money(existing.discountAmount, 0);
         set.subtotal = totals.subtotal;
         set.taxAmount = totals.taxAmount;
         set.totalAmount = money(
@@ -1574,8 +1582,18 @@ const getProcurementPageData: RpcHandler = async (ctx) => {
   };
 };
 
+/** The Expenses tab: the suppliers and every live order as an expense, header-only ones by their title. */
+const getCorePageData: RpcHandler = async (ctx) => {
+  const [suppliers, bills] = await Promise.all([
+    supplierHandlers["inventory.listInventorySuppliers"]({ ...ctx, args: {} }),
+    listCoreSupplierOrders({ ...ctx, args: {} }),
+  ]);
+  return { suppliers, bills };
+};
+
 export const purchaseOrderHandlers: Record<string, RpcHandler> = {
   "pageData.getProcurementPageData": getProcurementPageData,
+  "pageData.getCorePageData": getCorePageData,
   "purchaseOrders.listPurchaseOrders": listPurchaseOrders,
   "purchaseOrders.listPurchaseOrdersPage": listPurchaseOrdersPage,
   "purchaseOrders.getPurchaseOrder": getPurchaseOrder,

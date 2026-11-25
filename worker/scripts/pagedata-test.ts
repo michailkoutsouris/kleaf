@@ -1,4 +1,5 @@
-// Direct handler test for pageData projections (Core/Dashboard/Reports/etc.).
+// Direct handler test for pageData projections (Dashboard/Reports/etc.). The
+// Expenses tab's (getCorePageData) runs on the business file: tests/local/expenses.test.ts.
 //   DATABASE_URL=... bun scripts/pagedata-test.ts
 import { getDb } from "../src/db/client";
 import { bookingHandlers } from "../src/routes/bookings";
@@ -41,16 +42,6 @@ const svc = await call("catalog.upsertCatalogItem", { customName: "Consulting", 
 await call("customerSales.upsertCustomerSale", { customerId: cust.publicId, date: "2026-07-15", paymentMethod: "cash", items: [{ catalogItemId: svc.id, quantity: 1, unitPrice: 200 }], clientMutationId: "s1" });
 await call("vehicles.upsertVehicle", { ownership: "dealer_stock", make: "VW", model: "Golf", clientMutationId: "v1" });
 await call("bookings.upsertBooking", { platform: "airbnb", guestName: "Guest", guestEmail: "g@x.com", checkInDate: "2026-08-01", checkOutDate: "2026-08-03", numNights: 2, numGuests: 1, totalPrice: 200, environmentTax: 4, bookingDate: "2026-07-01", clientMutationId: "bk1" });
-
-// ── Core ──────────────────────────────────────────────────────────────────
-const core = await call("pageData.getCorePageData");
-check("core suppliers 1", core.suppliers.length === 1, String(core.suppliers.length));
-check("core bills 1 (the PO)", core.bills.length === 1, String(core.bills.length));
-check("core bill linked to supplier", core.bills[0]?.supplierId === sup.id);
-check("core bill amount > 0", Number(core.bills[0]?.amount) > 0);
-check("core sales from closures", core.sales.length === 1);
-check("core metrics supplierCount 1", core.metrics.suppliersTab.supplierCount === 1);
-check("core metrics billCount 1", core.metrics.billsTab.billCount === 1);
 
 // ── Dashboard ─────────────────────────────────────────────────────────────
 const dash = await call("pageData.getDashboardPageData");
