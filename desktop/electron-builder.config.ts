@@ -3,10 +3,26 @@
 // the current OS: dmg on macOS, NSIS and MSI on Windows, AppImage, deb and rpm
 // on Linux, for x64 or arm64 (`bun run desktop:package --x64`, `--arm64`, or both).
 import type { Configuration } from "electron-builder";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { devDependencies } from "../package.json";
 import { fuseProblems, isMacBundle, RELEASE_FUSES } from "./fuses";
+
+// Story 18 on Windows: a business file is a folder ending in .korvin, and Explorer gives file
+// types to files only, so those folders get an "Open in LM Korvin" verb. The NSIS installer
+// writes it in desktop/resources/installer.nsh; this is the MSI's component for the same keys
+// (HKMU: the current user's for a per-user install), removed on uninstall.
+const OPEN_IN_LM_KORVIN_MSI = `
+      <Component Id="openInLmKorvin" Guid="F594F00F-D4CF-4CB0-9988-857E7D919E32">
+        <RegistryKey Root="HKMU" Key="Software\\Classes\\Directory\\shell\\LMKorvin.Open" ForceDeleteOnUninstall="yes">
+          <RegistryValue Type="string" Value="Open in LM Korvin" KeyPath="yes"/>
+          <RegistryValue Name="Icon" Type="string" Value="[#mainExecutable],0"/>
+          <RegistryValue Name="AppliesTo" Type="string" Value="System.FileName:&quot;*.korvin&quot;"/>
+          <RegistryValue Key="command" Type="string" Value="&quot;[#mainExecutable]&quot; &quot;%1&quot;"/>
+        </RegistryKey>
+      </Component>
+    `;
 
 const config: Configuration = {
   appId: "com.lmkorvin.desktop",
@@ -66,19 +82,23 @@ const config: Configuration = {
       ],
     },
   },
-  win: {
-    target: ["nsis", "msi"],
-    // Explorer applies file types to files only; the packaged test records whether a folder shows as one item.
-    fileAssociations: [{ ext: "korvin", name: "LM Korvin business file", role: "Editor" }],
+  win: { target: ["nsis", "msi"] },
+  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, include: "desktop/resources/installer.nsh" },
+  msiProjectCreated: async (project) => {
+    const wxs = await readFile(project, "utf8");
+    if (!wxs.includes("</ComponentGroup>")) throw new Error(`No component group to add "Open in LM Korvin" to in ${project}`);
+    await writeFile(project, wxs.replace("</ComponentGroup>", `${OPEN_IN_LM_KORVIN_MSI}</ComponentGroup>`));
   },
-  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true },
   linux: {
     executableName: "lm-korvin",
     target: ["AppImage", "deb", "rpm"],
     category: "Office",
     maintainer: "LM Korvin contributors",
     synopsis: "An offline desktop ERP for small businesses",
-    fileAssociations: [{ ext: "korvin", name: "LM Korvin business file", mimeType: "application/x-lmkorvin-business-file" }],
+    // Story 18: a business file is a folder, and GIO and KIO give folders no type of their own, so the
+    // desktop entry offers the app for folders ("Open With LM Korvin"); the app refuses one that is
+    // not a business file. The deb and rpm install the entry and remove it on uninstall.
+    mimeTypes: ["inode/directory"],
   },
 };
 

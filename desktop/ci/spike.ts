@@ -10,6 +10,8 @@
 //                                       monitored, after proving the monitor sees a control attempt;
 //                                       fails on any outbound attempt
 //   bun desktop/ci/spike.ts glibc       records the minimum glibc of Electron and of the SQLite module
+//   bun desktop/ci/spike.ts uninstall   uninstalls the kept package (Windows, Linux) and checks that
+//                                       "Open in LM Korvin" went with it
 //
 // Blocking and monitoring per OS: Linux runs the command in its own network namespace whose only
 // route leads into a dummy interface, captured with tcpdump; macOS traces every connect() of the
@@ -19,7 +21,7 @@ import { execFileSync, spawn, spawnSync, type SpawnSyncOptions } from "node:chil
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 import { fuseProblems, makeTestBuild } from "../fuses";
 
@@ -190,6 +192,46 @@ async function offlineChecked(command: string[], label: string, { app }: { app?:
   if (result.status !== 0) throw new Error(`${label} exited with ${result.status}`);
 }
 
+// ── "Open in LM Korvin" for business file folders (story 18) ────────────────
+
+/**
+ * What opens a .korvin folder in the app on this OS, or null when nothing does:
+ * the command of Explorer's verb on Windows, the desktop entry's MimeType on Linux.
+ */
+function openAction(): string | null {
+  if (platform === "win32") {
+    const query = spawnSync("reg", ["query", "HKCR\\Directory\\shell\\LMKorvin.Open\\command", "/ve"], { encoding: "utf8" });
+    return query.status === 0 ? (query.stdout.match(/REG_SZ\s+(.+)/)?.[1].trim() ?? "") : null;
+  }
+  const entry = "/usr/share/applications/lm-korvin.desktop";
+  const types = existsSync(entry) ? readFileSync(entry, "utf8").match(/^MimeType=(.*)$/m)?.[1] : undefined;
+  return types?.split(";").includes("inode/directory") ? `${entry}: MimeType=${types}` : null;
+}
+
+/** Fails unless "Open in LM Korvin" is registered (`present`) or gone; returns what is registered. */
+function expectOpenAction(label: string, present: boolean) {
+  const action = openAction();
+  if ((action !== null) !== present) {
+    throw new Error(`${label}: "Open in LM Korvin" is ${action === null ? "not registered" : `still registered: ${action}`}`);
+  }
+  return action;
+}
+
+/** Uninstalls the kept package and checks that "Open in LM Korvin" went with it. */
+async function uninstall() {
+  if (platform === "darwin") return; // a dragged-in app has no uninstaller
+  const exe = await readFile(KEPT, "utf8");
+  if (platform === "win32") {
+    // The NSIS uninstaller copies itself to the temp folder and runs from there, so wait for its work.
+    spawnSync(join(dirname(exe), "Uninstall LM Korvin.exe"), ["/S"]);
+    for (let i = 0; i < 60 && openAction() !== null; i++) await new Promise((resolve) => setTimeout(resolve, 1_000));
+  } else {
+    sudo(["dpkg", "-r", "lm-korvin"]);
+  }
+  expectOpenAction(platform === "win32" ? "nsis uninstall" : "deb uninstall", false);
+  await record({ openActionAfterUninstall: null });
+}
+
 // ── install and launch each package offline ─────────────────────────────────
 
 /** The release executable inside an installed or unpacked app, as fuses.ts takes it. */
@@ -236,6 +278,7 @@ async function install() {
     return join(process.cwd(), RELEASE, name);
   };
   const installed: Record<string, string> = {};
+  const openActions: Record<string, string | null> = {};
   let kept: string;
 
   if (platform === "darwin") {
@@ -263,20 +306,20 @@ async function install() {
     await installOffline("msi", ["start", "/wait", '""', msiexec, "/i", `"${msi}"`, "/qn", "/norestart", "/l*v", `"${msiLog}"`], { blocked: msiexec });
     installed.msi = where() ?? "";
     if (!installed.msi) throw new Error("The MSI installed no LM Korvin.exe");
+    openActions.msi = expectOpenAction("msi", true);
     await checkInstalledFuses(installed.msi, "msi");
     await smoke(installed.msi, "msi");
     run(msiexec, ["/x", msi, "/qn", "/norestart"]);
+    expectOpenAction("msi uninstall", false);
     const nsis = find(".exe");
     await installOffline("nsis", ["start", "/wait", '""', `"${nsis}"`, "/S"], { blocked: nsis });
     // The NSIS installer may return before its files are all in place.
     for (let i = 0; i < 60 && !where(); i++) await new Promise((resolve) => setTimeout(resolve, 1_000));
     kept = installed.nsis = where() ?? "";
     if (!kept) throw new Error("The NSIS installer installed no LM Korvin.exe");
+    openActions.nsis = expectOpenAction("nsis", true);
     await checkInstalledFuses(kept, "nsis");
     await smoke(kept, "nsis");
-    // Explorer's view of the business file type (an extension association).
-    const assoc = spawnSync("cmd", ["/c", "assoc", ".korvin"], { encoding: "utf8" }).stdout.trim();
-    await record({ windowsAssociation: assoc });
   } else {
     // The AppImage needs no install: it is made executable and run (through FUSE).
     const appimage = find(".AppImage");
@@ -289,17 +332,18 @@ async function install() {
     const exe = "/opt/LM Korvin/lm-korvin";
     await installOffline("rpm", ["sudo", "rpm", "-i", "--nodeps", "--force", find(".rpm")]);
     installed.rpm = exe;
+    openActions.rpm = expectOpenAction("rpm", true);
     await checkInstalledFuses(exe, "rpm");
     await smoke(exe, "rpm");
     sudo(["rpm", "-e", "--nodeps", "lm-korvin"]);
+    expectOpenAction("rpm uninstall", false);
     await installOffline("deb", ["sudo", "dpkg", "-i", find(".deb")]);
     kept = installed.deb = exe;
+    openActions.deb = expectOpenAction("deb", true);
     await checkInstalledFuses(exe, "deb");
     await smoke(exe, "deb");
-    const mime = spawnSync("xdg-mime", ["query", "default", "application/x-lmkorvin-business-file"], { encoding: "utf8" }).stdout.trim();
-    await record({ linuxMimeDefault: mime });
   }
-  await record({ installedOffline: installed });
+  await record({ installedOffline: installed, openInLmKorvin: openActions });
   await writeFile(KEPT, kept);
   console.log(kept);
 }
@@ -360,10 +404,11 @@ const [command, ...rest] = process.argv.slice(2);
 if (command === "install") await install();
 else if (command === "test-build") await testBuild();
 else if (command === "glibc") await glibc();
+else if (command === "uninstall") await uninstall();
 else if (command === "offline" && rest[0] === "--") {
   const exe = existsSync(KEPT) ? readFileSync(KEPT, "utf8") : undefined;
   await offlineChecked(rest.slice(1), process.env.KORVIN_EGRESS_LABEL || "packaged suite", { app: exe });
 } else {
-  console.error("usage: bun desktop/ci/spike.ts install | test-build | glibc | offline -- <command...>");
+  console.error("usage: bun desktop/ci/spike.ts install | test-build | glibc | uninstall | offline -- <command...>");
   process.exit(2);
 }
