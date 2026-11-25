@@ -122,6 +122,7 @@ export const MUTATION_NAMES = new Set<string>([
   "customers.upsertCustomer",
   "customers.deleteCustomer",
   "customers.updateCustomerAvatar",
+  "customers.importCustomers",
   "activity.reverse",
   "inventory.updateInventorySupplierAvatar",
   ...businessProfileMutations,

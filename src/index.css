@@ -1674,8 +1674,9 @@
     body:has(.korvin-print-sheet) * {
       visibility: hidden;
     }
-    .korvin-print-sheet,
-    .korvin-print-sheet * {
+    /* As specific as the rule above, which would otherwise hide the sheet too. */
+    body:has(.korvin-print-sheet) .korvin-print-sheet,
+    body:has(.korvin-print-sheet) .korvin-print-sheet * {
       visibility: visible;
     }
   }

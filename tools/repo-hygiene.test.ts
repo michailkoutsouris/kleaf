@@ -34,7 +34,9 @@ describe("repository hygiene", () => {
 
   it("is licensed AGPL-3.0-or-later in the licence file and every manifest", () => {
     expect(read("LICENSE")).toMatch(/^\s*GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3, 19 November 2007/);
-    expect(tracked.filter((path) => /^(LICEN[CS]E|COPYING)/i.test(path))).toEqual(["LICENSE"]);
+    expect(tracked.filter((path) => /^(LICEN[CS]E|COPYING)[^/]*$/i.test(path))).toEqual(["LICENSE"]);
+    // REUSE keeps the texts of the licences the files use in LICENSES/, the project's own among them.
+    expect(tracked).toContain("LICENSES/AGPL-3.0-or-later.txt");
 
     const manifests = tracked.filter((path) => path.endsWith("package.json"));
     expect(manifests).toContain("package.json");

@@ -3,7 +3,7 @@
 // recovery key, then the backup folder), restoring a backup, or the unlock
 // screen. Lock reloads every window (main process), so the gate is also what a
 // locked window shows.
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -305,11 +305,14 @@ function RecoveryKeyScreen({ recoveryKey, onDone }: { recoveryKey: string; onDon
 function UnlockScreen({
   api,
   path,
+  tryKeyring,
   onUnlocked,
   onCreate,
 }: {
   api: KorvinDesktop;
   path: string;
+  /** "Remember on this computer" is on: try the desktop keyring before asking for the passphrase. */
+  tryKeyring: boolean;
   onUnlocked: () => void;
   onCreate: () => void;
 }) {
@@ -317,6 +320,18 @@ function UnlockScreen({
   const [secret, setSecret] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [keyringBusy, setKeyringBusy] = useState(tryKeyring);
+  const triedKeyring = useRef(false);
+
+  useEffect(() => {
+    if (!tryKeyring || triedKeyring.current) return;
+    triedKeyring.current = true;
+    void api.unlockWithKeyring().then((reply) => {
+      if (reply.status === 200) return onUnlocked();
+      setError(`${desktopErrorText(reply.body)} ${t("Unlock with the passphrase or the recovery key.")}`);
+      setKeyringBusy(false);
+    });
+  }, [api, tryKeyring, onUnlocked]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -345,7 +360,13 @@ function UnlockScreen({
           }}
         />
         <ErrorLine text={error} />
-        <Button type="submit" className="w-full" disabled={busy || !secret}>
+        {keyringBusy ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t("Unlocking with your desktop keyring…")}
+          </p>
+        ) : null}
+        <Button type="submit" className="w-full" disabled={busy || keyringBusy || !secret}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Unlock className="h-4 w-4" />}
           {t("Unlock")}
         </Button>
@@ -364,7 +385,7 @@ function UnlockScreen({
   );
 }
 
-function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNode }) {
+export function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNode }) {
   const [status, setStatus] = useState<BusinessFileStatus | null>(null);
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [screen, setScreen] = useState<"create" | "restore" | "backup-folder" | null>(null);
@@ -433,7 +454,13 @@ function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNod
   }
   if (status.locked) {
     return (
-      <UnlockScreen api={api} path={status.path} onUnlocked={() => void refresh()} onCreate={() => setScreen("create")} />
+      <UnlockScreen
+        api={api}
+        path={status.path}
+        tryKeyring={Boolean(status.keyringUnlock)}
+        onUnlocked={() => void refresh()}
+        onCreate={() => setScreen("create")}
+      />
     );
   }
   return <>{children}</>;

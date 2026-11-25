@@ -66,7 +66,7 @@ writes only the database.
 | `clientRegistry` | `deleteEntry`, `listEntries`, `recordExit`, `registerEntry`, `submitEntry` | `submitEntry`: client-registry transmission |
 | `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
 | `customerSales` | `deleteCustomerSale`, `listCustomerSales`, `upsertCustomerSale` | None |
-| `customers` | `deleteCustomer`, `getCreditStatus`, `getCustomer`, `getCustomerStats`, `listCustomers`, `updateCustomerAvatar`, `upsertCustomer` | None (local service): a replaced avatar's row is deleted in the business file |
+| `customers` | `deleteCustomer`, `getCreditStatus`, `getCustomer`, `getCustomerStats`, `getImportPreview`, `importCustomers`, `listCustomers`, `updateCustomerAvatar`, `upsertCustomer` | None (local service): a replaced avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
 | `entities` | `deleteAnalyze` | None (local service) |
 | `files` | `getFile` | None (local service): reads an attachment from the business file |
 | `inventory` | `createStockMovement`, `deleteInventoryCategory`, `deleteInventoryItem`, `deleteInventorySupplier`, `getInventoryItem`, `getInventorySupplier`, `listCoreSuppliers`, `listCountDueItems`, `listInventoryCategories`, `listInventoryItems`, `listInventorySuppliers`, `listInventorySuppliersPage`, `listLowStockItems`, `listStockCounts`, `listStockMovements`, `reconcileStockCount`, `transferStock`, `updateInventorySupplierAvatar`, `upsertInventoryCategory`, `upsertInventoryItem`, `upsertInventorySupplier` | None: a replaced avatar's row is deleted in the business file |

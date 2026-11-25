@@ -1,7 +1,6 @@
 // The desktop app driven through Playwright's Electron launcher, unpackaged.
 // These become Seam 3 (packaged app) tests once the app is packaged.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -10,9 +9,11 @@ import {
   answerBackupFolderStep,
   answerOpenDialog,
   answerSaveDialog,
+  appProcesses,
   clickMenu,
   createBusinessFile,
   goTo,
+  internetSockets,
   launch,
   PASSPHRASE,
   unlock,
@@ -304,30 +305,18 @@ test("renderers are isolated and sandboxed, and API calls reach the service only
 
   // No process of the app listens on TCP, apart from the two debugging ports
   // Playwright's launcher itself opens in the main process.
-  const metrics = await app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type })));
-  const main = metrics.find((m) => m.type === "Browser")!.pid;
-  const listening = (pid: number) =>
-    execFileSync("lsof", ["-nP", "-a", "-iTCP", "-sTCP:LISTEN", "-p", String(pid)], { encoding: "utf8" })
-      .split("\n")
-      .slice(1)
-      .filter(Boolean);
-  const safeListening = (pid: number) => {
-    try {
-      return listening(pid);
-    } catch {
-      return []; // lsof exits 1 when the process has no listening socket
-    }
-  };
-  expect(metrics.some((m) => m.type === "Utility")).toBe(true);
-  for (const { pid, type } of metrics) {
-    if (type !== "Browser") expect(safeListening(pid), `${type} ${pid}`).toEqual([]);
+  const processes = await appProcesses(app);
+  const main = processes.find((p) => p.type === "Browser")!.pid;
+  const ports = (pid: number) => internetSockets([pid], { listening: true }).map((socket) => socket.split(":").at(-1)!);
+  expect(processes.some((p) => p.type === "Utility")).toBe(true);
+  for (const { pid, type } of processes) {
+    if (type !== "Browser") expect(ports(pid), `${type} ${pid}`).toEqual([]);
   }
   const debugPorts = [
     await app.evaluate(() => String(process.debugPort)), // Node inspector
     readFileSync(join(space.userData, "DevToolsActivePort"), "utf8").split("\n")[0], // Chromium DevTools
   ];
-  const mainPorts = safeListening(main).map((line) => line.match(/:(\d+) \(LISTEN\)/)?.[1]);
-  expect(mainPorts.filter((port) => !debugPorts.includes(port!))).toEqual([]);
+  expect(ports(main).filter((port) => !debugPorts.includes(port))).toEqual([]);
 });
 
 test("a browser-style download opens a native save dialog and writes only where the person chose", async () => {
@@ -361,6 +350,38 @@ test("a browser-style download opens a native save dialog and writes only where 
   await page.waitForTimeout(1_000);
   expect(existsSync(downloads) ? readdirSync(downloads) : []).toEqual([]);
   expect(readdirSync(join(space.dir, "chosen"))).toEqual(["customers.csv"]);
+});
+
+test("customers are imported from a CSV file in the window, shown in History and removed by undoing the import", async () => {
+  let page: Page;
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Import Test.korvin"));
+  await goTo(page, "/operations/customers");
+
+  await page.getByRole("button", { name: "Import" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import customers" });
+  await dialog.getByLabel("File").setInputFiles({
+    name: "clients.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("\uFEFFFull Name;Email;Country\nImported Anna;anna@example.com;GR\nImported Bertil;;SE\n"),
+  });
+  await expect(dialog.getByRole("combobox", { name: "Country *" })).toHaveText("Country");
+  await dialog.getByRole("button", { name: "Preview" }).click();
+  await expect(dialog.getByText("Customers to import: 2")).toBeVisible();
+  await dialog.getByRole("button", { name: "Import" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Imported Bertil").first()).toBeVisible();
+
+  await goTo(page, "/operations/history");
+  await expect(page.getByText("Customer import").first()).toBeVisible();
+  await expect(page.getByText("Desktop app").first()).toBeVisible();
+  await page.getByRole("button", { name: "Reverse" }).first().click();
+  await page.getByRole("dialog", { name: "Reverse action?" }).getByRole("button", { name: "Reverse" }).click();
+  await expect(page.getByText("Action reversed").first()).toBeVisible();
+  const listed = await page.evaluate(() =>
+    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
+  );
+  expect(listed).toEqual([]);
 });
 
 test("a customer's avatar is added, shown in the list and the detail view, and survives lock and restart", async () => {

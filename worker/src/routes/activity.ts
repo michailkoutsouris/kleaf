@@ -1,7 +1,7 @@
 // Operations → History RPCs on the business file: list the History log, and
 // undo a logged change. The undo is a mutation (a fresh clientMutationId per
 // submit, replayed on retry) attributed to the caller's change source.
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { analyzeReverse, applyReverse, isReversible } from "../local/reverse";
 import { runOrgMutation } from "../local/mutations";
 import { activityLog } from "../local/schema";
@@ -24,7 +24,8 @@ const listActivity: LocalRpcHandler = async ({ db, session, args }) => {
           : undefined,
       ),
     )
-    .orderBy(desc(activityLog.createdAt))
+    // Entries of one change share a millisecond: the last one written lists first.
+    .orderBy(desc(activityLog.createdAt), sql`rowid DESC`)
     .limit(limit);
 
   return {

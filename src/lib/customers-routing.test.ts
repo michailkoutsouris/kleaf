@@ -200,3 +200,44 @@ describe("History undo routing", () => {
     });
   });
 });
+
+describe("customer import routing", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    rpcMutationMock.mockReset();
+    rpcQueryMock.mockReset();
+    invalidateRpcMock.mockReset();
+  });
+
+  const request = {
+    rows: [["Maria Papadopoulou", "GR"]],
+    mapping: { fullName: 0, country: 1 },
+    fileName: "clients.csv",
+  };
+
+  it("previews as a read, with no client mutation id", async () => {
+    rpcQueryMock.mockResolvedValue({ customers: [], errors: [] });
+    const { previewCustomerImport } = await import("./storage");
+
+    await previewCustomerImport(request);
+    expect(rpcQueryMock).toHaveBeenCalledWith("customers.getImportPreview", request);
+    expect(rpcMutationMock).not.toHaveBeenCalled();
+  });
+
+  it("imports with a fresh client mutation id per submit and refreshes the customer queries and History", async () => {
+    rpcMutationMock.mockResolvedValue({ imported: 1, publicIds: ["CUS-1"] });
+    createClientMutationIdMock.mockReturnValueOnce("cmid-first").mockReturnValueOnce("cmid-second");
+    const { importCustomers } = await import("./storage");
+
+    expect(await importCustomers(request)).toEqual({ imported: 1, publicIds: ["CUS-1"] });
+    await importCustomers(request);
+
+    expect(rpcMutationMock.mock.calls).toEqual([
+      ["customers.importCustomers", { ...request, clientMutationId: "cmid-first" }],
+      ["customers.importCustomers", { ...request, clientMutationId: "cmid-second" }],
+    ]);
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining(["customers.listCustomers", "customers.getCustomerStats", "activity.list"]),
+    );
+  });
+});

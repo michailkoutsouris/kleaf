@@ -13,6 +13,7 @@ import {
   net,
   powerMonitor,
   protocol,
+  safeStorage,
   session,
   shell,
   utilityProcess,
@@ -26,7 +27,8 @@ import { pathToFileURL } from "node:url";
 
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
 import { createIdleLock } from "./idle-lock";
-import { applyNetworkPolicy, CONTENT_SECURITY_POLICY } from "./network-policy";
+import { createRemember } from "./keyring";
+import { applyNetworkPolicy, CONTENT_SECURITY_POLICY, SPELLCHECK } from "./network-policy";
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
 const ORIGIN = "app://korvin";
@@ -43,6 +45,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 app.setName("LM Korvin");
+// No proxy resolution: on Windows it would look up "wpad" (proxy auto-discovery) at start.
+app.commandLine.appendSwitch("no-proxy-server");
 // KORVIN_USER_DATA_DIR keeps test runs apart from the person's own settings.
 app.setPath("userData", process.env.KORVIN_USER_DATA_DIR || join(app.getPath("appData"), "LM Korvin"));
 
@@ -115,15 +119,27 @@ async function idlePeriod() {
   return isIdlePeriod(idlePeriodMinutes) ? idlePeriodMinutes : DEFAULT_IDLE_PERIOD_MINUTES;
 }
 
-/** The service's state; selects the last business file (locked) if none is. */
+// "Remember on this computer" (Linux): the keyring slot's secret, kept through safeStorage.
+const remember = createRemember({
+  call,
+  safeStorage,
+  platform: process.platform,
+  file: join(app.getPath("userData"), "keyring.json"),
+});
+
+/**
+ * The service's state; selects the last business file (locked) if none is.
+ * `keyringUnlock` tells the unlock screen to try the keyring first.
+ */
 async function status(): Promise<Reply> {
-  const reply = await call({ op: "status" });
+  let reply = await call({ op: "status" });
   const last = await lastBusinessFile();
   if ((reply.body as { path: string | null }).path === null && last && existsSync(join(last, "key-envelope.json"))) {
     await call({ op: "open", path: last });
-    return call({ op: "status" });
+    reply = await call({ op: "status" });
   }
-  return reply;
+  const body = reply.body as { keyringSlot?: boolean };
+  return { ...reply, body: { ...body, keyringUnlock: remember.offersUnlock(Boolean(body.keyringSlot)) } };
 }
 
 // ── windows, lock and business files ────────────────────────────────────────
@@ -150,6 +166,7 @@ function closeOthers(keep: BrowserWindow) {
  */
 async function lockEverywhere() {
   idleLock.disarm();
+  remember.locked(); // until a restart, unlocking takes the passphrase again
   const locked = call({ op: "lock" });
   reloadAll();
   await reportBackupFailure(await locked);
@@ -174,12 +191,17 @@ async function openBusinessFile(win: BrowserWindow) {
     properties: ["openDirectory"],
   });
   if (canceled || !filePaths[0]) return;
+  await openBusinessFileAt(win, filePaths[0]);
+}
+
+/** Opens the business file at `path`, locked, in `win` alone. */
+async function openBusinessFileAt(win: BrowserWindow, path: string) {
   idleLock.disarm();
   // Opening closes the previous business file even when the new one is refused.
   // Closing it here first shows a failed automatic backup instead of hiding it.
   await reportBackupFailure(await call({ op: "lock" }));
-  const reply = await call({ op: "open", path: filePaths[0] });
-  if (reply.status === 200) await rememberBusinessFile(filePaths[0]);
+  const reply = await call({ op: "open", path });
+  if (reply.status === 200) await rememberBusinessFile(path);
   else dialog.showErrorBox("This business file can't be opened", (reply.body as { message?: string }).message ?? "");
   closeOthers(win);
   void win.loadURL(`${ORIGIN}/`); // a route of the previous file means nothing in this one
@@ -195,6 +217,7 @@ function createWindow() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      spellcheck: SPELLCHECK,
     },
   });
   win.webContents.on("input-event", () => idleLock.touch());
@@ -251,6 +274,12 @@ function fromApp(event: IpcMainInvokeEvent) {
   return BrowserWindow.fromWebContents(event.sender)!;
 }
 
+function unlocked() {
+  idleLock.arm();
+  // Every window, the sender too: it may have reloaded while Argon2 ran.
+  for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:state-changed");
+}
+
 const invalid = (message: string): Reply => ({ status: 400, body: { status: 400, code: "VALIDATION_ERROR", message } });
 
 function unlockSecret(secret: unknown) {
@@ -296,13 +325,25 @@ function registerIpc() {
     const checked = unlockSecret(secret);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
     const reply = await call({ op: "unlock", secret: checked });
-    if (reply.status === 200) {
-      idleLock.arm();
-      // Every window, the sender too: it may have reloaded while Argon2 ran.
-      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:state-changed");
-    }
+    if (reply.status === 200) unlocked();
     return reply;
   });
+
+  ipcMain.handle("korvin:unlock-with-keyring", async (event) => {
+    fromApp(event);
+    const reply = await remember.unlock();
+    if (reply.status === 200) unlocked();
+    return reply;
+  });
+
+  // "Remember on this computer" (Linux). Turning it on needs the passphrase typed again.
+  ipcMain.handle("korvin:keyring-settings", async (event) => (fromApp(event), { status: 200, body: await remember.settings() }));
+  ipcMain.handle("korvin:remember", (event, passphrase: unknown) => {
+    fromApp(event);
+    if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
+    return remember.turnOn(passphrase);
+  });
+  ipcMain.handle("korvin:forget", (event) => (fromApp(event), remember.turnOff()));
 
   ipcMain.handle("korvin:lock", (event) => (fromApp(event), lockEverywhere()));
 
@@ -406,7 +447,17 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", () => createWindow());
 
-  app.whenReady().then(() => {
+  // macOS: a business file opened in Finder (a document package of the app's
+  // file type). One opened to launch the app is the business file it starts on.
+  let launchFile: string | null = null;
+  app.on("open-file", (event, path) => {
+    event.preventDefault();
+    if (app.isReady()) void openBusinessFileAt(focusedOrFirst() ?? createWindow(), path);
+    else launchFile = path;
+  });
+
+  app.whenReady().then(async () => {
+    if (launchFile) await rememberBusinessFile(launchFile);
     protocol.handle("app", async (request) => {
       const url = new URL(request.url);
       if (url.host !== "korvin") return new Response("Not found", { status: 404 });

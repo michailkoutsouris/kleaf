@@ -29,7 +29,20 @@ Read before you change anything:
   Never commit credentials, `.env` files or real customer records. Test and
   sample data is fabricated; fabricated tax IDs are checksum-valid.
 - Every bundled asset or dataset needs a recorded source and a licence that
-  allows redistribution. Do not add third-party logos or trademarks.
+  allows redistribution: add its row to `docs/redistribution-review.md` and its
+  licence to `REUSE.toml` in the same change (`tools/project-policies.test.ts`
+  fails for a file under `public/` or `data/` with no row, and CI runs
+  `reuse lint`). Do not add third-party logos or trademarks.
+- After adding, removing or upgrading a dependency, regenerate the notices with
+  `node tools/third-party-notices.mjs`. CI fails while `THIRD-PARTY-NOTICES.md`
+  is out of date or a bundled package's licence is not on that script's
+  allowed list.
+- The project policies (`SECURITY.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`,
+  `TRADEMARKS.md`, `docs/encryption-threat-model.md`, `docs/offline-build.md`)
+  describe the app as it is. Update them in the change that makes them untrue:
+  a new key slot needs its section in the threat model, and a changed setup
+  step goes into the quickstart, which CI follows as written
+  (`tools/quickstart.sh`).
 - Do not reintroduce removed systems: the local-first sync engine (IndexedDB
   mutation queue, tombstones, offline write queue, per-record sync status),
   Convex, Docker/Compose, JWT-in-storage or bearer-token browser auth, a
@@ -109,10 +122,12 @@ later browser view are thin adapters over it. Its interface is
 
 - `create(path, passphrase)` makes a business file in a new or empty folder,
   leaves it unlocked and returns the `recoveryKey` to print. `open(path)`
-  selects one, locked (closing any previous one). `unlock({ passphrase })` or
-  `unlock({ recoveryKey })` opens it; `lock()` closes it. `status()` reports
-  the path, the lock state, the backup folder and last backup, and each
-  connection's settings.
+  selects one, locked (closing any previous one). `unlock({ passphrase })`,
+  `unlock({ recoveryKey })` or `unlock({ keyringSecret })` opens it; `lock()`
+  closes it, and a lock that comes while an unlock derives the key wins (that
+  unlock answers `LOCKED`). `status()` reports the path, the lock state,
+  whether the key envelope has a keyring slot (`keyringSlot`), the backup
+  folder and last backup, and each connection's settings.
 - Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
   demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
   one `.korvin-backup` file: magic, format version, the passphrase and
@@ -134,6 +149,12 @@ later browser view are thin adapters over it. Its interface is
   or logged (`docs/open-with-sqlcipher.md`). The envelope is replaced
   atomically (write, flush, rename, flush the folder) and keeps every slot it
   does not rewrap.
+- "Remember on this computer" (Linux): `addKeyringSlot(passphrase)` adds a
+  keyring slot (HKDF over a random 256-bit secret) in place of any earlier
+  one and returns its `keyringSecret` for the desktop keyring to keep;
+  `removeKeyringSlot()` drops it and needs no proof. The secret only unlocks:
+  it proves nothing to the key lifecycle operations, and backups never carry
+  the slot. A secret that does not open the slot is `WRONG_KEYRING_SECRET`.
 - `dispatch(name, args, changeSource)` runs one RPC as the fixed local owner
   (organization `"local"`, user ids null). It refuses names missing from
   `routes/registry.ts`, validates `args` with `rpcSchemas`, and uses
@@ -149,7 +170,7 @@ later browser view are thin adapters over it. Its interface is
   desktop shell forwards it to every window, which invalidates its RPC
   queries; nothing polls.
 - Every failure is an `RpcError` with a code: `LOCKED`, `WRONG_PASSPHRASE`,
-  `WRONG_RECOVERY_KEY`, `RECOVERY_KEY_NOT_ISSUED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
+  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
   not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
@@ -171,6 +192,27 @@ repeated client mutation id stores one file and no orphaned rows remain. The
 record keeps the file's id (`avatarKey`) and returns its URL, `/api/files/<id>`,
 which every UI adapter answers with the bytes (`files.getFile`, `no-store`).
 
+**Imports** (customers today: Customers > Import, `CustomerImportDialog`). The
+window reads the picked file, never the service: `src/lib/import-file.ts` reads
+CSV (UTF-8 with or without a byte-order mark, comma or semicolon, chosen from
+the header row) with papaparse and an `.xlsx` workbook's first sheet with fflate
+and the platform's XML parser. Limits, refused before the rows are fully parsed:
+5 MB per file, 5,000 rows below the header and 100 columns (the RPC schema checks
+the rows and columns again); an `.xlsx` whose parts unpack past 100 MB or declare
+a document type is refused. Formulas are read as their text (`=…`) and never
+evaluated. The wizard sends `{ rows, mapping: { field: columnIndex }, fileName }`:
+`customers.getImportPreview` (a read, writes nothing) and `customers.importCustomers`
+share one row check, the customer save's own schema and stored-fields builder
+(`customerFields`), with row numbers as in the file (the header is row 1); the
+wizard adds the customer form's client schema. The import is one write
+transaction with an idempotency receipt: an invalid row refuses it before any
+write (`IMPORT_ROWS_INVALID`), a row failing while written rolls it all back
+(`IMPORT_FAILED`), both with `details.errors` of `{ row, field, message }`. Each
+customer gets its own History entry, plus one `customer_import` entry that lists
+first; undoing it undoes every create entry written under its client mutation id,
+or none while a live record uses one (`IMPORTS` in `src/local/reverse.ts`). Tests:
+`worker/tests/local/customer-import.test.ts`, `src/lib/import-file.test.ts`.
+
 There is no sign-in, no organization switch and no roles: every surface is
 the fixed local owner. The business profile (the optional issuer details on
 business documents) is `businessProfile.getBusinessProfile` /
@@ -191,10 +233,11 @@ A business file is a folder: `business.db` (SQLCipher v4 format through
 SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
 `better-sqlite3` alias; WAL, `synchronous=FULL`, `temp_store=MEMORY`, foreign
 keys on), `key-envelope.json` (the data key wrapped by an Argon2id
-passphrase slot and an HKDF recovery slot) and, once a backup folder is
+passphrase slot, an HKDF recovery slot and, once remembered on a Linux
+computer, an HKDF keyring slot) and, once a backup folder is
 chosen, `backups.json` (the folder, the last attempt and the automatic
-backups to prune; no records). Packaging must ship
-`worker/drizzle-local/` (the migrations) and unpack the `better-sqlite3` addon.
+backups to prune; no records). The packaged app ships
+`worker/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
 
 **Porting a module** onto it:
 1. Add its tables to `src/local/schema.ts`: money, rates and quantities use
@@ -241,6 +284,21 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   changes the passphrase, issues a new recovery key and reveals the database
   key, each after the secret is typed again. `RecoveryKeyPrintout` is the one
   recovery-key sheet (setup and reissue); printing shows only it.
+- "Remember on this computer" (Linux only, `desktop/keyring.ts`): the keyring
+  slot's secret, encrypted by `safeStorage`'s async API, is the business
+  file's keyring entry in `keyring.json` in the user-data folder (by business
+  file path). It is offered only when the keyring is positively real: the
+  backend is `gnome_libsecret` or `kwallet*` and a probe ciphertext carries a
+  keyring key's tag (`v11` Secret Service, `v12` Secret portal), never
+  Chromium's hard-coded `v10` fallback; the backend name alone follows the
+  desktop name, not a running daemon. Turning it on asks for the passphrase
+  and shows the trade-off; turning it off removes the slot, then the entry.
+  The unlock screen tries it only until the first lock of a run (after a
+  lock, the passphrase until a restart) and falls back to the passphrase with
+  the reason: `KEYRING_ENTRY_MISSING`, `KEYRING_UNAVAILABLE` (locked or no
+  keyring), `KEYRING_CHANGED` or `WRONG_KEYRING_SECRET`. CI's
+  `desktop-linux-keyring` job runs `desktop/e2e/keyring.spec.ts` with no
+  keyring and with GNOME Keyring.
 - Lock (File > Lock, Ctrl/Cmd+L, the idle period, sleep, or screen lock on
   macOS and Windows) locks the service and reloads every window. The reload is
   what clears the query cache and all UI state, so the desktop app keeps its
@@ -252,19 +310,47 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
 - Network policy (`desktop/network-policy.ts`): a deny-by-default Content
   Security Policy on every app page (no inline scripts, nothing remote), a
   session-level block on every request not addressed to the app protocol, a
-  permission handler that grants only the camera (barcode scanning), and no
-  spellchecker dictionary download. The window cannot write the clipboard:
+  permission handler that grants only the camera (barcode scanning), no
+  spellchecker on Windows and Linux (its dictionary download comes from the
+  browser process, past the session block) and no proxy resolution
+  (`--no-proxy-server`; Windows would look up `wpad`). A Chromium feature that
+  fetches on its own must be switched off at its source: the session block
+  sees only requests from pages. The window cannot write the clipboard:
   copy goes through `korvinDesktop.copyText`. The one outside address the app
   hands over is the "Report an issue" page, opened in the system browser.
 - Opening or creating another business file closes every other window and
   starts on the dashboard. Every download goes through a native save dialog.
-- Menu labels are English for now. Packaging and fuses are later tickets.
+- On macOS a business file is a document package of the app's own file type
+  (`com.lmkorvin.business-file`): Finder shows it as one item, and opening it
+  there sends `open-file`, which opens it locked. Windows and Linux show it as
+  a folder (`docs/packaging-spike.md`).
+- Menu labels are English for now.
 
 `bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
 it from source. The service bundle goes to `worker/build/desktop/` so its
 migrations folder and packages (the SQLite addon is never bundled) resolve as
 from `worker/src/local`. `bun run test:desktop` runs the Playwright Electron
 suite in `desktop/e2e/` (English UI; `KORVIN_USER_DATA_DIR` isolates a run).
+
+**Packaging** (`bun run desktop:package`, add `--x64` or `--arm64`): `node
+desktop/build.mjs desktop/build/app` stages the app with the repository's
+layout (the service bundled apart from the SQLite addon, `dist/`,
+`worker/drizzle-local/`, the addon's JavaScript and prebuilds), then
+electron-builder (`desktop/electron-builder.config.ts`) makes unsigned dmg,
+NSIS + MSI or AppImage + deb + rpm installers in `desktop/build/release/`. The
+addon is never rebuilt, is unpacked from the ASAR archive, and each target
+ships only its own prebuild. The release fuses (`desktop/fuses.ts`: run-as-node,
+the Node-options variable and the inspector off, ASAR-only loading and ASAR
+integrity on) are flipped and checked before any installer is made, so a wrong
+fuse fails the build. Playwright needs the inspector, so the **test build** is
+the installed release with that one fuse turned on (`bun desktop/fuses.ts
+test-build <app>`). `KORVIN_APP=<its executable> playwright test --config
+desktop/e2e/playwright.config.ts` runs the whole desktop suite on it, including
+`packaged.spec.ts` (the first-milestone acceptance and the spike checks).
+`.github/workflows/desktop.yml` does all of this on every target, installing
+and launching each package offline and running the suite with all outbound
+traffic blocked and monitored (`desktop/ci/spike.ts`). Results and the failed
+gate items are in `docs/packaging-spike.md`.
 
 ## Shared UI primitives — never re-code these inline
 
@@ -439,6 +525,11 @@ bun run test:desktop   # Playwright drives the unpackaged Electron app
 cd worker && bun install && bun run typecheck
 bun run test           # worker unit tests (still in worker/)
 bun run test:local     # local service on encrypted business files (runs on Node)
+
+cd ..
+node tools/third-party-notices.mjs --check   # THIRD-PARTY-NOTICES.md is current
+pipx run --spec "reuse[charset-normalizer]==6.3.0" reuse lint   # REUSE covers every file
+sh tools/quickstart.sh                       # the CONTRIBUTING.md quickstart, in a fresh clone
 ```
 
 `bun run build` will ship an undefined variable or a type error, so run the

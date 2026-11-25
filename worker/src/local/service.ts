@@ -28,9 +28,11 @@ import {
 import {
   createEnvelope,
   measureArgon2,
+  newKeyringSlot,
   newRecoverySlot,
   parseEnvelope,
   passphraseSlot,
+  unwrapWithKeyringSecret,
   unwrapWithPassphrase,
   unwrapWithRecoveryKey,
   type Argon2Params,
@@ -59,6 +61,8 @@ const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle-local", import.me
 const CHANGE_SOURCE = /^(desktop|browser|mcp:.+)$/;
 
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
+/** "Remember on this computer": the keyring slot's secret, which only unlocks (it proves nothing else). */
+export type KeyringSecret = { keyringSecret: string };
 /** Announced after an RPC committed a change, so every surface can refresh what it shows. */
 export type LocalChange = { rpc: string; changeSource: ChangeSource };
 export type LocalService = ReturnType<typeof createLocalService>;
@@ -167,6 +171,8 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
   const changeListeners = new Set<(change: LocalChange) => void>();
   /** A recovery slot shown to the person but not stored until they confirm it. */
   let issued: { path: string; slot: RecoverySlot } | null = null;
+  /** How many locks so far, so an unlock can tell that one came while it derived the key. */
+  let locks = 0;
 
   const lockedError = () =>
     new RpcError({ status: 423, code: "LOCKED", message: "LM Korvin is locked." });
@@ -180,13 +186,18 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
     return file;
   }
 
-  /** Rewraps one slot on disk, then in memory. Runs alone, so two changes can't undo each other. */
+  /**
+   * Rewraps one slot on disk, then in memory (an undefined slot removes it).
+   * Runs alone, so two changes can't undo each other.
+   */
   function replaceSlot<S extends SlotName>(path: string, name: S, slot: KeyEnvelope["slots"][S]) {
     return exclusive(async () => {
       if (file?.path !== path) {
         throw new RpcError({ status: 409, code: "NO_BUSINESS_FILE", message: "Open a business file first." });
       }
-      const envelope = { ...file.envelope, slots: { ...file.envelope.slots, [name]: slot } };
+      const slots = { ...file.envelope.slots, [name]: slot };
+      if (slot === undefined) delete slots[name];
+      const envelope = { ...file.envelope, slots };
       await writeEnvelope(path, envelope);
       if (file?.path === path) file.envelope = envelope; // in place: a backup under way then writes the new slots
     });
@@ -258,6 +269,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
     const closing = open;
     const selected = file;
     open = null;
+    locks++;
     issued = null; // its key left the screen with the lock
     if (!closing) return null;
     return exclusive(async () => {
@@ -300,10 +312,19 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       file = { path, envelope: parseEnvelope(text), backups: await readBackupState(path) };
     },
 
-    /** Unlocks the selected business file with its passphrase or recovery key. */
-    async unlock(secret: UnlockSecret) {
+    /** Unlocks the selected business file with its passphrase, recovery key or keyring secret. */
+    async unlock(secret: UnlockSecret | KeyringSecret) {
       const { path, envelope } = selectedFile();
-      const dataKey = await unwrapDataKey(envelope, secret);
+      const locksBefore = locks;
+      const dataKey =
+        "keyringSecret" in secret
+          ? await unwrapWithKeyringSecret(envelope, secret.keyringSecret)
+          : await unwrapDataKey(envelope, secret);
+      // A lock that came while the key was derived wins over this unlock.
+      if (locks !== locksBefore) {
+        dataKey.fill(0);
+        throw lockedError();
+      }
       if (open || file?.path !== path) {
         dataKey.fill(0); // already unlocked meanwhile, or another file was opened
         return;
@@ -439,10 +460,34 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       return { databaseKey };
     },
 
+    /**
+     * "Remember on this computer" (Linux): adds a keyring slot, proven by the
+     * passphrase, in place of any earlier one, and returns its secret for the
+     * desktop keyring to keep. Backups never carry it.
+     */
+    async addKeyringSlot(passphrase: string): Promise<{ keyringSecret: string }> {
+      const { path, envelope } = selectedFile();
+      const dataKey = await unwrapWithPassphrase(envelope, passphrase);
+      try {
+        const { slot, keyringSecret } = await newKeyringSlot(envelope.fileId, dataKey);
+        await replaceSlot(path, "keyring", slot);
+        return { keyringSecret };
+      } finally {
+        dataKey.fill(0);
+      }
+    },
+
+    /** Removes the keyring slot, so its secret no longer opens the business file. Taking access away needs no proof. */
+    async removeKeyringSlot() {
+      const { path, envelope } = selectedFile();
+      if (envelope.slots.keyring) await replaceSlot(path, "keyring", undefined);
+    },
+
     status() {
       return {
         path: file?.path ?? null,
         locked: open === null,
+        keyringSlot: Boolean(file?.envelope.slots.keyring),
         backup: file ? { folder: file.backups.folder, last: file.backups.last } : null,
         connections: open
           ? { writer: connectionSettings(open.writer), reader: connectionSettings(open.reader) }

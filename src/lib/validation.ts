@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import { t } from "./i18n";
+import { getLanguage, t } from "./i18n";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { normalizeCurrencyCode } from "../shared/currency";
 import {
@@ -1169,8 +1169,20 @@ const ERROR_TRANSLATIONS: Record<string, string> = {
  * historical entries; anything it doesn't cover falls through to the shared
  * `t()` table (which returns the key unchanged when there is no entry).
  */
+// ERROR_TRANSLATIONS is Greek: other languages get the message through t().
 const translateValidationMessage = (message: string): string =>
-  ERROR_TRANSLATIONS[message] ?? t(message);
+  (getLanguage() === "el" ? ERROR_TRANSLATIONS[message] : undefined) ?? t(message);
+
+/** Every issue a schema finds, by its top-level field, with translated messages. */
+export const validationIssues = (schema: z.ZodTypeAny, data: unknown): Array<{ field: string; message: string }> => {
+  const result = schema.safeParse(data);
+  return result.success
+    ? []
+    : result.error.issues.map((issue) => ({
+        field: String(issue.path[0] ?? ""),
+        message: translateValidationMessage(issue.message),
+      }));
+};
 
 // Validation helper function
 // Infer from the concrete schema type (not through z.ZodType<T, …>, which

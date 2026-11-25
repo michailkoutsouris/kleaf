@@ -1,0 +1,369 @@
+// The packaged-app spike's CI steps (#12), on the runner's own OS and arch:
+//
+//   bun desktop/ci/spike.ts install     installs every package in desktop/build/release with the
+//                                       network disconnected, checks the installed release fuses,
+//                                       launches each one offline, and keeps one installed; records
+//                                       installer sizes; prints the kept executable (for KORVIN_APP)
+//   bun desktop/ci/spike.ts test-build  turns the kept install into the test build (inspector on)
+//   bun desktop/ci/spike.ts offline -- <command...>
+//                                       runs <command> with all outbound traffic blocked and
+//                                       monitored, after proving the monitor sees a control attempt;
+//                                       fails on any outbound attempt
+//   bun desktop/ci/spike.ts glibc       records the minimum glibc of Electron and of the SQLite module
+//
+// Blocking and monitoring per OS: Linux runs the command in its own network namespace whose only
+// route leads into a dummy interface, captured with tcpdump; macOS traces every connect() of the
+// app's processes with DTrace (monitored only, see offline()); Windows blocks the app's executable
+// in the firewall and reads the audited blocked connections and the DNS client's queries.
+import { execFileSync, spawn, spawnSync, type SpawnSyncOptions } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+
+import { fuseProblems, makeTestBuild } from "../fuses";
+
+const RELEASE = "desktop/build/release";
+const MEASUREMENTS = "test-results/measurements";
+const platform = process.platform;
+const target = `${platform}-${process.arch}`;
+const KEPT = join(MEASUREMENTS, `installed-${target}.txt`);
+
+const run = (command: string, args: string[], options: SpawnSyncOptions = {}) => {
+  const result = spawnSync(command, args, { stdio: "inherit", ...options });
+  if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} exited with ${result.status ?? result.signal}`);
+  return result;
+};
+const sudo = (args: string[]) => run("sudo", args);
+const ps = (script: string) => execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" });
+
+async function record(values: Record<string, unknown>) {
+  await mkdir(MEASUREMENTS, { recursive: true });
+  const file = join(MEASUREMENTS, `${target}.json`);
+  const current = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
+  await writeFile(file, JSON.stringify({ ...current, ...values }, null, 2));
+}
+
+// ── offline: blocked and monitored ──────────────────────────────────────────
+
+/**
+ * Runs `command` with all outbound traffic blocked, and returns every outbound
+ * attempt the monitor saw (`app` names the Windows executable to block).
+ */
+async function offline(
+  command: string[],
+  { app }: { app?: string } = {},
+): Promise<{ attempts: string[]; status: number; lookups?: string[] }> {
+  const dir = mkdtempSync(join(tmpdir(), "korvin-egress-"));
+  if (platform === "linux") {
+    // The namespace's only routes lead into korvin0, a dummy interface that drops what it is
+    // given; tcpdump records every packet bar the test harness's own loopback TCP.
+    const pcap = join(dir, "egress.pcap");
+    const script = `set -eu
+      ip link set lo up
+      ip link add korvin0 type dummy
+      ip addr add 10.199.0.2/24 dev korvin0
+      ip -6 addr add fd00:199::2/64 dev korvin0 nodad
+      ip link set korvin0 up
+      ip route add default via 10.199.0.1 dev korvin0
+      ip -6 route add default via fd00:199::1 dev korvin0
+      tcpdump -i any -nn -U -w "$PCAP" 'not (tcp and (host 127.0.0.1 or host ::1)) and not icmp6' 2>/dev/null &
+      DUMP=$!
+      sleep 2
+      set +e
+      sudo --preserve-env -u "$SUDO_USER" env "PATH=$KORVIN_PATH" "$@"
+      STATUS=$?
+      sleep 1
+      kill $DUMP
+      wait $DUMP
+      exit $STATUS`;
+    const result = spawnSync("sudo", ["--preserve-env", "unshare", "--net", "bash", "-c", script, "offline", ...command], {
+      stdio: "inherit",
+      env: { ...process.env, PCAP: pcap, KORVIN_PATH: process.env.PATH }, // sudo resets PATH
+    });
+    const packets = execFileSync("tcpdump", ["-nn", "-r", pcap], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    return { attempts: packets.split("\n").filter(Boolean), status: result.status ?? 1 };
+  }
+  if (platform === "darwin") {
+    // Monitored, not blocked: Chromium's helpers cannot start their own sandbox inside a
+    // sandbox-exec profile, and pf cannot tell the app's traffic from the runner's own
+    // (docs/packaging-spike.md). DTrace records each connect() and addressed sendto() of
+    // the watched processes, the DNS resolver's socket included, as it is made.
+    const trace = join(dir, "connects.log");
+    const names = (app === "curl" ? ["curl"] : ["LM Korvin", "LM Korvin Helper"]).map((name) => `execname == "${name}"`).join(" || ");
+    const script = `
+      BEGIN { printf("ready\\n"); }
+      syscall::connect:entry, syscall::connect_nocancel:entry /${names}/ {
+        this->sa = (uint8_t *) copyin(arg1, arg2 < 128 ? arg2 : 128);
+        printf("%Y %s[%d] connect family=%d port=%d ip4=%d.%d.%d.%d ip6=%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x path=%s\\n",
+          walltimestamp, execname, pid, this->sa[1], ((uint16_t) this->sa[2] << 8) | this->sa[3],
+          this->sa[4], this->sa[5], this->sa[6], this->sa[7],
+          this->sa[8], this->sa[9], this->sa[10], this->sa[11], this->sa[12], this->sa[13], this->sa[14], this->sa[15],
+          this->sa[16], this->sa[17], this->sa[18], this->sa[19], this->sa[20], this->sa[21], this->sa[22], this->sa[23],
+          this->sa[1] == 1 ? stringof((char *) (this->sa + 2)) : "");
+      }
+      syscall::sendto:entry, syscall::sendto_nocancel:entry /(${names}) && arg4 != 0/ {
+        this->sa = (uint8_t *) copyin(arg4, 16);
+        printf("%Y %s[%d] sendto family=%d port=%d ip4=%d.%d.%d.%d\\n", walltimestamp, execname, pid, this->sa[1],
+          ((uint16_t) this->sa[2] << 8) | this->sa[3], this->sa[4], this->sa[5], this->sa[6], this->sa[7]);
+      }`;
+    const dtrace = spawn("sudo", ["dtrace", "-q", "-x", "switchrate=10hz", "-o", trace, "-n", script], { stdio: "inherit" });
+    // DTrace prints "ready" once its probes are on; compiling them can take a while.
+    for (let waited = 0; !(existsSync(trace) && readFileSync(trace, "utf8").includes("ready")); waited += 500) {
+      if (dtrace.exitCode !== null || waited > 120_000) throw new Error("DTrace did not start");
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    const result = spawnSync(command[0], command.slice(1), { stdio: "inherit" });
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    spawnSync("sudo", ["pkill", "-INT", "-x", "dtrace"]);
+    await new Promise((resolve) => dtrace.once("exit", resolve));
+    const local = (line: string) =>
+      / family=2 .*ip4=127\./.test(line) || / family=30 .*ip6=(0000:){7}0001 /.test(line) || (/ family=1 /.test(line) && !/mDNSResponder/.test(line));
+    const lines = readFileSync(trace, "utf8").split("\n").filter((line) => line && line !== "ready");
+    await writeFile(join(MEASUREMENTS, `connects-${target}-${Date.now()}.log`), lines.join("\n"));
+    return { attempts: lines.filter((line) => !local(line)), status: result.status ?? 1 };
+  }
+  // Windows: the firewall refuses every outbound connection of the blocked executable (all of the
+  // app's processes run it), auditing records each refusal, and the DNS client logs every lookup.
+  const program = app ?? command[0];
+  const since = new Date().toISOString();
+  ps(`Set-NetFirewallProfile -All -Enabled True
+    auditpol /set /subcategory:"Filtering Platform Connection" /failure:enable | Out-Null
+    wevtutil sl Microsoft-Windows-DNS-Client/Operational /e:true
+    New-NetFirewallRule -DisplayName "korvin-offline" -Direction Outbound -Action Block -Program '${program}' | Out-Null`);
+  // Every process id the blocked executable has during the run, and when: DNS lookups are
+  // attributed by process id, which Windows soon reuses for other programs.
+  const pidsFile = join(dir, "pids.txt");
+  const image = basename(program, ".exe");
+  const sampler = spawn("powershell", [
+    "-NoProfile",
+    "-Command",
+    `while ($true) { $t = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); Get-Process -Name '${image}' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $t" } | Add-Content '${pidsFile}'; Start-Sleep -Milliseconds 250 }`,
+  ]);
+  const result = spawnSync(command[0], command.slice(1), { stdio: "inherit", shell: true });
+  sampler.kill();
+  await new Promise((resolve) => setTimeout(resolve, 5_000)); // the event logs are written late
+  ps(`Remove-NetFirewallRule -DisplayName "korvin-offline"`);
+  const seen = (existsSync(pidsFile) ? readFileSync(pidsFile, "utf8").split(/\r?\n/).filter(Boolean) : []).map((line) => {
+    const [pid, at] = line.split(" ");
+    return { pid, at: Number(at) };
+  });
+  /** Whether `pid` was the blocked executable within a second of `at`. */
+  const ours = (pid: string, at: number) => seen.some((s) => s.pid === pid && Math.abs(s.at - at) <= 1_000);
+  const blocked = JSON.parse(
+    ps(`@(Get-WinEvent -FilterHashtable @{LogName='Security'; Id=5157; StartTime=[datetime]'${since}'} -ErrorAction SilentlyContinue |
+      ForEach-Object { $x = [xml]$_.ToXml(); $d = @{}; $x.Event.EventData.Data | ForEach-Object { $d[$_.Name] = $_.'#text' }; "$($d.Application) -> $($d.DestAddress):$($d.DestPort)" }) | ConvertTo-Json`) || "[]",
+  ) as string[] | string;
+  const lookups = JSON.parse(
+    ps(`@(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-DNS-Client/Operational'; Id=3006; StartTime=[datetime]'${since}'} -ErrorAction SilentlyContinue |
+      ForEach-Object { $x = [xml]$_.ToXml(); $q = ($x.Event.EventData.Data | Where-Object Name -eq 'QueryName').'#text';
+        "$($x.Event.System.Execution.ProcessID) $(([DateTimeOffset]$_.TimeCreated).ToUnixTimeMilliseconds()) $q" }) | ConvertTo-Json`) || "[]",
+  ) as string[] | string;
+  const program_ = basename(program).toLowerCase();
+  const attempts = [
+    ...[blocked].flat().filter((line) => line.toLowerCase().includes(program_)),
+    ...[lookups]
+      .flat()
+      .filter((line) => ours(line.split(" ")[0], Number(line.split(" ")[1])))
+      .map((line) => `DNS lookup by ${image} ${line}`),
+  ];
+  // Every lookup the DNS client logged during the run (the runner's own too), for the record.
+  return { attempts, status: result.status ?? 1, lookups: [lookups].flat() };
+}
+
+/** Proves the monitor sees an outbound attempt (a host lookup and a connection), then runs `command`. */
+async function offlineChecked(command: string[], label: string, { app }: { app?: string } = {}) {
+  const control =
+    platform === "win32"
+      ? await offline(["C:\\Windows\\System32\\curl.exe", "-s", "-m", "3", "http://192.0.2.1/", "http://example.com/", "||", "exit", "0"], {
+          app: "C:\\Windows\\System32\\curl.exe",
+        })
+      : await offline(["sh", "-c", "curl -s -m 3 http://192.0.2.1/ http://example.com/; exit 0"], { app: "curl" });
+  if (control.attempts.length === 0) throw new Error("The egress monitor saw nothing from the control attempt; it would miss the app's too.");
+  const result = await offline(command, { app });
+  const file = join(MEASUREMENTS, `egress-${target}.json`);
+  const runs = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
+  await mkdir(MEASUREMENTS, { recursive: true });
+  await writeFile(file, JSON.stringify({ ...runs, [label]: { control: [...control.attempts, ...(control.lookups ?? [])], attempts: result.attempts, lookups: result.lookups, status: result.status } }, null, 2));
+  for (const attempt of result.attempts) console.error(`outbound attempt: ${attempt}`);
+  if (result.attempts.length) throw new Error(`${label}: ${result.attempts.length} outbound attempts with the network blocked`);
+  if (result.status !== 0) throw new Error(`${label} exited with ${result.status}`);
+}
+
+// ── install and launch each package offline ─────────────────────────────────
+
+/** The release executable inside an installed or unpacked app, as fuses.ts takes it. */
+const fuseTarget = (exe: string) => (platform === "darwin" ? exe.replace(/\/Contents\/MacOS\/[^/]+$/, "") : exe);
+
+/** Launches the release `exe` (no inspector) offline; it must still run after 20 s and have created its user data. */
+async function smoke(exe: string, label: string) {
+  const userData = mkdtempSync(join(tmpdir(), "korvin-smoke-"));
+  const launcher = join(userData, "..", `korvin-smoke-${Date.now()}.${platform === "win32" ? "cmd" : "sh"}`);
+  // The launcher runs the app, waits, checks it is alive, then ends it.
+  if (platform === "win32") {
+    writeFileSync(
+      launcher,
+      `@echo off\r\nset KORVIN_USER_DATA_DIR=${userData}\r\nstart "" "${exe}"\r\npowershell -NoProfile -Command "Start-Sleep 20; if (-not (Get-Process -Name '${basename(exe, ".exe")}' -ErrorAction SilentlyContinue)) { exit 3 }; Stop-Process -Name '${basename(exe, ".exe")}' -Force"\r\nexit /b %errorlevel%\r\n`,
+    );
+  } else {
+    writeFileSync(
+      launcher,
+      `#!/bin/sh\nexport KORVIN_USER_DATA_DIR='${userData}'\n'${exe}' &\nPID=$!\nsleep 20\nkill -0 $PID || exit 3\nkill $PID\nsleep 2\nkill -9 $PID 2>/dev/null\nexit 0\n`,
+      { mode: 0o755 },
+    );
+  }
+  await offlineChecked(platform === "win32" ? [launcher] : ["sh", launcher], `launch ${label}`, { app: exe });
+  if (readdirSync(userData).length === 0) throw new Error(`${label}: the app created no user data; it did not start`);
+  console.log(`${label}: launched offline`);
+}
+
+async function checkInstalledFuses(exe: string, label: string) {
+  const problems = await fuseProblems(fuseTarget(exe));
+  if (problems.length) throw new Error(`${label}: ${problems.join("; ")}`);
+}
+
+/** Runs an installer step with the network disconnected (and checks that it reached for nothing). */
+const installOffline = (label: string, command: string[], { blocked }: { blocked?: string } = {}) =>
+  offlineChecked(command, `install ${label}`, { app: blocked ?? command[0] });
+
+async function install() {
+  const packages = readdirSync(RELEASE).filter((name) => /\.(dmg|exe|msi|AppImage|deb|rpm)$/.test(name));
+  if (packages.length === 0) throw new Error(`No packages in ${RELEASE}`);
+  await record({ installers: Object.fromEntries(packages.map((name) => [name, statSync(join(RELEASE, name)).size])) });
+  const find = (ext: string) => {
+    const name = packages.find((p) => p.endsWith(ext));
+    if (!name) throw new Error(`No ${ext} package was built`);
+    return join(process.cwd(), RELEASE, name);
+  };
+  const installed: Record<string, string> = {};
+  let kept: string;
+
+  if (platform === "darwin") {
+    const mount = mkdtempSync(join(tmpdir(), "korvin-dmg-"));
+    await installOffline("dmg", [
+      "sh",
+      "-c",
+      `hdiutil attach -nobrowse -readonly -mountpoint '${mount}' '${find(".dmg")}' && cp -R '${mount}/LM Korvin.app' /Applications/ && hdiutil detach '${mount}'`,
+    ]);
+    // LaunchServices learns the app's file type, as when the person opens it the first time.
+    run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", "/Applications/LM Korvin.app"]);
+    kept = installed.dmg = "/Applications/LM Korvin.app/Contents/MacOS/LM Korvin";
+    await checkInstalledFuses(kept, "dmg");
+    await smoke(kept, "dmg");
+  } else if (platform === "win32") {
+    const local = process.env.LOCALAPPDATA!;
+    const where = () =>
+      [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
+        .flatMap((dir) => ["lm-korvin", "LM Korvin"].map((folder) => join(dir, folder, "LM Korvin.exe")))
+        .find(existsSync);
+    const msiexec = "C:\\Windows\\System32\\msiexec.exe";
+    const msi = find(".msi");
+    // cmd's start /wait: the installers are GUI programs, which cmd would not wait for.
+    const msiLog = join(process.cwd(), MEASUREMENTS, `msi-install-${target}.log`);
+    await installOffline("msi", ["start", "/wait", '""', msiexec, "/i", `"${msi}"`, "/qn", "/norestart", "/l*v", `"${msiLog}"`], { blocked: msiexec });
+    installed.msi = where() ?? "";
+    if (!installed.msi) throw new Error("The MSI installed no LM Korvin.exe");
+    await checkInstalledFuses(installed.msi, "msi");
+    await smoke(installed.msi, "msi");
+    run(msiexec, ["/x", msi, "/qn", "/norestart"]);
+    const nsis = find(".exe");
+    await installOffline("nsis", ["start", "/wait", '""', `"${nsis}"`, "/S"], { blocked: nsis });
+    // The NSIS installer may return before its files are all in place.
+    for (let i = 0; i < 60 && !where(); i++) await new Promise((resolve) => setTimeout(resolve, 1_000));
+    kept = installed.nsis = where() ?? "";
+    if (!kept) throw new Error("The NSIS installer installed no LM Korvin.exe");
+    await checkInstalledFuses(kept, "nsis");
+    await smoke(kept, "nsis");
+    // Explorer's view of the business file type (an extension association).
+    const assoc = spawnSync("cmd", ["/c", "assoc", ".korvin"], { encoding: "utf8" }).stdout.trim();
+    await record({ windowsAssociation: assoc });
+  } else {
+    // The AppImage needs no install: it is made executable and run (through FUSE).
+    const appimage = find(".AppImage");
+    run("chmod", ["+x", appimage]);
+    installed.AppImage = appimage;
+    const extracted = mkdtempSync(join(tmpdir(), "korvin-appimage-"));
+    run(appimage, ["--appimage-extract"], { cwd: extracted, stdio: "ignore" });
+    await checkInstalledFuses(join(extracted, "squashfs-root", "lm-korvin"), "AppImage");
+    await smoke(appimage, "AppImage");
+    const exe = "/opt/LM Korvin/lm-korvin";
+    await installOffline("rpm", ["sudo", "rpm", "-i", "--nodeps", "--force", find(".rpm")]);
+    installed.rpm = exe;
+    await checkInstalledFuses(exe, "rpm");
+    await smoke(exe, "rpm");
+    sudo(["rpm", "-e", "--nodeps", "lm-korvin"]);
+    await installOffline("deb", ["sudo", "dpkg", "-i", find(".deb")]);
+    kept = installed.deb = exe;
+    await checkInstalledFuses(exe, "deb");
+    await smoke(exe, "deb");
+    const mime = spawnSync("xdg-mime", ["query", "default", "application/x-lmkorvin-business-file"], { encoding: "utf8" }).stdout.trim();
+    await record({ linuxMimeDefault: mime });
+  }
+  await record({ installedOffline: installed });
+  await writeFile(KEPT, kept);
+  console.log(kept);
+}
+
+// ── the test build ──────────────────────────────────────────────────────────
+
+async function testBuild() {
+  const exe = await readFile(KEPT, "utf8");
+  const app = fuseTarget(exe);
+  // A package's files belong to root on Linux.
+  if (platform === "linux") sudo(["env", `PATH=${process.env.PATH}`, "bun", "desktop/fuses.ts", "test-build", app]);
+  else await makeTestBuild(app);
+  const problems = await fuseProblems(app, { testBuild: true });
+  if (problems.length) throw new Error(problems.join("; "));
+  console.log(exe);
+}
+
+// ── the Linux glibc floor ───────────────────────────────────────────────────
+
+/** The newest GLIBC_ and GLIBCXX_ symbol versions an ELF file needs. */
+function glibcNeeds(file: string) {
+  const symbols = execFileSync("objdump", ["-T", file], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const newest = (prefix: string) =>
+    [...new Set(symbols.match(new RegExp(`${prefix}_[0-9.]+`, "g")) ?? [])]
+      .map((v) => v.slice(prefix.length + 1))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      .at(-1) ?? null;
+  return { glibc: newest("GLIBC"), glibcxx: newest("GLIBCXX") };
+}
+
+async function glibc() {
+  const root = "/opt/LM Korvin";
+  const elf = (path: string) => readFileSync(path).subarray(0, 4).toString("latin1") === "\x7fELF";
+  const files = readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((path) => statSync(path).size > 4 && elf(path));
+  const addon = files.filter((path) => path.endsWith(".node"));
+  const electron = files.filter((path) => !path.endsWith(".node"));
+  const floor = (list: string[]) => {
+    const needs = Object.fromEntries(list.map((path) => [path.slice(root.length + 1), glibcNeeds(path)]));
+    const max = (key: "glibc" | "glibcxx") =>
+      Object.values(needs)
+        .map((n) => n[key])
+        .filter(Boolean)
+        .sort((a, b) => a!.localeCompare(b!, undefined, { numeric: true }))
+        .at(-1) ?? null;
+    return { glibc: max("glibc"), glibcxx: max("glibcxx"), files: needs };
+  };
+  const result = { electron: floor(electron), sqliteModule: floor(addon) };
+  await record({ glibcFloor: result });
+  console.log(JSON.stringify({ electron: { glibc: result.electron.glibc, glibcxx: result.electron.glibcxx }, sqliteModule: { glibc: result.sqliteModule.glibc, glibcxx: result.sqliteModule.glibcxx } }));
+}
+
+// ── main ────────────────────────────────────────────────────────────────────
+
+const [command, ...rest] = process.argv.slice(2);
+if (command === "install") await install();
+else if (command === "test-build") await testBuild();
+else if (command === "glibc") await glibc();
+else if (command === "offline" && rest[0] === "--") {
+  const exe = existsSync(KEPT) ? readFileSync(KEPT, "utf8") : undefined;
+  await offlineChecked(rest.slice(1), process.env.KORVIN_EGRESS_LABEL || "packaged suite", { app: exe });
+} else {
+  console.error("usage: bun desktop/ci/spike.ts install | test-build | glibc | offline -- <command...>");
+  process.exit(2);
+}
