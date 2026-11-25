@@ -2,7 +2,7 @@
 // (spec stories 19, 141 and 142). An older version is its migration chain: the
 // first migrations of worker/drizzle-local, which only ever grows at the end.
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, onTestFinished } from "vitest";
@@ -291,5 +291,51 @@ describe("a business file LM Korvin can't use", () => {
 
   it("is told apart from a folder that is not a business file at all", async () => {
     await expect(service().open(await tempFolder())).rejects.toMatchObject({ code: "NOT_A_BUSINESS_FILE" });
+  });
+});
+
+describe("restoring a backup from another version", () => {
+  /** A backup the service `svc` writes of the unlocked business file at `path`. */
+  async function backUp(svc: LocalService) {
+    await svc.setBackupFolder(await tempFolder());
+    return (await svc.backUp()).path!;
+  }
+
+  it.each(Array.from({ length: LATEST - 1 }, (_, i) => i + 1))(
+    "restores a backup written at schema version %i as a new business file, upgraded the same way",
+    async (version) => {
+      const { path } = await olderBusinessFile(version);
+      const older = service(await migrationChain(version));
+      await older.open(path);
+      await older.unlock({ passphrase: PASSPHRASE });
+      const backup = await backUp(older);
+      await older.lock();
+
+      const svc = service();
+      const restored = join(await tempFolder(), "Restored.korvin");
+      await svc.restore(backup, { passphrase: PASSPHRASE }, restored);
+
+      expect(svc.status()).toMatchObject({ path: restored, locked: false, schemaVersion: LATEST });
+      const customers = await call(svc, "customers.listCustomers");
+      expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(["CUS-UPGRADE1", "CUS-UPGRADE2"]);
+      expect((await call(svc, "activity.list")).entries).toEqual([
+        expect.objectContaining({ action: "create", entityPublicId: "CUS-UPGRADE1" }),
+      ]);
+    },
+  );
+
+  it("refuses a backup from a newer version before creating anything", async () => {
+    const path = join(await tempFolder(), "Newer.korvin");
+    const newer = service(await migrationChain(LATEST, [{ tag: "0100_newer", sql: "CREATE TABLE `newer_things` (`id` text);" }]));
+    await newer.create(path, PASSPHRASE);
+    const backup = await backUp(newer);
+
+    const svc = service();
+    const parent = await tempFolder();
+    await expect(svc.restore(backup, { passphrase: PASSPHRASE }, join(parent, "Restored.korvin"))).rejects.toMatchObject({
+      code: "BUSINESS_FILE_TOO_NEW",
+    });
+    expect(await readdir(parent)).toEqual([]);
+    expect(svc.status().path).toBeNull();
   });
 });

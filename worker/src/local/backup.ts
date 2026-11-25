@@ -16,6 +16,7 @@ import { basename, dirname, join } from "node:path";
 import { RpcError } from "../lib/rpc-error";
 import { openConnection, type Connection } from "./database";
 import { parseEnvelope, type KeyEnvelope } from "./envelope";
+import { upgrade, type Migrations } from "./upgrade";
 
 export const BACKUP_FORMAT_VERSION = 1;
 export const BACKUP_EXTENSION = ".korvin-backup";
@@ -138,16 +139,25 @@ export async function readBackup(file: string): Promise<{ envelope: KeyEnvelope;
   }
 }
 
-/** Throws BACKUP_DAMAGED unless the restored database at `file` passes SQLite's integrity check. */
-export function checkRestoredDatabase(file: string, dataKey: Uint8Array) {
+/**
+ * Throws BACKUP_DAMAGED unless the restored database at `file` passes SQLite's
+ * integrity check, then upgrades it as opening a business file does, so one
+ * from a newer version or one whose upgrade fails is refused before the
+ * restored business file exists.
+ */
+export function checkRestoredDatabase(file: string, dataKey: Uint8Array, migrations: Migrations) {
   let conn: Connection | undefined;
   try {
     conn = openConnection(file, dataKey);
     const result = conn.raw.pragma("integrity_check", { simple: true });
     if (result !== "ok") throw new Error(String(result));
   } catch (cause) {
-    throw damaged(cause);
-  } finally {
     conn?.raw.close();
+    throw damaged(cause);
+  }
+  try {
+    upgrade(conn.raw, migrations);
+  } finally {
+    conn.raw.close();
   }
 }

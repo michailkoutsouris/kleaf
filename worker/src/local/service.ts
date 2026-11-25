@@ -380,7 +380,7 @@ export function createLocalService(
         await rm(staging, { recursive: true, force: true }); // left by an interrupted restore
         await mkdir(staging, { recursive: true, mode: 0o700 });
         await writeFile(join(staging, BUSINESS_FILE.database), snapshot, { mode: 0o600, flush: true });
-        checkRestoredDatabase(join(staging, BUSINESS_FILE.database), dataKey);
+        checkRestoredDatabase(join(staging, BUSINESS_FILE.database), dataKey, migrations);
         await writeFile(join(staging, BUSINESS_FILE.envelope), JSON.stringify(envelope, null, 2), {
           mode: 0o600,
           flush: true,
