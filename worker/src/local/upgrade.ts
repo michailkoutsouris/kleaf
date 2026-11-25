@@ -52,7 +52,8 @@ export function upgrade(raw: Database.Database, migrations: Migrations, from: nu
     throw new RpcError({
       status: 500,
       code: "BUSINESS_FILE_UPGRADE_FAILED",
-      message: "LM Korvin could not upgrade this business file.",
+      message:
+        "This business file could not be upgraded to this version of LM Korvin. Nothing in it was changed, and the version you used before still opens it. Please report this problem.",
       details: { schemaVersion: from, appSchemaVersion: migrations.length },
       cause,
     });

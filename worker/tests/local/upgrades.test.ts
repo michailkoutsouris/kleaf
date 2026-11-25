@@ -10,7 +10,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { handleApiRequest } from "../../src/local/http-adapter";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { inspect, PASSPHRASE, tempFolder } from "./helpers";
+import { fingerprint, inspect, PASSPHRASE, tempFolder } from "./helpers";
 
 const CHAIN = fileURLToPath(new URL("../../drizzle-local", import.meta.url));
 const journal = JSON.parse(await readFile(join(CHAIN, "meta/_journal.json"), "utf8")) as {
@@ -169,5 +169,62 @@ describe("opening a business file from an older version", () => {
     expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(before.ids);
     expect(sha256(await readFileBytes(svc, before.avatarUrl))).toBe(before.checksum);
     expect((await call(svc, "activity.list")).entries.map((e: { id: string }) => e.id)).toEqual(before.history);
+  });
+
+  it("leaves the file at its previous schema version, unchanged and still opening there, when a migration fails part-way", async () => {
+    const { path } = await olderBusinessFile(1);
+    const before = await fingerprint(path);
+    // Every shipped migration succeeds, then a later one changes records and fails.
+    const failing = await migrationChain(LATEST, [
+      {
+        tag: "0100_fails_part_way",
+        sql: [
+          "UPDATE `customers` SET `full_name` = 'Changed by a failed upgrade';",
+          "DELETE FROM `activity_log`;",
+          "INSERT INTO `no_such_table` VALUES (1);",
+        ].join("\n--> statement-breakpoint\n"),
+      },
+    ]);
+    const svc = service(failing);
+    await svc.open(path);
+
+    await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
+      code: "BUSINESS_FILE_UPGRADE_FAILED",
+      message: expect.stringContaining("Nothing in it was changed"),
+      details: { schemaVersion: 1, appSchemaVersion: LATEST + 1 },
+    });
+    expect(svc.status()).toMatchObject({ path, locked: true, connections: null });
+    expect(await fingerprint(path)).toEqual(before);
+
+    // The version that wrote it still opens it, with every record.
+    const previous = service(await migrationChain(1));
+    await previous.open(path);
+    await previous.unlock({ passphrase: PASSPHRASE });
+    expect(previous.status().schemaVersion).toBe(1);
+    const customers = await call(previous, "customers.listCustomers");
+    expect(customers.map((c: { fullName: string }) => c.fullName).sort()).toEqual(["Eleni Upgrade", "Nikos Upgrade"]);
+    expect((await call(previous, "activity.list")).entries).toHaveLength(1);
+  });
+
+  it("refuses an upgrade that would leave a record pointing at nothing, and changes nothing", async () => {
+    const { path } = await olderBusinessFile(LATEST);
+    const before = await fingerprint(path);
+    const dangling = await migrationChain(LATEST, [
+      {
+        tag: "0100_dangling_reference",
+        sql: [
+          "CREATE TABLE `customer_notes` (`customer_id` text NOT NULL REFERENCES customers(id), `note` text);",
+          "INSERT INTO `customer_notes` VALUES ('no such customer', 'orphan');",
+        ].join("\n--> statement-breakpoint\n"),
+      },
+    ]);
+    const svc = service(dangling);
+    await svc.open(path);
+
+    await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
+      code: "BUSINESS_FILE_UPGRADE_FAILED",
+      details: { schemaVersion: LATEST, appSchemaVersion: LATEST + 1 },
+    });
+    expect(await fingerprint(path)).toEqual(before);
   });
 });
