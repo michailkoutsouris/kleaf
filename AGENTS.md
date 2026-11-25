@@ -114,8 +114,29 @@ later browser view are thin adapters over it. Its interface is
   `unlock({ recoveryKey })` or `unlock({ keyringSecret })` opens it; `lock()`
   closes it, and a lock that comes while an unlock derives the key wins (that
   unlock answers `LOCKED`). `status()` reports the path, the lock state,
-  whether the key envelope has a keyring slot (`keyringSlot`), the backup
-  folder and last backup, and each connection's settings.
+  whether the key envelope has a keyring slot (`keyringSlot`), the open
+  file's `schemaVersion`, the backup folder and last backup, and each
+  connection's settings.
+- Upgrades (`src/local/upgrade.ts`, spec stories 19, 141, 142). A business
+  file's schema version is the row count of `__drizzle_migrations` (one row
+  per applied migration of `worker/drizzle-local/`; the table Drizzle's
+  migrator kept, so every business file has it). Every open (create, unlock,
+  restore) first refuses, writing nothing, a file from a newer version
+  (`BUSINESS_FILE_TOO_NEW`, asks for an update) and one that fails SQLite's
+  `quick_check` or can't be read (`BUSINESS_FILE_DAMAGED`, points to
+  restoring a backup). Pending migrations then run in order in one write
+  transaction with foreign keys off (SQLite's schema-change procedure),
+  followed by `foreign_key_check` and `integrity_check`; any failure rolls it
+  all back (`BUSINESS_FILE_UPGRADE_FAILED`, details `{ schemaVersion,
+  appSchemaVersion }`), so the file stays at its old version and the version
+  that wrote it still opens it. When a backup folder is chosen, a
+  "before upgrade" backup of the file as it was is written first (never
+  pruned; a failed one doesn't stop the upgrade) and `unlock` returns that
+  attempt. This is the one backup-before-migrate step: the update flow uses
+  it, not its own. Restore upgrades the staged copy before it becomes a
+  business file, so a newer backup is refused before anything is created.
+  `createLocalService({ migrationsFolder })` runs another chain (tests make
+  older and newer ones). Tests: `worker/tests/local/upgrades.test.ts`.
 - Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
   demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
   one `.korvin-backup` file: magic, format version, the passphrase and
@@ -157,7 +178,9 @@ later browser view are thin adapters over it. Its interface is
   committed a change (also when the handler threw after committing). The
   desktop shell forwards it to every window, which invalidates its RPC
   queries; nothing polls.
-- Every failure is an `RpcError` with a code: `LOCKED`, `WRONG_PASSPHRASE`,
+- Every failure is an `RpcError` with a code: `LOCKED`, `NOT_A_BUSINESS_FILE`,
+  `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`,
+  `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
   `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
   not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
@@ -231,6 +254,8 @@ backups to prune; no records). The packaged app ships
 1. Add its tables to `src/local/schema.ts`: money, rates and quantities use
    `money()`, `rate()` and `quantity()` (REAL rounded to 2, 4 and 3 decimals on
    save), JSON uses `text({ mode: "json" })`. Run `bun run db:generate:local`.
+   The chain only grows at the end: never edit or reorder a migration that
+   has shipped, since a file's schema version is how many it has applied.
 2. In the route file, import the schema from `../local/schema`, `Db` from
    `../local/database`, `runOrgMutation`, `lockMutationResources` and
    `atomicVersionIncrement` from `../local/mutations`, `logEntityActivity` from
@@ -261,8 +286,12 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   dialog: never add a preload call that takes a path.
 - `BusinessFileGate` (`src/components/desktop/`) renders nothing from the
   records until the business file is unlocked: first-run setup (the recovery
-  key, then the backup folder), restoring a backup, or the unlock screen. The
-  dev web build has no gate.
+  key, then the backup folder), restoring a backup, or the unlock screen. A
+  business file this version can't use gets its own screen instead
+  (`FileProblemScreen`): damaged (Restore a backup), from a newer version
+  (update LM Korvin) or a failed upgrade (nothing changed, Try again), also
+  when the last business file can't be opened at start (`status().problem`).
+  The dev web build has no gate.
 - Backups: Settings > Organization shows `BackupSettingsCard` (folder, last
   backup, Back up now, Restore a backup). The person picks the backup to
   restore and the new business file's place in native dialogs. A failed
@@ -338,7 +367,12 @@ desktop/e2e/playwright.config.ts` runs the whole desktop suite on it, including
 `.github/workflows/desktop.yml` does all of this on every target, installing
 and launching each package offline and running the suite with all outbound
 traffic blocked and monitored (`desktop/ci/spike.ts`). Results and the failed
-gate items are in `docs/packaging-spike.md`.
+gate items are in `docs/packaging-spike.md`. Its `install-over` job builds and
+installs an older version (`OLDER_REF`; move it to the newest release once
+there is one), runs `upgrades.spec.ts`'s install-over test in its `older`
+phase, installs this build over it (`spike.ts install-over`) and runs the
+`newer` phase, all offline-checked; locally, `KORVIN_MAIN=<another checkout's
+desktop/build/main.cjs>` runs the older phase unpackaged.
 
 ## Shared UI primitives — never re-code these inline
 
