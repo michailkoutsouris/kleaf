@@ -6030,7 +6030,7 @@ export const el: Record<string, string> = {
 
   // Agent access (local connector, agent grants)
   "Agent access": "Πρόσβαση πρακτόρων",
-  "An AI agent you run yourself can search this business file's catalog through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.": "Ένας πράκτορας τεχνητής νοημοσύνης που εκτελείς εσύ μπορεί να αναζητά στον κατάλογο αυτού του αρχείου επιχείρησης μέσω του τοπικού συνδέσμου, με μια άδεια που δημιουργείς εδώ. Οι τιμές δεν κοινοποιούνται ποτέ και τίποτα δεν φεύγει από αυτόν τον υπολογιστή μέσω του LM Korvin.",
+  "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.": "Ένας πράκτορας τεχνητής νοημοσύνης που εκτελείς εσύ μπορεί να αναζητά στον κατάλογο αυτού του αρχείου επιχείρησης και να διαβάζει τα επίπεδα αποθέματός του μέσω του τοπικού συνδέσμου, με μια άδεια που δημιουργείς εδώ. Οι τιμές δεν κοινοποιούνται ποτέ και τίποτα δεν φεύγει από αυτόν τον υπολογιστή μέσω του LM Korvin.",
   "Create agent grant": "Δημιουργία άδειας πράκτορα",
   "Local connector": "Τοπικός σύνδεσμος",
   "The local connector is not available on Windows yet.": "Ο τοπικός σύνδεσμος δεν είναι ακόμη διαθέσιμος στα Windows.",
@@ -6047,7 +6047,7 @@ export const el: Record<string, string> = {
   "Give the agent this token as LMK_GRANT in its MCP settings. It is shown only now.": "Δώσε στον πράκτορα αυτό το διακριτικό ως LMK_GRANT στις ρυθμίσεις MCP του. Εμφανίζεται μόνο τώρα.",
   "Token": "Διακριτικό",
   "Copy token": "Αντιγραφή διακριτικού",
-  "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog.": "Ο πράκτορας αποφασίζει τι κάνει με τα δεδομένα που διαβάζει, ακόμη και αν θα τα στείλει σε μια διαδικτυακή υπηρεσία τεχνητής νοημοσύνης. Δημιούργησε άδεια μόνο για πράκτορα που εμπιστεύεσαι με τον κατάλογο αυτού του αρχείου επιχείρησης.",
+  "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog and stock levels.": "Ο πράκτορας αποφασίζει τι κάνει με τα δεδομένα που διαβάζει, ακόμη και αν θα τα στείλει σε μια διαδικτυακή υπηρεσία τεχνητής νοημοσύνης. Δημιούργησε άδεια μόνο για πράκτορα που εμπιστεύεσαι με τον κατάλογο και τα επίπεδα αποθέματος αυτού του αρχείου επιχείρησης.",
   "Agent name": "Όνομα πράκτορα",
   "History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.": "Το Ιστορικό δείχνει ό,τι κάνει ο πράκτορας ως MCP: {{name}}. Η άδεια ισχύει μέχρι να την ανακαλέσεις.",
   "Create grant": "Δημιουργία άδειας",

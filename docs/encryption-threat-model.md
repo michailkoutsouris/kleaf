@@ -54,8 +54,9 @@ feature that is planned but not in the app yet is marked as such.
   the computer when you step away, and keep the idle period short.
 - **An agent with a grant sending what it reads online.** With the local
   connector on (Settings > Agent access, off by default), an agent grant lets
-  an AI agent you choose search the open business file's catalog, without
-  prices. LM Korvin itself sends nothing online, but what the agent does with
+  an AI agent you choose search the open business file's catalog and read its
+  stock levels, without prices, a limited number of rows and calls at a time.
+  LM Korvin itself sends nothing online, but what the agent does with
   what it reads, such as sending it to its own online model, is up to the
   agent and its provider. Grant access only to agents you trust, and revoke
   grants you no longer use.

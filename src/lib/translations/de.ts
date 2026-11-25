@@ -4727,7 +4727,7 @@ export const de: Record<string, string> = {
 
   // Agent access (local connector, agent grants)
   "Agent access": "Agentenzugriff",
-  "An AI agent you run yourself can search this business file's catalog through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.": "Ein KI-Agent, den du selbst ausführst, kann über den lokalen Connector den Katalog dieser Geschäftsdatei durchsuchen, mit einer Berechtigung, die du hier erstellst. Preise werden nie weitergegeben, und über LM Korvin verlässt nichts diesen Computer.",
+  "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.": "Ein KI-Agent, den du selbst ausführst, kann über den lokalen Connector den Katalog dieser Geschäftsdatei durchsuchen und ihre Lagerbestände lesen, mit einer Berechtigung, die du hier erstellst. Preise werden nie weitergegeben, und über LM Korvin verlässt nichts diesen Computer.",
   "Create agent grant": "Agentenberechtigung erstellen",
   "Local connector": "Lokaler Connector",
   "The local connector is not available on Windows yet.": "Der lokale Connector ist unter Windows noch nicht verfügbar.",
@@ -4744,7 +4744,7 @@ export const de: Record<string, string> = {
   "Give the agent this token as LMK_GRANT in its MCP settings. It is shown only now.": "Gib dem Agenten dieses Token in seinen MCP-Einstellungen als LMK_GRANT. Es wird nur jetzt angezeigt.",
   "Token": "Token",
   "Copy token": "Token kopieren",
-  "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog.": "Der Agent entscheidet, was er mit den gelesenen Daten macht, auch ob er sie an einen Online-KI-Dienst sendet. Erstelle eine Berechtigung nur für einen Agenten, dem du den Katalog dieser Geschäftsdatei anvertraust.",
+  "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog and stock levels.": "Der Agent entscheidet, was er mit den gelesenen Daten macht, auch ob er sie an einen Online-KI-Dienst sendet. Erstelle eine Berechtigung nur für einen Agenten, dem du den Katalog und die Lagerbestände dieser Geschäftsdatei anvertraust.",
   "Agent name": "Name des Agenten",
   "History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.": "Der Verlauf zeigt, was der Agent tut, als MCP: {{name}}. Die Berechtigung gilt, bis du sie widerrufst.",
   "Create grant": "Berechtigung erstellen",

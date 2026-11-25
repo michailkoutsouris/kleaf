@@ -4727,7 +4727,7 @@ export const es: Record<string, string> = {
 
   // Agent access (local connector, agent grants)
   "Agent access": "Acceso de agentes",
-  "An AI agent you run yourself can search this business file's catalog through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.": "Un agente de IA que ejecutas tú mismo puede buscar en el catálogo de este archivo de empresa a través del conector local, con un permiso que creas aquí. Los precios nunca se comparten y nada sale de este ordenador a través de LM Korvin.",
+  "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.": "Un agente de IA que ejecutas tú mismo puede buscar en el catálogo de este archivo de empresa y leer sus niveles de existencias a través del conector local, con un permiso que creas aquí. Los precios nunca se comparten y nada sale de este ordenador a través de LM Korvin.",
   "Create agent grant": "Crear permiso de agente",
   "Local connector": "Conector local",
   "The local connector is not available on Windows yet.": "El conector local aún no está disponible en Windows.",
@@ -4744,7 +4744,7 @@ export const es: Record<string, string> = {
   "Give the agent this token as LMK_GRANT in its MCP settings. It is shown only now.": "Da al agente este token como LMK_GRANT en su configuración MCP. Solo se muestra ahora.",
   "Token": "Token",
   "Copy token": "Copiar token",
-  "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog.": "El agente decide qué hace con los datos que lee, incluido enviarlos a un servicio de IA en línea. Crea un permiso solo para un agente al que confíes el catálogo de este archivo de empresa.",
+  "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog and stock levels.": "El agente decide qué hace con los datos que lee, incluido enviarlos a un servicio de IA en línea. Crea un permiso solo para un agente al que confíes el catálogo y los niveles de existencias de este archivo de empresa.",
   "Agent name": "Nombre del agente",
   "History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.": "El historial muestra lo que hace el agente como MCP: {{name}}. El permiso dura hasta que lo revoques.",
   "Create grant": "Crear permiso",

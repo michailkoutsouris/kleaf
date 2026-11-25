@@ -410,9 +410,17 @@ anything in the product itself:
   shape (`name`, `description`, `input_schema`, `annotations`, `rpc`,
   `buildArgs`). `runAgentTool` checks the token on every call and runs the RPC
   through `dispatch` with the grant's change source, so validation, the
-  read/mutation classification and History attribution apply. v1 has one
-  read-only tool, `search_catalog` over `catalog.searchCatalog`, which never
-  returns a price. Add a tool by adding a registry entry over an RPC.
+  read/mutation classification and History attribution apply. v1 has two
+  read-only tools: `search_catalog` over `catalog.searchCatalog`, and
+  `stock_summary` over `inventory.listStockLevels`, an allow-list projection
+  of the inventory list (item id, SKU, name, unit, location, quantity on hand).
+  Neither ever returns a price. Every tool returns `{ items, truncated }` with
+  at most `AGENT_ROW_CAP` (50) rows: a larger `limit` is clamped, and
+  `truncated` says more matched. Each grant may make `AGENT_CALLS_PER_MINUTE`
+  (60) calls in any minute; `authorizeAgent` keeps that in memory (it replaces
+  the hosted rate-limit binding) and refuses the rest at once with
+  `RATE_LIMITED`, so a grant at its limit slows no other caller. Add a tool by
+  adding a registry entry over a read RPC.
 - *The local connector* (`src/local/connector.ts`) is off until the person
   turns it on in Settings > Agent access (`localConnector` in
   `desktop-settings.json`; Windows has none until #60). It listens on
@@ -422,14 +430,15 @@ anything in the product itself:
   serves MCP with the official TypeScript SDK v2 in both protocol eras.
 - *The bridge* `lmk-mcp` (`worker/native/lmk-mcp.c`) is what an agent's
   client starts, with the token as `LMK_GRANT`. It relays to the connector and
-  never starts the app. With no app to reach, it lists the tool and answers
+  never starts the app. With no app to reach, it lists the tools and answers
   every call with the locked error itself. `worker/native/build.ts` builds it
   and the addon with `cc` (the test setup and `desktop/build.mjs` run it), and
   the packages ship the bridge as a resource, a second binary to sign (#66).
 - Tests: `worker/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
-  (Seam 1, with a revoke, a lock and a window's save beside an agent's read),
-  `mcp-bridge.test.ts` (Seam 2: an SDK v2 client with no model starts the
-  built bridge), `mcp-second-account.test.ts` (another OS account, with
+  (Seam 1: both tools, no prices, row caps, the rate limit, and a revoke, a
+  lock and a window's save beside an agent's read), `mcp-bridge.test.ts`
+  (Seam 2: an SDK v2 client with no model starts the built bridge, in both
+  protocol eras), `mcp-second-account.test.ts` (another OS account, with
   `KORVIN_SECOND_ACCOUNT`; CI's `mcp-second-account` job) and
   `desktop/e2e/agent-access.spec.ts`.
 
