@@ -225,6 +225,21 @@ settings change from History restores its previous values.
 `settings.updateBookingSettings` stays on Postgres (`routes/bookingSettings.ts`)
 until it moves with the internal schedule.
 
+The catalog (`routes/catalog.ts`, `routes/productCatalogLinks.ts`) is on the
+business file: items, the owner's own templates, bundles, inventory components
+and product suppliers, plus the products and services page's read
+(`pageData.getProductsServicesPageData`). `catalog.upsertCatalogItem` takes the
+owner's `itemType`; an edit without one keeps the item's. A manual item needs
+only a name: its classification code and label are optional. Units are stored as
+unit codes (`pcs`, `hour`, `service`, `night`, …) that `formatUnitLabel`
+(`src/lib/unit-options.ts`) shows in the interface language. The Greek starter
+catalog (`data/greek-starter-catalog.json`) ships with the app and is never
+copied into a business file: `catalog.listTemplates` filters it, and its
+templates have stable `TPL-NACE<code>` ids. For now every business file offers
+it; it follows the business country once setup asks for one. Test:
+`worker/tests/local/catalog.test.ts` (inventory items and suppliers are seeded by
+SQL until their modules move).
+
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
 files as `GET /api/files/<id>`, so the SPA
@@ -476,9 +491,9 @@ orders (except the dedicated conversion path), stock movements, sales or
 invoices; repair-order completion stock and invoicing stock are separate
 dedicated paths; PO CRUD changes stock only on receiving; vehicle CRUD creates no
 ROs/appointments/sales/rentals/movements; bills route through canonical purchase
-orders. Today the AADE/NACE category code decides product vs service (keep the
-client and server classifiers in sync, `worker/src/lib/naceSectors.ts`); the spec
-changes this so the business owner chooses.
+orders. The business owner decides whether a catalog item is a product, a service
+or a bundle: the classification code (the NACE/ΚΑΔ code) is optional and never
+decides or overrides it.
 
 ## Routing & naming
 
