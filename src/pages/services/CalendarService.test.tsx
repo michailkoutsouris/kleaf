@@ -232,20 +232,40 @@ describe("/operations/calendar", () => {
     setFormatOverride(null);
   });
 
-  it("changes FullCalendar views from the shared view controls", async () => {
+  it("changes FullCalendar views from the shared view controls, with no staff timeline", async () => {
     const user = userEvent.setup();
 
     render(<CalendarService />);
 
+    expect(
+      screen.getAllByRole("radio").map((radio) => radio.textContent),
+    ).toEqual(["Month", "Week", "Day", "Agenda"]);
     await user.click(screen.getByRole("radio", { name: "Month" }));
     expect(changeViewMock).toHaveBeenCalledWith("dayGridMonth");
 
-    await user.click(screen.getByRole("radio", { name: "Day Timeline" }));
-    expect(changeViewMock).toHaveBeenCalledWith("resourceTimelineDay");
+    await user.click(screen.getByRole("radio", { name: "Agenda" }));
+    expect(changeViewMock).toHaveBeenCalledWith("listWeek");
   });
 
   it("restores and persists the cached calendar view", async () => {
     const user = userEvent.setup();
+    window.localStorage.setItem("korvin_operations_calendar_view", "dayGridMonth");
+
+    render(<CalendarService />);
+
+    expect(await screen.findByTestId("full-calendar")).toHaveAttribute(
+      "data-view",
+      "dayGridMonth",
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Day" }));
+
+    expect(window.localStorage.getItem("korvin_operations_calendar_view")).toBe(
+      "timeGridDay",
+    );
+  });
+
+  it("opens on the week view when the cached view was the removed staff timeline", async () => {
     window.localStorage.setItem(
       "korvin_operations_calendar_view",
       "resourceTimelineMonth",
@@ -255,13 +275,7 @@ describe("/operations/calendar", () => {
 
     expect(await screen.findByTestId("full-calendar")).toHaveAttribute(
       "data-view",
-      "resourceTimelineMonth",
-    );
-
-    await user.click(screen.getByRole("radio", { name: "Month" }));
-
-    expect(window.localStorage.getItem("korvin_operations_calendar_view")).toBe(
-      "dayGridMonth",
+      "timeGridWeek",
     );
   });
 });

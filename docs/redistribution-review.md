@@ -51,14 +51,11 @@ app. `tools/third-party-notices.mjs` lists every one of them with its licence
 in `THIRD-PARTY-NOTICES.md`, and CI fails when that file is out of date or
 when a package's licence is not on the allowed list in that script.
 
-One group is still bundled and cannot ship in a release:
-
-- `@fullcalendar/resource` and `@fullcalendar/resource-timeline`, with
-  `@fullcalendar/premium-common`, `@fullcalendar/scrollgrid` and
-  `@fullcalendar/timeline` (FullCalendar Premium). The staff timeline in
-  `CalendarService.tsx` uses them with the non-commercial licence key. Ticket
-  #30 drops the staff timeline and removes these packages, before the first
-  release. Until then the notices script marks them "not redistributable".
+FullCalendar Premium (`@fullcalendar/resource`, `@fullcalendar/resource-timeline`
+and the `premium-common`, `scrollgrid` and `timeline` packages they pulled in)
+is no longer a dependency: its non-commercial licence key ruled it out, so the
+staff timeline that used it was dropped (#30). The calendar keeps the MIT
+FullCalendar views. `tools/repo-hygiene.test.ts` keeps the packages and the key out.
 
 `react-leaflet` (Hippocratic-2.1, not an open-source licence), used only by
 the online map, is no longer a dependency.

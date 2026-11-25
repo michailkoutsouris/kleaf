@@ -18,7 +18,6 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
-import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import { Link } from "react-router-dom";
 
 import {
@@ -102,10 +101,7 @@ type CalendarView =
   | "dayGridMonth"
   | "timeGridWeek"
   | "timeGridDay"
-  | "listWeek"
-  | "resourceTimelineDay"
-  | "resourceTimelineWeek"
-  | "resourceTimelineMonth";
+  | "listWeek";
 
 type EventDialogPreset = {
   start?: Date;
@@ -115,13 +111,9 @@ type EventDialogPreset = {
 };
 
 type CalendarSizing = {
-  dayMinWidth: number;
-  eventMinWidth: number;
   minWidth: number;
-  slotMinWidth: number;
   slotHeight: number;
   dayRowMinHeight: number;
-  timelineRowMinHeight: number;
 };
 
 const VIEW_OPTIONS: Array<{ value: CalendarView; label: string }> = [
@@ -129,9 +121,6 @@ const VIEW_OPTIONS: Array<{ value: CalendarView; label: string }> = [
   { value: "timeGridWeek", label: "Week" },
   { value: "timeGridDay", label: "Day" },
   { value: "listWeek", label: "Agenda" },
-  { value: "resourceTimelineDay", label: "Day Timeline" },
-  { value: "resourceTimelineWeek", label: "Week Timeline" },
-  { value: "resourceTimelineMonth", label: "Month Timeline" },
 ];
 
 const DEFAULT_CALENDAR_VIEW: CalendarView = "timeGridWeek";
@@ -292,21 +281,11 @@ const CALENDAR_EVENT_GAP = 8;
 const CALENDAR_EVENT_OUTER_PADDING = 48;
 const CALENDAR_BASE_SLOT_HEIGHT = 48;
 const CALENDAR_BASE_DAY_ROW_MIN_HEIGHT = 168;
-const CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT = 56;
 const VIEW_COLUMN_COUNT: Record<CalendarView, number> = {
   dayGridMonth: 7,
   timeGridWeek: 7,
   timeGridDay: 1,
   listWeek: 1,
-  resourceTimelineDay: 12,
-  resourceTimelineWeek: 14,
-  resourceTimelineMonth: 31,
-};
-
-const TIMELINE_SLOT_MIN_WIDTH: Partial<Record<CalendarView, number>> = {
-  resourceTimelineDay: 140,
-  resourceTimelineWeek: 120,
-  resourceTimelineMonth: 88,
 };
 
 function clampNumber(value: number, min: number, max: number) {
@@ -484,47 +463,18 @@ function maxDayGridEventWidth(events: CalendarEventRecord[]) {
 function getCalendarSizing(
   view: CalendarView,
   events: CalendarEventRecord[],
-  resourceCount: number,
 ): CalendarSizing {
-  const eventMinWidth = Math.max(
-    CALENDAR_EVENT_MIN_WIDTH,
-    maxDayGridEventWidth(events),
-  );
-  const timeGridDayWidth = maxTimedEventRowWidth(events);
-  const timelineSlotMinWidth = TIMELINE_SLOT_MIN_WIDTH[view];
-  const dayMinWidth = timelineSlotMinWidth
-    ? timelineSlotMinWidth
-    : view === "dayGridMonth"
+  const dayMinWidth =
+    view === "dayGridMonth"
       ? maxDayGridEventWidth(events)
       : view === "listWeek"
         ? CALENDAR_COLUMN_MIN_WIDTH
-        : timeGridDayWidth;
-  const viewColumnCount = VIEW_COLUMN_COUNT[view];
-  const timelineMinWidth = timelineSlotMinWidth
-    ? Math.max(
-        eventMinWidth + 280,
-        timelineSlotMinWidth * viewColumnCount + 280,
-      )
-    : null;
+        : maxTimedEventRowWidth(events);
 
   return {
-    dayMinWidth,
-    eventMinWidth,
-    minWidth: Math.max(
-      320,
-      timelineMinWidth ?? dayMinWidth * viewColumnCount + 88,
-    ),
-    slotMinWidth: clampNumber(
-      timelineSlotMinWidth ?? Math.ceil(eventMinWidth / 2),
-      timelineSlotMinWidth ?? 140,
-      520,
-    ),
+    minWidth: Math.max(320, dayMinWidth * VIEW_COLUMN_COUNT[view] + 88),
     slotHeight: CALENDAR_BASE_SLOT_HEIGHT,
     dayRowMinHeight: CALENDAR_BASE_DAY_ROW_MIN_HEIGHT,
-    timelineRowMinHeight:
-      resourceCount > 8
-        ? CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT + 8
-        : CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT,
   };
 }
 
@@ -1511,31 +1461,6 @@ function collectCalendarColumns(
     return [];
   }
 
-  if (view.startsWith("resourceTimeline")) {
-    const headerCells = Array.from(
-      root.querySelectorAll<HTMLElement>(
-        ".fc-timeline-header-row:last-of-type .fc-timeline-slot",
-      ),
-    );
-    if (headerCells.length === 0) {
-      return [];
-    }
-    const sections = collectColsAcrossSections(root, headerCells.length);
-
-    return headerCells.map((cell, index) => {
-      const date = readDateAttr(cell);
-      const dateKey = date ? date.toISOString() : `slot-${index}`;
-      return {
-        key: `slot:${dateKey}`,
-        index,
-        headerEl: cell,
-        colEls: sections.map((cols) => cols[index]).filter(Boolean),
-        isTimeAxis: false,
-        date,
-      };
-    });
-  }
-
   // dayGridMonth, timeGridWeek, timeGridDay all use `.fc-col-header-cell`.
   const headerCells = Array.from(
     root.querySelectorAll<HTMLElement>(".fc-col-header-cell"),
@@ -1587,21 +1512,6 @@ function collectCalendarRows(
     });
   }
 
-  if (view.startsWith("resourceTimeline")) {
-    const rows = Array.from(
-      root.querySelectorAll<HTMLElement>(".fc-timeline-lane.fc-resource"),
-    );
-    return rows.map((rowEl, index) => {
-      const resourceId = rowEl.getAttribute("data-resource-id") ?? `${index}`;
-      return {
-        key: `resource:${resourceId}`,
-        index,
-        rowEl,
-        rowDate: null,
-      };
-    });
-  }
-
   // For timeGridWeek / timeGridDay we expose a single uniform "slot" row
   // resize handle on the first slot lane — dragging it adjusts all slot
   // heights together (per-slot resize would be visually meaningless because
@@ -1640,19 +1550,16 @@ function autoFitColumnWidth(
       ? maxDayGridEventWidth(matching)
       : maxDayGridEventWidth(events);
   }
-  if (view === "timeGridWeek" || view === "timeGridDay") {
-    if (!descriptor.date) return maxTimedEventRowWidth(events);
-    const dayOfWeek = descriptor.date.getDay();
-    const matching = events.filter((event) => {
-      const start = new Date(event.start);
-      return start.getDay() === dayOfWeek;
-    });
-    return matching.length > 0
-      ? maxTimedEventRowWidth(matching)
-      : maxTimedEventRowWidth(events);
-  }
-  // Resource timeline: keep the slot's natural minimum width.
-  return TIMELINE_SLOT_MIN_WIDTH[view] ?? CALENDAR_COLUMN_MIN_WIDTH;
+  // timeGridWeek / timeGridDay
+  if (!descriptor.date) return maxTimedEventRowWidth(events);
+  const dayOfWeek = descriptor.date.getDay();
+  const matching = events.filter((event) => {
+    const start = new Date(event.start);
+    return start.getDay() === dayOfWeek;
+  });
+  return matching.length > 0
+    ? maxTimedEventRowWidth(matching)
+    : maxTimedEventRowWidth(events);
 }
 
 // Max number of events landing on any single calendar day within the given set
@@ -1696,13 +1603,7 @@ function autoFitRowHeight(
       CALENDAR_LAYOUT_ROW_MAX_PX,
     );
   }
-  if (view === "timeGridWeek" || view === "timeGridDay") {
-    return CALENDAR_BASE_SLOT_HEIGHT;
-  }
-  if (view.startsWith("resourceTimeline")) {
-    return CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT;
-  }
-  return CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT;
+  return CALENDAR_BASE_SLOT_HEIGHT;
 }
 
 function startOfWeekUtc(date: Date) {
@@ -1913,20 +1814,9 @@ const CalendarService = () => {
     () => visibleEvents.map(toFullCalendarEvent),
     [visibleEvents],
   );
-  const resources = useMemo(
-    () =>
-      calendars
-        .filter((calendar) => selectedCalendarSet.has(calendar.id))
-        .map((calendar) => ({
-          id: calendar.id,
-          title: sourceTitle(calendar),
-          eventColor: calendar.color,
-        })),
-    [calendars, selectedCalendarSet],
-  );
   const calendarSizing = useMemo(
-    () => getCalendarSizing(currentView, visibleEvents, resources.length),
-    [currentView, resources.length, visibleEvents],
+    () => getCalendarSizing(currentView, visibleEvents),
+    [currentView, visibleEvents],
   );
   const calendarShellStyle = useMemo(
     () =>
@@ -1934,7 +1824,6 @@ const CalendarService = () => {
         "--korvin-calendar-min-width": `${calendarSizing.minWidth}px`,
         "--korvin-calendar-slot-height": `${calendarSizing.slotHeight}px`,
         "--korvin-calendar-day-row-min-height": `${calendarSizing.dayRowMinHeight}px`,
-        "--korvin-calendar-timeline-row-min-height": `${calendarSizing.timelineRowMinHeight}px`,
       }) as CSSProperties,
     [calendarSizing],
   );
@@ -2562,12 +2451,7 @@ const CalendarService = () => {
                   timeGridPlugin,
                   listPlugin,
                   interactionPlugin,
-                  resourceTimelinePlugin,
                 ]}
-                schedulerLicenseKey={
-                  import.meta.env.VITE_FULLCALENDAR_SCHEDULER_LICENSE_KEY ||
-                  "CC-Attribution-NonCommercial-NoDerivatives"
-                }
                 initialView={currentView}
                 headerToolbar={false}
                 height="auto"
@@ -2583,7 +2467,6 @@ const CalendarService = () => {
                 slotMaxTime="22:00:00"
                 eventMinHeight={26}
                 eventShortHeight={26}
-                resources={resources}
                 events={fullCalendarEvents}
                 datesSet={handleDatesSet}
                 select={handleSelect}
@@ -2607,24 +2490,6 @@ const CalendarService = () => {
                   timeGridDay: {
                     dayMaxEvents: false,
                     dayMaxEventRows: false,
-                  },
-                  resourceTimelineDay: {
-                    slotDuration: "01:00:00",
-                    eventMinWidth: calendarSizing.eventMinWidth,
-                    slotMinWidth: calendarSizing.slotMinWidth,
-                    resourceAreaWidth: "180px",
-                  },
-                  resourceTimelineWeek: {
-                    slotDuration: "12:00:00",
-                    eventMinWidth: calendarSizing.eventMinWidth,
-                    slotMinWidth: calendarSizing.slotMinWidth,
-                    resourceAreaWidth: "180px",
-                  },
-                  resourceTimelineMonth: {
-                    slotDuration: { days: 1 },
-                    eventMinWidth: calendarSizing.eventMinWidth,
-                    slotMinWidth: calendarSizing.slotMinWidth,
-                    resourceAreaWidth: "180px",
                   },
                 }}
               />
