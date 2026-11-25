@@ -335,12 +335,33 @@ point). A movement whose id (`syncId`) is already stored returns that
 movement and changes nothing. A transfer takes the quantity off the item and
 adds it to the item with the same SKU at the destination, creating it there
 when there is none, with linked `transfer_out` / `transfer_in` movements, in
-one write transaction. Stock counts and the count-due list stay on Postgres
-(`routes/stockCountsPostgres.ts`) and serial or lot tracking is refused (501)
-until "Lots, expiry and stock counts on SQLite". Tests:
-`worker/tests/local/inventory.test.ts`, `stock-transfer.test.ts`, the
-inventory cases in `concurrency.test.ts` and `deletes.test.ts`, and
-`desktop/e2e/inventory.spec.ts`.
+one write transaction. Tests: `worker/tests/local/inventory.test.ts`,
+`stock-transfer.test.ts`, the inventory cases in `concurrency.test.ts` and
+`deletes.test.ts`, and `desktop/e2e/inventory.spec.ts`.
+
+Unit tracking (`routes/tracking.ts`, spec story 90) runs on the business file:
+serials (SER-, with warranty) and lots (LTN-, with expiry dates, listed
+earliest expiry first) of items whose `trackingMode` is `serial` or `lot`.
+The strict rules: the mode changes only while the item's stock is 0 (a new
+tracked item starts at 0) and an item save cannot change a tracked item's
+stock; manual movements and transfers must name the serials or lots
+(`serials` / `lots`), while indirect consumption (sales, repair orders, when
+ported) is auto-picked FIFO for serials and FEFO for lots. Every movement
+stores the allocation it carried (`tracking_detail`), and undoing it in
+History inverts exactly that allocation (found through the movement's
+mutation receipt) on the compensating movement; any other stock change of a
+tracked item is refused by undo. `tracking.lookupSerial` is a read. The
+register helpers are synchronous so History undo can call them; the
+modules still on Postgres use the web-era ones in `routes/trackingPostgres.ts`.
+Stock counts (`inventory.reconcileStockCount`, `listStockCounts`) write one
+adjustment movement per changed item, replay nothing for a repeated client
+mutation id or count id (`syncId`), refuse tracked items and take the counted
+item's location when none is given; `inventory.listCountDueItems` (Inventory
+> Counts due) lists active stocked untracked items never counted or not in
+90 days. Tests: `worker/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
+`src/lib/tracking-routing.test.ts` and `desktop/e2e/tracking.spec.ts`;
+`worker/scripts/tracking-test.ts` keeps the sale, purchase-order and
+expiring-lots digest cases until those modules are ported.
 
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
 run on the business file. A staff member is an ordinary record and grants no
