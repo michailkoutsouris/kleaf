@@ -1,7 +1,7 @@
-// Parity fixture ported from the inventory section of scripts/handler-test.ts,
-// on a fresh business file: categories, items with their item suppliers and
-// mandatory location, stock movements and the low-stock list. The stock-count
-// cases stay in that script until "Lots, expiry and stock counts on SQLite".
+// Parity fixture ported from the inventory section of the web-era
+// scripts/handler-test.ts, on a fresh business file: categories, items with
+// their item suppliers and mandatory location, stock movements and the
+// low-stock list. Its stock-count cases are in stock-counts.test.ts.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

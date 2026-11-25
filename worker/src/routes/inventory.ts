@@ -16,6 +16,8 @@ import {
   inventoryCategories,
   inventoryItems,
   inventoryItemSuppliers,
+  inventoryStockCountItems,
+  inventoryStockCounts,
   inventoryStockMovements,
   inventorySuppliers,
   productsServices,
@@ -37,6 +39,8 @@ import {
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Category = typeof inventoryCategories.$inferSelect;
+type Count = typeof inventoryStockCounts.$inferSelect;
+type CountItem = typeof inventoryStockCountItems.$inferSelect;
 
 const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 
@@ -1224,6 +1228,326 @@ const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
   );
 };
 
+// ── stock counts ────────────────────────────────────────────────────────────
+
+async function getStockCount(db: Db, orgId: string, publicId: string) {
+  const norm = safeNormalizePublicId(publicId);
+  if (!norm) return null;
+  const [c] = await db
+    .select()
+    .from(inventoryStockCounts)
+    .where(and(eq(inventoryStockCounts.organizationId, orgId), eq(inventoryStockCounts.publicId, norm)))
+    .limit(1);
+  return c && c.deletedAt == null ? c : null;
+}
+
+function mapStockCountItem(ci: CountItem, countPublicId: string) {
+  return {
+    id: ci.publicId,
+    stockCountId: countPublicId,
+    itemId: ci.inventoryItemId,
+    expectedQuantity: ci.expectedQuantity ?? undefined,
+    countedQuantity: ci.countedQuantity ?? undefined,
+    varianceQuantity: ci.varianceQuantity ?? undefined,
+    status: ci.status ?? undefined,
+    notes: ci.notes ?? undefined,
+  };
+}
+
+const liveCountItems = (db: Db, orgId: string, countPublicId: string) =>
+  db
+    .select()
+    .from(inventoryStockCountItems)
+    .where(
+      and(
+        eq(inventoryStockCountItems.organizationId, orgId),
+        eq(inventoryStockCountItems.stockCountId, countPublicId),
+        isNull(inventoryStockCountItems.deletedAt),
+      ),
+    );
+
+async function mapStockCount(db: Db, count: Count) {
+  const items = await liveCountItems(db, count.organizationId, count.publicId);
+  return {
+    id: count.publicId,
+    countNumber: count.countNumber ?? undefined,
+    countType: count.countType ?? undefined,
+    status: count.status ?? undefined,
+    locationId: count.locationId ?? undefined,
+    scheduledAt: count.scheduledAt ? iso(count.scheduledAt) : undefined,
+    completedAt: count.completedAt ? iso(count.completedAt) : undefined,
+    notes: count.notes ?? undefined,
+    createdAt: iso(count.createdAt),
+    updatedAt: iso(count.updatedAt ?? count.createdAt),
+    items: items.map((i) => mapStockCountItem(i, count.publicId)),
+  };
+}
+
+const listStockCounts: RpcHandler = async ({ db, session, args }) => {
+  const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 200);
+  const counts = await db
+    .select()
+    .from(inventoryStockCounts)
+    .where(and(eq(inventoryStockCounts.organizationId, session.organizationId), isNull(inventoryStockCounts.deletedAt)));
+  const recent = counts
+    .sort(
+      (l, r) => Number(r.completedAt ?? r.updatedAt ?? r.createdAt) - Number(l.completedAt ?? l.updatedAt ?? l.createdAt),
+    )
+    .slice(0, limit);
+  return Promise.all(recent.map((c) => mapStockCount(db, c)));
+};
+
+/**
+ * Reconciles a count of one or more items: each item's stock becomes the
+ * counted quantity, with one adjustment movement per item whose stock changed.
+ * The count's public id (`syncId`) is its identity: sending it again returns the
+ * stored count and changes nothing. Serial- and lot-tracked items are refused:
+ * their registers are the stock truth.
+ */
+const reconcileStockCount: RpcHandler = async ({ session, args, pool }) => {
+  const { organizationId, userId } = session;
+  const countPublicId = String(args.syncId ?? "").trim();
+  if (!countPublicId) throw new HttpError(400, "Stock count ID is required");
+  const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
+  for (const input of inputItems) {
+    const counted = Number(input.countedQuantity);
+    if (!Number.isFinite(counted) || counted < 0) {
+      throw new HttpError(400, "Counted quantity must be zero or greater");
+    }
+  }
+  return await runOrgMutation<Record<string, unknown>>(
+    {
+      pool,
+      organizationId,
+      operationName: "inventory.reconcileStockCount",
+      clientMutationId: String(args.clientMutationId ?? ""),
+      request: args,
+      expectedVersion: args.expectedVersion,
+      deviceId: args.deviceId,
+      actorUserId: userId,
+      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+    },
+    async ({ tx, expectedVersion }) => {
+      const entityKinds = ["inventoryItems", "inventoryStockCounts", "inventoryStockCountItems", "inventoryStockMovements"];
+      const existingCount = await getStockCount(tx, organizationId, countPublicId);
+      if (existingCount) {
+        const [countItems, movements] = await Promise.all([
+          liveCountItems(tx, organizationId, existingCount.publicId),
+          tx
+            .select()
+            .from(inventoryStockMovements)
+            .where(
+              and(
+                eq(inventoryStockMovements.organizationId, organizationId),
+                eq(inventoryStockMovements.referenceType, "stock_count"),
+                eq(inventoryStockMovements.referenceId, existingCount.publicId),
+                isNull(inventoryStockMovements.deletedAt),
+              ),
+            ),
+        ]);
+        return {
+          result: {
+            stockCount: await mapStockCount(tx, existingCount),
+            countItems: countItems.map((item) => mapStockCountItem(item, existingCount.publicId)),
+            movements: movements.map((movement) => mapMovement(movement, movement.inventoryItemId)),
+          },
+          touchedSyncIds: [String(existingCount.syncId ?? existingCount.publicId)],
+          entityKinds,
+        };
+      }
+
+      if (inputItems.length === 0) throw new HttpError(400, "At least one counted item is required");
+      const countedItemIds = new Set<string>();
+      const countItemIds = new Set<string>();
+      const movementIds = new Set<string>();
+      for (const input of inputItems) {
+        const itemId = safeNormalizePublicId(input.itemId) ?? String(input.itemId);
+        const countItemId = String(input.countItemId);
+        const movementId = input.movementId ? String(input.movementId) : null;
+        if (countedItemIds.has(itemId)) throw new HttpError(400, `Item ${input.itemId} appears more than once`);
+        if (countItemIds.has(countItemId)) throw new HttpError(400, `Duplicate count item ${countItemId}`);
+        if (movementId && movementIds.has(movementId)) throw new HttpError(400, `Duplicate stock movement ${movementId}`);
+        countedItemIds.add(itemId);
+        countItemIds.add(countItemId);
+        if (movementId) movementIds.add(movementId);
+      }
+      const prepared: { input: any; item: Item }[] = [];
+      for (const input of inputItems) {
+        const item = await getItem(tx, organizationId, String(input.itemId));
+        if (!item) throw new HttpError(404, "Item not found");
+        if (itemTrackingMode(item)) {
+          throw new HttpError(
+            409,
+            `"${item.itemName}" is serial/lot-tracked — adjust it with a stock movement carrying serial/lot detail, not a count`,
+          );
+        }
+        prepared.push({ input, item });
+      }
+
+      const now = Date.now();
+      // The counted location: the one given, else the (first) counted item's.
+      const locationId =
+        args.locationId != null && String(args.locationId).trim() !== ""
+          ? await requireLocation(tx, organizationId, args.locationId)
+          : (prepared[0].item.locationId ?? (await resolveRequiredLocation(tx, organizationId, undefined)));
+      await tx.insert(inventoryStockCounts).values({
+        organizationId,
+        publicId: countPublicId,
+        countNumber: toOptionalString(args.countNumber) ?? countPublicId,
+        countType: toOptionalString(args.countType) ?? "single_item",
+        status: toOptionalString(args.status) ?? "reconciled",
+        locationId,
+        completedAt: now,
+        notes: toOptionalString(args.notes),
+        createdByUserId: userId,
+        createdAt: now,
+        ...buildCreateSyncFields({ now, userId, syncId: countPublicId }),
+      });
+      const count = (await getStockCount(tx, organizationId, countPublicId))!;
+      const mappedMovements: ReturnType<typeof mapMovement>[] = [];
+      const mappedInventoryItems: unknown[] = [];
+
+      for (const { input, item } of prepared) {
+        const expectedQuantity = Number(item.currentStock ?? 0);
+        const countedQuantity = sanitizeQuantity(input.countedQuantity);
+        const varianceQuantity = sanitizeQuantity(countedQuantity - expectedQuantity);
+        const itemExpectedVersion = input.expectedVersion ?? (prepared.length === 1 ? expectedVersion : undefined);
+        const updated = await tx
+          .update(inventoryItems)
+          .set({
+            currentStock: countedQuantity,
+            version: atomicVersionIncrement(inventoryItems.version),
+            updatedByUserId: userId,
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(inventoryItems.id, item.id),
+              ...(itemExpectedVersion == null ? [] : [eq(inventoryItems.version, Number(itemExpectedVersion))]),
+            ),
+          )
+          .returning();
+        if (itemExpectedVersion != null) {
+          await resolveConditionalWrite({
+            updated,
+            expectedVersion: Number(itemExpectedVersion),
+            loadCurrent: () => getItem(tx, organizationId, item.publicId),
+            safeCurrent: (current) => ({
+              id: current.publicId,
+              currentStock: current.currentStock,
+              version: current.version,
+              deletedAt: current.deletedAt,
+            }),
+          });
+        }
+        await tx.insert(inventoryStockCountItems).values({
+          organizationId,
+          publicId: String(input.countItemId),
+          stockCountId: count.publicId,
+          inventoryItemId: item.publicId,
+          expectedQuantity,
+          countedQuantity,
+          varianceQuantity,
+          status: "reconciled",
+          notes: toOptionalString(input.notes),
+          createdAt: now,
+          ...buildCreateSyncFields({ now, userId, syncId: String(input.countItemId) }),
+        });
+        if (varianceQuantity !== 0) {
+          const movement = await createMovementRecord(tx, organizationId, item.publicId, {
+            movementType: "adjustment",
+            quantity: varianceQuantity,
+            stockBefore: expectedQuantity,
+            stockAfter: countedQuantity,
+            unitCost: item.costPrice,
+            referenceType: "stock_count",
+            referenceId: count.publicId,
+            notes: toOptionalString(input.notes) ?? toOptionalString(args.notes),
+            publicId: input.movementId ? String(input.movementId) : undefined,
+            syncId: input.movementId ? String(input.movementId) : undefined,
+          });
+          if (movement) mappedMovements.push(mapMovement(movement, item.publicId));
+        }
+        const patched = await getItem(tx, organizationId, item.publicId);
+        if (patched) {
+          mappedInventoryItems.push(await mapInventoryItem(tx, patched, { includeSuppliers: true, includeMovements: true }));
+        }
+        await logEntityActivity(
+          { db: tx, session, args },
+          { action: "update", entityType: "inventory_item", before: item, after: patched },
+        );
+      }
+
+      const stockCount = await mapStockCount(tx, count);
+      return {
+        result: { stockCount, countItems: stockCount.items, movements: mappedMovements, inventoryItems: mappedInventoryItems },
+        touchedSyncIds: [
+          String(count.syncId ?? count.publicId),
+          ...stockCount.items.map((item) => item.id),
+          ...mappedMovements.map((movement) => movement.id),
+        ],
+        entityKinds,
+      };
+    },
+  );
+};
+
+/**
+ * Cycle counting: active items that track stock and are due for a count, never
+ * counted or last counted more than `days` ago, longest-waiting first.
+ * Serial- and lot-tracked items are left out: counts cannot adjust them.
+ */
+export function countDueItems(
+  items: ReadonlyArray<Pick<Item, "publicId" | "itemName" | "sku" | "currentStock" | "isActive" | "trackStock" | "trackingMode" | "deletedAt">>,
+  counts: ReadonlyArray<Pick<Count, "publicId" | "completedAt" | "createdAt" | "deletedAt">>,
+  countItems: ReadonlyArray<Pick<CountItem, "stockCountId" | "inventoryItemId" | "deletedAt">>,
+  days: number,
+  now = Date.now(),
+) {
+  const countAt = new Map<string, number>();
+  for (const c of counts) {
+    if (c.deletedAt == null) countAt.set(c.publicId, Number(c.completedAt ?? c.createdAt ?? 0));
+  }
+  const lastCounted = new Map<string, number>();
+  for (const ci of countItems) {
+    const at = ci.deletedAt == null ? countAt.get(ci.stockCountId) : undefined;
+    if (at && at > (lastCounted.get(ci.inventoryItemId) ?? 0)) lastCounted.set(ci.inventoryItemId, at);
+  }
+  const cutoff = now - days * 86_400_000;
+  return items
+    .filter(
+      (i) =>
+        i.deletedAt == null &&
+        i.isActive !== false &&
+        i.trackStock !== false &&
+        !itemTrackingMode(i) &&
+        (lastCounted.get(i.publicId) ?? 0) < cutoff,
+    )
+    .map((i) => {
+      const at = lastCounted.get(i.publicId);
+      return {
+        id: i.publicId,
+        name: i.itemName,
+        sku: i.sku,
+        currentStock: Number(i.currentStock ?? 0),
+        lastCountedAt: at ?? null,
+        daysSinceCount: at ? Math.floor((now - at) / 86_400_000) : null,
+      };
+    })
+    .sort((a, b) => (a.lastCountedAt ?? 0) - (b.lastCountedAt ?? 0));
+}
+
+const listCountDueItems: RpcHandler = async ({ db, session, args }) => {
+  const orgId = session.organizationId;
+  const days = Math.min(365, Math.max(1, Math.trunc(Number(args.days)) || 90));
+  const [items, counts, countItems] = await Promise.all([
+    liveItems(db, orgId),
+    db.select().from(inventoryStockCounts).where(eq(inventoryStockCounts.organizationId, orgId)),
+    db.select().from(inventoryStockCountItems).where(eq(inventoryStockCountItems.organizationId, orgId)),
+  ]);
+  return countDueItems(items, counts, countItems, days);
+};
+
 export const inventoryHandlers: Record<string, RpcHandler> = {
   "inventory.listInventoryCategories": listInventoryCategories,
   "inventory.upsertInventoryCategory": upsertInventoryCategory,
@@ -1236,6 +1560,9 @@ export const inventoryHandlers: Record<string, RpcHandler> = {
   "inventory.createStockMovement": createStockMovement,
   "inventory.transferStock": transferStock,
   "inventory.listLowStockItems": listLowStockItems,
+  "inventory.listStockCounts": listStockCounts,
+  "inventory.reconcileStockCount": reconcileStockCount,
+  "inventory.listCountDueItems": listCountDueItems,
 };
 
 export const inventoryMutations = [
@@ -1245,4 +1572,5 @@ export const inventoryMutations = [
   "inventory.deleteInventoryItem",
   "inventory.createStockMovement",
   "inventory.transferStock",
+  "inventory.reconcileStockCount",
 ];
