@@ -85,6 +85,17 @@ describe("customers server-authoritative routing", () => {
     expect(args.notes).toBe("VIP treatment");
   });
 
+  it("clears the price list and credit limit an edit sets to none", async () => {
+    rpcQueryMock.mockResolvedValue({ ...SERVER_ROW, priceListId: "PLS-1", creditLimit: 500 });
+    rpcMutationMock.mockResolvedValue(SERVER_ROW);
+    const { updateCustomer } = await import("./storage");
+
+    await updateCustomer("CUS-1", { price_list_id: null, credit_limit: null });
+    const [, args] = rpcMutationMock.mock.calls[0];
+    expect(args.priceListId).toBeUndefined();
+    expect(args.creditLimit).toBeUndefined();
+  });
+
   it("saves an edit on the version it was based on, so a stale save is refused", async () => {
     // Another window already saved version 3; this edit started from version 2.
     rpcQueryMock.mockResolvedValue({ ...SERVER_ROW, version: 3 });

@@ -2054,8 +2054,9 @@ function buildLocalCustomer(
       customerData.marketing_consent ?? existing?.marketing_consent ?? false,
     ),
     notes: customerData.notes ?? existing?.notes ?? null,
-    price_list_id: customerData.price_list_id ?? existing?.price_list_id ?? null,
-    credit_limit: customerData.credit_limit ?? existing?.credit_limit ?? null,
+    // null clears these: only a field the edit leaves out keeps its saved value.
+    price_list_id: customerData.price_list_id !== undefined ? customerData.price_list_id : existing?.price_list_id ?? null,
+    credit_limit: customerData.credit_limit !== undefined ? customerData.credit_limit : existing?.credit_limit ?? null,
     is_active: customerData.is_active ?? existing?.is_active ?? true,
     created_at: existing?.created_at ?? customerData.created_at ?? now,
     updated_at: now,
