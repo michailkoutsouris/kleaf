@@ -138,3 +138,48 @@ describe("purchase orders (scripts/po-test.ts)", () => {
     expect(await stockOf(service, item.id)).toBe(15);
   });
 });
+
+/** An order for 5 bolts at 10 (no tax), placed, and its one line's id. */
+async function placedOrder() {
+  const file = await procurementFile();
+  const { service, supplier, item } = file;
+  const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+    supplierId: supplier.id,
+    items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 10, taxRate: 0 }],
+  });
+  await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: order.id, status: "ordered" });
+  return { ...file, order, line: order.items[0].id as string };
+}
+
+describe("receiving", () => {
+  it("changes stock exactly once: not again for a repeated client mutation id, an edit or a status change", async () => {
+    const { service, path, supplier, item, order, line } = await placedOrder();
+    const receive = { id: order.id, items: [{ orderItemId: line, quantityReceived: 3 }], clientMutationId: "rcv-once" };
+
+    const first = await call(service, "purchaseOrders.receivePurchaseOrder", receive);
+    expect(await call(service, "purchaseOrders.receivePurchaseOrder", receive)).toEqual(first);
+    expect(await stockOf(service, item.id)).toBe(13);
+
+    // The order is edited after the receipt: its line keeps what was received.
+    const edited = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      id: order.id,
+      supplierId: supplier.id,
+      notes: "Call before delivery",
+      items: [{ id: line, itemId: item.id, quantityOrdered: 5, unitPrice: 10, taxRate: 0 }],
+    });
+    expect(edited.items).toMatchObject([{ id: line, quantityOrdered: 5, quantityReceived: 3 }]);
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: order.id, status: "partial" });
+    expect(await stockOf(service, item.id)).toBe(13);
+
+    // So the 3 already received can't come in a second time.
+    await expect(
+      mutate(service, "purchaseOrders.receivePurchaseOrder", { id: order.id, items: [{ orderItemId: line, quantityReceived: 5 }] }),
+    ).rejects.toMatchObject({ status: 409, message: expect.stringContaining("more than ordered") });
+    expect(await stockOf(service, item.id)).toBe(13);
+    const db = await inspect(path);
+    expect(db.all("SELECT movement_type, quantity, reference_type, reference_id FROM inventory_stock_movements ORDER BY rowid")).toEqual([
+      { movement_type: "initial", quantity: 10, reference_type: "manual", reference_id: null },
+      { movement_type: "in", quantity: 3, reference_type: "purchase_order", reference_id: order.id },
+    ]);
+  });
+});

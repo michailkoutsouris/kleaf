@@ -292,18 +292,19 @@ async function replaceOrderItems(
     const payload = {
       description: toOptionalString(it.description),
       quantityOrdered,
-      quantityReceived: 0,
       unitPrice,
       discountPercent,
       taxRate,
       lineTotal: money(lineBase + lineTax, 0),
-      status: "pending",
       notes: toOptionalString(it.notes),
     };
     const found = existingByPublic.get(publicId);
     if (found) {
+      // An edit keeps what was already received, so it can never be received again.
+      const received = Number(found.quantityReceived ?? 0);
       await db.update(purchaseOrderItems).set({
         ...payload,
+        status: received <= 0 ? "pending" : received >= quantityOrdered ? "received" : "partial",
         inventoryItemId: inv.publicId,
         deletedAt: null,
         deletedByUserId: null,
@@ -320,6 +321,8 @@ async function replaceOrderItems(
         createdAt: now,
         ...buildCreateSyncFields({ now, userId }),
         ...payload,
+        quantityReceived: 0,
+        status: "pending",
       });
     }
   }
