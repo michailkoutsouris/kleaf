@@ -12,7 +12,6 @@ import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../l
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { bookingHandlers } from "./bookings";
 import { customerSaleHandlers } from "./customerSales";
-import { inventoryHandlers } from "./inventory";
 import { purchaseOrderHandlers } from "./purchaseOrders";
 import {
   buildRegisterClosureViews,
@@ -29,13 +28,12 @@ import { addDays, addMonths, businessToday, dateInTimeZone, sessionTimeZone, sta
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
 // Handlers this page-data layer composes (no registry import → no cycle).
-// Customers, suppliers, settings and the catalog moved to the business file
-// (ADR-0002), so their reads here only work again once this module is ported
-// too. The products & services page's read moved with the catalog
+// Customers, suppliers, settings, the catalog and inventory moved to the
+// business file (ADR-0002), so their reads here only work again once this
+// module is ported too. The products & services page's read moved with the catalog
 // (routes/catalog.ts).
 const HANDLERS: Record<string, RpcHandler> = {
   ...customerSaleHandlers,
-  ...inventoryHandlers,
   ...purchaseOrderHandlers,
   ...registerClosureHandlers,
   ...vehicleHandlers,

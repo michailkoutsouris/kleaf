@@ -1,0 +1,236 @@
+// Parity fixture ported from the inventory section of scripts/handler-test.ts,
+// on a fresh business file: categories, items with their item suppliers and
+// mandatory location, stock movements and the low-stock list. The stock-count
+// cases stay in that script until "Lots, expiry and stock counts on SQLite".
+import { describe, expect, it } from "vitest";
+
+import type { LocalService } from "../../src/local/service";
+import { freshBusinessFile, inspect } from "./helpers";
+
+const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  service.dispatch(name, args, "desktop") as Promise<any>;
+
+const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
+  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+
+/** A business file with a default location and a supplier, ready for inventory items. */
+async function inventoryFile() {
+  const file = await freshBusinessFile();
+  const location = await mutate(file.service, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
+  const supplier = await mutate(file.service, "inventory.upsertInventorySupplier", { name: "Acme" });
+  return { ...file, location, supplier };
+}
+
+describe("categories and items", () => {
+  it("save a category and an item with its category, primary supplier, item suppliers and initial stock", async () => {
+    const { service, supplier } = await inventoryFile();
+    const category = await mutate(service, "inventory.upsertInventoryCategory", { name: "Engine", sortOrder: 1 });
+    expect(category).toMatchObject({ name: "Engine", sortOrder: 1, itemCount: 0 });
+    expect(category.id).toMatch(/^CTG-/);
+
+    const item = await mutate(service, "inventory.upsertInventoryItem", {
+      sku: "SKU1",
+      name: "Bolt",
+      categoryId: category.id,
+      costPrice: 1.25,
+      sellingPrice: 3.5,
+      currentStock: 10,
+      minimumStock: 2,
+      primarySupplierId: supplier.id,
+      suppliers: [{ supplierId: supplier.id, costPrice: 1.1, isPreferred: true }],
+    });
+
+    expect(item.id).toMatch(/^ITM-/);
+    expect(item).toMatchObject({
+      name: "Bolt",
+      costPrice: 1.25,
+      sellingPrice: 3.5,
+      currentStock: 10,
+      lowStock: false,
+      categoryId: category.id,
+      categoryName: "Engine",
+      primarySupplierId: supplier.id,
+      primarySupplierName: "Acme",
+      suppliers: [{ supplierId: supplier.id, supplierName: "Acme", costPrice: 1.1, isPreferred: true }],
+    });
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toEqual(item);
+    expect(await call(service, "inventory.listInventoryCategories")).toEqual([{ ...category, itemCount: 1 }]);
+    expect((await call(service, "inventory.listStockMovements", { itemId: item.id })).map((m: any) => m.movementType)).toEqual([
+      "initial",
+    ]);
+  });
+});
+
+/** An item "Bolt" with 10 in stock at the default location. */
+async function boltFile() {
+  const file = await inventoryFile();
+  const item = await mutate(file.service, "inventory.upsertInventoryItem", {
+    sku: "SKU1",
+    name: "Bolt",
+    costPrice: 1.25,
+    currentStock: 10,
+    minimumStock: 2,
+  });
+  return { ...file, item };
+}
+
+const stockOf = async (service: LocalService, id: string) =>
+  (await call(service, "inventory.getInventoryItem", { id })).currentStock as number;
+
+describe("stock movements", () => {
+  it("move stock in and out, record stock before and after, and refuse taking out more than there is", async () => {
+    const { service, path, item } = await boltFile();
+    const move = (args: Record<string, unknown>) => mutate(service, "inventory.createStockMovement", { itemId: item.id, ...args });
+
+    expect(await move({ movementType: "in", quantity: 5, syncId: "MOV-AAAA1111" })).toMatchObject({
+      id: "MOV-AAAA1111",
+      movementType: "in",
+      quantity: 5,
+      stockBefore: 10,
+      stockAfter: 15,
+      unitCost: 1.25,
+      referenceType: "manual",
+    });
+    expect(await move({ movementType: "out", quantity: 3 })).toMatchObject({ quantity: -3, stockAfter: 12 });
+    await expect(move({ movementType: "out", quantity: 100 })).rejects.toMatchObject({
+      status: 409,
+      message: "Insufficient stock",
+    });
+
+    expect(await stockOf(service, item.id)).toBe(12);
+    const db = await inspect(path);
+    expect(db.all("SELECT movement_type, quantity, stock_after FROM inventory_stock_movements ORDER BY rowid")).toEqual([
+      { movement_type: "initial", quantity: 10, stock_after: 10 },
+      { movement_type: "in", quantity: 5, stock_after: 15 },
+      { movement_type: "out", quantity: -3, stock_after: 12 },
+    ]);
+  });
+
+  it("are not applied twice: a repeated client mutation id or movement id creates no second movement", async () => {
+    const { service, path, item } = await boltFile();
+    const args = { itemId: item.id, movementType: "in", quantity: 5 };
+
+    const first = await call(service, "inventory.createStockMovement", { ...args, clientMutationId: "cmid-move" });
+    expect(await call(service, "inventory.createStockMovement", { ...args, clientMutationId: "cmid-move" })).toEqual(first);
+    const sent = await mutate(service, "inventory.createStockMovement", { ...args, syncId: "MOV-AAAA1111" });
+    // The same movement id from another submit: the stored movement, not a new one.
+    expect(
+      await mutate(service, "inventory.createStockMovement", { ...args, quantity: 999, syncId: "MOV-AAAA1111" }),
+    ).toEqual(sent);
+
+    expect(await stockOf(service, item.id)).toBe(20);
+    const db = await inspect(path);
+    expect(db.all("SELECT movement_type, stock_after FROM inventory_stock_movements ORDER BY rowid")).toEqual([
+      { movement_type: "initial", stock_after: 10 },
+      { movement_type: "in", stock_after: 15 },
+      { movement_type: "in", stock_after: 20 },
+    ]);
+  });
+});
+
+describe("the low-stock list", () => {
+  it("returns active items that track stock and sit at or below their reorder point", async () => {
+    const { service } = await boltFile(); // 10 in stock, reorder point 2
+    const add = (name: string, args: Record<string, unknown>) =>
+      mutate(service, "inventory.upsertInventoryItem", { sku: name.toUpperCase(), name, ...args });
+    await add("Washer", { currentStock: 0, minimumStock: 5 });
+    await add("Nut", { currentStock: 2, minimumStock: 2 });
+    await add("Label", { currentStock: 0, minimumStock: 5, trackStock: false });
+    await add("Old gasket", { currentStock: 0, minimumStock: 5, status: "inactive" });
+
+    const low = await call(service, "inventory.listLowStockItems");
+    expect(low.map((i: any) => [i.name, i.lowStock]).sort()).toEqual([
+      ["Nut", true],
+      ["Washer", true],
+    ]);
+  });
+});
+
+describe("the location", () => {
+  it("of a new item is the default when none is given; an explicit one wins and an edit without one keeps it", async () => {
+    const { service, location } = await inventoryFile();
+    const store = await mutate(service, "locations.upsertLocation", { name: "Downtown Store", type: "store" });
+    const save = (args: Record<string, unknown>) =>
+      mutate(service, "inventory.upsertInventoryItem", { sku: "W1", name: "Widget", ...args });
+
+    expect(await save({})).toMatchObject({ locationId: location.publicId });
+    const placed = await save({ sku: "G1", name: "Gadget", locationId: store.publicId });
+    expect(placed).toMatchObject({ locationId: store.publicId });
+    expect(await save({ id: placed.id, sku: "G1", name: "Gadget 2" })).toMatchObject({ locationId: store.publicId });
+  });
+
+  it("is required: a business file with no location refuses a new item", async () => {
+    const { service, path } = await freshBusinessFile();
+
+    await expect(
+      mutate(service, "inventory.upsertInventoryItem", { sku: "W1", name: "Widget" }),
+    ).rejects.toMatchObject({ status: 400, message: "Location is required" });
+    const db = await inspect(path);
+    expect(db.all("SELECT count(*) AS n FROM inventory_items")).toEqual([{ n: 0 }]);
+  });
+});
+
+describe("quantities and costs", () => {
+  it("are stored rounded to 3 and 2 decimals", async () => {
+    const { service, path, supplier } = await inventoryFile();
+    const item = await mutate(service, "inventory.upsertInventoryItem", {
+      sku: "R1",
+      name: "Rounded",
+      costPrice: 2.675,
+      currentStock: 1.23456,
+      minimumStock: 0.0005,
+      suppliers: [{ supplierId: supplier.id, costPrice: 1.005, minimumOrderQty: 2.0005 }],
+    });
+    await mutate(service, "inventory.createStockMovement", {
+      itemId: item.id,
+      movementType: "in",
+      quantity: 0.1004,
+      unitCost: 0.125,
+    });
+
+    const db = await inspect(path);
+    expect(db.all("SELECT cost_price, current_stock, minimum_stock FROM inventory_items")).toEqual([
+      { cost_price: 2.68, current_stock: 1.335, minimum_stock: 0.001 },
+    ]);
+    expect(db.all("SELECT cost_price, minimum_order_qty FROM inventory_item_suppliers")).toEqual([
+      { cost_price: 1.01, minimum_order_qty: 2.001 },
+    ]);
+    expect(db.all("SELECT quantity, stock_before, stock_after, unit_cost FROM inventory_stock_movements ORDER BY rowid")).toEqual([
+      { quantity: 1.235, stock_before: 0, stock_after: 1.235, unit_cost: 2.68 },
+      { quantity: 0.1, stock_before: 1.235, stock_after: 1.335, unit_cost: 0.13 },
+    ]);
+  });
+});
+
+describe("deleting an inventory item", () => {
+  it("removes it with its item suppliers and movements and records it in History", async () => {
+    const { service, path, supplier } = await inventoryFile();
+    const item = await mutate(service, "inventory.upsertInventoryItem", {
+      sku: "SKU1",
+      name: "Bolt",
+      currentStock: 10,
+      suppliers: [{ supplierId: supplier.id, isPreferred: true }],
+    });
+
+    expect(await mutate(service, "inventory.deleteInventoryItem", { id: item.id })).toEqual({ success: true });
+
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toBeNull();
+    expect(await call(service, "inventory.listInventoryItems")).toEqual([]);
+    const db = await inspect(path);
+    expect(
+      db.all(`SELECT 'item' AS row, deleted_at IS NOT NULL AS deleted FROM inventory_items
+              UNION ALL SELECT 'supplier', deleted_at IS NOT NULL FROM inventory_item_suppliers
+              UNION ALL SELECT 'movement', deleted_at IS NOT NULL FROM inventory_stock_movements`),
+    ).toEqual([
+      { row: "item", deleted: 1 },
+      { row: "supplier", deleted: 1 },
+      { row: "movement", deleted: 1 },
+    ]);
+    expect(
+      db.all("SELECT action, change_source FROM activity_log WHERE entity_type = 'inventory_item' ORDER BY rowid"),
+    ).toEqual([
+      { action: "create", change_source: "desktop" },
+      { action: "delete", change_source: "desktop" },
+    ]);
+  });
+});
