@@ -32,7 +32,7 @@ import { pathToFileURL } from "node:url";
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
 import { businessFileArgument, isBusinessFile } from "./command-line";
 import { mailtoUrl, parseEmailDraft } from "./email-draft";
-import { createIdleLock } from "./idle-lock";
+import { createIdleLock, isPersonInput } from "./idle-lock";
 import { createRemember } from "./keyring";
 import {
   applyNetworkPolicy,
@@ -342,7 +342,9 @@ function createWindow() {
       spellcheck: SPELLCHECK,
     },
   });
-  win.webContents.on("input-event", () => idleLock.touch());
+  win.webContents.on("input-event", (_event, input) => {
+    if (isPersonInput(input)) idleLock.touch();
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
     // "Report an issue": the person's own browser opens the public tracker; the app sends nothing.
     if (url.startsWith(`${NEW_ISSUE_URL}?`)) void shell.openExternal(url);

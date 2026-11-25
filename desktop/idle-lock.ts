@@ -1,6 +1,7 @@
 // Locks the business file after a period with no input in any window (spec
 // story 27). The main process arms it on unlock, touches it on every input
-// event, and disarms it on lock. The period is the idle-period setting.
+// the person makes (isPersonInput), and disarms it on lock. The period is the
+// idle-period setting.
 
 export function createIdleLock(periodMs: number, onIdle: () => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -31,3 +32,13 @@ export function createIdleLock(periodMs: number, onIdle: () => void) {
     },
   };
 }
+
+const POINTER_PASSES = new Set(["mouseMove", "mouseEnter", "mouseLeave"]);
+
+/**
+ * Whether an input event is the person's. A window opening, closing or moving
+ * over a resting pointer also sends the window beneath pointer moves and
+ * leaves, with no movement: those must not postpone the lock.
+ */
+export const isPersonInput = (input: { type: string; movementX?: number; movementY?: number }) =>
+  !POINTER_PASSES.has(input.type) || Boolean(input.movementX || input.movementY);
