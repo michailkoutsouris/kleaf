@@ -10,7 +10,6 @@ export interface Env {
   // Rate limits (optional: middleware soft-fails when absent, e.g. older dev
   // environments). See wrangler.jsonc "unsafe.bindings".
   RL_RPC?: RateLimiter;
-  RL_EXTERNAL?: RateLimiter;
 
   // Vars
   APP_VERSION: string;

@@ -35,9 +35,7 @@
   "unsafe": {
     "bindings": [
       // Business RPC: generous ceiling far above real usage, stops runaway abuse.
-      { "name": "RL_RPC", "type": "ratelimit", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } },
-      // Session-free public endpoints (booking, share links).
-      { "name": "RL_EXTERNAL", "type": "ratelimit", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } }
+      { "name": "RL_RPC", "type": "ratelimit", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } }
     ]
   }
   // Database: Neon Postgres via the Cloudflare↔Neon integration. The connection

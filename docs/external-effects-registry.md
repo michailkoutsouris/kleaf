@@ -34,7 +34,6 @@ custom endpoint has no row in the audits below.
 | `Superseded booking logo deletion` | `settings.updateBookingSettings` | R2 delete through a cleanup intent | Removed (#10) with the booking page's logo |
 | `R2 cleanup queue and reconciliation` | the hourly cron | Retries requested, expired and unknown R2 deletes | Replaced (#10): files are rows in the business file, deleted in the same transaction |
 | `File upload and serving` | `media.generateAvatarUploadUrl`, the Worker's `POST /api/files` and `GET /api/files/:key` | Signed upload token, unattached R2 object, served to its organization | Replaced (#10): uploads go through dispatch, reads through the app protocol |
-| `Share links` | `share.createLink`, `share.listLinks`, `share.revokeLink`, `GET /api/share/:token`, `POST /api/share/:token/respond` | Public quote and invoice pages with a customer response | Removed (#26): the owner records the customer's answer |
 | `Platform webhook dispatch` | `platform_webhooks` and `webhook_events` tables, no dispatcher | Nothing sends today | Removed (#34): the tables are not carried into SQLite; the Postgres schema goes with #38 |
 | `Email delivery and the intent outbox` | `worker/src/lib/email.ts`, `worker/src/lib/resend-effect.ts`, `worker/src/lib/external-effect.ts`, the `external_intents` table | The shared Resend client and the provider-write boundary every effect above used | Removed (#38) once its last caller is gone |
 | `Error reporting` | Sentry in the UI, the Worker and the build-time source-map upload | Errors, traces, logs and source maps | Removed (#13) |
@@ -52,7 +51,11 @@ the public booking page, its endpoints and token, and the appointment
 confirmation email, which became a confirmation the owner saves as a PDF,
 sends as an email draft or prints (#31); the payment reminder email, which
 became a reminder the local service prepares and the owner opens as an email
-draft in their own mail app or prints as a letter (#25).
+draft in their own mail app or prints as a letter (#25); the public quote and
+invoice pages a share link opened, their endpoints, links table and RPCs, and
+the customer's online answer, which the owner now records with the quote's
+status actions while the quote itself goes out as a PDF, an email draft or a
+print (#26).
 
 ## RPC audit
 
@@ -86,7 +89,7 @@ writes only the database.
 | `productComponents` | `deleteProductComponent`, `getInventoryItemUsage`, `getProductComponentCost`, `listProductComponents`, `upsertProductComponent` | None (local service) |
 | `productSuppliers` | `deleteProductSupplier`, `listProductSuppliers`, `listSupplierProducts`, `upsertProductSupplier` | None (local service) |
 | `purchaseOrders` | `approvePurchaseOrder`, `createReplenishmentDraft`, `deletePurchaseOrder`, `getPurchaseOrder`, `listCoreSupplierOrders`, `listPurchaseOrders`, `listPurchaseOrdersPage`, `receivePurchaseOrder`, `updatePurchaseOrderStatus`, `upsertCoreSupplierOrder`, `upsertPurchaseOrder` | None (local service) |
-| `quotes` | `convertToSale`, `deleteQuote`, `getQuote`, `listQuotes`, `updateQuoteStatus`, `upsertQuote` | None (the public page is under share links) |
+| `quotes` | `convertToSale`, `deleteQuote`, `getQuote`, `listQuotes`, `updateQuoteStatus`, `upsertQuote` | None |
 | `receivables` | `getAging`, `getReminder` | None (local service): `getReminder` prepares the reminder's text and writes nothing; the window hands it to the person's mail app as a `mailto:` draft or prints it |
 | `recurringExpenses` | `deleteRecurringExpense`, `generateRecurringExpenseBill`, `listRecurringExpenses`, `upsertRecurringExpense` | None |
 | `registerClosures` | `deleteRegisterClosure`, `listRegisterClosures`, `upsertRegisterClosure` | None |
@@ -97,7 +100,6 @@ writes only the database.
 | `schedules` | `deleteSchedule`, `listSchedules`, `runNow`, `saveSchedule` | `runNow`, `saveSchedule`: scheduled report and alert email |
 | `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `getAvailableSlots`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | None (local service; `convertAppointmentToRepairOrder` still on Postgres) |
 | `settings` | `getSettings`, `updateCountrySettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateScheduleSettings`, `updateSettings`, `updateTimeZone` | None (local service) |
-| `share` | `createLink`, `listLinks`, `revokeLink` | Share links |
 | `shifts` | `deleteShift`, `listShifts`, `upsertShift` | None |
 | `tracking` | `listLots`, `listSerials`, `lookupSerial`, `updateSerial` | None |
 | `vehicleSalesListings` | `deleteVehicleSalesListing`, `getVehicleSalesListing`, `listVehicleSalesListings`, `markVehicleSalesListingSold`, `updateVehicleSalesListingStatus`, `upsertVehicleSalesListing` | None |
@@ -112,5 +114,4 @@ Every custom endpoint, in `worker/src` and in the desktop shell.
 | `POST /api/rpc/:name` | None itself; each RPC is audited above. The local service serves the same route through `handleApiRequest` (dev HTTP adapter and the desktop app protocol) |
 | `GET /health`, `GET /api/health/database` | None: the hosted Worker's health probes (#38 deletes the Worker) |
 | `GET /api/files/<id>` (local service: `http-adapter.ts` and the app protocol) | None: a stored file's bytes, read from the business file through `files.getFile` |
-| `GET /api/share/:token`, `POST /api/share/:token/respond` | Share links |
 | `app://korvin/*` (desktop shell) | None: serves `dist/` and forwards `/api/*` to the local service in-process; the session cancels every other address |
