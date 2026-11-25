@@ -17,6 +17,7 @@ import {
   internetSockets,
   launch,
   PASSPHRASE,
+  rpc,
   unlock,
   workspace,
 } from "./app";
@@ -319,4 +320,85 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
 
   expect(seen).toEqual({ network: [], sockets: [] });
   expect(refused).toEqual([]); // the app itself runs within its Content Security Policy
+});
+
+test("an appointment confirmation is saved as a PDF, sent as an email draft and printed, attempting no outbound connection", async () => {
+  const seen = await outboundAttempts(async (app, page) => {
+    await createBusinessFile(app, page, join(space.dir, "Confirmation Test.korvin"));
+    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
+    const location = await mutate("locations.upsertLocation", { name: "Studio", type: "office" });
+    const topic = await mutate("catalog.upsertCatalogItem", {
+      customName: "Consultation",
+      defaultPrice: 50,
+      itemType: "service",
+      unitLabel: "service",
+      appointmentDurationMinutes: 60,
+      manualTemplate: { categoryCode: "96.02", categoryLabel: "Personal services", templateName: "Consultation" },
+    });
+    const staff = await mutate("personnel.upsertPersonnel", {
+      firstName: "Alex",
+      lastName: "Staff",
+      employmentType: "full_time",
+      employmentStatus: "active",
+      locationId: location.publicId,
+    });
+    const customer = await mutate("customers.upsertCustomer", { fullName: "Μαρία Παπαδοπούλου", email: "maria@example.test", country: "GRC" });
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const day = [tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+    await mutate("serviceAppointments.upsertServiceAppointment", {
+      personnelId: staff.publicId,
+      serviceId: topic.id,
+      customerId: customer.publicId,
+      scheduledStart: `${day}T10:00`,
+      scheduledEnd: `${day}T11:00`,
+      status: "scheduled",
+      appointmentType: "service",
+    });
+    await app.evaluate(({ shell }) => {
+      const record = ((globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell = { opened: [], revealed: [] });
+      shell.openExternal = (async (url: string) => void record.opened.push(url)) as never;
+      shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
+    });
+
+    await page.evaluate(() => localStorage.setItem("korvin:appointments:orario-schedule", JSON.stringify({ view: "list" })));
+    await goTo(page, "/operations/appointments");
+    await page.getByRole("button", { name: "Edit" }).first().click();
+    const confirmation = page.getByRole("dialog", { name: "Edit Appointment" }).getByRole("group", { name: "Appointment confirmation" });
+
+    // Save PDF: a download, written where the native save dialog says.
+    const saved = join(space.dir, "Confirmation.pdf");
+    await answerSaveDialog(app, saved);
+    await confirmation.getByRole("button", { name: "Save PDF" }).click();
+    await expect.poll(() => readFile(saved).then((bytes) => bytes.subarray(0, 5).toString(), () => "")).toBe("%PDF-");
+
+    // Email draft: the PDF saved where the person chose, a mailto draft to the customer, the file revealed.
+    const drafted = join(space.dir, "Draft attachment.pdf");
+    await answerSaveDialog(app, drafted);
+    await confirmation.getByRole("button", { name: "Email draft" }).click();
+    await expect(page.getByText("The confirmation was saved and a draft opened in your mail app.")).toBeVisible();
+    expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
+    const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
+    expect(revealed).toEqual([drafted]);
+    expect(opened).toHaveLength(1);
+    const mailto = new URL(opened[0]);
+    expect(mailto.protocol).toBe("mailto:");
+    expect(mailto.pathname).toBe("maria@example.test");
+    expect(mailto.searchParams.get("subject")).toMatch(/^Appointment confirmation · /);
+    expect(mailto.searchParams.get("body")).toContain("Hello Μαρία Παπαδοπούλου,");
+    expect(mailto.searchParams.get("body")).toContain("Appointment topic: Consultation");
+
+    // Print: Chromium's print path shows the confirmation sheet alone.
+    await page.evaluate(() => {
+      window.print = () => {
+        const sheet = document.querySelector(".korvin-print-only");
+        document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
+      };
+    });
+    await confirmation.getByRole("button", { name: "Print" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-printed", /Appointment confirmation.*Μαρία Παπαδοπούλου.*Consultation.*Alex Staff/);
+    await expect(page.locator(".korvin-print-only")).toHaveCount(0);
+    await page.waitForTimeout(1_000);
+  });
+
+  expect(seen).toEqual({ network: [], sockets: [] });
 });
