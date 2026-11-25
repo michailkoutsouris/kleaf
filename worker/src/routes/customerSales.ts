@@ -426,7 +426,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
     await applyCustomerDelta(tx, oldCustomer, fields.amount - Number(current.amount ?? 0), 0, fields.saleDate);
   }
   if (customer && oldCustomer?.publicId !== customer.publicId) {
-    await applyCustomerDelta(tx, await getCustomer(tx, orgId, customer.publicId), fields.amount, 1, fields.saleDate);
+    await applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
   }
 
   // Stock: give back what the sale took, then take what the edited lines need.

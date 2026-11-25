@@ -39,6 +39,7 @@ const SALE_QUERIES = [
   "customerSales.listCustomerSales",
   "pageData.getReportsPageData",
   "receivables.getAging",
+  "receivables.getReminder",
   "customers.getCreditStatus",
   "customers.getCustomerStats",
   "inventory.listInventoryItems",

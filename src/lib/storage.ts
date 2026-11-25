@@ -1006,6 +1006,7 @@ const CUSTOMER_SALE_RPC_QUERIES = [
   "pageData.getReportsPageData",
   "pageData.getCustomerServicePageData",
   "receivables.getAging",
+  "receivables.getReminder",
   "customers.getCreditStatus",
   "customers.getCustomerStats",
   "customers.getCustomer",

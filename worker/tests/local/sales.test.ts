@@ -76,9 +76,22 @@ describe("saving a sale", () => {
       }),
     ]);
   });
+
+  it("moves the purchases to the new customer when an edit changes the customer, and back when it is undone", async () => {
+    const { service, customer, widget, purchases } = await salesFile();
+    const bob = await mutate(service, "customers.upsertCustomer", { fullName: "Bob", country: "GRC" });
+    const bobsPurchases = async () => (await call(service, "customers.getCustomer", { id: bob.publicId })).totalPurchases;
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, bob.publicId, 3));
+    expect([await purchases(), await bobsPurchases()]).toEqual([0, 30]);
+
+    const edit = (await call(service, "activity.list")).entries.find((e: any) => e.entityType === "customer_sale" && e.action === "update");
+    await mutate(service, "activity.reverse", { id: edit.id });
+    expect([await purchases(), await bobsPurchases()]).toEqual([30, 0]);
+  });
 });
 
-/** The stock movements a sale left, oldest first: type, quantity and stock after. */
+/** The sale movements on an item, oldest first: quantity and stock after. */
 const movements = async (service: LocalService, itemId: string) =>
   ((await call(service, "inventory.listStockMovements", { itemId })) as any[])
     .filter((m) => m.movementType === "sale")
