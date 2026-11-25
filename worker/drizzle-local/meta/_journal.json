@@ -36,6 +36,13 @@
       "when": 1795584735811,
       "tag": "0004_locations",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795584868839,
+      "tag": "0005_location_references",
+      "breakpoints": true
     }
   ]
 }

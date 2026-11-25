@@ -192,3 +192,32 @@ describe("deleting a location", () => {
     expect(db.all("SELECT action FROM activity_log")).toEqual([{ action: "create" }]);
   });
 });
+
+describe("location references", () => {
+  it("hold the location's LOC- public id, and the database refuses one to a location that does not exist", async () => {
+    const { service, path } = await freshBusinessFile();
+    const location = await save(service, { name: "Central Warehouse", type: "warehouse" });
+    const db = await seedReferences(path, location.publicId);
+    expect(db.all("SELECT location_id FROM service_appointments ORDER BY public_id")).toEqual([
+      { location_id: location.publicId },
+      { location_id: location.publicId },
+    ]);
+
+    for (const [table, values] of [
+      ["vehicles", "ownership, make, model) VALUES (?, 'local', 1, 'VEH-NOWHERE1', 'LOC-NOPE0000', 'business', 'Fiat', 'Panda')"],
+      ["repair_orders", "vehicle_id, status) VALUES (?, 'local', 1, 'ROR-NOWHERE1', 'LOC-NOPE0000', 'VEH-LOCATED1', 'open')"],
+      [
+        "service_appointments",
+        "status, appointment_type, scheduled_start) VALUES (?, 'local', 1, 'APT-NOWHERE1', 'LOC-NOPE0000', 'scheduled', 'service', '2026-12-02T09:00')",
+      ],
+    ]) {
+      expect(() =>
+        db.run(`INSERT INTO ${table} (id, organization_id, created_at, public_id, location_id, ${values}`, crypto.randomUUID()),
+      ).toThrow(expect.objectContaining({ code: "SQLITE_CONSTRAINT_FOREIGNKEY" }));
+    }
+    // The reference is to this business file's location, by organization and public id.
+    expect(() => db.run("UPDATE vehicles SET organization_id = 'elsewhere'")).toThrow(
+      expect.objectContaining({ code: "SQLITE_CONSTRAINT_FOREIGNKEY" }),
+    );
+  });
+});
