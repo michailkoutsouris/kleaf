@@ -1,11 +1,9 @@
-// Entity-specific reversal strategies: customer_sale (stock + totals round
-// trip), purchase_order / repair_order guards. The settings and inventory_item
-// cases run on the business file (tests/local/settings.test.ts,
-// tests/local/inventory.test.ts).
+// Entity-specific reversal strategies: the purchase_order guards. The settings,
+// inventory_item and customer_sale cases run on the business file
+// (tests/local/settings.test.ts, tests/local/inventory.test.ts,
+// tests/local/sales.test.ts).
 // Run: DATABASE_URL=... bun scripts/reverse-strategies-test.ts
 import { getDb, createPool } from "../src/db/client";
-import { customerSaleHandlers } from "../src/routes/customerSales";
-import { catalogHandlers } from "../src/routes/catalog";
 import { inventoryHandlers } from "../src/routes/inventory";
 import { purchaseOrderHandlers } from "../src/routes/purchaseOrders";
 import { analyzeReverse, applyReverse } from "../src/lib/activityReverse";
@@ -30,67 +28,8 @@ const entryId = async (type: string, pub: string, action: string) =>
     `SELECT id FROM activity_log WHERE organization_id=$1 AND entity_type=$2 AND entity_public_id=$3 AND action=$4 ORDER BY created_at DESC LIMIT 1`,
     [org, type, pub, action],
   )).rows[0]?.id as string | undefined;
-const stockOf = async (pub: string) =>
-  Number((await pool.query(`SELECT current_stock FROM inventory_items WHERE organization_id=$1 AND public_id=$2`, [org, pub])).rows[0]?.current_stock ?? NaN);
 
 try {
-  // ── setup: supplier-less tracked item + linked catalog product ────────────
-  const item = await call(inventoryHandlers, "inventory.upsertInventoryItem", {
-    name: "Steel", sku: "ST-1", trackStock: true, currentStock: 100, costPrice: 2, sellingPrice: 5,
-    clientMutationId: "s-item",
-  });
-  const itemPub = item.id as string;
-  const cat = await call(catalogHandlers, "catalog.upsertCatalogItem", {
-    customName: "Steel unit", defaultPrice: 10,
-    manualTemplate: { categoryCode: "999", categoryLabel: "Test", templateName: "Steel unit", itemType: "product", vatRate: 24 },
-    clientMutationId: "s-cat",
-  });
-  // Create path doesn't accept the link arg (set by the inventory-side flow);
-  // wire it directly so the sale resolves a linked_inventory impact.
-  await pool.query(
-    `UPDATE products_services SET linked_inventory_item_id=$3, linked_inventory_item_public_id=$3
-     WHERE organization_id=$1 AND public_id=$2`,
-    [org, cat.id, itemPub],
-  );
-
-  // ── customer_sale: create → reverse(create) restores stock ────────────────
-  await call(customerSaleHandlers, "customerSales.upsertCustomerSale", {
-    id: "SAL-RVST0001", date: "2026-07-04", paymentMethod: "cash",
-    items: [{ id: "SLI-RVST0001", catalogItemId: cat.id, quantity: 4, unitPrice: 10, discountAmount: 0 }],
-    clientMutationId: "s-sale-1",
-  });
-  const stockAfterSale = await stockOf(itemPub);
-  check("sale consumed stock (100→96)", stockAfterSale === 96, String(stockAfterSale));
-
-  const eCreate = await entryId("customer_sale", "SAL-RVST0001", "create");
-  check("sale create logged w/ snapshot items", !!eCreate);
-  const aCreate = await analyzeReverse(pool, org, eCreate!);
-  check("sale create reversible", aCreate.reversible === true && aCreate.canReverse === true, aCreate.reason ?? "");
-  const rCreate = await applyReverse(pool, org, eCreate!, actor);
-  check("sale create reversed", rCreate.reversed === true, rCreate.reason ?? "");
-  check("stock restored to 100", (await stockOf(itemPub)) === 100);
-  const saleRow = (await pool.query(`SELECT deleted_at FROM customer_sales WHERE organization_id=$1 AND public_id='SAL-RVST0001'`, [org])).rows[0];
-  check("sale tombstoned", saleRow.deleted_at != null);
-  const custStock = (await pool.query(`SELECT count(*)::int n FROM inventory_stock_movements WHERE organization_id=$1 AND reference_type='reversal'`, [org])).rows[0].n;
-  check("compensating movement written", Number(custStock) >= 1);
-
-  // ── reverse the reversal's delete? No — reverse the DELETE entry instead ──
-  // Delete a fresh sale, then reverse the delete → items + stock come back.
-  await call(customerSaleHandlers, "customerSales.upsertCustomerSale", {
-    id: "SAL-RVST0002", date: "2026-07-04", paymentMethod: "cash",
-    items: [{ id: "SLI-RVST0002", catalogItemId: cat.id, quantity: 5, unitPrice: 10, discountAmount: 0 }],
-    clientMutationId: "s-sale-2",
-  });
-  check("second sale consumed (100→95)", (await stockOf(itemPub)) === 95);
-  await call(customerSaleHandlers, "customerSales.deleteCustomerSale", { id: "SAL-RVST0002", clientMutationId: "s-del-2" });
-  check("delete gave stock back (95→100)", (await stockOf(itemPub)) === 100);
-  const eDelete = await entryId("customer_sale", "SAL-RVST0002", "delete");
-  const rDelete = await applyReverse(pool, org, eDelete!, actor);
-  check("sale delete reversed (restored)", rDelete.reversed === true, rDelete.reason ?? "");
-  check("stock re-consumed (100→95)", (await stockOf(itemPub)) === 95);
-  const itemsBack = (await pool.query(`SELECT count(*)::int n FROM customer_sale_items WHERE organization_id=$1 AND customer_sale_id='SAL-RVST0002' AND deleted_at IS NULL`, [org])).rows[0].n;
-  check("sale line restored", Number(itemsBack) === 1);
-
   // ── purchase_order: draft reversible; received blocked ────────────────────
   const sup = await call(inventoryHandlers, "inventory.upsertInventorySupplier", { name: "REV Sup", clientMutationId: "s-sup" });
   const po2 = await call(purchaseOrderHandlers, "purchaseOrders.upsertCoreSupplierOrder", {
@@ -113,14 +52,10 @@ try {
   failed += 1;
 } finally {
   for (const t of [
-    "activity_log", "inventory_stock_movements", "customer_sale_item_stock_impacts",
-    "customer_sale_items", "customer_sales", "purchase_order_items", "purchase_orders",
-    "products_services", "product_inventory_components", "inventory_items",
-    "inventory_suppliers", "mutation_receipts",
+    "activity_log", "purchase_order_items", "purchase_orders", "inventory_suppliers", "mutation_receipts",
   ]) {
     await pool.query(`DELETE FROM "${t}" WHERE organization_id=$1`, [org]).catch(() => undefined);
   }
-  await pool.query(`DELETE FROM product_service_templates WHERE organization_id=$1`, [org]).catch(() => undefined);
   await pool.end();
 }
 console.log(failed === 0 ? "\nALL PASS" : `\n${failed} FAILED`);
