@@ -137,9 +137,11 @@ jobs:
       - name: The in-suite traffic monitor notices a lookup and a socket
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts offline.spec.ts -g "traffic monitor notices"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: milestone-backup-${{ runner.os }}-${{ matrix.arch }}
           path: test-results/milestone-backups
+          if-no-files-found: ignore
       - name: Linux keyring backend with GNOME Keyring running
         if: runner.os == 'Linux'
         run: |
