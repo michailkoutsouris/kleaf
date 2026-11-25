@@ -3,7 +3,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { resolveConditionalWrite } from "../lib/mutation-races";
-import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
+import { normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
@@ -13,6 +13,7 @@ import { fileUrl, replaceFile } from "../local/files";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier } from "../local/schema";
 import { HttpError } from "../session";
+import { readBusinessCurrency } from "./settings";
 import type { LocalRpcHandler } from "./types";
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
@@ -75,7 +76,7 @@ function supplierBase(s: Supplier) {
     paymentTerms: s.paymentTerms ?? "net_30",
     paymentMethod: s.paymentMethod ?? "bank_transfer",
     creditLimit: s.creditLimit ?? undefined,
-    currency: normalizeCurrencyCode(s.currency) || DEFAULT_CURRENCY_CODE,
+    currency: normalizeCurrencyCode(s.currency),
     bankName: s.bankName ?? undefined,
     bankIban: s.bankIban ?? undefined,
     rating: s.rating ?? undefined,
@@ -291,11 +292,14 @@ const upsertInventorySupplier: LocalRpcHandler = async ({ pool, session, args })
         requestedId ??
         (await allocatePublicId("inventorySuppliers", publicIdTaken(tx, inventorySuppliers, organizationId)));
       const now = Date.now();
+      // A supplier that names no currency keeps its own, or takes the business currency.
+      const currency = payload.currency ?? existing?.currency ?? (await readBusinessCurrency(tx, organizationId));
       if (existing) {
         const updated = await tx
           .update(inventorySuppliers)
           .set({
             ...payload,
+            currency,
             ...(args.syncId ? { syncId: args.syncId } : {}),
             updatedAt: now,
             updatedByUserId: userId,
@@ -325,6 +329,7 @@ const upsertInventorySupplier: LocalRpcHandler = async ({ pool, session, args })
           createdAt: now,
           ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
           ...payload,
+          currency,
         });
       }
       // The contacts sent replace the supplier's contacts.

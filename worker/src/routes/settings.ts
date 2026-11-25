@@ -38,13 +38,16 @@ const readTimeZone = (row: { data?: unknown } | null): string => {
 export const readBusinessTimeZone = async (db: Db, organizationId: string): Promise<string> =>
   readTimeZone(await findForOrg(db, organizationId));
 
+/** The business currency (ISO 4217), or null while none is chosen. */
+export const readBusinessCurrency = async (db: Db, organizationId: string): Promise<string | null> =>
+  normalizeCurrencyCode((await findForOrg(db, organizationId))?.currency);
+
 /** A new business file's settings row: the defaults, with the computer's time zone as the business time zone. */
 export async function createSettings(db: Db, organizationId: string) {
   const now = Date.now();
   await db.insert(settings).values({
     organizationId,
     baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-    currency: DEFAULT_CURRENCY_CODE,
     data: { timeZone: computerTimeZone() },
     createdAt: now,
     ...buildCreateSyncFields({ now }),

@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { setBusinessTimeZone, setFormatOverride } from "@/lib/formats";
 import Dashboard from "@/pages/Dashboard";
 
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 vi.mock("@/components/PageTransition", () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
@@ -33,9 +34,9 @@ describe("the dashboard's today", () => {
 
   // A fixed clock, with the computer on UTC: today's sales are the business time zone's day.
   it.each([
-    { zone: "America/Los_Angeles", now: "2026-12-01T07:30:00Z", amount: "€120.00" }, // 23:30 on 30 November there
-    { zone: "Pacific/Auckland", now: "2026-11-30T10:30:00Z", amount: "€120.00" }, // 23:30 on 30 November there
-    { zone: "Pacific/Auckland", now: "2026-11-30T11:30:00Z", amount: "€45.00" }, // 00:30 on 1 December there
+    { zone: "America/Los_Angeles", now: "2026-12-01T07:30:00Z", amount: "£120.00" }, // 23:30 on 30 November there
+    { zone: "Pacific/Auckland", now: "2026-11-30T10:30:00Z", amount: "£120.00" }, // 23:30 on 30 November there
+    { zone: "Pacific/Auckland", now: "2026-11-30T11:30:00Z", amount: "£45.00" }, // 00:30 on 1 December there
   ])("in $zone at $now, today's sales are $amount", ({ zone, now, amount }) => {
     process.env.TZ = "UTC";
     setFormatOverride("en-US");
