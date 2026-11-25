@@ -23,6 +23,8 @@ export type CalendarSourceRecord = {
   color: string;
   defaultVisible: boolean;
   route?: string;
+  /** Set on local calendars (CLS- ids), which the owner edits. */
+  version?: number;
 };
 
 export type CalendarRecurrenceFrequency =

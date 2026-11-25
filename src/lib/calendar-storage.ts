@@ -7,6 +7,7 @@ import { invalidateRpc, upsertRpcPageRow } from "@/lib/query-client";
 import type {
   CalendarEventFormValues,
   CalendarEventRecord,
+  CalendarSourceRecord,
 } from "@/lib/calendar-events";
 
 function randomId(prefix: string) {
@@ -32,7 +33,7 @@ function createClientCalendarPublicId(prefix: string) {
     .join("")}`;
 }
 
-const CALENDAR_RPC_QUERIES = ["calendar.listCalendarPageData"] as const;
+const CALENDAR_RPC_QUERIES = ["calendar.listCalendarPageData", "activity.list"];
 
 export async function saveCalendarEvent(values: CalendarEventFormValues) {
   const {
@@ -76,4 +77,32 @@ export async function deleteCalendarEvent(id: string) {
   );
   invalidateRpc(CALENDAR_RPC_QUERIES);
   return saved;
+}
+
+export type CalendarSavePayload = {
+  id?: string;
+  title: string;
+  color: string;
+  defaultVisible: boolean;
+  expectedVersion?: number;
+};
+
+/** Adds a local calendar, or edits one's title, colour and default visibility. */
+export async function saveCalendar(payload: CalendarSavePayload) {
+  const saved = await rpcMutation<CalendarSourceRecord>(rpcApi.calendar.upsertCalendar, {
+    ...payload,
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(CALENDAR_RPC_QUERIES);
+  return saved;
+}
+
+/** Deletes a local calendar; the server refuses while events are on it. */
+export async function deleteCalendar(id: string) {
+  const deleted = await rpcMutation<{ id: string }>(rpcApi.calendar.deleteCalendar, {
+    id,
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(CALENDAR_RPC_QUERIES);
+  return deleted;
 }

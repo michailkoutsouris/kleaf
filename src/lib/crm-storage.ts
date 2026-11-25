@@ -51,14 +51,15 @@ export interface LeadSavePayload {
   notes?: string;
 }
 
-const LEAD_QUERIES = [rpcApi.crm.listLeads];
+// Every CRM write can change a lead's place in the list, its timeline and the due follow-ups.
+const CRM_QUERIES = [rpcApi.crm.listLeads, rpcApi.crm.listActivities, rpcApi.crm.listDueFollowUps, rpcApi.activity.list];
 
 export async function saveLead(input: LeadSavePayload): Promise<LeadRecord> {
   const saved = await rpcMutation<LeadRecord>(rpcApi.crm.upsertLead, {
     ...input,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(LEAD_QUERIES);
+  invalidateRpc(CRM_QUERIES);
   return saved;
 }
 
@@ -73,7 +74,7 @@ export async function updateLeadStage(
     lostReason,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc([...LEAD_QUERIES, rpcApi.crm.listActivities]);
+  invalidateRpc(CRM_QUERIES);
   return saved;
 }
 
@@ -90,7 +91,7 @@ export async function addLeadActivity(
     happenedAt,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc([rpcApi.crm.listActivities]);
+  invalidateRpc(CRM_QUERIES);
   return saved;
 }
 
@@ -99,7 +100,7 @@ export async function convertLead(id: string): Promise<LeadRecord & { customerId
     id,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc([...LEAD_QUERIES, rpcApi.customers.listCustomers, rpcApi.crm.listActivities]);
+  invalidateRpc([...CRM_QUERIES, rpcApi.customers.listCustomers]);
   return saved;
 }
 
@@ -108,5 +109,5 @@ export async function deleteLead(id: string): Promise<void> {
     id,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(LEAD_QUERIES);
+  invalidateRpc(CRM_QUERIES);
 }

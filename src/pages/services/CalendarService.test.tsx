@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,7 @@ import { setLanguage } from "@/lib/i18n";
 import type { CalendarPageData } from "@/lib/calendar-events";
 
 const useRpcQueryMock = vi.fn();
+const saveCalendarMock = vi.hoisted(() => vi.fn());
 const changeViewMock = vi.fn();
 const navigateMock = vi.fn();
 
@@ -55,6 +56,13 @@ vi.mock("@/context/PageActionsContext", () => ({
 
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
+}));
+
+vi.mock("@/lib/calendar-storage", () => ({
+  saveCalendarEvent: vi.fn(),
+  deleteCalendarEvent: vi.fn(),
+  saveCalendar: (...args: unknown[]) => saveCalendarMock(...args),
+  deleteCalendar: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-toast", () => ({
@@ -245,6 +253,44 @@ describe("/operations/calendar", () => {
 
     await user.click(screen.getByRole("radio", { name: "Agenda" }));
     expect(changeViewMock).toHaveBeenCalledWith("listWeek");
+  });
+
+  it("lists only the local calendars and saves an edit to one with its version", async () => {
+    const user = userEvent.setup();
+    saveCalendarMock.mockResolvedValue({ id: "CLS-1", title: "Garage" });
+    useRpcQueryMock.mockReturnValue({
+      data: {
+        ...CALENDAR_DATA,
+        calendars: [
+          ...CALENDAR_DATA.calendars,
+          { id: "CLS-1", title: "Workshop", color: "#0f766e", defaultVisible: true, version: 3 },
+        ],
+      },
+      isPending: false,
+      hasResolvedOnce: true,
+    });
+
+    render(<CalendarService />);
+    await user.click(screen.getByRole("button", { name: "Local calendars" }));
+    const dialog = await screen.findByRole("dialog", { name: "Local calendars" });
+    expect(within(dialog).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Workshop"]);
+
+    await user.click(within(dialog).getByRole("button", { name: "Edit calendar" }));
+    const form = await screen.findByRole("dialog", { name: "Edit calendar" });
+    await user.clear(within(form).getByLabelText(/Calendar name/));
+    await user.type(within(form).getByLabelText(/Calendar name/), "Garage");
+    await user.click(within(form).getByRole("switch", { name: "Show by default" }));
+    await user.click(within(form).getByRole("button", { name: /Save/ }));
+
+    await waitFor(() =>
+      expect(saveCalendarMock).toHaveBeenCalledWith({
+        id: "CLS-1",
+        expectedVersion: 3,
+        title: "Garage",
+        color: "#0f766e",
+        defaultVisible: false,
+      }),
+    );
   });
 
   it("restores and persists the cached calendar view", async () => {

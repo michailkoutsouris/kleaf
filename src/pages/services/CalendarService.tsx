@@ -25,6 +25,7 @@ import {
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
+import { LocalCalendarsDialog } from "@/components/calendar/LocalCalendarsDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1684,6 +1685,7 @@ const CalendarService = () => {
   const [selectedEvent, setSelectedEvent] =
     useState<CalendarEventRecord | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [localCalendarsOpen, setLocalCalendarsOpen] = useState(false);
   const [layoutOverrides, setLayoutOverrides] = useState<CalendarLayoutOverrides>(
     EMPTY_CALENDAR_LAYOUT_OVERRIDES,
   );
@@ -2327,6 +2329,15 @@ const CalendarService = () => {
                   type="button"
                   variant="outline"
                   size="icon"
+                  aria-label={t("Local calendars")}
+                  onClick={() => setLocalCalendarsOpen(true)}
+                >
+                  <CalendarGlyph className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
                   aria-label={t("Export Calendar")}
                   onClick={() => setExportOpen(true)}
                 >
@@ -2532,6 +2543,12 @@ const CalendarService = () => {
           setEventDialogOpen(true);
         }}
         onDeleted={() => setSelectedEvent(null)}
+      />
+
+      <LocalCalendarsDialog
+        open={localCalendarsOpen}
+        calendars={calendars}
+        onClose={() => setLocalCalendarsOpen(false)}
       />
 
       <CalendarExportDialog
