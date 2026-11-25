@@ -41,6 +41,8 @@ const upsertCatalogItem = z
     itemType: itemType.optional().nullable(),
     defaultPrice: money.optional().nullable(),
     vatRate: money.optional().nullable(),
+    // The item's default tax group (an id from settings); null clears it, left out keeps it.
+    taxGroupId: z.string().max(64).optional().nullable(),
     unitLabel: shortText.optional().nullable(),
     isActive: z.boolean().optional().nullable(),
     isPotentialSale: z.boolean().optional().nullable(),

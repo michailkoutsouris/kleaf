@@ -26,6 +26,7 @@ import {
 import { HttpError } from "../session";
 import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, requireLocation, resolveRequiredLocation } from "./locations";
+import { requireTaxGroup } from "./settings";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
@@ -162,6 +163,7 @@ async function mapProduct(db: Db, orgId: string, item: Product) {
     customName: item.customName,
     defaultPrice: Number(item.defaultPrice ?? 0),
     vatRate: Number(item.vatRate ?? 0),
+    taxGroupId: item.taxGroupId ?? null,
     itemType,
     unitLabel: item.unitLabel ?? DEFAULT_UNIT,
     isActive: item.isActive !== false,
@@ -452,7 +454,10 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
       args.locationId != null && String(args.locationId).trim() !== ""
         ? await requireLocation(tx, orgId, args.locationId)
         : undefined;
-    const payload = catalogFields(args, template, itemType);
+    const payload = {
+      ...catalogFields(args, template, itemType),
+      ...(args.taxGroupId !== undefined ? { taxGroupId: await requireTaxGroup(tx, orgId, args.taxGroupId) } : {}),
+    };
 
     let saved: Product;
     if (existing) {

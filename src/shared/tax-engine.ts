@@ -1,0 +1,103 @@
+// The tax engine: one module that the local service and the window both use,
+// so a line's taxes come out the same on screen and in the business file. It
+// imports nothing, so the worker can import it too.
+//
+// Tax codes and groups are business-file settings (seeded from the country
+// preset). A line's group is the first of: the line's own, the customer's, the
+// catalog item's, the business default. Codes apply in the group's order; a
+// code flagged applyOnTop is computed on the net plus the taxes before it.
+// Exempt and reverse-charge codes put zero tax on the line and keep their note.
+//
+// Rounding: each code's tax is rounded to 2 decimals (half away from zero) on
+// each line, the line's tax is the sum of those, and a document's totals are
+// the sums of its rounded lines. A tax-included price stays the line's gross:
+// its tax is backed out and the net is the gross minus that tax.
+
+export type TaxKind = "standard" | "reduced" | "zero" | "exempt" | "reverse-charge";
+/** Text keyed by language code, as the country presets carry it. */
+export type Wording = Record<string, string>;
+export type TaxCode = { id: string; label: Wording; rate: number; kind: TaxKind; note: Wording; applyOnTop: boolean };
+export type TaxGroup = { id: string; label: Wording; codes: string[] };
+export type TaxSettings = {
+  taxCodes?: TaxCode[] | null;
+  taxGroups?: TaxGroup[] | null;
+  defaultTaxGroup?: string | null;
+};
+
+/** What one tax code put on a line: the code as it was then, and its rounded amount. */
+export type LineTax = {
+  code: string;
+  label: Wording;
+  rate: number;
+  kind: TaxKind;
+  note: Wording;
+  applyOnTop: boolean;
+  amount: number;
+};
+export type LineTaxes = { taxGroupId: string | null; net: number; tax: number; gross: number; taxes: LineTax[] };
+
+/** Round half away from zero to 2 decimals, on the decimal digits a number prints as (1.005 → 1.01). */
+export function roundMoney(value: number): number {
+  const [mantissa, exponent = "0"] = String(Math.abs(value)).split("e");
+  const shifted = Math.round(Number(`${mantissa}e${Number(exponent) + 2}`));
+  return shifted === 0 ? 0 : Math.sign(value) * Number(`${shifted}e-2`);
+}
+
+/** The line's tax group: the first one given (line, customer, item), else the business default. */
+export function lineTaxGroupId(settings: TaxSettings, ...overrides: Array<string | null | undefined>): string | null {
+  return overrides.find((id) => typeof id === "string" && id !== "") ?? settings.defaultTaxGroup ?? null;
+}
+
+export const findTaxGroup = (settings: TaxSettings, id: string | null | undefined) =>
+  (settings.taxGroups ?? []).find((group) => group.id === id) ?? null;
+
+/** Exempt and reverse-charge codes carry their note and no tax, whatever rate they hold. */
+const taxRate = (code: TaxCode) => (code.kind === "exempt" || code.kind === "reverse-charge" ? 0 : code.rate / 100);
+
+/**
+ * The taxes on one line of `amount` (quantity × price − discount) under the
+ * group `taxGroupId`. With `pricesIncludeTax` the amount is the gross and the
+ * tax is backed out of it; otherwise it is the net and the tax is added.
+ * An unknown or empty group puts no tax on the line.
+ */
+export function computeLineTaxes(
+  settings: TaxSettings,
+  { amount, pricesIncludeTax, taxGroupId }: { amount: number; pricesIncludeTax: boolean; taxGroupId: string | null },
+): LineTaxes {
+  const byId = new Map((settings.taxCodes ?? []).map((code) => [code.id, code]));
+  const group = findTaxGroup(settings, taxGroupId);
+  const codes = (group?.codes ?? []).flatMap((id) => byId.get(id) ?? []);
+  const snapshot = (code: TaxCode, value: number): LineTax => ({
+    code: code.id,
+    label: code.label,
+    rate: code.rate,
+    kind: code.kind,
+    note: code.note,
+    applyOnTop: code.applyOnTop,
+    amount: roundMoney(value),
+  });
+
+  let taxes: LineTax[];
+  if (pricesIncludeTax) {
+    // Each code's share of the net, compounding over the codes before it.
+    const shares: number[] = [];
+    for (const code of codes) {
+      shares.push(taxRate(code) * (1 + (code.applyOnTop ? shares.reduce((sum, share) => sum + share, 0) : 0)));
+    }
+    const net = amount / (1 + shares.reduce((sum, share) => sum + share, 0));
+    taxes = codes.map((code, i) => snapshot(code, net * shares[i]));
+  } else {
+    taxes = [];
+    for (const code of codes) {
+      const earlier = code.applyOnTop ? taxes.reduce((sum, tax) => sum + tax.amount, 0) : 0;
+      taxes.push(snapshot(code, (amount + earlier) * taxRate(code)));
+    }
+  }
+  const tax = roundMoney(taxes.reduce((sum, entry) => sum + entry.amount, 0));
+  const gross = pricesIncludeTax ? roundMoney(amount) : roundMoney(amount + tax);
+  return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax), tax, gross, taxes };
+}
+
+/** Wording in `language`, else English, else the first language it has. */
+export const pickWording = (wording: Wording | null | undefined, language: string) =>
+  wording?.[language] || wording?.en || Object.values(wording ?? {}).find(Boolean) || "";

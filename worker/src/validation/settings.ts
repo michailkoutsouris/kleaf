@@ -17,21 +17,19 @@ const compiles = (pattern: string) => {
   }
 };
 const documentKind = z.string().min(1).max(200);
+const taxCode = {
+  id: taxCodeId,
+  label: wording,
+  rate: z.number().min(0).max(100),
+  kind: z.enum(["standard", "reduced", "zero", "exempt", "reverse-charge"]),
+  note: wording,
+  applyOnTop: z.boolean(),
+};
+const taxGroup = { id: taxCodeId, label: wording, codes: z.array(taxCodeId).max(20) };
 const countrySettings = {
   pricesIncludeTax: z.boolean(),
-  taxCodes: z
-    .array(
-      z.object({
-        id: taxCodeId,
-        label: wording,
-        rate: z.number().min(0).max(100),
-        kind: z.enum(["standard", "reduced", "zero", "exempt", "reverse-charge"]),
-        note: wording,
-        applyOnTop: z.boolean(),
-      }),
-    )
-    .max(200),
-  taxGroups: z.array(z.object({ id: taxCodeId, label: wording, codes: z.array(taxCodeId).max(20) })).max(200),
+  taxCodes: z.array(z.object(taxCode)).max(200),
+  taxGroups: z.array(z.object(taxGroup)).max(200),
   defaultTaxGroup: taxCodeId,
   taxId: z
     .object({
@@ -135,6 +133,9 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
   "settings.updateCountrySettings": z
     .object({ ...mutationBase, ...z.object(countrySettings).partial().shape })
     .passthrough(),
+  // One tax code or group, added or replacing the one with its id.
+  "settings.saveTaxCode": z.object({ ...mutationBase, ...taxCode }).passthrough(),
+  "settings.saveTaxGroup": z.object({ ...mutationBase, ...taxGroup, isDefault: z.boolean().optional() }).passthrough(),
   "settings.updatePaymentSettings": z
     .object({
       ...mutationBase,

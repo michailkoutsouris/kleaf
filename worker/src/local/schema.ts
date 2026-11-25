@@ -134,6 +134,7 @@ export const customers = sqliteTable(
     isActive: bool(),
     priceListId: text(), // PLS- publicId (FK-by-publicId)
     creditLimit: money(),
+    taxGroupId: text(), // a tax group id from settings; overrides the items' groups (e.g. exempt)
     createdByUserId: text(),
   },
   (t) => [
@@ -516,6 +517,7 @@ export const productsServices = sqliteTable(
     customName: text().notNull(),
     defaultPrice: money(),
     vatRate: rate(),
+    taxGroupId: text(), // the item's default tax group (an id from settings); none means the business default
     itemType: text(), // product | service | bundle, chosen by the owner
     unitLabel: text(), // a unit code ("pcs", "hour", …) the UI shows in its language
     locationId: text(), // LOC- publicId; mandatory on create
@@ -783,8 +785,12 @@ export const customerSaleItems = sqliteTable(
     quantity: quantity(),
     unitPrice: money(),
     discountAmount: money(),
-    lineTotal: money(),
+    lineTotal: money(), // the gross: what the customer pays for the line
     vatRate: rate(),
+    taxGroupId: text(), // the tax group the line used
+    netAmount: money(),
+    taxAmount: money(),
+    taxes: text({ mode: "json" }), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
     notes: text(),
     name: text(),
     unitLabel: text(),
