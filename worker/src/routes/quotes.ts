@@ -24,7 +24,7 @@ import type { RpcHandler } from "./types";
 import {
   CUSTOMER_SALE_ENTITY_KINDS,
   upsertCustomerSaleInTransaction,
-} from "./customerSales";
+} from "./customerSalesPostgres";
 import { businessToday } from "../lib/zonedDateTime";
 
 type Quote = typeof quotes.$inferSelect;

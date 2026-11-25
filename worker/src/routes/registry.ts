@@ -66,7 +66,6 @@ import type { LocalRpcHandler, RpcHandler } from "./types";
 export const rpcHandlers: Record<string, RpcHandler> = {
   ...stockCountHandlers,
   ...purchaseOrderHandlers,
-  ...customerSaleHandlers,
   ...registerClosureHandlers,
   ...invoiceHandlers,
   ...vehicleHandlers,
@@ -110,6 +109,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...priceListHandlers,
   ...serviceAppointmentHandlers,
   ...agentGrantHandlers,
+  ...customerSaleHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
