@@ -187,7 +187,10 @@ function stripUndefined<T extends Record<string, unknown>>(value: T): T {
 
 const INVOICE_RPC_QUERIES = [
   "invoices.listInvoices",
+  // A sale's documents are issued from the Sales page: its views refresh too.
+  "customerSales.listCustomerSales",
   "pageData.getReportsPageData",
+  "receivables.getAging",
   // Invoice creators are triggered from repair orders / vehicle sales /
   // rentals, so refresh the vehicles cluster too.
   "pageData.getVehiclesPageData",
@@ -355,34 +358,6 @@ export async function updateDeliveryStatus(
   upsertRpcListRow("invoices.listInvoices", saved);
   invalidateRpc(INVOICE_RPC_QUERIES);
   return saved;
-}
-
-export type EmailInvoiceResult = {
-  sent: boolean;
-  skipped: boolean;
-  to: string;
-  configured: boolean;
-};
-
-/** Email the document's PDF (base64) to the customer. */
-export async function emailInvoice(
-  id: string,
-  pdfBase64: string,
-  options: { to?: string; subject?: string; message?: string } = {},
-) {
-  const result = await rpcMutation<EmailInvoiceResult>(
-    rpcApi.invoices.emailInvoice,
-    stripUndefined({
-      id,
-      pdfBase64,
-      to: options.to,
-      subject: options.subject,
-      message: options.message,
-      clientMutationId: createClientMutationId(),
-    }),
-  );
-  invalidateRpc(INVOICE_RPC_QUERIES);
-  return result;
 }
 
 /** Issue a credit note (πιστωτικό) that fully credits the given invoice. */

@@ -158,6 +158,14 @@ describe("customer sales server-authoritative routing", () => {
   });
 });
 
+// Issuing or removing a document changes the invoices list and the sales and receivables views that show it.
+const INVOICE_QUERIES = [
+  "invoices.listInvoices",
+  "customerSales.listCustomerSales",
+  "pageData.getReportsPageData",
+  "receivables.getAging",
+];
+
 describe("invoice creators server-authoritative routing", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -166,6 +174,7 @@ describe("invoice creators server-authoritative routing", () => {
     invalidateRpcMock.mockReset();
     upsertRpcListRowMock.mockReset();
     removeRpcListRowMock.mockReset();
+    createClientMutationIdMock.mockImplementation(() => "cmid-test");
   });
 
   it("routes createCustomerSaleInvoice with a mutation id", async () => {
@@ -184,9 +193,46 @@ describe("invoice creators server-authoritative routing", () => {
       "invoices.listInvoices",
       expect.objectContaining({ publicId: "INV-1" }),
     );
-    expect(invalidateRpcMock).toHaveBeenCalledWith(
-      expect.arrayContaining(["invoices.listInvoices"]),
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(INVOICE_QUERIES));
+  });
+
+  it("routes createCreditNote with the credited invoice and a mutation id", async () => {
+    rpcMutationMock.mockResolvedValue({ publicId: "INV-2", relatedInvoicePublicId: "INV-1" });
+    const { createCreditNote } = await import("./invoices-storage");
+
+    await createCreditNote("INV-1");
+    expect(rpcMutationMock.mock.calls[0][0]).toBe("invoices.createCreditNote");
+    expect(rpcMutationMock.mock.calls[0][1]).toEqual({ id: "INV-1", clientMutationId: "cmid-test" });
+    expect(upsertRpcListRowMock).toHaveBeenCalledWith(
+      "invoices.listInvoices",
+      expect.objectContaining({ publicId: "INV-2" }),
     );
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(INVOICE_QUERIES));
+  });
+
+  it("sends a fresh client mutation id with every invoice and credit-note submit", async () => {
+    createClientMutationIdMock.mockImplementation(() => crypto.randomUUID());
+    rpcMutationMock.mockResolvedValue({ publicId: "INV-1" });
+    const storage = await import("./invoices-storage");
+
+    await storage.createCustomerSaleInvoice("SAL-1", {});
+    await storage.createCustomerSaleInvoice("SAL-1", {});
+    await storage.createCreditNote("INV-1");
+    await storage.createCreditNote("INV-1");
+    await storage.createDeliveryNote("SAL-1");
+    await storage.updateDeliveryStatus("INV-3", "delivered");
+    await storage.updateInvoiceLanguage("INV-1", "en");
+    await storage.deleteInvoice("INV-2");
+    const ids = rpcMutationMock.mock.calls.map(([, args]) => args.clientMutationId);
+    expect(new Set(ids).size).toBe(8);
+    for (const call of invalidateRpcMock.mock.calls) {
+      expect(call[0]).toEqual(expect.arrayContaining(INVOICE_QUERIES));
+    }
+  });
+
+  it("has no email-send RPC: the window drafts the email in the owner's mail app", async () => {
+    const storage = await import("./invoices-storage");
+    expect("emailInvoice" in storage).toBe(false);
   });
 
   it("routes createRepairOrderInvoice with a mutation id", async () => {
@@ -225,7 +271,7 @@ describe("invoice creators server-authoritative routing", () => {
       "invoices.listInvoices",
       "INV-1",
     );
-    expect(invalidateRpcMock).toHaveBeenCalled();
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(INVOICE_QUERIES));
   });
 
   it("routes updateInvoiceLanguage with the new language", async () => {
