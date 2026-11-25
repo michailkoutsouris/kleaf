@@ -5769,7 +5769,21 @@ export const en: Record<string, string> = {
   // Help: report an issue and About
   "Report an issue": "Report an issue",
   "Releases": "Releases",
-  "LM Korvin never checks for updates. To update, download a newer release from this address.": "LM Korvin never checks for updates. To update, download a newer release from this address.",
+
+  // Desktop app: automatic updates from GitHub Releases (ADR-0004)
+  "Updates": "Updates",
+  "At launch and once a day, LM Korvin asks the project's GitHub Releases for a newer version. The request reveals the app version and your IP address to GitHub, and no business data.": "At launch and once a day, LM Korvin asks the project's GitHub Releases for a newer version. The request reveals the app version and your IP address to GitHub, and no business data.",
+  "Check for updates automatically": "Check for updates automatically",
+  "A newer version downloads in the background and installs when you choose Restart to update, after a backup of the open business file.": "A newer version downloads in the background and installs when you choose Restart to update, after a backup of the open business file.",
+  "This copy was installed from the MSI package. A newer MSI package updates it.": "This copy was installed from the MSI package. A newer MSI package updates it.",
+  "Last update check": "Last update check",
+  "Restart to update": "Restart to update",
+  "LM Korvin {{version}} is ready to install.": "LM Korvin {{version}} is ready to install.",
+  "An update is ready": "An update is ready",
+  "The update must wait": "The update must wait",
+  "Unlock the business file first, so that LM Korvin can back it up before the update.": "Unlock the business file first, so that LM Korvin can back it up before the update.",
+  "No update has been downloaded.": "No update has been downloaded.",
+  "Turn the update check on or off.": "Turn the update check on or off.",
 
   // Desktop app: business file security (change passphrase, new recovery key, reveal key)
   "Business file security": "Business file security",

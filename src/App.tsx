@@ -29,6 +29,8 @@ import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { ConvexErrorBoundary } from "@/components/ConvexErrorBoundary";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
+import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
+import { desktop } from "@/lib/desktop";
 // Pages are lazy route-level chunks: the initial bundle carries only the shell
 // (providers, layout, guards); each page loads on first navigation and is
 // cached by the browser afterwards.
@@ -347,6 +349,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <BusinessFileGate>
+          {desktop ? <UpdateReadyNotice api={desktop} /> : null}
           <BrowserRouter
             future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
           >
