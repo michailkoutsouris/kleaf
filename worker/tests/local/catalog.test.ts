@@ -417,8 +417,25 @@ describe("deleting a catalog item", () => {
     ).rejects.toMatchObject({ code: "DELETE_BLOCKED", message: "Resolve these first: 1 inventory-managed item" });
   });
 
-  // Sale lines are not on the business file yet.
-  it.todo("is refused while a sale line refers to it, even with cascade (with customer sales)");
+  it("is refused while a sale line refers to it, even with cascade", async () => {
+    const { service } = await catalogFile();
+    const item = await saveItem(service, { customName: "Repair", itemType: "service", defaultPrice: 40, manualTemplate: { templateName: "Repair" } });
+    await call(service, "customerSales.upsertCustomerSale", {
+      date: "2026-02-01",
+      paymentMethod: "cash",
+      items: [{ catalogItemId: item.id, quantity: 1, unitPrice: 40 }],
+      clientMutationId: crypto.randomUUID(),
+    });
+
+    expect(await call(service, "entities.deleteAnalyze", { entityType: "product_service", id: item.id })).toMatchObject({
+      manual: [{ key: "sales", label: "sale line", kind: "manual", count: 1 }],
+      canCascade: false,
+    });
+    await expect(
+      call(service, "catalog.deleteCatalogItem", { id: item.id, cascade: true, clientMutationId: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ code: "DELETE_BLOCKED", message: "Resolve these first: 1 sale line" });
+    expect(await call(service, "catalog.getCatalogItem", { id: item.id })).toMatchObject({ id: item.id });
+  });
 });
 
 describe("catalog changes in History", () => {
