@@ -26,7 +26,7 @@ describe("supplier import preview", () => {
 
     const result = await preview({
       rows: [
-        ["Acme Parts", "orders@acme.example", "Greece", "210 123 4567", "Ignored: notes are not mapped"],
+        ["Acme Parts", "Orders@Acme.example", "Greece", "210 123 4567", "Ignored: notes are not mapped"],
         ["Nordic Tools", "", "SE", "", ""],
       ],
       mapping: { name: 0, email: 1, country: 2, phone: 3 },

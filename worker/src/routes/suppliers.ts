@@ -549,14 +549,15 @@ const IMPORT_FIELDS = [
 
 /**
  * A row's supplier as the supplier form saves it: a name is required, the
- * country is stored as its ISO alpha-3 code and phones as E.164 when they parse.
+ * country is stored as its ISO alpha-3 code, phones as E.164 when they parse
+ * and the email in lower case.
  */
 function importedSupplier(values: Record<string, string>) {
   if (!values.name) throw new FieldError("name", "Supplier name is required");
   const country = values.country ? normalizeCountryToAlpha3(values.country) : undefined;
   if (values.country && !country) throw new FieldError("country", "Supplier country is invalid");
   const phone = (value: string | undefined) => (value ? (normalizePhoneToE164(value, { country }) ?? value) : undefined);
-  return { ...values, country, phone: phone(values.phone), mobile: phone(values.mobile) };
+  return { ...values, email: values.email?.toLowerCase(), country, phone: phone(values.phone), mobile: phone(values.mobile) };
 }
 
 const checkImportRows = (args: Record<string, any>) =>
