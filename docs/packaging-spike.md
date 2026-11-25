@@ -22,19 +22,25 @@ runners: `macos-15` (arm64), `macos-15-intel` (x64), `windows-2022` (x64),
    desktop:package --x64` or `--arm64`. The release fuses are flipped and
    checked after packing, before any installer is made (`desktop/fuses.ts`),
    so a wrong fuse fails the job.
-2. It installs every package with the network disconnected, checks the
-   installed app's fuses again, and launches each install offline
-   (`desktop/ci/spike.ts install`). A launch passes when the app is still
-   running after 20 s and has created its user data.
+2. It checks the update metadata electron-updater reads (`latest*.yml` names
+   the target's update packages with their SHA-512), installs every package
+   with the network disconnected, checks the installed app's fuses again, and
+   launches each install offline (`desktop/ci/spike.ts install`). A launch
+   passes when the app is still running after 20 s and has created its user
+   data. These launches have the update check on, as a first launch does: an
+   attempt to reach the update host is allowed and recorded, and any other
+   destination fails the job (`desktop/ci/egress.ts`). The kept install
+   launches once more with the update check off and must make no attempt at all.
 3. It turns the kept install into the test build: the same files with the
    inspector fuse on, because Playwright's Electron launcher needs it
    (`desktop/ci/spike.ts test-build`).
 4. It runs the whole desktop suite (`desktop/e2e/*.spec.ts`) on the test build
    with all outbound traffic blocked and monitored (`desktop/ci/spike.ts
-   offline`). Before each monitored run, a control process tries a host lookup
-   and a connection, and the run fails unless the monitor saw them. The one
-   test that makes a lookup on purpose (the in-suite monitor's own check) runs
-   in a step of its own.
+   offline`), the update check off (the update tests use a fake release feed
+   on loopback). Before each monitored run, a control process tries a host
+   lookup and a connection, and the run fails unless the monitor saw them. The
+   one test that makes a lookup on purpose (the in-suite monitor's own check)
+   runs in a step of its own.
 
 A second job on macOS arm64, Windows x64 and Linux x64 then restores the
 first-milestone backup that every target made, with that backup's recovery
@@ -338,6 +344,11 @@ while it derived the key drops the key and answers `LOCKED`
   still blocks a downloaded copy until the person allows it.
 - **Debugging port.** `--remote-debugging-port` is a Chromium switch no fuse
   turns off, so the release accepts it on its command line.
+- **Update metadata.** Each job writes its own `latest*.yml` (`docs/updates.md`).
+  Linux names them per arch (`latest-linux.yml`, `latest-linux-arm64.yml`), but
+  macOS and Windows write one name per OS: a release builds both arches of each
+  in one electron-builder run, or merges the files, so `latest-mac.yml` lists
+  both zips and `latest.yml` names an installer for both (#66).
 
 ## Reproduce locally (macOS)
 

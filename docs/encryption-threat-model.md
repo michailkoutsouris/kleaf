@@ -22,8 +22,10 @@ feature that is planned but not in the app yet is marked as such.
   computer sleeps and, on macOS and Windows, when the screen locks.
 - A backup is one file: the encrypted database, its key slots (never a device
   unlock) and a checksum.
-- The app makes no outbound requests, so nothing from the business file is
-  sent anywhere by LM Korvin.
+- The app's one outbound request is its update check, which sends no business
+  data ([updates.md](updates.md)), so nothing from the business file is sent
+  anywhere by LM Korvin. Before an update installs, the open business file is
+  backed up and locked.
 
 ## What encryption protects
 
