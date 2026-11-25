@@ -4695,4 +4695,5 @@ export const es: Record<string, string> = {
   "Time zone": "Zona horaria",
   "Today in this time zone:": "Hoy en esta zona horaria:",
   "Schedules use the business time zone, which you change in Settings.": "Las agendas usan la zona horaria de la empresa, que se cambia en Configuración.",
+  "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "{{label}}: el valor no parece válido. Revise si hay errores de escritura; puede guardarlo igualmente.",
 };

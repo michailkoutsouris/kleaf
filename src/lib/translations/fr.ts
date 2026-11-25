@@ -4695,4 +4695,5 @@ export const fr: Record<string, string> = {
   "Time zone": "Fuseau horaire",
   "Today in this time zone:": "Aujourd'hui dans ce fuseau horaire :",
   "Schedules use the business time zone, which you change in Settings.": "Les plannings utilisent le fuseau horaire de l'entreprise, que vous modifiez dans les paramètres.",
+  "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "{{label}} : la valeur ne semble pas valide. Vérifiez les fautes de frappe ; vous pouvez tout de même l'enregistrer.",
 };

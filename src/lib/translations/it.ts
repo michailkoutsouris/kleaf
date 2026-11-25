@@ -4695,4 +4695,5 @@ export const it: Record<string, string> = {
   "Time zone": "Fuso orario",
   "Today in this time zone:": "Oggi in questo fuso orario:",
   "Schedules use the business time zone, which you change in Settings.": "Le agende usano il fuso orario dell'attività, che si cambia nelle Impostazioni.",
+  "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "{{label}}: il valore non sembra valido. Controlli eventuali errori di battitura; può comunque salvarlo.",
 };

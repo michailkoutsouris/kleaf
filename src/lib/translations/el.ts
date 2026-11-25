@@ -5998,4 +5998,5 @@ export const el: Record<string, string> = {
   "Time zone": "Ζώνη ώρας",
   "Today in this time zone:": "Σήμερα σε αυτή τη ζώνη ώρας:",
   "Schedules use the business time zone, which you change in Settings.": "Τα προγράμματα χρησιμοποιούν τη ζώνη ώρας της επιχείρησης, την οποία αλλάζετε στις Ρυθμίσεις.",
+  "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "{{label}}: η τιμή δεν φαίνεται έγκυρη. Ελέγξτε για τυπογραφικό λάθος· μπορείτε πάντως να την αποθηκεύσετε.",
 };

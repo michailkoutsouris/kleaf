@@ -5875,4 +5875,5 @@ export const en: Record<string, string> = {
   "Time zone": "Time zone",
   "Today in this time zone:": "Today in this time zone:",
   "Schedules use the business time zone, which you change in Settings.": "Schedules use the business time zone, which you change in Settings.",
+  "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.",
 };
