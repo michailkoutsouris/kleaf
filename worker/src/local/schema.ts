@@ -73,6 +73,32 @@ const syncState = () => ({
 
 const bool = () => integer({ mode: "boolean" });
 
+// ── price lists ─────────────────────────────────────────────────────────────
+
+/**
+ * Customer price lists: per-item quantity tiers (price_list_items) plus a
+ * percentage adjustment for every other item. Customers refer to theirs by
+ * PLS- publicId (customers.price_list_id).
+ */
+export const priceLists = sqliteTable(
+  "price_lists",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // PLS-XXXXXXXX
+    ...syncState(),
+    name: text().notNull(),
+    adjustmentPercent: rate(),
+    notes: text(),
+    isActive: bool(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("price_lists_org").on(t.organizationId),
+    uniqueIndex("price_lists_public").on(t.organizationId, t.publicId),
+  ],
+);
+
 // ── customers ───────────────────────────────────────────────────────────────
 
 export const customers = sqliteTable(
@@ -114,32 +140,18 @@ export const customers = sqliteTable(
     uniqueIndex("customers_public").on(t.organizationId, t.publicId),
     index("customers_full_name").on(t.organizationId, t.fullName),
     index("customers_email").on(t.organizationId, t.email),
+    foreignKey({
+      name: "customers_price_list_fk",
+      columns: [t.organizationId, t.priceListId],
+      foreignColumns: [priceLists.organizationId, priceLists.publicId],
+    }),
   ],
 );
 
 export type Customer = typeof customers.$inferSelect;
 
-// The customer handlers also read these two tables. Their own handlers move
-// here with "Price lists on SQLite" and "Customer sales and receivables on SQLite".
-
-export const priceLists = sqliteTable(
-  "price_lists",
-  {
-    id: pk(),
-    ...orgTimestamps(),
-    publicId: text().notNull(), // PLS-XXXXXXXX
-    ...syncState(),
-    name: text().notNull(),
-    adjustmentPercent: rate(),
-    notes: text(),
-    isActive: bool(),
-    createdByUserId: text(),
-  },
-  (t) => [
-    index("price_lists_org").on(t.organizationId),
-    uniqueIndex("price_lists_public").on(t.organizationId, t.publicId),
-  ],
-);
+// The customer handlers also read customer sales. Their own handlers move
+// here with "Customer sales and receivables on SQLite".
 
 export const customerSales = sqliteTable(
   "customer_sales",
@@ -529,6 +541,40 @@ export const productsServices = sqliteTable(
     locationReference("ps_location_fk", t),
   ],
 );
+
+/** A price list's tier: its unit price for a catalog item from `min_quantity` up. */
+export const priceListItems = sqliteTable(
+  "price_list_items",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // PLI-XXXXXXXX
+    ...syncState(),
+    priceListPublicId: text().notNull(), // PLS-
+    catalogItemPublicId: text().notNull(), // PSV- (products_services)
+    minQuantity: quantity().notNull(),
+    unitPrice: money().notNull(),
+  },
+  (t) => [
+    index("pli_org").on(t.organizationId),
+    uniqueIndex("pli_public").on(t.organizationId, t.publicId),
+    index("pli_list").on(t.priceListPublicId),
+    index("pli_list_item").on(t.priceListPublicId, t.catalogItemPublicId),
+    foreignKey({
+      name: "pli_price_list_fk",
+      columns: [t.organizationId, t.priceListPublicId],
+      foreignColumns: [priceLists.organizationId, priceLists.publicId],
+    }),
+    foreignKey({
+      name: "pli_catalog_item_fk",
+      columns: [t.organizationId, t.catalogItemPublicId],
+      foreignColumns: [productsServices.organizationId, productsServices.publicId],
+    }),
+  ],
+);
+
+export type PriceList = typeof priceLists.$inferSelect;
+export type PriceListItem = typeof priceListItems.$inferSelect;
 
 export const productInventoryComponents = sqliteTable(
   "product_inventory_components",

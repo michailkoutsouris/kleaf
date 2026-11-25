@@ -295,6 +295,18 @@ it; it follows the business country once setup asks for one. Test:
 `worker/tests/local/catalog.test.ts` (inventory items and suppliers are seeded by
 SQL until their modules move).
 
+Price lists (`routes/priceLists.ts`, PLS-, with quantity tiers PLI-) run on
+the business file, with customers' list assignment and credit limits.
+`priceLists.getResolvedPrices` is the one price oracle the sale and quote
+dialogs ask: the highest quantity tier the quantity reaches, else the list's
+percentage adjustment on the item's default price, else the default price,
+rounded to 2 decimals. Tiers refer to their list and catalog item, and
+customers to their list, by public id under foreign keys. A list customers
+use refuses deletion, saying how many. A save replaces the list's tiers, and
+its History entry carries them (`items`), so undoing an edit puts them back
+(`REPLACED_CHILDREN` in `src/local/reverse.ts`). Tests:
+`worker/tests/local/price-lists.test.ts`, `desktop/e2e/price-lists.spec.ts`.
+
 Suppliers (`routes/suppliers.ts`, the `inventory.*Supplier*` RPCs) run on the
 business file with their contacts (`inventory_supplier_contacts`): a save that
 sends `contacts` replaces them, and deleting a supplier deletes them. Their

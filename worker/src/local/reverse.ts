@@ -37,6 +37,14 @@ const AWAITING_STRATEGY = new Set(["invoice", "inventory_item", "customer_sale"]
 const IMPORTS: Record<string, string> = { customer_import: "customer" };
 const isImport = (entityType: string) => Object.hasOwn(IMPORTS, entityType);
 
+/**
+ * Owned children a save replaces as a set. The entry's snapshots list the live
+ * ones under `items` (by public id `id`), so undoing an edit puts them back.
+ */
+const REPLACED_CHILDREN: Record<string, { table: string; column: string }> = {
+  price_list: { table: "price_list_items", column: "price_list_public_id" },
+};
+
 /** Whether History offers an undo for this entity type on a business file. */
 export const isReversible = (entityType: string) =>
   isImport(entityType) || (Boolean(descriptorFor(entityType)?.reversible) && !AWAITING_STRATEGY.has(entityType));
@@ -203,6 +211,26 @@ function restoreFields(db: LocalDb, table: string, entity: Row, before: Row, aft
   db.run(sql`UPDATE ${identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
 }
 
+/** Puts back the children listed before an edit, unless the edit left their content as it was. */
+function restoreChildren(db: LocalDb, entityType: string, entity: Row, before: Row, after: Row | null, now: number) {
+  const children = REPLACED_CHILDREN[entityType];
+  if (!children || !Array.isArray(before.items)) return;
+  const content = (items: unknown) =>
+    JSON.stringify(Array.isArray(items) ? items.map(({ id: _id, ...rest }: Row) => rest) : null);
+  if (content(before.items) === content(after?.items)) return;
+  const listed = sql`(SELECT value FROM json_each(${JSON.stringify(before.items.map((item: Row) => item.id))}))`;
+  const columns = columnsOf(db, children.table);
+  const ofEntity = sql`${identifier(children.column)} = ${entity.public_id} AND "organization_id" = ${entity.organization_id}`;
+  db.run(sql`
+    UPDATE ${identifier(children.table)}
+    SET ${list([sql`"deleted_at" = ${now}`, sql`"deleted_by_user_id" = NULL`, ...touched(columns, now)])}
+    WHERE ${ofEntity} AND "deleted_at" IS NULL AND "public_id" NOT IN ${listed}`);
+  db.run(sql`
+    UPDATE ${identifier(children.table)}
+    SET ${list([sql`"deleted_at" = NULL`, sql`"deleted_by_user_id" = NULL`, ...touched(columns, now)])}
+    WHERE ${ofEntity} AND "deleted_at" IS NOT NULL AND "public_id" IN ${listed}`);
+}
+
 function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, before: Row, now: number) {
   const table = desc.table;
   const columns = columnsOf(db, table);
@@ -266,7 +294,10 @@ export function applyReverse(
   if (entry.action === "create") {
     if (entityBefore && entityBefore.deleted_at == null) softDelete(tx, desc, entityBefore, now);
   } else if (entry.action === "update") {
-    if (entityBefore && entry.before) restoreFields(tx, desc.table, entityBefore, entry.before, entry.after, now);
+    if (entityBefore && entry.before) {
+      restoreFields(tx, desc.table, entityBefore, entry.before, entry.after, now);
+      restoreChildren(tx, entry.entity_type, entityBefore, entry.before, entry.after, now);
+    }
   } else if (entry.action === "delete") {
     if (entry.before) undelete(tx, desc, entityBefore, entry.before, now);
   }
