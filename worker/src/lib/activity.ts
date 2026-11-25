@@ -172,9 +172,9 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   price_list: {
     type: "price_list",
     table: "price_lists",
-    reversible: false,
+    reversible: true,
     label: (r) => firstOf(r.name, r.publicId),
-    blockRefs: [],
+    blockRefs: [{ table: "customers", column: "price_list_id", label: "customer" }],
     cascadeRefs: [{ table: "price_list_items", column: "price_list_public_id" }],
   },
   lead: {
