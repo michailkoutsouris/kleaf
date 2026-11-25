@@ -33,6 +33,25 @@ export function getInvoiceFileName(invoice: InvoiceRecord) {
   return `${invoice.publicId}-${title || "invoice"}.pdf`;
 }
 
+/**
+ * The email draft that goes with a document's PDF, in the document's language:
+ * the customer's address on file (empty for the owner to fill in) and a
+ * subject and body naming the document. The owner's mail app sends it, if they do.
+ */
+export function invoiceEmailDraft(invoice: InvoiceRecord) {
+  const document = `${invoice.labels.title} ${invoice.documentNumber ?? invoice.publicId}`;
+  const issuer = invoice.issuerSnapshot?.name ?? "";
+  const customer = invoice.customerSnapshot?.name;
+  return {
+    to: invoice.customerSnapshot?.email ?? "",
+    subject: issuer ? `${document} — ${issuer}` : document,
+    body:
+      invoice.language === "en"
+        ? `Dear ${customer || "customer"},\n\nPlease find attached ${document}.\n\n${issuer}`
+        : `Αγαπητέ/ή ${customer || "πελάτη"},\n\nΕπισυνάπτεται ${document}.\n\n${issuer}`,
+  };
+}
+
 export function getInvoicePaymentLabel(invoice: InvoiceRecord) {
   return invoice.paymentMethod
     ? invoice.labels.paymentMethods[invoice.paymentMethod]

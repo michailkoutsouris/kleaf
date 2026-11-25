@@ -5,6 +5,8 @@ import { expect, test, type ElectronApplication, type Page } from "@playwright/t
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { pdfText } from "../../src/test/pdf-text";
+
 import {
   addCustomer,
   answerBackupFolderStep,
@@ -479,6 +481,111 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
     await reminder.getByRole("button", { name: "Print letter" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-printed", /Acme Ltd.*Payment reminder: \D*30\.00\D* outstanding.*Dear Acme Ltd,/);
     await expect(page.locator(".korvin-print-only")).toHaveCount(0);
+    expect(failures).toEqual([]);
+    await page.waitForTimeout(1_000);
+  });
+
+  expect(seen).toEqual({ network: [], sockets: [] });
+});
+
+test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, Greek and Cyrillic names drawn in the PDF, attempting no outbound connection", async () => {
+  const seen = await outboundAttempts(async (app, page) => {
+    await createBusinessFile(app, page, join(space.dir, "Invoice Test.korvin"));
+    // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+    const failures: string[] = [];
+    page.on("response", (response) => {
+      if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+        failures.push(`${response.status()} ${response.url()}`);
+      }
+    });
+    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
+    await mutate("locations.upsertLocation", { name: "Workshop", type: "garage" });
+    const customer = await mutate("customers.upsertCustomer", { customerType: "business", fullName: "Иван Петров", email: "ivan@example.test", country: "BGR" });
+    const lines = ["Widget repair", "Συντήρηση λέβητα", "Ремонт двигателя"];
+    const items = [];
+    for (const name of lines) {
+      items.push(await mutate("catalog.upsertCatalogItem", { customName: name, defaultPrice: 10, itemType: "service", manualTemplate: { templateName: name } }));
+    }
+    await mutate("customerSales.upsertCustomerSale", {
+      customerId: customer.publicId,
+      date: "2026-11-02",
+      paymentMethod: "cash",
+      items: items.map((item) => ({ catalogItemId: item.id, quantity: 1, unitPrice: 10 })),
+    });
+
+    // Invoice the sale from the Sales page.
+    await goTo(page, "/operations/sales");
+    await page.getByRole("row").filter({ hasText: "Иван Петров" }).getByRole("button", { name: "Send for invoicing" }).click();
+    await page.getByRole("dialog", { name: "Send for invoicing" }).getByRole("button", { name: "Create Invoice" }).click();
+    await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
+
+    await goTo(page, "/operations/invoicing");
+    const row = page.getByRole("row").filter({ hasText: "Иван Петров" });
+    const names = ["Иван Петров", ...lines];
+
+    // Save PDF: a download, written where the native save dialog says, every name drawn in the embedded font.
+    const saved = join(space.dir, "Invoice.pdf");
+    await answerSaveDialog(app, saved);
+    await row.getByRole("button", { name: "Save PDF" }).click();
+    await expect.poll(() => readFile(saved).then((bytes) => bytes.subarray(0, 5).toString(), () => "")).toBe("%PDF-");
+    await expect.poll(async () => (await readFile(saved)).length).toBeGreaterThan(10_000); // written in full
+    const { text, missing } = pdfText(await readFile(saved));
+    expect(missing).toBe(0);
+    for (const name of names) expect(text).toContain(name);
+    expect(text).toContain("TIM-00001");
+
+    // Email draft: the PDF saved where the person chose, a mailto draft to the customer naming the invoice, the file revealed.
+    await app.evaluate(({ shell }) => {
+      const record: { opened: string[]; revealed: string[] } = { opened: [], revealed: [] };
+      (globalThis as never as { shell: typeof record }).shell = record;
+      shell.openExternal = (async (url: string) => void record.opened.push(url)) as never;
+      shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
+    });
+    const drafted = join(space.dir, "Draft attachment.pdf");
+    await answerSaveDialog(app, drafted);
+    await row.getByRole("button", { name: "Email draft" }).click();
+    await expect(page.getByText("The document was saved and a draft opened in your mail app.")).toBeVisible();
+    expect(pdfText(await readFile(drafted)).text).toContain("Ремонт двигателя");
+    const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
+    expect(revealed).toEqual([drafted]);
+    expect(opened).toHaveLength(1);
+    const mailto = new URL(opened[0]);
+    expect(mailto.protocol).toBe("mailto:");
+    expect(mailto.pathname).toBe("ivan@example.test");
+    expect(mailto.searchParams.get("subject")).toMatch(/^\S.* TIM-00001$/);
+    expect(mailto.searchParams.get("body")).toContain("Иван Петров");
+    expect(mailto.searchParams.get("body")).toContain("TIM-00001");
+
+    // Print: Chromium's print path shows the invoice sheet alone.
+    await page.evaluate(() => {
+      window.print = () => {
+        const sheet = document.querySelector(".korvin-print-only");
+        document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
+        // A copy stays on the page, for the test to render through the print path itself.
+        if (sheet) document.body.append(Object.assign(sheet.cloneNode(true), { id: "printed-copy" }));
+      };
+    });
+    await row.getByRole("button", { name: "Print" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-printed", /TIM-00001/);
+    const printed = (await page.locator("body").getAttribute("data-printed"))!;
+    for (const name of names) expect(printed).toContain(name);
+    await expect(page.locator(".korvin-print-only:not(#printed-copy)")).toHaveCount(0);
+    const paper = await app.evaluate(async ({ BrowserWindow }) =>
+      (await BrowserWindow.getAllWindows()[0].webContents.printToPDF({})).toString("base64"),
+    );
+    const onPaper = pdfText(Buffer.from(paper, "base64")).text;
+    for (const name of names) expect(onPaper).toContain(name);
+    await page.evaluate(() => document.getElementById("printed-copy")?.remove());
+
+    // A credit note against it, and both documents in History from the desktop app.
+    await row.getByRole("button", { name: "Issue credit note" }).click();
+    await page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Issue credit note" }).click();
+    await expect(page.getByText("Credit note issued")).toBeVisible();
+    const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "invoice");
+    expect(history.map((e: { action: string; entityLabel: string; changeSource: string }) => [e.action, e.entityLabel, e.changeSource])).toEqual([
+      ["create", "PT-00001", "desktop"],
+      ["create", "TIM-00001", "desktop"],
+    ]);
     expect(failures).toEqual([]);
     await page.waitForTimeout(1_000);
   });
