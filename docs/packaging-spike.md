@@ -6,7 +6,7 @@ macOS, Windows and Linux, each on x64 and arm64. This page records what CI
 measured and every gate item that failed, with its cause and a proposed
 change.
 
-Source: run [45528943914](https://github.com/michailkoutsouris/lm-korvin/actions/runs/45528943914)
+Source: run [45532802155](https://github.com/michailkoutsouris/lm-korvin/actions/runs/45532802155)
 of the `Desktop packages` workflow on branch `ticket/11`; its
 `measurements-*` artifacts hold the raw numbers. Earlier runs on the branch
 found the failed items below.
@@ -174,7 +174,7 @@ manager, say) it falls back to `basic_text` even with a keyring daemon up. So
 After a forced kill of every app process mid-session, with the business file
 unlocked and its WAL file still present, no app-owned file held the
 customer's name (UTF-8 or UTF-16), a slice of the attachment's stored bytes,
-or the same bytes in base64. It scanned 58 to 74 files per target: the
+or the same bytes in base64. It scanned 59 to 74 files per target: the
 business file folder, the backups, the user data, logs, crash dumps, the
 OS's cache folders for the app, macOS's saved application state, and every
 file changed in the temp folder during the test.
