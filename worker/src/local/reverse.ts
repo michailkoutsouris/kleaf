@@ -28,11 +28,9 @@ import { assertStaffSlotFree } from "./staffSlots";
 
 type Row = Record<string, any>;
 
-// shortcut: these entity types undo through Postgres-only strategies (sale
-// lines, invoice cancellation) in ../lib/activityReverse.ts. Port each strategy
-// with its module ("Customer sales and receivables", "Invoices and credit
-// notes" on SQLite).
-const AWAITING_STRATEGY = new Set(["invoice", "customer_sale"]);
+// shortcut: invoices undo through a Postgres-only strategy (cancellation) in
+// ../lib/activityReverse.ts. Port it with "Invoices and credit notes on SQLite".
+const AWAITING_STRATEGY = new Set(["invoice"]);
 
 /**
  * History entries that stand for a whole import, by the entity type of the
@@ -282,50 +280,199 @@ function recordedDetail(tx: LocalDb, organizationId: string, entry: ActivityEntr
   return JSON.parse(movement.tracking_detail) as TrackingDetail;
 }
 
+const trackedItem = (item: Row) => ({
+  publicId: item.public_id,
+  itemName: item.item_name,
+  trackingMode: item.tracking_mode,
+  warrantyMonths: item.warranty_months,
+});
+
+/**
+ * Moves an inventory item's stock by `delta` with a compensating adjustment
+ * movement (reference `reversal`, the History entry's id), so stock history
+ * stays append-only. Refuses taking out stock the item no longer has. On a
+ * serial- or lot-tracked item it inverts exactly the units `detail` names, and
+ * refuses without one.
+ */
+function adjustStock(
+  tx: LocalDb,
+  organizationId: string,
+  entryId: string,
+  item: Row | undefined,
+  delta: number,
+  now: number,
+  detail: TrackingDetail | null = null,
+) {
+  if (!Number.isFinite(delta) || delta === 0) return;
+  if (!item) throw new HttpError(409, "An inventory item this undo needs is missing");
+  const stockBefore = Number(item.current_stock ?? 0);
+  const stockAfter = roundTo(stockBefore + delta, 3);
+  if (delta < 0 && item.track_stock !== 0 && item.allow_negative_stock !== 1 && stockAfter < 0) {
+    throw new HttpError(409, `Insufficient stock for "${item.item_name}" to undo this change`);
+  }
+  const tracked = trackedItem(item);
+  if (itemTrackingMode(tracked)) {
+    // Only a recorded movement says which units the registers must move back.
+    if (!detail) throw new HttpError(409, `"${item.item_name}" is serial/lot-tracked: correct its stock with a movement instead`);
+    invertTrackedDetail(tx, {
+      organizationId,
+      item: tracked,
+      detail,
+      direction: delta > 0 ? "restock" : "unreceive",
+      refType: "reversal",
+      refId: entryId,
+    });
+  }
+  tx.run(sql`
+    UPDATE inventory_items SET current_stock = ${stockAfter}, ${list(touched(columnsOf(tx, "inventory_items"), now))}
+    WHERE id = ${item.id}`);
+  const publicId = generatePublicIdCandidate("inventoryStockMovements");
+  tx.run(sql`
+    INSERT INTO inventory_stock_movements
+      (id, organization_id, public_id, sync_id, created_at, inventory_item_id, movement_type, quantity,
+       stock_before, stock_after, unit_cost, reference_type, reference_id, tracking_detail, notes)
+    VALUES (${crypto.randomUUID()}, ${organizationId}, ${publicId}, ${publicId}, ${now}, ${item.public_id}, 'adjustment',
+      ${roundTo(delta, 3)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entryId},
+      ${detail ? JSON.stringify(detail) : null}, 'History reversal: compensating adjustment')`);
+}
+
+const inventoryItem = (tx: LocalDb, organizationId: string, publicId: string) =>
+  tx.get<Row>(sql`SELECT * FROM inventory_items WHERE organization_id = ${organizationId} AND public_id = ${publicId} LIMIT 1`);
+
 /**
  * An inventory item's stock change is undone with a compensating adjustment
- * movement, so stock history stays append-only. On a serial- or lot-tracked
- * item it inverts exactly the units the undone movement carried. Returns the
- * entry's snapshots without the stock, for the other fields to restore as usual.
+ * movement, inverting the units of the recorded movement on a tracked item.
+ * Returns the entry's snapshots without the stock, for the other fields to
+ * restore as usual.
  */
 function compensateStock(tx: LocalDb, organizationId: string, entry: ActivityEntryRow, item: Row, now: number) {
   const { current_stock: stockWas, ...before } = entry.before!;
   const { current_stock: stockBecame, ...after } = entry.after ?? {};
   const delta = Number(stockWas) - Number(stockBecame);
-  if (Number.isFinite(delta) && delta !== 0) {
-    const stockBefore = Number(item.current_stock ?? 0);
-    const stockAfter = roundTo(stockBefore + delta, 3);
-    if (delta < 0 && item.track_stock !== 0 && item.allow_negative_stock !== 1 && stockAfter < 0) {
-      throw new HttpError(409, `Insufficient stock for "${item.item_name}" to undo this change`);
-    }
-    let detail: TrackingDetail | null = null;
-    const tracked = { publicId: item.public_id, itemName: item.item_name, trackingMode: item.tracking_mode, warrantyMonths: item.warranty_months };
-    if (itemTrackingMode(tracked)) {
-      detail = recordedDetail(tx, organizationId, entry, item, -delta);
-      // Only a recorded movement says which units the registers must move back.
-      if (!detail) throw new HttpError(409, `"${item.item_name}" is serial/lot-tracked: correct its stock with a movement instead`);
-      invertTrackedDetail(tx, {
-        organizationId,
-        item: tracked,
-        detail,
-        direction: delta > 0 ? "restock" : "unreceive",
-        refType: "reversal",
-        refId: entry.id,
-      });
-    }
-    tx.run(sql`
-      UPDATE inventory_items SET current_stock = ${stockAfter}, ${list(touched(columnsOf(tx, "inventory_items"), now))}
-      WHERE id = ${item.id}`);
-    const publicId = generatePublicIdCandidate("inventoryStockMovements");
-    tx.run(sql`
-      INSERT INTO inventory_stock_movements
-        (id, organization_id, public_id, sync_id, created_at, inventory_item_id, movement_type, quantity,
-         stock_before, stock_after, unit_cost, reference_type, reference_id, tracking_detail, notes)
-      VALUES (${crypto.randomUUID()}, ${organizationId}, ${publicId}, ${publicId}, ${now}, ${item.public_id}, 'adjustment',
-        ${roundTo(delta, 3)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entry.id},
-        ${detail ? JSON.stringify(detail) : null}, 'History reversal: compensating adjustment')`);
-  }
+  const detail = itemTrackingMode(trackedItem(item)) ? recordedDetail(tx, organizationId, entry, item, -delta) : null;
+  adjustStock(tx, organizationId, entry.id, item, delta, now, detail);
   return { before, after: entry.after ? after : null };
+}
+
+// ── customer sales ─────────────────────────────────────────────────────────
+// A sale's lines, the stock they took and the customer's totals move with the
+// sale, as the Postgres strategy in ../lib/activityReverse.ts does. The entry's
+// snapshots carry the lines (`items`) and stock impacts (`stock_impacts`), in
+// the camelCase of the rows they were taken from.
+
+/** Gives back the stock the sale's live impacts took and retires them. */
+function returnSaleStock(tx: LocalDb, organizationId: string, entryId: string, salePublicId: string, now: number) {
+  const taken = tx.all<{ inventory_item_id: string; quantity: number }>(sql`
+    SELECT inventory_item_id, sum(quantity_consumed) AS quantity FROM customer_sale_item_stock_impacts
+    WHERE organization_id = ${organizationId} AND customer_sale_id = ${salePublicId} AND deleted_at IS NULL
+    GROUP BY inventory_item_id`);
+  for (const { inventory_item_id, quantity } of taken) {
+    adjustStock(tx, organizationId, entryId, inventoryItem(tx, organizationId, inventory_item_id), Number(quantity), now);
+  }
+  tx.run(sql`
+    UPDATE customer_sale_item_stock_impacts SET deleted_at = ${now}, "version" = COALESCE("version", 1) + 1, updated_at = ${now}
+    WHERE organization_id = ${organizationId} AND customer_sale_id = ${salePublicId} AND deleted_at IS NULL`);
+  tx.run(sql`
+    UPDATE customer_sale_items SET deleted_at = ${now}, "version" = COALESCE("version", 1) + 1, updated_at = ${now}
+    WHERE organization_id = ${organizationId} AND customer_sale_id = ${salePublicId} AND deleted_at IS NULL`);
+}
+
+/** Puts back the snapshot's lines and stock impacts, taking that stock out again. */
+function restoreSaleLines(tx: LocalDb, organizationId: string, entryId: string, salePublicId: string, snapshot: Row, now: number) {
+  const restore = (table: string, rows: unknown, values: (row: Row) => Record<string, unknown>) => {
+    for (const row of Array.isArray(rows) ? (rows as Row[]) : []) {
+      if (!row.publicId) continue;
+      const fields = { customer_sale_id: salePublicId, ...values(row) };
+      const columns = Object.keys(fields);
+      tx.run(sql`
+        INSERT INTO ${identifier(table)}
+          (id, organization_id, public_id, sync_id, created_at, ${list(columns.map(identifier))})
+        VALUES (${crypto.randomUUID()}, ${organizationId}, ${row.publicId}, ${row.publicId}, ${now},
+          ${list(Object.values(fields).map((value) => sql`${bindable(value)}`))})
+        ON CONFLICT (organization_id, public_id) DO UPDATE SET
+          ${list(columns.map((column) => sql`${identifier(column)} = excluded.${identifier(column)}`))},
+          deleted_at = NULL, deleted_by_user_id = NULL, "version" = COALESCE("version", 1) + 1, updated_at = ${now}`);
+    }
+  };
+  restore("customer_sale_items", snapshot.items, (i) => ({
+    product_service_id: i.productServiceId ?? null,
+    product_service_public_id: i.productServicePublicId ?? null,
+    template_public_id: i.templatePublicId ?? null,
+    quantity: i.quantity ?? 0,
+    unit_price: i.unitPrice ?? 0,
+    discount_amount: i.discountAmount ?? 0,
+    line_total: i.lineTotal ?? 0,
+    vat_rate: i.vatRate ?? null,
+    notes: i.notes ?? null,
+    name: i.name ?? null,
+    unit_label: i.unitLabel ?? null,
+    category_code: i.categoryCode ?? null,
+    category_label: i.categoryLabel ?? null,
+  }));
+  const impacts = (Array.isArray(snapshot.stock_impacts) ? (snapshot.stock_impacts as Row[]) : []).filter(
+    (i) => i.inventoryItemId && Number(i.quantityConsumed) > 0,
+  );
+  for (const impact of impacts) {
+    adjustStock(tx, organizationId, entryId, inventoryItem(tx, organizationId, impact.inventoryItemId), -Number(impact.quantityConsumed), now);
+  }
+  restore("customer_sale_item_stock_impacts", impacts, (i) => ({
+    customer_sale_item_id: i.customerSaleItemId,
+    inventory_item_id: i.inventoryItemId,
+    quantity_consumed: Number(i.quantityConsumed),
+    impact_source: i.impactSource ?? "reversal",
+    source_product_service_id: i.sourceProductServiceId ?? null,
+    source_product_service_public_id: i.sourceProductServicePublicId ?? null,
+    notes: i.notes ?? null,
+  }));
+}
+
+/** Adds to a customer's running totals and re-derives the segment, as the sale handlers do. */
+function addToCustomerTotals(tx: LocalDb, organizationId: string, customerPublicId: unknown, amount: number, visits: number, now: number) {
+  if (!customerPublicId || (amount === 0 && visits === 0)) return;
+  const purchases = sql`max(0, COALESCE(total_purchases, 0) + ${amount})`;
+  const totalVisits = sql`max(0, COALESCE(total_visits, 0) + ${visits})`;
+  tx.run(sql`
+    UPDATE customers SET
+      total_purchases = ${purchases},
+      total_visits = ${totalVisits},
+      average_purchase_value = CASE WHEN ${totalVisits} > 0 THEN ${purchases} * 1.0 / ${totalVisits} ELSE 0 END,
+      customer_segment = CASE
+        WHEN ${totalVisits} <= 0 THEN 'new'
+        WHEN ${purchases} > 1000 THEN 'vip'
+        WHEN ${totalVisits} >= 5 THEN 'regular'
+        ELSE 'new' END,
+      "version" = COALESCE("version", 1) + 1, updated_at = ${now}
+    WHERE organization_id = ${organizationId} AND public_id = ${customerPublicId}`);
+}
+
+/** Undoes a sale's create, edit or delete: the sale row, its lines, the stock and the customer's totals together. */
+function reverseSale(tx: LocalDb, organizationId: string, entry: ActivityEntryRow, desc: EntityDescriptor, sale: Row | null, now: number) {
+  const salePublicId = entry.entity_public_id!;
+  const amount = (row: Row | null | undefined) => Number(row?.amount ?? 0);
+  if (entry.action === "create") {
+    if (!sale || sale.deleted_at != null) return;
+    returnSaleStock(tx, organizationId, entry.id, salePublicId, now);
+    softDelete(tx, desc, sale, now);
+    addToCustomerTotals(tx, organizationId, sale.customer_public_id, -amount(sale), -1, now);
+  } else if (entry.action === "delete" && entry.before) {
+    undelete(tx, desc, sale, entry.before, now);
+    restoreSaleLines(tx, organizationId, entry.id, salePublicId, entry.before, now);
+    addToCustomerTotals(tx, organizationId, entry.before.customer_public_id ?? sale?.customer_public_id, amount(entry.before), 1, now);
+  } else if (entry.action === "update" && sale && entry.before) {
+    returnSaleStock(tx, organizationId, entry.id, salePublicId, now);
+    restoreSaleLines(tx, organizationId, entry.id, salePublicId, entry.before, now);
+    restoreFields(tx, desc.table, sale, entry.before, entry.after, now);
+    // The edit may also have moved the sale to another customer: settle both.
+    const before = entry.before.customer_public_id ?? null;
+    const after = entry.after ? (entry.after.customer_public_id ?? null) : (sale.customer_public_id ?? null);
+    const afterAmount = entry.after ? amount(entry.after) : amount(sale);
+    if (before === after) {
+      addToCustomerTotals(tx, organizationId, before, amount(entry.before) - afterAmount, 0, now);
+    } else {
+      addToCustomerTotals(tx, organizationId, after, -afterAmount, -1, now);
+      addToCustomerTotals(tx, organizationId, before, amount(entry.before), 1, now);
+    }
+  }
 }
 
 /**
@@ -359,7 +506,9 @@ export function applyReverse(
   const blockers = blockersFor(tx, desc, entry, entityBefore);
   if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
 
-  if (entry.action === "create") {
+  if (entry.entity_type === "customer_sale") {
+    reverseSale(tx, organizationId, entry, desc, entityBefore, now);
+  } else if (entry.action === "create") {
     if (entityBefore && entityBefore.deleted_at == null) softDelete(tx, desc, entityBefore, now);
   } else if (entry.action === "update") {
     if (entityBefore && entry.before) {

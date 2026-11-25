@@ -11,7 +11,7 @@ import { Download, Loader2, Mail, Printer } from "@/components/ui/phosphor-icons
 import { useToast } from "@/hooks/use-toast";
 import type { AppointmentConfirmation } from "@/lib/appointment-confirmation";
 import { downloadBlob } from "@/lib/csv-export";
-import { desktop, desktopErrorText } from "@/lib/desktop";
+import { desktop, desktopErrorText, mailtoHref } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
 const renderPdf = async (confirmation: AppointmentConfirmation) =>
@@ -20,8 +20,7 @@ const renderPdf = async (confirmation: AppointmentConfirmation) =>
 /** The dev web build has no desktop shell: download the PDF and open the draft in the browser's mail handler. */
 function browserEmailDraft(confirmation: AppointmentConfirmation, pdf: Blob) {
   downloadBlob(confirmation.fileName, pdf);
-  const encode = (text: string) => encodeURIComponent(text.replace(/\n/g, "\r\n"));
-  window.location.href = `mailto:${encodeURIComponent(confirmation.to)}?subject=${encode(confirmation.subject)}&body=${encode(confirmation.body)}`;
+  window.location.href = mailtoHref(confirmation);
 }
 
 export function AppointmentConfirmationActions({ confirmation }: { confirmation: AppointmentConfirmation }) {

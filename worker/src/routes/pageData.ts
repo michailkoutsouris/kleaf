@@ -11,7 +11,6 @@ import {
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../lib/geo";
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { bookingHandlers } from "./bookings";
-import { customerSaleHandlers } from "./customerSales";
 import {
   buildRegisterClosureViews,
   registerClosureHandlers,
@@ -26,13 +25,13 @@ import { addDays, addMonths, businessToday, dateInTimeZone, sessionTimeZone, sta
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
 // Handlers this page-data layer composes (no registry import → no cycle).
-// Customers, suppliers, settings, the catalog, inventory and purchase orders
-// moved to the business file (ADR-0002), so their reads here only work again
-// once this module is ported too. The products & services page's read moved
-// with the catalog (routes/catalog.ts), the procurement page's with purchase
-// orders (routes/purchaseOrders.ts).
+// Customers, suppliers, settings, the catalog, inventory, purchase orders and
+// customer sales moved to the business file (ADR-0002), so their reads here
+// only work again once this module is ported too. The products & services
+// page's read moved with the catalog (routes/catalog.ts), the procurement
+// page's with purchase orders (routes/purchaseOrders.ts), the Sales page's
+// with customer sales (routes/customerSales.ts).
 const HANDLERS: Record<string, RpcHandler> = {
-  ...customerSaleHandlers,
   ...registerClosureHandlers,
   ...vehicleHandlers,
   ...repairOrderHandlers,
@@ -158,13 +157,6 @@ const calculateCustomerServiceMetrics = (stats: any) => ({
   totalCustomers: numberOrZero(stats?.total_customers), newThisMonth: numberOrZero(stats?.new_this_month),
   vipCustomers: numberOrZero(stats?.vip_customers), avgPurchaseValue: roundMoney(numberOrZero(stats?.avg_purchase_value)),
 });
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function calculateReportsMetrics(sales: any[]) {
-  const totalRevenue = roundMoney(sales.reduce((s, x) => s + numberOrZero(x.amount), 0));
-  const totalTransactions = sales.length;
-  const customersWithSales = new Set(sales.filter((x) => x.customerId != null).map((x) => String(x.customerId))).size;
-  return { customersWithSales, totalRevenue, totalTransactions, averageTransaction: totalTransactions > 0 ? roundMoney(totalRevenue / totalTransactions) : 0 };
-}
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function calculateRegisterClosureMetrics(closures: any[]) {
   return {
@@ -294,14 +286,6 @@ const getCustomerServicePageData: RpcHandler = async (ctx) => {
 const getPersonnelPageData: RpcHandler = async () => ({ personnel: [], metrics: calculatePersonnelMetricsEmpty() });
 const calculatePersonnelMetricsEmpty = () => ({ totalPersonnel: 0, activePersonnel: 0, onLeavePersonnel: 0, contractorPersonnel: 0, departments: 0, contractsEndingSoon: 0 });
 
-const getReportsPageData: RpcHandler = async (ctx) => {
-  const [customers, sales] = await Promise.all([
-    run<unknown[]>(ctx, "customers.listCustomers"),
-    run<unknown[]>(ctx, "customerSales.listCustomerSales"),
-  ]);
-  return { customers: customers.map(mapCustomer), sales, metrics: calculateReportsMetrics(sales) };
-};
-
 const getRegisterClosurePageData: RpcHandler = async (ctx) => {
   const [closureData, settingsResult] = await Promise.all([
     run<{ items: unknown[]; suggestions: unknown[] }>(ctx, "registerClosures.listRegisterClosures"),
@@ -347,7 +331,6 @@ export const pageDataHandlers: Record<string, RpcHandler> = {
   "pageData.getDashboardPageData": getDashboardPageData,
   "pageData.getCustomerServicePageData": getCustomerServicePageData,
   "pageData.getPersonnelPageData": getPersonnelPageData,
-  "pageData.getReportsPageData": getReportsPageData,
   "pageData.getRegisterClosurePageData": getRegisterClosurePageData,
   "pageData.getInventoryPageData": getInventoryPageData,
   "pageData.getVehiclesPageData": getVehiclesPageData,

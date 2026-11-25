@@ -542,12 +542,17 @@ function registerIpc() {
     if (typeof text === "string") clipboard.writeText(text);
   });
 
-  // An email draft: save the document where the person chooses, open a mailto
-  // draft in their mail app and reveal the file to attach. Nothing is sent.
+  // An email draft: open a mailto draft in the person's mail app. With a
+  // document, save it where they choose first and reveal the file to attach.
+  // Nothing is sent.
   ipcMain.handle("korvin:email-draft", async (event, value: unknown) => {
     const win = fromApp(event);
     const draft = parseEmailDraft(value);
     if (!draft) return invalid("That document can't be saved.");
+    if (!draft.data || !draft.fileName) {
+      await shell.openExternal(mailtoUrl(draft));
+      return { status: 200, body: { saved: false } };
+    }
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       defaultPath: join(app.getPath("downloads"), draft.fileName),
       filters: [{ name: "PDF", extensions: ["pdf"] }],

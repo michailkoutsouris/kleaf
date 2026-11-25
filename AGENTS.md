@@ -246,8 +246,10 @@ later browser view are thin adapters over it. Its interface is
   inventory item's stock change writes a compensating adjustment movement
   (reference `reversal`, the History entry's id) and never rewrites stock
   history; an undo that would take out stock the item no longer has is
-  refused. Undo for `invoice` and `customer_sale` still needs its
-  Postgres-only strategy ported, so it is refused until then.
+  refused. Undoing a customer sale's create, edit or delete moves its lines,
+  the stock they took (with the same compensating movements) and the
+  customer's totals with it. Undo for `invoice` still needs its Postgres-only
+  strategy ported, so it is refused until then.
 
 **Attachments** are rows in the business file's `files` table, never files on
 disk or in object storage (`src/local/files.ts`). A mutation that takes a file
@@ -377,6 +379,32 @@ History. A serial- or lot-tracked item's receipt line must carry its
 Expenses tab's read (`pageData.getCorePageData`) stays on Postgres until
 "Expenses and recurring expenses on SQLite". Tests:
 `worker/tests/local/purchase-orders.test.ts`, `desktop/e2e/purchase-orders.spec.ts`.
+
+**Customer sales and receivables** (`routes/customerSales.ts`,
+`routes/receivables.ts`; sales SAL-, lines SLI-, stock impacts SSI-) run on the
+business file. A line keeps the catalog item as sold; what it takes out of
+stock (the item's linked inventory item, a made-in-house product's components
+with wastage, or a bundle's children) is a stock impact
+(`src/local/customerSaleStock.ts`) with one `sale` movement per inventory
+item. Saving, editing (the old lines' stock comes back, the new lines' goes
+out) and deleting a sale move stock and the customer's totals in one write
+transaction; a sale short of stock is refused (409). Prices come from the sale
+dialog, which asks `priceLists.getResolvedPrices`. A payment is the sale's
+`paymentStatus` (paid, partial with `paidAmount`, or unpaid), and
+`receivables.getAging` groups what is open by customer and age bucket on the
+business date. `receivables.getReminder({ customerId, language })` is a read
+that prepares a payment reminder (the address on file, a subject and a body
+naming the customer and what they owe, in the document language, `el` or
+`en`) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
+email draft (`korvinDesktop.emailDraft` with no document: a `mailto:` draft)
+or prints it as a letter (the `korvin-print-only` sheet). Nothing is sent. The
+Sales page's read is `pageData.getReportsPageData`, and the calendar shows
+sales again. `quotes.convertToSale` saves its sale on Postgres through
+`routes/customerSalesPostgres.ts` until quotes move. Tests:
+`worker/tests/local/sales.test.ts`, `receivables.test.ts`, the sale cases in
+`catalog.test.ts`, `deletes.test.ts` and `calendar.test.ts`,
+`src/components/reports/PaymentReminderDialog.test.tsx` and the sales case in
+`desktop/e2e/offline.spec.ts`.
 
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
 run on the business file. A staff member is an ordinary record and grants no
@@ -595,8 +623,9 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   sees only requests from pages. The window cannot write the clipboard:
   copy goes through `korvinDesktop.copyText`. The one outside address the app
   hands over is the "Report an issue" page, opened in the system browser; an
-  email draft is a `mailto:` link the shell builds itself (`desktop/email-draft.ts`)
-  and hands to the person's mail app, which sends nothing unless they do.
+  email draft is a `mailto:` link the shell builds itself (`desktop/email-draft.ts`),
+  with or without a document saved beside it, and hands to the person's mail
+  app, which sends nothing unless they do.
 - Updates (`desktop/updates.ts`, ADR-0004, `docs/updates.md`): electron-updater
   checks the project's GitHub Releases at launch and daily while the setting
   (Settings > Updates, `updateCheck` in `desktop-settings.json`, on by default)

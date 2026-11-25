@@ -196,3 +196,62 @@ describe("two windows moving the same item's stock", () => {
     expect(db.all("SELECT item_name, version FROM inventory_items")).toEqual([{ item_name: won.value.name, version: 2 }]);
   });
 });
+
+describe("two windows selling from the same stock", () => {
+  const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
+    service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
+
+  /** 10 Bolts in stock and a catalog product that sells them one for one. */
+  async function bolts() {
+    const file = await freshBusinessFile();
+    await mutate(file.service, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
+    const item = await mutate(file.service, "inventory.upsertInventoryItem", { sku: "B1", name: "Bolt", currentStock: 10 });
+    const product = await mutate(file.service, "catalog.upsertCatalogItem", {
+      customName: "Bolt",
+      defaultPrice: 2,
+      itemType: "product",
+      isMadeInHouse: true,
+      manualTemplate: { templateName: "Bolt" },
+    });
+    await mutate(file.service, "productComponents.upsertProductComponent", { productId: product.id, inventoryItemId: item.id, quantityRequired: 1 });
+    const sale = (quantity: number, extra: Record<string, unknown> = {}) => ({
+      date: "2026-03-01",
+      paymentMethod: "cash",
+      items: [{ catalogItemId: product.id, quantity, unitPrice: 2 }],
+      ...extra,
+    });
+    return { ...file, sale };
+  }
+
+  it("lose no stock movement and refuse the sale the stock no longer covers", async () => {
+    const { service, path, sale } = await bolts();
+    const outcomes = await Promise.allSettled([4, 4, 4].map((n) => mutate(service, "customerSales.upsertCustomerSale", sale(n))));
+
+    expect(outcomes.map((o) => o.status).sort()).toEqual(["fulfilled", "fulfilled", "rejected"]);
+    const db = await inspect(path);
+    expect(db.all("SELECT current_stock FROM inventory_items")).toEqual([{ current_stock: 2 }]);
+    const movements = db.all("SELECT quantity, stock_before, stock_after FROM inventory_stock_movements WHERE movement_type = 'sale' ORDER BY rowid");
+    expect(movements.map((m) => [m.stock_before, m.stock_after])).toEqual([
+      [10, 6],
+      [6, 2],
+    ]);
+    expect(db.all("SELECT count(*) AS n FROM customer_sales")).toEqual([{ n: 2 }]);
+  });
+
+  it("refuse a sale edit made on a stale version, leaving the stock as the winning edit left it", async () => {
+    const { service, path, sale } = await bolts();
+    await mutate(service, "customerSales.upsertCustomerSale", sale(1, { id: "SAL-CONC0001" }));
+    const edit = (quantity: number) =>
+      mutate(service, "customerSales.upsertCustomerSale", sale(quantity, { id: "SAL-CONC0001", expectedVersion: 1 }));
+
+    const outcomes = await Promise.allSettled([edit(2), edit(3)]);
+
+    expect(outcomes.find((o): o is PromiseRejectedResult => o.status === "rejected")?.reason).toMatchObject({
+      code: "VERSION_CONFLICT",
+      details: { expectedVersion: 1, currentVersion: 2 },
+    });
+    const [won] = (await service.dispatch("customerSales.listCustomerSales", {}, "desktop")) as any[];
+    const db = await inspect(path);
+    expect(db.all("SELECT current_stock FROM inventory_items")).toEqual([{ current_stock: 10 - won.items[0].quantity }]);
+  });
+});

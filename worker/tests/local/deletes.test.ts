@@ -452,8 +452,25 @@ describe("deleting an inventory item", () => {
     ]);
   });
 
-  // Sale stock-impact records are not on the business file yet.
-  it.todo("is refused while a sale stock-impact record refers to it, even with cascade (with customer sales)");
+  it("is refused while a sale stock-impact record refers to it, even with cascade", async () => {
+    const { service, item, sold } = await usedItem();
+    await call(service, "customerSales.upsertCustomerSale", {
+      date: "2026-02-01",
+      paymentMethod: "cash",
+      items: [{ catalogItemId: sold.id, quantity: 2, unitPrice: 3 }],
+      clientMutationId: crypto.randomUUID(),
+    });
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 3 });
+
+    expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_item", id: item.id })).toMatchObject({
+      manual: [{ key: "stock_impacts", label: "sale stock-impact record", kind: "manual", count: 1 }],
+      canCascade: false,
+    });
+    await expect(
+      call(service, "inventory.deleteInventoryItem", { id: item.id, cascade: true, clientMutationId: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ code: "DELETE_BLOCKED", message: "Resolve these first: 1 sale stock-impact record" });
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 3 });
+  });
 });
 
 describe("deleting an inventory category", () => {

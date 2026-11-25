@@ -87,8 +87,36 @@ describe("the projection of other modules", () => {
     expect(data.metrics).toMatchObject({ totalEvents: 1, operationEvents: 1, customEvents: 0 });
   });
 
-  // From scripts/calendar-test.ts: joins the parity run with "Customer sales and receivables on SQLite".
-  it.todo("shows a customer sale on the Sales calendar with its amount");
+  it("shows a customer sale on the Sales calendar with its amount", async () => {
+    const { service } = await freshBusinessFile();
+    await write(service, "locations.upsertLocation", { name: "HQ", type: "office" });
+    const customer = await write(service, "customers.upsertCustomer", { fullName: "Jane Doe", country: "GR" });
+    const consulting = await write(service, "catalog.upsertCatalogItem", {
+      customName: "Consulting",
+      itemType: "service",
+      defaultPrice: 250,
+      manualTemplate: { templateName: "Consulting" },
+    });
+    await write(service, "customerSales.upsertCustomerSale", {
+      id: "SAL-CAL00001",
+      customerId: customer.publicId,
+      date: "2026-07-10",
+      paymentMethod: "cash",
+      items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 250 }],
+    });
+
+    expect((await page(service)).events.filter((e) => e.calendarId === "sales")).toEqual([
+      expect.objectContaining({
+        id: "customer-sale:SAL-CAL00001",
+        title: "Sale: Jane Doe",
+        start: "2026-07-10",
+        source: "operation",
+        editable: false,
+        recordId: "SAL-CAL00001",
+        amount: 250,
+      }),
+    ]);
+  });
 });
 
 describe("local calendars", () => {

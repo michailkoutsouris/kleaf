@@ -5,6 +5,7 @@ const rpcQueryMock = vi.hoisted(() => vi.fn());
 const invalidateRpcMock = vi.hoisted(() => vi.fn());
 const upsertRpcListRowMock = vi.hoisted(() => vi.fn());
 const removeRpcListRowMock = vi.hoisted(() => vi.fn());
+const createClientMutationIdMock = vi.hoisted(() => vi.fn(() => "cmid-test"));
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
@@ -19,7 +20,7 @@ vi.mock("@/lib/rpc-client", async () => {
     rpcApi: api,
     isRpcConfigured: true,
     RpcAuthUnavailableError,
-    createClientMutationId: () => "cmid-test",
+    createClientMutationId: () => createClientMutationIdMock(),
     rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
   };
@@ -32,6 +33,19 @@ vi.mock("@/lib/query-client", () => ({
   upsertRpcPageRow: () => {},
   removeRpcPageRow: () => {},
 }));
+
+// A sale changes the sales list, receivables and stock: every view of them refreshes.
+const SALE_QUERIES = [
+  "customerSales.listCustomerSales",
+  "pageData.getReportsPageData",
+  "receivables.getAging",
+  "receivables.getReminder",
+  "customers.getCreditStatus",
+  "customers.getCustomerStats",
+  "inventory.listInventoryItems",
+  "inventory.listStockMovements",
+  "inventory.listLowStockItems",
+];
 
 const SALE_ITEMS = [
   {
@@ -78,14 +92,22 @@ describe("customer sales server-authoritative routing", () => {
     expect(args.items[0].unitPrice).toBe(10);
     expect(args.items[0].discountAmount).toBe(1);
     expect(String(args.items[0].id)).toMatch(/^SLI-/);
-    // Customer stats + inventory invalidations fire so downstream views refresh.
-    expect(invalidateRpcMock).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        "customerSales.listCustomerSales",
-        "customers.getCustomerStats",
-        "inventory.listInventoryItems",
-      ]),
-    );
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(SALE_QUERIES));
+  });
+
+  it("sends a fresh client mutation id with every submit", async () => {
+    createClientMutationIdMock.mockImplementation(() => crypto.randomUUID());
+    rpcMutationMock.mockResolvedValue({ success: true });
+    const { saveCustomerSale, updateCustomerSale, deleteCustomerSale } = await import("./storage");
+    const sale = { customerId: "CUS-1", date: "2026-07-02", paymentMethod: "cash", items: SALE_ITEMS };
+
+    await saveCustomerSale(sale);
+    await saveCustomerSale(sale);
+    await updateCustomerSale("SAL-1", sale);
+    await deleteCustomerSale("SAL-1");
+    const ids = rpcMutationMock.mock.calls.map(([, args]) => args.clientMutationId);
+    expect(new Set(ids).size).toBe(4);
+    createClientMutationIdMock.mockImplementation(() => "cmid-test");
   });
 
   it("routes updateCustomerSale with the existing sale id", async () => {
@@ -105,7 +127,7 @@ describe("customer sales server-authoritative routing", () => {
     expect(args.paymentMethod).toBe("card");
     expect(args.clientMutationId).toBe("cmid-test");
     expect(args.items).toHaveLength(1);
-    expect(invalidateRpcMock).toHaveBeenCalled();
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(SALE_QUERIES));
   });
 
   it("routes deleteCustomerSale with id and mutation id only", async () => {
@@ -120,7 +142,7 @@ describe("customer sales server-authoritative routing", () => {
       id: "SAL-1",
       clientMutationId: "cmid-test",
     });
-    expect(invalidateRpcMock).toHaveBeenCalled();
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(SALE_QUERIES));
   });
 
   it("reads customer sales via the list query", async () => {

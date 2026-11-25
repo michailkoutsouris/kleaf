@@ -54,6 +54,10 @@ _Avoid_: fiscal receipt, tax invoice (when referring to these)
 **Document series**  
 The prefix and running number sequence a business uses for one kind of business document, optionally restarting each year.
 
+**Payment reminder**  
+The text the app prepares for a customer who owes money, naming them and what they owe, which the owner opens as an email draft in their own mail app or prints as a letter. The app never sends it.  
+_Avoid_: dunning email, reminder email
+
 **Recorded fiscal document**  
 A tax document issued outside the app through a channel connected to the tax authority, which the person records by its number and authority mark. The app does not verify it.  
 _Avoid_: transmitted invoice, synced receipt

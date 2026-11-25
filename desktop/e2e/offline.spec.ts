@@ -403,3 +403,85 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
 
   expect(seen).toEqual({ network: [], sockets: [] });
 });
+
+test("a sale recorded in the window takes stock, and its payment reminder opens as an email draft and prints as a letter, attempting no outbound connection", async () => {
+  const seen = await outboundAttempts(async (app, page) => {
+    await createBusinessFile(app, page, join(space.dir, "Sales Test.korvin"));
+    // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+    const failures: string[] = [];
+    page.on("response", (response) => {
+      if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+        failures.push(`${response.status()} ${response.url()}`);
+      }
+    });
+    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
+    await mutate("locations.upsertLocation", { name: "Workshop", type: "garage" });
+    const steel = await mutate("inventory.upsertInventoryItem", { sku: "STEEL", name: "Steel", currentStock: 100 });
+    const widget = await mutate("catalog.upsertCatalogItem", {
+      customName: "Widget",
+      defaultPrice: 10,
+      itemType: "product",
+      isMadeInHouse: true,
+      manualTemplate: { templateName: "Widget" },
+    });
+    await mutate("productComponents.upsertProductComponent", { productId: widget.id, inventoryItemId: steel.id, quantityRequired: 2 });
+    await mutate("customers.upsertCustomer", { fullName: "Acme Ltd", email: "ar@acme.example", country: "GBR" });
+
+    // Record an unpaid sale of 3 widgets through the sale dialog.
+    await goTo(page, "/operations/sales");
+    await page.getByRole("button", { name: "Record Sale" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
+    const choose = async (combobox: string, option: string) => {
+      await dialog.getByRole("combobox", { name: combobox }).click();
+      await page.getByRole("option", { name: option, exact: true }).click();
+    };
+    await choose("Customer", "Acme Ltd");
+    await choose("Payment Status", "Unpaid (on credit)");
+    // The dialog starts with one line on the first catalog item.
+    await expect(dialog.getByRole("combobox", { name: "Catalog item *" })).toHaveText("Widget");
+    await dialog.getByRole("spinbutton").first().fill("3");
+    await dialog.getByRole("button", { name: "Add Sale" }).click();
+    await expect(dialog).toBeHidden();
+    expect((await rpc(page, "inventory.getInventoryItem", { id: steel.id })).currentStock).toBe(94);
+    const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "customer_sale");
+    expect(history.map((e: { action: string; changeSource: string }) => [e.action, e.changeSource])).toEqual([["create", "desktop"]]);
+
+    // The receivables row, and its payment reminder.
+    await app.evaluate(({ shell }) => {
+      const record: { opened: string[] } = { opened: [] };
+      (globalThis as never as { shell: typeof record }).shell = record;
+      shell.openExternal = (async (url: string) => void record.opened.push(url)) as never;
+    });
+    await page.getByRole("row").filter({ hasText: "Acme Ltd" }).getByRole("button", { name: "Payment reminder" }).click();
+    const reminder = page.getByRole("dialog", { name: "Payment reminder" });
+    // In the business currency, which the business country's preset chose.
+    const subject = /^Payment reminder: \D*30\.00\D* outstanding$/;
+    await expect(reminder.getByText(subject)).toBeVisible();
+
+    // Email draft: a mailto draft to the customer in the owner's mail app, and nothing saved or sent.
+    await reminder.getByRole("button", { name: "Email draft" }).click();
+    await expect(page.getByText("A draft opened in your mail app.")).toBeVisible();
+    const { opened } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[] } }).shell);
+    expect(opened).toHaveLength(1);
+    const mailto = new URL(opened[0]);
+    expect(mailto.protocol).toBe("mailto:");
+    expect(mailto.pathname).toBe("ar@acme.example");
+    expect(mailto.searchParams.get("subject")).toMatch(subject);
+    expect(mailto.searchParams.get("body")).toContain("Dear Acme Ltd,");
+
+    // Print letter: Chromium's print path shows the letter alone.
+    await page.evaluate(() => {
+      window.print = () => {
+        const sheet = document.querySelector(".korvin-print-only");
+        document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
+      };
+    });
+    await reminder.getByRole("button", { name: "Print letter" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-printed", /Acme Ltd.*Payment reminder: \D*30\.00\D* outstanding.*Dear Acme Ltd,/);
+    await expect(page.locator(".korvin-print-only")).toHaveCount(0);
+    expect(failures).toEqual([]);
+    await page.waitForTimeout(1_000);
+  });
+
+  expect(seen).toEqual({ network: [], sockets: [] });
+});

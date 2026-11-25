@@ -18,8 +18,17 @@ export type CountrySetup = { country: string; currency?: string | null };
 /** One backup attempt, as the local service records it. */
 export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
 export type BackupStatus = { folder: string | null; last: BackupRecord | null };
-/** A document for the person's own mail app: the PDF's bytes, its suggested file name, and the draft's address, subject and body. */
-export type EmailDraft = { fileName: string; data: Uint8Array; to: string; subject: string; body: string };
+/**
+ * A draft for the person's own mail app: its address, subject and body and,
+ * when a document goes with it, the PDF's bytes and suggested file name.
+ */
+export type EmailDraft = { to: string; subject: string; body: string; fileName?: string; data?: Uint8Array };
+
+/** The draft as a mailto: link, for the dev web build, which has no desktop shell. */
+export const mailtoHref = ({ to, subject, body }: Pick<EmailDraft, "to" | "subject" | "body">) => {
+  const encode = (text: string) => encodeURIComponent(text.replace(/\n/g, "\r\n"));
+  return `mailto:${encodeURIComponent(to)}?subject=${encode(subject)}&body=${encode(body)}`;
+};
 
 /**
  * Automatic updates (desktop/updates.ts): `on` is the setting, `lastCheck` the
@@ -70,8 +79,9 @@ export type KorvinDesktop = {
   /** Writes text to the clipboard; the window's own clipboard access is refused. */
   copyText(text: string): Promise<void>;
   /**
-   * Asks where to save the PDF (a file name only; the shell picks the folder in a
-   * native dialog), opens a mailto draft and reveals the saved file. Nothing is sent.
+   * Opens a mailto draft in the person's mail app. With a document, first asks
+   * where to save the PDF (a file name only; the shell picks the folder in a
+   * native dialog) and reveals the saved file afterwards. Nothing is sent.
    */
   emailDraft(draft: EmailDraft): Promise<DesktopReply<{ saved: boolean } | DesktopError>>;
   /** Rewraps only the passphrase slot; the current passphrase or the recovery key proves it. */

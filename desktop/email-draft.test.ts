@@ -25,6 +25,12 @@ describe("an email draft from the window", () => {
     expect(parseEmailDraft({ ...draft, body: "x".repeat(10_001) })).toBeNull();
   });
 
+  it("may carry no document at all: a draft of text only, such as a payment reminder", () => {
+    const reminder = { to: "ar@acme.example", subject: "Payment reminder", body: "Dear Acme," };
+    expect(parseEmailDraft(reminder)).toEqual(reminder);
+    expect(parseEmailDraft({ ...reminder, fileName: "reminder.pdf" })).toEqual(reminder);
+  });
+
   it("leaves out an address that could smuggle extra mailto fields", () => {
     expect(parseEmailDraft({ ...draft, to: "a@b.test?bcc=c@d.test" })?.to).toBe("");
     expect(parseEmailDraft({ ...draft, to: "not an address" })?.to).toBe("");

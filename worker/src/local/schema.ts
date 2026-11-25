@@ -151,9 +151,9 @@ export const customers = sqliteTable(
 
 export type Customer = typeof customers.$inferSelect;
 
-// The customer handlers also read customer sales. Their own handlers move
-// here with "Customer sales and receivables on SQLite".
+// ── customer sales ──────────────────────────────────────────────────────────
 
+/** A sale (SAL-) with its payment: paid, partial (`paid_amount` of `amount`) or unpaid. */
 export const customerSales = sqliteTable(
   "customer_sales",
   {
@@ -767,6 +767,89 @@ export const inventoryStockMovements = sqliteTable(
 );
 
 export type InventoryStockMovement = typeof inventoryStockMovements.$inferSelect;
+
+/** A sale's line (SLI-): the catalog item as it was sold, by its PSV- publicId. */
+export const customerSaleItems = sqliteTable(
+  "customer_sale_items",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // SLI-XXXXXXXX
+    ...syncState(),
+    customerSaleId: text().notNull(), // SAL- publicId
+    productServiceId: text(),
+    productServicePublicId: text(),
+    templatePublicId: text(),
+    quantity: quantity(),
+    unitPrice: money(),
+    discountAmount: money(),
+    lineTotal: money(),
+    vatRate: rate(),
+    notes: text(),
+    name: text(),
+    unitLabel: text(),
+    categoryCode: text(),
+    categoryLabel: text(),
+  },
+  (t) => [
+    index("csi_org").on(t.organizationId),
+    uniqueIndex("csi_public").on(t.organizationId, t.publicId),
+    index("csi_sale").on(t.customerSaleId),
+    index("csi_ps").on(t.productServiceId),
+    foreignKey({
+      name: "csi_sale_fk",
+      columns: [t.organizationId, t.customerSaleId],
+      foreignColumns: [customerSales.organizationId, customerSales.publicId],
+    }),
+    foreignKey({
+      name: "csi_product_service_fk",
+      columns: [t.organizationId, t.productServicePublicId],
+      foreignColumns: [productsServices.organizationId, productsServices.publicId],
+    }),
+  ],
+);
+
+/** What a sale line took out of stock: one row per inventory item it consumed (SSI-). */
+export const customerSaleItemStockImpacts = sqliteTable(
+  "customer_sale_item_stock_impacts",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // SSI-XXXXXXXX
+    ...syncState(),
+    customerSaleId: text().notNull(), // SAL- publicId
+    customerSaleItemId: text().notNull(), // SLI- publicId
+    inventoryItemId: text().notNull(), // ITM- publicId
+    quantityConsumed: quantity().notNull(),
+    impactSource: text().notNull(), // linked_inventory | made_in_house_component | bundle_child
+    sourceProductServiceId: text(),
+    sourceProductServicePublicId: text(),
+    stockMovementId: text(),
+    stockReversalMovementId: text(),
+    notes: text(),
+  },
+  (t) => [
+    index("csisi_org").on(t.organizationId),
+    uniqueIndex("csisi_public").on(t.organizationId, t.publicId),
+    index("csisi_sale").on(t.customerSaleId),
+    index("csisi_sale_item").on(t.customerSaleItemId),
+    index("csisi_item").on(t.inventoryItemId),
+    foreignKey({
+      name: "csisi_sale_fk",
+      columns: [t.organizationId, t.customerSaleId],
+      foreignColumns: [customerSales.organizationId, customerSales.publicId],
+    }),
+    foreignKey({
+      name: "csisi_inventory_item_fk",
+      columns: [t.organizationId, t.inventoryItemId],
+      foreignColumns: [inventoryItems.organizationId, inventoryItems.publicId],
+    }),
+  ],
+);
+
+export type CustomerSale = typeof customerSales.$inferSelect;
+export type CustomerSaleItem = typeof customerSaleItems.$inferSelect;
+export type CustomerSaleItemStockImpact = typeof customerSaleItemStockImpacts.$inferSelect;
 
 /** One unit of a serial-tracked item (SER-), with its warranty once sold. */
 export const inventorySerials = sqliteTable(

@@ -1,8 +1,7 @@
 // Parity fixture ported from scripts/price-lists-test.ts: price lists with
 // quantity tiers and a percentage adjustment, their assignment to customers,
 // customer credit limits and the price oracle, on a fresh business file
-// through the local service's dispatch. Customer sales are seeded by SQL until
-// "Customer sales and receivables on SQLite" ports them.
+// through the local service's dispatch.
 import { describe, expect, it } from "vitest";
 
 import { resolveUnitPrice } from "../../src/routes/priceLists";
@@ -176,24 +175,21 @@ describe("price lists", () => {
 
 describe("customer credit limits", () => {
   it("report what unpaid and partly paid sales leave of the limit", async () => {
-    const { service, path } = await pricedFile();
+    const { service, widget } = await pricedFile();
     const customer = await saveCustomer(service, { creditLimit: 500 });
-    const db = await inspect(path, { writable: true });
-    const sale = (publicId: string, amount: number, paymentStatus: string, paidAmount: number | null = null) =>
-      db.run(
-        `INSERT INTO customer_sales (id, organization_id, public_id, customer_public_id, sale_date, amount, paid_amount, payment_status, created_at)
-         VALUES (?, 'local', ?, ?, '2026-06-01', ?, ?, ?, ?)`,
-        crypto.randomUUID(),
-        publicId,
-        customer.publicId,
-        amount,
-        paidAmount,
+    const sale = (id: string, amount: number, paymentStatus: string, paidAmount = 0) =>
+      mutate(service, "customerSales.upsertCustomerSale", {
+        id,
+        customerId: customer.publicId,
+        date: "2026-06-01",
+        paymentMethod: "transfer",
         paymentStatus,
-        Date.now(),
-      );
-    sale("SAL-PLST0001", 300, "unpaid");
-    sale("SAL-PLST0002", 200, "partial", 50);
-    sale("SAL-PLST0003", 999, "paid");
+        paidAmount,
+        items: [{ catalogItemId: widget.id, quantity: 1, unitPrice: amount }],
+      });
+    await sale("SAL-PLST0001", 300, "unpaid");
+    await sale("SAL-PLST0002", 200, "partial", 50);
+    await sale("SAL-PLST0003", 999, "paid");
 
     expect(await call(service, "customers.getCreditStatus", { customerId: customer.publicId })).toEqual({
       creditLimit: 500,
