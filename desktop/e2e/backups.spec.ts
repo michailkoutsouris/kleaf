@@ -118,7 +118,7 @@ test("the first-run screen restores a backup with the recovery key into a new bu
 
   // A clean computer: no remembered business file.
   ({ app, page } = await launch(join(space.dir, "clean-user-data")));
-  await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
   await page.getByRole("button", { name: "Restore a backup" }).click();
   await expect(page.getByRole("heading", { name: "Restore a backup" })).toBeVisible();
   await answerOpenDialog(app, join(folder, backup));

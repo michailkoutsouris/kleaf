@@ -17,6 +17,7 @@ import {
   answerOpenDialog,
   answerSaveDialog,
   appProcesses,
+  chooseBusinessCountry,
   clickMenu,
   createBusinessFile,
   customerId,
@@ -423,8 +424,11 @@ async function accessibility(page: Page) {
 test("measures printing the recovery key and the keyring backend on Linux, and finds no serious or critical accessibility problem on setup, unlock and customers", async () => {
   test.setTimeout(180_000);
   ({ app, page } = await launch(space.userData));
-  await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
   const setup = await accessibility(page);
+  await chooseBusinessCountry(page, "Greece");
+  await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
+  const setupPassphrase = await accessibility(page);
 
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat the passphrase").fill(PASSPHRASE);
@@ -494,7 +498,7 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
 
   await recordMeasurements({
     printing: { printView: printView.trim().split("\n").filter(Boolean), pdfBytes: pdf.length, pdfPages: (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length, printers, paper },
-    accessibility: { setup, unlock: unlockScreen, unlockDark, customers },
+    accessibility: { setup, setupPassphrase, unlock: unlockScreen, unlockDark, customers },
     // CI measures Linux twice: with no keyring daemon, and with GNOME Keyring unlocked (KORVIN_KEYRING).
     ...(keyring && {
       [`keyring (${process.env.KORVIN_KEYRING ?? "no keyring daemon"})`]: { backend: keyring, realKeyring: !["basic_text", "unknown"].includes(keyring) },
@@ -503,7 +507,7 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
   if (printer) expect(paper).toEqual({ success: true, failureReason: "" });
   // Serious and critical problems fail the gate, and so do the heading problems fixed in #71;
   // other moderate and minor ones are measured (docs/packaging-spike.md).
-  const screens = { setup, unlock: unlockScreen, "unlock (dark)": unlockDark, customers };
+  const screens = { setup, "setup (passphrase)": setupPassphrase, unlock: unlockScreen, "unlock (dark)": unlockDark, customers };
   const blocks = (v: { id: string; impact?: string | null }) =>
     v.impact === "serious" || v.impact === "critical" || ["page-has-heading-one", "heading-order"].includes(v.id);
   const blocking = Object.entries(screens).flatMap(([screen, found]) => found.filter(blocks).map((v) => ({ screen, ...v })));

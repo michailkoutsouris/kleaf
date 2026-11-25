@@ -9,7 +9,7 @@ const PRESETS: Record<string, { name: string; currency: string | null }> = prese
 
 /** A business country's name in the interface language; a preset that is no country (Other) goes by its own name. */
 export const businessCountryName = (code: string): string =>
-  countryName(code) ?? t(Object.hasOwn(PRESETS, code) ? PRESETS[code].name : code);
+  countryName(code) ?? t(Object.prototype.hasOwnProperty.call(PRESETS, code) ? PRESETS[code].name : code);
 
 /**
  * Setup's choices by name in the interface language, presets that are no

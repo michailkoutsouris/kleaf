@@ -110,11 +110,36 @@ export async function clickMenu(app: ElectronApplication, id: string) {
 }
 
 /**
- * First run: creates a business file at `path` and returns its recovery key,
- * ending in the app. Setup's backup-folder step is answered with
- * `backupFolder`, or skipped.
+ * Setup's business-country step: chooses `country` by its English name and,
+ * for a preset with no currency of its own (Other), the business `currency`.
  */
-export async function createBusinessFile(app: ElectronApplication, page: Page, path: string, backupFolder?: string) {
+export async function chooseBusinessCountry(page: Page, country: string, currency?: string) {
+  await page.getByRole("combobox", { name: "Business country" }).click();
+  await page.getByRole("option", { name: country, exact: true }).click();
+  if (currency) {
+    await page.getByRole("combobox", { name: "Business currency" }).click();
+    await page.getByPlaceholder("Search currency").fill(currency);
+    await page.getByRole("option", { name: new RegExp(`^${currency}\\b`) }).click();
+  }
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+/**
+ * First run: creates a business file at `path` in `country` (Greece unless
+ * given, with `currency` for Other) and returns its recovery key, ending in
+ * the app. Setup's backup-folder step is answered with `backupFolder`, or skipped.
+ */
+export async function createBusinessFile(
+  app: ElectronApplication,
+  page: Page,
+  path: string,
+  backupFolder?: string,
+  { country = "Greece", currency }: { country?: string; currency?: string } = {},
+) {
+  const step = page.getByRole("heading", { level: 1, name: /^(Choose your business country|Create your business file)$/ });
+  await expect(step).toBeVisible();
+  // An older version (the install-over test's first phase) has no business-country step.
+  if ((await step.textContent()) === "Choose your business country") await chooseBusinessCountry(page, country, currency);
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat the passphrase").fill(PASSPHRASE);

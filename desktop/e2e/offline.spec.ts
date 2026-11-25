@@ -72,7 +72,7 @@ test("the session cancels every request from a window to an address outside the 
 
 test("the Content Security Policy refuses an injected inline script and a remote image", async () => {
   ({ app, page } = await launch(space.userData));
-  await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
 
   const outcome = await page.evaluate(async () => {
     const violations: string[] = [];
@@ -103,7 +103,7 @@ test("the Content Security Policy refuses an injected inline script and a remote
 test("the permission handler grants the camera and denies every other permission", async () => {
   // A fake camera and microphone, so the answer comes from the permission handler, not the hardware.
   ({ app, page } = await launch(space.userData, {}, ["--use-fake-device-for-media-stream"]));
-  await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
 
   const answers = await page.evaluate(async () => {
     const outcome = (request: () => Promise<unknown>) =>
@@ -138,7 +138,7 @@ test("the permission handler grants the camera and denies every other permission
 
 test("copying text goes through the shell, since the window itself may not write the clipboard", async () => {
   ({ app, page } = await launch(space.userData));
-  await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
   const before = await app.evaluate(({ clipboard }) => clipboard.readText());
 
   try {
