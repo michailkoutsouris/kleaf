@@ -131,33 +131,40 @@ async function offline(
     auditpol /set /subcategory:"Filtering Platform Connection" /failure:enable | Out-Null
     wevtutil sl Microsoft-Windows-DNS-Client/Operational /e:true
     New-NetFirewallRule -DisplayName "korvin-offline" -Direction Outbound -Action Block -Program '${program}' | Out-Null`);
-  // Every process id the blocked executable gets during the run, to attribute DNS lookups.
+  // Every process id the blocked executable has during the run, and when: DNS lookups are
+  // attributed by process id, which Windows soon reuses for other programs.
   const pidsFile = join(dir, "pids.txt");
   const image = basename(program, ".exe");
   const sampler = spawn("powershell", [
     "-NoProfile",
     "-Command",
-    `while ($true) { Get-Process -Name '${image}' -ErrorAction SilentlyContinue | ForEach-Object { $_.Id } | Add-Content '${pidsFile}'; Start-Sleep -Milliseconds 250 }`,
+    `while ($true) { $t = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); Get-Process -Name '${image}' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $t" } | Add-Content '${pidsFile}'; Start-Sleep -Milliseconds 250 }`,
   ]);
   const result = spawnSync(command[0], command.slice(1), { stdio: "inherit", shell: true });
   sampler.kill();
   await new Promise((resolve) => setTimeout(resolve, 5_000)); // the event logs are written late
   ps(`Remove-NetFirewallRule -DisplayName "korvin-offline"`);
-  const pids = new Set(existsSync(pidsFile) ? readFileSync(pidsFile, "utf8").split(/\r?\n/).filter(Boolean) : []);
+  const seen = (existsSync(pidsFile) ? readFileSync(pidsFile, "utf8").split(/\r?\n/).filter(Boolean) : []).map((line) => {
+    const [pid, at] = line.split(" ");
+    return { pid, at: Number(at) };
+  });
+  /** Whether `pid` was the blocked executable within a second of `at`. */
+  const ours = (pid: string, at: number) => seen.some((s) => s.pid === pid && Math.abs(s.at - at) <= 1_000);
   const blocked = JSON.parse(
     ps(`@(Get-WinEvent -FilterHashtable @{LogName='Security'; Id=5157; StartTime=[datetime]'${since}'} -ErrorAction SilentlyContinue |
       ForEach-Object { $x = [xml]$_.ToXml(); $d = @{}; $x.Event.EventData.Data | ForEach-Object { $d[$_.Name] = $_.'#text' }; "$($d.Application) -> $($d.DestAddress):$($d.DestPort)" }) | ConvertTo-Json`) || "[]",
   ) as string[] | string;
   const lookups = JSON.parse(
     ps(`@(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-DNS-Client/Operational'; Id=3006; StartTime=[datetime]'${since}'} -ErrorAction SilentlyContinue |
-      ForEach-Object { $x = [xml]$_.ToXml(); $q = ($x.Event.EventData.Data | Where-Object Name -eq 'QueryName').'#text'; "$($x.Event.System.Execution.ProcessID) $q" }) | ConvertTo-Json`) || "[]",
+      ForEach-Object { $x = [xml]$_.ToXml(); $q = ($x.Event.EventData.Data | Where-Object Name -eq 'QueryName').'#text';
+        "$($x.Event.System.Execution.ProcessID) $(([DateTimeOffset]$_.TimeCreated).ToUnixTimeMilliseconds()) $q" }) | ConvertTo-Json`) || "[]",
   ) as string[] | string;
   const program_ = basename(program).toLowerCase();
   const attempts = [
     ...[blocked].flat().filter((line) => line.toLowerCase().includes(program_)),
     ...[lookups]
       .flat()
-      .filter((line) => pids.has(line.split(" ")[0]))
+      .filter((line) => ours(line.split(" ")[0], Number(line.split(" ")[1])))
       .map((line) => `DNS lookup by ${image} ${line}`),
   ];
   // Every lookup the DNS client logged during the run (the runner's own too), for the record.
