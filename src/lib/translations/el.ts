@@ -5983,6 +5983,6 @@ export const el: Record<string, string> = {
   "Business time zone": "Ζώνη ώρας επιχείρησης",
   "Today, this month and the dates of business documents follow this time zone. A new business file starts with the computer's.": "Η σημερινή ημέρα, ο τρέχων μήνας και οι ημερομηνίες των επιχειρηματικών εγγράφων ακολουθούν αυτή τη ζώνη ώρας. Ένα νέο αρχείο επιχείρησης ξεκινά με τη ζώνη ώρας του υπολογιστή.",
   "Time zone": "Ζώνη ώρας",
-  "Today in this time zone: {{date}}": "Σήμερα σε αυτή τη ζώνη ώρας: {{date}}",
+  "Today in this time zone:": "Σήμερα σε αυτή τη ζώνη ώρας:",
   "Schedules use the business time zone, which you change in Settings.": "Τα προγράμματα χρησιμοποιούν τη ζώνη ώρας της επιχείρησης, την οποία αλλάζετε στις Ρυθμίσεις.",
 };

@@ -65,12 +65,10 @@ export const BusinessTimeZoneSettingsCard = memo(function BusinessTimeZoneSettin
         <SettingsRow
           title={t("Time zone")}
           description={
-            <span className="tabular-nums">
-              {t("Today in this time zone: {{date}}").replace(
-                "{{date}}",
-                formatDate(businessTodayDate(), { dateStyle: "full" }),
-              )}
-            </span>
+            <>
+              {t("Today in this time zone:")}{" "}
+              <span className="tabular-nums">{formatDate(businessTodayDate(), { dateStyle: "full" })}</span>
+            </>
           }
         >
           <Select value={current} onValueChange={onChange} disabled={!current || saving}>

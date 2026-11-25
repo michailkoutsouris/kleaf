@@ -42,13 +42,13 @@ describe("Business time zone setting", () => {
 
     const select = screen.getByRole("combobox", { name: "Time zone" });
     expect(select).toHaveTextContent("America/Los_Angeles");
-    expect(screen.getByText("Today in this time zone: Monday, November 30, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Monday, November 30, 2026")).toBeInTheDocument();
 
     await user.click(select);
     await user.click(screen.getByRole("option", { name: "Pacific/Auckland" }));
 
     expect(saveBusinessTimeZoneMock).toHaveBeenCalledWith("Pacific/Auckland");
-    expect(await screen.findByText("Today in this time zone: Tuesday, December 1, 2026")).toBeInTheDocument();
+    expect(await screen.findByText("Tuesday, December 1, 2026")).toBeInTheDocument();
     expect(businessToday()).toBe("2026-12-01");
   });
 });

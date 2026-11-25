@@ -5861,6 +5861,6 @@ export const en: Record<string, string> = {
   "Business time zone": "Business time zone",
   "Today, this month and the dates of business documents follow this time zone. A new business file starts with the computer's.": "Today, this month and the dates of business documents follow this time zone. A new business file starts with the computer's.",
   "Time zone": "Time zone",
-  "Today in this time zone: {{date}}": "Today in this time zone: {{date}}",
+  "Today in this time zone:": "Today in this time zone:",
   "Schedules use the business time zone, which you change in Settings.": "Schedules use the business time zone, which you change in Settings.",
 };

@@ -4673,6 +4673,6 @@ export const it: Record<string, string> = {
   "Business time zone": "Fuso orario dell'attività",
   "Today, this month and the dates of business documents follow this time zone. A new business file starts with the computer's.": "Oggi, il mese in corso e le date dei documenti aziendali seguono questo fuso orario. Un nuovo file aziendale parte con quello del computer.",
   "Time zone": "Fuso orario",
-  "Today in this time zone: {{date}}": "Oggi in questo fuso orario: {{date}}",
+  "Today in this time zone:": "Oggi in questo fuso orario:",
   "Schedules use the business time zone, which you change in Settings.": "Le agende usano il fuso orario dell'attività, che si cambia nelle Impostazioni.",
 };

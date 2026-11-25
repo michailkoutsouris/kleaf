@@ -4673,6 +4673,6 @@ export const fr: Record<string, string> = {
   "Business time zone": "Fuseau horaire de l'entreprise",
   "Today, this month and the dates of business documents follow this time zone. A new business file starts with the computer's.": "Aujourd'hui, le mois en cours et les dates des documents commerciaux suivent ce fuseau horaire. Un nouveau fichier d'entreprise commence avec celui de l'ordinateur.",
   "Time zone": "Fuseau horaire",
-  "Today in this time zone: {{date}}": "Aujourd'hui dans ce fuseau horaire : {{date}}",
+  "Today in this time zone:": "Aujourd'hui dans ce fuseau horaire :",
   "Schedules use the business time zone, which you change in Settings.": "Les plannings utilisent le fuseau horaire de l'entreprise, que vous modifiez dans les paramètres.",
 };
