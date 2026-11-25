@@ -2,7 +2,7 @@
 // rpcMutation + fresh clientMutationId, then invalidateRpc; reads via
 // useRpcQuery(api.locations.listLocations) on the pages).
 import { rpcApi, rpcMutation, createClientMutationId } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
+import { invalidateRpc, upsertRpcListRow } from "@/lib/query-client";
 
 export type LocationType =
   | "warehouse"
@@ -82,6 +82,9 @@ export async function saveLocation(
       clientMutationId: createClientMutationId(),
     },
   );
+  // In the list at once: a picker given the new id before the refetch would
+  // otherwise find no option for it, and the Select clears it.
+  upsertRpcListRow(rpcApi.locations.listLocations, saved);
   invalidateRpc(LOCATION_QUERIES);
   return saved;
 }
