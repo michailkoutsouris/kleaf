@@ -256,8 +256,8 @@ export function applyTrackedDecrease(
     consumeStatus: "sold" | "consumed" | "removed";
     refType?: string | null;
     refId?: string | null;
-    /** The business date of a sale, which its warranty runs from. */
-    today: string;
+    /** The business date a sale's warranty runs from (needed for "sold" only). */
+    today?: string;
   },
 ): TrackingDetail {
   const mode = itemTrackingMode(args.item);
@@ -300,7 +300,7 @@ export function applyTrackedDecrease(
           soldAt: now,
           soldRefType: args.refType ?? null,
           soldRefId: args.refId ?? null,
-          warrantyUntil: args.consumeStatus === "sold" && months ? addMonths(args.today, months) : null,
+          warrantyUntil: args.consumeStatus === "sold" && months && args.today ? addMonths(args.today, months) : null,
           ...buildUpdateSyncFields({ now, currentVersion: row.version }),
         })
         .where(eq(inventorySerials.id, row.id))
@@ -367,7 +367,6 @@ export function invertTrackedDetail(
     direction: "restock" | "unreceive";
     refType?: string | null;
     refId?: string | null;
-    today: string;
   },
 ): void {
   const mode = itemTrackingMode(args.item);
@@ -396,7 +395,6 @@ export function invertTrackedDetail(
       consumeStatus: "removed",
       refType: args.refType ?? "reversal",
       refId: args.refId ?? null,
-      today: args.today,
     });
   }
 }
@@ -411,7 +409,6 @@ export function transferTracked(
     quantity: number;
     detail: TrackingDetail | undefined;
     refId?: string | null;
-    today: string;
   },
 ): TrackingDetail {
   if (!itemTrackingMode(args.sourceItem)) return {};
@@ -426,7 +423,6 @@ export function transferTracked(
     consumeStatus: "removed",
     refType: "transfer",
     refId: args.refId ?? null,
-    today: args.today,
   });
   applyTrackedIncrease(db, {
     organizationId: args.organizationId,

@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
+import { MUTATION_NAMES } from "../../src/routes/registry";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -182,5 +183,158 @@ describe("lots", () => {
       expect.objectContaining({ lotNumber: "L-NONE", expiryDate: null, quantityRemaining: 2 }),
     ]);
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 17 });
+  });
+});
+
+describe("serial lookup", () => {
+  it("finds a serial across items with its item and warranty, as a read", async () => {
+    const { service, item } = await serialFile();
+    expect(MUTATION_NAMES.has("tracking.lookupSerial")).toBe(false);
+
+    // A read takes no client mutation id.
+    const found = await call(service, "tracking.lookupSerial", { serialNumber: "A1" });
+    expect(found).toEqual({
+      found: true,
+      matches: [expect.objectContaining({ serialNumber: "A1", itemId: item.id, itemName: "Camera", sku: "SER-1", status: "in_stock" })],
+    });
+    expect(await call(service, "tracking.lookupSerial", { serialNumber: "NOPE" })).toEqual({ found: false, matches: [] });
+  });
+});
+
+describe("a serial's warranty and notes", () => {
+  it("are edited without touching stock", async () => {
+    const { service, path, item } = await serialFile();
+    const [a1] = await call(service, "tracking.listSerials", { itemId: item.id }).then((rows) =>
+      rows.filter((s: any) => s.serialNumber === "A1"),
+    );
+
+    expect(
+      await mutate(service, "tracking.updateSerial", { id: a1.id, warrantyUntil: "2027-01-31", notes: "Scratched lid" }),
+    ).toMatchObject({ serialNumber: "A1", warrantyUntil: "2027-01-31", notes: "Scratched lid", status: "in_stock" });
+    await expect(mutate(service, "tracking.updateSerial", { id: "SER-ZZZZ9999", notes: "x" })).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 3 });
+    const db = await inspect(path);
+    expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements")).toEqual([{ n: 1 }]);
+  });
+});
+
+describe("a transfer", () => {
+  it("moves the named serials to the same SKU at the other location, and needs them named", async () => {
+    const { service, item } = await serialFile();
+    const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    const transfer = (args: Record<string, unknown>) =>
+      mutate(service, "inventory.transferStock", { itemId: item.id, toLocationId: shop.publicId, quantity: 1, ...args });
+
+    await expect(transfer({})).rejects.toMatchObject(refusal(400, "pick 1 serial"));
+    const moved = await transfer({ serials: ["A3"] });
+
+    expect(moved).toMatchObject({ sourceStock: 2, destinationStock: 1, destinationCreated: true });
+    expect(await call(service, "inventory.getInventoryItem", { id: moved.destinationItemId })).toMatchObject({
+      sku: "SER-1",
+      trackingMode: "serial",
+      locationId: shop.publicId,
+    });
+    expect(await call(service, "tracking.listSerials", { itemId: moved.destinationItemId })).toEqual([
+      expect.objectContaining({ serialNumber: "A3", status: "in_stock", sourceType: "transfer" }),
+    ]);
+    expect(await call(service, "tracking.listSerials", { itemId: item.id, status: "in_stock" })).toHaveLength(2);
+  });
+
+  it("moves lots with their expiry dates", async () => {
+    const { service, item } = await lotFile();
+    const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    await mutate(service, "inventory.createStockMovement", {
+      itemId: item.id,
+      movementType: "in",
+      quantity: 10,
+      lots: [{ lotNumber: "L-SEP", quantity: 10, expiryDate: "2026-09-15" }],
+    });
+
+    const moved = await mutate(service, "inventory.transferStock", {
+      itemId: item.id,
+      toLocationId: shop.publicId,
+      quantity: 4,
+      lots: [{ lotNumber: "L-SEP", quantity: 4 }],
+    });
+
+    expect(await call(service, "tracking.listLots", { itemId: moved.destinationItemId })).toEqual([
+      expect.objectContaining({ lotNumber: "L-SEP", expiryDate: "2026-09-15", quantityRemaining: 4 }),
+    ]);
+    expect(await call(service, "tracking.listLots", { itemId: item.id })).toEqual([
+      expect.objectContaining({ lotNumber: "L-SEP", quantityRemaining: 6 }),
+    ]);
+  });
+});
+
+describe("a movement on a tracked item", () => {
+  const history = async (service: LocalService) =>
+    ((await call(service, "activity.list")).entries as Array<{ id: string; entityType: string }>)
+      .filter((e) => e.entityType === "inventory_item")
+      .reverse(); // oldest first
+  const undo = (service: LocalService, id: string) => mutate(service, "activity.reverse", { id });
+  const movements = async (path: string) =>
+    (await inspect(path))
+      .all("SELECT movement_type, quantity, reference_type, tracking_detail FROM inventory_stock_movements ORDER BY rowid")
+      .map((m) => ({ ...m, tracking_detail: JSON.parse(m.tracking_detail) }));
+
+  it("records the serials it carried, and undoing it in History puts exactly those back", async () => {
+    const { service, path, item } = await serialFile();
+    await mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "out", quantity: 2, serials: ["A3", "A1"] });
+    const takenOut = (await history(service)).at(-1)!;
+
+    expect(await undo(service, takenOut.id)).toEqual({ reversed: true });
+
+    expect(await movements(path)).toEqual([
+      { movement_type: "in", quantity: 3, reference_type: "manual", tracking_detail: { serials: ["A1", "A2", "A3"] } },
+      { movement_type: "out", quantity: -2, reference_type: "manual", tracking_detail: { serials: ["A3", "A1"] } },
+      { movement_type: "adjustment", quantity: 2, reference_type: "reversal", tracking_detail: { serials: ["A3", "A1"] } },
+    ]);
+    const serials = await call(service, "tracking.listSerials", { itemId: item.id });
+    expect(serials.map((s: any) => [s.serialNumber, s.status]).sort()).toEqual([
+      ["A1", "in_stock"],
+      ["A2", "in_stock"],
+      ["A3", "in_stock"],
+    ]);
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 3 });
+  });
+
+  it("records the lots it carried, and undoing it in History restocks or takes out exactly those", async () => {
+    const { service, path, item } = await lotFile();
+    const move = (args: Record<string, unknown>) => mutate(service, "inventory.createStockMovement", { itemId: item.id, ...args });
+    await move({ movementType: "in", quantity: 10, lots: [{ lotNumber: "L-1", quantity: 10, expiryDate: "2026-09-15" }] });
+    await move({ movementType: "in", quantity: 5, lots: [{ lotNumber: "L-2", quantity: 5 }] });
+    await move({ movementType: "out", quantity: 4, lots: [{ lotNumber: "L-1", quantity: 3 }, { lotNumber: "L-2", quantity: 1 }] });
+    const [received1, received2, takenOut] = await history(service).then((entries) => entries.slice(1));
+
+    expect(await undo(service, takenOut.id)).toEqual({ reversed: true });
+    expect(await undo(service, received2.id)).toEqual({ reversed: true });
+
+    const lots = await call(service, "tracking.listLots", { itemId: item.id, includeEmpty: true });
+    expect(lots.map((l: any) => [l.lotNumber, l.expiryDate, l.quantityRemaining])).toEqual([
+      ["L-1", "2026-09-15", 10],
+      ["L-2", null, 0],
+    ]);
+    expect((await movements(path)).slice(3)).toEqual([
+      {
+        movement_type: "adjustment",
+        quantity: 4,
+        reference_type: "reversal",
+        tracking_detail: { lots: [{ lotNumber: "L-1", quantity: 3, expiryDate: "2026-09-15" }, { lotNumber: "L-2", quantity: 1, expiryDate: null }] },
+      },
+      { movement_type: "adjustment", quantity: -5, reference_type: "reversal", tracking_detail: { lots: [{ lotNumber: "L-2", quantity: 5, expiryDate: null }] } },
+    ]);
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 10 });
+
+    // Undoing the first intake needs all 10 units of L-1 back, though the item holds enough in other lots.
+    await move({ movementType: "out", quantity: 1, lots: [{ lotNumber: "L-1", quantity: 1 }] });
+    await move({ movementType: "in", quantity: 5, lots: [{ lotNumber: "L-3", quantity: 5 }] });
+    await expect(undo(service, received1.id)).rejects.toMatchObject(refusal(409, "Lot L-1 has only 9 remaining"));
+    expect(await call(service, "tracking.listLots", { itemId: item.id })).toEqual([
+      expect.objectContaining({ lotNumber: "L-1", quantityRemaining: 9 }),
+      expect.objectContaining({ lotNumber: "L-3", quantityRemaining: 5 }),
+    ]);
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 14 });
   });
 });

@@ -19,6 +19,7 @@ import {
   type ReverseResult,
 } from "../lib/activityReverse";
 import { generatePublicIdCandidate } from "../lib/publicIds";
+import { invertTrackedDetail, itemTrackingMode, type TrackingDetail } from "../routes/tracking";
 import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../session";
 import type { LocalDb } from "./database";
@@ -265,23 +266,52 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
 }
 
 /**
+ * The serial or lot detail of the manual movement this entry recorded, found
+ * through its client mutation id's receipt; null when the entry's stock
+ * change was not one such movement of `quantity` (a transfer, say).
+ */
+function recordedDetail(tx: LocalDb, organizationId: string, entry: ActivityEntryRow, item: Row, quantity: number) {
+  const movement = tx.get<{ quantity: number; tracking_detail: string | null }>(sql`
+    SELECT m.quantity, m.tracking_detail FROM mutation_receipts r
+    JOIN inventory_stock_movements m
+      ON m.organization_id = r.organization_id AND m.public_id = json_extract(r.result, '$.id')
+    WHERE r.organization_id = ${organizationId} AND r.operation_name = 'inventory.createStockMovement'
+      AND r.client_mutation_id = ${entry.client_mutation_id ?? NEVER_MATCH}
+      AND m.inventory_item_id = ${item.public_id} AND m.deleted_at IS NULL`);
+  if (!movement?.tracking_detail || roundTo(movement.quantity, 3) !== roundTo(quantity, 3)) return null;
+  return JSON.parse(movement.tracking_detail) as TrackingDetail;
+}
+
+/**
  * An inventory item's stock change is undone with a compensating adjustment
- * movement, so stock history stays append-only. Returns the entry's snapshots
- * without the stock, for the other fields to restore as usual.
+ * movement, so stock history stays append-only. On a serial- or lot-tracked
+ * item it inverts exactly the units the undone movement carried. Returns the
+ * entry's snapshots without the stock, for the other fields to restore as usual.
  */
 function compensateStock(tx: LocalDb, organizationId: string, entry: ActivityEntryRow, item: Row, now: number) {
   const { current_stock: stockWas, ...before } = entry.before!;
   const { current_stock: stockBecame, ...after } = entry.after ?? {};
   const delta = Number(stockWas) - Number(stockBecame);
   if (Number.isFinite(delta) && delta !== 0) {
-    // The serial and lot registers would have to move with the stock.
-    if (item.tracking_mode === "serial" || item.tracking_mode === "lot") {
-      throw new HttpError(409, `"${item.item_name}" is serial/lot-tracked: correct its stock with a movement instead`);
-    }
     const stockBefore = Number(item.current_stock ?? 0);
     const stockAfter = roundTo(stockBefore + delta, 3);
     if (delta < 0 && item.track_stock !== 0 && item.allow_negative_stock !== 1 && stockAfter < 0) {
       throw new HttpError(409, `Insufficient stock for "${item.item_name}" to undo this change`);
+    }
+    let detail: TrackingDetail | null = null;
+    const tracked = { publicId: item.public_id, itemName: item.item_name, trackingMode: item.tracking_mode, warrantyMonths: item.warranty_months };
+    if (itemTrackingMode(tracked)) {
+      detail = recordedDetail(tx, organizationId, entry, item, -delta);
+      // Only a recorded movement says which units the registers must move back.
+      if (!detail) throw new HttpError(409, `"${item.item_name}" is serial/lot-tracked: correct its stock with a movement instead`);
+      invertTrackedDetail(tx, {
+        organizationId,
+        item: tracked,
+        detail,
+        direction: delta > 0 ? "restock" : "unreceive",
+        refType: "reversal",
+        refId: entry.id,
+      });
     }
     tx.run(sql`
       UPDATE inventory_items SET current_stock = ${stockAfter}, ${list(touched(columnsOf(tx, "inventory_items"), now))}
@@ -290,10 +320,10 @@ function compensateStock(tx: LocalDb, organizationId: string, entry: ActivityEnt
     tx.run(sql`
       INSERT INTO inventory_stock_movements
         (id, organization_id, public_id, sync_id, created_at, inventory_item_id, movement_type, quantity,
-         stock_before, stock_after, unit_cost, reference_type, reference_id, notes)
+         stock_before, stock_after, unit_cost, reference_type, reference_id, tracking_detail, notes)
       VALUES (${crypto.randomUUID()}, ${organizationId}, ${publicId}, ${publicId}, ${now}, ${item.public_id}, 'adjustment',
         ${roundTo(delta, 3)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entry.id},
-        'History reversal: compensating adjustment')`);
+        ${detail ? JSON.stringify(detail) : null}, 'History reversal: compensating adjustment')`);
   }
   return { before, after: entry.after ? after : null };
 }

@@ -1175,7 +1175,6 @@ const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
         quantity,
         detail: requestedDetail(args),
         refId: outMovementId,
-        today: businessToday(session),
       });
       await createMovementRecord(tx, organizationId, source.publicId, {
         movementType: "transfer_out",
