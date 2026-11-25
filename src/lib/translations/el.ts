@@ -4545,6 +4545,7 @@ export const el: Record<string, string> = {
   "Delete shift": "Διαγραφή βάρδιας",
   "No shifts this week.": "Δεν υπάρχουν βάρδιες αυτή την εβδομάδα.",
   "Week total": "Σύνολο εβδομάδας",
+  Shift: "Βάρδια",
   "Shift saved": "Η βάρδια αποθηκεύτηκε",
   "Shift deleted": "Η βάρδια διαγράφηκε",
   "Couldn't save the shift": "Δεν ήταν δυνατή η αποθήκευση της βάρδιας",

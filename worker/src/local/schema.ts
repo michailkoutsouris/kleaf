@@ -642,6 +642,98 @@ export const inventoryItems = sqliteTable(
   ],
 );
 
+// ── staff and shifts ────────────────────────────────────────────────────────
+
+/**
+ * Staff members: ordinary records of who works where, when and on what. A
+ * staff member grants nobody access to the business file. The official job
+ * title (an ESCO occupation) is optional.
+ */
+export const personnel = sqliteTable(
+  "personnel",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // PER-XXXXXXXX
+    ...syncState(),
+    firstName: text().notNull(),
+    lastName: text().notNull(),
+    fullName: text().notNull(),
+    preferredName: text(),
+    officialTitleUri: text(),
+    officialTitleCode: text(),
+    officialTitleLabelEn: text(),
+    officialTitleLabelEl: text(),
+    iscoCode: text(),
+    iscoGroup: text(),
+    department: text(),
+    workLocation: text(), // legacy free text; superseded by locationId
+    locationId: text(), // LOC- publicId; mandatory on create
+    employmentType: text().notNull(),
+    employmentStatus: text().notNull(),
+    startDate: text(),
+    endDate: text(),
+    weeklyHours: quantity(),
+    workingHours: text({ mode: "json" }).$type<
+      Record<string, { enabled: boolean; start: string; end: string; breakStart?: string | null; breakEnd?: string | null }>
+    >(),
+    bookableServiceIds: text({ mode: "json" }).$type<string[]>(),
+    bookableServiceOverrides: text({ mode: "json" }).$type<
+      Record<string, { durationMinutes?: number | null; price?: number | null }>
+    >(),
+    calendarColor: text(),
+    payType: text(),
+    salaryAmount: money(),
+    hourlyRate: money(),
+    email: text(),
+    phone: text(),
+    taxId: text(),
+    socialInsuranceNumber: text(),
+    emergencyContactName: text(),
+    emergencyContactPhone: text(),
+    notes: text(),
+    isActive: bool(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("personnel_org").on(t.organizationId),
+    uniqueIndex("personnel_public").on(t.organizationId, t.publicId),
+    index("personnel_full_name").on(t.organizationId, t.fullName),
+    index("personnel_status").on(t.organizationId, t.employmentStatus),
+    index("personnel_title").on(t.organizationId, t.officialTitleCode),
+    locationReference("personnel_location_fk", t),
+  ],
+);
+
+export type Person = typeof personnel.$inferSelect;
+
+/** Worked shifts per staff member; `hours` is computed on save (routes/shifts.ts). */
+export const workShifts = sqliteTable(
+  "work_shifts",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // WSH-XXXXXXXX
+    ...syncState(),
+    personnelPublicId: text().notNull(), // PER-
+    date: text().notNull(), // YYYY-MM-DD
+    startTime: text().notNull(), // HH:MM
+    endTime: text().notNull(), // HH:MM (may be past midnight → next day)
+    breakMinutes: integer(),
+    hours: real().notNull(), // computed, 2dp
+    notes: text(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("work_shifts_org").on(t.organizationId),
+    uniqueIndex("work_shifts_public").on(t.organizationId, t.publicId),
+    index("work_shifts_person").on(t.organizationId, t.personnelPublicId, t.date),
+    index("work_shifts_date").on(t.organizationId, t.date),
+  ],
+);
+
+export type WorkShift = typeof workShifts.$inferSelect;
+
 // ── settings ────────────────────────────────────────────────────────────────
 
 /**

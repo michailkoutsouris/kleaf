@@ -99,6 +99,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   register_closure: "Register closure",
   settings: "Settings",
   personnel: "Personnel",
+  work_shift: "Shift",
   location: "Location",
   quote: "Quote",
   lead: "Lead",

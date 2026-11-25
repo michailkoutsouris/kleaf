@@ -4105,6 +4105,7 @@ export const fr: Record<string, string> = {
   "Delete shift": "Supprimer le créneau",
   "No shifts this week.": "Aucun créneau cette semaine.",
   "Week total": "Total de la semaine",
+  Shift: "Créneau",
   "Shift saved": "Créneau enregistré",
   "Shift deleted": "Créneau supprimé",
   "Couldn't save the shift": "Impossible d'enregistrer le créneau",

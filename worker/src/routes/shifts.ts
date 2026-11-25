@@ -1,22 +1,18 @@
 // Personnel hours capture (Tier 2 #5, ΕΡΓΑΝΗ-ready). Worked shifts per person
 // with server-computed hours (start→end minus break; end past midnight rolls
 // to the next day). Exports feed the accountant (hours CSV in the accountant
-// export package) — full payroll is an explicit NON-GOAL.
+// export package) — full payroll is an explicit NON-GOAL. On the business file.
 import { and, eq, gte, isNull, lte } from "drizzle-orm";
-import { createPool, type Db } from "../db/client";
-import { personnel, workShifts, type WorkShift } from "../db/schema";
+
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import {
-  buildCreateSyncFields,
-} from "../lib/sync";
-import { runOrgMutation } from "../lib/mutation-executor";
-import {
-  atomicVersionIncrement,
-  lockMutationResources,
-  resolveConditionalWrite,
-} from "../lib/mutation-races";
+import { buildCreateSyncFields } from "../lib/sync";
+import { resolveConditionalWrite } from "../lib/mutation-races";
+import { logEntityActivity } from "../local/activity";
+import type { LocalDb as Db } from "../local/database";
+import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { personnel, workShifts, type WorkShift } from "../local/schema";
 import { HttpError } from "../session";
-import type { RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler } from "./types";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,7 +28,7 @@ export function computeShiftHours(startTime: string, endTime: string, breakMinut
   return Math.round((minutes / 60) * 100) / 100;
 }
 
-function shiftResponse(row: WorkShift, personName?: string) {
+export function shiftResponse(row: WorkShift, personName?: string) {
   return {
     id: row.publicId,
     personnelId: row.personnelPublicId,
@@ -95,7 +91,7 @@ const listShifts: RpcHandler = async ({ db, session, args }) => {
   return personnelId ? rows.filter((r) => r.personnelId === personnelId) : rows;
 };
 
-const upsertShift: RpcHandler = async ({ env, pool, session, args }) => {
+const upsertShift: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
 
   const personnelId = safeNormalizePublicId(args.personnelId);
@@ -120,185 +116,155 @@ const upsertShift: RpcHandler = async ({ env, pool, session, args }) => {
     notes: String(args.notes ?? "").trim() || null,
   };
 
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation(
-      {
-        pool: activePool,
-        organizationId: orgId,
-        operationName: "shifts.upsertShift",
-        clientMutationId: String(args.clientMutationId ?? ""),
-        request: args,
-        expectedVersion: args.expectedVersion,
-        deviceId: args.deviceId,
-        actorUserId: userId,
-        policy: {
-          isolation: "serializable",
-          versionPolicy: "optional",
-          externalEffects: "none",
-        },
+  return await runOrgMutation(
+    {
+      pool,
+      organizationId: orgId,
+      operationName: "shifts.upsertShift",
+      clientMutationId: String(args.clientMutationId ?? ""),
+      request: args,
+      expectedVersion: args.expectedVersion,
+      deviceId: args.deviceId,
+      actorUserId: userId,
+      policy: {
+        isolation: "serializable",
+        versionPolicy: "optional",
+        externalEffects: "none",
       },
-      async ({ tx, expectedVersion }) => {
-        const lockId = args.id
-          ? normalizePublicId(String(args.id))
-          : String(args.syncId ?? args.clientMutationId);
-        await lockMutationResources(tx, [
-          { table: "personnel", publicId: personnelId },
-          { table: "work_shifts", publicId: lockId },
-        ]);
-        const [person] = await tx
-          .select()
-          .from(personnel)
-          .where(
-            and(
-              eq(personnel.organizationId, orgId),
-              eq(personnel.publicId, personnelId),
-            ),
-          )
-          .limit(1);
-        if (!person || person.deletedAt != null) {
-          throw new HttpError(404, "Person not found");
-        }
+    },
+    async ({ tx, expectedVersion }) => {
+      const lockId = args.id ? normalizePublicId(String(args.id)) : String(args.syncId ?? args.clientMutationId);
+      await lockMutationResources(tx, [
+        { table: "personnel", publicId: personnelId },
+        { table: "work_shifts", publicId: lockId },
+      ]);
+      const [person] = await tx
+        .select()
+        .from(personnel)
+        .where(and(eq(personnel.organizationId, orgId), eq(personnel.publicId, personnelId)))
+        .limit(1);
+      if (!person || person.deletedAt != null) {
+        throw new HttpError(404, "Person not found");
+      }
 
-        const now = Date.now();
-        let publicId: string;
-        if (args.id) {
-          publicId = normalizePublicId(String(args.id));
-          const existing = await findShift(tx, orgId, publicId);
-          if (!existing || existing.deletedAt != null) {
-            throw new HttpError(404, "Shift not found");
-          }
-          const updated = await tx
-            .update(workShifts)
-            .set({
-              ...fields,
-              version: atomicVersionIncrement(workShifts.version),
-              updatedAt: now,
-              updatedByUserId: userId,
-            })
-            .where(
-              expectedVersion == null
-                ? and(
-                    eq(workShifts.id, existing.id),
-                    eq(workShifts.organizationId, orgId),
-                    isNull(workShifts.deletedAt),
-                  )
-                : and(
-                    eq(workShifts.id, existing.id),
-                    eq(workShifts.organizationId, orgId),
-                    eq(workShifts.version, expectedVersion),
-                    isNull(workShifts.deletedAt),
-                  ),
-            )
-            .returning();
-          if (expectedVersion != null) {
-            await resolveConditionalWrite({
-              updated,
-              expectedVersion,
-              loadCurrent: () => findShift(tx, orgId, publicId),
-              safeCurrent: (row) => ({
-                ...shiftResponse(row, person.fullName),
-                version: row.version,
-                deletedAt: row.deletedAt,
-              }),
-            });
-          }
-        } else {
-          publicId = await allocatePublicId(
-            "workShifts",
-            async (candidate) => Boolean(await findShift(tx, orgId, candidate)),
-          );
-          await tx.insert(workShifts).values({
-            organizationId: orgId,
-            publicId,
+      const now = Date.now();
+      let publicId: string;
+      let existing: WorkShift | null = null;
+      if (args.id) {
+        publicId = normalizePublicId(String(args.id));
+        existing = await findShift(tx, orgId, publicId);
+        if (!existing || existing.deletedAt != null) {
+          throw new HttpError(404, "Shift not found");
+        }
+        const updated = await tx
+          .update(workShifts)
+          .set({
             ...fields,
-            createdByUserId: userId,
-            createdAt: now,
-            ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
+            version: atomicVersionIncrement(workShifts.version),
+            updatedAt: now,
+            updatedByUserId: userId,
+          })
+          .where(
+            expectedVersion == null
+              ? and(eq(workShifts.id, existing.id), eq(workShifts.organizationId, orgId), isNull(workShifts.deletedAt))
+              : and(
+                  eq(workShifts.id, existing.id),
+                  eq(workShifts.organizationId, orgId),
+                  eq(workShifts.version, expectedVersion),
+                  isNull(workShifts.deletedAt),
+                ),
+          )
+          .returning();
+        if (expectedVersion != null) {
+          await resolveConditionalWrite({
+            updated,
+            expectedVersion,
+            loadCurrent: () => findShift(tx, orgId, publicId),
+            safeCurrent: (row) => ({
+              ...shiftResponse(row, person.fullName),
+              version: row.version,
+              deletedAt: row.deletedAt,
+            }),
           });
         }
-        const saved = (await findShift(tx, orgId, publicId))!;
-        return {
-          result: shiftResponse(saved, person.fullName),
-          entityKinds: ["work_shifts"],
-          touchedSyncIds: [String(saved.syncId ?? publicId)],
-        };
-      },
-    );
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
+      } else {
+        publicId = await allocatePublicId("workShifts", async (candidate) =>
+          Boolean(await findShift(tx, orgId, candidate)),
+        );
+        await tx.insert(workShifts).values({
+          organizationId: orgId,
+          publicId,
+          ...fields,
+          createdByUserId: userId,
+          createdAt: now,
+          ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
+        });
+      }
+      const saved = (await findShift(tx, orgId, publicId))!;
+      await logEntityActivity(
+        { db: tx, session, args },
+        existing
+          ? { action: "update", entityType: "work_shift", before: existing, after: saved }
+          : { action: "create", entityType: "work_shift", before: null, after: saved },
+      );
+      return {
+        result: shiftResponse(saved, person.fullName),
+        entityKinds: ["work_shifts"],
+        touchedSyncIds: [String(saved.syncId ?? publicId)],
+      };
+    },
+  );
 };
 
-const deleteShift: RpcHandler = async ({ env, pool, session, args }) => {
+const deleteShift: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A shift is required");
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation(
-      {
-        pool: activePool,
-        organizationId: orgId,
-        operationName: "shifts.deleteShift",
-        clientMutationId: String(args.clientMutationId ?? ""),
-        request: args,
-        expectedVersion: args.expectedVersion,
-        deviceId: args.deviceId,
-        actorUserId: userId,
-        policy: {
-          isolation: "serializable",
-          versionPolicy: "optional",
-          externalEffects: "none",
-        },
+  return await runOrgMutation(
+    {
+      pool,
+      organizationId: orgId,
+      operationName: "shifts.deleteShift",
+      clientMutationId: String(args.clientMutationId ?? ""),
+      request: args,
+      expectedVersion: args.expectedVersion,
+      deviceId: args.deviceId,
+      actorUserId: userId,
+      policy: {
+        isolation: "serializable",
+        versionPolicy: "optional",
+        externalEffects: "none",
       },
-      async ({ tx, expectedVersion }) => {
-        await lockMutationResources(tx, [
-          { table: "work_shifts", publicId: id },
-        ]);
-        const existing = await findShift(tx, orgId, id);
-        if (existing && existing.deletedAt == null) {
-          const updated = await tx
-            .update(workShifts)
-            .set({
-              deletedAt: Date.now(),
-              deletedByUserId: userId,
-              version: atomicVersionIncrement(workShifts.version),
-              updatedAt: Date.now(),
-              updatedByUserId: userId,
-            })
-            .where(
-              expectedVersion == null
-                ? and(
-                    eq(workShifts.id, existing.id),
-                    eq(workShifts.organizationId, orgId),
-                    isNull(workShifts.deletedAt),
-                  )
-                : and(
-                    eq(workShifts.id, existing.id),
-                    eq(workShifts.organizationId, orgId),
-                    eq(workShifts.version, expectedVersion),
-                    isNull(workShifts.deletedAt),
-                  ),
-            )
-            .returning();
-          if (expectedVersion != null) {
-            await resolveConditionalWrite({
-              updated,
-              expectedVersion,
-              loadCurrent: () => findShift(tx, orgId, id),
-              safeCurrent: (row) => ({
-                id: row.publicId,
-                version: row.version,
-                deletedAt: row.deletedAt,
-              }),
-            });
-          }
-        } else if (existing && expectedVersion != null) {
+    },
+    async ({ tx, expectedVersion }) => {
+      await lockMutationResources(tx, [{ table: "work_shifts", publicId: id }]);
+      const existing = await findShift(tx, orgId, id);
+      if (existing && existing.deletedAt == null) {
+        const updated = await tx
+          .update(workShifts)
+          .set({
+            deletedAt: Date.now(),
+            deletedByUserId: userId,
+            version: atomicVersionIncrement(workShifts.version),
+            updatedAt: Date.now(),
+            updatedByUserId: userId,
+          })
+          .where(
+            expectedVersion == null
+              ? and(eq(workShifts.id, existing.id), eq(workShifts.organizationId, orgId), isNull(workShifts.deletedAt))
+              : and(
+                  eq(workShifts.id, existing.id),
+                  eq(workShifts.organizationId, orgId),
+                  eq(workShifts.version, expectedVersion),
+                  isNull(workShifts.deletedAt),
+                ),
+          )
+          .returning();
+        if (expectedVersion != null) {
           await resolveConditionalWrite({
-            updated: [],
+            updated,
             expectedVersion,
-            loadCurrent: async () => existing,
+            loadCurrent: () => findShift(tx, orgId, id),
             safeCurrent: (row) => ({
               id: row.publicId,
               version: row.version,
@@ -306,16 +272,26 @@ const deleteShift: RpcHandler = async ({ env, pool, session, args }) => {
             }),
           });
         }
-        return {
-          result: { success: true },
-          entityKinds: ["work_shifts"],
-          touchedSyncIds: [String(existing?.syncId ?? id)],
-        };
-      },
-    );
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
+        await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "work_shift", before: existing, after: null });
+      } else if (existing && expectedVersion != null) {
+        await resolveConditionalWrite({
+          updated: [],
+          expectedVersion,
+          loadCurrent: async () => existing,
+          safeCurrent: (row) => ({
+            id: row.publicId,
+            version: row.version,
+            deletedAt: row.deletedAt,
+          }),
+        });
+      }
+      return {
+        result: { success: true },
+        entityKinds: ["work_shifts"],
+        touchedSyncIds: [String(existing?.syncId ?? id)],
+      };
+    },
+  );
 };
 
 export const shiftHandlers: Record<string, RpcHandler> = {

@@ -1,0 +1,123 @@
+// Parity fixture ported from scripts/shifts-test.ts: worked shifts on the
+// business file, through the local service's dispatch. Shift hours come out as
+// they did on Postgres.
+import { describe, expect, it } from "vitest";
+
+import type { LocalService } from "../../src/local/service";
+import { computeShiftHours } from "../../src/routes/shifts";
+import { freshBusinessFile, inspect } from "./helpers";
+
+const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  service.dispatch(name, args, "desktop") as Promise<any>;
+
+/** A business file with a location and one staff member, Nikos Mastoras. */
+async function withStaffMember() {
+  const file = await freshBusinessFile();
+  await call(file.service, "locations.upsertLocation", { name: "Shop", type: "store", clientMutationId: "l1" });
+  const person = await call(file.service, "personnel.upsertPersonnel", {
+    firstName: "Nikos",
+    lastName: "Mastoras",
+    employmentType: "full_time",
+    employmentStatus: "active",
+    clientMutationId: "p1",
+  });
+  return { ...file, personId: person.publicId as string };
+}
+
+describe("shift hours", () => {
+  it("are start to end minus the break, overnight shifts rolling over, to 2 decimals", () => {
+    expect(computeShiftHours("09:00", "17:00", 30)).toBe(7.5);
+    expect(computeShiftHours("22:00", "06:00", 0)).toBe(8);
+    expect(computeShiftHours("09:00", "17:20", 0)).toBe(8.33);
+    expect(() => computeShiftHours("09:00", "09:30", 60)).toThrow(/break/);
+  });
+});
+
+describe("shifts", () => {
+  it("are created, replayed, listed by date, edited and deleted", async () => {
+    const { service, path, personId } = await withStaffMember();
+    expect(personId).toMatch(/^PER-/);
+
+    const args = { personnelId: personId, date: "2026-07-06", startTime: "09:00", endTime: "17:00", breakMinutes: 30, clientMutationId: "s1" };
+    const s1 = await call(service, "shifts.upsertShift", args);
+    expect(s1.id).toMatch(/^WSH-/);
+    expect(s1).toMatchObject({ personnelId: personId, personName: "Nikos Mastoras", hours: 7.5, breakMinutes: 30 });
+    expect(await call(service, "shifts.upsertShift", args)).toEqual(s1);
+    await call(service, "shifts.upsertShift", { personnelId: personId, date: "2026-07-07", startTime: "22:00", endTime: "06:00", clientMutationId: "s2" });
+
+    const list = await call(service, "shifts.listShifts", { from: "2026-07-01", to: "2026-07-31" });
+    expect(list.map((s: any) => [s.date, s.hours])).toEqual([
+      ["2026-07-06", 7.5],
+      ["2026-07-07", 8],
+    ]);
+    expect(await call(service, "shifts.listShifts", { from: "2026-07-07", to: "2026-07-07" })).toHaveLength(1);
+    expect(await call(service, "shifts.listShifts", { from: "2026-07-01", to: "2026-07-31", personnelId: "PER-OTHER000" })).toEqual([]);
+
+    const edited = await call(service, "shifts.upsertShift", {
+      id: s1.id, personnelId: personId, date: "2026-07-06", startTime: "08:00", endTime: "16:00", breakMinutes: 0, clientMutationId: "s1-edit",
+    });
+    expect(edited).toMatchObject({ id: s1.id, hours: 8 });
+
+    expect(await call(service, "shifts.deleteShift", { id: s1.id, clientMutationId: "d1" })).toEqual({ success: true });
+    expect(await call(service, "shifts.deleteShift", { id: s1.id, clientMutationId: "d1" })).toEqual({ success: true });
+    expect(await call(service, "shifts.listShifts", { from: "2026-07-01", to: "2026-07-31" })).toHaveLength(1);
+
+    const db = await inspect(path);
+    expect(db.all("SELECT public_id, hours, version, deleted_at IS NOT NULL AS deleted FROM work_shifts ORDER BY date")).toEqual([
+      { public_id: s1.id, hours: 8, version: 3, deleted: 1 },
+      { public_id: expect.stringMatching(/^WSH-/), hours: 8, version: 1, deleted: 0 },
+    ]);
+  });
+
+  it("refuse a bad time, an unknown staff member and a stale version", async () => {
+    const { service, personId } = await withStaffMember();
+    const shift = { personnelId: personId, date: "2026-07-08", startTime: "09:00", endTime: "17:00" };
+
+    await expect(call(service, "shifts.upsertShift", { ...shift, startTime: "25:00", clientMutationId: "s-bad" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+    await expect(
+      call(service, "shifts.upsertShift", { ...shift, personnelId: "PER-NOPE0000", clientMutationId: "s-bad2" }),
+    ).rejects.toMatchObject({ status: 404, message: "Person not found" });
+
+    const created = await call(service, "shifts.upsertShift", { ...shift, clientMutationId: "s3" });
+    await call(service, "shifts.upsertShift", { ...shift, id: created.id, endTime: "18:00", expectedVersion: 1, clientMutationId: "s3-edit" });
+    await expect(
+      call(service, "shifts.upsertShift", { ...shift, id: created.id, endTime: "19:00", expectedVersion: 1, clientMutationId: "s3-stale" }),
+    ).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", details: { expectedVersion: 1, currentVersion: 2 } });
+    await expect(
+      call(service, "shifts.deleteShift", { id: created.id, expectedVersion: 1, clientMutationId: "s3-del" }),
+    ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+    expect((await call(service, "shifts.listShifts", { from: "2026-07-08", to: "2026-07-08" }))[0]).toMatchObject({ endTime: "18:00", hours: 9 });
+  });
+
+  it("show in History with the desktop app as change source, and undo from there", async () => {
+    const { service, personId } = await withStaffMember();
+    const range = { from: "2026-07-01", to: "2026-07-31" };
+    const shift = { personnelId: personId, date: "2026-07-06", startTime: "09:00", endTime: "17:00", breakMinutes: 30 };
+    const created = await call(service, "shifts.upsertShift", { ...shift, clientMutationId: crypto.randomUUID() });
+    await call(service, "shifts.upsertShift", { ...shift, id: created.id, endTime: "18:00", clientMutationId: crypto.randomUUID() });
+    await call(service, "shifts.deleteShift", { id: created.id, clientMutationId: crypto.randomUUID() });
+
+    const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "work_shift").reverse();
+    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityPublicId])).toEqual([
+      ["create", "desktop", true, created.id],
+      ["update", "desktop", true, created.id],
+      ["delete", "desktop", true, created.id],
+    ]);
+    expect(entries[0].entityLabel).toBe("2026-07-06 09:00–17:00");
+    const undo = (id: string) => call(service, "activity.reverse", { id, clientMutationId: crypto.randomUUID() });
+
+    expect(await undo(entries[2].id)).toEqual({ reversed: true });
+    expect(await call(service, "shifts.listShifts", range)).toEqual([expect.objectContaining({ id: created.id, endTime: "18:00", hours: 8.5 })]);
+    expect(await undo(entries[1].id)).toEqual({ reversed: true });
+    expect(await call(service, "shifts.listShifts", range)).toEqual([expect.objectContaining({ id: created.id, endTime: "17:00", hours: 7.5 })]);
+    expect(await undo(entries[0].id)).toEqual({ reversed: true });
+    expect(await call(service, "shifts.listShifts", range)).toEqual([]);
+  });
+
+  // The script's hours-export checks join the parity run with "Accountant CSV
+  // export: separators, currencies and recorded fiscal documents".
+  it.todo("the accountant export carries the shifts and per-person hour totals");
+  it.todo("the hours CSV names the staff member");
+});

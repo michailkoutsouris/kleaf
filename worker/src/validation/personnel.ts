@@ -1,6 +1,6 @@
 // Argument schemas for worker/src/routes/personnel.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; buildPayload keeps its own
-// domain-specific "X is required" errors for the official-title/ISCO fields.
+// domain-specific "X is required" errors.
 import {
   dateString,
   idArg,
@@ -22,12 +22,12 @@ const upsertPersonnel = z
     firstName: z.string().min(1).max(150),
     lastName: z.string().min(1).max(150),
     preferredName: shortText.optional().nullable(),
-    // Required by buildPayload (throws 400 when blank / non-string).
-    officialTitleUri: z.string().min(1).max(500),
-    officialTitleCode: z.string().min(1).max(100),
-    officialTitleLabelEn: z.string().min(1).max(300),
-    officialTitleLabelEl: z.string().min(1).max(300),
-    iscoCode: z.string().min(1).max(50),
+    // The official job title is optional.
+    officialTitleUri: z.string().max(500).optional().nullable(),
+    officialTitleCode: z.string().max(100).optional().nullable(),
+    officialTitleLabelEn: z.string().max(300).optional().nullable(),
+    officialTitleLabelEl: z.string().max(300).optional().nullable(),
+    iscoCode: z.string().max(50).optional().nullable(),
     iscoGroup: shortText.optional().nullable(),
     department: shortText.optional().nullable(),
     workLocation: shortText.optional().nullable(),

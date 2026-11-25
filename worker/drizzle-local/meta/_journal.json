@@ -64,6 +64,13 @@
       "when": 1795590647963,
       "tag": "0008_supplier_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795590787875,
+      "tag": "0009_staff_and_shifts",
+      "breakpoints": true
     }
   ]
 }

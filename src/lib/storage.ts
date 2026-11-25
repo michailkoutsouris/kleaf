@@ -2371,11 +2371,12 @@ export interface Personnel {
   lastName: string;
   fullName: string;
   preferredName?: string | null;
-  officialTitleUri: string;
-  officialTitleCode: string;
-  officialTitleLabelEn: string;
-  officialTitleLabelEl: string;
-  iscoCode: string;
+  // The official job title (an ESCO occupation) is optional.
+  officialTitleUri?: string | null;
+  officialTitleCode?: string | null;
+  officialTitleLabelEn?: string | null;
+  officialTitleLabelEl?: string | null;
+  iscoCode?: string | null;
   iscoGroup?: string | null;
   department?: string | null;
   workLocation?: string | null;
@@ -2420,12 +2421,12 @@ export type ConvexPersonnelRow = {
   lastName: string;
   fullName: string;
   preferredName?: string;
-  officialTitleUri: string;
-  officialTitleCode: string;
-  officialTitleLabelEn: string;
-  officialTitleLabelEl: string;
-  iscoCode: string;
-  iscoGroup?: string;
+  officialTitleUri?: string | null;
+  officialTitleCode?: string | null;
+  officialTitleLabelEn?: string | null;
+  officialTitleLabelEl?: string | null;
+  iscoCode?: string | null;
+  iscoGroup?: string | null;
   department?: string;
   workLocation?: string;
   employmentType: PersonnelEmploymentType;
@@ -2494,11 +2495,11 @@ export function mapConvexPersonnel(row: ConvexPersonnelRow): Personnel {
     lastName: row.lastName,
     fullName: row.fullName,
     preferredName: row.preferredName ?? null,
-    officialTitleUri: row.officialTitleUri,
-    officialTitleCode: row.officialTitleCode,
-    officialTitleLabelEn: row.officialTitleLabelEn,
-    officialTitleLabelEl: row.officialTitleLabelEl,
-    iscoCode: row.iscoCode,
+    officialTitleUri: row.officialTitleUri ?? null,
+    officialTitleCode: row.officialTitleCode ?? null,
+    officialTitleLabelEn: row.officialTitleLabelEn ?? null,
+    officialTitleLabelEl: row.officialTitleLabelEl ?? null,
+    iscoCode: row.iscoCode ?? null,
     iscoGroup: row.iscoGroup ?? null,
     department: row.department ?? null,
     workLocation: row.workLocation ?? null,
@@ -2534,6 +2535,15 @@ export function mapConvexPersonnel(row: ConvexPersonnelRow): Personnel {
 
 const PERSONNEL_COLLECTION = "personnel";
 
+const JOB_TITLE_FIELDS = [
+  "officialTitleUri",
+  "officialTitleCode",
+  "officialTitleLabelEn",
+  "officialTitleLabelEl",
+  "iscoCode",
+  "iscoGroup",
+] as const;
+
 function buildLocalPersonnel(
   payload: Partial<Personnel>,
   id: string,
@@ -2542,6 +2552,9 @@ function buildLocalPersonnel(
   const firstName = payload.firstName ?? existing?.firstName ?? "";
   const lastName = payload.lastName ?? existing?.lastName ?? "";
   const now = new Date().toISOString();
+  // A job-title field set to null clears it; left out, the current one stays.
+  const titleField = (key: (typeof JOB_TITLE_FIELDS)[number]) =>
+    payload[key] !== undefined ? payload[key] : (existing?.[key] ?? null);
   return {
     id: payload.id ?? id,
     firstName,
@@ -2552,14 +2565,7 @@ function buildLocalPersonnel(
       existing?.fullName ||
       "",
     preferredName: payload.preferredName ?? existing?.preferredName ?? null,
-    officialTitleUri: payload.officialTitleUri ?? existing?.officialTitleUri ?? "",
-    officialTitleCode: payload.officialTitleCode ?? existing?.officialTitleCode ?? "",
-    officialTitleLabelEn:
-      payload.officialTitleLabelEn ?? existing?.officialTitleLabelEn ?? "",
-    officialTitleLabelEl:
-      payload.officialTitleLabelEl ?? existing?.officialTitleLabelEl ?? "",
-    iscoCode: payload.iscoCode ?? existing?.iscoCode ?? "",
-    iscoGroup: payload.iscoGroup ?? existing?.iscoGroup ?? null,
+    ...Object.fromEntries(JOB_TITLE_FIELDS.map((key) => [key, titleField(key)])),
     department: payload.department ?? existing?.department ?? null,
     workLocation: payload.workLocation ?? existing?.workLocation ?? null,
     employmentType: payload.employmentType ?? existing?.employmentType ?? "full_time",
@@ -2612,11 +2618,11 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
     firstName: personnel.firstName,
     lastName: personnel.lastName,
     preferredName: personnel.preferredName || undefined,
-    officialTitleUri: personnel.officialTitleUri,
-    officialTitleCode: personnel.officialTitleCode,
-    officialTitleLabelEn: personnel.officialTitleLabelEn,
-    officialTitleLabelEl: personnel.officialTitleLabelEl,
-    iscoCode: personnel.iscoCode,
+    officialTitleUri: personnel.officialTitleUri || undefined,
+    officialTitleCode: personnel.officialTitleCode || undefined,
+    officialTitleLabelEn: personnel.officialTitleLabelEn || undefined,
+    officialTitleLabelEl: personnel.officialTitleLabelEl || undefined,
+    iscoCode: personnel.iscoCode || undefined,
     iscoGroup: personnel.iscoGroup || undefined,
     department: personnel.department || undefined,
     workLocation: personnel.workLocation || undefined,
@@ -2649,9 +2655,11 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
   };
 }
 
+// Shifts carry their staff member's name, so a staff write refreshes them too.
 const PERSONNEL_RPC_QUERIES = [
   "personnel.listPersonnel",
   "pageData.getPersonnelPageData",
+  "shifts.listShifts",
 ] as const;
 
 export const getPersonnel = async (): Promise<Personnel[]> => {
