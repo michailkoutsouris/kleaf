@@ -103,6 +103,10 @@ export function computeLineTaxes(
   return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax), tax, gross, taxes };
 }
 
+/** The language `pickWording` shows: `language`, else English, else the first one with text. */
+export const wordingLanguage = (wording: Wording | null | undefined, language: string) =>
+  [language, "en", ...Object.keys(wording ?? {})].find((key) => wording?.[key]) ?? language;
+
 /** Wording in `language`, else English, else the first language it has. */
 export const pickWording = (wording: Wording | null | undefined, language: string) =>
-  wording?.[language] || wording?.en || Object.values(wording ?? {}).find(Boolean) || "";
+  wording?.[wordingLanguage(wording, language)] ?? "";

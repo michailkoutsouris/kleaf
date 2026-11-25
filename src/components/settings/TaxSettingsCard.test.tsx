@@ -46,12 +46,14 @@ describe("Tax codes and groups settings", () => {
     render(<TaxSettingsCard />);
 
     const codes = screen.getByRole("region", { name: "Tax codes" });
-    expect(within(codes).getByText("GST")).toBeInTheDocument();
+    expect(within(codes).getByText("GST")).toHaveAttribute("lang", "en");
     expect(within(codes).getByText("5% · Standard")).toBeInTheDocument();
-    expect(within(codes).getByText("0% · Exempt · Exempt export")).toBeInTheDocument();
+    expect(within(codes).getByText(/^0% · Exempt/)).toHaveTextContent("0% · Exempt · Exempt export");
+    // The business file's own wording is marked with its language; the interface's is not.
+    expect(within(codes).getByText("Exempt export")).toHaveAttribute("lang", "en");
     const groups = screen.getByRole("region", { name: "Tax groups" });
     expect(within(groups).getByText("GST only")).toBeInTheDocument();
-    expect(within(groups).getByText("GST · Business default")).toBeInTheDocument();
+    expect(within(groups).getByText(/Business default/)).toHaveTextContent("GST · Business default");
   });
 
   it("adds a tax code", async () => {

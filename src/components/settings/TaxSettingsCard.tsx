@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,7 +18,7 @@ import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createClientPublicId } from "@/lib/storage";
 import { saveTaxCode, saveTaxGroup } from "@/lib/taxes-storage";
-import type { TaxCode, TaxGroup, TaxKind, Wording } from "@/shared/tax-engine";
+import { pickWording, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
 
 export const TAX_KIND_LABELS: Record<TaxKind, string> = {
   standard: "Standard",
@@ -38,6 +38,22 @@ const withWording = (wording: Wording | undefined, language: string, text: strin
 
 type Editing<T> = { record: T | null } | null;
 
+/** Wording the business file holds (a preset's, or the owner's), marked with its language. */
+function WordingText({ wording, fallback = "" }: { wording: Wording | undefined; fallback?: string }) {
+  const { language } = useTaxSettings();
+  const text = pickWording(wording, language);
+  return text ? <span lang={wordingLanguage(wording, language)}>{text}</span> : <>{fallback}</>;
+}
+
+/** The parts that are there, separated by `separator`, each its own text so the interface wording translates apart from the data. */
+const joined = (parts: ReactNode[], separator = " · ") =>
+  parts.filter(Boolean).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 ? separator : null}
+      {part}
+    </Fragment>
+  ));
+
 /**
  * Settings → tax codes and tax groups, seeded from the country preset at setup.
  * Each save adds or replaces one code or group; sales already saved keep the
@@ -48,7 +64,6 @@ export function TaxSettingsCard() {
   const [code, setCode] = useState<Editing<TaxCode>>(null);
   const [group, setGroup] = useState<Editing<TaxGroup>>(null);
   const codes = settings.taxCodes ?? [];
-  const codeLabel = (id: string) => wording(codes.find((c) => c.id === id)?.label) || id;
 
   return (
     <>
@@ -68,15 +83,13 @@ export function TaxSettingsCard() {
             return (
               <SettingsRow
                 key={entry.id}
-                title={label}
-                description={[
+                title={<WordingText wording={entry.label} fallback={entry.id} />}
+                description={joined([
                   formatTaxRate(entry.rate),
                   t(TAX_KIND_LABELS[entry.kind]),
-                  entry.applyOnTop ? t("On top of earlier taxes") : "",
-                  wording(entry.note),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                  entry.applyOnTop && t("On top of earlier taxes"),
+                  wording(entry.note) && <WordingText wording={entry.note} />,
+                ])}
               >
                 <Button variant="ghost" size="icon" aria-label={`${t("Edit")} ${label}`} onClick={() => setCode({ record: entry })}>
                   <Pencil className="h-4 w-4" />
@@ -103,13 +116,16 @@ export function TaxSettingsCard() {
             return (
               <SettingsRow
                 key={entry.id}
-                title={label}
-                description={[
-                  entry.codes.map(codeLabel).join(" + ") || t("No tax"),
-                  entry.id === settings.defaultTaxGroup ? t("Business default") : "",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                title={<WordingText wording={entry.label} fallback={entry.id} />}
+                description={joined([
+                  entry.codes.length
+                    ? joined(
+                        entry.codes.map((id) => <WordingText key={id} wording={codes.find((c) => c.id === id)?.label} fallback={id} />),
+                        " + ",
+                      )
+                    : t("No tax"),
+                  entry.id === settings.defaultTaxGroup && t("Business default"),
+                ])}
               >
                 <Button variant="ghost" size="icon" aria-label={`${t("Edit")} ${label}`} onClick={() => setGroup({ record: entry })}>
                   <Pencil className="h-4 w-4" />
