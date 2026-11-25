@@ -94,14 +94,17 @@ async function offline(
     const script = `
       syscall::connect:entry, syscall::connect_nocancel:entry /${names}/ {
         this->sa = (uint8_t *) copyin(arg1, arg2 < 128 ? arg2 : 128);
-        printf("%s[%d] connect family=%d port=%d ip4=%d.%d.%d.%d ip6=%x%x path=%s\\n", execname, pid, this->sa[1],
-          (this->sa[2] << 8) | this->sa[3], this->sa[4], this->sa[5], this->sa[6], this->sa[7], this->sa[8], this->sa[23],
+        printf("%Y %s[%d] connect family=%d port=%d ip4=%d.%d.%d.%d ip6=%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x path=%s\\n",
+          walltimestamp, execname, pid, this->sa[1], ((uint16_t) this->sa[2] << 8) | this->sa[3],
+          this->sa[4], this->sa[5], this->sa[6], this->sa[7],
+          this->sa[8], this->sa[9], this->sa[10], this->sa[11], this->sa[12], this->sa[13], this->sa[14], this->sa[15],
+          this->sa[16], this->sa[17], this->sa[18], this->sa[19], this->sa[20], this->sa[21], this->sa[22], this->sa[23],
           this->sa[1] == 1 ? stringof((char *) (this->sa + 2)) : "");
       }
       syscall::sendto:entry, syscall::sendto_nocancel:entry /(${names}) && arg4 != 0/ {
         this->sa = (uint8_t *) copyin(arg4, 16);
-        printf("%s[%d] sendto family=%d port=%d ip4=%d.%d.%d.%d\\n", execname, pid, this->sa[1], (this->sa[2] << 8) | this->sa[3],
-          this->sa[4], this->sa[5], this->sa[6], this->sa[7]);
+        printf("%Y %s[%d] sendto family=%d port=%d ip4=%d.%d.%d.%d\\n", walltimestamp, execname, pid, this->sa[1],
+          ((uint16_t) this->sa[2] << 8) | this->sa[3], this->sa[4], this->sa[5], this->sa[6], this->sa[7]);
       }`;
     const dtrace = spawn("sudo", ["dtrace", "-q", "-o", trace, "-n", script], { stdio: "inherit" });
     await new Promise((resolve) => setTimeout(resolve, 5_000)); // compiling and enabling the probes
@@ -111,7 +114,7 @@ async function offline(
     spawnSync("sudo", ["pkill", "-INT", "-x", "dtrace"]);
     await new Promise((resolve) => dtrace.once("exit", resolve));
     const local = (line: string) =>
-      / family=2 .*ip4=127\./.test(line) || / family=30 .*ip6=0+1 /.test(line) || (/ family=1 /.test(line) && !/mDNSResponder/.test(line));
+      / family=2 .*ip4=127\./.test(line) || / family=30 .*ip6=(0000:){7}0001 /.test(line) || (/ family=1 /.test(line) && !/mDNSResponder/.test(line));
     const lines = existsSync(trace) ? readFileSync(trace, "utf8").split("\n").filter(Boolean) : [];
     await writeFile(join(MEASUREMENTS, `connects-${target}-${Date.now()}.log`), lines.join("\n"));
     return { attempts: lines.filter((line) => !local(line)), status: result.status ?? 1 };
