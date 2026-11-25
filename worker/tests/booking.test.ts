@@ -7,8 +7,9 @@ import {
 } from "../src/routes/booking";
 
 describe("public booking policy", () => {
-  it("normalizes appearance settings and keeps a usable language", () => {
+  it("normalizes appearance settings, keeps a usable language and prices in the business currency", () => {
     const booking = readBookingSettings({
+      currency: "usd",
       data: {
         booking: {
           template: "bold",
@@ -16,7 +17,7 @@ describe("public booking policy", () => {
           accentColor: "#AABBCC",
           languages: ["en"],
           defaultLanguage: "el",
-          currency: "USD",
+          currency: "GBP", // a booking page currency of its own is ignored
         },
       },
     });
