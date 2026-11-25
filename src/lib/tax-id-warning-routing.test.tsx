@@ -1,0 +1,108 @@
+// The customer and supplier dialogs warn about a tax ID that fails its country's
+// preset check and still send the save RPC with the tax ID as typed (#49).
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import CustomerDialog from "@/components/customers/CustomerDialog";
+import SupplierDialog from "@/components/suppliers/SupplierDialog";
+import { setLanguage } from "@/lib/i18n";
+
+const rpcMutationMock = vi.hoisted(() => vi.fn());
+const rpcQueryMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/rpc-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rpc-client")>()),
+  rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
+  rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
+}));
+
+vi.mock("@/lib/query-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/query-client")>()),
+  invalidateRpc: vi.fn(),
+  upsertRpcListRow: vi.fn(),
+  upsertRpcPageRow: vi.fn(),
+}));
+
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
+// Fabricated Greek ΑΦΜ numbers: 123456783 passes the checksum, 123456784 does not.
+const WARNING = /doesn't look like a valid Tax ID \(AFM\)/;
+
+const mutationCalls = (rpc: string) =>
+  rpcMutationMock.mock.calls.filter(([name]) => name === rpc).map(([, args]) => args);
+
+describe("tax-ID warnings in the customer and supplier dialogs", () => {
+  beforeEach(() => {
+    setLanguage("en");
+    rpcQueryMock.mockResolvedValue([]);
+    rpcMutationMock.mockImplementation(async (_rpc: string, args: Record<string, unknown>) => ({
+      ...args,
+      publicId: args.id,
+      createdAt: 1,
+      updatedAt: 1,
+    }));
+  });
+
+  it("customer: warns about a mistyped ΑΦΜ, then saves it as typed with a fresh client mutation id", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/full name/i), "Typo Ltd");
+    const taxId = screen.getByLabelText(/tax id/i);
+    await user.type(taxId, "123456783");
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+
+    await user.clear(taxId);
+    await user.type(taxId, "el 123 456 784");
+    expect(screen.getByText(WARNING)).toBeVisible();
+    expect(taxId).toHaveAccessibleDescription(WARNING);
+
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+
+    await waitFor(() => expect(mutationCalls("customers.upsertCustomer")).toHaveLength(2));
+    const [first, second] = mutationCalls("customers.upsertCustomer");
+    expect(first).toMatchObject({ fullName: "Typo Ltd", taxId: "el 123 456 784", country: "GRC" });
+    expect(second).toMatchObject({ taxId: "el 123 456 784" });
+    expect(first.clientMutationId).toEqual(expect.any(String));
+    expect(second.clientMutationId).not.toBe(first.clientMutationId);
+    // The check ran on this computer: nothing was looked up online.
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("supplier: warns for Greece, not for a country without a preset, and saves the tax ID as typed", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/supplier name/i), "Typo Wholesale");
+    await user.type(screen.getByLabelText(/tax id/i), "12345");
+    expect(screen.getByText(WARNING)).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: /add supplier/i }));
+    await waitFor(() => expect(mutationCalls("inventory.upsertInventorySupplier")).toHaveLength(1));
+    expect(mutationCalls("inventory.upsertInventorySupplier")[0]).toMatchObject({
+      name: "Typo Wholesale",
+      taxId: "12345",
+      country: "GRC",
+    });
+
+    await user.click(screen.getByRole("tab", { name: /^contact$/i }));
+    await user.click(within(screen.getByRole("tabpanel")).getByRole("combobox"));
+    await user.click(screen.getByText("United States"));
+    await user.click(screen.getByRole("tab", { name: /basic/i }));
+    expect(screen.queryByText(/doesn't look like a valid/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /add supplier/i }));
+    await waitFor(() => expect(mutationCalls("inventory.upsertInventorySupplier")).toHaveLength(2));
+    const [first, second] = mutationCalls("inventory.upsertInventorySupplier");
+    expect(second).toMatchObject({ taxId: "12345", country: "USA" });
+    expect(second.clientMutationId).not.toBe(first.clientMutationId);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

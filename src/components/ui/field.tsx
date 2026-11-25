@@ -115,4 +115,23 @@ function FieldError({
 }
 FieldError.displayName = "FieldError";
 
-export { Field, FieldLabel, FieldError, useFieldLabelId };
+/* ------------------------------------------------------------------ */
+/*  FieldWarning                                                        */
+/* ------------------------------------------------------------------ */
+
+/** A value that looks wrong but still saves; the control points at it with aria-describedby. */
+function FieldWarning({
+  className,
+  ...props
+}: React.ComponentProps<"p">) {
+  return (
+    <p
+      data-slot="field-warning"
+      className={cn("text-sm font-normal text-[hsl(var(--warning-foreground))]", className)}
+      {...props}
+    />
+  );
+}
+FieldWarning.displayName = "FieldWarning";
+
+export { Field, FieldLabel, FieldError, FieldWarning, useFieldLabelId };

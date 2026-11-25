@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldWarning } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -24,7 +24,8 @@ import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
-import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
+import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
+import { taxIdWarning } from "@/lib/tax-id-warning";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { customerSchema, validateInput } from "@/lib/validation";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
@@ -133,6 +134,8 @@ const CustomerDialog = ({
     }
   }, [open, customer]);
 
+  const taxIdHint = taxIdWarning(country, taxId);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     markLocalFirstTiming("CustomerDialog submit start", {
@@ -143,7 +146,8 @@ const CustomerDialog = ({
       customer_type: customerType,
       full_name: sanitizeText(fullName, 200),
       company_name: sanitizeText(companyName, 200) || undefined,
-      tax_id: sanitizeTaxId(taxId) || undefined,
+      // Saved as typed: the tax-ID check only warns (taxIdHint).
+      tax_id: taxId.trim() || undefined,
       tax_office: sanitizeText(taxOffice, 100) || undefined,
       email: sanitizeEmail(email, 255) || undefined,
       phone: sanitizeText(phone, 30) || undefined,
@@ -308,7 +312,9 @@ const CustomerDialog = ({
                     onChange={(e) => setTaxId(e.target.value)}
                     placeholder={t("Enter tax ID")}
                     maxLength={30}
+                    aria-describedby={taxIdHint ? "taxId-warning" : undefined}
                   />
+                  {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
                 </Field>
 
                 {/* Tax Office */}
