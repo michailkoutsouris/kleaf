@@ -29,9 +29,17 @@ type Row = Record<string, any>;
 // "Customer sales and receivables", "Invoices and credit notes" on SQLite).
 const AWAITING_STRATEGY = new Set(["invoice", "inventory_item", "customer_sale"]);
 
+/**
+ * History entries that stand for a whole import, by the entity type of the
+ * records it created. Undoing one undoes each of those records' own create
+ * entries (written under the import's client mutation id), all or none.
+ */
+const IMPORTS: Record<string, string> = { customer_import: "customer" };
+const isImport = (entityType: string) => Object.hasOwn(IMPORTS, entityType);
+
 /** Whether History offers an undo for this entity type on a business file. */
 export const isReversible = (entityType: string) =>
-  Boolean(descriptorFor(entityType)?.reversible) && !AWAITING_STRATEGY.has(entityType);
+  isImport(entityType) || (Boolean(descriptorFor(entityType)?.reversible) && !AWAITING_STRATEGY.has(entityType));
 
 const identifier = (name: string) => sql.raw(`"${name}"`);
 const list = (parts: SQL[]) => sql.join(parts, sql.raw(", "));
@@ -109,6 +117,24 @@ function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRo
   return self ? [...blockers, self] : blockers;
 }
 
+/** An import's not-yet-undone create entries, and what blocks undoing any of them (counts added up by label). */
+function importMembers(db: LocalDb, organizationId: string, entry: ActivityEntryRow) {
+  const type = IMPORTS[entry.entity_type];
+  const desc = descriptorFor(type)!;
+  const members = db
+    .all<{ id: string }>(sql`
+      SELECT id FROM activity_log
+      WHERE organization_id = ${organizationId} AND client_mutation_id = ${entry.client_mutation_id}
+        AND entity_type = ${type} AND action = 'create' AND reversed_at IS NULL`)
+    .map(({ id }) => loadEntry(db, organizationId, id)!);
+  const counts = new Map<string, number>();
+  for (const member of members) {
+    const current = loadEntity(db, desc, organizationId, member.entity_public_id);
+    for (const { label, count } of blockersFor(db, desc, member, current)) counts.set(label, (counts.get(label) ?? 0) + count);
+  }
+  return { members, blockers: [...counts].map(([label, count]) => ({ label, count })) };
+}
+
 /** Dry run: can this History entry be undone, and what blocks it. No writes. */
 export function analyzeReverse(db: LocalDb, organizationId: string, entryId: string): ReverseAnalysis {
   const entry = loadEntry(db, organizationId, entryId);
@@ -139,8 +165,10 @@ export function analyzeReverse(db: LocalDb, organizationId: string, entryId: str
   if (entry.action === "reverse") return { ...base, reversible: false, canReverse: false, blockers: [], reason: "is_reversal" };
   if (!reversible) return { ...base, reversible: false, canReverse: false, blockers: [], reason: "entity_not_reversible" };
 
-  const desc = descriptorFor(entry.entity_type)!;
-  const blockers = blockersFor(db, desc, entry, loadEntity(db, desc, organizationId, entry.entity_public_id));
+  const desc = descriptorFor(entry.entity_type);
+  const blockers = desc
+    ? blockersFor(db, desc, entry, loadEntity(db, desc, organizationId, entry.entity_public_id))
+    : importMembers(db, organizationId, entry).blockers;
   const canReverse = blockers.length === 0;
   return { ...base, reversible: true, canReverse, blockers, reason: canReverse ? null : "blocked" };
 }
@@ -210,6 +238,13 @@ export function applyReverse(
   if (entry.reversed_at != null) return { reversed: false, alreadyReversed: true };
   if (entry.action === "reverse") return { reversed: false, reason: "is_reversal" };
   if (!isReversible(entry.entity_type)) return { reversed: false, reason: "entity_not_reversible" };
+  if (isImport(entry.entity_type)) {
+    const { members, blockers } = importMembers(tx, organizationId, entry);
+    if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
+    for (const member of members) applyReverse(tx, organizationId, member.id, changeSource, now);
+    recordReverse(tx, organizationId, entry, changeSource, now, null, null);
+    return { reversed: true };
+  }
   const desc = descriptorFor(entry.entity_type)!;
   if (!entry.entity_public_id && desc.lookup !== "organizationId") return { reversed: false, reason: "no_entity" };
 
@@ -226,6 +261,20 @@ export function applyReverse(
   }
   const entityAfter = loadEntity(tx, desc, organizationId, entry.entity_public_id);
 
+  recordReverse(tx, organizationId, entry, changeSource, now, entityBefore, entityAfter);
+  return { reversed: true };
+}
+
+/** Marks the entry undone and records the undo in History, attributed to `changeSource`. */
+function recordReverse(
+  tx: LocalDb,
+  organizationId: string,
+  entry: ActivityEntryRow,
+  changeSource: ChangeSource,
+  now: number,
+  entityBefore: Row | null,
+  entityAfter: Row | null,
+) {
   tx.run(sql`UPDATE activity_log SET reversed_at = ${now} WHERE id = ${entry.id} AND reversed_at IS NULL`);
   tx.run(sql`
     INSERT INTO activity_log
@@ -235,5 +284,4 @@ export function applyReverse(
       ${entry.entity_public_id}, ${entry.entity_label}, ${bindable(entityBefore)}, ${bindable(entityAfter)},
       ${`reverse:${entry.id}`}, ${entry.id})
     ON CONFLICT DO NOTHING`);
-  return { reversed: true };
 }

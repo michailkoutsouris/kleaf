@@ -17,7 +17,8 @@ import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { PriceListsDialog } from "@/components/customers/PriceListsDialog";
-import { Tag } from "@/components/ui/phosphor-icons";
+import { CustomerImportDialog } from "@/components/customers/CustomerImportDialog";
+import { Tag, Upload } from "@/components/ui/phosphor-icons";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -35,6 +36,7 @@ type CustomerServiceMetrics = {
 
 const CustomerService = () => {
   const [priceListsOpen, setPriceListsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | undefined>(
     undefined
@@ -116,6 +118,10 @@ const CustomerService = () => {
       <Button variant="outline" onClick={() => setPriceListsOpen(true)}>
         <Tag className="h-4 w-4" />
         {t("Price lists")}
+      </Button>
+      <Button variant="outline" onClick={() => setImportOpen(true)}>
+        <Upload className="h-4 w-4" />
+        {t("Import")}
       </Button>
       <Button onClick={handleAddCustomer}>
         <AnimatedAddIcon />
@@ -203,6 +209,7 @@ const CustomerService = () => {
       </ServicePageShell>
 
       <PriceListsDialog open={priceListsOpen} onClose={() => setPriceListsOpen(false)} />
+      <CustomerImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
       <CustomerDialog
         open={dialogOpen}
         onClose={handleCloseDialog}

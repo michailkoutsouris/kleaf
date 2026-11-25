@@ -352,6 +352,38 @@ test("a browser-style download opens a native save dialog and writes only where 
   expect(readdirSync(join(space.dir, "chosen"))).toEqual(["customers.csv"]);
 });
 
+test("customers are imported from a CSV file in the window, shown in History and removed by undoing the import", async () => {
+  let page: Page;
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Import Test.korvin"));
+  await goTo(page, "/operations/customers");
+
+  await page.getByRole("button", { name: "Import" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import customers" });
+  await dialog.getByLabel("File").setInputFiles({
+    name: "clients.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("\uFEFFFull Name;Email;Country\nImported Anna;anna@example.com;GR\nImported Bertil;;SE\n"),
+  });
+  await expect(dialog.getByRole("combobox", { name: "Country *" })).toHaveText("Country");
+  await dialog.getByRole("button", { name: "Preview" }).click();
+  await expect(dialog.getByText("Customers to import: 2")).toBeVisible();
+  await dialog.getByRole("button", { name: "Import" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Imported Bertil").first()).toBeVisible();
+
+  await goTo(page, "/operations/history");
+  await expect(page.getByText("Customer import").first()).toBeVisible();
+  await expect(page.getByText("Desktop app").first()).toBeVisible();
+  await page.getByRole("button", { name: "Reverse" }).first().click();
+  await page.getByRole("dialog", { name: "Reverse action?" }).getByRole("button", { name: "Reverse" }).click();
+  await expect(page.getByText("Action reversed").first()).toBeVisible();
+  const listed = await page.evaluate(() =>
+    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
+  );
+  expect(listed).toEqual([]);
+});
+
 test("a customer's avatar is added, shown in the list and the detail view, and survives lock and restart", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));

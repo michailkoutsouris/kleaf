@@ -167,6 +167,27 @@ repeated client mutation id stores one file and no orphaned rows remain. The
 record keeps the file's id (`avatarKey`) and returns its URL, `/api/files/<id>`,
 which every UI adapter answers with the bytes (`files.getFile`, `no-store`).
 
+**Imports** (customers today: Customers > Import, `CustomerImportDialog`). The
+window reads the picked file, never the service: `src/lib/import-file.ts` reads
+CSV (UTF-8 with or without a byte-order mark, comma or semicolon, chosen from
+the header row) with papaparse and an `.xlsx` workbook's first sheet with fflate
+and the platform's XML parser. Limits, refused before the rows are fully parsed:
+5 MB per file, 5,000 rows below the header and 100 columns (the RPC schema checks
+the rows and columns again); an `.xlsx` whose parts unpack past 100 MB or declare
+a document type is refused. Formulas are read as their text (`=…`) and never
+evaluated. The wizard sends `{ rows, mapping: { field: columnIndex }, fileName }`:
+`customers.getImportPreview` (a read, writes nothing) and `customers.importCustomers`
+share one row check, the customer save's own schema and stored-fields builder
+(`customerFields`), with row numbers as in the file (the header is row 1); the
+wizard adds the customer form's client schema. The import is one write
+transaction with an idempotency receipt: an invalid row refuses it before any
+write (`IMPORT_ROWS_INVALID`), a row failing while written rolls it all back
+(`IMPORT_FAILED`), both with `details.errors` of `{ row, field, message }`. Each
+customer gets its own History entry, plus one `customer_import` entry that lists
+first; undoing it undoes every create entry written under its client mutation id,
+or none while a live record uses one (`IMPORTS` in `src/local/reverse.ts`). Tests:
+`worker/tests/local/customer-import.test.ts`, `src/lib/import-file.test.ts`.
+
 There is no sign-in, no organization switch and no roles: every surface is
 the fixed local owner. The business profile (the optional issuer details on
 business documents) is `businessProfile.getBusinessProfile` /

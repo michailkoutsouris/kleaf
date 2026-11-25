@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setLanguage } from "./i18n";
 
 import {
   billSchema,
@@ -263,16 +264,21 @@ describe("purchaseOrderStatusUpdateSchema", () => {
 });
 
 describe("validateInput", () => {
-  it("returns translated greek validation error messages", () => {
-    const result = validateInput(supplierSchema, {
-      name: "A",
-      taxId: "123456789",
-      phone: "21012",
-    });
+  it("returns validation error messages in Greek for a Greek UI and in English otherwise", () => {
+    const input = { name: "A", taxId: "123456789", phone: "21012" };
 
-    expect(result.success).toBe(false);
-    expect(result.error).toBe(
-      "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες",
+    setLanguage("el");
+    try {
+      const result = validateInput(supplierSchema, input);
+      expect(result.success).toBe(false);
+      expect(result.error).toBe(
+        "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες",
+      );
+    } finally {
+      setLanguage("en");
+    }
+    expect(validateInput(supplierSchema, input).error).toBe(
+      "Supplier name must be at least 2 characters",
     );
   });
 });
