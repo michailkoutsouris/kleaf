@@ -92,6 +92,7 @@ async function offline(
     const trace = join(dir, "connects.log");
     const names = (app === "curl" ? ["curl"] : ["LM Korvin", "LM Korvin Helper"]).map((name) => `execname == "${name}"`).join(" || ");
     const script = `
+      BEGIN { printf("ready\\n"); }
       syscall::connect:entry, syscall::connect_nocancel:entry /${names}/ {
         this->sa = (uint8_t *) copyin(arg1, arg2 < 128 ? arg2 : 128);
         printf("%Y %s[%d] connect family=%d port=%d ip4=%d.%d.%d.%d ip6=%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x path=%s\\n",
@@ -106,16 +107,19 @@ async function offline(
         printf("%Y %s[%d] sendto family=%d port=%d ip4=%d.%d.%d.%d\\n", walltimestamp, execname, pid, this->sa[1],
           ((uint16_t) this->sa[2] << 8) | this->sa[3], this->sa[4], this->sa[5], this->sa[6], this->sa[7]);
       }`;
-    const dtrace = spawn("sudo", ["dtrace", "-q", "-o", trace, "-n", script], { stdio: "inherit" });
-    await new Promise((resolve) => setTimeout(resolve, 5_000)); // compiling and enabling the probes
-    if (dtrace.exitCode !== null) throw new Error("DTrace did not start");
+    const dtrace = spawn("sudo", ["dtrace", "-q", "-x", "switchrate=10hz", "-o", trace, "-n", script], { stdio: "inherit" });
+    // DTrace prints "ready" once its probes are on; compiling them can take a while.
+    for (let waited = 0; !(existsSync(trace) && readFileSync(trace, "utf8").includes("ready")); waited += 500) {
+      if (dtrace.exitCode !== null || waited > 120_000) throw new Error("DTrace did not start");
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
     const result = spawnSync(command[0], command.slice(1), { stdio: "inherit" });
     await new Promise((resolve) => setTimeout(resolve, 1_000));
     spawnSync("sudo", ["pkill", "-INT", "-x", "dtrace"]);
     await new Promise((resolve) => dtrace.once("exit", resolve));
     const local = (line: string) =>
       / family=2 .*ip4=127\./.test(line) || / family=30 .*ip6=(0000:){7}0001 /.test(line) || (/ family=1 /.test(line) && !/mDNSResponder/.test(line));
-    const lines = existsSync(trace) ? readFileSync(trace, "utf8").split("\n").filter(Boolean) : [];
+    const lines = readFileSync(trace, "utf8").split("\n").filter((line) => line && line !== "ready");
     await writeFile(join(MEASUREMENTS, `connects-${target}-${Date.now()}.log`), lines.join("\n"));
     return { attempts: lines.filter((line) => !local(line)), status: result.status ?? 1 };
   }
