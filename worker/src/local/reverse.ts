@@ -38,7 +38,10 @@ const AWAITING_STRATEGY = new Set(["invoice", "customer_sale"]);
  * records it created. Undoing one undoes each of those records' own create
  * entries (written under the import's client mutation id), all or none.
  */
-const IMPORTS: Record<string, string> = { customer_import: "customer" };
+const IMPORTS: Record<string, string> = {
+  customer_import: "customer",
+  supplier_import: "inventory_supplier",
+};
 const isImport = (entityType: string) => Object.hasOwn(IMPORTS, entityType);
 
 /**

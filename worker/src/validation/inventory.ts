@@ -3,6 +3,8 @@
 // own required-field/normalization errors (name, SKU, counted quantity).
 import {
   idArg,
+  importColumn,
+  importSchemas,
   listLimit,
   longText,
   mediumText,
@@ -65,6 +67,22 @@ const upsertInventorySupplier = z
     contacts: z.array(supplierContact).max(1000).optional().nullable(),
   })
   .passthrough();
+
+const supplierImport = importSchemas({
+  name: importColumn,
+  legalName: importColumn.nullish(),
+  taxId: importColumn.nullish(),
+  taxOffice: importColumn.nullish(),
+  email: importColumn.nullish(),
+  phone: importColumn.nullish(),
+  mobile: importColumn.nullish(),
+  website: importColumn.nullish(),
+  address: importColumn.nullish(),
+  city: importColumn.nullish(),
+  postalCode: importColumn.nullish(),
+  country: importColumn.nullish(),
+  notes: importColumn.nullish(),
+});
 
 // ── items ───────────────────────────────────────────────────────────────────
 
@@ -225,6 +243,8 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
   "inventory.listCoreSuppliers": noArgs,
   "inventory.getInventorySupplier": z.object({ id: optionalIdArg }).passthrough(),
   "inventory.upsertInventorySupplier": upsertInventorySupplier,
+  "inventory.getSupplierImportPreview": supplierImport.preview,
+  "inventory.importSuppliers": supplierImport.import,
   "inventory.deleteInventorySupplier": z
     .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
     .passthrough(),

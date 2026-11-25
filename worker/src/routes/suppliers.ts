@@ -2,6 +2,7 @@
 // their contacts, notes, hand-typed addresses and avatars (attachment rows).
 import { and, eq, isNull, sql } from "drizzle-orm";
 
+import { normalizeCountryToAlpha3, normalizePhoneToE164 } from "../lib/geo";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -10,9 +11,11 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
 import { guardDelete, hasTable } from "../local/deleteGuard";
 import { fileUrl, replaceFile } from "../local/files";
+import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier } from "../local/schema";
 import { HttpError } from "../session";
+import { inventorySchemas } from "../validation/inventory";
 import { readBusinessCurrency } from "./settings";
 import type { LocalRpcHandler } from "./types";
 
@@ -232,17 +235,10 @@ const listCoreSuppliers: LocalRpcHandler = async ({ db, session }) =>
       version: s.version ?? 1,
     }));
 
-const getInventorySupplier: LocalRpcHandler = async ({ db, session, args }) => {
-  const s = await getSupplier(db, session.organizationId, String(args.id));
-  return s ? mapSupplier(db, s) : null;
-};
-
-const upsertInventorySupplier: LocalRpcHandler = async ({ pool, session, args }) => {
-  const { organizationId, userId } = session;
-  const name = String(args.name ?? "").trim();
-  if (!name) throw new HttpError(400, "Supplier name is required");
-  const payload = {
-    companyName: name,
+/** What a supplier save stores from its arguments; the caller adds the business currency when none is named. */
+function supplierFields(args: Record<string, any>) {
+  return {
+    companyName: String(args.name ?? "").trim(),
     tradeName: toOptionalString(args.legalName),
     taxId: toOptionalString(args.taxId),
     taxOffice: toOptionalString(args.taxOffice),
@@ -265,6 +261,18 @@ const upsertInventorySupplier: LocalRpcHandler = async ({ pool, session, args })
     notes: toOptionalString(args.notes),
     isActive: args.status !== "inactive",
   };
+}
+
+const getInventorySupplier: LocalRpcHandler = async ({ db, session, args }) => {
+  const s = await getSupplier(db, session.organizationId, String(args.id));
+  return s ? mapSupplier(db, s) : null;
+};
+
+const upsertInventorySupplier: LocalRpcHandler = async ({ pool, session, args }) => {
+  const { organizationId, userId } = session;
+  const name = String(args.name ?? "").trim();
+  if (!name) throw new HttpError(400, "Supplier name is required");
+  const payload = supplierFields(args);
   return await runOrgMutation(
     {
       pool,
@@ -521,6 +529,75 @@ const updateInventorySupplierAvatar: LocalRpcHandler = async ({ pool, session, a
   );
 };
 
+// ── import from a file ───────────────────────────────────────────────────
+
+const IMPORT_FIELDS = [
+  "name",
+  "legalName",
+  "taxId",
+  "taxOffice",
+  "email",
+  "phone",
+  "mobile",
+  "website",
+  "address",
+  "city",
+  "postalCode",
+  "country",
+  "notes",
+] as const;
+
+/**
+ * A row's supplier as the supplier form saves it: a name is required, the
+ * country is stored as its ISO alpha-3 code and phones as E.164 when they parse.
+ */
+function importedSupplier(values: Record<string, string>) {
+  if (!values.name) throw new FieldError("name", "Supplier name is required");
+  const country = values.country ? normalizeCountryToAlpha3(values.country) : undefined;
+  if (values.country && !country) throw new FieldError("country", "Supplier country is invalid");
+  const phone = (value: string | undefined) => (value ? (normalizePhoneToE164(value, { country }) ?? value) : undefined);
+  return { ...values, country, phone: phone(values.phone), mobile: phone(values.mobile) };
+}
+
+const checkImportRows = (args: Record<string, any>) =>
+  checkRows(args as ImportRequest, IMPORT_FIELDS, inventorySchemas["inventory.upsertInventorySupplier"], importedSupplier);
+
+/** inventory.getSupplierImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
+const getSupplierImportPreview: LocalRpcHandler = async ({ args }) => {
+  const { records, errors } = await checkImportRows(args);
+  return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
+};
+
+/** inventory.importSuppliers: every row as a supplier, each in History, in one write transaction, or none. */
+const importSuppliers: LocalRpcHandler = async ({ pool, session, args }) => {
+  const { organizationId, userId } = session;
+  return await runImport(
+    { pool, session, args },
+    {
+      operationName: "inventory.importSuppliers",
+      entityType: "supplier_import",
+      entityKinds: ["inventorySuppliers"],
+      check: () => checkImportRows(args),
+      write: async (tx, record) => {
+        const publicId = await allocatePublicId("inventorySuppliers", publicIdTaken(tx, inventorySuppliers, organizationId));
+        const now = Date.now();
+        const fields = supplierFields(record);
+        await tx.insert(inventorySuppliers).values({
+          organizationId,
+          publicId,
+          createdAt: now,
+          ...buildCreateSyncFields({ now, userId, syncId: publicId }),
+          ...fields,
+          currency: fields.currency ?? (await readBusinessCurrency(tx, organizationId)),
+        });
+        const supplier = await getSupplier(tx, organizationId, publicId);
+        await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "inventory_supplier", after: supplier });
+        return publicId;
+      },
+    },
+  );
+};
+
 export const supplierHandlers: Record<string, LocalRpcHandler> = {
   "inventory.listInventorySuppliers": listInventorySuppliers,
   "inventory.listInventorySuppliersPage": listInventorySuppliersPage,
@@ -529,10 +606,13 @@ export const supplierHandlers: Record<string, LocalRpcHandler> = {
   "inventory.upsertInventorySupplier": upsertInventorySupplier,
   "inventory.deleteInventorySupplier": deleteInventorySupplier,
   "inventory.updateInventorySupplierAvatar": updateInventorySupplierAvatar,
+  "inventory.getSupplierImportPreview": getSupplierImportPreview,
+  "inventory.importSuppliers": importSuppliers,
 };
 
 export const supplierMutations = [
   "inventory.upsertInventorySupplier",
   "inventory.deleteInventorySupplier",
   "inventory.updateInventorySupplierAvatar",
+  "inventory.importSuppliers",
 ];

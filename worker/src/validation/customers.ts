@@ -3,6 +3,8 @@
 // required-field/normalization errors (country, fullName).
 import {
   idArg,
+  importColumn,
+  importSchemas,
   mutationBase,
   longText,
   noArgs,
@@ -37,31 +39,23 @@ const upsertCustomer = z
   })
   .passthrough();
 
-// A file the import wizard read: its rows (the header row left out) as text
-// cells, and the column each customer field takes. The wizard refuses files
-// over the same row and column limits (src/lib/import-file.ts) before sending.
-const importColumn = z.number().int().min(0).max(99);
-const customerImport = {
-  rows: z.array(z.array(z.string().max(5_000)).max(100)).min(1).max(5_000),
-  mapping: z.object({
-    fullName: importColumn,
-    country: importColumn,
-    companyName: importColumn.nullish(),
-    taxId: importColumn.nullish(),
-    taxOffice: importColumn.nullish(),
-    email: importColumn.nullish(),
-    phone: importColumn.nullish(),
-    address: importColumn.nullish(),
-    city: importColumn.nullish(),
-    postalCode: importColumn.nullish(),
-    notes: importColumn.nullish(),
-  }),
-  fileName: z.string().max(255).optional(),
-};
+const customerImport = importSchemas({
+  fullName: importColumn,
+  country: importColumn,
+  companyName: importColumn.nullish(),
+  taxId: importColumn.nullish(),
+  taxOffice: importColumn.nullish(),
+  email: importColumn.nullish(),
+  phone: importColumn.nullish(),
+  address: importColumn.nullish(),
+  city: importColumn.nullish(),
+  postalCode: importColumn.nullish(),
+  notes: importColumn.nullish(),
+});
 
 export const customersSchemas: Record<string, z.ZodTypeAny> = {
-  "customers.getImportPreview": z.object(customerImport).passthrough(),
-  "customers.importCustomers": z.object({ ...mutationBase, ...customerImport }).passthrough(),
+  "customers.getImportPreview": customerImport.preview,
+  "customers.importCustomers": customerImport.import,
   "customers.listCustomers": noArgs,
   "customers.getCustomer": z.object({ id: optionalIdArg }).passthrough(),
   "customers.getCustomerStats": noArgs,
