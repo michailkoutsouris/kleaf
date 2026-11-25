@@ -25,7 +25,6 @@ import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAv
 import {
   CustomerCountryFigure,
   CustomerSegmentBadge,
-  formatCustomerCurrency,
   formatCustomerDate,
   getCustomerAddress,
   getCustomerTypeMeta,
@@ -47,6 +46,7 @@ import { MetricTile } from "@/components/ui/metric-tile";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, LoadingState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatLocale } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -134,6 +134,7 @@ function mapCustomerRecord(row: CustomerQueryRecord): Customer {
 }
 
 const CustomerDetailPage = () => {
+  const { formatAmount } = useOrganizationCurrency();
   const navigate = useNavigate();
   const { customerId } = useParams();
   const { toast } = useToast();
@@ -424,7 +425,7 @@ const CustomerDetailPage = () => {
                   title={t("Total Spent")}
                   value={
                     <span className="font-mono tabular-nums">
-                      {formatCustomerCurrency(customer.total_purchases)}
+                      {formatAmount(customer.total_purchases)}
                     </span>
                   }
                   icon={ShoppingCart}
@@ -433,7 +434,7 @@ const CustomerDetailPage = () => {
                   title={t("Avg. Purchase")}
                   value={
                     <span className="font-mono tabular-nums">
-                      {formatCustomerCurrency(customer.average_purchase_value)}
+                      {formatAmount(customer.average_purchase_value)}
                     </span>
                   }
                   icon={Sparkles}
@@ -474,12 +475,12 @@ const CustomerDetailPage = () => {
                         {t("Purchase History")}
                       </Button>
                     }
-                    averageLabel={formatCustomerCurrency(chartAverage)}
+                    averageLabel={formatAmount(chartAverage)}
                     data={chartData.map((d) => ({
                       label: d.label,
                       value: d.revenue,
                     }))}
-                    formatValue={(v) => formatCustomerCurrency(v)}
+                    formatValue={(v) => formatAmount(v)}
                     className="h-full"
                   />
                 ) : (

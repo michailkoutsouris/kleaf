@@ -9,12 +9,14 @@ import {
 } from "@/components/customers/customer-ui";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setLanguage } from "@/lib/i18n";
-import { getCachedSettings } from "@/lib/storage";
 import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
 import { formatMoney } from "@/shared/currency";
+
+// The business currency is pounds sterling, so no amount may come out in euros.
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 describe("CustomerCountryFigure", () => {
   beforeEach(() => {
@@ -94,12 +96,10 @@ describe("CustomerCountryFigure", () => {
     ).toBe("42 Ermou Street, 10563 Athens, Greece");
   });
 
-  it("shows VIP segment criteria on hover without changing the badge label", async () => {
+  it("shows VIP segment criteria on hover, in the business currency, without changing the badge label", async () => {
     const user = userEvent.setup();
-    const formattedThreshold = formatMoney(
-      CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
-      getCachedSettings().currency,
-    );
+    const formattedThreshold = formatMoney(CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD, "GBP");
+    expect(formattedThreshold).toMatch(/^£/);
 
     render(
       <TooltipProvider delayDuration={0}>
@@ -115,6 +115,7 @@ describe("CustomerCountryFigure", () => {
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent("VIP");
     expect(tooltip).toHaveTextContent(formattedThreshold);
+    expect(tooltip.textContent).not.toContain("\u20ac");
   });
 
   it("shows regular criteria on hover and keeps inactive copy conservative", async () => {

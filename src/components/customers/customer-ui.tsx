@@ -24,10 +24,10 @@ import {
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
 import { formatCountryDisplayName } from "@/shared/country";
-import { formatMoney } from "@/shared/currency";
 import { formatPhoneDisplayValue } from "@/shared/phone";
 import { formatDate } from "@/lib/formats";
-import { getCachedSettings, type Customer } from "@/lib/storage";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { type Customer } from "@/lib/storage";
 import { getLanguage, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -61,11 +61,12 @@ function getSegmentLabel(segment: Customer["customer_segment"]) {
     : t(segment.charAt(0).toUpperCase() + segment.slice(1));
 }
 
-function getCustomerSegmentCriteria(segment: Customer["customer_segment"]) {
+function getCustomerSegmentCriteria(
+  segment: Customer["customer_segment"],
+  formatAmount: (amount: number) => string,
+) {
   const visitThreshold = String(CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD);
-  const amountThreshold = formatCustomerCurrency(
-    CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
-  );
+  const amountThreshold = formatAmount(CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD);
 
   switch (segment) {
     case "vip":
@@ -100,10 +101,6 @@ function formatCustomerDate(dateString: string | null | undefined) {
   } catch {
     return t("Not recorded");
   }
-}
-
-function formatCustomerCurrency(amount: number) {
-  return formatMoney(amount, getCachedSettings().currency);
 }
 
 function getCustomerInitials(customer: Customer) {
@@ -191,6 +188,7 @@ function CustomerSegmentBadge({
   className?: string;
   showTooltip?: boolean;
 }) {
+  const { formatAmount } = useOrganizationCurrency();
   // Defensive: a raw/legacy local record can carry an undefined or unknown
   // segment — fall back to the "new" style rather than crashing the whole list.
   const badge = CUSTOMER_SEGMENT_STYLES[segment] ?? CUSTOMER_SEGMENT_STYLES.new;
@@ -225,7 +223,7 @@ function CustomerSegmentBadge({
           {badgeLabel}
         </p>
         <p className="text-[0.75rem] leading-5 text-popover-foreground/85">
-          {getCustomerSegmentCriteria(segment)}
+          {getCustomerSegmentCriteria(segment, formatAmount)}
         </p>
       </TooltipContent>
     </Tooltip>
@@ -235,7 +233,6 @@ function CustomerSegmentBadge({
 export {
   CustomerCountryFigure,
   CustomerSegmentBadge,
-  formatCustomerCurrency,
   formatCustomerDate,
   getCustomerAddress,
   getCustomerContactItems,

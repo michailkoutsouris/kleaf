@@ -83,7 +83,8 @@ const SettingsOverviewMetrics = ({
 
 interface SettingsCashRegisterSectionProps {
   baseAmount: number;
-  currency: string;
+  /** The business currency; null until one is chosen. */
+  currency: string | null;
   savingBaseAmount: boolean;
   onBaseAmountChange: (value: number) => void;
   onCurrencyChange: (value: string) => void;
@@ -102,7 +103,7 @@ const SettingsCashRegisterSection = ({
     <SettingsSection
       title={t("Financial Settings")}
       description={t(
-        "Set the base amount and default currency used across the application",
+        "Set the base register amount and the business currency",
       )}
       actions={
         <Button
@@ -132,14 +133,14 @@ const SettingsCashRegisterSection = ({
             content and the two controls end up different sizes. */}
         <SettingsRow
           wideControl
-          title={t("Organization Currency")}
+          title={t("Business currency")}
           description={t(
-            "Choose the default currency for new records and general money displays",
+            "The one currency for every price, total and document in this business file",
           )}
         >
           <CurrencySelect
             id="organizationCurrency"
-            value={currency}
+            value={currency ?? undefined}
             onValueChange={onCurrencyChange}
             disabled={savingBaseAmount}
           />

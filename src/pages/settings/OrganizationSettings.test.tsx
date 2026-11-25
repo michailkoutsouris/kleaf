@@ -17,7 +17,6 @@ vi.mock("@/hooks/use-toast", () => ({
 
 vi.mock("@/lib/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/storage")>()),
-  getSettings: () => Promise.resolve({}),
   saveBusinessProfile: (...args: unknown[]) => saveBusinessProfileMock(...args),
 }));
 

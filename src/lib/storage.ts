@@ -3,7 +3,6 @@
 import { dateKeyInTimeZone } from "@/lib/formats";
 import {
   createClientMutationId,
-  getRpcScope,
   rpcApi,
   rpcMutation,
   rpcQuery,
@@ -16,11 +15,10 @@ import {
   upsertRpcPageRow,
 } from "@/lib/query-client";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
-import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode } from "@/shared/currency";
+import { normalizeCurrencyCode } from "@/shared/currency";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
 
 const DEFAULT_COUNTRY_ALPHA3 = "GRC";
-export const SETTINGS_UPDATED_EVENT = "korvin:settings-updated";
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
 function createOptimisticId(prefix = "tmp") {
@@ -108,7 +106,7 @@ function buildOptimisticPurchaseOrder(
     discountAmount,
     total,
     paidAmount: Number(order.paidAmount ?? 0),
-    currency: order.currency || DEFAULT_CURRENCY_CODE,
+    currency: order.currency,
     paymentStatus: order.paymentStatus || "unpaid",
     paymentMethod: order.paymentMethod,
     paymentReference: order.paymentReference,
@@ -369,13 +367,14 @@ type CatalogItemUpdatePayload = Partial<CatalogItemFormValues> & {
 
 export interface Settings {
   baseRegisterAmount: number;
-  currency: string;
+  /** The business currency (ISO 4217); null until setup or the owner chooses one. */
+  currency: string | null;
   version?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-  currency: DEFAULT_CURRENCY_CODE,
+  currency: null,
 };
 
 function normalizeSettingsRecord(
@@ -389,45 +388,10 @@ function normalizeSettingsRecord(
     baseRegisterAmount: Number.isFinite(baseRegisterAmount)
       ? baseRegisterAmount
       : DEFAULT_BASE_REGISTER_AMOUNT,
-    currency:
-      normalizeCurrencyCode(settings?.currency) || DEFAULT_CURRENCY_CODE,
+    currency: normalizeCurrencyCode(settings?.currency) ?? null,
     version:
       typeof settings?.version === "number" ? settings.version : undefined,
   };
-}
-
-function cacheSettingsSnapshot(settings: Settings) {
-  if (typeof window === "undefined") {
-    return settings;
-  }
-
-  localStorage.setItem(settingsStorageKey(), JSON.stringify(settings));
-  window.dispatchEvent(
-    new CustomEvent<Settings>(SETTINGS_UPDATED_EVENT, {
-      detail: settings,
-    }),
-  );
-
-  return settings;
-}
-
-export function getCachedSettings() {
-  if (typeof window === "undefined") {
-    return DEFAULT_SETTINGS;
-  }
-
-  try {
-    const rawSettings = localStorage.getItem(settingsStorageKey());
-    if (!rawSettings) {
-      return DEFAULT_SETTINGS;
-    }
-
-    return normalizeSettingsRecord(
-      JSON.parse(rawSettings) as Partial<Settings> | null | undefined,
-    );
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
 }
 
 // ============ INVENTORY TYPES ============
@@ -759,20 +723,6 @@ interface ProductComponentCost {
 
 type ApiRow = Record<string, unknown>;
 
-const STORAGE_KEYS = {
-  SUPPLIERS: "daily-till-suppliers",
-  BILLS: "daily-till-bills",
-  SALES: "daily-till-sales",
-  SETTINGS: "daily-till-settings",
-};
-
-function settingsStorageKey() {
-  const scope = getRpcScope();
-  const user = scope.userId ?? "anonymous";
-  const organization = scope.organizationId ?? "none";
-  return `${STORAGE_KEYS.SETTINGS}:user:${user}:org:${organization}`;
-}
-
 const isNumericId = (value: string | number) => /^\d+$/.test(String(value));
 
 const isTemporaryId = (value: string | number | undefined | null): value is string =>
@@ -909,7 +859,6 @@ export const saveBill = async (
                   : "unpaid",
             paidAmount: bill.paidAmount,
           }),
-      currency: DEFAULT_CURRENCY_CODE,
       shippingCost: 0,
       discountAmount: 0,
       // Header-only Core bill: route the flat invoice total to the canonical
@@ -1525,20 +1474,8 @@ export const deleteCatalogItem = async (
 };
 
 // ============ SETTINGS ============
-
-export const getSettings = async (): Promise<Settings> => {
-  try {
-    return cacheSettingsSnapshot(
-      normalizeSettingsRecord(
-        await rpcQuery<Settings>(rpcApi.settings.getSettings, {}),
-      ),
-    );
-  } catch (error) {
-    console.error("Error fetching Convex settings:", error);
-  }
-
-  return getCachedSettings();
-};
+// Read the settings with useRpcQuery(api.settings.getSettings): they live only in
+// the query cache, which the desktop app keeps in memory.
 
 const SETTINGS_RPC_QUERIES = [
   "settings.getSettings",
@@ -1547,30 +1484,18 @@ const SETTINGS_RPC_QUERIES = [
   "pageData.getRegisterClosurePageData",
 ] as const;
 
+/** Saves the base register amount and the business currency (none chosen leaves it unchanged). */
 export const saveSettings = async (settings: Settings): Promise<Settings> => {
   const normalizedSettings = normalizeSettingsRecord(settings);
-
-  try {
-    const result = await rpcMutation<Settings>(
-      rpcApi.settings.updateSettings,
-      {
-        baseRegisterAmount: normalizedSettings.baseRegisterAmount,
-        currency: normalizedSettings.currency,
-        expectedVersion: normalizedSettings.version,
-        syncId: ORGANIZATION_SETTINGS_RECORD_ID,
-        clientMutationId: createClientMutationId(),
-      },
-    );
-    invalidateRpc(SETTINGS_RPC_QUERIES);
-    // Keep the in-memory/localStorage settings snapshot fresh so the
-    // currency hook (getCachedSettings) reflects the change immediately.
-    return cacheSettingsSnapshot(
-      normalizeSettingsRecord(result ?? normalizedSettings),
-    );
-  } catch (error) {
-    console.error("Error saving settings:", error);
-    throw error;
-  }
+  const result = await rpcMutation<Settings>(rpcApi.settings.updateSettings, {
+    baseRegisterAmount: normalizedSettings.baseRegisterAmount,
+    ...(normalizedSettings.currency ? { currency: normalizedSettings.currency } : {}),
+    expectedVersion: normalizedSettings.version,
+    syncId: ORGANIZATION_SETTINGS_RECORD_ID,
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(SETTINGS_RPC_QUERIES);
+  return normalizeSettingsRecord(result ?? normalizedSettings);
 };
 
 /** The issuer details printed on business documents; every field is optional. */
@@ -1708,7 +1633,7 @@ const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
   num_nights: Number(row.numNights ?? 0),
   num_guests: Number(row.numGuests ?? 1),
   total_price: Number(row.totalPrice ?? 0),
-  currency: normalizeCurrencyCode(row.currency) || DEFAULT_CURRENCY_CODE,
+  currency: normalizeCurrencyCode(row.currency),
   net_amount: Number(row.netAmount ?? row.totalPrice ?? 0),
   environment_tax: Number(row.environmentTax ?? 0),
   guest_service_fee: row.guestServiceFee,
@@ -1831,8 +1756,7 @@ export const saveBooking = async (
         numNights: Number(bookingData.num_nights || 0),
         numGuests: Number(bookingData.num_guests || 1),
         totalPrice: Number(bookingData.total_price || 0),
-        currency:
-          normalizeCurrencyCode(bookingData.currency) || DEFAULT_CURRENCY_CODE,
+        currency: normalizeCurrencyCode(bookingData.currency),
         netAmount:
           bookingData.net_amount !== undefined
             ? Number(bookingData.net_amount)
@@ -1894,8 +1818,7 @@ export const updateBooking = async (
         numNights: Number(bookingData.num_nights || 0),
         numGuests: Number(bookingData.num_guests || 1),
         totalPrice: Number(bookingData.total_price || 0),
-        currency:
-          normalizeCurrencyCode(bookingData.currency) || DEFAULT_CURRENCY_CODE,
+        currency: normalizeCurrencyCode(bookingData.currency),
         netAmount:
           bookingData.net_amount !== undefined
             ? Number(bookingData.net_amount)
