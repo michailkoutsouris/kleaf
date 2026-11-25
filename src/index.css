@@ -193,7 +193,10 @@
     --secondary-foreground: 0 0% 14%;
     --muted-foreground: 0 0% 32%;
 
-    --accent: 212 100% 47%;
+    /* 42% lightness: as text on the cards, and under white text when a
+       button is hovered (primary/90), it keeps WCAG AA contrast
+       (src/theme-contrast.test.ts). */
+    --accent: 212 100% 42%;
     --accent-foreground: 0 0% 100%;
     --korvin-page-accent-rgb: 59 130 246;
     --primary: var(--accent);

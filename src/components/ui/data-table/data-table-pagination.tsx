@@ -77,7 +77,7 @@ export function DataTablePagination<TData>({
             value={`${table.getState().pagination.pageSize}`}
             onValueChange={(value) => table.setPageSize(Number(value))}
           >
-            <SelectTrigger className="h-8 w-[5.5rem]">
+            <SelectTrigger className="h-8 w-[5.5rem]" aria-label={t("Rows per page")}>
               <SelectValue>
                 {table.getState().pagination.pageSize >= PAGE_SIZE_ALL
                   ? t("All")

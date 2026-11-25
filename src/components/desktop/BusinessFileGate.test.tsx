@@ -70,3 +70,22 @@ describe("the unlock screen with Remember on this computer", () => {
     expect(api.unlockWithKeyring).not.toHaveBeenCalled();
   });
 });
+
+describe("the gate's page outline", () => {
+  it("gives setup one level-1 heading, its title", async () => {
+    const api = fakeDesktop(false, {
+      status: vi.fn(async () => ({ status: 200, body: { path: null, locked: true, keyringUnlock: false } })),
+    });
+    await renderGate(api);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Create your business file");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("gives the unlock screen one level-1 heading, its title", async () => {
+    await renderGate(fakeDesktop(false));
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Unlock your business file");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+});

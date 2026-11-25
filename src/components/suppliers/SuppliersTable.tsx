@@ -45,6 +45,7 @@ import {
   type PurchaseOrder,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { formatCountryDisplayName } from "@/shared/country";
 import {
   formatPhoneDisplayValue,
@@ -738,13 +739,7 @@ const SuppliersTable = ({
           </div>
         </CardHeader>
 
-        <div
-          aria-hidden={!isCardExpanded}
-          className={cn(
-            "overflow-hidden transition-[max-height,opacity] duration-200 ease-out",
-            isCardExpanded ? "max-h-[28rem] opacity-100" : "max-h-0 opacity-0",
-          )}
-        >
+        <CollapsibleRegion open={isCardExpanded}>
           <Link
             to={`/operations/suppliers-orders/supplier/${supplier.id}`}
             className="block w-full rounded-none text-inherit no-underline"
@@ -804,7 +799,7 @@ const SuppliersTable = ({
               </div>
             </CardContent>
           </Link>
-        </div>
+        </CollapsibleRegion>
 
         <CardFooter className="border-t border-border/60 p-1 pt-1">
           <div className="grid w-full grid-cols-3 gap-2">

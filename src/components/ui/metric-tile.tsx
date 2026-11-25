@@ -1,7 +1,7 @@
 import * as React from "react";
 import type { LucideIcon } from "@/components/ui/phosphor-icons";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 type MetricTileProps = {
@@ -60,7 +60,8 @@ const MetricTile = ({
         ) : null}
       </CardHeader>
       <CardContent className="relative z-10">
-        <CardTitle className="text-xs font-medium text-muted-foreground">{title}</CardTitle>
+        {/* A label, not a heading: tiles sit under the page title and would skip a level. */}
+        <p className="font-heading text-xs font-medium tracking-[-0.01em] text-muted-foreground">{title}</p>
       </CardContent>
     </Card>
   );

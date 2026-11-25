@@ -420,7 +420,7 @@ async function accessibility(page: Page) {
   return violations.map(({ id, impact, nodes }) => ({ id, impact, nodes: nodes.length }));
 }
 
-test("measures printing the recovery key, accessibility, and the keyring backend on Linux", async () => {
+test("measures printing the recovery key and the keyring backend on Linux, and finds no serious or critical accessibility problem on setup, unlock and customers", async () => {
   test.setTimeout(180_000);
   ({ app, page } = await launch(space.userData));
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
@@ -476,6 +476,12 @@ test("measures printing the recovery key, accessibility, and the keyring backend
   await clickMenu(app, "lock");
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
   const unlockScreen = await accessibility(page);
+  // The unlock screen again in the dark theme, applied at start from this computer's preference.
+  await page.evaluate(() => localStorage.setItem("korvin:visual-preferences", JSON.stringify({ theme: "dark", language: "en" })));
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  const unlockDark = await accessibility(page);
 
   // Linux: whether Electron's safeStorage found a real keyring (not its basic_text fallback).
   const keyring =
@@ -488,13 +494,18 @@ test("measures printing the recovery key, accessibility, and the keyring backend
 
   await recordMeasurements({
     printing: { printView: printView.trim().split("\n").filter(Boolean), pdfBytes: pdf.length, pdfPages: (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length, printers, paper },
-    accessibility: { setup, unlock: unlockScreen, customers },
+    accessibility: { setup, unlock: unlockScreen, unlockDark, customers },
     // CI measures Linux twice: with no keyring daemon, and with GNOME Keyring unlocked (KORVIN_KEYRING).
     ...(keyring && {
       [`keyring (${process.env.KORVIN_KEYRING ?? "no keyring daemon"})`]: { backend: keyring, realKeyring: !["basic_text", "unknown"].includes(keyring) },
     }),
   });
   if (printer) expect(paper).toEqual({ success: true, failureReason: "" });
-  // Critical problems block the gate; the rest are measured and listed in docs/packaging-spike.md.
-  expect([...setup, ...unlockScreen, ...customers].filter((v) => v.impact === "critical")).toEqual([]);
+  // Serious and critical problems fail the gate, and so do the heading problems fixed in #71;
+  // other moderate and minor ones are measured (docs/packaging-spike.md).
+  const screens = { setup, unlock: unlockScreen, "unlock (dark)": unlockDark, customers };
+  const blocks = (v: { id: string; impact?: string | null }) =>
+    v.impact === "serious" || v.impact === "critical" || ["page-has-heading-one", "heading-order"].includes(v.id);
+  const blocking = Object.entries(screens).flatMap(([screen, found]) => found.filter(blocks).map((v) => ({ screen, ...v })));
+  expect(blocking).toEqual([]);
 });

@@ -138,8 +138,9 @@ printer has not been tried: that needs a person with a printer.
 The same on every target: no critical findings. Serious: `color-contrast` on
 the unlock screen, and `aria-hidden-focus` and `label-content-name-mismatch` on
 the customers page. Moderate: `page-has-heading-one` on setup and unlock, and
-`heading-order` on customers. See failed item 6. A screen-reader pass
-(VoiceOver, Narrator, Orca) needs a person.
+`heading-order` on customers. See failed item 6, since fixed: the desktop
+suite now fails on any serious or critical finding on these screens. A
+screen-reader pass (VoiceOver, Narrator, Orca) needs a person.
 
 ### SQLCipher tools
 
@@ -318,7 +319,7 @@ Tart) with its network interface removed during the test, or a dedicated test
 user with a `pf` user rule. Until then the macOS result rests on the DTrace
 monitor, which the control attempt proves on every run.
 
-### 6. Accessibility: serious axe findings on unlock and customers
+### 6. Accessibility: serious axe findings on unlock and customers (fixed)
 
 **Result.** No critical findings (the gate). Serious findings, the same on
 every target: `color-contrast` on the unlock screen, and `aria-hidden-focus`
@@ -326,11 +327,38 @@ and `label-content-name-mismatch` on the customers page. Moderate findings:
 `page-has-heading-one` on setup and unlock, and `heading-order` on customers.
 A screen-reader pass (VoiceOver, Narrator, Orca) needs a person.
 
-**Proposed change.** A ticket to fix the three serious findings before the
-customers page is used as the port template. It would raise the unlock
-screen's muted-text contrast, keep focusable content out of `aria-hidden`
-regions on the customers page, and make each visible label part of its
-control's accessible name.
+**Cause.** The "Use the recovery key instead" link was the light theme's
+accent, #0070F0, on the card's #F7F7F7: 4.28:1, and white on a hovered
+primary button was 3.99:1. A compact customer card hid its details with
+`aria-hidden` but left their link focusable. The sidebar's search button was
+named "Search" by an `aria-label` while it showed "Search Ctrl+K". The gate
+screens' titles were level-3 headings, and the metric tiles' labels were
+level-3 headings straight under the page's level-1 title.
+
+**Change made (#71).** The light accent is `212 100% 42%` (#0064D6): 5.18:1
+on cards and 4.68:1 hovered (`src/theme-contrast.test.ts` checks the unlock
+screen's colour pairs in both themes). Content that slides shut goes through
+`CollapsibleRegion` (`src/components/ui/collapsible.tsx`), which makes it
+inert as well as hidden: customer and supplier cards and the table toolbar's
+search field. The search button is named by its visible label, its hint is
+hidden from the name and announced with `aria-keyshortcuts`. Gate screen
+titles are the page's one level-1 heading, and metric tile labels are not
+headings. A `FieldLabel` that points at no control names the select in its
+`Field` (`src/components/ui/field.tsx`), and the table's rows-per-page select
+carries its label. `packaged.spec.ts` now fails on any serious or critical
+finding, or either heading rule, on setup, unlock (light and dark) and
+customers.
+
+**Still open, outside the gate's screens.** Probing further states of the
+customers page with axe found: the filter and Display popovers have no
+accessible name (`aria-dialog-name`); a faceted filter's options sit in a
+`group`, not a `listbox`, and each holds an unnamed checkbox button
+(`aria-required-parent`, `button-name`, `nested-interactive`); an active
+filter's clear control is a button inside the filter button
+(`nested-interactive`); and the Columns menu's items hold unnamed checkboxes
+(`button-name`). While that menu is open, axe also reports the page behind
+it as hidden but focusable: Radix hides the page and keeps focus in the
+menu, as a modal dialog does, but axe counts only dialogs as modal.
 
 ### 7. The SQLite module's JavaScript sat outside the ASAR archive (fixed)
 
