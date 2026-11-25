@@ -7,7 +7,6 @@ import { existsSync } from "node:fs";
 import { mkdir, open as openFile, readdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError } from "../lib/rpc-error";
@@ -40,6 +39,7 @@ import {
   type RecoverySlot,
   type SlotName,
 } from "./envelope";
+import { readMigrations, schemaVersion, upgrade } from "./upgrade";
 
 /**
  * A business file is a folder holding these (plus the database's -wal/-shm
@@ -163,9 +163,13 @@ async function writeEnvelope(folder: string, envelope: KeyEnvelope) {
  * `argon2` pins the passphrase-slot cost instead of calibrating it to this
  * computer (about 0.5–1 s); tests pin the RFC 9106 floor to stay fast.
  * `now` is the clock that decides the day of an automatic backup.
+ * `migrationsFolder` is the migration chain (tests run older and newer ones).
  */
-export function createLocalService(options: { argon2?: Argon2Params; now?: () => Date } = {}) {
+export function createLocalService(
+  options: { argon2?: Argon2Params; now?: () => Date; migrationsFolder?: string } = {},
+) {
   const now = options.now ?? (() => new Date());
+  const migrations = readMigrations(options.migrationsFolder ?? MIGRATIONS_FOLDER);
   let file: { path: string; envelope: KeyEnvelope; backups: BackupState } | null = null;
   let open: { writer: Connection; reader: Connection } | null = null;
   const changeListeners = new Set<(change: LocalChange) => void>();
@@ -213,7 +217,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
     try {
       const writer = openConnection(databasePath, dataKey);
       try {
-        migrate(writer.db, { migrationsFolder: MIGRATIONS_FOLDER });
+        upgrade(writer.raw, migrations, schemaVersion(writer.raw));
         open = { writer, reader: openConnection(databasePath, dataKey, { readOnly: true }) };
       } catch (error) {
         writer.raw.close();
@@ -488,6 +492,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
         path: file?.path ?? null,
         locked: open === null,
         keyringSlot: Boolean(file?.envelope.slots.keyring),
+        schemaVersion: open ? schemaVersion(open.reader.raw) : null,
         backup: file ? { folder: file.backups.folder, last: file.backups.last } : null,
         connections: open
           ? { writer: connectionSettings(open.writer), reader: connectionSettings(open.reader) }

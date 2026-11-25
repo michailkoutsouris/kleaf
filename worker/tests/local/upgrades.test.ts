@@ -1,0 +1,173 @@
+// Seam 1: upgrading business files written by older versions of LM Korvin
+// (spec stories 19, 141 and 142). An older version is its migration chain: the
+// first migrations of worker/drizzle-local, which only ever grows at the end.
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it, onTestFinished } from "vitest";
+
+import { ARGON2_FLOOR } from "../../src/local/envelope";
+import { handleApiRequest } from "../../src/local/http-adapter";
+import { createLocalService, type LocalService } from "../../src/local/service";
+import { inspect, PASSPHRASE, tempFolder } from "./helpers";
+
+const CHAIN = fileURLToPath(new URL("../../drizzle-local", import.meta.url));
+const journal = JSON.parse(await readFile(join(CHAIN, "meta/_journal.json"), "utf8")) as {
+  entries: Array<{ idx: number; when: number; tag: string }>;
+};
+/** The schema version this build writes: how many migrations its chain has. */
+const LATEST = journal.entries.length;
+
+/**
+ * A migrations folder holding the first `count` migrations of the shipped chain
+ * (what an older version shipped), then `extra` ones written for the test.
+ */
+async function migrationChain(count: number, extra: Array<{ tag: string; sql: string }> = []) {
+  const folder = join(await tempFolder(), "drizzle-local");
+  await mkdir(join(folder, "meta"), { recursive: true });
+  const entries = journal.entries.slice(0, count);
+  for (const entry of entries) {
+    await writeFile(join(folder, `${entry.tag}.sql`), await readFile(join(CHAIN, `${entry.tag}.sql`)));
+  }
+  let when = journal.entries.at(-1)!.when;
+  for (const migration of extra) {
+    await writeFile(join(folder, `${migration.tag}.sql`), migration.sql);
+    entries.push({ idx: entries.length, when: ++when, tag: migration.tag, version: "6", breakpoints: true } as never);
+  }
+  await writeFile(join(folder, "meta/_journal.json"), JSON.stringify({ ...journal, entries }));
+  return folder;
+}
+
+/** A service as `migrationsFolder`'s version of LM Korvin runs it (the shipped chain by default). */
+function service(migrationsFolder?: string) {
+  const created = createLocalService({ argon2: ARGON2_FLOOR, migrationsFolder });
+  onTestFinished(() => created.lock());
+  return created;
+}
+
+const call = (svc: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  svc.dispatch(name, args, "desktop") as Promise<any>;
+
+/**
+ * A business file as the version with schema `version` left it: created by that
+ * version's chain, with records written by raw SQL into the tables it had
+ * (that version's handlers are not this build's). Returns what it holds.
+ */
+async function olderBusinessFile(version: number) {
+  const path = join(await tempFolder(), `Version ${version}.korvin`);
+  const older = service(await migrationChain(version));
+  await older.create(path, PASSPHRASE);
+  await older.lock();
+
+  const db = await inspect(path, { writable: true });
+  const tables = new Set(db.all("SELECT name FROM sqlite_master WHERE type = 'table'").map((t) => t.name));
+  const row = (table: string, values: Record<string, unknown>) => {
+    const all = { id: crypto.randomUUID(), organization_id: "local", created_at: 1_790_000_000_000, ...values };
+    const columns = Object.keys(all);
+    db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, ...Object.values(all));
+  };
+  row("customers", { public_id: "CUS-UPGRADE1", full_name: "Eleni Upgrade", country: "GR" });
+  row("customers", { public_id: "CUS-UPGRADE2", full_name: "Nikos Upgrade", country: "GR" });
+  row("activity_log", {
+    change_source: "desktop",
+    action: "create",
+    entity_type: "customer",
+    entity_public_id: "CUS-UPGRADE1",
+    entity_label: "Eleni Upgrade",
+    after: JSON.stringify({ fullName: "Eleni Upgrade" }),
+  });
+  if (tables.has("vehicles")) {
+    row("vehicles", { public_id: "VEH-UPGRADE1", ownership: "customer", customer_id: "CUS-UPGRADE1", customer_public_id: "CUS-UPGRADE1", make: "Fiat", model: "Panda" });
+    row("repair_orders", { public_id: "ROR-UPGRADE1", vehicle_id: "VEH-UPGRADE1", customer_id: "CUS-UPGRADE1", status: "open" });
+  }
+  if (tables.has("business_profile")) row("business_profile", { company_name: "Upgrade Workshop" });
+  db.close();
+  return { path, tables };
+}
+
+const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+/** A business file this build wrote, with records, an attachment and History, made through dispatch. */
+async function currentBusinessFile() {
+  const path = join(await tempFolder(), "Current.korvin");
+  const svc = service();
+  await svc.create(path, PASSPHRASE);
+  const save = (fullName: string) =>
+    call(svc, "customers.upsertCustomer", { fullName, country: "GR", clientMutationId: crypto.randomUUID() });
+  const [eleni, nikos] = [await save("Eleni Current"), await save("Nikos Current")];
+  const avatar = crypto.getRandomValues(new Uint8Array(30_000));
+  const { avatarUrl } = await call(svc, "customers.updateCustomerAvatar", {
+    id: eleni.publicId,
+    file: { mimeType: "image/png", data: Buffer.from(avatar).toString("base64") },
+    clientMutationId: crypto.randomUUID(),
+  });
+  const history = (await call(svc, "activity.list")).entries.map((e: { id: string }) => e.id);
+  await svc.lock();
+  return { path, ids: [eleni.publicId, nikos.publicId].sort(), avatarUrl, checksum: sha256(avatar), history };
+}
+
+const readFileBytes = async (svc: LocalService, url: string) =>
+  (await handleApiRequest(svc, { method: "GET", path: url, body: "" })).body as Uint8Array;
+
+describe("opening a business file from an older version", () => {
+  const older = Array.from({ length: LATEST - 1 }, (_, i) => i + 1);
+
+  it.each(older)("upgrades schema version %i through every migration, keeping its records and History", async (version) => {
+    const { path, tables } = await olderBusinessFile(version);
+    const svc = service();
+    await svc.open(path);
+    await svc.unlock({ passphrase: PASSPHRASE });
+
+    expect(svc.status().schemaVersion).toBe(LATEST);
+    const customers = await call(svc, "customers.listCustomers");
+    expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(["CUS-UPGRADE1", "CUS-UPGRADE2"]);
+    const { entries } = await call(svc, "activity.list");
+    expect(entries).toEqual([expect.objectContaining({ action: "create", entityPublicId: "CUS-UPGRADE1" })]);
+    if (tables.has("vehicles")) {
+      const analysis = await call(svc, "entities.deleteAnalyze", { entityType: "customer", id: "CUS-UPGRADE1" });
+      expect(analysis.blockers.map(({ key, count }: { key: string; count: number }) => [key, count])).toEqual([
+        ["linked_vehicles", 1],
+        ["open_ros", 1],
+      ]);
+    }
+    if (tables.has("business_profile")) {
+      expect(await call(svc, "businessProfile.getBusinessProfile")).toMatchObject({ companyName: "Upgrade Workshop" });
+    }
+  });
+
+  it("keeps records, attachments and History through migrations that rebuild a table other records point at", async () => {
+    const before = await currentBusinessFile();
+    // What a later version might ship: a reference to attachments, then the attachments table rebuilt.
+    const later = await migrationChain(LATEST, [
+      {
+        tag: "0100_customer_file_reference",
+        sql: [
+          "ALTER TABLE `customers` ADD `avatar_file` text REFERENCES files(id) ON DELETE CASCADE;",
+          "UPDATE `customers` SET `avatar_file` = `avatar_key`;",
+        ].join("\n--> statement-breakpoint\n"),
+      },
+      {
+        tag: "0101_rebuild_files",
+        sql: [
+          "PRAGMA foreign_keys=OFF;",
+          "CREATE TABLE `__new_files` (`id` text PRIMARY KEY NOT NULL, `organization_id` text NOT NULL, `created_at` integer NOT NULL, `mime_type` text NOT NULL, `data` blob NOT NULL, `name` text);",
+          "INSERT INTO `__new_files`(`id`, `organization_id`, `created_at`, `mime_type`, `data`) SELECT `id`, `organization_id`, `created_at`, `mime_type`, `data` FROM `files`;",
+          "DROP TABLE `files`;",
+          "ALTER TABLE `__new_files` RENAME TO `files`;",
+          "PRAGMA foreign_keys=ON;",
+          "CREATE INDEX `files_org` ON `files` (`organization_id`);",
+        ].join("\n--> statement-breakpoint\n"),
+      },
+    ]);
+    const svc = service(later);
+    await svc.open(before.path);
+    await svc.unlock({ passphrase: PASSPHRASE });
+
+    expect(svc.status().schemaVersion).toBe(LATEST + 2);
+    const customers = await call(svc, "customers.listCustomers");
+    expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(before.ids);
+    expect(sha256(await readFileBytes(svc, before.avatarUrl))).toBe(before.checksum);
+    expect((await call(svc, "activity.list")).entries.map((e: { id: string }) => e.id)).toEqual(before.history);
+  });
+});

@@ -1,0 +1,62 @@
+// Upgrading a business file to this build's schema (spec stories 19, 141, 142).
+//
+// A business file records its schema version as the rows of
+// `__drizzle_migrations`, one per applied migration of worker/drizzle-local:
+// the table Drizzle's migrator kept before this runner, so every business file
+// already carries it. The chain only ever grows at the end, so the row count
+// is the version, and a file with more rows than this build's chain was
+// written by a newer version.
+import type Database from "better-sqlite3";
+import { readMigrationFiles, type MigrationMeta } from "drizzle-orm/migrator";
+
+import { RpcError } from "../lib/rpc-error";
+
+export type Migrations = MigrationMeta[];
+
+export const readMigrations = (folder: string): Migrations => readMigrationFiles({ migrationsFolder: folder });
+
+const RECORD = "__drizzle_migrations";
+
+/** How many migrations the business file has applied. */
+export function schemaVersion(raw: Database.Database): number {
+  const recorded = raw.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(RECORD);
+  return recorded ? (raw.prepare(`SELECT count(*) FROM ${RECORD}`).pluck().get() as number) : 0;
+}
+
+/**
+ * Runs the migrations after `from` in order, then the foreign-key and
+ * integrity checks, all in one write transaction, so a failure part-way
+ * leaves the file exactly at `from`. Foreign keys are off meanwhile, as
+ * SQLite's schema-change procedure requires: a migration that rebuilds a
+ * table would otherwise cascade its DROP into the records pointing at it.
+ */
+export function upgrade(raw: Database.Database, migrations: Migrations, from: number) {
+  if (from >= migrations.length) return;
+  raw.pragma("foreign_keys = OFF"); // a no-op inside a transaction, so before BEGIN
+  try {
+    raw.exec("BEGIN IMMEDIATE");
+    // Drizzle's own definition, so earlier versions keep reading the record.
+    raw.exec(`CREATE TABLE IF NOT EXISTS ${RECORD} (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)`);
+    const record = raw.prepare(`INSERT INTO ${RECORD} ("hash", "created_at") VALUES (?, ?)`);
+    for (const migration of migrations.slice(from)) {
+      for (const statement of migration.sql) raw.exec(statement);
+      record.run(migration.hash, migration.folderMillis);
+    }
+    const violations = raw.pragma("foreign_key_check") as unknown[];
+    if (violations.length) throw new Error(`${violations.length} foreign-key violations: ${JSON.stringify(violations.slice(0, 5))}`);
+    const integrity = raw.pragma("integrity_check", { simple: true });
+    if (integrity !== "ok") throw new Error(`The integrity check failed: ${integrity}`);
+    raw.exec("COMMIT");
+  } catch (cause) {
+    if (raw.inTransaction) raw.exec("ROLLBACK");
+    throw new RpcError({
+      status: 500,
+      code: "BUSINESS_FILE_UPGRADE_FAILED",
+      message: "LM Korvin could not upgrade this business file.",
+      details: { schemaVersion: from, appSchemaVersion: migrations.length },
+      cause,
+    });
+  } finally {
+    raw.pragma("foreign_keys = ON");
+  }
+}
