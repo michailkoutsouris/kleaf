@@ -394,8 +394,6 @@ export const rentalAgreements = sqliteTable(
 
 // ── suppliers ───────────────────────────────────────────────────────────────
 
-// Only the supplier avatar handler runs here so far; the rest of the supplier
-// handlers move with "Suppliers on SQLite".
 export const inventorySuppliers = sqliteTable(
   "inventory_suppliers",
   {
@@ -431,6 +429,31 @@ export const inventorySuppliers = sqliteTable(
     index("inv_sup_org").on(t.organizationId),
     uniqueIndex("inv_sup_public").on(t.organizationId, t.publicId),
     index("inv_sup_company").on(t.organizationId, t.companyName),
+  ],
+);
+
+export type InventorySupplier = typeof inventorySuppliers.$inferSelect;
+
+export const inventorySupplierContacts = sqliteTable(
+  "inventory_supplier_contacts",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    supplierId: text().notNull(), // SUP- publicId (FK-by-publicId)
+    fullName: text().notNull(),
+    role: text(),
+    email: text(),
+    phone: text(),
+    mobile: text(),
+    isPrimary: bool(),
+    notes: text(),
+  },
+  (t) => [
+    index("inv_sup_contact_org").on(t.organizationId),
+    uniqueIndex("inv_sup_contact_public").on(t.organizationId, t.publicId),
+    index("inv_sup_contact_supplier").on(t.supplierId),
   ],
 );
 

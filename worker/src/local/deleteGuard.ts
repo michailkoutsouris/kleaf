@@ -23,7 +23,7 @@ const identifier = (name: string) => sql.raw(`"${name}"`);
  * Whether the business file has this table yet. A table whose module is not
  * ported has no rows, so its rules count nothing (as in ./reverse.ts).
  */
-const hasTable = (db: LocalDb, table: string) =>
+export const hasTable = (db: LocalDb, table: string) =>
   db.get(sql`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ${table}`) !== undefined;
 
 /** Which dependents block deleting this entity, classified cascade or manual. No writes. */
