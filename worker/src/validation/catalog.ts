@@ -1,7 +1,7 @@
 // Argument schemas for worker/src/routes/catalog.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; the handler keeps its own
-// template lookup/inactive errors, NACE item-type inference, duplicate-template
-// guard, and manual-template dedup.
+// template lookup/inactive errors, duplicate-template guard, and manual-template
+// dedup. The item type is the owner's choice; the classification code is optional.
 import {
   idArg,
   mediumText,
@@ -13,13 +13,15 @@ import {
   z,
 } from "./common";
 
+const itemType = z.enum(["product", "service", "bundle"]);
+
 const manualTemplate = z
   .object({
-    // The handler hard-requires all three (400 otherwise).
-    categoryCode: z.string().min(1).max(64),
-    categoryLabel: z.string().min(1).max(500),
+    categoryCode: z.string().max(64).optional().nullable(),
+    categoryLabel: z.string().max(500).optional().nullable(),
+    // The handler hard-requires a name (400 otherwise).
     templateName: z.string().min(1).max(500),
-    itemType: z.string().max(50).optional().nullable(),
+    itemType: itemType.optional().nullable(),
     vatRate: money.optional().nullable(),
     unitLabel: shortText.optional().nullable(),
     description: mediumText.optional().nullable(),
@@ -34,6 +36,7 @@ const upsertCatalogItem = z
     customName: z.string().min(1).max(500),
     templateId: optionalIdArg,
     manualTemplate: manualTemplate.optional().nullable(),
+    itemType: itemType.optional().nullable(),
     defaultPrice: money.optional().nullable(),
     vatRate: money.optional().nullable(),
     unitLabel: shortText.optional().nullable(),
@@ -51,7 +54,7 @@ export const catalogSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       query: shortText.optional().nullable(),
       sector: shortText.optional().nullable(),
-      type: z.string().max(50).optional().nullable(),
+      type: itemType.optional().nullable(),
       // Handler clamps to [1, 2000] (wider than the shared listLimit).
       limit: z.number().finite().min(1).max(2000).optional().nullable(),
     })

@@ -1,5 +1,6 @@
 // Tests the delete-guard engine against dev Neon: supplier analyze + operational
-// cascade, and catalog/self manual blockers. DATABASE_URL=... bun scripts/delete-guard-test.ts
+// cascade. The catalog cases run on the business file (tests/local/catalog.test.ts).
+// DATABASE_URL=... bun scripts/delete-guard-test.ts
 import { neonConfig, Pool } from "@neondatabase/serverless";
 import { analyzeDelete, cascadeDeleteDependents } from "../src/lib/deleteGuard";
 // @ts-expect-error Bun global
@@ -54,25 +55,7 @@ try {
   a = await analyzeDelete(pool, org, "inventory_supplier", SUP);
   check("supplier: after cascade, canDelete true", a.canDelete === true && a.blockers.length === 0);
 
-  // catalog MANUAL blocker: a linked sale line
-  const PRD = "PRD-DGM00001";
-  await ins(
-    `INSERT INTO customer_sale_items (id,organization_id,created_at,public_id,customer_sale_id,product_service_id) VALUES ($1,$2,$3,$4,$5,$6)`,
-    [uid(), org, now, "SLI-DG000001", "SAL-DG000001", PRD],
-  );
-  const cat = await analyzeDelete(pool, org, "product_service", PRD);
-  check("catalog: linked sale is a MANUAL blocker", cat.manual.some((b) => b.label === "sale line") && cat.canCascade === false && cat.canDelete === false, JSON.stringify(cat.blockers));
-
-  // catalog self-blocker: inventory-managed
-  const PRD2 = "PRD-DGM00002";
-  await ins(
-    `INSERT INTO products_services (id,organization_id,created_at,public_id,template_public_id,custom_name,linked_inventory_item_id) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-    [uid(), org, now, PRD2, "TPL-X", "Managed", "ITM-LINKED01"],
-  );
-  const cat2 = await analyzeDelete(pool, org, "product_service", PRD2);
-  check("catalog: inventory-managed self-blocker (manual)", cat2.manual.some((b) => b.label === "inventory-managed item") && cat2.canDelete === false);
-
-  for (const t of ["inventory_items", "product_service_suppliers", "purchase_orders", "customer_sale_items", "products_services"]) {
+  for (const t of ["inventory_items", "product_service_suppliers", "purchase_orders"]) {
     await pool.query(`DELETE FROM "${t}" WHERE organization_id=$1`, [org]);
   }
   check("cleanup", true);

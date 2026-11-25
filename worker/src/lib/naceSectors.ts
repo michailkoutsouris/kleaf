@@ -1,5 +1,5 @@
-// Verbatim port of convex/lib/naceSectors.ts — AADE/NACE sector + item-type
-// classifier. Keep in sync with the Convex original and the client classifier.
+// The NACE sections (Greek titles) and the section a class code belongs to.
+// The item type is the owner's choice: no classification code decides it.
 const NACE_SECTORS = [
   { code: "A", label: "ΤΟΜΕΑΣ Α — ΓΕΩΡΓΙΑ, ΔΑΣΟΚΟΜΙΑ ΚΑΙ ΑΛΙΕΙΑ", ranges: [[1, 3]] },
   { code: "B", label: "ΤΟΜΕΑΣ Β — ΟΡΥΧΕΙΑ ΚΑΙ ΛΑΤΟΜΕΙΑ", ranges: [[5, 9]] },
@@ -28,11 +28,6 @@ const sectorMap = new Map<string, (typeof NACE_SECTORS)[number]>(
   NACE_SECTORS.map((sector) => [sector.code, sector]),
 );
 
-const SERVICE_DIVISION_RANGES = [
-  [49, 53], [55, 56], [58, 66], [68, 75], [77, 82],
-  [84, 85], [86, 88], [90, 96], [97, 99],
-] as const;
-
 function getDivisionFromCategoryCode(categoryCode = "") {
   const normalized = categoryCode.toString().slice(0, 2);
   const division = parseInt(normalized, 10);
@@ -57,9 +52,3 @@ export function normalizeSectorCode(sectorCode: string | undefined) {
   return sector ? sector.code : null;
 }
 
-export function inferItemTypeByCategoryCode(categoryCode: string | undefined) {
-  const division = getDivisionFromCategoryCode(categoryCode);
-  if (division === null) return "product";
-  const isService = SERVICE_DIVISION_RANGES.some(([a, b]) => division >= a && division <= b);
-  return isService ? "service" : "product";
-}

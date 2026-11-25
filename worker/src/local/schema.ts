@@ -434,6 +434,191 @@ export const inventorySuppliers = sqliteTable(
   ],
 );
 
+// ── catalog ─────────────────────────────────────────────────────────────────
+
+/**
+ * The owner's own templates, one per manual catalog item's classification
+ * code (optional) and name. The Greek starter catalog is not stored here: it
+ * ships with the app (data/greek-starter-catalog.json, routes/catalog.ts).
+ */
+export const productServiceTemplates = sqliteTable(
+  "product_service_templates",
+  {
+    id: pk(),
+    publicId: text().notNull(), // TPL-XXXXXXXX
+    organizationId: text().notNull(),
+    ...syncState(),
+    categoryCode: text(), // optional classification code; never decides the item type
+    categoryLabel: text(),
+    templateName: text().notNull(),
+    sectorCode: text(),
+    sectorLabel: text(),
+    itemType: text(),
+    vatRate: rate(),
+    unitLabel: text(),
+    isCustom: bool(),
+    isActive: bool(),
+    description: text(),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("pst_public").on(t.publicId),
+    index("pst_org").on(t.organizationId),
+    index("pst_category").on(t.categoryCode),
+    index("pst_name").on(t.templateName),
+  ],
+);
+
+/** Catalog items: products, services and bundles, as the owner classifies them. */
+export const productsServices = sqliteTable(
+  "products_services",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // PSV-XXXXXXXX
+    ...syncState(),
+    templateId: text(),
+    templatePublicId: text().notNull(),
+    customName: text().notNull(),
+    defaultPrice: money(),
+    vatRate: rate(),
+    itemType: text(), // product | service | bundle, chosen by the owner
+    unitLabel: text(), // a unit code ("pcs", "hour", …) the UI shows in its language
+    locationId: text(), // LOC- publicId; mandatory on create
+    linkedInventoryItemId: text(),
+    linkedInventoryItemPublicId: text(),
+    isMadeInHouse: bool(),
+    isActive: bool(),
+    isPotentialSale: bool(),
+    appointmentDurationMinutes: integer(),
+    bookableOnline: bool(),
+    notes: text(),
+    categoryCode: text(),
+    categoryLabel: text(),
+    templateName: text(),
+  },
+  (t) => [
+    index("ps_org").on(t.organizationId),
+    uniqueIndex("ps_public").on(t.organizationId, t.publicId),
+    index("ps_template").on(t.templateId),
+    index("ps_template_public").on(t.organizationId, t.templatePublicId),
+    index("ps_linked_item").on(t.linkedInventoryItemId),
+    locationReference("ps_location_fk", t),
+  ],
+);
+
+export const productInventoryComponents = sqliteTable(
+  "product_inventory_components",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    productServiceId: text().notNull(),
+    inventoryItemId: text().notNull(),
+    componentType: text(),
+    quantityRequired: quantity().notNull(),
+    unitCost: money(),
+    wastagePercent: rate(),
+    notes: text(),
+  },
+  (t) => [
+    index("pic_org").on(t.organizationId),
+    uniqueIndex("pic_public").on(t.organizationId, t.publicId),
+    index("pic_ps").on(t.productServiceId),
+    index("pic_item").on(t.inventoryItemId),
+  ],
+);
+
+export const productServiceSuppliers = sqliteTable(
+  "product_service_suppliers",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    productServiceId: text().notNull(),
+    supplierId: text().notNull(),
+    supplierSku: text(),
+    costPrice: money(),
+    leadTimeDays: real(),
+    minimumOrderQty: quantity(),
+    isPrimary: bool(),
+    notes: text(),
+  },
+  (t) => [
+    index("pss_org").on(t.organizationId),
+    uniqueIndex("pss_public").on(t.organizationId, t.publicId),
+    index("pss_ps").on(t.productServiceId),
+    index("pss_supplier").on(t.supplierId),
+  ],
+);
+
+export const productServiceBundleComponents = sqliteTable(
+  "product_service_bundle_components",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    parentProductServiceId: text().notNull(),
+    childProductServiceId: text().notNull(),
+    quantityRequired: quantity().notNull(),
+    notes: text(),
+  },
+  (t) => [
+    index("psbc_org").on(t.organizationId),
+    uniqueIndex("psbc_public").on(t.organizationId, t.publicId),
+    index("psbc_parent").on(t.parentProductServiceId),
+    index("psbc_child").on(t.childProductServiceId),
+  ],
+);
+
+// The catalog reads inventory items (a linked item's name and cost, inventory
+// components). Their own handlers move here with "Inventory items and stock
+// movements on SQLite".
+export const inventoryItems = sqliteTable(
+  "inventory_items",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    sku: text().notNull(),
+    barcode: text(),
+    barcodeType: text(),
+    itemName: text().notNull(),
+    itemNameEn: text(),
+    itemDescription: text(),
+    categoryId: text(),
+    primarySupplierId: text(),
+    locationId: text(), // LOC- publicId; mandatory on create
+    unitOfMeasure: text(),
+    costPrice: money(),
+    retailPrice: money(),
+    wholesalePrice: money(),
+    currentStock: quantity(),
+    reservedStock: quantity(),
+    minimumStock: quantity(),
+    reorderQuantity: quantity(),
+    warehouseLocation: text(),
+    weightKg: real(),
+    trackStock: bool(),
+    allowNegativeStock: bool(),
+    storageNotes: text(),
+    trackingMode: text(), // null | serial | lot
+    warrantyMonths: integer(),
+    isActive: bool(),
+  },
+  (t) => [
+    index("inv_items_org").on(t.organizationId),
+    uniqueIndex("inv_items_public").on(t.organizationId, t.publicId),
+    index("inv_items_sku").on(t.organizationId, t.sku),
+    index("inv_items_category").on(t.categoryId),
+    locationReference("inv_items_location_fk", t),
+  ],
+);
+
 // ── settings ────────────────────────────────────────────────────────────────
 
 /**
