@@ -622,7 +622,7 @@ const PurchaseOrderDialog = ({
                       onValueChange={setSupplierId}
                       disabled={isReadOnly}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="supplier">
                         <SelectValue placeholder={t("Select supplier")} />
                       </SelectTrigger>
                       <SelectContent>
