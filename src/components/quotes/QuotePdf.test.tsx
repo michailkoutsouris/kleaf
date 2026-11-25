@@ -73,6 +73,7 @@ describe("the quote PDF", () => {
     ]) {
       expect(text).toContain(drawn);
     }
+    expect(text).not.toMatch(/€|\bEUR\b|\beuros?\b/i); // the quote's own currency, never a default one
     expect(pdf.missingGlyphs).toBe(0);
     expect(pdf.fonts.length).toBeGreaterThan(0);
     expect(pdf.fonts.filter((font) => !/^[A-Z]{6}\+NotoSans-(Regular|Bold)$/.test(font))).toEqual([]);
