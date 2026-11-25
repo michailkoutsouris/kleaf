@@ -29,6 +29,9 @@ export type UpdateState = {
   ready: string | null;
 };
 
+/** The local connector for agents (MCP), off by default; `supported` is false on Windows for now. */
+export type LocalConnectorState = { supported: boolean; on: boolean };
+
 export { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "./idle-periods";
 
 export type KorvinDesktop = {
@@ -78,6 +81,9 @@ export type KorvinDesktop = {
   setUpdateCheck(on: boolean): Promise<DesktopReply<null | DesktopError>>;
   /** Backs up and locks the open business file, then installs the downloaded update and restarts. */
   restartToUpdate(): Promise<DesktopReply<null | DesktopError>>;
+  localConnector(): Promise<LocalConnectorState>;
+  /** Turns the local connector on (it listens on a Unix socket of this user account) or off. */
+  setLocalConnector(on: boolean): Promise<DesktopReply<null | DesktopError>>;
   /** The update state changed: a check ran, or an update is ready. */
   onUpdateState(callback: (state: UpdateState) => void): () => void;
   /** Another window unlocked the business file. */

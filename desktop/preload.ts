@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   updates: () => ipcRenderer.invoke("korvin:updates"),
   setUpdateCheck: (on: boolean) => ipcRenderer.invoke("korvin:set-update-check", on),
   restartToUpdate: () => ipcRenderer.invoke("korvin:restart-to-update"),
+  localConnector: () => ipcRenderer.invoke("korvin:local-connector"),
+  setLocalConnector: (on: boolean) => ipcRenderer.invoke("korvin:set-local-connector", on),
   onUpdateState: (callback: (state: unknown) => void) => subscribe("korvin:update-state", callback),
 });
 

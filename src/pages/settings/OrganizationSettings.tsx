@@ -3,6 +3,7 @@ import { Loader2, Pencil, Save, X } from "@/components/ui/phosphor-icons";
 
 import PageTransition from "@/components/PageTransition";
 import { BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity";
+import { AgentAccessSettingsCard } from "@/components/settings/AgentAccessSettingsCard";
 import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
@@ -315,6 +316,9 @@ const OrganizationSettings = () => {
 
           {/* ── Updates (desktop app only) ─────────────── */}
           {desktop ? <UpdateSettingsCard api={desktop} /> : null}
+
+          {/* ── Agent access: the local connector and agent grants (desktop app only) ── */}
+          {desktop ? <AgentAccessSettingsCard api={desktop} /> : null}
         </SettingsStack>
       </div>
     </PageTransition>

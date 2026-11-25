@@ -3,8 +3,10 @@
 // renderer's API calls (from the app protocol) and the lifecycle operations
 // only the main process may start. The renderer never names a path: `create`,
 // `open`, `setBackupFolder` and `restore` take what the person picked in a
-// native dialog.
-import { isRpcError } from "../lib/rpc-error";
+// native dialog. The local connector (connector.ts) is off until the main
+// process turns it on from the person's setting.
+import { isRpcError, RpcError } from "../lib/rpc-error";
+import type { Connector } from "./connector";
 import { handleApiRequest, type ApiResponse } from "./http-adapter";
 import type { KeyringSecret, LocalService, UnlockSecret } from "./service";
 
@@ -24,9 +26,15 @@ export type ServiceRequest =
   | { op: "confirmRecoveryKey"; recoveryKey: string }
   | { op: "revealKey"; passphrase: string }
   | { op: "addKeyringSlot"; passphrase: string }
-  | { op: "removeKeyringSlot" };
+  | { op: "removeKeyringSlot" }
+  | { op: "connectorStatus" }
+  | { op: "connector"; on: boolean };
 
-export function createProcessAdapter(service: LocalService) {
+export function createProcessAdapter(service: LocalService, connector?: Connector) {
+  const requireConnector = () => {
+    if (!connector) throw new RpcError({ status: 501, code: "CONNECTOR_UNSUPPORTED", message: "The local connector is not available here." });
+    return connector;
+  };
   const lifecycle = {
     // The database settings (no records, no key) let the packaged app's tests read back what ships.
     status: async () => {
@@ -49,6 +57,11 @@ export function createProcessAdapter(service: LocalService) {
     revealKey: (r: { passphrase: string }) => service.revealKey(r.passphrase),
     addKeyringSlot: (r: { passphrase: string }) => service.addKeyringSlot(r.passphrase),
     removeKeyringSlot: () => service.removeKeyringSlot(),
+    connectorStatus: async () => ({ on: Boolean(connector?.address()) }),
+    connector: async (r: { on: boolean }) => {
+      await (r.on ? requireConnector().start() : connector?.stop());
+      return { on: Boolean(connector?.address()) };
+    },
   };
 
   return async function handle(request: ServiceRequest): Promise<ApiResponse> {

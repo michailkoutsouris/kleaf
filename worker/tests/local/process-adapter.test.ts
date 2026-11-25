@@ -1,8 +1,12 @@
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
+import { createConnector, nativePeerUid } from "../../src/local/connector";
 import { createProcessAdapter } from "../../src/local/process-adapter";
+import { nativeTarget } from "../../native/build";
 import { createLocalService } from "../../src/local/service";
 import { PASSPHRASE, tempFolder } from "./helpers";
 
@@ -176,5 +180,22 @@ describe("desktop process adapter", () => {
       body: null,
     });
   });
-});
 
+  it("keeps the local connector off until it is turned on, and off again on request", async () => {
+    const service = createLocalService({ argon2: ARGON2_FLOOR });
+    onTestFinished(() => service.lock());
+    const dir = join(await mkdtemp(join(tmpdir(), "lmk-")), "connector");
+    onTestFinished(() => rm(join(dir, ".."), { recursive: true, force: true }));
+    const handle = createProcessAdapter(service, createConnector(service, { dir, peerUid: nativePeerUid(nativeTarget()) }));
+
+    expect(await handle({ op: "connectorStatus" })).toEqual({ status: 200, body: { on: false } });
+    expect(await readdir(dir).catch(() => [])).toEqual([]); // nothing listens anywhere
+
+    expect(await handle({ op: "connector", on: true })).toEqual({ status: 200, body: { on: true } });
+    expect(await readdir(dir)).toEqual(["agent.sock"]);
+    expect(await handle({ op: "connectorStatus" })).toEqual({ status: 200, body: { on: true } });
+
+    expect(await handle({ op: "connector", on: false })).toEqual({ status: 200, body: { on: false } });
+    expect(await readdir(dir)).toEqual([]);
+  });
+});
