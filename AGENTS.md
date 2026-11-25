@@ -240,8 +240,12 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
 - Network policy (`desktop/network-policy.ts`): a deny-by-default Content
   Security Policy on every app page (no inline scripts, nothing remote), a
   session-level block on every request not addressed to the app protocol, a
-  permission handler that grants only the camera (barcode scanning), and no
-  spellchecker dictionary download. The window cannot write the clipboard:
+  permission handler that grants only the camera (barcode scanning), no
+  spellchecker on Windows and Linux (its dictionary download comes from the
+  browser process, past the session block) and no proxy resolution
+  (`--no-proxy-server`; Windows would look up `wpad`). A Chromium feature that
+  fetches on its own must be switched off at its source: the session block
+  sees only requests from pages. The window cannot write the clipboard:
   copy goes through `korvinDesktop.copyText`. The one outside address the app
   hands over is the "Report an issue" page, opened in the system browser.
 - Opening or creating another business file closes every other window and
