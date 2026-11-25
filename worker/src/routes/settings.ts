@@ -138,6 +138,10 @@ function readProcurementSettings(row: { data?: unknown } | null): { poApprovalTh
   return { poApprovalThreshold: raw != null && Number.isFinite(value) && value >= 0 ? value : null };
 }
 
+/** The purchase-order approval threshold (procurement settings), or null when approvals are off. */
+export const readApprovalThreshold = async (db: Db, organizationId: string): Promise<number | null> =>
+  readProcurementSettings(await findForOrg(db, organizationId)).poApprovalThreshold;
+
 function readPaymentSettings(row: { data?: unknown } | null): PaymentSettings {
   const data = (row?.data ?? {}) as { payment?: PaymentSettings };
   const payment = data.payment ?? {};
