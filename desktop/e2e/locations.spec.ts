@@ -122,7 +122,7 @@ test("with the business profile left empty, every page on the business file work
 });
 
 test("settings and the business profile survive lock and restart", async () => {
-  let page;
+  let page: Page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Settings Test.korvin"));
   await goTo(page, "/settings/organization");
