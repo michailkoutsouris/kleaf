@@ -2,6 +2,7 @@
 // useRpcQuery(api.quotes.listQuotes)).
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { invalidateRpc } from "@/lib/query-client";
+import { CUSTOMER_SALE_RPC_QUERIES } from "@/lib/storage";
 
 export type QuoteStatus = "draft" | "sent" | "accepted" | "declined";
 
@@ -54,7 +55,7 @@ export type QuoteSavePayload = {
   }>;
 };
 
-const QUOTE_QUERIES = [rpcApi.quotes.listQuotes];
+const QUOTE_QUERIES = [rpcApi.quotes.listQuotes, rpcApi.quotes.getQuote];
 
 export async function saveQuote(payload: QuoteSavePayload): Promise<QuoteRecord> {
   const saved = await rpcMutation<QuoteRecord>(rpcApi.quotes.upsertQuote, {
@@ -90,11 +91,8 @@ export async function convertQuoteToSale(
     rpcApi.quotes.convertToSale,
     { id, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc([
-    ...QUOTE_QUERIES,
-    rpcApi.customerSales.listCustomerSales,
-    "pageData.getReportsPageData",
-  ]);
+  // An accepted quote is a new unpaid sale: every view of sales, receivables and stock refreshes.
+  invalidateRpc([...QUOTE_QUERIES, ...CUSTOMER_SALE_RPC_QUERIES]);
   return result;
 }
 

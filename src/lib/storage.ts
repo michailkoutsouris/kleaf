@@ -1001,7 +1001,7 @@ export const deleteRegisterClosure = async (
 
 // ============ CUSTOMER SALES (SERVICES/REPORTS) ============
 
-const CUSTOMER_SALE_RPC_QUERIES = [
+export const CUSTOMER_SALE_RPC_QUERIES = [
   "customerSales.listCustomerSales",
   "pageData.getReportsPageData",
   "pageData.getCustomerServicePageData",
