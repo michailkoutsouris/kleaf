@@ -24,6 +24,7 @@ import {
 } from "electron";
 import { autoUpdater, DebUpdater, RpmUpdater } from "electron-updater";
 import { existsSync, statSync } from "node:fs";
+import { url as inspectorUrl } from "node:inspector";
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -221,8 +222,10 @@ async function openBusinessFileAt(win: BrowserWindow, path: string) {
 
 // ── updates (ADR-0004) ──────────────────────────────────────────────────────
 
-// A test's local fake release feed; the release feed is the project's GitHub Releases (app-update.yml).
-const UPDATE_FEED = testFeed(process.env.KORVIN_UPDATE_FEED);
+// A test's local fake release feed, honoured from source and in the test build
+// (its inspector on), never in a release, whose feed is the project's GitHub
+// Releases (app-update.yml).
+const UPDATE_FEED = !app.isPackaged || inspectorUrl() ? testFeed(process.env.KORVIN_UPDATE_FEED) : null;
 
 // The system package manager installs a downloaded deb or rpm from the file
 // alone: never apt-get or dnf, which would fetch from the distribution's mirrors.

@@ -3,7 +3,7 @@
 // and the setting that turns all of it off. With KORVIN_APP set this drives
 // the packaged test build (Seam 3), which reads app-update.yml like a release
 // and verifies a download as a release does; the feed stays on this computer
-// (KORVIN_UPDATE_FEED takes only a loopback address).
+// (KORVIN_UPDATE_FEED takes only a loopback address, and a release ignores it).
 //
 // Installing a real update is out of reach here: the fake update is no app, and
 // a real one must be signed (macOS and Windows, #66). So Restart to update ends

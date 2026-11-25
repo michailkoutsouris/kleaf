@@ -319,7 +319,8 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   endpoints (`isUpdateRequest`) while the check is on and strips identifying
   headers; turning the check off aborts the updater's requests. A copy
   installed from the MSI package never checks. `KORVIN_UPDATE_FEED` (loopback
-  only) points it at a test's fake release feed.
+  only, and never in a release: only from source or in the test build) points
+  it at a test's fake release feed.
 - Opening or creating another business file closes every other window and
   starts on the dashboard. Every download goes through a native save dialog.
 - On macOS a business file is a document package of the app's own file type
