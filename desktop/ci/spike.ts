@@ -297,13 +297,9 @@ async function install() {
 async function testBuild() {
   const exe = await readFile(KEPT, "utf8");
   const app = fuseTarget(exe);
-  if (platform === "linux") {
-    sudo(["chmod", "o+w", app]); // a package's files belong to root
-    await makeTestBuild(app);
-    sudo(["chmod", "o-w", app]);
-  } else {
-    await makeTestBuild(app);
-  }
+  // A package's files belong to root on Linux.
+  if (platform === "linux") sudo(["env", `PATH=${process.env.PATH}`, "bun", "desktop/fuses.ts", "test-build", app]);
+  else await makeTestBuild(app);
   const problems = await fuseProblems(app, { testBuild: true });
   if (problems.length) throw new Error(problems.join("; "));
   console.log(exe);
