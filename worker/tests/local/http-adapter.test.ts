@@ -42,7 +42,7 @@ describe("dev HTTP adapter", () => {
   it("answers an RPC that is not on the business file yet with its error, not a sign-in", async () => {
     const { rpc } = await adapter();
 
-    const response = await rpc("locations.listLocations", {});
+    const response = await rpc("vehicles.listVehicles", {});
 
     expect(response.status).toBe(501);
     expect(await response.json()).toMatchObject({ code: "RPC_NOT_AVAILABLE" });

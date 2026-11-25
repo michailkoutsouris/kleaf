@@ -29,6 +29,13 @@
       "when": 1795545978655,
       "tag": "0003_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795584735811,
+      "tag": "0004_locations",
+      "breakpoints": true
     }
   ]
 }

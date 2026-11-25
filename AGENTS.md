@@ -458,7 +458,7 @@ publicId) is **mandatory on create** for `inventory_items`, `products_services`,
 (explicit → default; 400 if none). ROs/appointments inherit the vehicle's
 location and stock counts the counted item's. Every reference is a **manual**
 delete blocker. Client: the shared `<LocationSelect>` (`src/components/locations/`).
-Test: `worker/scripts/locations-test.ts`.
+Test: `worker/tests/local/locations.test.ts`.
 
 ## Reports (report builder): `/operations/reports`
 

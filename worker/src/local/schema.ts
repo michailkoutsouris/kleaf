@@ -153,6 +153,43 @@ export const customerSales = sqliteTable(
   ],
 );
 
+// ── locations ───────────────────────────────────────────────────────────────
+
+/**
+ * Warehouses, stores, offices, garages and sites. Records that carry a
+ * location store its LOC- publicId in `location_id`. One live location is the
+ * default: the one marked `is_default`, else the oldest (routes/locations.ts).
+ */
+export const locations = sqliteTable(
+  "locations",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // LOC-XXXXXXXX
+    ...syncState(),
+    name: text().notNull(),
+    code: text(), // short internal code, e.g. "WHS-01"
+    type: text().notNull(), // warehouse | store | office | garage | site | other
+    address: text(),
+    city: text(),
+    postalCode: text(),
+    region: text(),
+    country: text(),
+    phone: text(),
+    email: text(),
+    notes: text(),
+    isDefault: bool(),
+    isActive: bool(),
+  },
+  (t) => [
+    index("locations_org").on(t.organizationId),
+    uniqueIndex("locations_public").on(t.organizationId, t.publicId),
+    index("locations_name").on(t.organizationId, t.name),
+  ],
+);
+
+export type Location = typeof locations.$inferSelect;
+
 // The customer delete guard and History undo also read these four tables (a
 // customer's dependents). Their own handlers move here with "Vehicles, repair
 // orders and the vehicle check-in log on SQLite", "Appointments on an internal

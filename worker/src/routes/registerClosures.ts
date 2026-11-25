@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { requireLocation, resolveRequiredLocation } from "./locationsPostgres";
 import { logEntityActivity } from "../lib/activity";
 import { customerSales, registerClosures } from "../db/schema";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
