@@ -56,13 +56,6 @@ type ReportsPageMetrics = {
   averageTransaction: number;
 };
 
-type VatSummaryRateRow = {
-  rate: number;
-  net: number;
-  vat: number;
-  gross: number;
-};
-
 // Mirrors the payment-method labels rendered by CustomerSalesReport.
 const getSalePaymentMethodLabel = (
   paymentMethod: string | undefined,
@@ -133,8 +126,7 @@ const SalesService = () => {
 
   const vatSummary = useMemo(() => {
     const startMonth = (vatQuarter - 1) * 3;
-    const byRate = new Map<number, VatSummaryRateRow>();
-    const totals = { net: 0, vat: 0, gross: 0 };
+    const totals = { lines: 0, net: 0, vat: 0, gross: 0 };
     for (const sale of sales) {
       if (!sale.date) continue;
       const saleDate = new Date(sale.date);
@@ -142,26 +134,15 @@ const SalesService = () => {
       if (saleDate.getFullYear() !== vatYear) continue;
       const month = saleDate.getMonth();
       if (month < startMonth || month > startMonth + 2) continue;
+      // Each line's net and tax as the tax engine saved them (lineTotal is the gross).
       for (const item of sale.items ?? []) {
-        // lineTotal is gross (VAT-inclusive): derive net + VAT from the rate.
-        const gross = Number(item.lineTotal) || 0;
-        const rate = Number(item.vatRate) || 0;
-        const net = gross / (1 + rate / 100);
-        const vat = gross - net;
-        const row = byRate.get(rate) ?? { rate, net: 0, vat: 0, gross: 0 };
-        row.net += net;
-        row.vat += vat;
-        row.gross += gross;
-        byRate.set(rate, row);
-        totals.net += net;
-        totals.vat += vat;
-        totals.gross += gross;
+        totals.lines += 1;
+        totals.net += Number(item.netAmount ?? item.lineTotal) || 0;
+        totals.vat += Number(item.taxAmount) || 0;
+        totals.gross += Number(item.lineTotal) || 0;
       }
     }
-    return {
-      rows: [...byRate.values()].sort((a, b) => b.rate - a.rate),
-      ...totals,
-    };
+    return totals;
   }, [sales, vatQuarter, vatYear]);
 
   // Daily gross sales for the selected quarter (chart series).
@@ -448,7 +429,7 @@ const SalesService = () => {
               </div>
             </CardHeader>
             <CardContent className="relative z-10 space-y-3">
-              {vatSummary.rows.length > 0 ? (
+              {vatSummary.lines > 0 ? (
                 <>
                   {/* Static totals the hero doesn't show (net + gross);
                       the chart's own floating label covers hovered days. */}
