@@ -104,8 +104,8 @@ describe("project policies", () => {
 
     // The slots of the key envelope the app actually writes; a new slot needs its own section.
     const envelope = read("worker/src/local/envelope.ts");
-    const slots = [...(envelope.match(/slots: \{([^}]*)\}/)?.[1] ?? "").matchAll(/(\w+):/g)].map(([, slot]) => slot);
-    expect(slots).toEqual(["passphrase", "recovery"]);
+    const slots = [...(envelope.match(/slots: \{([^}]*)\}/)?.[1] ?? "").matchAll(/(\w+)\??:/g)].map(([, slot]) => slot);
+    expect(slots).toEqual(["passphrase", "recovery", "keyring"]);
     for (const slot of slots) expect(model).toMatch(new RegExp(`^### The ${slot} (key )?slot`, "m"));
     expect(model).toMatch(/^### Device unlock/m);
   });

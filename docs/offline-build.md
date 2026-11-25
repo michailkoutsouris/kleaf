@@ -16,9 +16,12 @@ then installs from the cache with `--offline` and runs `bun run build` and
 | The desktop app from source: the interface, the Electron shell and the local service | `bun run desktop:build` | `dist/`, `desktop/build/` and `worker/build/desktop/` |
 
 `bun run desktop` builds the desktop app the same way and starts it with
-Electron. There are no installers or release packages yet: the dmg, NSIS, MSI,
-AppImage, deb and rpm installers arrive with ticket #12, and signed checksums,
-the SBOM and build attestations with ticket #66. Each adds its own offline
+Electron. `bun run desktop:package` builds the unsigned dmg, NSIS, MSI,
+AppImage, deb and rpm installers for the current operating system into
+`desktop/build/release/` (ticket #12). This guide and the `Offline build` job
+do not cover it yet: electron-builder fetches its packaging tools on first
+use, and its offline steps still have to be added here. Signed checksums, the
+SBOM and build attestations arrive with ticket #66, which adds its own offline
 steps to this guide when it lands.
 
 ## Prerequisites

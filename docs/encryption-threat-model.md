@@ -106,12 +106,26 @@ Issuing a new recovery key (Settings > Business file security) retires the old
 one for the business file, but backups written before then still open with the
 old key.
 
+### The keyring slot
+
+"Remember on this computer" (Settings > Business file security, Linux only)
+adds this slot after you type the passphrase. It wraps the data key with a
+key derived (HKDF-SHA256) from a random 256-bit secret that your desktop
+keyring keeps, encrypted by Electron's `safeStorage`. It is offered only when
+a real keyring (GNOME Keyring or KWallet) answers, never Chromium's built-in
+fallback key. It trades some protection for speed: anyone who can use your
+desktop session, and any program you run in it, can open the business file
+without the passphrase. LM Korvin tries the keyring only when it starts;
+after a lock it asks for the passphrase. The slot stays on that computer and
+is never written into backups, so backups still open only with the
+passphrase or the recovery key. Turning it off removes the slot, then the
+keyring entry. Leave it off on shared or untrusted computers.
+
 ### Device unlock
 
-Not offered yet. Touch ID or the macOS password, Windows Hello, and "Remember
-on this computer" through the Linux keyring are planned. When they arrive,
-their slot will stay on that computer and never be written into backups, and
-this page will describe what each one protects.
+Touch ID or the macOS password and Windows Hello are not offered yet. When
+they arrive, their slot will stay on that computer and never be written into
+backups, and this page will describe what each one protects.
 
 ## Habits that keep the protection meaningful
 
