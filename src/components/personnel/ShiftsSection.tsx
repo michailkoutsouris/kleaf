@@ -19,21 +19,8 @@ import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
+import { deleteShift, saveShift, type ShiftRecord } from "@/lib/shifts-storage";
 import type { Personnel } from "@/lib/storage";
-
-interface ShiftRecord {
-  id: string;
-  personnelId: string;
-  personName: string | null;
-  date: string;
-  startTime: string;
-  endTime: string;
-  breakMinutes: number;
-  hours: number;
-  notes: string | null;
-}
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -92,7 +79,7 @@ export function ShiftsSection({
     if (!dialog) return;
     setBusy(true);
     try {
-      await rpcMutation(rpcApi.shifts.upsertShift, {
+      await saveShift({
         id: dialog.id,
         personnelId: dialog.personnelId,
         date: dialog.date,
@@ -100,9 +87,7 @@ export function ShiftsSection({
         endTime: dialog.endTime,
         breakMinutes: Number(dialog.breakMinutes) || 0,
         notes: dialog.notes.trim() || undefined,
-        clientMutationId: createClientMutationId(),
       });
-      invalidateRpc([rpcApi.shifts.listShifts]);
       toast({ title: t("Shift saved") });
       setDialog(null);
     } catch (err) {
@@ -118,11 +103,7 @@ export function ShiftsSection({
 
   const onDelete = async (shift: ShiftRecord) => {
     try {
-      await rpcMutation(rpcApi.shifts.deleteShift, {
-        id: shift.id,
-        clientMutationId: createClientMutationId(),
-      });
-      invalidateRpc([rpcApi.shifts.listShifts]);
+      await deleteShift(shift.id);
       toast({ title: t("Shift deleted") });
     } catch (err) {
       toast({

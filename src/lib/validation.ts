@@ -2077,17 +2077,18 @@ export const personnelSchema = z
     firstName: z.string().min(1, "First name is required").max(120).trim(),
     lastName: z.string().min(1, "Last name is required").max(120).trim(),
     preferredName: z.string().max(120).trim().optional(),
+    // The official job title is optional; one that is picked comes from ESCO.
     officialTitleUri: z
       .string()
-      .min(1, "Official title is required")
       .startsWith(
         "http://data.europa.eu/esco/occupation/",
         "Official title must come from ESCO",
-      ),
-    officialTitleCode: z.string().min(1, "ESCO code is required").max(32).trim(),
-    officialTitleLabelEn: z.string().min(1).max(240).trim(),
-    officialTitleLabelEl: z.string().min(1).max(260).trim(),
-    iscoCode: z.string().min(1, "ISCO-08 code is required").max(16).trim(),
+      )
+      .optional(),
+    officialTitleCode: z.string().max(32).trim().optional(),
+    officialTitleLabelEn: z.string().max(240).trim().optional(),
+    officialTitleLabelEl: z.string().max(260).trim().optional(),
+    iscoCode: z.string().max(16).trim().optional(),
     iscoGroup: z.string().max(240).trim().optional(),
     department: z.string().max(120).trim().optional(),
     workLocation: z.string().max(160).trim().optional(),

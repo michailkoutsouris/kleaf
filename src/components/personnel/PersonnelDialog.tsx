@@ -159,11 +159,11 @@ const PersonnelDialog = ({
       firstName: sanitizeText(firstName, 120),
       lastName: sanitizeText(lastName, 120),
       preferredName: sanitizeText(preferredName, 120) || undefined,
-      officialTitleUri: selectedTitle?.uri ?? "",
-      officialTitleCode: selectedTitle?.code ?? "",
-      officialTitleLabelEn: selectedTitle?.labelEn ?? "",
-      officialTitleLabelEl: selectedTitle?.labelEl ?? "",
-      iscoCode: selectedTitle?.iscoCode ?? "",
+      officialTitleUri: selectedTitle?.uri,
+      officialTitleCode: selectedTitle?.code,
+      officialTitleLabelEn: selectedTitle?.labelEn,
+      officialTitleLabelEl: selectedTitle?.labelEl,
+      iscoCode: selectedTitle?.iscoCode,
       iscoGroup: selectedTitle?.iscoGroup || undefined,
       department: sanitizeText(department, 120) || undefined,
       workLocation: sanitizeText(workLocation, 160) || undefined,
@@ -200,6 +200,17 @@ const PersonnelDialog = ({
     try {
       const payload = {
         ...validation.data,
+        // The job title is optional: without one, any earlier title is cleared.
+        ...(selectedTitle
+          ? {}
+          : {
+              officialTitleUri: null,
+              officialTitleCode: null,
+              officialTitleLabelEn: null,
+              officialTitleLabelEl: null,
+              iscoCode: null,
+              iscoGroup: null,
+            }),
         locationId: locationId || undefined,
       };
       if (personnel) {
@@ -308,9 +319,7 @@ const PersonnelDialog = ({
                 />
               </Field>
               <Field>
-                <FieldLabel>
-                  {t("Official Title")} <span className="korvin-dialog-required">*</span>
-                </FieldLabel>
+                <FieldLabel>{t("Official Title")}</FieldLabel>
                 <OfficialJobTitlePicker
                   value={selectedTitle?.uri}
                   onChange={setSelectedTitle}

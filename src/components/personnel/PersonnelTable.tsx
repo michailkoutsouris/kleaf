@@ -123,9 +123,9 @@ const PersonnelTable = ({
 
   const columns = useMemo<ColumnDef<Personnel>[]>(() => {
     const titleOf = (person: Personnel) =>
-      language === "el"
+      (language === "el"
         ? person.officialTitleLabelEl
-        : person.officialTitleLabelEn;
+        : person.officialTitleLabelEn) ?? "";
     const byFullName = (left: Personnel, right: Personnel) =>
       left.fullName.localeCompare(right.fullName);
 
@@ -197,9 +197,11 @@ const PersonnelTable = ({
                     {titleOf(person)}
                   </DataTablePrimaryText>
                 </div>
-                <DataTableSecondaryText>
-                  ESCO {person.officialTitleCode} · ISCO-08 {person.iscoCode}
-                </DataTableSecondaryText>
+                {person.officialTitleCode || person.iscoCode ? (
+                  <DataTableSecondaryText>
+                    ESCO {person.officialTitleCode} · ISCO-08 {person.iscoCode}
+                  </DataTableSecondaryText>
+                ) : null}
               </DataTableTextStack>
             </div>
           );
