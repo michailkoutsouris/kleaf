@@ -59,8 +59,8 @@ async function getInventoryItem(db: Db, orgId: string, publicId: string) {
     .where(and(eq(inventoryItems.organizationId, orgId), eq(inventoryItems.publicId, publicId)))
     .limit(1);
   if (!row || row.deletedAt != null) return null;
-  // shortcut: serial and lot registers come with "Lots, expiry and stock counts on SQLite"; the
-  // business file refuses tracked items until then, so a sale never meets one.
+  // shortcut: the sale engine does not pick serials or lots yet, so a sale refuses a tracked
+  // item (inventory itself tracks them since "Lots, expiry and stock counts on SQLite").
   if (row.trackingMode === "serial" || row.trackingMode === "lot") {
     throw new HttpError(501, "Serial and lot tracking is not available in this version yet");
   }
