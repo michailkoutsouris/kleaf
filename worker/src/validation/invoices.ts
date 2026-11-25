@@ -85,17 +85,6 @@ export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
   "invoices.updateInvoiceLanguage": z
     .object({ ...mutationBase, id: idArg, language: z.string().min(1).max(16) })
     .passthrough(),
-  // Email the document PDF (rendered client-side) to the customer.
-  "invoices.emailInvoice": z
-    .object({
-      ...mutationBase,
-      id: idArg,
-      to: z.string().max(320).optional().nullable(),
-      subject: z.string().max(300).optional().nullable(),
-      message: z.string().max(5000).optional().nullable(),
-      pdfBase64: z.string().min(1).max(20_000_000),
-    })
-    .passthrough(),
   "invoices.createCustomerSaleInvoice": z.object({ ...createBase }).passthrough(),
   // Delivery note (δελτίο αποστολής): id = the customer sale's publicId.
   "invoices.createDeliveryNote": z

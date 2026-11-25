@@ -5,7 +5,7 @@ import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
-import { renderInvoicePdfBase64 } from "@/components/invoicing/VercelLightInvoicePdf";
+import { renderInvoicePdf } from "@/components/invoicing/VercelLightInvoicePdf";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 
 // The PDF's own primitives as plain elements, so the document the PDF is drawn
@@ -98,7 +98,7 @@ describe("a business document in pounds sterling", () => {
   });
 
   it("writes every amount, and the total in words, in pounds into the PDF", async () => {
-    await renderInvoicePdfBase64(POUNDS_INVOICE);
+    await renderInvoicePdf(POUNDS_INVOICE);
     const { container } = render(drawn.document!);
 
     expect(container.textContent).toContain("£1,240.50");

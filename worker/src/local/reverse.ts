@@ -28,10 +28,6 @@ import { assertStaffSlotFree } from "./staffSlots";
 
 type Row = Record<string, any>;
 
-// shortcut: invoices undo through a Postgres-only strategy (cancellation) in
-// ../lib/activityReverse.ts. Port it with "Invoices and credit notes on SQLite".
-const AWAITING_STRATEGY = new Set(["invoice"]);
-
 /**
  * History entries that stand for a whole import, by the entity type of the
  * records it wrote. Undoing one undoes each of those records' own create (or,
@@ -58,7 +54,7 @@ const REPLACED_CHILDREN: Record<string, { table: string; column: string }> = {
 
 /** Whether History offers an undo for this entity type on a business file. */
 export const isReversible = (entityType: string) =>
-  isImport(entityType) || (Boolean(descriptorFor(entityType)?.reversible) && !AWAITING_STRATEGY.has(entityType));
+  isImport(entityType) || Boolean(descriptorFor(entityType)?.reversible);
 
 const identifier = (name: string) => sql.raw(`"${name}"`);
 const list = (parts: SQL[]) => sql.join(parts, sql.raw(", "));
@@ -534,6 +530,13 @@ export function applyReverse(
 
   if (entry.entity_type === "customer_sale") {
     reverseSale(tx, organizationId, entry, desc, entityBefore, now);
+  } else if (entry.entity_type === "invoice" && entry.action === "create") {
+    // A numbered document is never deleted from its series: undoing its creation cancels it.
+    if (entityBefore && entityBefore.cancelled_at == null) {
+      tx.run(sql`
+        UPDATE invoices SET ${list([sql`cancelled_at = ${now}`, sql`cancelled_by_user_id = NULL`, ...touched(columnsOf(tx, "invoices"), now)])}
+        WHERE id = ${entityBefore.id}`);
+    }
   } else if (entry.action === "create") {
     if (entityBefore && entityBefore.deleted_at == null) softDelete(tx, desc, entityBefore, now);
   } else if (entry.action === "update") {

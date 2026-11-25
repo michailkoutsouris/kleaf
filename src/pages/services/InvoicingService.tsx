@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -20,6 +21,7 @@ import {
   Loader2,
   Mail,
   PaperPlaneRight,
+  Printer,
   Receipt,
   Trash2,
   Truck,
@@ -82,7 +84,9 @@ import { formatNumber } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
-import { formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
+import { downloadBlob } from "@/lib/csv-export";
+import { desktop, desktopErrorText, mailtoHref } from "@/lib/desktop";
+import { formatInvoiceDate, formatInvoiceMoney, getInvoiceFileName, invoiceEmailDraft } from "@/lib/invoice-format";
 import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import type {
@@ -95,16 +99,12 @@ import type {
 import {
   createCreditNote,
   deleteInvoice,
-  emailInvoice,
   submitInvoiceToMydata,
   updateDeliveryStatus,
   updateInvoiceLanguage,
   type DeliveryStatus,
   type MydataSettings,
 } from "@/lib/invoices-storage";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel } from "@/components/ui/field";
 
 const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
   issued: "Issued",
@@ -329,14 +329,18 @@ const InvoicingService = () => {
     null,
   );
   const [submitting, setSubmitting] = useState(false);
-  const [emailTarget, setEmailTarget] = useState<InvoiceRecord | null>(null);
-  const [emailTo, setEmailTo] = useState("");
-  const [emailMessage, setEmailMessage] = useState("");
-  const [emailing, setEmailing] = useState(false);
+  // The document on the print sheet: Chromium's print path shows it alone.
+  const [printing, setPrinting] = useState<InvoiceRecord | null>(null);
 
   useEffect(() => {
     document.title = `LM Korvin - ${t("Invoicing")}`;
   }, []);
+
+  useEffect(() => {
+    if (!printing) return;
+    window.print(); // the sheet below is on the page now
+    setPrinting(null);
+  }, [printing]);
 
   const { data: invoicesData, isPending: isInitialLoading } = useRpcQuery<
     InvoiceRecord[]
@@ -423,11 +427,16 @@ const InvoicingService = () => {
     setPreviewInvoice(displayInvoice);
   };
 
-  const handleDownload = async (invoice: InvoiceRecord) => {
+  /** Renders the document's PDF (with its payment and tax-authority QR codes) and hands it to `work`. */
+  const withPdf = async (
+    invoice: InvoiceRecord,
+    failure: string,
+    work: (pdf: Blob, shown: InvoiceRecord) => Promise<void> | void,
+  ) => {
     const displayInvoice = getDisplayInvoice(invoice);
     setDownloadingId(invoice.publicId);
     try {
-      const [{ downloadInvoicePdf }, { toDataURL }] = await Promise.all([
+      const [{ renderInvoicePdf }, { toDataURL }] = await Promise.all([
         import("@/components/invoicing/VercelLightInvoicePdf"),
         import("qrcode"),
       ]);
@@ -436,24 +445,46 @@ const InvoicingService = () => {
         qrs.payment ? toDataURL(qrs.payment.payload, { margin: 1 }) : undefined,
         qrs.mydataUrl ? toDataURL(qrs.mydataUrl, { margin: 1 }) : undefined,
       ]);
-      await downloadInvoicePdf(displayInvoice, {
+      const pdf = await renderInvoicePdf(displayInvoice, {
         paymentDataUrl,
         paymentRf: qrs.payment?.rf,
         mydataDataUrl,
       });
+      await work(pdf, displayInvoice);
     } catch (error) {
       toast({
-        title: t("Couldn't download invoice"),
-        description:
-          error instanceof Error
-            ? error.message
-            : t("Failed to download invoice."),
+        title: failure,
+        description: error instanceof Error ? error.message : t("Please try again."),
         variant: "destructive",
       });
     } finally {
       setDownloadingId(null);
     }
   };
+
+  // A download: the desktop app saves it through a native save dialog.
+  const handleDownload = (invoice: InvoiceRecord) =>
+    withPdf(invoice, t("Couldn't download invoice"), (pdf, shown) =>
+      downloadBlob(getInvoiceFileName(shown), pdf),
+    );
+
+  // The desktop app saves the PDF, opens a mailto draft and reveals the file to attach. Nothing is sent.
+  const handleEmailDraft = (invoice: InvoiceRecord) =>
+    withPdf(invoice, t("Couldn't open the email draft"), async (pdf, shown) => {
+      const draft = invoiceEmailDraft(shown);
+      const fileName = getInvoiceFileName(shown);
+      if (!desktop) {
+        // The dev web build has no desktop shell: download the PDF and open the browser's mail handler.
+        downloadBlob(fileName, pdf);
+        window.location.href = mailtoHref(draft);
+        return;
+      }
+      const reply = await desktop.emailDraft({ ...draft, fileName, data: new Uint8Array(await pdf.arrayBuffer()) });
+      if (reply.status !== 200) throw new Error(desktopErrorText(reply.body));
+      if ((reply.body as { saved: boolean }).saved) {
+        toast({ title: t("The document was saved and a draft opened in your mail app.") });
+      }
+    });
 
   const handleLanguageChange = async (
     invoice: InvoiceRecord,
@@ -502,62 +533,6 @@ const InvoicingService = () => {
       });
     } finally {
       setLanguageUpdatingId(null);
-    }
-  };
-
-  const openEmailDialog = (invoice: InvoiceRecord) => {
-    setEmailTarget(invoice);
-    setEmailTo(invoice.customerSnapshot?.email ?? "");
-    setEmailMessage("");
-  };
-
-  const handleEmailSend = async () => {
-    if (!emailTarget) return;
-    setEmailing(true);
-    try {
-      const displayInvoice = getDisplayInvoice(emailTarget);
-      const [{ renderInvoicePdfBase64 }, { toDataURL }] = await Promise.all([
-        import("@/components/invoicing/VercelLightInvoicePdf"),
-        import("qrcode"),
-      ]);
-      const qrs = buildDocumentQrs(displayInvoice, paymentSettings);
-      const [paymentDataUrl, mydataDataUrl] = await Promise.all([
-        qrs.payment ? toDataURL(qrs.payment.payload, { margin: 1 }) : undefined,
-        qrs.mydataUrl ? toDataURL(qrs.mydataUrl, { margin: 1 }) : undefined,
-      ]);
-      const pdfBase64 = await renderInvoicePdfBase64(displayInvoice, {
-        paymentDataUrl,
-        paymentRf: qrs.payment?.rf,
-        mydataDataUrl,
-      });
-      const result = await emailInvoice(emailTarget.publicId, pdfBase64, {
-        to: emailTo.trim() || undefined,
-        message: emailMessage.trim() || undefined,
-      });
-      if (result.skipped) {
-        toast({
-          title: t("Email is not configured"),
-          description: t(
-            "Add a RESEND_API_KEY secret to enable sending. The document was not emailed.",
-          ),
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: t("Document emailed"),
-          description: result.to,
-        });
-        setEmailTarget(null);
-      }
-    } catch (error) {
-      toast({
-        title: t("Couldn't email the document"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setEmailing(false);
     }
   };
 
@@ -871,8 +846,11 @@ const InvoicingService = () => {
               <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
                 <Eye className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Download invoice")} onClick={() => void handleDownload(invoice)} disabled={downloadingId === invoice.publicId}>
+              <DataTableIconActionButton aria-label={t("Save PDF")} title={t("Save PDF")} onClick={() => void handleDownload(invoice)} disabled={downloadingId === invoice.publicId}>
                 <Download className="h-4 w-4" />
+              </DataTableIconActionButton>
+              <DataTableIconActionButton aria-label={t("Print")} title={t("Print")} onClick={() => setPrinting(getDisplayInvoice(invoice))}>
+                <Printer className="h-4 w-4" />
               </DataTableIconActionButton>
               {invoice.documentKind === "delivery_note" ? (
                 <DataTableIconActionButton
@@ -892,7 +870,7 @@ const InvoicingService = () => {
               >
                 <PaperPlaneRight className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Email document")} title={t("Email document")} onClick={() => openEmailDialog(invoice)}>
+              <DataTableIconActionButton aria-label={t("Email draft")} title={t("Email draft")} onClick={() => void handleEmailDraft(invoice)} disabled={downloadingId === invoice.publicId}>
                 <Mail className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
@@ -911,7 +889,7 @@ const InvoicingService = () => {
         },
         enableSorting: false,
         enableHiding: false,
-        size: 352,
+        size: 384,
       },
     ],
     [creditedPublicIds, downloadingId, languageOverrides, languageUpdatingId, mydataReady],
@@ -1062,7 +1040,7 @@ const InvoicingService = () => {
                 disabled={downloadingId === previewInvoice.publicId}
               >
                 <Download className="h-4 w-4" />
-                {t("Download invoice")}
+                {t("Save PDF")}
               </Button>
             </FormDialogFooter>
           </FormDialogShell>
@@ -1081,78 +1059,14 @@ const InvoicingService = () => {
         isLoading={deleting}
       />
 
-      <Dialog
-        open={Boolean(emailTarget)}
-        onOpenChange={(next) => {
-          if (!next) setEmailTarget(null);
-        }}
-      >
-        {emailTarget ? (
-          <FormDialogShell
-            module="invoicing"
-            title={t("Email document")}
-            description={
-              emailTarget.documentNumber ?? emailTarget.publicId
-            }
-            contentClassName="sm:max-w-xl"
-          >
-            <form
-              className="space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void handleEmailSend();
-              }}
-            >
-              <Field>
-                <FieldLabel htmlFor="email-to">
-                  {t("Recipient")}{" "}
-                  <span className="korvin-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  id="email-to"
-                  type="email"
-                  value={emailTo}
-                  onChange={(e) => setEmailTo(e.target.value)}
-                  placeholder="customer@example.com"
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="email-message">
-                  {t("Message")}
-                </FieldLabel>
-                <Textarea
-                  id="email-message"
-                  value={emailMessage}
-                  onChange={(e) => setEmailMessage(e.target.value)}
-                  placeholder={t("Optional — a default message is used if empty")}
-                  rows={3}
-                  maxLength={5000}
-                />
-              </Field>
-              <FormDialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setEmailTarget(null)}
-                  disabled={emailing}
-                >
-                  <X />
-                  {t("Cancel")}
-                </Button>
-                <Button type="submit" disabled={emailing || !emailTo.trim()}>
-                  {emailing ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <PaperPlaneRight />
-                  )}
-                  {emailing ? t("Sending…") : t("Send document")}
-                </Button>
-              </FormDialogFooter>
-            </form>
-          </FormDialogShell>
-        ) : null}
-      </Dialog>
+      {printing
+        ? createPortal(
+            <div className="korvin-print-only">
+              <InvoicePreview invoice={printing} paymentSettings={paymentSettings} />
+            </div>,
+            document.body,
+          )
+        : null}
 
       <AlertDialog
         open={Boolean(pendingSubmit)}

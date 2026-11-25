@@ -15,7 +15,6 @@ import {
   formatInvoiceDate,
   formatInvoiceMoney,
   formatInvoiceTotalInWords,
-  getInvoiceFileName,
   getInvoicePaymentLabel,
   getInvoiceSerialNumber,
   getInvoiceTotalInWordsLabel,
@@ -660,41 +659,10 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
   );
 };
 
-async function createInvoicePdfBlob(
+/** The invoice as a PDF, for saving through the save dialog or attaching to an email draft. */
+export async function renderInvoicePdf(
   invoice: InvoiceRecord,
   qrs?: DocumentQrImages,
-) {
+): Promise<Blob> {
   return pdf(<VercelLightInvoicePdf invoice={invoice} qrs={qrs} />).toBlob();
 }
-
-/** Render the invoice PDF and return it as a base64 string (no data: prefix). */
-export async function renderInvoicePdfBase64(
-  invoice: InvoiceRecord,
-  qrs?: DocumentQrImages,
-): Promise<string> {
-  const blob = await createInvoicePdfBlob(invoice, qrs);
-  const buffer = await blob.arrayBuffer();
-  let binary = "";
-  const bytes = new Uint8Array(buffer);
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
-}
-
-export async function downloadInvoicePdf(
-  invoice: InvoiceRecord,
-  qrs?: DocumentQrImages,
-) {
-  const blob = await createInvoicePdfBlob(invoice, qrs);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = getInvoiceFileName(invoice);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-

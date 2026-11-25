@@ -64,6 +64,10 @@ _Avoid_: fiscal receipt, tax invoice (when referring to these)
 **Document series**  
 The prefix and running number sequence a business uses for one kind of business document, optionally restarting each year.
 
+**Email draft**  
+A message the app opens in the person's own mail app, addressed and worded for them, with any document saved where they choose and shown in its folder to attach. The app never sends it.  
+_Avoid_: email the invoice, send by email
+
 **Payment reminder**  
 The text the app prepares for a customer who owes money, naming them and what they owe, which the owner opens as an email draft in their own mail app or prints as a letter. The app never sends it.  
 _Avoid_: dunning email, reminder email

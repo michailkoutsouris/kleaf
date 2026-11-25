@@ -12,6 +12,7 @@ import { customerSaleHandlers, customerSaleMutations } from "./customerSales";
 import { fileHandlers } from "./files";
 import { inventoryHandlers, inventoryMutations } from "./inventory";
 import { invoiceHandlers, invoiceMutations } from "./invoices";
+import { invoicePostgresHandlers, invoicePostgresMutations } from "./invoicesPostgres";
 import {
   registerClosureHandlers,
   registerClosureMutations,
@@ -63,7 +64,7 @@ import type { LocalRpcHandler, RpcHandler } from "./types";
 // convexQuery references. Phase 4 grows this map toward all 173 functions.
 export const rpcHandlers: Record<string, RpcHandler> = {
   ...registerClosureHandlers,
-  ...invoiceHandlers,
+  ...invoicePostgresHandlers,
   ...vehicleHandlers,
   ...serviceAppointmentPostgresHandlers,
   ...repairOrderHandlers,
@@ -106,6 +107,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...receivablesHandlers,
   ...recurringExpenseHandlers,
   ...quoteHandlers,
+  ...invoiceHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
@@ -141,6 +143,7 @@ export const MUTATION_NAMES = new Set<string>([
   ...customerSaleMutations,
   ...registerClosureMutations,
   ...invoiceMutations,
+  ...invoicePostgresMutations,
   ...vehicleMutations,
   ...serviceAppointmentMutations,
   ...serviceAppointmentPostgresMutations,

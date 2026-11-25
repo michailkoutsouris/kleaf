@@ -931,6 +931,92 @@ export const quoteItems = sqliteTable(
 export type Quote = typeof quotes.$inferSelect;
 export type QuoteItem = typeof quoteItems.$inferSelect;
 
+// ── invoices ────────────────────────────────────────────────────────────────
+
+/**
+ * Issued business documents (INV-): invoices, receipts, credit notes and
+ * delivery notes, each a snapshot of its source. A document number is the
+ * series' next number (invoice_sequences) and is unique per series; one live
+ * document per source. A numbered document is never deleted from its series:
+ * undoing its creation stamps `cancelled_at` instead.
+ */
+export const invoices = sqliteTable(
+  "invoices",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // INV-XXXXXXXX
+    ...syncState(),
+    sourceType: text().notNull(),
+    sourcePublicId: text().notNull(),
+    sourceSalePublicId: text(),
+    series: text(),
+    sequenceNumber: integer(),
+    documentNumber: text(),
+    cancelledAt: integer(),
+    cancelledByUserId: text(),
+    documentKind: text().notNull(),
+    // The tax-authority fields, carried over unchanged until "Recorded fiscal documents".
+    mydataDocType: text(),
+    mydataStatus: text(),
+    mydataMark: text(),
+    mydataUid: text(),
+    mydataQrUrl: text(),
+    mydataSubmittedAt: integer(),
+    mydataError: text(),
+    // Delivery notes: { vehiclePlate, loadingAddress, unloadingAddress, purpose, dispatchDate, dispatchTime, status, deliveredAt }.
+    deliveryDetails: text({ mode: "json" }),
+    relatedInvoicePublicId: text(), // credit notes: the credited INV- publicId
+    template: text().notNull(),
+    language: text().notNull(),
+    issueDate: text().notNull(),
+    dueDate: text(),
+    currency: text().notNull(),
+    paymentMethod: text(),
+    issuerSnapshot: text({ mode: "json" }).notNull(),
+    customerSnapshot: text({ mode: "json" }).notNull(),
+    lineItems: text({ mode: "json" }).notNull(),
+    totals: text({ mode: "json" }).notNull(),
+    labels: text({ mode: "json" }).notNull(),
+    sourceMetadata: text({ mode: "json" }),
+    notes: text(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("invoices_org").on(t.organizationId),
+    uniqueIndex("invoices_public").on(t.organizationId, t.publicId),
+    index("invoices_source").on(t.organizationId, t.sourceType, t.sourcePublicId),
+    uniqueIndex("invoices_source_live")
+      .on(t.organizationId, t.sourceType, t.sourcePublicId)
+      .where(sql`deleted_at is null`),
+    index("invoices_issue_date").on(t.organizationId, t.issueDate),
+    uniqueIndex("invoices_series_number")
+      .on(t.organizationId, t.series, t.sequenceNumber)
+      .where(sql`series is not null`),
+    foreignKey({
+      name: "invoices_related_invoice_fk",
+      columns: [t.organizationId, t.relatedInvoicePublicId],
+      foreignColumns: [t.organizationId, t.publicId],
+    }),
+  ],
+);
+
+/** Each series' last document number: the next one is allocated in one statement. */
+export const invoiceSequences = sqliteTable(
+  "invoice_sequences",
+  {
+    id: pk(),
+    organizationId: text().notNull(),
+    series: text().notNull(),
+    lastNumber: integer().notNull(),
+    createdAt: integer().notNull(),
+    updatedAt: integer(),
+  },
+  (t) => [uniqueIndex("invoice_sequences_org_series").on(t.organizationId, t.series)],
+);
+
+export type Invoice = typeof invoices.$inferSelect;
+
 /** One unit of a serial-tracked item (SER-), with its warranty once sold. */
 export const inventorySerials = sqliteTable(
   "inventory_serials",
