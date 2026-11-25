@@ -213,6 +213,10 @@ later browser view are thin adapters over it. Its interface is
   included, reaches handlers only through `dispatch`:
   `worker/tests/dispatch-only.test.ts` fails when a module outside `routes/`
   imports a handler table.
+- `authorizeAgent(token, clientLabel?)` checks an agent grant's token against
+  the open business file and returns `{ grantId, changeSource }`, the change
+  source being `"mcp:<agent name>"`; a missing, unknown or revoked token is
+  `AGENT_GRANT_REFUSED` (see "Agent access" below).
 - `onChange(listener)` announces `{ rpc, changeSource }` after every RPC that
   committed a change (also when the handler threw after committing). The
   desktop shell forwards it to every window, which invalidates its RPC
@@ -220,7 +224,7 @@ later browser view are thin adapters over it. Its interface is
 - Every failure is an `RpcError` with a code: `LOCKED`, `NOT_A_BUSINESS_FILE`,
   `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`,
   `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
-  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
+  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
   not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
@@ -331,6 +335,43 @@ activities are in History and undo there. The calendar file export
 (`src/lib/calendar-export.ts`) is a browser-style download, so it goes
 through the native save dialog. Tests: `worker/tests/local/calendar.test.ts`,
 `crm.test.ts`, `desktop/e2e/calendar-crm.spec.ts`.
+
+**Agent access** (spec stories 125-137, ADR-0005). An AI agent the person runs
+reads the open business file through the local connector, never through
+anything in the product itself:
+- *Agent grants* (`routes/agentGrants.ts`, AGT-): `agentGrants.createGrant`
+  takes the agent's name and returns the grant with its token (`lmk_` plus 43
+  base64url characters) this once; the business file keeps only its SHA-256,
+  and a replayed client mutation id returns the grant without it.
+  `revokeGrant` cuts the agent off at its next call; `listGrants` lists the
+  live ones with `clientLabel`, what the agent's client last reported about
+  itself, a display label only. Grants are access settings, not in History.
+- *Tools* (`src/local/agent-tools.ts`) keep the old assistant's registry
+  shape (`name`, `description`, `input_schema`, `annotations`, `rpc`,
+  `buildArgs`). `runAgentTool` checks the token on every call and runs the RPC
+  through `dispatch` with the grant's change source, so validation, the
+  read/mutation classification and History attribution apply. v1 has one
+  read-only tool, `search_catalog` over `catalog.searchCatalog`, which never
+  returns a price. Add a tool by adding a registry entry over an RPC.
+- *The local connector* (`src/local/connector.ts`) is off until the person
+  turns it on in Settings > Agent access (`localConnector` in
+  `desktop-settings.json`; Windows has none until #60). It listens on
+  `agent.sock` in the 0700 folder `~/.lm-korvin` (`LMK_CONNECTOR_DIR`
+  overrides it), never on a TCP port or an abstract socket. It refuses a peer
+  of another OS user (`worker/native/peer-user.c`, a Node-API addon), and
+  serves MCP with the official TypeScript SDK v2 in both protocol eras.
+- *The bridge* `lmk-mcp` (`worker/native/lmk-mcp.c`) is what an agent's
+  client starts, with the token as `LMK_GRANT`. It relays to the connector and
+  never starts the app. With no app to reach, it lists the tool and answers
+  every call with the locked error itself. `worker/native/build.ts` builds it
+  and the addon with `cc` (the test setup and `desktop/build.mjs` run it), and
+  the packages ship the bridge as a resource, a second binary to sign (#66).
+- Tests: `worker/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
+  (Seam 1, with a revoke, a lock and a window's save beside an agent's read),
+  `mcp-bridge.test.ts` (Seam 2: an SDK v2 client with no model starts the
+  built bridge), `mcp-second-account.test.ts` (another OS account, with
+  `KORVIN_SECOND_ACCOUNT`; CI's `mcp-second-account` job) and
+  `desktop/e2e/agent-access.spec.ts`.
 
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
@@ -637,7 +678,7 @@ orders. Do not reintroduce a `/core` page or older labels.
 Public ID prefixes: Customers `CUS-`, items `ITM-`, POs `POR-`/`POI-`, vehicles
 `VEH-`, repair orders `ROR-`/`ROI-`, appointments `APT-`, vehicle listings `VSL-`,
 rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, calendar `CAL-`, calendar
-sources `CLS-`, leads `LED-`, lead activities `LDA-`, bookings `BKG-`, platform
+sources `CLS-`, leads `LED-`, lead activities `LDA-`, agent grants `AGT-`, bookings `BKG-`, platform
 credentials `PLC-`, saved reports `RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
 Preserve string public IDs; don't coerce them to numbers.
 

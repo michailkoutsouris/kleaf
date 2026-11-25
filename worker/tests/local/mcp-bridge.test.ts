@@ -19,7 +19,7 @@ import { freshBusinessFile, PASSPHRASE } from "./helpers";
 const NATIVE = nativeTarget();
 const BRIDGE = join(NATIVE, "lmk-mcp");
 const LOCKED = /^LM Korvin is locked\./;
-type Era = "legacy" | "modern";
+type Era = "legacy" | "modern" | "auto";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
@@ -57,7 +57,7 @@ async function agent(dir: string, token: string | undefined, era: Era = "legacy"
   });
   const client = new Client(
     { name: "seam2-client", version: "1.0.0" },
-    { versionNegotiation: { mode: era === "modern" ? { pin: "2026-07-28" } : "legacy" } },
+    { versionNegotiation: { mode: era === "modern" ? { pin: "2026-07-28" } : era } },
   );
   await client.connect(transport);
   onTestFinished(() => client.close());
@@ -131,12 +131,13 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
 });
 
 describe("the bridge with no app to reach", () => {
-  it("still lists the tool and gets the locked error from every call, without starting the app", async () => {
+  it.each<Era>(["legacy", "auto"])("still lists the tool and gets the locked error from every call, without starting the app (%s client)", async (era) => {
     const open = await runningApp();
     const listed = await (await agent(open.dir, (await open.grant()).token)).client.listTools();
     const dir = await socketFolder(); // no app listens here: closed, or its connector is off
 
-    const { client, search } = await agent(dir, `lmk_${"x".repeat(43)}`);
+    // A client that probes for the 2026 era first falls back to the 2025 handshake.
+    const { client, search } = await agent(dir, `lmk_${"x".repeat(43)}`, era);
 
     expect(await client.listTools()).toEqual(listed);
     expect(await search({ query: "coffee" })).toEqual({ error: expect.stringMatching(LOCKED) });

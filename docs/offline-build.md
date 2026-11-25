@@ -35,7 +35,13 @@ steps to this guide when it lands.
 - About 3 GB of disk space for the repository, its dependencies and the
   Electron download.
 
-Nothing else: no compiler, Python or native toolchain. The encrypted SQLite
+- On macOS and Linux, a C compiler as `cc` (the Xcode Command Line Tools on
+  macOS, gcc or clang on Linux). It builds the local connector's two small
+  native parts from `worker/native/` (ADR-0005): the MCP bridge `lmk-mcp` and
+  the addon that checks a connecting peer's OS user. They need only the C
+  library and the Node-API headers (`node-api-headers`, a worker dependency).
+
+Nothing else: no Python or other native toolchain. The encrypted SQLite
 module (`better-sqlite3-multiple-ciphers`) ships prebuilt for every supported
 operating system and architecture inside its npm package.
 
