@@ -421,11 +421,34 @@ naming the customer and what they owe, in the document language, `el` or
 email draft (`korvinDesktop.emailDraft` with no document: a `mailto:` draft)
 or prints it as a letter (the `korvin-print-only` sheet). Nothing is sent. The
 Sales page's read is `pageData.getReportsPageData`, and the calendar shows
-sales again. `quotes.convertToSale` saves its sale on Postgres through
-`routes/customerSalesPostgres.ts` until quotes move. Tests:
+sales again. Tests:
 `worker/tests/local/sales.test.ts`, `receivables.test.ts`, the sale cases in
 `catalog.test.ts`, `deletes.test.ts` and `calendar.test.ts`,
 `src/components/reports/PaymentReminderDialog.test.tsx` and the sales case in
+`desktop/e2e/offline.spec.ts`.
+
+**Quotes** (`routes/quotes.ts`; quotes/pro-formas QUO-, lines QUI-) run on the
+business file: draft, sent, then accepted or declined. There are no share
+links: the owner sends the quote themselves and records the customer's answer
+with the quote's own actions. `updateQuoteStatus` takes sent and declined;
+`convertToSale` accepts, saving an unpaid sale from the catalog-linked lines
+with the sale save itself (`createSale` in `routes/customerSales.ts`) inside
+the same write transaction, so stock, the customer's totals and the quote's
+link commit together. An accepted quote returns its sale for any client
+mutation id and can't be edited or deleted. The quote view's "For the
+customer" group (`QuoteDocumentActions`) builds one `quoteDocument`
+(`src/lib/quote-document.ts`: business profile, customer, lines, totals,
+validity, the draft's subject and body) and hands it to `DocumentActions`
+(`src/components/documents/`), which the appointment confirmation shares:
+Save PDF (`QuotePdf`, the invoice template's style with Noto Sans embedded;
+a download, so the native save dialog), Email draft
+(`korvinDesktop.emailDraft`: the shell saves the PDF, opens a `mailto:` draft
+to the customer and reveals the file) and Print (its `korvin-print-only`
+sheet). Nothing is sent. `src/test/pdf-text.ts` reads a rendered PDF back
+(its text through each font's ToUnicode table, the fonts used and any
+missing-glyph boxes) for tests. Tests: `worker/tests/local/quotes.test.ts`,
+`src/lib/quotes-routing.test.ts`, `src/lib/quote-document.test.ts`,
+`src/components/quotes/QuotePdf.test.tsx` and the quote case in
 `desktop/e2e/offline.spec.ts`.
 
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
