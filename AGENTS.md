@@ -321,10 +321,8 @@ Suppliers (`routes/suppliers.ts`, the `inventory.*Supplier*` RPCs) run on the
 business file with their contacts (`inventory_supplier_contacts`): a save that
 sends `contacts` replaces them, and deleting a supplier deletes them. Their
 item, catalog product link and open purchase order counts read those modules'
-tables; the open purchase order count is 0 until purchase orders are ported. Tests:
-`worker/tests/local/suppliers.test.ts`, the supplier cases in
-`deletes.test.ts` (those with open purchase orders run once purchase orders are
-ported) and `desktop/e2e/suppliers.spec.ts`.
+tables. Tests: `worker/tests/local/suppliers.test.ts`, the supplier cases in
+`deletes.test.ts` and `desktop/e2e/suppliers.spec.ts`.
 
 Inventory (`routes/inventory.ts`, the other `inventory.*` RPCs) runs on the
 business file: categories (CTG-), items (ITM-) with their item suppliers
@@ -341,6 +339,23 @@ until "Lots, expiry and stock counts on SQLite". Tests:
 `worker/tests/local/inventory.test.ts`, `stock-transfer.test.ts`, the
 inventory cases in `concurrency.test.ts` and `deletes.test.ts`, and
 `desktop/e2e/inventory.spec.ts`.
+
+Purchase orders (`routes/purchaseOrders.ts`, POR- with lines POI-) run on the
+business file with their receipts, the Expenses tab's header-only orders
+(`upsertCoreSupplierOrder`, `listCoreSupplierOrders`), replenishment drafts
+(`createReplenishmentDraft`: one draft per primary supplier from the low-stock
+items) and the Suppliers & Orders page's read (`pageData.getProcurementPageData`).
+Only `receivePurchaseOrder` changes stock: a receipt adds what it received with
+an `in` movement referencing the order, a receipt id or client mutation id
+already stored receives nothing, and an edit keeps each line's received
+quantity. An order at or over the procurement settings' `poApprovalThreshold`
+can't move to ordered, partial, received or closed, or be received, until
+`approvePurchaseOrder`, which needs no role (the owner approves) and is in
+History. A serial- or lot-tracked item's receipt still needs its detail and is
+then refused (501) until "Lots, expiry and stock counts on SQLite". The
+Expenses tab's read (`pageData.getCorePageData`) stays on Postgres until
+"Expenses and recurring expenses on SQLite". Tests:
+`worker/tests/local/purchase-orders.test.ts`, `desktop/e2e/purchase-orders.spec.ts`.
 
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
 run on the business file. A staff member is an ordinary record and grants no

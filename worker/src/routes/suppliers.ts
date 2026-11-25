@@ -8,7 +8,7 @@ import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../l
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
-import { guardDelete, hasTable } from "../local/deleteGuard";
+import { guardDelete } from "../local/deleteGuard";
 import { fileUrl, replaceFile } from "../local/files";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier } from "../local/schema";
@@ -88,10 +88,7 @@ function supplierBase(s: Supplier) {
   };
 }
 
-// shortcut: inventory items, catalog product links and purchase orders are not
-// on the business file until their modules are ported, and a missing table
-// counts nothing (as in ../local/deleteGuard.ts). Read them through Drizzle
-// once "Catalog", "Inventory items" and "Purchase orders" on SQLite land.
+// The other modules' tables that refer to a supplier, counted per supplier.
 const DEPENDENT_COUNTS = [
   { key: "itemCount", table: "inventory_items", column: "primary_supplier_id", where: "" },
   { key: "productCount", table: "product_service_suppliers", column: "supplier_id", where: "" },
@@ -108,7 +105,6 @@ type DependentCounts = Record<(typeof DEPENDENT_COUNTS)[number]["key"], number>;
 function dependentCounts(db: LocalDb, organizationId: string): (publicId: string) => DependentCounts {
   const byKey = new Map<string, Map<string, number>>();
   for (const { key, table, column, where } of DEPENDENT_COUNTS) {
-    if (!hasTable(db, table)) continue;
     const rows = db.all<{ supplier: string; n: number }>(sql`
       SELECT ${sql.raw(column)} AS supplier, count(*) AS n FROM ${sql.raw(table)}
       WHERE organization_id = ${organizationId} AND deleted_at IS NULL${sql.raw(where)}
