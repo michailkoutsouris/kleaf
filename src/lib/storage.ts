@@ -3587,12 +3587,6 @@ export interface RecurringExpenseRecord {
   notes?: string;
 }
 
-export const getRecurringExpenses = (): Promise<RecurringExpenseRecord[]> =>
-  rpcQuery<RecurringExpenseRecord[]>(
-    rpcApi.recurringExpenses.listRecurringExpenses,
-    {},
-  );
-
 export const saveRecurringExpense = async (payload: {
   id?: string;
   name: string;
