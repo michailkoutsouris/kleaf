@@ -328,12 +328,53 @@ const updateTimeZone: RpcHandler = async (ctx) =>
     ),
   );
 
+/**
+ * Changes any of the settings the country preset seeded (each one given
+ * replaces it whole). The business country itself stays as chosen at setup.
+ */
+const updateCountrySettings: RpcHandler = async (ctx) => {
+  const change = Object.fromEntries(
+    COUNTRY_SETTINGS.filter((key) => key !== "country" && ctx.args[key] !== undefined).map((key) => [key, ctx.args[key]]),
+  );
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updateCountrySettings"),
+    writeSettings(
+      ctx,
+      (existing) => {
+        const data = { ...((existing?.data as Record<string, unknown>) ?? {}), ...change };
+        requireTaxGroupCodes(data as Parameters<typeof requireTaxGroupCodes>[0]);
+        return { data };
+      },
+      readCountrySettings,
+    ),
+  );
+};
+
+/** Every tax group names existing tax codes, and the default tax group exists. */
+function requireTaxGroupCodes(data: {
+  taxCodes?: Array<{ id: string }> | null;
+  taxGroups?: Array<{ id: string; codes: string[] }> | null;
+  defaultTaxGroup?: string | null;
+}) {
+  const codes = new Set((data.taxCodes ?? []).map((code) => code.id));
+  for (const group of data.taxGroups ?? []) {
+    const missing = group.codes.filter((id) => !codes.has(id));
+    if (missing.length) {
+      throw new HttpError(400, `Tax group ${group.id} names a tax code that does not exist: ${missing.join(", ")}`);
+    }
+  }
+  if (data.defaultTaxGroup != null && !(data.taxGroups ?? []).some((group) => group.id === data.defaultTaxGroup)) {
+    throw new HttpError(400, `The default tax group does not exist: ${data.defaultTaxGroup}`);
+  }
+}
+
 export const settingsHandlers: Record<string, RpcHandler> = {
   "settings.getSettings": getSettings,
   "settings.updateSettings": updateSettings,
   "settings.updatePaymentSettings": updatePaymentSettings,
   "settings.updateProcurementSettings": updateProcurementSettings,
   "settings.updateTimeZone": updateTimeZone,
+  "settings.updateCountrySettings": updateCountrySettings,
 };
 
 export const settingsMutations = [
@@ -341,4 +382,5 @@ export const settingsMutations = [
   "settings.updatePaymentSettings",
   "settings.updateProcurementSettings",
   "settings.updateTimeZone",
+  "settings.updateCountrySettings",
 ];
