@@ -182,7 +182,9 @@ later browser view are thin adapters over it. Its interface is
   table the business file does not have yet (its module is not ported) counts
   no rows. `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
-  change source. Undo for `invoice`, `inventory_item` and `customer_sale` still
+  change source. Undoing a deletion also restores the owned rows (the
+  entity's `cascadeRefs`) the deletion soft-deleted in the same instant, such
+  as a lead's activities. Undo for `invoice`, `inventory_item` and `customer_sale` still
   needs its Postgres-only strategy ported, so it is refused until then.
 
 **Attachments** are rows in the business file's `files` table, never files on
@@ -224,6 +226,23 @@ general, payment and procurement settings are one `settings` row
 settings change from History restores its previous values.
 `settings.updateBookingSettings` stays on Postgres (`routes/bookingSettings.ts`)
 until it moves with the internal schedule.
+
+**Calendar and CRM** (`routes/calendar.ts`, `routes/crm.ts`). Custom events
+(`CAL-`, with recurrence expanded into occurrences by `listCalendarPageData`;
+a recurring master is not editable) sit on a built-in calendar or a local
+calendar (`CLS-`: title, colour, shown by default). `calendar.upsertCalendar`
+and `calendar.deleteCalendar` edit local calendars, and an event saved with
+`newCalendarTitle` creates one; a local calendar with live events refuses
+deletion (`DELETE_BLOCKED`). The projection shows records only from modules
+on the business file (customers so far). Leads (`LED-`) move through new,
+contacted, offer, won and lost, each stage change logged as a lead activity
+(`LDA-`); `crm.convertLead` creates one customer (a repeated conversion
+returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
+by that day, soonest first. Events, local calendars, leads and lead
+activities are in History and undo there. The calendar file export
+(`src/lib/calendar-export.ts`) is a browser-style download, so it goes
+through the native save dialog. Tests: `worker/tests/local/calendar.test.ts`,
+`crm.test.ts`, `desktop/e2e/calendar-crm.spec.ts`.
 
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
@@ -273,6 +292,9 @@ A failure there is logged, never thrown. The packaged app ships
    each on a fresh business file (`tests/local/helpers.ts`; `inspect()` gives
    raw-SQL access like the scripts' own pool, and `{ writable: true }` seeds
    rows for modules not ported yet).
+5. If the web-era calendar projection showed the module's records, bring
+   those entries back into `calendar.listCalendarPageData` (the web-era
+   projection is `worker/src/routes/calendar.ts` at commit 1a8d00c).
 
 ## Desktop shell (`desktop/`)
 
@@ -493,8 +515,8 @@ orders. Do not reintroduce a `/core` page or older labels.
 Public ID prefixes: Customers `CUS-`, items `ITM-`, POs `POR-`/`POI-`, vehicles
 `VEH-`, repair orders `ROR-`/`ROI-`, appointments `APT-`, vehicle listings `VSL-`,
 rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, calendar `CAL-`, calendar
-sources `CLS-`, bookings `BKG-`, platform credentials `PLC-`, saved reports
-`RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
+sources `CLS-`, leads `LED-`, lead activities `LDA-`, bookings `BKG-`, platform
+credentials `PLC-`, saved reports `RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
 Preserve string public IDs; don't coerce them to numbers.
 
 ## Locations (`/operations/locations`): mandatory everywhere
