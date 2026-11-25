@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { requireLocation, resolveRequiredLocation } from "./locationsPostgres";
 import { applyTrackedIncrease, itemTrackingMode, type TrackingDetail } from "./tracking";
 import { settings } from "../db/schema";
 import {

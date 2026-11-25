@@ -41,6 +41,8 @@ export async function inspect(path: string, { writable = false } = {}) {
   const conn = openConnection(join(path, BUSINESS_FILE.database), dataKey, { readOnly: !writable });
   onTestFinished(() => conn.raw.close());
   return {
+    /** Drizzle on the same connection, for calling exported helpers that take a database. */
+    db: conn.db,
     all: (sql: string, ...params: unknown[]) => conn.raw.prepare(sql).all(...params) as any[],
     run: (sql: string, ...params: unknown[]) => conn.raw.prepare(sql).run(...params),
     close: () => conn.raw.close(),

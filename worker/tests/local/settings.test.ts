@@ -1,0 +1,132 @@
+// The business file's general, payment and procurement settings through the
+// local service's dispatch. One settings row per business file, absent until
+// the owner first saves; the booking settings move with the internal schedule.
+import { describe, expect, it } from "vitest";
+
+import type { LocalService } from "../../src/local/service";
+import type { ChangeSource } from "../../src/routes/types";
+import { freshBusinessFile, inspect } from "./helpers";
+
+const call = (service: LocalService, name: string, args: Record<string, unknown> = {}, source: ChangeSource = "desktop") =>
+  service.dispatch(name, args, source) as Promise<any>;
+
+const mutate = (service: LocalService, name: string, args: Record<string, unknown>, source: ChangeSource = "desktop") =>
+  call(service, name, { clientMutationId: crypto.randomUUID(), ...args }, source);
+
+// Fabricated payment details; the IBAN passes the mod-97 check.
+const PAYMENT = { iban: "GR16 0110 1250 0000 0001 2300 695", beneficiary: "Example Workshop Ltd", bic: "ethngraa" };
+
+describe("business file settings", () => {
+  it("start at their defaults, so a new business file works before any is saved", async () => {
+    const { service } = await freshBusinessFile();
+
+    expect(await call(service, "settings.getSettings")).toMatchObject({
+      baseRegisterAmount: 100,
+      currency: "EUR",
+      payment: { iban: null, beneficiary: null, bic: null },
+      procurement: { poApprovalThreshold: null },
+      version: 0,
+    });
+  });
+
+  it("save general, payment and procurement settings through dispatch and read them back", async () => {
+    const { service, path } = await freshBusinessFile();
+
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 150.555, currency: "gbp" });
+    await mutate(service, "settings.updatePaymentSettings", PAYMENT, "mcp:Test agent");
+    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
+
+    expect(await call(service, "settings.getSettings")).toMatchObject({
+      baseRegisterAmount: 150.56,
+      currency: "GBP",
+      payment: { iban: "GR1601101250000000012300695", beneficiary: "Example Workshop Ltd", bic: "ETHNGRAA" },
+      procurement: { poApprovalThreshold: 500 },
+      version: 3,
+    });
+    const db = await inspect(path);
+    expect(db.all("SELECT organization_id, base_register_amount, updated_by_user_id FROM settings")).toEqual([
+      { organization_id: "local", base_register_amount: 150.56, updated_by_user_id: null },
+    ]);
+    expect(db.all("SELECT action, entity_type, change_source FROM activity_log ORDER BY rowid")).toEqual([
+      { action: "update", entity_type: "settings", change_source: "desktop" },
+      { action: "update", entity_type: "settings", change_source: "mcp:Test agent" },
+      { action: "update", entity_type: "settings", change_source: "desktop" },
+    ]);
+  });
+
+  it("replay a repeated client mutation id without a second write, and refuse a stale version", async () => {
+    const { service, path } = await freshBusinessFile();
+    for (const [name, args] of [
+      ["settings.updateSettings", { baseRegisterAmount: 200, currency: "EUR" }],
+      ["settings.updatePaymentSettings", PAYMENT],
+      ["settings.updateProcurementSettings", { poApprovalThreshold: 1000 }],
+    ] as const) {
+      const first = await mutate(service, name, { ...args, clientMutationId: `${name}-1` });
+      expect(await mutate(service, name, { ...args, clientMutationId: `${name}-1` }), name).toEqual(first);
+    }
+    const db = await inspect(path);
+    expect(db.all("SELECT version FROM settings")).toEqual([{ version: 3 }]);
+    expect(db.all("SELECT count(*) AS n FROM activity_log")).toEqual([{ n: 3 }]);
+
+    await expect(
+      mutate(service, "settings.updateSettings", { baseRegisterAmount: 1, currency: "EUR", expectedVersion: 2 }),
+    ).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", details: { expectedVersion: 2, currentVersion: 3 } });
+    await expect(
+      mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 1, expectedVersion: 1 }),
+    ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+    expect(await mutate(service, "settings.updateSettings", { baseRegisterAmount: 300, currency: "EUR", expectedVersion: 3 })).toMatchObject({
+      baseRegisterAmount: 300,
+      version: 4,
+    });
+    expect(await call(service, "settings.getSettings")).toMatchObject({
+      baseRegisterAmount: 300,
+      procurement: { poApprovalThreshold: 1000 },
+    });
+  });
+
+  it("refuse an invalid IBAN or one without a beneficiary, and clear the payment details with an empty IBAN", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(
+      mutate(service, "settings.updatePaymentSettings", { ...PAYMENT, iban: "GR16 0110 1250 0000 0001 2300 696" }),
+    ).rejects.toMatchObject({ status: 400, message: "Invalid IBAN" });
+    await expect(mutate(service, "settings.updatePaymentSettings", { ...PAYMENT, beneficiary: " " })).rejects.toMatchObject({
+      status: 400,
+      message: "Beneficiary name is required with an IBAN",
+    });
+    expect((await call(service, "settings.getSettings")).version).toBe(0);
+
+    await mutate(service, "settings.updatePaymentSettings", PAYMENT);
+    await mutate(service, "settings.updatePaymentSettings", { iban: "", beneficiary: "Kept?" });
+    expect((await call(service, "settings.getSettings")).payment).toEqual({ iban: null, beneficiary: null, bic: null });
+  });
+});
+
+// The settings case of scripts/reverse-strategies-test.ts: the settings row is a
+// singleton found by organization, so undoing an update restores its fields.
+describe("undoing a settings change from History", () => {
+  it("restores the previous values and records the undo with its change source", async () => {
+    const { service, path } = await freshBusinessFile();
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 250, currency: "EUR" });
+    await mutate(service, "settings.updatePaymentSettings", PAYMENT);
+    await mutate(service, "settings.updatePaymentSettings", { ...PAYMENT, beneficiary: "Renamed Ltd" });
+    const entries = ((await call(service, "activity.list")).entries as Array<{ id: string; entityType: string; reversible: boolean }>)
+      .slice()
+      .reverse();
+    expect(entries.map((e) => [e.entityType, e.reversible])).toEqual(Array(4).fill(["settings", true]));
+
+    expect(await mutate(service, "activity.reverse", { id: entries[1].id }, "mcp:Test agent")).toEqual({ reversed: true });
+    expect(await mutate(service, "activity.reverse", { id: entries[3].id })).toEqual({ reversed: true });
+
+    expect(await call(service, "settings.getSettings")).toMatchObject({
+      baseRegisterAmount: 100,
+      payment: { beneficiary: "Example Workshop Ltd" },
+    });
+    const db = await inspect(path);
+    expect(db.all("SELECT base_register_amount FROM settings")).toEqual([{ base_register_amount: 100 }]);
+    expect(db.all("SELECT change_source FROM activity_log WHERE action = 'reverse' ORDER BY rowid")).toEqual([
+      { change_source: "mcp:Test agent" },
+      { change_source: "desktop" },
+    ]);
+  });
+});

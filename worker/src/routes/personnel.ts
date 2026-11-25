@@ -1,7 +1,7 @@
 import { and, eq, isNull, or } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
 import { personnel } from "../db/schema";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { requireLocation, resolveRequiredLocation } from "./locationsPostgres";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import {

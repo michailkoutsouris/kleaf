@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
 import { guardDeleteInTransaction } from "../lib/deleteGuard";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { requireLocation, resolveRequiredLocation } from "./locationsPostgres";
 import {
   customers,
   rentalAgreements,

@@ -1,4 +1,15 @@
-import { blob, customType, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  blob,
+  customType,
+  foreignKey,
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+  type SQLiteColumn,
+} from "drizzle-orm/sqlite-core";
 
 /**
  * The business file's tables in Drizzle's SQLite dialect (ADR-0002), ported
@@ -153,6 +164,51 @@ export const customerSales = sqliteTable(
   ],
 );
 
+// ── locations ───────────────────────────────────────────────────────────────
+
+/**
+ * Warehouses, stores, offices, garages and sites. Records that carry a
+ * location store its LOC- publicId in `location_id`. One live location is the
+ * default: the one marked `is_default`, else the oldest (routes/locations.ts).
+ */
+export const locations = sqliteTable(
+  "locations",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // LOC-XXXXXXXX
+    ...syncState(),
+    name: text().notNull(),
+    code: text(), // short internal code, e.g. "WHS-01"
+    type: text().notNull(), // warehouse | store | office | garage | site | other
+    address: text(),
+    city: text(),
+    postalCode: text(),
+    region: text(),
+    country: text(),
+    phone: text(),
+    email: text(),
+    notes: text(),
+    isDefault: bool(),
+    isActive: bool(),
+  },
+  (t) => [
+    index("locations_org").on(t.organizationId),
+    uniqueIndex("locations_public").on(t.organizationId, t.publicId),
+    index("locations_name").on(t.organizationId, t.name),
+  ],
+);
+
+export type Location = typeof locations.$inferSelect;
+
+/** A record's `location_id` refers to a location of its organization by LOC- publicId. */
+const locationReference = (name: string, t: { organizationId: SQLiteColumn; locationId: SQLiteColumn }) =>
+  foreignKey({
+    name,
+    columns: [t.organizationId, t.locationId],
+    foreignColumns: [locations.organizationId, locations.publicId],
+  });
+
 // The customer delete guard and History undo also read these four tables (a
 // customer's dependents). Their own handlers move here with "Vehicles, repair
 // orders and the vehicle check-in log on SQLite", "Appointments on an internal
@@ -170,7 +226,7 @@ export const vehicles = sqliteTable(
     customerPublicId: text(),
     vin: text(),
     licensePlate: text(),
-    locationId: text(), // LOC- publicId; mandatory on create (zod)
+    locationId: text(), // LOC- publicId; mandatory on create
     make: text().notNull(),
     model: text().notNull(),
     year: integer(),
@@ -201,6 +257,7 @@ export const vehicles = sqliteTable(
     index("vehicles_vin").on(t.organizationId, t.vin),
     index("vehicles_plate").on(t.organizationId, t.licensePlate),
     index("vehicles_ownership").on(t.organizationId, t.ownership),
+    locationReference("vehicles_location_fk", t),
   ],
 );
 
@@ -216,7 +273,7 @@ export const repairOrders = sqliteTable(
     customerId: text(),
     customerPublicId: text(),
     status: text().notNull(),
-    locationId: text(), // LOC- publicId; mandatory on create (zod)
+    locationId: text(), // LOC- publicId; mandatory on create
     openedAt: text(),
     closedAt: text(),
     mileageAtService: real(),
@@ -243,6 +300,7 @@ export const repairOrders = sqliteTable(
     index("ro_vehicle").on(t.vehicleId),
     index("ro_customer").on(t.customerId),
     index("ro_status").on(t.organizationId, t.status),
+    locationReference("ro_location_fk", t),
   ],
 );
 
@@ -271,7 +329,7 @@ export const serviceAppointments = sqliteTable(
     scheduledStartUtc: integer({ mode: "timestamp_ms" }),
     scheduledEndUtc: integer({ mode: "timestamp_ms" }),
     bayLabel: text(),
-    locationId: text(), // LOC- publicId; mandatory on create (zod)
+    locationId: text(), // LOC- publicId; mandatory on create
     assignedTechnicianUserId: text(),
     assignedTechnicianName: text(),
     status: text().notNull(),
@@ -291,6 +349,7 @@ export const serviceAppointments = sqliteTable(
     uniqueIndex("appt_manage_token").on(t.publicManageToken),
     index("appt_start").on(t.organizationId, t.scheduledStart),
     index("appt_status").on(t.organizationId, t.status),
+    locationReference("appt_location_fk", t),
   ],
 );
 
@@ -374,6 +433,28 @@ export const inventorySuppliers = sqliteTable(
     index("inv_sup_company").on(t.organizationId, t.companyName),
   ],
 );
+
+// ── settings ────────────────────────────────────────────────────────────────
+
+/**
+ * The business file's settings: one row, absent until the owner first saves.
+ * `data` holds the payment, procurement and (until the internal schedule)
+ * booking settings as JSON.
+ */
+export const settings = sqliteTable(
+  "settings",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    ...syncState(),
+    baseRegisterAmount: money(),
+    currency: text(),
+    data: text({ mode: "json" }),
+  },
+  (t) => [uniqueIndex("settings_org").on(t.organizationId)],
+);
+
+export type Settings = typeof settings.$inferSelect;
 
 // ── business profile ────────────────────────────────────────────────────────
 

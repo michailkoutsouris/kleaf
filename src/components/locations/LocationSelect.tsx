@@ -31,8 +31,8 @@ interface LocationSelectProps {
 }
 
 /**
- * The mandatory location picker used by every entity dialog. Lists the org's
- * locations, auto-selects the default (or only) location when empty, and offers
+ * The mandatory location picker used by every entity dialog. Lists the
+ * locations, pre-selects the default location when empty, and offers
  * quick-add (inline here, or via the host dialog's sidecar) so a user is never
  * stuck on an empty org.
  */
@@ -49,13 +49,13 @@ export function LocationSelect({
   const { data } = useRpcQuery<LocationRecord[]>(api.locations.listLocations);
   const locationList = useMemo(() => data ?? [], [data]);
 
-  // Auto-select only when the org has exactly one location — then there is no
-  // choice to make. With several locations the user must pick explicitly.
-  // Runs until the parent holds a value, then stays inert.
+  // Pre-select the business file's default location (the server marks exactly
+  // one). Runs until the parent holds a value, then stays inert.
+  const defaultId = locationList.find((location) => location.isDefault)?.publicId;
   useEffect(() => {
-    if (value || locationList.length !== 1) return;
-    onChange(locationList[0].publicId);
-  }, [value, locationList, onChange]);
+    if (value || !defaultId) return;
+    onChange(defaultId);
+  }, [value, defaultId, onChange]);
 
   return (
     <Field>

@@ -1,6 +1,6 @@
 // Argument schemas for worker/src/routes/locations.ts. The handler enforces
-// name-required, type whitelist, and single-default-per-org; these bound the
-// shapes.
+// name-required, type whitelist, and one default per business file; these
+// bound the shapes.
 import {
   idArg,
   mediumText,
@@ -28,6 +28,8 @@ const upsertLocation = z
     phone: shortText.optional().nullable(),
     email: shortText.optional().nullable(),
     notes: mediumText.optional().nullable(),
+    // true makes this the default location; the default is never unset directly.
+    isDefault: z.boolean().optional(),
   })
   .passthrough();
 

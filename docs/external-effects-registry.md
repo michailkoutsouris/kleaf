@@ -71,7 +71,7 @@ writes only the database.
 | `files` | `getFile` | None (local service): reads an attachment from the business file |
 | `inventory` | `createStockMovement`, `deleteInventoryCategory`, `deleteInventoryItem`, `deleteInventorySupplier`, `getInventoryItem`, `getInventorySupplier`, `listCoreSuppliers`, `listCountDueItems`, `listInventoryCategories`, `listInventoryItems`, `listInventorySuppliers`, `listInventorySuppliersPage`, `listLowStockItems`, `listStockCounts`, `listStockMovements`, `reconcileStockCount`, `transferStock`, `updateInventorySupplierAvatar`, `upsertInventoryCategory`, `upsertInventoryItem`, `upsertInventorySupplier` | None: a replaced avatar's row is deleted in the business file |
 | `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `emailInvoice`, `getInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | `emailInvoice`: invoice PDF email |
-| `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None |
+| `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
 | `mydata` | `cancelInvoice`, `getSettings`, `listTransmissions`, `saveCredentials`, `submitInvoice` | myDATA submission, cancellation and credentials |
 | `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None |
 | `personnel` | `deletePersonnel`, `listPersonnel`, `upsertPersonnel` | None |
@@ -90,7 +90,7 @@ writes only the database.
 | `reports` | `deleteReport`, `getFilterOptions`, `getReport`, `getReportData`, `getReportSchema`, `listReports`, `saveReport` | None |
 | `schedules` | `deleteSchedule`, `listSchedules`, `runNow`, `saveSchedule` | `runNow`, `saveSchedule`: scheduled report and alert email |
 | `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `emailServiceAppointmentConfirmation`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | `emailServiceAppointmentConfirmation`: appointment confirmation email |
-| `settings` | `getSettings`, `updateBookingSettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateSettings` | `updateBookingSettings`: mints the public booking page's token |
+| `settings` | `getSettings`, `updateBookingSettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateSettings` | `updateBookingSettings`: mints the public booking page's token. The others: none (local service) |
 | `share` | `createLink`, `listLinks`, `revokeLink` | Share links |
 | `shifts` | `deleteShift`, `listShifts`, `upsertShift` | None |
 | `tracking` | `listLots`, `listSerials`, `lookupSerial`, `updateSerial` | None |

@@ -49,6 +49,7 @@ import {
   vehicleSalesListingHandlers,
   vehicleSalesListingMutations,
 } from "./vehicleSalesListings";
+import { bookingSettingsHandlers, bookingSettingsMutations } from "./bookingSettings";
 import { settingsHandlers, settingsMutations } from "./settings";
 import { supplierHandlers } from "./suppliers";
 import { rpcSchemas } from "../validation";
@@ -59,7 +60,7 @@ import type { LocalRpcHandler, RpcHandler } from "./types";
 // convexQuery references. Phase 4 grows this map toward all 173 functions.
 export const rpcHandlers: Record<string, RpcHandler> = {
   ...personnelHandlers,
-  ...settingsHandlers,
+  ...bookingSettingsHandlers,
   ...inventoryHandlers,
   ...purchaseOrderHandlers,
   ...catalogHandlers,
@@ -77,7 +78,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...pageDataHandlers,
   ...recurringExpenseHandlers,
   ...reminderHandlers,
-  ...locationHandlers,
   ...mydataHandlers,
   ...clientRegistryHandlers,
   ...receivablesHandlers,
@@ -101,6 +101,8 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...businessProfileHandlers,
   ...fileHandlers,
   ...supplierHandlers,
+  ...locationHandlers,
+  ...settingsHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
@@ -128,6 +130,7 @@ export const MUTATION_NAMES = new Set<string>([
   ...businessProfileMutations,
   ...personnelMutations,
   ...settingsMutations,
+  ...bookingSettingsMutations,
   ...inventoryMutations,
   ...purchaseOrderMutations,
   ...catalogMutations,
