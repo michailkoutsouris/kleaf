@@ -77,6 +77,10 @@ _Avoid_: tax rate (when meaning several taxes)
 A revocable permission, created in the app, that lets one named AI agent read from one business file through the local connector and, if the grant allows, change its records.  
 _Avoid_: API key, account, login
 
+**Local connector**  
+The opt-in channel on the computer through which an agent with a grant reaches the open business file. It is off until the person turns it on, and only their own OS account can use it.  
+_Avoid_: API, server, port
+
 **Change source**  
 Where a recorded change came from: the desktop app, the browser view, or a named agent. History shows it in place of a person.  
 _Avoid_: user, author, actor

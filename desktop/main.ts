@@ -566,7 +566,12 @@ function registerIpc() {
   });
   ipcMain.handle("korvin:restart-to-update", (event) => (fromApp(event), updates.restart()));
 
-  ipcMain.handle("korvin:local-connector", (event) => (fromApp(event), { supported: CONNECTOR_SUPPORTED, on: connectorOn }));
+  // Whether it listens: a connector that could not start at launch shows off.
+  ipcMain.handle("korvin:local-connector", async (event) => {
+    fromApp(event);
+    const reply = CONNECTOR_SUPPORTED ? await call({ op: "connectorStatus" }) : null;
+    return { supported: CONNECTOR_SUPPORTED, on: (reply?.body as { on?: boolean } | null)?.on === true };
+  });
   ipcMain.handle("korvin:set-local-connector", async (event, on: unknown) => {
     fromApp(event);
     if (typeof on !== "boolean") return invalid("Turn the local connector on or off.");
