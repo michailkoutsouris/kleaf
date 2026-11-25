@@ -643,9 +643,29 @@ export const productServiceBundleComponents = sqliteTable(
   ],
 );
 
-// The catalog reads inventory items (a linked item's name and cost, inventory
-// components). Their own handlers move here with "Inventory items and stock
-// movements on SQLite".
+// ── inventory ───────────────────────────────────────────────────────────────
+
+export const inventoryCategories = sqliteTable(
+  "inventory_categories",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // CTG-XXXXXXXX
+    ...syncState(),
+    name: text().notNull(),
+    slug: text(),
+    description: text(),
+    parentCategoryId: text(),
+    sortOrder: integer(),
+    isActive: bool(),
+  },
+  (t) => [
+    index("inv_cat_org").on(t.organizationId),
+    uniqueIndex("inv_cat_public").on(t.organizationId, t.publicId),
+    index("inv_cat_name").on(t.organizationId, t.name),
+  ],
+);
+
 export const inventoryItems = sqliteTable(
   "inventory_items",
   {
@@ -687,6 +707,64 @@ export const inventoryItems = sqliteTable(
     locationReference("inv_items_location_fk", t),
   ],
 );
+
+export type InventoryItem = typeof inventoryItems.$inferSelect;
+
+export const inventoryItemSuppliers = sqliteTable(
+  "inventory_item_suppliers",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    ...syncState(),
+    publicId: text().notNull(), // IAS-XXXXXXXX
+    inventoryItemId: text().notNull(), // ITM- publicId
+    supplierId: text().notNull(), // SUP- publicId
+    supplierSku: text(),
+    costPrice: money(),
+    leadTimeDays: real(),
+    minimumOrderQty: quantity(),
+    isPrimary: bool(),
+  },
+  (t) => [
+    index("inv_item_sup_org").on(t.organizationId),
+    uniqueIndex("inv_item_sup_public").on(t.organizationId, t.publicId),
+    index("inv_item_sup_item").on(t.inventoryItemId),
+    index("inv_item_sup_supplier").on(t.supplierId),
+  ],
+);
+
+export const inventoryStockMovements = sqliteTable(
+  "inventory_stock_movements",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // MOV-XXXXXXXX
+    ...syncState(),
+    inventoryItemId: text().notNull(), // ITM- publicId
+    movementType: text().notNull(),
+    quantity: quantity().notNull(),
+    stockBefore: quantity(),
+    stockAfter: quantity(),
+    unitCost: money(),
+    referenceType: text(),
+    referenceId: text(),
+    batchNumber: text(),
+    expiryDate: text(),
+    // Serial/lot allocations the movement carried, for tracked items (they
+    // come with "Lots, expiry and stock counts on SQLite").
+    trackingDetail: text({ mode: "json" }),
+    notes: text(),
+    performedByUserId: text(),
+  },
+  (t) => [
+    index("inv_mov_org").on(t.organizationId),
+    uniqueIndex("inv_mov_public").on(t.organizationId, t.publicId),
+    index("inv_mov_item").on(t.inventoryItemId),
+    index("inv_mov_type").on(t.organizationId, t.movementType),
+  ],
+);
+
+export type InventoryStockMovement = typeof inventoryStockMovements.$inferSelect;
 
 // ── staff and shifts ────────────────────────────────────────────────────────
 

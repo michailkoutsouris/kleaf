@@ -85,6 +85,13 @@
       "when": 1795604170151,
       "tag": "0011_price_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1795607652868,
+      "tag": "0012_inventory",
+      "breakpoints": true
     }
   ]
 }

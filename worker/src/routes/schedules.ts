@@ -39,7 +39,7 @@ import {
 } from "../lib/mutation-races";
 import { computeAging } from "./receivables";
 import { listExpiringLots } from "./tracking";
-import { listCountDueItems } from "./inventory";
+import { listCountDueItems } from "./stockCountsPostgres";
 import { findReport, runReportQuery } from "./reports";
 import type { RpcHandler } from "./types";
 import { computerTimeZone } from "../lib/zonedDateTime";

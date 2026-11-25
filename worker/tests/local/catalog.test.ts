@@ -197,29 +197,20 @@ describe("bundles", () => {
   });
 });
 
-/**
- * Inventory items and suppliers, seeded by SQL as the old scripts' own pool
- * did: their handlers move here with "Inventory items and stock movements on
- * SQLite" and "Suppliers on SQLite".
- */
-async function seedStock(path: string) {
-  const db = await inspect(path, { writable: true });
-  const row = (table: string, values: Record<string, unknown>) => {
-    const all = { id: crypto.randomUUID(), organization_id: "local", created_at: Date.now(), ...values };
-    const columns = Object.keys(all);
-    db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, ...Object.values(all));
-  };
-  row("inventory_items", { public_id: "ITM-BOLT0001", sku: "SK1", item_name: "Bolt", current_stock: 5, cost_price: 5 });
-  row("inventory_suppliers", { public_id: "SUP-ACME0001", company_name: "Acme" });
-  row("inventory_suppliers", { public_id: "SUP-BETA0001", company_name: "Beta" });
-  return db;
+/** An inventory item and two suppliers, through their own handlers, as scripts/links-test.ts made them. */
+async function seedStock(service: LocalService) {
+  const mutate = (name: string, args: Record<string, unknown>) =>
+    call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+  await mutate("inventory.upsertInventoryItem", { id: "ITM-BOLT0001", sku: "SK1", name: "Bolt", currentStock: 5, costPrice: 5 });
+  await mutate("inventory.upsertInventorySupplier", { id: "SUP-ACME0001", name: "Acme" });
+  await mutate("inventory.upsertInventorySupplier", { id: "SUP-BETA0001", name: "Beta" });
 }
 
 // The rest of scripts/links-test.ts.
 describe("inventory components", () => {
   it("cost their quantity with waste, keep one row per inventory item, and list where an item is used", async () => {
-    const { service, path } = await catalogFile();
-    await seedStock(path);
+    const { service } = await catalogFile();
+    await seedStock(service);
     const product = await saveItem(service, {
       customName: "Assembled Widget",
       itemType: "product",
@@ -263,8 +254,8 @@ describe("inventory components", () => {
 
 describe("product suppliers", () => {
   it("keep one primary supplier, whose cost the catalog shows, and are listed by supplier", async () => {
-    const { service, path } = await catalogFile();
-    await seedStock(path);
+    const { service } = await catalogFile();
+    await seedStock(service);
     const product = await saveItem(service, { customName: "Widget", manualTemplate: { templateName: "Widget" } });
     const link = (supplierId: string, costPrice: number) =>
       call(service, "productSuppliers.upsertProductSupplier", {
@@ -351,7 +342,7 @@ describe("the item type", () => {
 });
 
 // Ported from scripts/delete-guard-test.ts and scripts/delete-guard-rpc-test.ts:
-// the catalog cases. Supplier links are seeded by SQL until suppliers move here.
+// the catalog cases.
 describe("deleting a catalog item", () => {
   const SUPPLIER_LINK = { key: "supplier_links", label: "supplier link", kind: "cascade", count: 1 };
   const BUNDLE_LINK = { key: "bundle_links", label: "bundle link", kind: "cascade", count: 1 };
@@ -371,15 +362,13 @@ describe("deleting a catalog item", () => {
       quantityRequired: 3,
       clientMutationId: crypto.randomUUID(),
     });
-    const db = await inspect(path, { writable: true });
-    db.run(
-      `INSERT INTO product_service_suppliers (id, organization_id, created_at, public_id, product_service_id, supplier_id)
-       VALUES (?, 'local', ?, 'PSS-DG000001', ?, 'SUP-DGTEST01')`,
-      crypto.randomUUID(),
-      Date.now(),
-      product.id,
-    );
-    return { ...file, product, bundle, db };
+    await seedStock(service);
+    await call(service, "productSuppliers.upsertProductSupplier", {
+      productId: product.id,
+      supplierId: "SUP-ACME0001",
+      clientMutationId: crypto.randomUUID(),
+    });
+    return { ...file, product, bundle, db: await inspect(path) };
   }
 
   it("reports its dependents, and refuses until the delete cascades to them", async () => {
@@ -480,7 +469,7 @@ describe("prices and costs", () => {
       manualTemplate: { templateName: "Rounded" },
     });
     expect(item.defaultPrice).toBe(10.01);
-    const db = await seedStock(path);
+    await seedStock(service);
     await call(service, "productSuppliers.upsertProductSupplier", {
       productId: item.id,
       supplierId: "SUP-ACME0001",
@@ -496,6 +485,7 @@ describe("prices and costs", () => {
       clientMutationId: crypto.randomUUID(),
     });
 
+    const db = await inspect(path);
     expect(db.all("SELECT default_price, vat_rate FROM products_services")).toEqual([{ default_price: 10.01, vat_rate: 13 }]);
     expect(db.all("SELECT cost_price FROM product_service_suppliers")).toEqual([{ cost_price: 1.01 }]);
     expect(db.all("SELECT unit_cost, quantity_required, wastage_percent FROM product_inventory_components")).toEqual([

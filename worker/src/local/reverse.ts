@@ -18,16 +18,19 @@ import {
   type ReverseBlocker,
   type ReverseResult,
 } from "../lib/activityReverse";
+import { generatePublicIdCandidate } from "../lib/publicIds";
 import type { ChangeSource } from "../routes/types";
+import { HttpError } from "../session";
 import type { LocalDb } from "./database";
+import { roundTo } from "./schema";
 
 type Row = Record<string, any>;
 
-// shortcut: these entity types undo through Postgres-only strategies (stock
-// movements, sale lines, invoice cancellation) in ../lib/activityReverse.ts.
-// Port each strategy with its module ("Inventory items and stock movements",
-// "Customer sales and receivables", "Invoices and credit notes" on SQLite).
-const AWAITING_STRATEGY = new Set(["invoice", "inventory_item", "customer_sale"]);
+// shortcut: these entity types undo through Postgres-only strategies (sale
+// lines, invoice cancellation) in ../lib/activityReverse.ts. Port each strategy
+// with its module ("Customer sales and receivables", "Invoices and credit
+// notes" on SQLite).
+const AWAITING_STRATEGY = new Set(["invoice", "customer_sale"]);
 
 /**
  * History entries that stand for a whole import, by the entity type of the
@@ -261,6 +264,40 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
 }
 
 /**
+ * An inventory item's stock change is undone with a compensating adjustment
+ * movement, so stock history stays append-only. Returns the entry's snapshots
+ * without the stock, for the other fields to restore as usual.
+ */
+function compensateStock(tx: LocalDb, organizationId: string, entry: ActivityEntryRow, item: Row, now: number) {
+  const { current_stock: stockWas, ...before } = entry.before!;
+  const { current_stock: stockBecame, ...after } = entry.after ?? {};
+  const delta = Number(stockWas) - Number(stockBecame);
+  if (Number.isFinite(delta) && delta !== 0) {
+    // The serial and lot registers would have to move with the stock.
+    if (item.tracking_mode === "serial" || item.tracking_mode === "lot") {
+      throw new HttpError(409, `"${item.item_name}" is serial/lot-tracked: correct its stock with a movement instead`);
+    }
+    const stockBefore = Number(item.current_stock ?? 0);
+    const stockAfter = roundTo(stockBefore + delta, 3);
+    if (delta < 0 && item.track_stock !== 0 && item.allow_negative_stock !== 1 && stockAfter < 0) {
+      throw new HttpError(409, `Insufficient stock for "${item.item_name}" to undo this change`);
+    }
+    tx.run(sql`
+      UPDATE inventory_items SET current_stock = ${stockAfter}, ${list(touched(columnsOf(tx, "inventory_items"), now))}
+      WHERE id = ${item.id}`);
+    const publicId = generatePublicIdCandidate("inventoryStockMovements");
+    tx.run(sql`
+      INSERT INTO inventory_stock_movements
+        (id, organization_id, public_id, sync_id, created_at, inventory_item_id, movement_type, quantity,
+         stock_before, stock_after, unit_cost, reference_type, reference_id, notes)
+      VALUES (${crypto.randomUUID()}, ${organizationId}, ${publicId}, ${publicId}, ${now}, ${item.public_id}, 'adjustment',
+        ${roundTo(delta, 3)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entry.id},
+        'History reversal: compensating adjustment')`);
+  }
+  return { before, after: entry.after ? after : null };
+}
+
+/**
  * Applies the inverse of a History entry and records the undo, attributed to
  * `changeSource`. Re-undoing an undone entry changes nothing. Returns why it
  * could not, instead of throwing, so the History page can show blockers.
@@ -295,8 +332,12 @@ export function applyReverse(
     if (entityBefore && entityBefore.deleted_at == null) softDelete(tx, desc, entityBefore, now);
   } else if (entry.action === "update") {
     if (entityBefore && entry.before) {
-      restoreFields(tx, desc.table, entityBefore, entry.before, entry.after, now);
-      restoreChildren(tx, entry.entity_type, entityBefore, entry.before, entry.after, now);
+      const { before, after } =
+        entry.entity_type === "inventory_item"
+          ? compensateStock(tx, organizationId, entry, entityBefore, now)
+          : { before: entry.before, after: entry.after };
+      restoreFields(tx, desc.table, entityBefore, before, after, now);
+      restoreChildren(tx, entry.entity_type, entityBefore, before, after, now);
     }
   } else if (entry.action === "delete") {
     if (entry.before) undelete(tx, desc, entityBefore, entry.before, now);

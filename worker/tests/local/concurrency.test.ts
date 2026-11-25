@@ -141,3 +141,58 @@ describe("lock while calls are running", () => {
     expect(db.all("SELECT count(*) AS n FROM activity_log")).toEqual([{ n: writes.length }]);
   });
 });
+
+describe("two windows moving the same item's stock", () => {
+  const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
+    service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
+
+  async function bolt() {
+    const file = await freshBusinessFile();
+    await mutate(file.service, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
+    const item = await mutate(file.service, "inventory.upsertInventoryItem", { sku: "B1", name: "Bolt", currentStock: 10 });
+    return { ...file, item };
+  }
+
+  it("lose no movement: both apply, one after the other", async () => {
+    const { service, path, item } = await bolt();
+    const move = (movementType: string, quantity: number) =>
+      mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType, quantity });
+
+    await Promise.all([move("in", 5), move("out", 3), move("in", 1)]);
+
+    const db = await inspect(path);
+    expect(db.all("SELECT current_stock, version FROM inventory_items")).toEqual([{ current_stock: 13, version: 4 }]);
+    const movements = db.all("SELECT quantity, stock_before, stock_after FROM inventory_stock_movements ORDER BY rowid");
+    expect(movements).toHaveLength(4);
+    // Each movement starts where the one before it ended: none read a stale stock level.
+    for (let i = 1; i < movements.length; i++) expect(movements[i].stock_before).toBe(movements[i - 1].stock_after);
+    expect(movements.at(-1).stock_after).toBe(13);
+  });
+
+  it("create no duplicate when both send the same movement", async () => {
+    const { service, path, item } = await bolt();
+    const send = () =>
+      mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 5, syncId: "MOV-SHARED01" });
+
+    const [first, second] = await Promise.all([send(), send()]);
+
+    expect(second).toEqual(first);
+    const db = await inspect(path);
+    expect(db.all("SELECT current_stock FROM inventory_items")).toEqual([{ current_stock: 15 }]);
+    expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements WHERE public_id = 'MOV-SHARED01'")).toEqual([{ n: 1 }]);
+  });
+
+  it("refuse an item edit made on a stale version", async () => {
+    const { service, path, item } = await bolt();
+    const edit = (name: string) =>
+      mutate(service, "inventory.upsertInventoryItem", { id: item.id, sku: "B1", name, currentStock: 10, expectedVersion: 1 });
+
+    const outcomes = await Promise.allSettled([edit("Bolt M8"), edit("Bolt M10")]);
+
+    const won = outcomes.find((r): r is PromiseFulfilledResult<any> => r.status === "fulfilled")!;
+    const lost = outcomes.find((r): r is PromiseRejectedResult => r.status === "rejected")!;
+    expect(lost.reason).toMatchObject({ code: "VERSION_CONFLICT", details: { expectedVersion: 1, currentVersion: 2 } });
+    const db = await inspect(path);
+    expect(db.all("SELECT item_name, version FROM inventory_items")).toEqual([{ item_name: won.value.name, version: 2 }]);
+  });
+});
