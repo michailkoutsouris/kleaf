@@ -137,6 +137,7 @@ async function offline(
   ]);
   const result = spawnSync(command[0], command.slice(1), { stdio: "inherit", shell: true });
   sampler.kill();
+  await new Promise((resolve) => setTimeout(resolve, 5_000)); // the event logs are written late
   ps(`Remove-NetFirewallRule -DisplayName "korvin-offline"`);
   const pids = new Set(existsSync(pidsFile) ? readFileSync(pidsFile, "utf8").split(/\r?\n/).filter(Boolean) : []);
   const blocked = JSON.parse(
