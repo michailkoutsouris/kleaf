@@ -1,12 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 
 const saveInventorySupplierMock = vi.fn();
+const businessCurrency = vi.hoisted(() => ({ code: "GBP" as string | null }));
 
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+vi.mock("@/hooks/use-organization-currency", async () => {
+  const pounds = await import("@/test/business-currency");
+  return {
+    useOrganizationCurrency: () =>
+      businessCurrency.code ? pounds.useOrganizationCurrency() : { currencyCode: null, currencySuffix: "", formatAmount: String },
+  };
+});
 
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
@@ -44,5 +51,22 @@ describe("SupplierDialog", () => {
       }),
     );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // Regression (ticket/40's business currency, null until chosen): the form fell back
+  // to that null currency, refused to save and stayed open.
+  it("saves and closes on a business file with no currency yet, naming none for the supplier", async () => {
+    businessCurrency.code = null;
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    saveInventorySupplierMock.mockResolvedValue({ id: "SUP-NOCUR001" });
+
+    render(<SupplierDialog open onClose={onClose} onUpdate={vi.fn()} />);
+    await user.type(screen.getByLabelText(/supplier name/i), "Beta Oils");
+    await user.click(screen.getByRole("button", { name: /add supplier/i }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(saveInventorySupplierMock).toHaveBeenCalledWith(expect.objectContaining({ name: "Beta Oils", currency: undefined }));
+    businessCurrency.code = "GBP";
   });
 });
