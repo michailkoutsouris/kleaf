@@ -1,8 +1,9 @@
 // Parity fixture ported from scripts/delete-guard-test.ts and
-// scripts/delete-guard-rpc-test.ts, for customers and suppliers: the delete
-// guard runs inside the delete's write transaction on the business file,
-// reports cascade and manual dependents in the DeleteAnalysis shape
-// DeleteConfirmDialog renders, and refuses before anything is removed.
+// scripts/delete-guard-rpc-test.ts, for customers, suppliers, inventory items
+// and inventory categories: the delete guard runs inside the delete's write
+// transaction on the business file, reports cascade and manual dependents in
+// the DeleteAnalysis shape DeleteConfirmDialog renders, and refuses before
+// anything is removed.
 import { getTableName, isTable } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
@@ -197,12 +198,10 @@ describe("deleting a customer", () => {
   });
 });
 
-// A supplier's dependents live in modules not on the business file yet; those
-// cases join the run once all three tables are in the local schema.
+// A supplier's open purchase orders are not on the business file yet; those
+// cases join the run once purchase_orders is in the local schema.
 const localTables = new Set(Object.values(schema).filter(isTable).map(getTableName));
-const supplierDependentsPorted = ["inventory_items", "product_service_suppliers", "purchase_orders"].every((t) =>
-  localTables.has(t),
-);
+const purchaseOrdersPorted = localTables.has("purchase_orders");
 
 const createSupplier = async (service: LocalService, name: string) =>
   (await call(service, "inventory.upsertInventorySupplier", { name, clientMutationId: crypto.randomUUID() }))
@@ -274,7 +273,57 @@ describe("deleting a supplier", () => {
     expect(db.all("SELECT action FROM activity_log ORDER BY rowid")).toEqual([{ action: "create" }, { action: "delete" }]);
   });
 
-  it.skipIf(!supplierDependentsPorted)(
+  it("reports its items and catalog product links as cascade dependents; with cascade unlinks the items and removes the links", async () => {
+    const { service, path } = await freshBusinessFile();
+    await call(service, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse", clientMutationId: crypto.randomUUID() });
+    const id = await createSupplier(service, "DG Sup");
+    const item = await call(service, "inventory.upsertInventoryItem", {
+      sku: "SKU1",
+      name: "Widget",
+      primarySupplierId: id,
+      clientMutationId: crypto.randomUUID(),
+    });
+    const product = await call(service, "catalog.upsertCatalogItem", {
+      customName: "Widget",
+      manualTemplate: { templateName: "Widget" },
+      clientMutationId: crypto.randomUUID(),
+    });
+    await call(service, "productSuppliers.upsertProductSupplier", {
+      productId: product.id,
+      supplierId: id,
+      clientMutationId: crypto.randomUUID(),
+    });
+    const analysis = {
+      entityType: "inventory_supplier",
+      publicId: id,
+      blockers: [ITEMS, PRODUCT_LINKS],
+      cascadeable: [ITEMS, PRODUCT_LINKS],
+      manual: [],
+      canDelete: false,
+      canCascade: true,
+    };
+
+    expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_supplier", id })).toEqual(analysis);
+    await expect(deleteSupplier(service, id)).rejects.toMatchObject({
+      status: 409,
+      code: "DELETE_BLOCKED",
+      message: "Cannot delete — still referenced by 1 inventory item, 1 catalog product link",
+      details: analysis,
+    });
+    expect(await call(service, "inventory.getInventorySupplier", { id })).toMatchObject({ itemCount: 1, productCount: 1 });
+
+    expect(await deleteSupplier(service, id, { cascade: true })).toEqual({ success: true });
+
+    expect(await call(service, "inventory.getInventorySupplier", { id })).toBeNull();
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ primarySupplierId: undefined });
+    expect(await call(service, "productSuppliers.listProductSuppliers", { productId: product.id })).toEqual([]);
+    const db = await inspect(path);
+    expect(db.all("SELECT primary_supplier_id, deleted_at FROM inventory_items")).toEqual([
+      { primary_supplier_id: null, deleted_at: null },
+    ]);
+  });
+
+  it.skipIf(!purchaseOrdersPorted)(
     "reports its items, product links and open orders as cascade dependents and removes nothing without cascade",
     async () => {
       const { service, path } = await freshBusinessFile();
@@ -310,7 +359,7 @@ describe("deleting a supplier", () => {
     },
   );
 
-  it.skipIf(!supplierDependentsPorted)(
+  it.skipIf(!purchaseOrdersPorted)(
     "with cascade, unlinks its items, removes its product links and open orders, and leaves closed orders",
     async () => {
       const { service, path } = await freshBusinessFile();
@@ -335,4 +384,103 @@ describe("deleting a supplier", () => {
       });
     },
   );
+});
+
+describe("deleting an inventory item", () => {
+  const COMPONENTS = { key: "components", label: "product component link", kind: "cascade", count: 1 };
+  const CATALOG_LINK = { key: "catalog_link", label: "linked catalog product", kind: "cascade", count: 1 };
+
+  /** An item used as a product's component and sold through a linked catalog product. */
+  async function usedItem() {
+    const file = await freshBusinessFile();
+    const { service, path } = file;
+    const mutate = (name: string, args: Record<string, unknown>) =>
+      call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+    await mutate("locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
+    const item = await mutate("inventory.upsertInventoryItem", { sku: "SKU1", name: "Bolt", currentStock: 5 });
+    const product = (customName: string) =>
+      mutate("catalog.upsertCatalogItem", { customName, isMadeInHouse: true, manualTemplate: { templateName: customName } });
+    const assembled = await product("Assembled Widget");
+    await mutate("productComponents.upsertProductComponent", {
+      productId: assembled.id,
+      inventoryItemId: item.id,
+      quantityRequired: 2,
+    });
+    const sold = await product("Bolt (sold)");
+    // No RPC links a catalog product to an inventory item yet: seeded as the old scripts did.
+    const db = await inspect(path, { writable: true });
+    db.run(
+      "UPDATE products_services SET linked_inventory_item_id = ?, linked_inventory_item_public_id = ? WHERE public_id = ?",
+      item.id,
+      item.id,
+      sold.id,
+    );
+    return { ...file, item, assembled, sold, db };
+  }
+
+  it("reports its product components and linked catalog product, and removes nothing without cascade", async () => {
+    const { service, item, db } = await usedItem();
+    const analysis = {
+      entityType: "inventory_item",
+      publicId: item.id,
+      blockers: [COMPONENTS, CATALOG_LINK],
+      cascadeable: [COMPONENTS, CATALOG_LINK],
+      manual: [],
+      canDelete: false,
+      canCascade: true,
+    };
+
+    expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_item", id: item.id })).toEqual(analysis);
+    await expect(
+      call(service, "inventory.deleteInventoryItem", { id: item.id, clientMutationId: crypto.randomUUID() }),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: "DELETE_BLOCKED",
+      message: "Cannot delete — still referenced by 1 product component link, 1 linked catalog product",
+      details: analysis,
+    });
+
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 5 });
+    expect(db.all("SELECT deleted_at FROM product_inventory_components")).toEqual([{ deleted_at: null }]);
+  });
+
+  it("with cascade, removes its product components and unlinks the catalog product, which stays", async () => {
+    const { service, item, assembled, sold, db } = await usedItem();
+
+    expect(
+      await call(service, "inventory.deleteInventoryItem", { id: item.id, cascade: true, clientMutationId: crypto.randomUUID() }),
+    ).toEqual({ success: true });
+
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toBeNull();
+    expect((await call(service, "productComponents.listProductComponents", { productId: assembled.id })).components).toEqual([]);
+    expect(await call(service, "catalog.getCatalogItem", { id: sold.id })).toMatchObject({ managedFromInventory: false });
+    expect(db.all("SELECT linked_inventory_item_id, deleted_at FROM products_services WHERE public_id = ?", sold.id)).toEqual([
+      { linked_inventory_item_id: null, deleted_at: null },
+    ]);
+  });
+
+  // Sale stock-impact records are not on the business file yet.
+  it.todo("is refused while a sale stock-impact record refers to it, even with cascade (with customer sales)");
+});
+
+describe("deleting an inventory category", () => {
+  it("reports its items, and with cascade leaves them without a category", async () => {
+    const { service, path } = await freshBusinessFile();
+    const mutate = (name: string, args: Record<string, unknown>) =>
+      call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+    await mutate("locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
+    const category = await mutate("inventory.upsertInventoryCategory", { name: "Engine" });
+    const item = await mutate("inventory.upsertInventoryItem", { sku: "SKU1", name: "Bolt", categoryId: category.id });
+
+    await expect(mutate("inventory.deleteInventoryCategory", { id: category.id })).rejects.toMatchObject({
+      code: "DELETE_BLOCKED",
+      details: { cascadeable: [{ key: "items", label: "inventory item", kind: "cascade", count: 1 }], manual: [] },
+    });
+    expect(await mutate("inventory.deleteInventoryCategory", { id: category.id, cascade: true })).toEqual({ success: true });
+
+    expect(await call(service, "inventory.listInventoryCategories")).toEqual([]);
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ categoryId: undefined });
+    const db = await inspect(path);
+    expect(db.all("SELECT category_id FROM inventory_items")).toEqual([{ category_id: null }]);
+  });
 });
