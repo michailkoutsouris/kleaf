@@ -69,9 +69,12 @@ test("settings change the passphrase, issue a new recovery key and reveal the da
   await expect(page.getByRole("alert")).toHaveText("This recovery key does not open this business file.");
   await page.getByLabel("Recovery key", { exact: true }).fill(newRecoveryKey);
   await page.getByRole("button", { name: "Unlock" }).click();
+  // The locked window keeps its route, so the URL alone does not say it unlocked.
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
   await expect(page).toHaveURL(/\/settings\/organization$/);
 
   await clickMenu(app, "lock");
   await unlock(page, NEW_PASSPHRASE);
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
   await expect(page).toHaveURL(/\/settings\/organization$/);
 });
