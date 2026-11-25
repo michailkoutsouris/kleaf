@@ -61,6 +61,7 @@ import {
   formatVehicleCurrency,
   formatVehicleHeadline,
 } from "./vehicle-ui";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface RepairOrdersTableProps {
   repairOrders: RepairOrderRecord[];
@@ -129,6 +130,7 @@ const RepairOrdersTable = ({
   onSendForInvoicing,
   onChanged,
 }: RepairOrdersTableProps) => {
+  const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [pendingDelete, setPendingDelete] =
     useState<RepairOrderRecord | null>(null);
@@ -326,7 +328,7 @@ const RepairOrdersTable = ({
         ),
         cell: ({ row }) => (
           <DataTableAmountText>
-            {formatVehicleCurrency(row.original.totalAmount ?? 0)}
+            {formatVehicleCurrency(row.original.totalAmount ?? 0, currencyCode)}
           </DataTableAmountText>
         ),
         sortingFn: (a, b) =>
@@ -377,7 +379,7 @@ const RepairOrdersTable = ({
         size: 120,
       },
     ],
-    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId],
+    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode],
   );
 
   const table = useReactTable({

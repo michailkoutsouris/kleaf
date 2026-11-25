@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, AlertCircle, Users, TrendingUp, Euro, Calculator, Receipt, Upload } from "@/components/ui/phosphor-icons";
+import { Plus, AlertCircle, Users, TrendingUp, Coins, Calculator, Receipt, Upload } from "@/components/ui/phosphor-icons";
 
 import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
 import { ReceivablesSection } from "@/components/reports/ReceivablesSection";
@@ -83,11 +83,9 @@ const getSalePaymentMethodLabel = (
   }
 };
 
-const formatVatAmount = (amount: number) => formatNumber(amount, { style: "currency", currency: "EUR" });
-
 const SalesService = () => {
   const { toast } = useToast();
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useOrganizationCurrency();
   const [saleDialog, setSaleDialog] = useState<{
     open: boolean;
     sale?: CustomerSaleRecord;
@@ -400,7 +398,7 @@ const SalesService = () => {
                     : formatVatAmount(metrics.totalRevenue)}
                 </span>
               }
-              icon={Euro}
+              icon={Coins}
             />
             <MetricTile
               title={t("Total Transactions")}
@@ -581,7 +579,7 @@ const SalesService = () => {
                   {invoiceDialog.sale.customerName || t("Unknown customer")}
                 </div>
                 <div className="text-muted-foreground">
-                  {invoiceDialog.sale.id} · €{Number(invoiceDialog.sale.amount).toFixed(2)}
+                  {invoiceDialog.sale.id} · {formatVatAmount(invoiceDialog.sale.amount)}
                 </div>
               </div>
             ) : null
@@ -597,7 +595,7 @@ const SalesService = () => {
                   },
                   {
                     label: t("Amount"),
-                    value: `€${Number(invoiceDialog.sale.amount).toFixed(2)}`,
+                    value: formatVatAmount(invoiceDialog.sale.amount),
                   },
                 ]
               : []

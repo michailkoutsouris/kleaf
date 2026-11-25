@@ -6,7 +6,6 @@ import { and, eq } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
 import { settings } from "../db/schema";
 import { DEFAULT_BOOKING_HOURS, readBookingSettings, type BookingHoursDay } from "./booking";
-import { DEFAULT_CURRENCY_CODE } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../lib/activity";
 import { runOrgMutation } from "../lib/mutation-executor";
@@ -102,10 +101,7 @@ const updateBookingSettings: RpcHandler = async ({ db, env, session, args, pool 
       args.defaultLanguage === "en" || args.defaultLanguage === "el"
         ? args.defaultLanguage
         : current.defaultLanguage,
-    currency:
-      typeof args.bookingCurrency === "string" && /^[A-Z]{3}$/.test(args.bookingCurrency)
-        ? args.bookingCurrency
-        : current.currency,
+    currency: current.currency,
     timezone:
       typeof args.timezone === "string" && args.timezone.trim()
         ? args.timezone.trim().slice(0, 100)
@@ -230,7 +226,6 @@ const updateBookingSettings: RpcHandler = async ({ db, env, session, args, pool 
         await tx.insert(settings).values({
           organizationId,
           baseRegisterAmount: 100,
-          currency: DEFAULT_CURRENCY_CODE,
           data: nextData,
           createdAt: now,
           ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),

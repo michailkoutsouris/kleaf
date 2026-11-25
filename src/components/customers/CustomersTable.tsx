@@ -28,12 +28,12 @@ import PurchaseHistory from "@/components/customers/PurchaseHistory";
 import { LocalAvatarImage } from "@/components/profile-avatar/LocalAvatarImage";
 import {
   CustomerSegmentBadge,
-  formatCustomerCurrency,
   formatCustomerDate,
   getCustomerContactItems,
   getCustomerInitials,
   getCustomerTypeMeta,
 } from "@/components/customers/customer-ui";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -147,6 +147,7 @@ const CustomersTable = ({
 }: CustomersTableProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("full_name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
@@ -470,7 +471,7 @@ const CustomersTable = ({
         cell: ({ row }) => (
           <div className="text-right">
             <DataTableAmountText>
-              {formatCustomerCurrency(row.original.total_purchases)}
+              {formatAmount(row.original.total_purchases)}
             </DataTableAmountText>
           </div>
         ),
@@ -534,7 +535,7 @@ const CustomersTable = ({
       size: 132,
     });
     return defs;
-  }, [onEdit, segmentFilterOptions, typeFilterOptions]);
+  }, [onEdit, segmentFilterOptions, typeFilterOptions, currencyCode]);
 
   const customerTable = useReactTable({
     data: sortedCustomers,
@@ -726,7 +727,7 @@ const CustomersTable = ({
                       {t("Total Spent")}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-foreground">
-                      {formatCustomerCurrency(customer.total_purchases)}
+                      {formatAmount(customer.total_purchases)}
                     </p>
                   </div>
                   <div className="rounded-md border border-border bg-secondary/25 px-3 py-3">
@@ -734,7 +735,7 @@ const CustomersTable = ({
                       {t("Avg. Purchase")}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-foreground">
-                      {formatCustomerCurrency(customer.average_purchase_value)}
+                      {formatAmount(customer.average_purchase_value)}
                     </p>
                   </div>
                 </div>

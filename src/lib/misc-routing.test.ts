@@ -5,6 +5,7 @@ const rpcQueryMock = vi.hoisted(() => vi.fn());
 const invalidateRpcMock = vi.hoisted(() => vi.fn());
 const upsertRpcPageRowMock = vi.hoisted(() => vi.fn());
 const removeRpcPageRowMock = vi.hoisted(() => vi.fn());
+const createClientMutationIdMock = vi.hoisted(() => vi.fn(() => "cmid-test"));
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
@@ -19,7 +20,7 @@ vi.mock("@/lib/rpc-client", async () => {
     rpcApi: api,
     isRpcConfigured: true,
     RpcAuthUnavailableError,
-    createClientMutationId: () => "cmid-test",
+    createClientMutationId: () => createClientMutationIdMock(),
     getRpcScope: () => ({
       organizationId: "org-test",
       userId: "user-test",
@@ -99,17 +100,19 @@ describe("misc storage server-authoritative routing", () => {
     );
   });
 
-  it("saves settings via settings.updateSettings", async () => {
-    rpcMutationMock.mockResolvedValue({ baseRegisterAmount: 200, currency: "EUR" });
+  it("saves the business currency via settings.updateSettings with a fresh mutation id per submit", async () => {
+    rpcMutationMock.mockResolvedValue({ baseRegisterAmount: 200, currency: "GBP", version: 1 });
+    createClientMutationIdMock.mockReturnValueOnce("cmid-first").mockReturnValueOnce("cmid-second");
     const { saveSettings } = await import("./storage");
 
-    await saveSettings({ baseRegisterAmount: 200, currency: "EUR" });
+    await saveSettings({ baseRegisterAmount: 200, currency: "GBP" });
+    await saveSettings({ baseRegisterAmount: 200, currency: "gbp", version: 1 });
 
-    const [ref, args] = rpcMutationMock.mock.calls[0];
-    expect(ref).toBe("settings.updateSettings");
-    expect(args.baseRegisterAmount).toBe(200);
-    expect(args.currency).toBe("EUR");
-    expect(args.clientMutationId).toBe("cmid-test");
+    expect(rpcMutationMock.mock.calls.map(([ref, args]) => [ref, args.currency, args.clientMutationId])).toEqual([
+      ["settings.updateSettings", "GBP", "cmid-first"],
+      ["settings.updateSettings", "GBP", "cmid-second"],
+    ]);
+    expect(rpcMutationMock.mock.calls[1][1]).toMatchObject({ baseRegisterAmount: 200, expectedVersion: 1 });
     expect(invalidateRpcMock).toHaveBeenCalledWith(
       expect.arrayContaining(["settings.getSettings"]),
     );
@@ -125,6 +128,15 @@ describe("misc storage server-authoritative routing", () => {
       ["settings.updateTimeZone", { timeZone: "America/Los_Angeles", clientMutationId: "cmid-test" }],
     ]);
     expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(["settings.getSettings"]));
+  });
+
+  it("keeps the settings out of browser storage, which is unencrypted on disk", async () => {
+    rpcMutationMock.mockResolvedValue({ baseRegisterAmount: 321, currency: "GBP", version: 2 });
+    const { saveSettings } = await import("./storage");
+
+    await saveSettings({ baseRegisterAmount: 321, currency: "GBP", version: 1 });
+
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(/GBP|321/);
   });
 
   it("saves the business profile via businessProfile.saveBusinessProfile", async () => {

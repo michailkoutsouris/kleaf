@@ -168,6 +168,17 @@ export async function goTo(page: Page, path: string) {
   await page.goto(`app://korvin${path}`);
 }
 
+/** Chooses the business currency (an ISO 4217 code) in Settings and saves it. */
+export async function setBusinessCurrency(page: Page, code: string) {
+  await goTo(page, "/settings/organization");
+  await page.waitForLoadState("networkidle"); // the saved settings fill the form first
+  await page.locator("#organizationCurrency").click();
+  await page.getByPlaceholder("Search currency").fill(code);
+  await page.getByRole("option", { name: new RegExp(`^${code}\\b`) }).click();
+  await page.getByRole("button", { name: "Save Settings" }).click();
+  await expect(page.getByText("Financial settings updated").first()).toBeVisible();
+}
+
 /** The process ids of the app: the main process, Chromium's and the local service's. */
 export const appProcesses = (app: ElectronApplication) =>
   app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type })));

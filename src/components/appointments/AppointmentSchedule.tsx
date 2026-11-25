@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import {
   canMoveScheduleItem,
@@ -33,7 +34,7 @@ import {
   type ScheduleInteractionMode,
   timeToMinutes,
 } from "@/lib/appointment-scheduling";
-import { formatDate, formatNumber, weekStartsOn } from "@/lib/formats";
+import { formatDate, weekStartsOn } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
 import type { Personnel, StoreCatalogItem } from "@/lib/storage";
@@ -178,10 +179,6 @@ function formatTime(minutes: number): string {
   ).padStart(2, "0")}`;
 }
 
-function formatMoney(value?: number): string | null {
-  if (value == null || !Number.isFinite(value)) return null;
-  return formatNumber(value, { style: "currency", currency: "EUR" });
-}
 
 function appointmentEnd(appointment: ServiceAppointmentRecord): Date {
   const start = new Date(appointment.scheduledStart);
@@ -308,7 +305,8 @@ function AppointmentCard({
     duration * PIXELS_PER_MINUTE - EVENT_GAP * 2,
   );
   const color = person.calendarColor || "#3b82f6";
-  const price = formatMoney(appointment.totalPrice);
+  const { formatAmount } = useOrganizationCurrency();
+  const price = Number.isFinite(appointment.totalPrice) ? formatAmount(appointment.totalPrice) : null;
   const isClosure = isScheduleClosure(appointment.source);
   const draggable =
     canMoveScheduleItem(appointment.source, interactionMode);

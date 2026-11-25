@@ -6,6 +6,8 @@ import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
 import { setLanguage } from "@/lib/i18n";
 import type { Customer, CustomerSaleRecord } from "@/lib/storage";
 
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+
 const CUSTOMERS_FIXTURES: Customer[] = [
   {
     id: "CUS-AAAABBBB",

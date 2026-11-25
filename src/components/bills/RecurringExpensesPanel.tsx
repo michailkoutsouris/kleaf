@@ -50,6 +50,7 @@ import "@/components/ui/data-table/types";
 import { useQuery } from "@tanstack/react-query";
 import { rpcQueryKey } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import {
@@ -192,6 +193,7 @@ export default function RecurringExpensesPanel({
   };
 
   const today = businessToday();
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
 
   const columns = useMemo<ColumnDef<RecurringExpenseRecord>[]>(() => {
     const defs: ColumnDef<RecurringExpenseRecord>[] = [
@@ -229,7 +231,7 @@ export default function RecurringExpensesPanel({
         cell: ({ row }) => (
           <div className="text-right">
             <DataTableAmountText>
-              €{Number(row.original.amount).toFixed(2)}
+              {formatAmount(row.original.amount)}
             </DataTableAmountText>
           </div>
         ),
@@ -292,7 +294,7 @@ export default function RecurringExpensesPanel({
     });
 
     return defs;
-  }, [busyId, today]);
+  }, [busyId, today, currencyCode]);
 
   const table = useReactTable({
     data: expenses,

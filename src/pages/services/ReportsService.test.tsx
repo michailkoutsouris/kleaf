@@ -9,6 +9,8 @@ const useRpcQueryMock = vi.fn();
 const deleteCustomerSaleMock = vi.fn();
 const toastSpy = vi.fn();
 
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
 }));
@@ -151,8 +153,8 @@ describe("/operations/sales", () => {
     render(<ReportsService />);
 
     expect(await screen.findByText("Customers with Sales")).toBeInTheDocument();
-    expect(screen.getByText("€450.00")).toBeInTheDocument();
-    expect(screen.getByText("€150.00")).toBeInTheDocument();
+    expect(screen.getByText("£450.00")).toBeInTheDocument();
+    expect(screen.getByText("£150.00")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("1")).toBeInTheDocument();
   });

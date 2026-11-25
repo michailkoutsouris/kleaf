@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formats";
+import { formatMoney } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 import {
@@ -22,8 +22,8 @@ import {
   type SharedQuote,
 } from "@/lib/share-storage";
 
-const money = (v: number, currency: string) =>
-  formatNumber(v ?? 0, { style: "currency", currency: currency || "EUR" });
+// A shared document shows its amounts in its own currency.
+const money = (v: number, currency: string | null | undefined) => formatMoney(v ?? 0, currency);
 
 function QuoteView({ token, quote: initial }: { token: string; quote: SharedQuote }) {
   const [quote, setQuote] = useState(initial);
@@ -176,7 +176,7 @@ function InvoiceView({ doc }: { doc: Record<string, unknown> }) {
         <div className="korvin-dialog-surface p-4 text-center">
           <div className="text-sm text-muted-foreground">{t("Total")}</div>
           <div className="text-3xl font-semibold">
-            {money(Number(totals.grossAmount ?? 0), String(doc.currency ?? "EUR"))}
+            {money(Number(totals.grossAmount ?? 0), doc.currency as string | undefined)}
           </div>
         </div>
         <Button onClick={download} disabled={downloading} className="w-full">

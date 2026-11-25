@@ -2,9 +2,6 @@ import { currencies } from "country-data-list";
 
 import { formatNumber } from "@/lib/formats";
 
-export const DEFAULT_CURRENCY_CODE = "EUR";
-
-
 export type CurrencyData = {
   code: string;
   decimals: number;
@@ -13,12 +10,15 @@ export type CurrencyData = {
   symbol: string;
 };
 
+// The ISO 4217 codes in use, as the platform (and so the local service) knows them.
+const ISO_CODES = new Set(Intl.supportedValuesOf("currency"));
+
 const CURRENCY_LIST = Array.from(
   new Map(
     currencies.all
       .filter(
         (currency): currency is CurrencyData =>
-          Boolean(currency?.code) && Boolean(currency?.name),
+          Boolean(currency?.name) && ISO_CODES.has(currency?.code?.toUpperCase()),
       )
       .map((currency) => [currency.code.toUpperCase(), currency] as const),
   ).values(),
@@ -50,47 +50,28 @@ export function normalizeCurrencyCode(value: string | null | undefined) {
   return CURRENCY_BY_CODE.has(normalized) ? normalized : undefined;
 }
 
-function getCurrencyData(
-  value: string | null | undefined,
-  fallback = DEFAULT_CURRENCY_CODE,
-) {
-  const normalizedCode =
-    normalizeCurrencyCode(value) || normalizeCurrencyCode(fallback) || DEFAULT_CURRENCY_CODE;
-
-  return (
-    CURRENCY_BY_CODE.get(normalizedCode) ||
-    CURRENCY_BY_CODE.get(DEFAULT_CURRENCY_CODE)
-  );
+// There is no default currency: with none (or an unknown code) there is no data.
+function getCurrencyData(value: string | null | undefined) {
+  const normalizedCode = normalizeCurrencyCode(value);
+  return normalizedCode ? CURRENCY_BY_CODE.get(normalizedCode) : undefined;
 }
 
-function getCurrencySymbol(
-  value: string | null | undefined,
-  fallback = DEFAULT_CURRENCY_CODE,
-) {
-  return getCurrencyData(value, fallback)?.symbol || fallback;
-}
-
-export function getCurrencyInputSuffix(
-  value: string | null | undefined,
-  fallback = DEFAULT_CURRENCY_CODE,
-) {
-  const currency = getCurrencyData(value, fallback);
+/** The symbol shown in a money input, or "" when there is no currency. */
+export function getCurrencyInputSuffix(value: string | null | undefined) {
+  const currency = getCurrencyData(value);
 
   if (!currency) {
-    return fallback;
+    return "";
   }
 
   return currency.symbol?.trim() || currency.code;
 }
 
-export function getCurrencyDisplayLabel(
-  value: string | null | undefined,
-  fallback = DEFAULT_CURRENCY_CODE,
-) {
-  const currency = getCurrencyData(value, fallback);
+export function getCurrencyDisplayLabel(value: string | null | undefined) {
+  const currency = getCurrencyData(value);
 
   if (!currency) {
-    return fallback;
+    return "";
   }
 
   return currency.symbol
@@ -98,11 +79,8 @@ export function getCurrencyDisplayLabel(
     : `${currency.code} ${currency.name}`;
 }
 
-export function getCurrencySearchAliases(
-  value: string | null | undefined,
-  fallback = DEFAULT_CURRENCY_CODE,
-) {
-  const currency = getCurrencyData(value, fallback);
+export function getCurrencySearchAliases(value: string | null | undefined) {
+  const currency = getCurrencyData(value);
 
   if (!currency) {
     return [];
@@ -124,28 +102,50 @@ export function getCurrencySearchAliases(
   );
 }
 
+/**
+ * An amount in its currency, in the format locale. Every amount on screen takes
+ * the business currency (useOrganizationCurrency) or its record's own; with
+ * none, the amount shows without a currency, never in a made-up one.
+ */
 export function formatMoney(
   amount: number | string | null | undefined,
   currencyCode: string | null | undefined,
   options: {
-    fallbackCurrency?: string;
     minimumFractionDigits?: number;
     maximumFractionDigits?: number;
+    /** Only for a business document, which formats in the document's language. */
+    locale?: string;
   } = {},
 ) {
-  const currency =
-    getCurrencyData(
-      currencyCode,
-      options.fallbackCurrency || DEFAULT_CURRENCY_CODE,
-    ) || getCurrencyData(DEFAULT_CURRENCY_CODE);
-
+  const currency = getCurrencyData(currencyCode);
   const value = Number(amount ?? 0);
   const fallbackDigits = currency?.decimals ?? 2;
 
-  return formatNumber(value, {
-    style: "currency",
-    currency: currency?.code || DEFAULT_CURRENCY_CODE,
-    minimumFractionDigits: options.minimumFractionDigits ?? fallbackDigits,
-    maximumFractionDigits: options.maximumFractionDigits ?? fallbackDigits,
-  });
+  return formatNumber(
+    value,
+    {
+      ...(currency ? { style: "currency", currency: currency.code } : {}),
+      minimumFractionDigits: options.minimumFractionDigits ?? fallbackDigits,
+      maximumFractionDigits: options.maximumFractionDigits ?? fallbackDigits,
+    },
+    options.locale,
+  );
+}
+
+/**
+ * Amounts totalled once per currency and joined, "£120.00 · US$50.25": amounts
+ * in different currencies are never added together. With no rows, a zero in
+ * `emptyCurrency` (the business currency).
+ */
+export function formatTotalsByCurrency(
+  rows: Array<{ amount: number | string | null | undefined; currency?: string | null }>,
+  emptyCurrency: string | null,
+) {
+  const totals = new Map<string | null, number>();
+  for (const { amount, currency } of rows) {
+    const code = normalizeCurrencyCode(currency) ?? null;
+    totals.set(code, (totals.get(code) ?? 0) + Number(amount ?? 0));
+  }
+  if (totals.size === 0) return formatMoney(0, emptyCurrency);
+  return [...totals].map(([code, total]) => formatMoney(total, code)).join(" · ");
 }

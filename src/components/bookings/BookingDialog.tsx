@@ -74,7 +74,7 @@ const BookingDialog = ({
   const [numNights, setNumNights] = useState("");
   const [numGuests, setNumGuests] = useState("");
   const [totalPrice, setTotalPrice] = useState("");
-  const [currency, setCurrency] = useState("EUR");
+  const [currency, setCurrency] = useState<string | null>(null);
   const [environmentTax, setEnvironmentTax] = useState("");
   const [guestServiceFee, setGuestServiceFee] = useState("");
   const [hostServiceFee, setHostServiceFee] = useState("");
@@ -174,7 +174,7 @@ const BookingDialog = ({
         num_nights: numNights ? parseInt(numNights, 10) : 0,
         num_guests: numGuests ? parseInt(numGuests, 10) : 1,
         total_price: totalPrice ? parseFloat(totalPrice) : 0,
-        currency: sanitizeText(currency, 10) || organizationCurrency,
+        currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
         environment_tax: environmentTax ? parseFloat(environmentTax) : 0,
         guest_service_fee: guestServiceFee
           ? parseFloat(guestServiceFee)
@@ -397,7 +397,7 @@ const BookingDialog = ({
                 <Field>
                   <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
                   <CurrencySelect
-                    value={currency}
+                    value={currency ?? undefined}
                     onValueChange={setCurrency}
                     id="currency"
                   />

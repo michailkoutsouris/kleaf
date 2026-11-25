@@ -43,6 +43,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { downloadCsv } from "@/lib/csv-export";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type InventoryPageMetrics = {
   totalItems: number;
@@ -335,12 +336,7 @@ const InventoryService = () => {
   }, [items]);
 
 
-  const formatCurrency = (amount: number) => {
-    return formatNumber(amount, {
-      style: "currency",
-      currency: "EUR",
-    });
-  };
+  const { formatAmount: formatCurrency } = useOrganizationCurrency();
 
   const showInitialSkeleton = inventoryInitialLoading;
 

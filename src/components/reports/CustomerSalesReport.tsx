@@ -53,6 +53,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "@/components/ui/phosphor-icons";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const normalizeCustomerSalePaymentMethod = (
   paymentMethod: string | undefined,
@@ -129,6 +130,7 @@ const CustomerSalesReport = ({
   onSendForInvoicing,
   onIssueDeliveryNote,
 }: CustomerSalesReportProps) => {
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
   const customerLookup = useMemo(() => {
     const map = new Map<string, Customer>();
     customers.forEach((customer) => {
@@ -378,14 +380,14 @@ const CustomerSalesReport = ({
           return (
             <div className="text-right">
               <DataTableAmountText>
-                €{Number(sale.amount).toFixed(2)}
+                {formatAmount(sale.amount)}
               </DataTableAmountText>
               {sale.paymentStatus === "unpaid" ||
               sale.paymentStatus === "partial" ? (
                 <div className="mt-0.5 text-xs font-medium text-amber-600 dark:text-amber-500">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
-                    : `${t("Outstanding")}: €${Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0)).toFixed(2)}`}
+                    : `${t("Outstanding")}: ${formatAmount(Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0)))}`}
                 </div>
               ) : null}
             </div>
@@ -501,6 +503,7 @@ const CustomerSalesReport = ({
 
     return defs;
   }, [
+    currencyCode,
     canManageRows,
     customerLookup,
     customers,
@@ -604,12 +607,12 @@ const CustomerSalesReport = ({
                   </TableCell>
                   <TableCell className="text-right">
                     <DataTableAmountText>
-                      €{Number(item.unitPrice).toFixed(2)}
+                      {formatAmount(item.unitPrice)}
                     </DataTableAmountText>
                   </TableCell>
                   <TableCell className="text-right">
                     <DataTableAmountText>
-                      €{Number(item.discountAmount ?? 0).toFixed(2)}
+                      {formatAmount(item.discountAmount ?? 0)}
                     </DataTableAmountText>
                   </TableCell>
                   <TableCell className="text-right">
@@ -619,7 +622,7 @@ const CustomerSalesReport = ({
                   </TableCell>
                   <TableCell className="text-right">
                     <DataTableAmountText>
-                      €{Number(item.lineTotal).toFixed(2)}
+                      {formatAmount(item.lineTotal)}
                     </DataTableAmountText>
                   </TableCell>
                 </TableRow>

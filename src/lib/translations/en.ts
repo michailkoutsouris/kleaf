@@ -285,13 +285,11 @@ export const en: Record<string, string> = {
   Supplier: "Supplier",
   "Select supplier": "Select supplier",
   "Bill Date": "Bill Date",
-  "Amount (€)": "Amount (€)",
   "Payment Status": "Payment Status",
   Unpaid: "Unpaid",
   "Partially paid": "Partially paid",
   "Partially Paid": "Partially Paid",
   "Fully Paid": "Fully Paid",
-  "Paid Amount (€)": "Paid Amount (€)",
   Cancel: "Cancel",
   "New customer": "New customer",
   "New product / service": "New product / service",
@@ -471,11 +469,8 @@ export const en: Record<string, string> = {
   "Add Sale": "Add Sale",
   "Record Daily Sale": "Record Daily Sale",
   "Edit Sale": "Edit Sale",
-  "POS Sales (€)": "Card/Bank Sales (€)",
   "Sales through POS": "Sales through card/bank payments",
-  "Cash Sales (€)": "Cash Sales (€)",
   "Sales with cash": "Sales with cash",
-  "Register Balance (€)": "Register Balance (€)",
   "Total in register": "Total in register",
   "Save Sale": "Save Sale",
   "Sale recorded": "Sale recorded",
@@ -490,7 +485,6 @@ export const en: Record<string, string> = {
   "POS Sales": "Card/Bank Sales",
   "Cash Sales": "Cash Sales",
   "Total Sales": "Total Sales",
-  "Total Sales (€)": "Total Sales (€)",
   "Register Balance": "Register Balance",
   "No sales records found. Add your first entry to get started.":
     "No sales records found. Add your first entry to get started.",
@@ -511,7 +505,6 @@ export const en: Record<string, string> = {
   "Cash Register Settings": "Cash Register Settings",
   "Set the base amount that always stays in the register":
     "Set the base amount that always stays in the register",
-  "Base Register Amount (€)": "Base Register Amount (€)",
   "This amount will be subtracted from the register balance in calculations":
     "This amount will be subtracted from the register balance in calculations",
   "Save Settings": "Save Settings",
@@ -771,8 +764,6 @@ export const en: Record<string, string> = {
   "Bill date must be a valid ISO date": "Bill date must be a valid ISO date",
   "Bill amount is required": "Bill amount is required",
   "Bill amount must be greater than 0": "Bill amount must be greater than 0",
-  "Bill amount must not exceed 999,999.99 euros":
-    "Bill amount must not exceed 999,999.99 euros",
   "Paid amount must be greater than 0 for partially paid or paid status":
     "Paid amount must be greater than 0 for partially paid or paid status",
   "Paid amount cannot be greater than the bill amount":
@@ -787,18 +778,12 @@ export const en: Record<string, string> = {
   "POS amount is required": "POS amount is required",
   "POS amount must be greater than or equal to 0":
     "POS amount must be greater than or equal to 0",
-  "POS amount must not exceed 999,999.99 euros":
-    "POS amount must not exceed 999,999.99 euros",
   "Cash amount is required": "Cash amount is required",
   "Cash amount must be greater than or equal to 0":
     "Cash amount must be greater than or equal to 0",
-  "Cash amount must not exceed 999,999.99 euros":
-    "Cash amount must not exceed 999,999.99 euros",
   "Register amount is required": "Register amount is required",
   "Register amount must be greater than or equal to 0":
     "Register amount must be greater than or equal to 0",
-  "Register amount must not exceed 999,999.99 euros":
-    "Register amount must not exceed 999,999.99 euros",
 
   // Welcome & Greetings
   "Good morning": "Good morning",
@@ -1651,7 +1636,6 @@ export const en: Record<string, string> = {
   "Optional code": "Optional code",
   "Internal SKU or reference": "Internal SKU or reference",
   "Default price": "Default price",
-  "Default price (€)": "Default price (€)",
   "VAT (%)": "VAT (%)",
   "Select VAT rate": "Select VAT rate",
   "Select unit": "Select unit",
@@ -1684,8 +1668,6 @@ export const en: Record<string, string> = {
   "Line {{index}}": "Line {{index}}",
   "Catalog item": "Catalog item",
   "Select item": "Select item",
-  "Unit price (€)": "Unit price (€)",
-  "Discount (€)": "Discount (€)",
   "Item notes": "Item notes",
   "Optional line item note": "Optional line item note",
   "Line total": "Line total",
@@ -2076,7 +2058,6 @@ export const en: Record<string, string> = {
     "Click 'Add Contact' to add supplier contacts",
   "Loading contacts...": "Loading contacts...",
   "e.g., Sales Manager": "e.g., Sales Manager",
-  "EUR - Euro": "EUR - Euro",
   "USD - US Dollar": "USD - US Dollar",
   "GBP - British Pound": "GBP - British Pound",
   Information: "Information",
@@ -4181,8 +4162,7 @@ export const en: Record<string, string> = {
     "Add products or services first, then make them available for appointments.",
   "This booking will be permanently deleted.":
     "This booking will be permanently deleted.",
-  "Set the public page's language order, currency and scheduling timezone.":
-    "Set the public page's language order, currency and scheduling timezone.",
+  "Set the public page's language order and scheduling timezone.": "Set the public page's language order and scheduling timezone.",
   "LM Korvin is a business management platform for managing operations, customers, inventory, suppliers, and financial reporting in one workspace.":
     "LM Korvin is a business management platform for managing operations, customers, inventory, suppliers, and financial reporting in one workspace.",
   m: "m",
@@ -4507,11 +4487,9 @@ export const en: Record<string, string> = {
   "A register closure already exists for this date and location":
     "A register closure already exists for this date and location",
   "Financial Settings": "Financial Settings",
-  "Set the base amount and default currency used across the application":
-    "Set the base amount and default currency used across the application",
-  "Organization Currency": "Organization Currency",
-  "Choose the default currency for new records and general money displays":
-    "Choose the default currency for new records and general money displays",
+  "Set the base register amount and the business currency": "Set the base register amount and the business currency",
+  "Business currency": "Business currency",
+  "The one currency for every price, total and document in this business file": "The one currency for every price, total and document in this business file",
   "Application Information": "Application Information",
   "Save details": "Save details",
   "Save account": "Save account",
@@ -5678,8 +5656,6 @@ export const en: Record<string, string> = {
   Timezone: "Timezone",
   "Controls how public availability dates and times are interpreted.":
     "Controls how public availability dates and times are interpreted.",
-  "Used for topic prices and the booking summary.":
-    "Used for topic prices and the booking summary.",
   "Back to home": "Back to home",
   "End time must be after start time": "End time must be after start time",
   Clock: "Clock",

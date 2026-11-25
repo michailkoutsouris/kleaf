@@ -212,7 +212,7 @@ ${counterpart}
 <aa>${input.sequenceNumber}</aa>
 <issueDate>${esc(input.issueDate)}</issueDate>
 <invoiceType>${esc(input.docType)}</invoiceType>
-<currency>${esc(input.currency || "EUR")}</currency>
+<currency>${esc(input.currency)}</currency>
 ${deliveryHeader}
 ${correlated}
 </invoiceHeader>

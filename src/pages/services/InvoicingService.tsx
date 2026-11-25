@@ -13,7 +13,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   Download,
   Copy,
-  Euro,
+  Coins,
   Eye,
   Globe,
   Invoice,
@@ -85,6 +85,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
 import { formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
+import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import type {
   InvoiceDocumentKind,
@@ -120,6 +121,7 @@ const NEXT_DELIVERY_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
 };
 import { api } from "@/lib/rpc-api";
 import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale: "Customer sale",
@@ -303,6 +305,7 @@ function translateInvoice(
 }
 
 const InvoicingService = () => {
+  const { currencyCode: businessCurrency } = useOrganizationCurrency();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [languageOverrides, setLanguageOverrides] = useState<
@@ -390,9 +393,13 @@ const InvoicingService = () => {
     );
 
   const metrics = useMemo(() => {
-    const totalAmount = invoices.reduce(
-      (sum, invoice) => sum + Number(invoice.totals.payableAmount ?? 0),
-      0,
+    // One total per currency: invoices in different currencies are never added together.
+    const totalAmount = formatTotalsByCurrency(
+      invoices.map((invoice) => ({
+        amount: invoice.totals.payableAmount,
+        currency: invoice.totals.currency || invoice.currency,
+      })),
+      businessCurrency,
     );
     const activeSources = new Set(
       invoices.map(
@@ -408,7 +415,7 @@ const InvoicingService = () => {
       activeSources,
       greekCount,
     };
-  }, [invoices, languageOverrides]);
+  }, [invoices, languageOverrides, businessCurrency]);
 
   const handlePreview = (invoice: InvoiceRecord) => {
     const displayInvoice = getDisplayInvoice(invoice);
@@ -977,10 +984,10 @@ const InvoicingService = () => {
               title={t("Total invoiced")}
               value={
                 <span className="font-mono tabular-nums">
-                  {formatInvoiceMoney(metrics.totalAmount, "EUR")}
+                  {metrics.totalAmount}
                 </span>
               }
-              icon={Euro}
+              icon={Coins}
             />
             <MetricTile
               title={t("Invoiced sources")}

@@ -1,5 +1,6 @@
 import { sql, and, eq, isNull } from "drizzle-orm";
 import { createPool, getDb, type Db } from "../db/client";
+import { businessCurrency } from "../lib/businessCurrency";
 import {
   businessProfile,
   customers,
@@ -9,7 +10,6 @@ import {
   rentalAgreements,
   repairOrderItems,
   repairOrders,
-  settings,
   vehicles,
   vehicleSalesListings,
   invoiceSequences,
@@ -110,7 +110,6 @@ const roundMoney = (v: number) => (Number.isFinite(v) ? Math.round(v * 100) / 10
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
 const normalizeDate = (v: string | undefined, today: string) => { const n = opt(v); return n ? n.split("T")[0] || n : today; };
-const normalizeCurrency = (v?: string) => opt(v)?.toUpperCase() || "EUR";
 
 function buildResponse(row: Invoice) {
   return { ...row, id: row.publicId };
@@ -497,11 +496,11 @@ async function loadBusinessProfile(env: Env, orgId: string): Promise<IssuerDetai
   return row ?? {};
 }
 
+/** An invoice is issued in the business currency, so one must be chosen first. */
 async function loadCurrency(db: Db, orgId: string) {
-  const rows = await db.select().from(settings).where(eq(settings.organizationId, orgId)).limit(1);
-  const s = rows[0];
-  const dataCurrency = s?.data && typeof s.data === "object" ? (s.data as Record<string, unknown>).currency : undefined;
-  return normalizeCurrency(s?.currency ?? (typeof dataCurrency === "string" ? dataCurrency : undefined));
+  const currency = await businessCurrency(db, orgId);
+  if (!currency) throw new HttpError(400, "Choose the business currency in Settings before issuing documents");
+  return currency;
 }
 
 async function getInvoiceByPublicId(db: Db, orgId: string, pid: string): Promise<Invoice | null> {

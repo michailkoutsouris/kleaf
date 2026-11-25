@@ -54,6 +54,7 @@ import RentalAgreementsTable from "@/components/vehicles/RentalAgreementsTable";
 import CloseRentalDialog from "@/components/vehicles/CloseRentalDialog";
 import { createRepairOrderInvoice } from "@/lib/invoices-storage";
 import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type VehiclesPageData = {
   vehicles: VehicleRecord[];
@@ -99,6 +100,7 @@ const VALID_TABS: TabValue[] = [
 ];
 
 const VehiclesService = () => {
+  const { formatAmount } = useOrganizationCurrency();
 
   useEffect(() => {
     document.title = `LM Korvin - ${t("Vehicles")}`;
@@ -595,9 +597,7 @@ const VehiclesService = () => {
                   },
                   {
                     label: t("Total Amount"),
-                    value: `€${Number(
-                      invoicingRepairOrder.totalAmount ?? 0,
-                    ).toFixed(2)}`,
+                    value: formatAmount(invoicingRepairOrder.totalAmount ?? 0),
                   },
                 ]
               : []

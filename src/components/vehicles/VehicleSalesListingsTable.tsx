@@ -45,6 +45,7 @@ import {
   formatVehicleCurrency,
   formatVehicleHeadline,
 } from "./vehicle-ui";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface VehicleSalesListingsTableProps {
   listings: VehicleSalesListingRecord[];
@@ -85,6 +86,7 @@ const VehicleSalesListingsTable = ({
   onMarkSold,
   onChanged,
 }: VehicleSalesListingsTableProps) => {
+  const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [pendingDelete, setPendingDelete] =
     useState<VehicleSalesListingRecord | null>(null);
@@ -232,7 +234,7 @@ const VehicleSalesListingsTable = ({
           <div className="text-right">
             {typeof row.original.askingPrice === "number" ? (
               <DataTableAmountText>
-                {formatVehicleCurrency(row.original.askingPrice)}
+                {formatVehicleCurrency(row.original.askingPrice, currencyCode)}
               </DataTableAmountText>
             ) : (
               <DataTablePlaceholder>—</DataTablePlaceholder>
@@ -258,7 +260,7 @@ const VehicleSalesListingsTable = ({
           <div className="text-right">
             {typeof row.original.acquisitionCost === "number" ? (
               <DataTableAmountText>
-                {formatVehicleCurrency(row.original.acquisitionCost)}
+                {formatVehicleCurrency(row.original.acquisitionCost, currencyCode)}
               </DataTableAmountText>
             ) : (
               <DataTablePlaceholder>—</DataTablePlaceholder>
@@ -364,6 +366,7 @@ const VehicleSalesListingsTable = ({
       runStatusChange,
       onEdit,
       onMarkSold,
+      currencyCode,
     ],
   );
 

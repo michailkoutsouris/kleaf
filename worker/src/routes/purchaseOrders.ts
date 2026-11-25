@@ -17,7 +17,8 @@ import {
   normalizePublicId,
   safeNormalizePublicId,
 } from "../lib/publicIds";
-import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
+import { businessCurrency } from "../lib/businessCurrency";
+import { normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
 import {
   buildCreateSyncFields,
 } from "../lib/sync";
@@ -197,7 +198,7 @@ async function mapPurchaseOrder(
     discountAmount: Number(order.discountAmount ?? 0),
     total: Number(order.totalAmount ?? 0),
     paidAmount: Number(order.paidAmount ?? 0),
-    currency: normalizeCurrencyCode(order.currency) || DEFAULT_CURRENCY_CODE,
+    currency: normalizeCurrencyCode(order.currency),
     paymentStatus: order.paymentStatus ?? "unpaid",
     paymentMethod: order.paymentMethod ?? undefined,
     paymentReference: order.paymentReference ?? undefined,
@@ -493,7 +494,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ env, pool, session, args }) => 
             shippingAddress: toOptionalString(args.shippingAddress),
             shippingCost: money(args.shippingCost, 0),
             discountAmount: money(args.discountAmount, 0),
-            currency: normalizeCurrencyCode(args.currency),
+            currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx, orgId)),
             subtotal: 0,
             taxAmount: 0,
             totalAmount: 0,
@@ -1362,7 +1363,7 @@ const upsertCoreSupplierOrder: RpcHandler = async ({ env, pool, session, args })
           if (itemCount === 0) {
             set.subtotal = nextTotal; set.taxAmount = 0; set.shippingCost = 0;
             set.discountAmount = 0; set.totalAmount = nextTotal;
-            set.currency = normalizeCurrencyCode(order.currency) || DEFAULT_CURRENCY_CODE;
+            set.currency = normalizeCurrencyCode(order.currency) ?? (await businessCurrency(tx, orgId));
           }
           const updated = await tx.update(purchaseOrders).set({
             ...set,
@@ -1404,7 +1405,7 @@ const upsertCoreSupplierOrder: RpcHandler = async ({ env, pool, session, args })
           orderDate: date, paymentStatus,
           paidAmount: computePaidAmount(paymentStatus, amount, args.paidAmount),
           shippingCost: 0, discountAmount: 0, subtotal: amount, taxAmount: 0, totalAmount: amount,
-          currency: DEFAULT_CURRENCY_CODE, createdAt: now,
+          currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx, orgId)), createdAt: now,
           ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
         });
         const createdOrder = (await getOrder(tx, orgId, publicId))!;
@@ -1540,7 +1541,7 @@ const createReplenishmentDraft: RpcHandler = async ({ env, pool, session, args }
             notes: "Auto-replenishment draft",
             paymentStatus: "unpaid",
             paidAmount: 0,
-            currency: normalizeCurrencyCode(args.currency),
+            currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx, orgId)),
             subtotal: 0,
             taxAmount: 0,
             totalAmount: 0,

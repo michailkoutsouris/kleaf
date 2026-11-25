@@ -1,23 +1,16 @@
-import { formatDate, formatNumber, NUMERIC_DATE } from "@/lib/formats";
+import { formatDate, formatNumber, NUMERIC_DATE, numberFormat } from "@/lib/formats";
+import { formatMoney } from "@/shared/currency";
 import type { InvoiceLanguage, InvoiceRecord } from "@/lib/invoices-storage";
 
 // A business document formats in its own language, whatever the computer's locale.
 
+/** An amount in the document's own currency (the business currency it was issued in). */
 export function formatInvoiceMoney(
   value: number | undefined,
   currency: string | undefined,
   language: InvoiceLanguage = "el",
 ) {
-  const amount = Number(value ?? 0);
-  try {
-    return formatNumber(
-      amount,
-      { style: "currency", currency: currency || "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 },
-      language,
-    );
-  } catch {
-    return `${amount.toFixed(2)} ${currency || "EUR"}`;
-  }
+  return formatMoney(value, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2, locale: language });
 }
 
 export function formatInvoiceDate(
@@ -178,21 +171,19 @@ function greekWords(value: number): string {
   return formatNumber(value, {}, "el");
 }
 
+/** The currency's name for this amount in the document's language ("British pounds", "λίρες Αγγλίας"). */
 function currencyWord(currency: string, language: InvoiceLanguage, amount: number) {
-  const normalized = currency.toUpperCase();
-  if (language === "el") {
-    if (normalized === "EUR") return "ευρώ";
-    if (normalized === "USD") return "δολάρια";
-    return normalized;
+  try {
+    const parts = numberFormat({ style: "currency", currency, currencyDisplay: "name" }, language).formatToParts(amount);
+    return parts.find((part) => part.type === "currency")?.value ?? currency;
+  } catch {
+    return currency;
   }
-  if (normalized === "EUR") return amount === 1 ? "euro" : "euros";
-  if (normalized === "USD") return amount === 1 ? "dollar" : "dollars";
-  return normalized;
 }
 
 export function formatInvoiceTotalInWords(invoice: InvoiceRecord) {
   const language = invoice.language;
-  const currency = invoice.totals.currency || invoice.currency || "EUR";
+  const currency = invoice.totals.currency || invoice.currency || "";
   const amount = Math.max(0, Number(invoice.totals.payableAmount ?? 0));
   const whole = Math.floor(amount);
   const cents = Math.round((amount - whole) * 100);

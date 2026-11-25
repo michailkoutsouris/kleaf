@@ -5,6 +5,7 @@
 // reminders.listReminders.
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
+import { businessCurrency } from "../lib/businessCurrency";
 import {
   purchaseOrders,
   recurringExpenses,
@@ -172,7 +173,7 @@ const generateRecurringExpenseBill: RpcHandler = async ({ env, session, args, po
       subtotal: amount,
       taxAmount: 0,
       totalAmount: amount,
-      currency: "EUR",
+      currency: await businessCurrency(tx, orgId),
       notes: `${rec.name}${rec.notes ? ` — ${rec.notes}` : ""}`,
       createdAt: now,
       ...buildCreateSyncFields({ now, userId, syncId: billPublicId }),

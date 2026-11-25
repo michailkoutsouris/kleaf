@@ -11,6 +11,8 @@ import { setLanguage } from "@/lib/i18n";
 const toastSpy = vi.fn();
 const mutationSpy = vi.fn();
 
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+
 vi.mock("convex/react", () => ({
   useMutation: () => mutationSpy,
 }));
@@ -111,21 +113,21 @@ describe("RegisterClosuresTable", () => {
     expect(within(actualRow).getByText("Store A")).toBeInTheDocument();
 
     // Declared amounts stay emphasized.
-    expect(within(actualRow).getByText("€220.00")).toHaveClass("text-primary");
-    expect(within(actualRow).getByText("€70.00")).toHaveClass("text-primary");
-    expect(within(actualRow).getByText("€150.00")).toHaveClass("text-primary");
+    expect(within(actualRow).getByText("£220.00")).toHaveClass("text-primary");
+    expect(within(actualRow).getByText("£70.00")).toHaveClass("text-primary");
+    expect(within(actualRow).getByText("£150.00")).toHaveClass("text-primary");
     // Every counterpart value is still visible, labeled on the second line.
     expect(
-      within(actualRow).getByText("Expected €200.00"),
+      within(actualRow).getByText("Expected £200.00"),
     ).toBeInTheDocument();
-    expect(within(actualRow).getByText("Expected €150.00")).toBeInTheDocument();
-    expect(within(actualRow).getByText("Opening €100.00")).toBeInTheDocument();
+    expect(within(actualRow).getByText("Expected £150.00")).toBeInTheDocument();
+    expect(within(actualRow).getByText("Opening £100.00")).toBeInTheDocument();
     // Mismatches tint the affected value: the expected card line and the
     // declared closing cash.
-    expect(within(actualRow).getByText("Expected €50.00")).toHaveClass(
+    expect(within(actualRow).getByText("Expected £50.00")).toHaveClass(
       "text-warning",
     );
-    expect(within(actualRow).getByText("€248.00")).toHaveClass("text-warning");
+    expect(within(actualRow).getByText("£248.00")).toHaveClass("text-warning");
 
     await user.click(actualRow);
 

@@ -21,6 +21,8 @@ const {
   updateRepairOrderStatus: vi.fn(),
 }));
 
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast }),
 }));

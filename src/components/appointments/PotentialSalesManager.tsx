@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import {
   CheckCircle2,
   CircleOff,
-  Euro,
+  Coins,
   Loader2,
   Package,
   Tag,
@@ -15,17 +15,14 @@ import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { formatNumber, numberFormat } from "@/lib/formats";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 import { formatUnitLabel } from "@/lib/unit-options";
 
 interface PotentialSalesManagerProps {
   items: StoreCatalogItem[];
-}
-
-function formatPrice(value: number) {
-  return formatNumber(value, { style: "currency", currency: "EUR" });
 }
 
 /** The item's unit in the interface language. */
@@ -56,6 +53,7 @@ const PotentialSalesManager = ({
   const [actingId, setActingId] = useState<string | null>(null);
 
   const numberFormatter = numberFormat();
+  const { formatAmount: formatPrice } = useOrganizationCurrency();
   const normalizedSearch = search.trim().toLowerCase();
   const activePotentialCount = items.filter(
     (item) => item.isActive !== false && item.isPotentialSale !== false,
@@ -187,7 +185,7 @@ const PotentialSalesManager = ({
                           {t(item.itemType)}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <Euro className="h-3.5 w-3.5" />
+                          <Coins className="h-3.5 w-3.5" />
                           {formatPrice(item.defaultPrice)} /{" "}
                           {formatItemUnit(item.unitLabel)}
                         </span>

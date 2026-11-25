@@ -4,7 +4,7 @@ import {
   Banknote,
   CreditCard,
   Upload,
-  Euro,
+  Coins,
   Plus,
   type LucideIcon,
 } from "@/components/ui/phosphor-icons";
@@ -240,7 +240,7 @@ const RegisterClosureService = () => {
       key: "totalDeclaredSales",
       title: t("Total Declared Sales"),
       value: isLoading ? "-" : formatMetricAmount(metrics.totalDeclaredSales),
-      icon: Euro,
+      icon: Coins,
     },
     {
       key: "totalCardSales",

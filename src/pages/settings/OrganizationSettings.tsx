@@ -21,10 +21,10 @@ import { t } from "@/lib/i18n";
 import { businessProfileSchema, validateInput } from "@/lib/validation";
 import {
   DEFAULT_SETTINGS,
-  getSettings,
   saveBusinessProfile,
   saveSettings,
   type BusinessProfile,
+  type Settings,
 } from "@/lib/storage";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,11 +63,12 @@ const OrganizationSettings = () => {
   const [metadata, setMetadata] = useState<BusinessProfile>(EMPTY_PROFILE);
   const [saving, setSaving] = useState(false);
 
-  // Cash register state
+  // Base register amount and the business currency, from the business file.
+  const { data: savedSettings } = useRpcQuery<Settings>(api.settings.getSettings, {});
   const [baseAmount, setBaseAmount] = useState(
     DEFAULT_SETTINGS.baseRegisterAmount,
   );
-  const [organizationCurrency, setOrganizationCurrency] = useState(
+  const [organizationCurrency, setOrganizationCurrency] = useState<string | null>(
     DEFAULT_SETTINGS.currency,
   );
   const [savingBaseAmount, setSavingBaseAmount] = useState(false);
@@ -79,27 +80,12 @@ const OrganizationSettings = () => {
     }
   }, [savedProfile, editMode]);
 
-  // Load cash register settings
   useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const data = await getSettings();
-        if (!cancelled && data) {
-          setBaseAmount(
-            data.baseRegisterAmount ?? DEFAULT_SETTINGS.baseRegisterAmount,
-          );
-          setOrganizationCurrency(data.currency ?? DEFAULT_SETTINGS.currency);
-        }
-      } catch {
-        // silent
-      }
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (savedSettings) {
+      setBaseAmount(savedSettings.baseRegisterAmount ?? DEFAULT_SETTINGS.baseRegisterAmount);
+      setOrganizationCurrency(savedSettings.currency ?? null);
+    }
+  }, [savedSettings]);
 
   const handleSaveMetadata = async () => {
     const validation = validateInput(businessProfileSchema, metadata);

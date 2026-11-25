@@ -11,7 +11,8 @@ import {
 } from "../db/schema";
 import { logEntityActivity } from "../lib/activity";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
+import { businessCurrency } from "../lib/businessCurrency";
+import { normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
 import {
   buildCreateSyncFields,
   buildDeleteSyncFields,
@@ -114,7 +115,7 @@ async function mapQuote(
     status: quote.status,
     issueDate: quote.issueDate ?? undefined,
     validUntil: quote.validUntil ?? undefined,
-    currency: normalizeCurrencyCode(quote.currency) || DEFAULT_CURRENCY_CODE,
+    currency: normalizeCurrencyCode(quote.currency),
     subtotal: Number(quote.subtotal ?? 0),
     vatAmount: Number(quote.vatAmount ?? 0),
     discountAmount: Number(quote.discountAmount ?? 0),
@@ -234,7 +235,7 @@ const upsertQuote: RpcHandler = async ({ env, pool, session, args }) => {
       if (existing?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be edited");
       const now = Date.now();
       const publicId = existing?.publicId ?? requestedId ?? await alloc(tx, quotes, "quotes", orgId);
-      const header = { customerPublicId, status: existing ? existing.status : "draft", issueDate: toOptionalString(args.issueDate) ?? businessToday(session), validUntil: toOptionalString(args.validUntil), currency: normalizeCurrencyCode(args.currency), notes: toOptionalString(args.notes) };
+      const header = { customerPublicId, status: existing ? existing.status : "draft", issueDate: toOptionalString(args.issueDate) ?? businessToday(session), validUntil: toOptionalString(args.validUntil), currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? (await businessCurrency(tx, orgId)), notes: toOptionalString(args.notes) };
       let base: Quote;
       if (existing) {
         const rows = await tx.update(quotes).set({ ...header, ...(args.syncId ? { syncId: args.syncId } : {}), updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(quotes.version) }).where(and(eq(quotes.organizationId, orgId), eq(quotes.publicId, publicId), eq(quotes.version, expectedVersion ?? existing.version), isNull(quotes.deletedAt))).returning();

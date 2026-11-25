@@ -3,7 +3,8 @@ import { createPool, type Db } from "../db/client";
 import { guardDeleteInTransaction } from "../lib/deleteGuard";
 import { bookingDocuments, bookings } from "../db/schema";
 import { isPhonePrefixOnly, normalizeCountryToAlpha3, normalizePhoneToE164 } from "../lib/geo";
-import { DEFAULT_CURRENCY_CODE } from "../lib/normalize";
+import { businessCurrency } from "../lib/businessCurrency";
+import { normalizeCurrencyCode } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import {
   buildCreateSyncFields,
@@ -80,7 +81,7 @@ function buildPayload(args: Record<string, unknown>) {
     numNights: num(args.numNights) ?? 0,
     numGuests: num(args.numGuests) ?? 0,
     totalPrice: num(args.totalPrice) ?? 0,
-    currency: opt(args.currency) ?? DEFAULT_CURRENCY_CODE,
+    currency: normalizeCurrencyCode(args.currency),
     netAmount: optNum(args.netAmount),
     environmentTax: num(args.environmentTax) ?? 0,
     guestServiceFee: optNum(args.guestServiceFee),
@@ -114,12 +115,14 @@ const upsertBooking: RpcHandler = async ({ env, pool, session, args }) => {
       const existing = requestedId ? await getBookingRow(tx, orgId, requestedId) : null;
       const publicId = existing?.publicId ?? requestedId ?? await allocatePublicId("bookings", (c) => existsBookingPid(tx, orgId, c));
       const now = Date.now();
+      // A booking that names no currency keeps its own, or takes the business currency.
+      const currency = payload.currency ?? existing?.currency ?? (await businessCurrency(tx, orgId));
       let after: Booking;
       if (existing) {
-        const rows = await tx.update(bookings).set({ ...payload, ...(args.syncId ? { syncId: args.syncId } : {}), updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(bookings.version) }).where(and(eq(bookings.organizationId, orgId), eq(bookings.publicId, publicId), eq(bookings.version, expectedVersion ?? existing.version), isNull(bookings.deletedAt))).returning();
+        const rows = await tx.update(bookings).set({ ...payload, currency, ...(args.syncId ? { syncId: args.syncId } : {}), updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(bookings.version) }).where(and(eq(bookings.organizationId, orgId), eq(bookings.publicId, publicId), eq(bookings.version, expectedVersion ?? existing.version), isNull(bookings.deletedAt))).returning();
         after = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getBookingRow(tx, orgId, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, bookingStatus: record.bookingStatus, deletedAt: record.deletedAt }) });
       } else {
-        await tx.insert(bookings).values({ organizationId: orgId, publicId, createdAt: now, ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }), ...payload });
+        await tx.insert(bookings).values({ organizationId: orgId, publicId, createdAt: now, ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }), ...payload, currency });
         after = (await getBookingRow(tx, orgId, publicId))!;
       }
       await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "booking", before: existing, after } : { action: "create", entityType: "booking", before: null, after });

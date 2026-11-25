@@ -135,7 +135,7 @@ const PurchaseOrderDialog = ({
   // state only through the actions dialog. We keep the current value so an edit
   // save preserves it.
   const [status, setStatus] = useState<PurchaseOrderStatus>("draft");
-  const [currency, setCurrency] = useState<string>("EUR");
+  const [currency, setCurrency] = useState<string | null>(null);
   const [shippingCost, setShippingCost] = useState<string>("0");
   const [discountAmount, setDiscountAmount] = useState<string>("0");
   const [paymentMethod, setPaymentMethod] = useState<string>("");
@@ -358,7 +358,7 @@ const PurchaseOrderDialog = ({
           expectedDate: expectedDate || undefined,
           shippingCost: Number(shippingCost) || 0,
           discountAmount: Number(discountAmount) || 0,
-          currency: sanitizeText(currency, 10) || organizationCurrency,
+          currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
           paymentMethod: sanitizeText(paymentMethod, 50) || undefined,
           // Preserve the existing payment status; payment is managed on Expenses.
           paymentStatus,
@@ -387,7 +387,7 @@ const PurchaseOrderDialog = ({
         expectedDate: expectedDate || undefined,
         shippingCost: Number(shippingCost) || 0,
         discountAmount: Number(discountAmount) || 0,
-        currency: sanitizeText(currency, 10) || organizationCurrency,
+        currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
         paymentMethod: sanitizeText(paymentMethod, 50) || undefined,
         paymentStatus,
         shippingAddress: sanitizeText(shippingAddress, 1000) || undefined,
@@ -942,7 +942,7 @@ const PurchaseOrderDialog = ({
                   <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
                   <CurrencySelect
                     id="currency"
-                    value={currency}
+                    value={currency ?? undefined}
                     onValueChange={setCurrency}
                     disabled={isReadOnly}
                   />

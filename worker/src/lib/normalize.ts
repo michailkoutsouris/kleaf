@@ -3,7 +3,7 @@
 // NOTE (Phase 4 hardening): the Convex handlers used the full zod schemas in
 // src/lib/validation.ts plus libphonenumber-js (src/shared/phone) and
 // src/shared/currency. Porting those verbatim is deferred; these keep the same
-// shape (trim, E.164-ish, currency default) so behavior is close and the
+// shape (trim, E.164-ish, ISO 4217 currency) so behavior is close and the
 // transport/idempotency contract is exercised end-to-end.
 
 export function toOptionalString(value: unknown): string | undefined {
@@ -22,11 +22,15 @@ export function toOptionalPhone(value: unknown): string | undefined {
   return toOptionalString(value);
 }
 
-export const DEFAULT_CURRENCY_CODE = "EUR";
+const ISO_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
 
-export function normalizeCurrencyCode(value: unknown): string {
+/**
+ * An ISO 4217 code in capitals, or null. There is no default currency: a record
+ * with none named takes the business currency from the settings.
+ */
+export function normalizeCurrencyCode(value: unknown): string | null {
   const next = typeof value === "string" ? value.trim().toUpperCase() : "";
-  return /^[A-Z]{3}$/.test(next) ? next : DEFAULT_CURRENCY_CODE;
+  return ISO_CURRENCIES.has(next) ? next : null;
 }
 
 // Convex's `country` was normalized to ISO alpha-3 via src/shared/country.

@@ -27,6 +27,7 @@ import {
 } from "../db/schema";
 import type { OrgSession } from "../session";
 import type { Env } from "../types";
+import { normalizeCurrencyCode } from "../lib/normalize";
 import { appointmentUtcRange, computerTimeZone } from "../lib/zonedDateTime";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
 
@@ -69,7 +70,8 @@ export interface BookingSettings {
   accentColor: string;
   languages: Array<"el" | "en">;
   defaultLanguage: "el" | "en";
-  currency: string;
+  /** The business currency: the booking page has none of its own. */
+  currency: string | null;
   timezone: string;
   homeUrl: string;
   staffClosures: StaffClosureRule[];
@@ -90,7 +92,7 @@ export const DEFAULT_BOOKING_HOURS: Record<string, BookingHoursDay> = {
   "7": { open: false, from: "09:00", to: "14:00" },
 };
 
-export function readBookingSettings(row: { data?: unknown } | null): BookingSettings {
+export function readBookingSettings(row: { data?: unknown; currency?: unknown } | null): BookingSettings {
   const data = (row?.data ?? {}) as { booking?: Partial<BookingSettings> };
   const b = data.booking ?? {};
   const languages = Array.isArray(b.languages)
@@ -142,10 +144,7 @@ export function readBookingSettings(row: { data?: unknown } | null): BookingSett
       : b.defaultLanguage === "en"
         ? "en"
         : "el",
-    currency:
-      typeof b.currency === "string" && /^[A-Z]{3}$/.test(b.currency)
-        ? b.currency
-        : "EUR",
+    currency: normalizeCurrencyCode(row?.currency),
     timezone:
       typeof b.timezone === "string" && b.timezone.trim()
         ? b.timezone.trim().slice(0, 100)
@@ -276,13 +275,13 @@ async function orgByToken(env: Env, token: string) {
   if (!token || token.length < 16 || token.length > 64) return null;
   const sql = getSql(env);
   const rows = (await sql(
-    `SELECT organization_id, data FROM settings
+    `SELECT organization_id, data, currency FROM settings
      WHERE data->'booking'->>'token' = $1 AND deleted_at IS NULL LIMIT 1`,
     [token],
-  )) as Array<{ organization_id: string; data: unknown }>;
+  )) as Array<{ organization_id: string; data: unknown; currency: string | null }>;
   const row = rows[0];
   if (!row) return null;
-  const booking = readBookingSettings({ data: row.data });
+  const booking = readBookingSettings(row);
   if (!booking.enabled || booking.token !== token) return null;
   return { organizationId: row.organization_id, booking };
 }

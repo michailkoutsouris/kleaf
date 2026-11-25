@@ -1,6 +1,7 @@
 // Argument schemas for worker/src/routes/settings.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; the handler keeps its own
-// "must be a positive number" check and currency normalization (EUR fallback).
+// "must be a positive number" check and currency normalization.
+import { normalizeCurrencyCode } from "../lib/normalize";
 import { isTimeZone } from "../lib/zonedDateTime";
 import { idArg, money, mutationBase, noArgs, z } from "./common";
 
@@ -10,7 +11,12 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       baseRegisterAmount: money,
-      currency: z.string().max(16).optional().nullable(),
+      // The business currency; left out (or null) keeps the current one.
+      currency: z
+        .string()
+        .refine((code) => normalizeCurrencyCode(code) !== null, "must be an ISO 4217 currency code")
+        .optional()
+        .nullable(),
     })
     .passthrough(),
   // Payment identifiers for the IRIS/SEPA document QR. Empty iban clears.
@@ -35,7 +41,6 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
       accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().nullable(),
       languages: z.array(z.enum(["el", "en"])).min(1).max(2).optional().nullable(),
       defaultLanguage: z.enum(["el", "en"]).optional().nullable(),
-      bookingCurrency: z.string().regex(/^[A-Z]{3}$/).optional().nullable(),
       timezone: z.string().min(1).max(100).optional().nullable(),
       homeUrl: z.string().max(200).optional().nullable(),
       staffClosures: z.array(z.object({
