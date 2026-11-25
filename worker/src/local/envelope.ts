@@ -9,6 +9,7 @@
 import { argon2id } from "hash-wasm";
 
 import { RpcError } from "../lib/rpc-error";
+import { businessFileDamaged, TOO_NEW_MESSAGE } from "./upgrade";
 
 export type Argon2Params = {
   memoryKiB: number;
@@ -261,17 +262,13 @@ export function parseEnvelope(text: string): KeyEnvelope {
     // reported below
   }
   if (parsed?.format !== "lm-korvin-key-envelope" || !parsed.slots?.passphrase || !parsed.slots.recovery) {
-    throw new RpcError({
-      status: 422,
-      code: "BUSINESS_FILE_DAMAGED",
-      message: "The business file's key envelope is missing or damaged.",
-    });
+    throw businessFileDamaged();
   }
   if (parsed.version !== 1) {
     throw new RpcError({
       status: 422,
       code: "BUSINESS_FILE_TOO_NEW",
-      message: "This business file was made by a newer version of LM Korvin.",
+      message: TOO_NEW_MESSAGE,
     });
   }
   return parsed as KeyEnvelope;

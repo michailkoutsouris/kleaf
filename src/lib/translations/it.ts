@@ -4670,4 +4670,11 @@ export const it: Record<string, string> = {
   "Customer country is required": "Il paese del cliente è obbligatorio",
   "Customer country is invalid": "Il paese del cliente non è valido",
   "This row couldn't be saved.": "Non è stato possibile salvare questa riga.",
+  "This business file is damaged": "Questo file aziendale è danneggiato",
+  "This business file needs a newer LM Korvin": "Questo file aziendale richiede una versione più recente di LM Korvin",
+  "This business file could not be upgraded": "Non è stato possibile aggiornare questo file aziendale",
+  "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.": "Questo file aziendale è danneggiato e non può essere aperto. Ripristini il suo backup più recente per continuare a lavorare.",
+  "This business file was made by a newer version of LM Korvin. Update LM Korvin to open it.": "Questo file aziendale è stato creato da una versione più recente di LM Korvin. Aggiorni LM Korvin per aprirlo.",
+  "This business file could not be upgraded to this version of LM Korvin. Nothing in it was changed, and the version you used before still opens it. Please report this problem.": "Non è stato possibile aggiornare questo file aziendale a questa versione di LM Korvin. Non è stato modificato nulla, e la versione che usava prima lo apre ancora. Segnali questo problema.",
+  "This folder is not an LM Korvin business file.": "Questa cartella non è un file aziendale di LM Korvin.",
 };

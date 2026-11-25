@@ -89,3 +89,74 @@ describe("the gate's page outline", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 });
+
+describe("a business file this version can't use", () => {
+  const refusing = (code: string, message: string) =>
+    fakeDesktop(false, { unlock: vi.fn(async () => ({ status: 422, body: { code, message } })) });
+
+  async function unlockWith(api: KorvinDesktop) {
+    const user = await renderGate(api);
+    await user.type(await screen.findByLabelText("Passphrase"), "the passphrase");
+    await user.click(screen.getByRole("button", { name: "Unlock" }));
+    return user;
+  }
+
+  it("when damaged, says so and offers to restore a backup", async () => {
+    const api = refusing(
+      "BUSINESS_FILE_DAMAGED",
+      "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
+    );
+    const user = await unlockWith(api);
+
+    expect(await screen.findByRole("heading", { name: "This business file is damaged" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Restore your latest backup of it to keep working.");
+    await user.click(screen.getByRole("button", { name: "Restore a backup" }));
+    expect(await screen.findByRole("heading", { name: "Restore a backup" })).toBeInTheDocument();
+  });
+
+  it("when made by a newer version, asks for an update", async () => {
+    const api = refusing(
+      "BUSINESS_FILE_TOO_NEW",
+      "This business file was made by a newer version of LM Korvin. Update LM Korvin to open it.",
+    );
+    await unlockWith(api);
+
+    expect(await screen.findByRole("heading", { name: "This business file needs a newer LM Korvin" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Update LM Korvin to open it.");
+    expect(screen.queryByText("The records")).not.toBeInTheDocument();
+  });
+
+  it("when its upgrade failed, says nothing was changed and lets the person try again", async () => {
+    const api = refusing(
+      "BUSINESS_FILE_UPGRADE_FAILED",
+      "This business file could not be upgraded to this version of LM Korvin. Nothing in it was changed, and the version you used before still opens it. Please report this problem.",
+    );
+    const user = await unlockWith(api);
+
+    expect(await screen.findByRole("heading", { name: "This business file could not be upgraded" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Nothing in it was changed");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Unlock your business file" })).toBeInTheDocument();
+  });
+
+  it("when the last business file could not even be opened at start, shows why instead of a new setup", async () => {
+    const api = fakeDesktop(false, {
+      status: vi.fn(async () => ({
+        status: 200,
+        body: {
+          path: PATH,
+          locked: true,
+          problem: {
+            code: "BUSINESS_FILE_DAMAGED",
+            message: "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
+          },
+        },
+      })),
+    });
+    await renderGate(api);
+
+    expect(await screen.findByRole("heading", { name: "This business file is damaged" })).toBeInTheDocument();
+    expect(screen.getByText("My business")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Create your business file" })).not.toBeInTheDocument();
+  });
+});

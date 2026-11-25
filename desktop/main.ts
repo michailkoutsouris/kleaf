@@ -130,17 +130,21 @@ const remember = createRemember({
 
 /**
  * The service's state; selects the last business file (locked) if none is.
- * `keyringUnlock` tells the unlock screen to try the keyring first.
+ * `keyringUnlock` tells the unlock screen to try the keyring first. When the
+ * last business file can't be opened (damaged, or from a newer version),
+ * `problem` says why, so the window explains it instead of starting over.
  */
 async function status(): Promise<Reply> {
   let reply = await call({ op: "status" });
   const last = await lastBusinessFile();
+  let problem: { path: string; problem: unknown } | null = null;
   if ((reply.body as { path: string | null }).path === null && last && isBusinessFile(last)) {
-    await call({ op: "open", path: last });
+    const opened = await call({ op: "open", path: last });
+    if (opened.status !== 200) problem = { path: last, problem: opened.body };
     reply = await call({ op: "status" });
   }
   const body = reply.body as { keyringSlot?: boolean };
-  return { ...reply, body: { ...body, keyringUnlock: remember.offersUnlock(Boolean(body.keyringSlot)) } };
+  return { ...reply, body: { ...body, keyringUnlock: remember.offersUnlock(Boolean(body.keyringSlot)), ...problem } };
 }
 
 // ── windows, lock and business files ────────────────────────────────────────
@@ -335,14 +339,20 @@ function registerIpc() {
     const checked = unlockSecret(secret);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
     const reply = await call({ op: "unlock", secret: checked });
-    if (reply.status === 200) unlocked();
+    if (reply.status === 200) {
+      unlocked();
+      void reportBackupFailure(reply); // the backup written before an upgrade
+    }
     return reply;
   });
 
   ipcMain.handle("korvin:unlock-with-keyring", async (event) => {
     fromApp(event);
     const reply = await remember.unlock();
-    if (reply.status === 200) unlocked();
+    if (reply.status === 200) {
+      unlocked();
+      void reportBackupFailure(reply); // the backup written before an upgrade
+    }
     return reply;
   });
 

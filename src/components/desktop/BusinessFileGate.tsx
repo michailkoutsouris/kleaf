@@ -20,6 +20,7 @@ import {
   MIN_PASSPHRASE_LENGTH,
   onShowRestoreScreen,
   type BusinessFileStatus,
+  type DesktopError,
   type KorvinDesktop,
 } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
@@ -51,6 +52,63 @@ function ErrorLine({ text }: { text: string | null }) {
       {text}
     </p>
   ) : null;
+}
+
+/** Why a business file can't be used by this version, by error code. Nothing in the file was changed. */
+const FILE_PROBLEMS: Record<string, string> = {
+  BUSINESS_FILE_DAMAGED: "This business file is damaged",
+  BUSINESS_FILE_TOO_NEW: "This business file needs a newer LM Korvin",
+  BUSINESS_FILE_UPGRADE_FAILED: "This business file could not be upgraded",
+};
+
+const fileProblem = (body: unknown) => {
+  const error = body as DesktopError | null;
+  return error?.code && error.code in FILE_PROBLEMS ? error : null;
+};
+
+/** A damaged business file points to its backup; one from a newer version asks for an update. */
+function FileProblemScreen({
+  api,
+  path,
+  problem,
+  onRestore,
+  onCreate,
+  onRetry,
+}: {
+  api: KorvinDesktop;
+  path: string;
+  problem: DesktopError;
+  onRestore: () => void;
+  onCreate: () => void;
+  onRetry?: () => void;
+}) {
+  return (
+    <Screen title={t(FILE_PROBLEMS[problem.code!])} description={fileName(path)}>
+      <ErrorLine text={desktopErrorText(problem)} />
+      {problem.code === "BUSINESS_FILE_DAMAGED" ? (
+        <Button className="w-full" onClick={onRestore}>
+          <RotateCcw className="h-4 w-4" />
+          {t("Restore a backup")}
+        </Button>
+      ) : null}
+      {problem.code === "BUSINESS_FILE_UPGRADE_FAILED" && onRetry ? (
+        <Button className="w-full" onClick={onRetry}>
+          <ArrowLeft className="h-4 w-4" />
+          {t("Try again")}
+        </Button>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="ghost" onClick={() => void api.open()}>
+          <FolderOpen className="h-4 w-4" />
+          {t("Open another business file")}
+        </Button>
+        <Button variant="ghost" onClick={onCreate}>
+          <Plus className="h-4 w-4" />
+          {t("Create a new business file")}
+        </Button>
+      </div>
+    </Screen>
+  );
 }
 
 function CreateScreen({
@@ -312,6 +370,7 @@ function UnlockScreen({
   tryKeyring,
   onUnlocked,
   onCreate,
+  onRestore,
 }: {
   api: KorvinDesktop;
   path: string;
@@ -319,10 +378,12 @@ function UnlockScreen({
   tryKeyring: boolean;
   onUnlocked: () => void;
   onCreate: () => void;
+  onRestore: () => void;
 }) {
   const [useRecoveryKey, setUseRecoveryKey] = useState(false);
   const [secret, setSecret] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<DesktopError | null>(null);
   const [busy, setBusy] = useState(false);
   const [keyringBusy, setKeyringBusy] = useState(tryKeyring);
   const triedKeyring = useRef(false);
@@ -332,6 +393,7 @@ function UnlockScreen({
     triedKeyring.current = true;
     void api.unlockWithKeyring().then((reply) => {
       if (reply.status === 200) return onUnlocked();
+      setProblem(fileProblem(reply.body));
       setError(`${desktopErrorText(reply.body)} ${t("Unlock with the passphrase or the recovery key.")}`);
       setKeyringBusy(false);
     });
@@ -343,12 +405,29 @@ function UnlockScreen({
     setError(null);
     try {
       const reply = await api.unlock(useRecoveryKey ? { recoveryKey: secret } : { passphrase: secret });
-      if (reply.status === 200) onUnlocked();
-      else setError(desktopErrorText(reply.body));
+      if (reply.status === 200) return onUnlocked();
+      setProblem(fileProblem(reply.body));
+      setError(desktopErrorText(reply.body));
     } finally {
       setBusy(false);
     }
   };
+
+  if (problem) {
+    return (
+      <FileProblemScreen
+        api={api}
+        path={path}
+        problem={problem}
+        onRestore={onRestore}
+        onCreate={onCreate}
+        onRetry={() => {
+          setProblem(null);
+          setError(null);
+        }}
+      />
+    );
+  }
 
   return (
     <Screen title={t("Unlock your business file")} description={fileName(path)}>
@@ -456,6 +535,17 @@ export function DesktopGate({ api, children }: { api: KorvinDesktop; children: R
       />
     );
   }
+  if (status.problem) {
+    return (
+      <FileProblemScreen
+        api={api}
+        path={status.path}
+        problem={status.problem}
+        onRestore={() => setScreen("restore")}
+        onCreate={() => setScreen("create")}
+      />
+    );
+  }
   if (status.locked) {
     return (
       <UnlockScreen
@@ -464,6 +554,7 @@ export function DesktopGate({ api, children }: { api: KorvinDesktop; children: R
         tryKeyring={Boolean(status.keyringUnlock)}
         onUnlocked={() => void refresh()}
         onCreate={() => setScreen("create")}
+        onRestore={() => setScreen("restore")}
       />
     );
   }

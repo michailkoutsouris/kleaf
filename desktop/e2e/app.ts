@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const MAIN = fileURLToPath(new URL("../build/main.cjs", import.meta.url));
+/** The unpackaged app's entry: this checkout's build, or another one's (KORVIN_MAIN, e.g. an older version). */
+export const MAIN = process.env.KORVIN_MAIN || fileURLToPath(new URL("../build/main.cjs", import.meta.url));
 /**
  * The packaged test build's executable, when the suite drives it (Seam 3);
  * otherwise the unpackaged app from the repository.
@@ -246,3 +247,45 @@ export async function recordMeasurements(values: Record<string, unknown>) {
   const current = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
   await writeFile(file, JSON.stringify({ ...current, ...values }, null, 2));
 }
+
+/**
+ * Opens the database of a closed business file in the test process with its
+ * raw key (as revealed in Settings), the way standard SQLCipher tools do,
+ * through the worker's own SQLite module.
+ */
+export function openBusinessDatabase(file: string, databaseKey: string) {
+  const Database = createRequire(new URL("../../worker/package.json", import.meta.url))("better-sqlite3");
+  const db = new Database(file);
+  db.pragma("cipher = 'sqlcipher'");
+  db.pragma("legacy = 4");
+  db.key(Buffer.from(`x'${databaseKey}'`));
+  return db as {
+    pragma(sql: string, options?: { simple: boolean }): unknown;
+    prepare(sql: string): { run(...params: unknown[]): unknown; all(...params: unknown[]): unknown[] };
+    close(): void;
+  };
+}
+
+/** The raw database key, as Settings reveals it after the passphrase is typed again. */
+export async function revealedKey(page: Page): Promise<string> {
+  const { body } = await page.evaluate(
+    (passphrase) =>
+      (window as never as { korvinDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).korvinDesktop.revealKey(
+        passphrase,
+      ),
+    PASSPHRASE,
+  );
+  return body.databaseKey;
+}
+
+/** Calls an RPC from the window, as the app's own client does. */
+export const rpc = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
+  page.evaluate(
+    async ({ name, args }) => {
+      const response = await fetch(`/api/rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
+      if (!response.ok) throw new Error(`${name}: ${response.status} ${await response.text()}`);
+      return response.json();
+    },
+    { name, args },
+  ) as Promise<T>;
+

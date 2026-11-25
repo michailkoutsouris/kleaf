@@ -5,8 +5,11 @@ import { t } from "@/lib/i18n";
 
 export type DesktopReply<T = unknown> = { status: number; body: T };
 export type DesktopError = { code?: string; message?: string };
-/** `keyringUnlock`: the unlock screen tries "Remember on this computer" before asking for the passphrase. */
-export type BusinessFileStatus = { path: string | null; locked: boolean; keyringUnlock?: boolean };
+/**
+ * `keyringUnlock`: the unlock screen tries "Remember on this computer" before asking for the passphrase.
+ * `problem`: why the last business file could not be opened at start (it is `path`, and stays unchanged).
+ */
+export type BusinessFileStatus = { path: string | null; locked: boolean; keyringUnlock?: boolean; problem?: DesktopError };
 /** "Remember on this computer" (Linux): offered only with a real desktop keyring. */
 export type KeyringSettings = { offered: boolean; on: boolean };
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };

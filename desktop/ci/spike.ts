@@ -4,6 +4,10 @@
 //                                       network disconnected, checks the installed release fuses,
 //                                       launches each one offline, and keeps one installed; records
 //                                       installer sizes; prints the kept executable (for KORVIN_APP)
+//   bun desktop/ci/spike.ts install-over
+//                                       installs this build's kept package type over an installed
+//                                       older version with the network disconnected, as a person
+//                                       updating by hand would; prints the executable (for KORVIN_APP)
 //   bun desktop/ci/spike.ts test-build  turns the kept install into the test build (inspector on)
 //   bun desktop/ci/spike.ts offline -- <command...>
 //                                       runs <command> with all outbound traffic blocked and
@@ -268,15 +272,32 @@ async function checkInstalledFuses(exe: string, label: string) {
 const installOffline = (label: string, command: string[], { blocked }: { blocked?: string } = {}) =>
   offlineChecked(command, `install ${label}`, { app: blocked ?? command[0] });
 
-async function install() {
+function releasePackages() {
   const packages = readdirSync(RELEASE).filter((name) => /\.(dmg|exe|msi|AppImage|deb|rpm)$/.test(name));
   if (packages.length === 0) throw new Error(`No packages in ${RELEASE}`);
+  return packages;
+}
+
+/** The release package with extension `ext`. */
+const find = (ext: string) => {
+  const name = releasePackages().find((p) => p.endsWith(ext));
+  if (!name) throw new Error(`No ${ext} package was built`);
+  return join(process.cwd(), RELEASE, name);
+};
+
+/** Where the Windows installers put the app's executable, once it is there. */
+const windowsExe = () => {
+  const local = process.env.LOCALAPPDATA!;
+  return [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
+    .flatMap((dir) => ["lm-korvin", "LM Korvin"].map((folder) => join(dir, folder, "LM Korvin.exe")))
+    .find(existsSync);
+};
+const LINUX_EXE = "/opt/LM Korvin/lm-korvin";
+const MAC_APP = "/Applications/LM Korvin.app";
+
+async function install() {
+  const packages = releasePackages();
   await record({ installers: Object.fromEntries(packages.map((name) => [name, statSync(join(RELEASE, name)).size])) });
-  const find = (ext: string) => {
-    const name = packages.find((p) => p.endsWith(ext));
-    if (!name) throw new Error(`No ${ext} package was built`);
-    return join(process.cwd(), RELEASE, name);
-  };
   const installed: Record<string, string> = {};
   const openActions: Record<string, string | null> = {};
   let kept: string;
@@ -290,15 +311,11 @@ async function install() {
     ]);
     // LaunchServices learns the app's file type, as when the person opens it the first time.
     run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", "/Applications/LM Korvin.app"]);
-    kept = installed.dmg = "/Applications/LM Korvin.app/Contents/MacOS/LM Korvin";
+    kept = installed.dmg = `${MAC_APP}/Contents/MacOS/LM Korvin`;
     await checkInstalledFuses(kept, "dmg");
     await smoke(kept, "dmg");
   } else if (platform === "win32") {
-    const local = process.env.LOCALAPPDATA!;
-    const where = () =>
-      [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
-        .flatMap((dir) => ["lm-korvin", "LM Korvin"].map((folder) => join(dir, folder, "LM Korvin.exe")))
-        .find(existsSync);
+    const where = windowsExe;
     const msiexec = "C:\\Windows\\System32\\msiexec.exe";
     const msi = find(".msi");
     // cmd's start /wait: the installers are GUI programs, which cmd would not wait for.
@@ -329,7 +346,7 @@ async function install() {
     run(appimage, ["--appimage-extract"], { cwd: extracted, stdio: "ignore" });
     await checkInstalledFuses(join(extracted, "squashfs-root", "lm-korvin"), "AppImage");
     await smoke(appimage, "AppImage");
-    const exe = "/opt/LM Korvin/lm-korvin";
+    const exe = LINUX_EXE;
     await installOffline("rpm", ["sudo", "rpm", "-i", "--nodeps", "--force", find(".rpm")]);
     installed.rpm = exe;
     openActions.rpm = expectOpenAction("rpm", true);
@@ -344,6 +361,44 @@ async function install() {
     await smoke(exe, "deb");
   }
   await record({ installedOffline: installed, openInLmKorvin: openActions });
+  await writeFile(KEPT, kept);
+  console.log(kept);
+}
+
+/**
+ * Installs this build's kept package type over the older version `install`
+ * left installed, the way a person updates by hand: the dmg's app replaces the
+ * old one in Applications (Finder's "Replace"), the NSIS installer runs over
+ * the old install, and dpkg upgrades the deb.
+ */
+async function installOver() {
+  let kept: string;
+  if (platform === "darwin") {
+    const mount = mkdtempSync(join(tmpdir(), "korvin-dmg-"));
+    await installOffline("dmg over the older version", [
+      "sh",
+      "-c",
+      `hdiutil attach -nobrowse -readonly -mountpoint '${mount}' '${find(".dmg")}' && rm -rf '${MAC_APP}' && cp -R '${mount}/LM Korvin.app' /Applications/ && hdiutil detach '${mount}'`,
+    ]);
+    kept = `${MAC_APP}/Contents/MacOS/LM Korvin`;
+  } else if (platform === "win32") {
+    const older = windowsExe();
+    if (!older) throw new Error("No older LM Korvin.exe is installed");
+    const before = statSync(older).mtimeMs;
+    const nsis = find(".exe");
+    await installOffline("nsis over the older version", ["start", "/wait", '""', `"${nsis}"`, "/S"], { blocked: nsis });
+    // The NSIS installer may return before the new files are all in place.
+    for (let i = 0; i < 60 && !(windowsExe() && statSync(windowsExe()!).mtimeMs !== before); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+    }
+    kept = windowsExe() ?? "";
+    if (!kept || statSync(kept).mtimeMs === before) throw new Error("The NSIS installer did not replace the older LM Korvin.exe");
+  } else {
+    await installOffline("deb over the older version", ["sudo", "dpkg", "-i", find(".deb")]);
+    kept = LINUX_EXE;
+  }
+  await checkInstalledFuses(kept, "installed over the older version");
+  await record({ installedOver: kept });
   await writeFile(KEPT, kept);
   console.log(kept);
 }
@@ -402,6 +457,7 @@ async function glibc() {
 
 const [command, ...rest] = process.argv.slice(2);
 if (command === "install") await install();
+else if (command === "install-over") await installOver();
 else if (command === "test-build") await testBuild();
 else if (command === "glibc") await glibc();
 else if (command === "uninstall") await uninstall();
@@ -409,6 +465,6 @@ else if (command === "offline" && rest[0] === "--") {
   const exe = existsSync(KEPT) ? readFileSync(KEPT, "utf8") : undefined;
   await offlineChecked(rest.slice(1), process.env.KORVIN_EGRESS_LABEL || "packaged suite", { app: exe });
 } else {
-  console.error("usage: bun desktop/ci/spike.ts install | test-build | glibc | uninstall | offline -- <command...>");
+  console.error("usage: bun desktop/ci/spike.ts install | install-over | test-build | glibc | uninstall | offline -- <command...>");
   process.exit(2);
 }

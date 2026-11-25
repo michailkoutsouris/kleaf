@@ -7,7 +7,6 @@ import { existsSync } from "node:fs";
 import { mkdir, open as openFile, readdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError } from "../lib/rpc-error";
@@ -41,6 +40,7 @@ import {
   type SlotName,
 } from "./envelope";
 import { markBusinessFileFolder } from "./folder-look";
+import { checkBusinessFile, readMigrations, schemaVersion, upgrade } from "./upgrade";
 
 /**
  * A business file is a folder holding these (plus the database's -wal/-shm
@@ -170,9 +170,13 @@ async function writeEnvelope(folder: string, envelope: KeyEnvelope) {
  * `argon2` pins the passphrase-slot cost instead of calibrating it to this
  * computer (about 0.5–1 s); tests pin the RFC 9106 floor to stay fast.
  * `now` is the clock that decides the day of an automatic backup.
+ * `migrationsFolder` is the migration chain (tests run older and newer ones).
  */
-export function createLocalService(options: { argon2?: Argon2Params; now?: () => Date } = {}) {
+export function createLocalService(
+  options: { argon2?: Argon2Params; now?: () => Date; migrationsFolder?: string } = {},
+) {
   const now = options.now ?? (() => new Date());
+  const migrations = readMigrations(options.migrationsFolder ?? MIGRATIONS_FOLDER);
   let file: { path: string; envelope: KeyEnvelope; backups: BackupState } | null = null;
   let open: { writer: Connection; reader: Connection } | null = null;
   const changeListeners = new Set<(change: LocalChange) => void>();
@@ -211,23 +215,49 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
   }
 
   /**
-   * Opens the writer (running pending migrations), then the read-only reader.
-   * The service never keeps the data key: it is zeroed once both connections
-   * hold it, so closing them on lock leaves no key in the service.
+   * Opens the writer and the read-only reader, checks the business file and
+   * upgrades it (upgrade.ts). Before an upgrade, when a backup folder is
+   * chosen, a backup of the file as it was goes there ("before upgrade",
+   * never pruned); that attempt is returned, and a failed one doesn't stop the
+   * upgrade, which changes nothing unless it completes. The service never
+   * keeps the data key: it is zeroed once both connections hold it, so
+   * closing them on lock leaves no key in the service.
    */
-  function openDatabase(path: string, dataKey: Uint8Array) {
+  async function openDatabase(path: string, dataKey: Uint8Array): Promise<BackupRecord | null> {
+    const locksBefore = locks;
+    const selected = file!;
     const databasePath = join(path, BUSINESS_FILE.database);
+    let writer: Connection | undefined;
+    let reader: Connection;
     try {
-      const writer = openConnection(databasePath, dataKey);
-      try {
-        migrate(writer.db, { migrationsFolder: MIGRATIONS_FOLDER });
-        open = { writer, reader: openConnection(databasePath, dataKey, { readOnly: true }) };
-      } catch (error) {
-        writer.raw.close();
-        throw error;
-      }
+      writer = openConnection(databasePath, dataKey);
+      reader = openConnection(databasePath, dataKey, { readOnly: true });
+    } catch (error) {
+      writer?.raw.close();
+      throw error;
     } finally {
       dataKey.fill(0);
+    }
+    const close = () => {
+      reader.raw.close();
+      writer.raw.close();
+    };
+    try {
+      const version = checkBusinessFile(writer.raw, migrations);
+      const pending = version < migrations.length;
+      const backup = pending && selected.backups.folder ? await backUp({ reader }, selected, "before upgrade") : null;
+      // A lock while the backup was written wins over this open.
+      if (locks !== locksBefore) throw lockedError();
+      if (open || file !== selected) {
+        close(); // already unlocked meanwhile, or another file was opened
+        return null;
+      }
+      upgrade(writer.raw, migrations, version);
+      open = { writer, reader };
+      return backup;
+    } catch (error) {
+      close();
+      throw error;
     }
   }
 
@@ -239,14 +269,15 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
   async function backUp(
     connections: { reader: Connection },
     selected: NonNullable<typeof file>,
-    automatic: boolean,
+    kind: "on demand" | "automatic" | "before upgrade",
   ): Promise<BackupRecord> {
+    const automatic = kind === "automatic";
     const at = now();
     const state = selected.backups;
     let record: BackupRecord;
     try {
       if (!state.folder) throw noBackupFolder();
-      const name = `${basename(selected.path).replace(/\.korvin$/, "")} ${localDay(at)} ${localTime(at)}${automatic ? " automatic" : ""}`;
+      const name = `${basename(selected.path).replace(/\.korvin$/, "")} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
       let target = join(state.folder, name + BACKUP_EXTENSION);
       for (let n = 2; existsSync(target); n++) target = join(state.folder, `${name} (${n})${BACKUP_EXTENSION}`);
       await writeBackup(connections.reader, selected.envelope, target, at);
@@ -283,7 +314,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       try {
         const latest = selected?.backups.automatic.at(-1);
         const due = selected?.backups.folder && (!latest || localDay(new Date(latest.at)) !== localDay(now()));
-        return due ? await backUp(closing, selected, true) : null;
+        return due ? await backUp(closing, selected, "automatic") : null;
       } finally {
         closing.reader.raw.close();
         closing.writer.raw.close();
@@ -307,7 +338,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       );
       await writeEnvelope(path, envelope);
       file = { path, envelope, backups: noBackups() };
-      openDatabase(path, dataKey);
+      await openDatabase(path, dataKey);
       await markFolder(path);
       return { recoveryKey };
     },
@@ -316,12 +347,18 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
     async open(path: string) {
       await lock();
       file = null;
-      const text = await readFile(join(path, BUSINESS_FILE.envelope), "utf8").catch(() => "");
-      file = { path, envelope: parseEnvelope(text), backups: await readBackupState(path) };
+      const text = await readFile(join(path, BUSINESS_FILE.envelope), "utf8").catch(() => null);
+      if (text === null && !existsSync(join(path, BUSINESS_FILE.database))) {
+        throw new RpcError({ status: 404, code: "NOT_A_BUSINESS_FILE", message: "This folder is not an LM Korvin business file." });
+      }
+      file = { path, envelope: parseEnvelope(text ?? ""), backups: await readBackupState(path) };
     },
 
-    /** Unlocks the selected business file with its passphrase, recovery key or keyring secret. */
-    async unlock(secret: UnlockSecret | KeyringSecret) {
+    /**
+     * Unlocks the selected business file with its passphrase, recovery key or
+     * keyring secret. Returns the backup written before an upgrade, if any.
+     */
+    async unlock(secret: UnlockSecret | KeyringSecret): Promise<BackupRecord | null> {
       const { path, envelope } = selectedFile();
       const locksBefore = locks;
       const dataKey =
@@ -335,9 +372,9 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       }
       if (open || file?.path !== path) {
         dataKey.fill(0); // already unlocked meanwhile, or another file was opened
-        return;
+        return null;
       }
-      openDatabase(path, dataKey);
+      return openDatabase(path, dataKey);
     },
 
     lock,
@@ -360,7 +397,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       const selected = file;
       if (!current || !selected) throw lockedError();
       if (!selected.backups.folder) throw noBackupFolder();
-      const record = await backUp(current, selected, false);
+      const record = await backUp(current, selected, "on demand");
       if (!record.ok) throw new RpcError({ status: 500, code: "BACKUP_FAILED", message: record.message! });
       return record;
     },
@@ -381,7 +418,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
         await rm(staging, { recursive: true, force: true }); // left by an interrupted restore
         await mkdir(staging, { recursive: true, mode: 0o700 });
         await writeFile(join(staging, BUSINESS_FILE.database), snapshot, { mode: 0o600, flush: true });
-        checkRestoredDatabase(join(staging, BUSINESS_FILE.database), dataKey);
+        checkRestoredDatabase(join(staging, BUSINESS_FILE.database), dataKey, migrations);
         await writeFile(join(staging, BUSINESS_FILE.envelope), JSON.stringify(envelope, null, 2), {
           mode: 0o600,
           flush: true,
@@ -395,7 +432,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       }
       const closed = await lock();
       file = { path, envelope, backups: noBackups() };
-      openDatabase(path, dataKey);
+      await openDatabase(path, dataKey);
       await markFolder(path);
       return closed;
     },
@@ -497,6 +534,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
         path: file?.path ?? null,
         locked: open === null,
         keyringSlot: Boolean(file?.envelope.slots.keyring),
+        schemaVersion: open ? schemaVersion(open.reader.raw) : null,
         backup: file ? { folder: file.backups.folder, last: file.backups.last } : null,
         connections: open
           ? { writer: connectionSettings(open.writer), reader: connectionSettings(open.reader) }
