@@ -10,6 +10,7 @@ import {
   answerOpenDialog,
   answerSaveDialog,
   appProcesses,
+  chooseBusinessCountry,
   clickMenu,
   createBusinessFile,
   goTo,
@@ -48,6 +49,8 @@ test("first run creates a business file, prints the recovery key and opens the a
   ({ app, page } = await launch(space.userData));
   const path = join(space.dir, "Acme Workshop.korvin");
 
+  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  await chooseBusinessCountry(page, "Greece");
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat the passphrase").fill("something else");

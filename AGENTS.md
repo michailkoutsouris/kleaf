@@ -83,7 +83,9 @@ Read before you change anything:
   and in the boot script's `shipped` list in `index.html`. The language picker marks
   a language beta while its `LANGUAGES` review is `pending`. When a native speaker's
   corrections are merged, replace that entry with `reviewed`, naming the reviewer
-  and the date.
+  and the date. Until the person picks one (in the sidebar's Settings menu, kept
+  on this computer, apart from the business country), the interface starts in
+  the computer's first preferred language that ships, else English.
 - **Formats:** every date, time, number, percentage and amount goes through
   `src/lib/formats.ts` (`formatNumber`, `formatDate`, `formatTimeAgo`,
   `weekStartsOn`, `countryName`; `formatMoney` in `src/shared/currency.ts` uses it).
@@ -147,8 +149,10 @@ holder of its data key (ADR-0002). The desktop window, the MCP bridge and the
 later browser view are thin adapters over it. Its interface is
 `createLocalService()` in `service.ts`:
 
-- `create(path, passphrase)` makes a business file in a new or empty folder,
-  leaves it unlocked and returns the `recoveryKey` to print. `open(path)`
+- `create(path, passphrase, setup)` makes a business file in a new or empty
+  folder, leaves it unlocked and returns the `recoveryKey` to print. `setup`
+  is the business country, `{ country, currency? }` (see "Country presets"),
+  checked before anything is written. `open(path)`
   selects one, locked (closing any previous one). `unlock({ passphrase })`,
   `unlock({ recoveryKey })` or `unlock({ keyringSecret })` opens it; `lock()`
   closes it, and a lock that comes while an unlock derives the key wins (that
@@ -276,11 +280,12 @@ the fixed local owner. The business profile (the optional issuer details on
 business documents) is `businessProfile.getBusinessProfile` /
 `saveBusinessProfile`, one `business_profile` row per business file. The
 general (base register amount and business currency), payment and
-procurement settings, the business time zone and the internal schedule's
-rules are one `settings` row, created with the business file (holding the
-computer's time zone; `settings.getSettings` returns the defaults for
-anything not saved); undoing a settings change from History restores its
-previous values.
+procurement settings, the business time zone, the internal schedule's
+rules and what the country preset seeded are one `settings` row, created
+with the business file (holding the computer's time zone and the preset's
+settings; `settings.getSettings` returns the defaults for anything not
+saved); undoing a settings change from History restores its previous
+values.
 
 The catalog (`routes/catalog.ts`, `routes/productCatalogLinks.ts`) is on the
 business file: items, the owner's own templates, bundles, inventory components
@@ -293,7 +298,7 @@ unit codes (`pcs`, `hour`, `service`, `night`, …) that `formatUnitLabel`
 catalog (`data/greek-starter-catalog.json`) ships with the app and is never
 copied into a business file: `catalog.listTemplates` filters it, and its
 templates have stable `TPL-NACE<code>` ids. For now every business file offers
-it; it follows the business country once setup asks for one. Test:
+it, whatever its business country; it is to become the Greek preset's. Test:
 `worker/tests/local/catalog.test.ts`.
 
 Price lists (`routes/priceLists.ts`, PLS-, with quantity tiers PLI-) run on
@@ -394,7 +399,8 @@ files as `GET /api/files/<id>`, so the SPA
 runs on the local service with the RPC client unchanged. `bun run dev:local`
 (root or `worker/`) opens or creates `worker/dev-business.korvin` (git-ignored;
 `KORVIN_BUSINESS_FILE` and `KORVIN_PASSPHRASE` override it, the default
-passphrase is "development only") and listens on `127.0.0.1:8787`, where
+passphrase is "development only"; a new one's business country is
+`KORVIN_COUNTRY`, Greece by default) and listens on `127.0.0.1:8787`, where
 `bun run dev` proxies `/api`. It runs on Node through `tsx`. Pages whose
 module is not ported yet get `RPC_NOT_AVAILABLE` (501) and show their
 empty or error state.
@@ -460,8 +466,9 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   typed in `src/lib/desktop.ts`). The main process picks every path in a native
   dialog: never add a preload call that takes a path.
 - `BusinessFileGate` (`src/components/desktop/`) renders nothing from the
-  records until the business file is unlocked: first-run setup (the recovery
-  key, then the backup folder), restoring a backup, or the unlock screen. A
+  records until the business file is unlocked: first-run setup (the business
+  country, the passphrase, the recovery key, then the backup folder; never the
+  business profile), restoring a backup, or the unlock screen. A
   business file this version can't use gets its own screen instead
   (`FileProblemScreen`): damaged (Restore a backup), from a newer version
   (update LM Korvin) or a failed upgrade (nothing changed, Try again), also
@@ -740,6 +747,30 @@ libphonenumber-js → `geo-data.ts`).
 (EU-27, UK, Other); `src/shared/country-presets.ts` validates it and checks tax
 IDs. Adding a country means adding data with sources, never a country-specific
 code path. See `data/README.md`.
+
+- Setup's first step lists every preset by its name in the interface language,
+  Other last (`src/lib/business-countries.ts`), and asks for the business
+  currency when the preset has none (Other). Creating the business file
+  (`create(path, passphrase, { country, currency })`, `countrySettings` in
+  `worker/src/routes/settings.ts`) refuses a key with no preset
+  (`UNKNOWN_BUSINESS_COUNTRY`) or a missing currency
+  (`BUSINESS_CURRENCY_REQUIRED`) before writing anything, then copies the
+  preset into the settings row once: the currency, `pricesIncludeTax`,
+  `taxCodes`, `taxGroups`, `defaultTaxGroup`, `taxId` (label, prefix, format,
+  checksum), `documentValidity` (the flag and the notice, with `on: true`)
+  and `documentTitles`, beside `country`. The business time zone is the
+  computer's, not the preset's hint.
+- `settings.getSettings` returns them (null in a business file from before
+  setup asked). `settings.updateCountrySettings` replaces any of them, each
+  given field whole (every tax group must name existing codes, and the default
+  group must exist); the business country stays as chosen, and nothing applies
+  a preset again. Settings > Financial Settings shows the business country.
+- Behaviour follows these settings, never the country:
+  `tools/country-code-branches.test.ts` fails on code in `src/`,
+  `worker/src/` or `desktop/` that compares against a preset's code, its
+  alpha-3 code or its tax-ID prefix. Tests:
+  `worker/tests/local/business-country.test.ts`,
+  `desktop/e2e/business-country.spec.ts`.
 
 ## Typography: Greek glyphs
 

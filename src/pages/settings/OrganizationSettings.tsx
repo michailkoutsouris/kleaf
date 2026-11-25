@@ -287,6 +287,7 @@ const OrganizationSettings = () => {
 
           {/* ── Cash Register ────────────────────────────────────── */}
           <SettingsCashRegisterSection
+            country={savedSettings?.country}
             baseAmount={baseAmount}
             currency={organizationCurrency}
             onBaseAmountChange={setBaseAmount}

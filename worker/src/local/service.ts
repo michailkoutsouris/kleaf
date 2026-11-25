@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError } from "../lib/rpc-error";
 import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
-import { createSettings, readBusinessTimeZone } from "../routes/settings";
+import { countrySettings, createSettings, readBusinessTimeZone, type CountrySetup } from "../routes/settings";
 import type { ChangeSource, LocalSession } from "../routes/types";
 import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
@@ -324,9 +324,14 @@ export function createLocalService(
   }
 
   return {
-    /** Creates a business file in an empty or new folder and leaves it unlocked. */
-    async create(path: string, passphrase: string): Promise<{ recoveryKey: string }> {
+    /**
+     * Creates a business file in an empty or new folder and leaves it
+     * unlocked. `setup` names its business country, whose preset seeds the
+     * settings (a business file from before setup asked has none).
+     */
+    async create(path: string, passphrase: string, setup?: CountrySetup): Promise<{ recoveryKey: string }> {
       requirePassphrase(passphrase);
+      const seeded = setup && countrySettings(setup);
       await requireNewFolder(path);
       await lock();
       file = null;
@@ -340,7 +345,7 @@ export function createLocalService(
       await writeEnvelope(path, envelope);
       file = { path, envelope, backups: noBackups() };
       await openDatabase(path, dataKey);
-      await createSettings(open!.writer.db, LOCAL_ORGANIZATION_ID);
+      await createSettings(open!.writer.db, LOCAL_ORGANIZATION_ID, seeded);
       await markFolder(path);
       return { recoveryKey };
     },

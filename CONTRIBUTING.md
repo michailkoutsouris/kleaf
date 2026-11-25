@@ -33,8 +33,8 @@ bun run --cwd worker test:local   # local service tests on encrypted business fi
 ```
 <!-- /quickstart -->
 
-On first start the app asks you to create a business file: pick a folder and
-a passphrase, and use made-up records. The app makes no outbound requests (run
+On first start the app asks for your business country, then for a folder and a
+passphrase for the new business file. Use made-up records. The app makes no outbound requests (run
 from source, it does not even check for updates), so it works with the network off.
 
 CI follows this quickstart as written on a clean runner with no secrets

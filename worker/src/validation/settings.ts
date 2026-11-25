@@ -5,6 +5,58 @@ import { normalizeCurrencyCode } from "../lib/normalize";
 import { isTimeZone } from "../lib/zonedDateTime";
 import { idArg, money, mutationBase, noArgs, z } from "./common";
 
+// The settings a country preset seeds (data/country-presets.json), in its shapes.
+const wording = z.record(z.string().max(16), z.string().max(2_000));
+const taxCodeId = z.string().min(1).max(64);
+const compiles = (pattern: string) => {
+  try {
+    new RegExp(pattern);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const documentKind = z.string().min(1).max(200);
+const countrySettings = {
+  pricesIncludeTax: z.boolean(),
+  taxCodes: z
+    .array(
+      z.object({
+        id: taxCodeId,
+        label: wording,
+        rate: z.number().min(0).max(100),
+        kind: z.enum(["standard", "reduced", "zero", "exempt", "reverse-charge"]),
+        note: wording,
+        applyOnTop: z.boolean(),
+      }),
+    )
+    .max(200),
+  taxGroups: z.array(z.object({ id: taxCodeId, label: wording, codes: z.array(taxCodeId).max(20) })).max(200),
+  defaultTaxGroup: taxCodeId,
+  taxId: z
+    .object({
+      label: wording,
+      prefix: z.string().max(8),
+      format: z.string().max(500).refine(compiles, "must be a regular expression"),
+      checksum: z
+        .object({
+          algorithm: z.literal("weighted-mod"),
+          weights: z.array(z.number().int()).min(1).max(30),
+          modulus: z.number().int().min(2),
+        })
+        .nullable(),
+    })
+    .nullable(),
+  documentValidity: z.object({
+    requiresCertifiedChannel: z.boolean().nullable(),
+    notice: z.object({ text: wording, canTurnOff: z.boolean(), on: z.boolean() }).nullable(),
+  }),
+  documentTitles: z.record(
+    z.string().max(16),
+    z.object({ invoice: documentKind, receipt: documentKind, creditNote: documentKind, deliveryNote: documentKind, quote: documentKind }),
+  ),
+};
+
 export const settingsSchemas: Record<string, z.ZodTypeAny> = {
   "settings.getSettings": noArgs,
   "settings.updateSettings": z
@@ -78,6 +130,10 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
       ...mutationBase,
       timeZone: z.string().max(100).refine(isTimeZone, "Unknown time zone"),
     })
+    .passthrough(),
+  // Any of the settings the country preset seeded; each one given replaces it.
+  "settings.updateCountrySettings": z
+    .object({ ...mutationBase, ...z.object(countrySettings).partial().shape })
     .passthrough(),
   "settings.updatePaymentSettings": z
     .object({

@@ -4,6 +4,8 @@
 //   KORVIN_BUSINESS_FILE  folder of the business file (default: ./dev-business.korvin)
 //   KORVIN_PASSPHRASE     its passphrase (default: "development only"; keep real
 //                         records out of a file that uses the default)
+//   KORVIN_COUNTRY        a new file's business country, a country preset's key
+//                         (default: GR); KORVIN_CURRENCY with OTHER
 //   PORT                  port to listen on (default: 8787)
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -20,7 +22,8 @@ if (existsSync(join(path, BUSINESS_FILE.envelope))) {
   await service.open(path);
   await service.unlock({ passphrase });
 } else {
-  const { recoveryKey } = await service.create(path, passphrase);
+  const setup = { country: process.env.KORVIN_COUNTRY || "GR", currency: process.env.KORVIN_CURRENCY };
+  const { recoveryKey } = await service.create(path, passphrase, setup);
   console.log(`Created a business file at ${path}\nRecovery key: ${recoveryKey}`);
 }
 
