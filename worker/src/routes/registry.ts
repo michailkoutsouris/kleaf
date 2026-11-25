@@ -1,4 +1,5 @@
 import { activityHandlers } from "./activity";
+import { agentGrantHandlers, agentGrantMutations } from "./agentGrants";
 import { recurringExpenseHandlers, recurringExpenseMutations } from "./recurringExpenses";
 import { reminderHandlers } from "./reminders";
 import { deletesHandlers } from "./deletes";
@@ -103,6 +104,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...shiftHandlers,
   ...calendarHandlers,
   ...crmHandlers,
+  ...agentGrantHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
@@ -159,6 +161,7 @@ export const MUTATION_NAMES = new Set<string>([
   ...shareMutations,
   ...shiftMutations,
   ...crmMutations,
+  ...agentGrantMutations,
 ]);
 
 // ── Fail-closed registration check ──────────────────────────────────────────

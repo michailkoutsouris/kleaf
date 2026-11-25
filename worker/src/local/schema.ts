@@ -958,6 +958,31 @@ export const activityLog = sqliteTable(
   ],
 );
 
+// ── agent grants ────────────────────────────────────────────────────────────
+
+/**
+ * Permissions for named AI agents to read through the local connector. The
+ * token is shown once and only its SHA-256 is kept, so a grant works only on
+ * this business file. `clientLabel` is what the agent's client last reported:
+ * a display label, never its identity. A revoked grant keeps its row.
+ */
+export const agentGrants = sqliteTable(
+  "agent_grants",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // AGT-XXXXXXXX
+    agentName: text().notNull(),
+    tokenHash: text().notNull(),
+    clientLabel: text(),
+    revokedAt: integer(),
+  },
+  (t) => [
+    uniqueIndex("agent_grants_public").on(t.organizationId, t.publicId),
+    uniqueIndex("agent_grants_token").on(t.tokenHash),
+  ],
+);
+
 // ── idempotency receipts ────────────────────────────────────────────────────
 
 export const mutationReceipts = sqliteTable(
