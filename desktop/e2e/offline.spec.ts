@@ -303,7 +303,7 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     await goTo(page, "/settings/organization");
     const backups = page.getByRole("region", { name: "Backups" });
     await backups.getByRole("button", { name: "Back up now" }).click();
-    await expect(backups.getByText(/^Succeeded/)).toBeVisible();
+    await expect(backups.getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
     await backups.getByRole("button", { name: "Restore a backup" }).click();
     const [backup] = (await readdir(folder)).filter((name) => !name.includes("automatic")); // the lock wrote one
     await answerOpenDialog(app, join(folder, backup));

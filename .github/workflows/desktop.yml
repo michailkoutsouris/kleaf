@@ -63,11 +63,14 @@ jobs:
         run: |
           sudo rm -f /var/lib/man-db/auto-update
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump sqlcipher gnome-keyring dbus-x11 libglib2.0-bin cups cups-pdf
+          sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump gnome-keyring dbus-x11 libglib2.0-bin cups cups-pdf tcl libssl-dev
           # What the deb depends on, which any desktop Ubuntu has: dpkg installs offline but resolves nothing.
           sudo apt-get install -y --no-install-recommends libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
           sudo systemctl start cups
-          echo "SQLCIPHER=$(command -v sqlcipher)" >> "$GITHUB_ENV"
+          # Ubuntu 22.04 packages SQLCipher 3.4.1, which cannot read the SQLCipher 4 format: build the 4.6.1 tool.
+          curl -fsSL https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.6.1.tar.gz | tar -xz -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/sqlcipher-4.6.1" && ./configure --enable-tempstore=yes CFLAGS="-DSQLITE_HAS_CODEC" LDFLAGS="-lcrypto" >/dev/null && make -j4 sqlite3 >/dev/null)
+          echo "SQLCIPHER=$RUNNER_TEMP/sqlcipher-4.6.1/sqlite3" >> "$GITHUB_ENV"
           lpstat -p PDF && echo "KORVIN_TEST_PRINTER=PDF" >> "$GITHUB_ENV" || true
       - name: macOS tools (SQLCipher, a test printer)
         if: runner.os == 'macOS'
@@ -83,10 +86,12 @@ jobs:
           else
             echo "::warning::No test printer"
           fi
-      - name: Windows test printer
+      - name: Windows test printer and screen
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          # The runners' 1024-pixel screen would put the app in its narrow layout, which the suite does not drive.
+          "KORVIN_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV
           try {
             Add-PrinterPort -Name "$env:RUNNER_TEMP\korvin-print.pdf"
             Add-Printer -Name KorvinTestPrinter -DriverName "Microsoft Print To PDF" -PortName "$env:RUNNER_TEMP\korvin-print.pdf"
@@ -178,6 +183,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Windows screen
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"KORVIN_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV'
       - name: Linux tools
         if: runner.os == 'Linux'
         run: |

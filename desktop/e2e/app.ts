@@ -12,6 +12,11 @@ export const MAIN = fileURLToPath(new URL("../build/main.cjs", import.meta.url))
  */
 export const PACKAGED = process.env.KORVIN_APP || null;
 export const PASSPHRASE = "correct horse battery staple";
+/**
+ * Chromium switches for the test machine, not the app (KORVIN_TEST_SWITCHES, space-separated):
+ * CI's Windows runners have a 1024-pixel screen, too narrow for the desktop layout the tests use.
+ */
+const TEST_SWITCHES = process.env.KORVIN_TEST_SWITCHES?.split(" ").filter(Boolean) ?? [];
 
 /** A temp folder for one test: the app's user data and the business files. */
 export async function workspace() {
@@ -32,7 +37,7 @@ export async function launch(
 ) {
   const app = await electron.launch({
     // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
-    ...(PACKAGED ? { executablePath: PACKAGED, args: switches, chromiumSandbox: true } : { args: [MAIN, ...switches] }),
+    ...(PACKAGED ? { executablePath: PACKAGED, args: [...TEST_SWITCHES, ...switches], chromiumSandbox: true } : { args: [MAIN, ...switches] }),
     env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env },
   });
   const page = await app.firstWindow();

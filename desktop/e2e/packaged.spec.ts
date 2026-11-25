@@ -77,7 +77,7 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
 
   await goTo(page, "/settings/organization");
   await backupsSection().getByRole("button", { name: "Back up now" }).click();
-  await expect(backupsSection().getByText(/^Succeeded/)).toBeVisible();
+  await expect(backupsSection().getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
   await app.close();
 
   // A clean computer: no remembered business file, and the backup carried over on its own.
@@ -166,7 +166,7 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
   expect(attachment.length).toBeGreaterThan(200);
   await goTo(page, "/settings/organization");
   await backupsSection().getByRole("button", { name: "Back up now" }).click();
-  await expect(backupsSection().getByText(/^Succeeded/)).toBeVisible();
+  await expect(backupsSection().getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
   await goTo(page, "/operations/customers");
   await expect(page.getByText("Plaintextmarker Zq8Lm Customer").first()).toBeVisible();
 
@@ -283,13 +283,14 @@ test("a standard SQLCipher tool opens a copy of the business file with its revea
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
   const copy = join(space.dir, "business-copy.db");
   await copyFile(join(path, "business.db"), copy);
-  const output = execFileSync(sqlcipher!, [copy], {
+  const version = execFileSync(sqlcipher!, [":memory:"], { input: "PRAGMA cipher_version;\n", encoding: "utf8" }).trim();
+  const run = spawnSync(sqlcipher!, [copy], {
     input: `PRAGMA key = "x'${body.databaseKey}'";\nPRAGMA cipher_compatibility = 4;\nSELECT full_name FROM customers;\n`,
     encoding: "utf8",
   });
-  const version = execFileSync(sqlcipher!, [":memory:"], { input: "PRAGMA cipher_version;\n", encoding: "utf8" }).trim();
-  await recordMeasurements({ sqlcipherInterop: { tool: version, opened: output.includes("Read By SQLCipher") } });
-  expect(output).toContain("Read By SQLCipher");
+  const opened = run.stdout.includes("Read By SQLCipher");
+  await recordMeasurements({ sqlcipherInterop: { tool: version, opened, error: run.stderr.trim() || null } });
+  expect(opened, run.stderr).toBe(true);
 });
 
 /** How the OS's file manager shows `path`: as one item or a folder, and with which type. */
