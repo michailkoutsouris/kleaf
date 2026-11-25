@@ -434,6 +434,123 @@ export const inventorySuppliers = sqliteTable(
   ],
 );
 
+// ── calendar ────────────────────────────────────────────────────────────────
+
+/** Custom events. `calendar_id` is a built-in calendar id ("custom", …) or a local calendar's CLS- publicId. */
+export const calendarEvents = sqliteTable(
+  "calendar_events",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // CAL-XXXXXXXX
+    ...syncState(),
+    calendarId: text(),
+    title: text().notNull(),
+    description: text(),
+    location: text(),
+    startAt: text().notNull(),
+    endAt: text(),
+    allDay: bool(),
+    color: text(),
+    notes: text(),
+    recurrence: text({ mode: "json" }), // { frequency, interval, until?, count? }
+    isActive: bool(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("cal_events_org").on(t.organizationId),
+    uniqueIndex("cal_events_public").on(t.organizationId, t.publicId),
+    index("cal_events_start").on(t.organizationId, t.startAt),
+  ],
+);
+
+/** Local calendars: the owner's own calendars beside the built-in ones. */
+export const calendarSources = sqliteTable(
+  "calendar_sources",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // CLS-XXXXXXXX
+    ...syncState(),
+    title: text().notNull(),
+    color: text().notNull(),
+    defaultVisible: bool(),
+    isActive: bool(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("cal_sources_org").on(t.organizationId),
+    uniqueIndex("cal_sources_public").on(t.organizationId, t.publicId),
+  ],
+);
+
+// ── CRM ─────────────────────────────────────────────────────────────────────
+
+export const leads = sqliteTable(
+  "leads",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // LED-XXXXXXXX
+    ...syncState(),
+    title: text().notNull(),
+    contactName: text(),
+    companyName: text(),
+    phone: text(),
+    email: text(),
+    source: text(), // referral | phone | walk_in | website | other
+    stage: text().notNull(), // new | contacted | offer | won | lost
+    valueEstimate: money(),
+    customerPublicId: text(), // CUS- once converted or linked
+    quotePublicId: text(), // QUO- when an offer went out
+    nextFollowUpAt: text(), // YYYY-MM-DD
+    wonAt: integer(),
+    lostAt: integer(),
+    lostReason: text(),
+    notes: text(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("leads_org").on(t.organizationId),
+    uniqueIndex("leads_public").on(t.organizationId, t.publicId),
+    index("leads_stage").on(t.organizationId, t.stage),
+    index("leads_followup").on(t.organizationId, t.nextFollowUpAt),
+    foreignKey({
+      name: "leads_customer_fk",
+      columns: [t.organizationId, t.customerPublicId],
+      foreignColumns: [customers.organizationId, customers.publicId],
+    }),
+  ],
+);
+
+export const leadActivities = sqliteTable(
+  "lead_activities",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // LDA-XXXXXXXX
+    ...syncState(),
+    leadPublicId: text().notNull(),
+    kind: text().notNull(), // note | call | email | meeting | stage_change
+    body: text(),
+    happenedAt: integer().notNull(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("lead_act_org").on(t.organizationId),
+    uniqueIndex("lead_act_public").on(t.organizationId, t.publicId),
+    index("lead_act_lead").on(t.organizationId, t.leadPublicId),
+    foreignKey({
+      name: "lead_act_lead_fk",
+      columns: [t.organizationId, t.leadPublicId],
+      foreignColumns: [leads.organizationId, leads.publicId],
+    }),
+  ],
+);
+
+export type Lead = typeof leads.$inferSelect;
+export type LeadActivity = typeof leadActivities.$inferSelect;
+
 // ── settings ────────────────────────────────────────────────────────────────
 
 /**

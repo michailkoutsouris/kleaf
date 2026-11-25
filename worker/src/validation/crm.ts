@@ -4,6 +4,9 @@ import { dateString, idArg, mediumText, money, mutationBase, optionalIdArg, shor
 export const crmSchemas: Record<string, z.ZodTypeAny> = {
   "crm.listLeads": z.object({ stage: z.string().max(20).optional().nullable() }).passthrough(),
   "crm.listActivities": z.object({ leadId: idArg }).passthrough(),
+  "crm.listDueFollowUps": z
+    .object({ onOrBefore: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected a YYYY-MM-DD date") })
+    .passthrough(),
   "crm.upsertLead": z
     .object({
       ...mutationBase,

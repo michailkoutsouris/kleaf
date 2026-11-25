@@ -61,10 +61,10 @@ writes only the database.
 | `activity` | `list`, `reverse`, `reverseAnalyze` | None (local service) |
 | `bookings` | `deleteBooking`, `getBooking`, `listBookings`, `setMyDataStatus`, `upsertBooking` | None: `setMyDataStatus` only records flags the owner sets |
 | `businessProfile` | `getBusinessProfile`, `saveBusinessProfile` | None (local service) |
-| `calendar` | `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendarEvent` | None |
+| `calendar` | `deleteCalendar`, `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendar`, `upsertCalendarEvent` | None |
 | `catalog` | `deleteCatalogItem`, `getCatalogItem`, `listCatalogItems`, `listTemplates`, `upsertCatalogItem` | None |
 | `clientRegistry` | `deleteEntry`, `listEntries`, `recordExit`, `registerEntry`, `submitEntry` | `submitEntry`: client-registry transmission |
-| `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
+| `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listDueFollowUps`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
 | `customerSales` | `deleteCustomerSale`, `listCustomerSales`, `upsertCustomerSale` | None |
 | `customers` | `deleteCustomer`, `getCreditStatus`, `getCustomer`, `getCustomerStats`, `getImportPreview`, `importCustomers`, `listCustomers`, `updateCustomerAvatar`, `upsertCustomer` | None (local service): a replaced avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
 | `entities` | `deleteAnalyze` | None (local service) |

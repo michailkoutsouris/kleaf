@@ -203,9 +203,21 @@ function restoreFields(db: LocalDb, table: string, entity: Row, before: Row, aft
   db.run(sql`UPDATE ${identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
 }
 
-function undelete(db: LocalDb, table: string, entity: Row | null, before: Row, now: number) {
+function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, before: Row, now: number) {
+  const { table } = desc;
   const columns = columnsOf(db, table);
   if (entity) {
+    // Owned child rows the delete soft-deleted with it (in the same instant) come back too.
+    if (entity.deleted_at != null) {
+      for (const ref of desc.cascadeRefs) {
+        const refColumns = columnsOf(db, ref.table);
+        if (!refColumns.has(ref.column) || !refColumns.has("deleted_at")) continue;
+        db.run(sql`
+          UPDATE ${identifier(ref.table)} SET ${list([sql`"deleted_at" = NULL`, sql`"deleted_by_user_id" = NULL`, ...touched(refColumns, now)])}
+          WHERE (${identifier(ref.column)} = ${entity.public_id} OR ${identifier(ref.column)} = ${entity.id ?? NEVER_MATCH})
+            AND "deleted_at" = ${entity.deleted_at}`);
+      }
+    }
     const sets = [sql`"deleted_at" = NULL`, sql`"deleted_by_user_id" = NULL`];
     if (columns.has("is_active")) sets.push(sql`"is_active" = 1`);
     db.run(sql`UPDATE ${identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
@@ -257,7 +269,7 @@ export function applyReverse(
   } else if (entry.action === "update") {
     if (entityBefore && entry.before) restoreFields(tx, desc.table, entityBefore, entry.before, entry.after, now);
   } else if (entry.action === "delete") {
-    if (entry.before) undelete(tx, desc.table, entityBefore, entry.before, now);
+    if (entry.before) undelete(tx, desc, entityBefore, entry.before, now);
   }
   const entityAfter = loadEntity(tx, desc, organizationId, entry.entity_public_id);
 

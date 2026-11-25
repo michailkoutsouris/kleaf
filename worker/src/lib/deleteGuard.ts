@@ -44,6 +44,19 @@ export interface EntityDeleteGuard {
 const PO_OPEN = "status NOT IN ('cancelled','closed') AND deleted_at IS NULL";
 
 export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
+  calendar_source: {
+    table: "calendar_sources",
+    blockers: [
+      {
+        key: "events",
+        label: "calendar event",
+        kind: "manual",
+        table: "calendar_events",
+        where: "organization_id = $2 AND calendar_id = $1 AND deleted_at IS NULL",
+      },
+    ],
+  },
+
   inventory_supplier: {
     table: "inventory_suppliers",
     blockers: [

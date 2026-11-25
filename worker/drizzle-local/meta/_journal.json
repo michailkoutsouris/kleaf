@@ -50,6 +50,13 @@
       "when": 1795584977747,
       "tag": "0006_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795587565762,
+      "tag": "0007_calendar_crm",
+      "breakpoints": true
     }
   ]
 }
