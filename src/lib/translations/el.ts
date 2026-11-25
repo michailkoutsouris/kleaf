@@ -6026,4 +6026,5 @@ export const el: Record<string, string> = {
   "This staff member's topics, prices and durations now apply to the schedule.": "Τα θέματα, οι τιμές και οι διάρκειες αυτού του μέλους του προσωπικού ισχύουν πλέον στο πρόγραμμα.",
   "The staff calendar was updated.": "Το ημερολόγιο του προσωπικού ενημερώθηκε.",
   "Use the business catalog as the shared topic list for staff schedules.": "Χρησιμοποιήστε τον κατάλογο της επιχείρησης ως κοινή λίστα θεμάτων για τα προγράμματα του προσωπικού.",
+  "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "{{label}}: η τιμή δεν φαίνεται έγκυρη. Ελέγξτε για τυπογραφικό λάθος· μπορείτε πάντως να την αποθηκεύσετε.",
 };

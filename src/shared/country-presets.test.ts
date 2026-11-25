@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { taxIdWarning } from "@/lib/tax-id-warning";
 import { checkTaxId, type CountryPreset, findCountryPresetProblems } from "@/shared/country-presets";
 
 import presetFile from "../../data/country-presets.json";
@@ -136,5 +137,20 @@ describe("EU and UK VAT-number formats", () => {
     expect(checkTaxId(taxId, sample)).toBe(true);
     expect(checkTaxId(taxId, sample.slice(2))).toBe(true);
     for (const typo of mistyped) expect(checkTaxId(taxId, typo), typo).toBe(false);
+  });
+
+  // Customers and suppliers keep their country as ISO alpha-3.
+  const alpha3: Record<string, string> = {
+    AT: "AUT", BE: "BEL", BG: "BGR", CY: "CYP", CZ: "CZE", DE: "DEU", DK: "DNK", EE: "EST", ES: "ESP",
+    FI: "FIN", FR: "FRA", GR: "GRC", HR: "HRV", HU: "HUN", IE: "IRL", IT: "ITA", LT: "LTU", LU: "LUX",
+    LV: "LVA", MT: "MLT", NL: "NLD", PL: "POL", PT: "PRT", RO: "ROU", SE: "SWE", SI: "SVN", SK: "SVK",
+    GB: "GBR",
+  };
+
+  it.each(Object.entries(cases))("%s warns a customer or supplier there about mistypes only", (key, [sample, ...mistyped]) => {
+    const country = alpha3[key];
+    expect(taxIdWarning(country, sample)).toBeNull();
+    expect(taxIdWarning(country, sample.slice(2))).toBeNull();
+    for (const typo of mistyped) expect(taxIdWarning(country, typo), typo).not.toBeNull();
   });
 });

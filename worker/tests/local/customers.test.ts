@@ -106,6 +106,18 @@ describe("customer saves", () => {
     ]);
   });
 
+  it("store a tax ID that fails its country's check exactly as typed: the check only warns", async () => {
+    const { service, path } = await freshBusinessFile();
+    // Fabricated: a Greek ΑΦΜ with a wrong check digit, typed with its prefix and spaces.
+    const saved = await upsert(service, { fullName: "Typo Ltd", country: "GRC", taxId: "el 123 456 784" });
+
+    expect(await service.dispatch("customers.getCustomer", { id: saved.publicId }, "desktop")).toMatchObject({
+      taxId: "el 123 456 784",
+    });
+    const db = await inspect(path);
+    expect(db.all("SELECT tax_id FROM customers")).toEqual([{ tax_id: "el 123 456 784" }]);
+  });
+
   it("roll back fully when the save fails after its receipt is claimed", async () => {
     const { service, path } = await freshBusinessFile();
     await expect(

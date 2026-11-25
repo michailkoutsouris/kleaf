@@ -603,6 +603,7 @@ it.** Canonical homes:
 | --- | --- | --- |
 | Dialog field labels | `FieldLabel` (`ui/field.tsx`) — style is built in | bare `<FieldLabel htmlFor=…>`; **no** `className` with text/size classes. Raw `<Label>`/`<label>` above a form control is drift. A `FieldLabel` with no `htmlFor` names the `SelectTrigger` in its `Field` |
 | Required asterisk | `korvin-dialog-required` (index.css) | `<span className="korvin-dialog-required">*</span>` |
+| Field warning (a value that looks wrong but still saves) | `FieldWarning` (`ui/field.tsx`) | under the control, which points at it with `aria-describedby`; it never blocks the save (refusals stay destructive toasts) |
 | Metric-tile grid | `korvin-metric-grid` (index.css) | replaces `grid gap-4 md:grid-cols-2 xl:grid-cols-4` |
 | Uppercase micro-heading | `korvin-eyebrow` (index.css) | replaces `text-xs uppercase tracking-[0.08em] text-muted-foreground` |
 | Metric tiles / stat cards | `MetricTile` (`ui/metric-tile.tsx`) | its label is text, not a heading, so the page outline stays h1 → h2 |
@@ -771,6 +772,12 @@ code path. See `data/README.md`.
   alpha-3 code or its tax-ID prefix. Tests:
   `worker/tests/local/business-country.test.ts`,
   `desktop/e2e/business-country.spec.ts`.
+
+The customer and supplier forms check a tax ID against the preset of the
+record's country (`taxIdWarning`, `src/lib/tax-id-warning.ts`, on this
+computer only). A mismatch shows a warning naming the preset's tax-ID label and
+never blocks saving: the form sends the tax ID as typed and the local service
+stores it unchanged. Countries without a preset, and "Other", take any tax ID.
 
 ## Typography: Greek glyphs
 

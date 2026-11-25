@@ -4723,4 +4723,5 @@ export const es: Record<string, string> = {
   "This staff member's topics, prices and durations now apply to the schedule.": "Los temas, precios y duraciones de este miembro del personal ya se aplican a la agenda.",
   "The staff calendar was updated.": "Se actualizó el calendario del personal.",
   "Use the business catalog as the shared topic list for staff schedules.": "Usa el catálogo de la empresa como lista común de temas para las agendas del personal.",
+  "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "{{label}}: el valor no parece válido. Revise si hay errores de escritura; puede guardarlo igualmente.",
 };

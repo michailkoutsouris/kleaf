@@ -199,11 +199,7 @@ export const supplierSchema = z.object({
     .string()
     .min(6, "Tax ID must be at least 6 characters")
     .max(30, "Tax ID must not exceed 30 characters")
-    .transform((val) => val.replace(/[\s./-]/g, "").toUpperCase())
-    .refine(
-      validateInternationalTaxId,
-      "Invalid Tax ID format. Supports international formats (Greece, EU, USA, Australia, etc.)"
-    ),
+    .transform((val) => val.replace(/[\s./-]/g, "").toUpperCase()),
   phone: z
     .string()
     .max(30)
@@ -472,14 +468,11 @@ export const customerSchema = z.object({
     .max(200, "Company name must not exceed 200 characters")
     .trim()
     .optional(),
+  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
   tax_id: z
     .string()
     .max(30, "Tax ID must not exceed 30 characters")
-    .optional()
-    .refine(
-      (val) => !val || validateInternationalTaxId(val),
-      "Invalid Tax ID format. Supports international formats (Greece, EU, USA, Australia, etc.)"
-    ),
+    .optional(),
   tax_office: z
     .string()
     .max(100, "Tax office must not exceed 100 characters")
@@ -814,11 +807,8 @@ export const inventorySupplierProfileSchema = z.object({
     .max(100, "Supplier name must not exceed 100 characters")
     .trim(),
   legalName: z.string().max(200).trim().optional(),
-  taxId: z
-    .string()
-    .max(30)
-    .optional()
-    .refine((val) => !val || validateInternationalTaxId(val), "Invalid Tax ID format. Supports international formats (Greece, EU, USA, Australia, etc.)"),
+  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
+  taxId: z.string().max(30).optional(),
   taxOffice: z.string().max(100).trim().optional(),
   supplierType: inventorySupplierTypeSchema,
   notes: z.string().max(2000).trim().optional(),
@@ -1037,11 +1027,7 @@ export const coreSupplierSchema = z.object({
     .string()
     .max(30, "Tax ID must not exceed 30 characters")
     .trim()
-    .optional()
-    .refine(
-      (val) => !val || validateInternationalTaxId(val),
-      "Invalid Tax ID format. Supports international formats (Greece, EU, USA, Australia, etc.)",
-    ),
+    .optional(),
   phone: z.string().max(30).trim().optional(),
   email: z
     .string()

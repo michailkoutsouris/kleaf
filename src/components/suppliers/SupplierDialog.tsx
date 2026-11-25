@@ -6,7 +6,7 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldWarning } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -47,7 +47,8 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
+import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
+import { taxIdWarning } from "@/lib/tax-id-warning";
 import { inventorySupplierProfileSchema, validateInput } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
@@ -250,6 +251,8 @@ const SupplierDialog = ({
     setContacts(newContacts);
   };
 
+  const taxIdHint = taxIdWarning(country, taxId);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -268,7 +271,8 @@ const SupplierDialog = ({
       const validation = validateInput(inventorySupplierProfileSchema, {
         name: sanitizeText(name, 100),
         legalName: sanitizeText(legalName, 200) || undefined,
-        taxId: sanitizeTaxId(taxId) || undefined,
+        // Saved as typed: the tax-ID check only warns (taxIdHint).
+        taxId: taxId.trim() || undefined,
         taxOffice: sanitizeText(taxOffice, 100) || undefined,
         supplierType,
         notes: sanitizeText(notes, 2000) || undefined,
@@ -477,7 +481,9 @@ const SupplierDialog = ({
                     onChange={(e) => setTaxId(e.target.value)}
                     placeholder={t("Enter tax ID")}
                     maxLength={30}
+                    aria-describedby={taxIdHint ? "taxId-warning" : undefined}
                   />
+                  {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
                 </Field>
 
                 {/* Tax Office */}
