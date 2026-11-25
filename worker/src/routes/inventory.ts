@@ -579,7 +579,7 @@ const listStockLevels: RpcHandler = async (ctx) => {
       location: item.locationId ? { id: item.locationId, name: placeName.get(item.locationId) ?? null } : null,
       quantityOnHand: item.currentStock,
     }))
-    .sort((l, r) => l.name.localeCompare(r.name) || String(l.location?.name).localeCompare(String(r.location?.name)))
+    .sort((l, r) => l.name.localeCompare(r.name) || (l.location?.name ?? "").localeCompare(r.location?.name ?? ""))
     .slice(0, Number(args.limit ?? 20));
 };
 
