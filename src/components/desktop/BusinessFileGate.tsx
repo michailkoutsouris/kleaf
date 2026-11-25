@@ -6,12 +6,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ArrowLeft, ArrowRight, FolderOpen, Loader2, Plus, RotateCcw, Unlock } from "@/components/ui/phosphor-icons";
 import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/typography";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import {
   desktop,
@@ -32,7 +33,10 @@ function Screen({ title, description, children }: { title: string; description?:
     <main className="flex min-h-screen items-center justify-center bg-background p-6">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-xl">{title}</CardTitle>
+          {/* Each gate screen is the whole page, so its title is the page's one level-1 heading. */}
+          <Text as="h1" variant="cardTitle" className="text-xl">
+            {title}
+          </Text>
           {description ? <CardDescription>{description}</CardDescription> : null}
         </CardHeader>
         <CardContent className="space-y-4">{children}</CardContent>
