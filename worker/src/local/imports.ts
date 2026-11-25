@@ -69,9 +69,14 @@ export async function checkImportRows<T>(
   return checked;
 }
 
-/** A number typed in a file: digits with one optional decimal point or comma ("12", "12.5", "12,5"). */
-export function parseImportNumber(text: string | undefined): number | null {
-  if (text == null || !/^-?\d+(?:[.,]\d+)?$/.test(text)) return null;
+/**
+ * A cell holding an amount of 0 or more: digits with one optional decimal
+ * point or comma ("12", "12.5", "12,5"). Undefined when the cell is blank.
+ */
+export function importAmount(values: Record<string, string>, field: string, message: string) {
+  const text = values[field];
+  if (text == null) return undefined;
+  if (!/^\d+(?:[.,]\d+)?$/.test(text)) throw new FieldError(field, message);
   return Number(text.replace(",", "."));
 }
 

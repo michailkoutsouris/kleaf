@@ -13,6 +13,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
+import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import {
   inventoryItems,
@@ -23,7 +24,8 @@ import {
   productServiceTemplates,
 } from "../local/schema";
 import { HttpError } from "../session";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { catalogImportCells } from "../validation/catalog";
+import { importLocationMatcher, requireLocation, resolveRequiredLocation } from "./locations";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
@@ -184,6 +186,29 @@ async function mapProduct(db: Db, orgId: string, item: Product) {
   };
 }
 
+/** The template a manual item with this code and name reuses: a starter template or an earlier one of the owner's. */
+async function findManualTemplate(db: Db, orgId: string, categoryCode: string | null, templateName: string) {
+  const starter = STARTER_TEMPLATES.find((t) => t.categoryCode === categoryCode && t.templateName === templateName);
+  if (starter) return starter;
+  const [dup] = await db.select().from(productServiceTemplates).where(and(
+    eq(productServiceTemplates.organizationId, orgId),
+    eq(productServiceTemplates.templateName, templateName),
+    categoryCode == null ? isNull(productServiceTemplates.categoryCode) : eq(productServiceTemplates.categoryCode, categoryCode),
+    isNull(productServiceTemplates.deletedAt),
+  )).limit(1);
+  return dup ?? null;
+}
+
+/** Whether a live catalog item already uses this template: a template is added to the catalog once. */
+async function templateInCatalog(db: Db, orgId: string, templatePublicId: string) {
+  const rows = await db.select({ id: productsServices.id }).from(productsServices).where(and(
+    eq(productsServices.organizationId, orgId),
+    eq(productsServices.templatePublicId, templatePublicId),
+    isNull(productsServices.deletedAt),
+  )).limit(1);
+  return rows.length > 0;
+}
+
 /**
  * The owner's own template for a manual item: its name, with an optional
  * classification code and label. A starter template or an earlier one of the
@@ -193,15 +218,8 @@ async function createManualTemplate(db: Db, orgId: string, mt: Record<string, an
   const categoryCode = toOptionalString(mt.categoryCode) ?? null;
   const templateName = String(mt.templateName ?? "").trim();
   if (!templateName) throw new HttpError(400, "Manual template requires a name");
-  const starter = STARTER_TEMPLATES.find((t) => t.categoryCode === categoryCode && t.templateName === templateName);
-  if (starter) return starter;
-  const [dup] = await db.select().from(productServiceTemplates).where(and(
-    eq(productServiceTemplates.organizationId, orgId),
-    eq(productServiceTemplates.templateName, templateName),
-    categoryCode == null ? isNull(productServiceTemplates.categoryCode) : eq(productServiceTemplates.categoryCode, categoryCode),
-    isNull(productServiceTemplates.deletedAt),
-  )).limit(1);
-  if (dup) return dup;
+  const existing = await findManualTemplate(db, orgId, categoryCode, templateName);
+  if (existing) return existing;
 
   const sector = getSectorByCategoryCode(categoryCode ?? undefined);
   const publicId = await allocatePublicId("productServiceTemplates", (c) => templateExists(db, c));
@@ -224,6 +242,31 @@ async function createManualTemplate(db: Db, orgId: string, mt: Record<string, an
     ...buildCreateSyncFields({ now }),
   }).returning();
   return saved!;
+}
+
+/** What a catalog item save stores from its arguments, its template and the owner's item type. */
+function catalogFields(args: Record<string, any>, template: Template, itemType: string) {
+  return {
+    templateId: template.publicId,
+    templatePublicId: template.publicId,
+    customName: String(args.customName ?? "").trim(),
+    defaultPrice: money(args.defaultPrice, 0),
+    vatRate: money(args.vatRate, 0),
+    itemType,
+    unitLabel: toOptionalString(args.unitLabel) ?? template.unitLabel ?? DEFAULT_UNIT,
+    isActive: args.isActive === undefined ? true : Boolean(args.isActive),
+    isPotentialSale: args.isPotentialSale === undefined ? true : Boolean(args.isPotentialSale),
+    appointmentDurationMinutes:
+      itemType === "service" && Number(args.appointmentDurationMinutes) >= 5
+        ? Math.min(1440, Math.trunc(Number(args.appointmentDurationMinutes)))
+        : null,
+    bookableOnline: itemType === "service" && args.bookableOnline === true,
+    isMadeInHouse: Boolean(args.isMadeInHouse),
+    notes: toOptionalString(args.notes),
+    categoryCode: template.categoryCode,
+    categoryLabel: template.categoryLabel,
+    templateName: template.templateName,
+  };
 }
 
 // ── handlers ────────────────────────────────────────────────────────────────
@@ -409,27 +452,7 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
       args.locationId != null && String(args.locationId).trim() !== ""
         ? await requireLocation(tx, orgId, args.locationId)
         : undefined;
-    const payload = {
-      templateId: template.publicId,
-      templatePublicId: template.publicId,
-      customName,
-      defaultPrice: money(args.defaultPrice, 0),
-      vatRate: money(args.vatRate, 0),
-      itemType,
-      unitLabel: toOptionalString(args.unitLabel) ?? template.unitLabel ?? DEFAULT_UNIT,
-      isActive: args.isActive === undefined ? true : Boolean(args.isActive),
-      isPotentialSale: args.isPotentialSale === undefined ? true : Boolean(args.isPotentialSale),
-      appointmentDurationMinutes:
-        itemType === "service" && Number(args.appointmentDurationMinutes) >= 5
-          ? Math.min(1440, Math.trunc(Number(args.appointmentDurationMinutes)))
-          : null,
-      bookableOnline: itemType === "service" && args.bookableOnline === true,
-      isMadeInHouse: Boolean(args.isMadeInHouse),
-      notes: toOptionalString(args.notes),
-      categoryCode: template.categoryCode,
-      categoryLabel: template.categoryLabel,
-      templateName: template.templateName,
-    };
+    const payload = catalogFields(args, template, itemType);
 
     let saved: Product;
     if (existing) {
@@ -464,12 +487,7 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
             }),
           });
     } else {
-      const dups = await tx.select().from(productsServices).where(and(
-        eq(productsServices.organizationId, orgId),
-        eq(productsServices.templatePublicId, template.publicId),
-        isNull(productsServices.deletedAt),
-      ));
-      if (dups.length > 0) throw new HttpError(409, "Template already added to catalog");
+      if (await templateInCatalog(tx, orgId, template.publicId)) throw new HttpError(409, "Template already added to catalog");
 
       const publicId = args.id
         ? normalizePublicId(String(args.id))
@@ -603,6 +621,83 @@ const getProductsServicesPageData: RpcHandler = async (ctx) => {
   };
 };
 
+// ── import from a file ──────────────────────────────────────────────────────
+
+const IMPORT_FIELDS = ["name", "itemType", "categoryCode", "defaultPrice", "vatRate", "unit", "location", "notes"] as const;
+
+/**
+ * Checks every row as a manual catalog item save: a name, and the type from
+ * the row's column or the owner's one choice for the file; the classification
+ * code is kept as given and never changes the type. The location is the one
+ * the row names, else the default. A template goes into the catalog once, so a
+ * row repeating one in the file or the catalog is refused.
+ */
+async function checkCatalogImport(db: Db, orgId: string, args: Record<string, any>) {
+  const location = await importLocationMatcher(db, orgId);
+  const seen = new Set<string>();
+  return checkRows(args as ImportRequest, IMPORT_FIELDS, catalogImportCells, async (values) => {
+    if (!values.name) throw new FieldError("name", "Name is required");
+    const typed = values.itemType?.toLowerCase();
+    if (typed && typed !== "product" && typed !== "service") throw new FieldError("itemType", "Type must be product or service");
+    const itemType: string | undefined = typed ?? args.itemType ?? undefined;
+    if (!itemType) throw new FieldError("itemType", "Choose whether this item is a product or a service");
+    const record = {
+      name: values.name,
+      itemType,
+      categoryCode: values.categoryCode ?? null,
+      defaultPrice: importAmount(values, "defaultPrice", "Price must be a number of 0 or more") ?? 0,
+      vatRate: importAmount(values, "vatRate", "VAT rate must be a number of 0 or more") ?? 0,
+      unitLabel: values.unit ?? null,
+      notes: values.notes ?? null,
+      locationId: location(values.location),
+    };
+    const identity = JSON.stringify([record.categoryCode, record.name]);
+    if (seen.has(identity)) throw new FieldError("name", "This item is in the file more than once");
+    seen.add(identity);
+    const template = await findManualTemplate(db, orgId, record.categoryCode, record.name);
+    if (template && (await templateInCatalog(db, orgId, template.publicId))) {
+      throw new FieldError("name", "This item is already in the catalog");
+    }
+    return record;
+  });
+}
+
+/** catalog.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
+const getImportPreview: RpcHandler = async ({ db, session, args }) => {
+  const { records, errors } = await checkCatalogImport(db, session.organizationId, args);
+  return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
+};
+
+/** catalog.importCatalogItems: every row as a catalog item, each in History, in one write transaction, or none. */
+const importCatalogItems: RpcHandler = async ({ pool, session, args }) => {
+  const { organizationId: orgId, userId } = session;
+  return await runImport(
+    { pool, session, args },
+    {
+      operationName: "catalog.importCatalogItems",
+      entityType: "catalog_import",
+      entityKinds: ["productsServices"],
+      check: (tx) => checkCatalogImport(tx, orgId, args),
+      write: async (tx, { name, categoryCode, itemType, locationId, ...rest }) => {
+        const template = await createManualTemplate(tx, orgId, { templateName: name, categoryCode, itemType, ...rest });
+        const publicId = await allocatePublicId("productsServices", (candidate) =>
+          publicIdExists(tx, productsServices, orgId, candidate));
+        const now = Date.now();
+        const [saved] = await tx.insert(productsServices).values({
+          organizationId: orgId,
+          publicId,
+          createdAt: now,
+          locationId,
+          ...buildCreateSyncFields({ now, userId, syncId: publicId }),
+          ...catalogFields({ customName: name, ...rest }, template, itemType),
+        }).returning();
+        await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "product_service", after: saved });
+        return publicId;
+      },
+    },
+  );
+};
+
 export const catalogHandlers: Record<string, RpcHandler> = {
   "pageData.getProductsServicesPageData": getProductsServicesPageData,
   "catalog.listTemplates": listTemplates,
@@ -611,9 +706,12 @@ export const catalogHandlers: Record<string, RpcHandler> = {
   "catalog.searchCatalog": searchCatalog,
   "catalog.upsertCatalogItem": upsertCatalogItem,
   "catalog.deleteCatalogItem": deleteCatalogItem,
+  "catalog.getImportPreview": getImportPreview,
+  "catalog.importCatalogItems": importCatalogItems,
 };
 
 export const catalogMutations = [
   "catalog.upsertCatalogItem",
   "catalog.deleteCatalogItem",
+  "catalog.importCatalogItems",
 ];

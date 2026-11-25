@@ -67,7 +67,7 @@ writes only the database.
 | `bookings` | `deleteBooking`, `getBooking`, `listBookings`, `setMyDataStatus`, `upsertBooking` | None: `setMyDataStatus` only records flags the owner sets |
 | `businessProfile` | `getBusinessProfile`, `saveBusinessProfile` | None (local service) |
 | `calendar` | `deleteCalendar`, `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendar`, `upsertCalendarEvent` | None |
-| `catalog` | `deleteCatalogItem`, `getCatalogItem`, `listCatalogItems`, `listTemplates`, `searchCatalog`, `upsertCatalogItem` | None (local service): the starter templates ship with the app |
+| `catalog` | `deleteCatalogItem`, `getCatalogItem`, `getImportPreview`, `importCatalogItems`, `listCatalogItems`, `listTemplates`, `searchCatalog`, `upsertCatalogItem` | None (local service): the starter templates ship with the app; an import receives rows the window read from a file the person picked |
 | `clientRegistry` | `deleteEntry`, `listEntries`, `recordExit`, `registerEntry`, `submitEntry` | `submitEntry`: client-registry transmission |
 | `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listDueFollowUps`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
 | `customerSales` | `deleteCustomerSale`, `listCustomerSales`, `upsertCustomerSale` | None |

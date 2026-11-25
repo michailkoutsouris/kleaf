@@ -12,6 +12,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
+import { FieldError } from "../local/imports";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { locations, type Location } from "../local/schema";
 import { HttpError } from "../session";
@@ -96,6 +97,25 @@ export async function resolveRequiredLocation(db: Db, organizationId: string, pr
   const fallback = await findDefault(db, organizationId);
   if (!fallback) throw new HttpError(400, "Location is required");
   return fallback.publicId;
+}
+
+/**
+ * For an import: the live location a file's cell names, by its name, code or
+ * public id (ignoring case), or the default location for a blank cell. A value
+ * that matches none is the row's error; no location is ever created. The
+ * locations are read once, for the whole file.
+ */
+export async function importLocationMatcher(db: Db, organizationId: string) {
+  const byKey = new Map<string, string>();
+  for (const row of await db.select().from(locations).where(NOT_DELETED(organizationId))) {
+    for (const key of [row.publicId, row.code, row.name]) if (key && !byKey.has(key.toLowerCase())) byKey.set(key.toLowerCase(), row.publicId);
+  }
+  const fallback = (await findDefault(db, organizationId))?.publicId;
+  return (value: string | undefined) => {
+    const found = value ? byKey.get(value.toLowerCase()) : fallback;
+    if (found) return found;
+    throw new FieldError("location", value ? "No location has this name or code" : "This business file has no location yet");
+  };
 }
 
 // ── handlers ─────────────────────────────────────────────────────────────

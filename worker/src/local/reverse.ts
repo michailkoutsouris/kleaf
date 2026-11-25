@@ -41,6 +41,7 @@ const AWAITING_STRATEGY = new Set(["invoice", "customer_sale"]);
 const IMPORTS: Record<string, string> = {
   customer_import: "customer",
   supplier_import: "inventory_supplier",
+  catalog_import: "product_service",
 };
 const isImport = (entityType: string) => Object.hasOwn(IMPORTS, entityType);
 
