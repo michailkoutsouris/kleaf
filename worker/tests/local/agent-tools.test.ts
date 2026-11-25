@@ -5,10 +5,10 @@
 // cases put an agent's read beside a revoke, a lock and a window's save.
 import { describe, expect, it } from "vitest";
 
-import { AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
+import { AGENT_CALLS_PER_MINUTE, AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
 import type { LocalService } from "../../src/local/service";
 import { MUTATION_NAMES } from "../../src/routes/registry";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, type ServiceOptions } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
@@ -19,9 +19,12 @@ const grantToken = async (service: LocalService, agentName = "Claude Desktop") =
 const search = async (service: LocalService, token: string, input: Record<string, unknown>) =>
   (await runAgentTool(service, { token, tool: "search_catalog", input })).items as Array<Record<string, unknown>>;
 
-/** A business file with a location and a few catalog items that have prices and a supplier cost. */
+/**
+ * A business file with a location and a few catalog items that have prices and
+ * a supplier cost. The sweeps below make more calls a minute than a grant's limit.
+ */
 async function catalogFile() {
-  const file = await freshBusinessFile();
+  const file = await freshBusinessFile({ agentCallsPerMinute: 1_000 });
   await call(file.service, "locations.upsertLocation", { name: "Shop", type: "store" });
   const save = (customName: string, extra: Record<string, unknown> = {}) =>
     call(file.service, "catalog.upsertCatalogItem", {
@@ -90,8 +93,8 @@ const stock = (service: LocalService, token: string, input: Record<string, unkno
   }>;
 
 /** Two locations, and items with cost, selling and wholesale prices and some stock at each. */
-async function stockFile() {
-  const file = await freshBusinessFile();
+async function stockFile(options?: ServiceOptions) {
+  const file = await freshBusinessFile(options);
   const { service } = file;
   const warehouse = await call(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
   const shop = await call(service, "locations.upsertLocation", { name: "Shop", type: "store" });
@@ -201,6 +204,51 @@ describe("every tool's row cap", () => {
     // A request that fits says nothing was left out.
     expect(await run({ query: "Item 7", limit: 50 })).toMatchObject({ items: { length: 1 }, truncated: false });
     await expect(run({ limit: 0 })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+});
+
+describe("each agent grant's rate limit", () => {
+  it("refuses a grant's calls past its limit with a clear error, and lets it read again once a minute has passed", async () => {
+    let clock = Date.parse("2026-11-25T10:00:00Z");
+    const { service } = await stockFile({ now: () => new Date(clock) });
+    const { token } = await grantToken(service);
+
+    expect(AGENT_CALLS_PER_MINUTE).toBe(60);
+    for (let n = 0; n < 60; n++) {
+      await stock(service, token);
+      clock += 500;
+    }
+    // The first call was 30 s ago.
+    await expect(stock(service, token)).rejects.toMatchObject({
+      status: 429,
+      code: "RATE_LIMITED",
+      message: "LM Korvin allows an agent 60 requests a minute, and this agent has made them. Try again in 30 seconds.",
+    });
+    clock += 29_000;
+    await expect(search(service, token, {})).rejects.toMatchObject({ code: "RATE_LIMITED", message: /Try again in 1 second\./ });
+    clock += 1_000; // the first call is a minute old now
+    expect((await stock(service, token)).items).toHaveLength(2);
+    await expect(stock(service, token)).rejects.toMatchObject({ code: "RATE_LIMITED" });
+  });
+
+  it("does not slow another grant or the app window while one grant is at its limit", async () => {
+    const { service } = await stockFile({ now: () => new Date("2026-11-25T10:00:00Z") });
+    const claude = await grantToken(service, "Claude Desktop");
+    const cursor = await grantToken(service, "Cursor");
+    for (let n = 0; n < 60; n++) await stock(service, claude.token);
+
+    const started = performance.now();
+    const [limited, other, window] = await Promise.all([
+      Promise.allSettled(Array.from({ length: 50 }, () => stock(service, claude.token))),
+      Promise.all(Array.from({ length: 50 }, () => stock(service, cursor.token))),
+      Promise.all(Array.from({ length: 10 }, () => call(service, "inventory.listInventoryItems"))),
+    ]);
+
+    // Refused at once: nothing waits for the limited grant's minute to pass.
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(limited.every((r) => r.status === "rejected" && r.reason.code === "RATE_LIMITED")).toBe(true);
+    expect(other.every((r) => r.items.length === 2)).toBe(true);
+    expect(window.every((items) => items.length === 2)).toBe(true);
   });
 });
 

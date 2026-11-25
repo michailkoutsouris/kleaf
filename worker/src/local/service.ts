@@ -13,6 +13,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError } from "../lib/rpc-error";
 import { agentTokenHash } from "../routes/agentGrants";
+import { AGENT_CALLS_PER_MINUTE } from "./agent-tools";
 import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
 import { countrySettings, createSettings, readBusinessTimeZone, type CountrySetup } from "../routes/settings";
 import type { ChangeSource, LocalSession } from "../routes/types";
@@ -176,9 +177,10 @@ async function writeEnvelope(folder: string, envelope: KeyEnvelope) {
  * computer (about 0.5–1 s); tests pin the RFC 9106 floor to stay fast.
  * `now` is the clock that decides the day of an automatic backup.
  * `migrationsFolder` is the migration chain (tests run older and newer ones).
+ * `agentCallsPerMinute` is each agent grant's rate limit (tests raise it).
  */
 export function createLocalService(
-  options: { argon2?: Argon2Params; now?: () => Date; migrationsFolder?: string } = {},
+  options: { argon2?: Argon2Params; now?: () => Date; migrationsFolder?: string; agentCallsPerMinute?: number } = {},
 ) {
   const now = options.now ?? (() => new Date());
   const migrations = readMigrations(options.migrationsFolder ?? MIGRATIONS_FOLDER);
@@ -189,6 +191,30 @@ export function createLocalService(
   let issued: { path: string; slot: RecoverySlot } | null = null;
   /** How many locks so far, so an unlock can tell that one came while it derived the key. */
   let locks = 0;
+  /**
+   * Each agent grant's calls in the last minute, by grant id: the in-process
+   * rate limit that replaces the hosted rate-limit binding. A refused call
+   * waits for nothing, so one grant at its limit slows no other caller.
+   */
+  const agentCalls = new Map<string, number[]>();
+
+  function limitAgent(grantId: string) {
+    const perMinute = options.agentCallsPerMinute ?? AGENT_CALLS_PER_MINUTE;
+    const at = now().getTime();
+    const recent = (agentCalls.get(grantId) ?? []).filter((time) => time > at - 60_000);
+    agentCalls.set(grantId, recent);
+    if (recent.length >= perMinute) {
+      const seconds = Math.ceil((recent[0]! + 60_000 - at) / 1000);
+      throw new RpcError({
+        status: 429,
+        code: "RATE_LIMITED",
+        message:
+          `LM Korvin allows an agent ${perMinute} requests a minute, and this agent has made them. ` +
+          `Try again in ${seconds} second${seconds === 1 ? "" : "s"}.`,
+      });
+    }
+    recent.push(at);
+  }
 
   const lockedError = () =>
     new RpcError({ status: 423, code: "LOCKED", message: "LM Korvin is locked." });
@@ -545,8 +571,9 @@ export function createLocalService(
      * grant, and the change source its calls carry ("mcp:<agent name>"). A
      * missing, unknown or revoked token is AGENT_GRANT_REFUSED, so revoking a
      * grant or opening another business file cuts its agent off at the next
-     * call. `clientLabel`, what the agent's client reports about itself, is
-     * kept only as the grant's display label.
+     * call. Each grant may make AGENT_CALLS_PER_MINUTE calls in any minute;
+     * past that it is RATE_LIMITED. `clientLabel`, what the agent's client
+     * reports about itself, is kept only as the grant's display label.
      */
     async authorizeAgent(token: string, clientLabel?: string | null): Promise<{ grantId: string; changeSource: ChangeSource }> {
       const current = open;
@@ -574,6 +601,7 @@ export function createLocalService(
             : "LM Korvin refused this agent: it gave no grant token. Create an agent grant in LM Korvin and give the agent its token as LMK_GRANT.",
         });
       }
+      limitAgent(grant.publicId);
       const changeSource: ChangeSource = `mcp:${grant.agentName}`;
       const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
       if (label && label !== grant.clientLabel) {
