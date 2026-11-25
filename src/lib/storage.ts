@@ -964,6 +964,8 @@ const REGISTER_CLOSURE_RPC_QUERIES = [
   "pageData.getRegisterClosurePageData",
   "pageData.getCorePageData",
   "pageData.getDashboardPageData",
+  "calendar.listCalendarPageData",
+  "activity.list",
 ] as const;
 
 export const saveRegisterClosure = async (
