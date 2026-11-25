@@ -134,9 +134,8 @@ function assertStaffNotClosed(
     throw new RpcError({
       status: 409,
       code: "STAFF_CLOSED",
-      message: rule.label
-        ? `This staff member is off at that time (${rule.label}).`
-        : "This staff member is off at that time.",
+      message: "This staff member is off at that time.",
+      details: { rule: rule.id, label: rule.label ?? null },
       retryable: false,
     });
   }

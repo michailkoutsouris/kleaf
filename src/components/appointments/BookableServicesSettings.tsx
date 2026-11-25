@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SectionHeader } from "@/components/ui/section-header";
-import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
@@ -16,7 +15,7 @@ export function BookableServicesSettings({ services }: Props) {
     (service) =>
       service.isActive !== false && service.isPotentialSale !== false,
   );
-  const [draft, setDraft] = useState<Record<string, { enabled: boolean; duration: number }>>({});
+  const [draft, setDraft] = useState<Record<string, { duration: number }>>({});
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -24,10 +23,7 @@ export function BookableServicesSettings({ services }: Props) {
       Object.fromEntries(
         eligible.map((service) => [
           service.id,
-          {
-            enabled: service.bookableOnline === true,
-            duration: service.appointmentDurationMinutes ?? 30,
-          },
+          { duration: service.appointmentDurationMinutes ?? 30 },
         ]),
       ),
     );
@@ -39,7 +35,6 @@ export function BookableServicesSettings({ services }: Props) {
       await Promise.all(
         eligible.map((service) =>
           updateCatalogItem(service.id, {
-            bookableOnline: draft[service.id]?.enabled ?? false,
             appointmentDurationMinutes: Math.max(
               5,
               Math.min(1440, draft[service.id]?.duration ?? 30),
@@ -49,7 +44,7 @@ export function BookableServicesSettings({ services }: Props) {
       );
       toast({
         title: t("Bookable services saved"),
-        description: t("Durations and public booking visibility were updated."),
+        description: t("Appointment topic durations were updated."),
       });
     } catch (error) {
       toast({
@@ -66,7 +61,7 @@ export function BookableServicesSettings({ services }: Props) {
     <section className="space-y-3">
       <SectionHeader
         title={t("Bookable appointment topics")}
-        description={t("Appointment topics come from Products & Services. Set their default duration and public visibility here; staff overrides take precedence.")}
+        description={t("Appointment topics come from Products & Services. Set their default duration here; staff overrides take precedence.")}
       />
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         {eligible.length === 0 ? (
@@ -75,9 +70,9 @@ export function BookableServicesSettings({ services }: Props) {
           </p>
         ) : (
           eligible.map((service) => {
-            const value = draft[service.id] ?? { enabled: false, duration: 30 };
+            const value = draft[service.id] ?? { duration: 30 };
             return (
-              <div key={service.id} className="grid items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:px-5">
+              <div key={service.id} className="grid items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_10rem] sm:px-5">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{service.customName}</p>
                   <p className="text-xs text-muted-foreground">{service.categoryLabel}</p>
@@ -102,16 +97,6 @@ export function BookableServicesSettings({ services }: Props) {
                   />
                   <span className="text-muted-foreground">{t("minutes")}</span>
                 </label>
-                <Switch
-                  checked={value.enabled}
-                  onCheckedChange={(enabled) =>
-                    setDraft((current) => ({
-                      ...current,
-                      [service.id]: { ...value, enabled },
-                    }))
-                  }
-                  aria-label={`${service.customName} ${t("Bookable online")}`}
-                />
               </div>
             );
           })

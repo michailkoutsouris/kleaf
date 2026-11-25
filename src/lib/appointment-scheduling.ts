@@ -11,9 +11,6 @@ export type StaffWorkingHours = Record<string, StaffWorkingDay>;
 export type BackToBackPolicy = "off" | "on" | "only";
 export type BookingDurationMode = "exact" | "round";
 export type BookingAnchorMode = "clock" | "open";
-export type PublicBookingLayout = "standard" | "compact";
-export type PublicBookingTemplate = "classic" | "minimal" | "bold";
-export type PublicBookingRadius = "sharp" | "small" | "large" | "round";
 export type ScheduleInteractionMode = "locked" | "appointment" | "closure";
 
 export type StaffClosureRecurrence = "none" | "weekly" | "monthly";
@@ -71,6 +68,22 @@ export function staffClosureMatchesDate(
   return true;
 }
 
+/** Whether one of the staff member's closure rules keeps them off between two minutes of a date. */
+export function staffClosureBlocks(
+  rules: StaffClosureRule[] | undefined,
+  staffId: string,
+  date: string,
+  startMinute: number,
+  endMinute: number,
+): boolean {
+  return (rules ?? []).some(
+    (rule) =>
+      staffClosureMatchesDate(rule, staffId, date) &&
+      (rule.allDay ||
+        (timeToMinutes(rule.start) < endMinute && timeToMinutes(rule.end) > startMinute)),
+  );
+}
+
 export function isScheduleClosure(source?: string | null): boolean {
   return source === "closure";
 }
@@ -85,31 +98,14 @@ export function canMoveScheduleItem(
     : mode === "appointment";
 }
 
-export type AppointmentBookingPolicy = {
-  enabled: boolean;
-  token: string | null;
+/** The internal schedule's rules (settings.getSettings → schedule). */
+export type ScheduleSettings = {
   slotMinutes: number;
-  capacity: number;
-  leadHours: number;
-  cancelNoticeHours: number;
-  horizonDays: number;
-  locationId: string | null;
-  customerSelfManage: boolean;
   backToBack: BackToBackPolicy;
   bufferMinutes: number;
   durationMode: BookingDurationMode;
   anchorMode: BookingAnchorMode;
-  layout: PublicBookingLayout;
-  template: PublicBookingTemplate;
-  radius: PublicBookingRadius;
-  accentColor: string;
-  languages: Array<"el" | "en">;
-  defaultLanguage: "el" | "en";
-  currency: string;
-  timezone: string;
-  homeUrl: string;
   staffClosures: StaffClosureRule[];
-  hours: StaffWorkingHours;
 };
 
 export const DEFAULT_STAFF_WORKING_HOURS: StaffWorkingHours = {

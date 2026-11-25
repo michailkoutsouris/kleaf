@@ -19,9 +19,12 @@ import {
 import { invalidateRpc, removeRpcPageRow, upsertRpcPageRow } from "@/lib/query-client";
 
 const VEHICLES_RPC_QUERIES = ["pageData.getVehiclesPageData"] as const;
-const APPOINTMENTS_RPC_QUERIES = [
+/** What an appointment change can alter: the pages that list appointments, a staff member's free slots and the calendar. */
+export const APPOINTMENTS_RPC_QUERIES = [
   "pageData.getVehiclesPageData",
   "pageData.getAppointmentsPageData",
+  "serviceAppointments.getAvailableSlots",
+  "calendar.listCalendarPageData",
 ] as const;
 
 export type VehicleOwnership =
@@ -185,8 +188,7 @@ export type ServiceAppointmentRecord = {
   servicePublicId?: string;
   durationMinutes?: number;
   totalPrice?: number;
-  source?: "internal" | "public_booking" | "closure";
-  publicManageToken?: string;
+  source?: "internal" | "closure";
   scheduledStart: string;
   scheduledEnd?: string;
   bayLabel?: string;
@@ -573,7 +575,7 @@ type ServiceAppointmentSavePayload = {
   customerEmail?: string;
   durationMinutes?: number;
   totalPrice?: number;
-  source?: "internal" | "public_booking" | "closure";
+  source?: "internal" | "closure";
   scheduledStart: string;
   scheduledEnd?: string;
   bayLabel?: string;

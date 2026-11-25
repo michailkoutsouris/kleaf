@@ -38,9 +38,11 @@ export function downloadCsv(
   headers: string[],
   rows: Array<Array<CsvCell>>,
 ): void {
-  const blob = new Blob([buildCsvContent(headers, rows)], {
-    type: "text/csv;charset=utf-8",
-  });
+  downloadBlob(filename, new Blob([buildCsvContent(headers, rows)], { type: "text/csv;charset=utf-8" }));
+}
+
+/** A browser-style download; the desktop app asks where to save it in a native dialog. */
+export function downloadBlob(filename: string, blob: Blob): void {
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

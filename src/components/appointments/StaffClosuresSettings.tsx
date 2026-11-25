@@ -14,18 +14,14 @@ import {
   type StaffClosureRecurrence,
   type StaffClosureRule,
 } from "@/lib/appointment-scheduling";
+import { saveScheduleSettings } from "@/lib/appointments-storage";
 import { t } from "@/lib/i18n";
-import {
-  createClientMutationId,
-  rpcMutation,
-} from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
 import { api as rpcApi } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Personnel } from "@/lib/storage";
 
-type BookingSettingsResponse = {
-  booking?: { staffClosures?: StaffClosureRule[] };
+type ScheduleSettingsResponse = {
+  schedule?: { staffClosures?: StaffClosureRule[] };
 };
 
 type Props = {
@@ -44,7 +40,7 @@ const WEEKDAYS = [
 
 export function StaffClosuresSettings({ personnel }: Props) {
   const { toast } = useToast();
-  const { data } = useRpcQuery<BookingSettingsResponse>(
+  const { data } = useRpcQuery<ScheduleSettingsResponse>(
     rpcApi.settings.getSettings,
     {},
   );
@@ -61,10 +57,10 @@ export function StaffClosuresSettings({ personnel }: Props) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (data?.booking?.staffClosures) {
-      setRules(data.booking.staffClosures);
+    if (data?.schedule?.staffClosures) {
+      setRules(data.schedule.staffClosures);
     }
-  }, [data?.booking?.staffClosures]);
+  }, [data?.schedule?.staffClosures]);
 
   const activePersonnel = useMemo(
     () => personnel.filter((person) => person.employmentStatus === "active"),
@@ -128,16 +124,10 @@ export function StaffClosuresSettings({ personnel }: Props) {
   const save = async () => {
     setSaving(true);
     try {
-      await rpcMutation(rpcApi.settings.updateBookingSettings, {
-        staffClosures: rules,
-        clientMutationId: createClientMutationId(),
-      });
-      invalidateRpc([rpcApi.settings.getSettings]);
+      await saveScheduleSettings({ staffClosures: rules });
       toast({
         title: t("Staff closures saved"),
-        description: t(
-          "The selected staff schedules and public booking availability were updated.",
-        ),
+        description: t("The selected staff schedules were updated."),
       });
     } catch (error) {
       toast({

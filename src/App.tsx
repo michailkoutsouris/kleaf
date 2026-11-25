@@ -38,8 +38,6 @@ import { desktop } from "@/lib/desktop";
 // cached by the browser afterwards.
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const SharePage = lazy(() => import("./pages/SharePage"));
-const BookingPage = lazy(() => import("./pages/BookingPage"));
-const ManageBookingPage = lazy(() => import("./pages/ManageBookingPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const OrganizationSettings = lazy(
   () => import("./pages/settings/OrganizationSettings"),
@@ -153,9 +151,6 @@ const AppRoutes = () => {
 
       {/* Public customer share-links (token = capability; no session) */}
       <Route path="/share/:token" element={<SharePage />} />
-      {/* Public booking page (live slots; token = capability) */}
-      <Route path="/book/:token" element={<BookingPage />} />
-      <Route path="/book/manage/:manageToken" element={<ManageBookingPage />} />
 
       {/* App pages share one persistent <Layout> shell. The sidebar, navbar
           and command palette mount once and stay mounted across navigations;
