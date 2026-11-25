@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { QuoteActionsDialog } from "@/components/quotes/QuoteActionsDialog";
+import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +17,7 @@ import { FlowArrow, X } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import type { IssuerProfile } from "@/lib/quote-document";
 import {
   type QuoteRecord,
   type QuoteStatus,
@@ -64,12 +66,18 @@ export function QuoteDetailDialog({
 }: QuoteDetailDialogProps) {
 
   // Fetch the full quote (line items + email are omitted from listQuotes) once
-  // open. getQuote is NOT invalidated by status mutations, so it must not drive
-  // status/totals — only items + email, which don't change from those actions.
+  // open, for its items and email; status and totals come from the list row.
   const { data: full } = useRpcQuery<QuoteRecord | null>(
     api.quotes.getQuote,
     { id: quote?.id },
     { enabled: open && Boolean(quote?.id) },
+  );
+
+  // The issuer details the quote's PDF, email draft and printout carry.
+  const { data: profile } = useRpcQuery<IssuerProfile | null>(
+    api.businessProfile.getBusinessProfile,
+    {},
+    { enabled: open },
   );
 
   // The live list row (`quote`) is the freshest snapshot — its status flips in
@@ -261,6 +269,10 @@ export function QuoteDetailDialog({
                 {view.notes}
               </p>
             </div>
+          ) : null}
+
+          {full ? (
+            <QuoteDocumentActions quote={{ ...view, items, customerEmail }} profile={profile} />
           ) : null}
         </div>
 

@@ -4785,4 +4785,8 @@ export const fr: Record<string, string> = {
   "Item name is required for a new item": "Le nom est obligatoire pour un nouvel article",
   "This item already has stock movements, so its stock is left as it is": "Cet article a déjà des mouvements de stock, son stock reste donc tel quel",
   "This item is serial/lot-tracked, so its stock is left as it is": "Cet article est suivi par numéro de série ou de lot, son stock reste donc tel quel",
+  "Please find attached our quote {{id}} for {{total}}, valid until {{date}}.": "Veuillez trouver ci-joint notre devis {{id}} d'un montant de {{total}}, valable jusqu'au {{date}}.",
+  "Please find attached our quote {{id}} for {{total}}.": "Veuillez trouver ci-joint notre devis {{id}} d'un montant de {{total}}.",
+  "For the customer": "Pour le client",
+  "The quote was saved and a draft opened in your mail app.": "Le devis a été enregistré et un brouillon s'est ouvert dans votre application de messagerie.",
 };

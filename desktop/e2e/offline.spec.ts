@@ -485,3 +485,91 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
 
   expect(seen).toEqual({ network: [], sockets: [] });
 });
+
+test("a quote is saved as a PDF, sent as an email draft and printed, and accepted into a sale, attempting no outbound connection", async () => {
+  const seen = await outboundAttempts(async (app, page) => {
+    await createBusinessFile(app, page, join(space.dir, "Quote Test.korvin"));
+    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
+    await mutate("locations.upsertLocation", { name: "Garden", type: "site" });
+    await mutate("businessProfile.saveBusinessProfile", { companyName: "Κήπος Παπαδόπουλος", city: "Athens" });
+    const customer = await mutate("customers.upsertCustomer", { fullName: "Иван Петров", email: "ivan@example.test", country: "GRC" });
+    const work = await mutate("catalog.upsertCatalogItem", {
+      customName: "Κηπουρική εργασία",
+      defaultPrice: 100,
+      vatRate: 24,
+      itemType: "service",
+      manualTemplate: { templateName: "Κηπουρική εργασία" },
+    });
+    const quote = await mutate("quotes.upsertQuote", {
+      customerId: customer.publicId,
+      validUntil: "2030-12-31",
+      items: [{ catalogItemId: work.id, quantity: 2, unitPrice: 100, vatRate: 24 }],
+    });
+    await app.evaluate(({ shell }) => {
+      const record: { opened: string[]; revealed: string[] } = { opened: [], revealed: [] };
+      (globalThis as never as { shell: typeof record }).shell = record;
+      shell.openExternal = (async (url: string) => void record.opened.push(url)) as never;
+      shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
+    });
+
+    await goTo(page, "/operations/quotes");
+    await page.getByRole("row").filter({ hasText: quote.id }).getByRole("button", { name: "View quote" }).click();
+    const forCustomer = page.getByRole("dialog").getByRole("group", { name: "For the customer" });
+
+    // Save PDF: a download, written where the native save dialog says.
+    const saved = join(space.dir, "Quote.pdf");
+    await answerSaveDialog(app, saved);
+    await forCustomer.getByRole("button", { name: "Save PDF" }).click();
+    await expect.poll(() => readFile(saved).then((bytes) => bytes.subarray(0, 5).toString(), () => "")).toBe("%PDF-");
+
+    // Email draft: the PDF saved where the person chose, a mailto draft to the customer naming the quote, the file revealed.
+    const drafted = join(space.dir, "Quote attachment.pdf");
+    await answerSaveDialog(app, drafted);
+    await forCustomer.getByRole("button", { name: "Email draft" }).click();
+    await expect(page.getByText("The quote was saved and a draft opened in your mail app.")).toBeVisible();
+    expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
+    const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
+    expect(revealed).toEqual([drafted]);
+    expect(opened).toHaveLength(1);
+    const mailto = new URL(opened[0]);
+    expect(mailto.protocol).toBe("mailto:");
+    expect(mailto.pathname).toBe("ivan@example.test");
+    expect(mailto.searchParams.get("subject")).toBe(`Quote ${quote.id} · Κήπος Παπαδόπουλος`);
+    expect(mailto.searchParams.get("body")).toContain("Hello Иван Петров,");
+    expect(mailto.searchParams.get("body")).toContain(`Please find attached our quote ${quote.id} for `);
+
+    // Print: Chromium's print path shows the quote sheet alone.
+    await page.evaluate(() => {
+      window.print = () => {
+        const sheet = document.querySelector(".korvin-print-only");
+        document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
+      };
+    });
+    await forCustomer.getByRole("button", { name: "Print" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-printed", new RegExp(`Quote ${quote.id}.*Κήπος Παπαδόπουλος.*Иван Петров.*Κηπουρική εργασία`));
+    await expect(page.locator(".korvin-print-only")).toHaveCount(0);
+
+    // The customer said yes: the owner accepts the quote with its own action, which records the sale.
+    await page.keyboard.press("Escape");
+    await page.getByRole("row").filter({ hasText: quote.id }).getByRole("button", { name: "Quote actions" }).click();
+    const actions = page.getByRole("dialog", { name: /^Quote actions/ });
+    await actions.getByRole("radio", { name: /Accept & convert to sale/ }).click();
+    await actions.getByRole("button", { name: "Apply" }).click();
+    await expect(page.getByText("Quote accepted")).toBeVisible();
+    const [sale] = await rpc(page, "customerSales.listCustomerSales");
+    expect(sale).toMatchObject({ customerId: customer.publicId, amount: 200, paymentStatus: "unpaid" });
+    const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => ["quote", "customer_sale"].includes(e.entityType));
+    const entries = history.map((e: { entityType: string; action: string; changeSource: string }) => [e.entityType, e.action, e.changeSource]);
+    expect(entries).toHaveLength(3);
+    expect(entries).toEqual(
+      expect.arrayContaining([
+        ["quote", "create", "desktop"],
+        ["customer_sale", "create", "desktop"],
+        ["quote", "update", "desktop"],
+      ]),
+    );
+    await page.waitForTimeout(1_000);
+  });
+
+  expect(seen).toEqual({ network: [], sockets: [] });
+});

@@ -4785,4 +4785,8 @@ export const it: Record<string, string> = {
   "Item name is required for a new item": "Il nome è obbligatorio per un nuovo articolo",
   "This item already has stock movements, so its stock is left as it is": "Questo articolo ha già movimenti di magazzino, quindi la sua giacenza resta invariata",
   "This item is serial/lot-tracked, so its stock is left as it is": "Questo articolo è tracciato per numero di serie o lotto, quindi la sua giacenza resta invariata",
+  "Please find attached our quote {{id}} for {{total}}, valid until {{date}}.": "In allegato trova il nostro preventivo {{id}} di {{total}}, valido fino al {{date}}.",
+  "Please find attached our quote {{id}} for {{total}}.": "In allegato trova il nostro preventivo {{id}} di {{total}}.",
+  "For the customer": "Per il cliente",
+  "The quote was saved and a draft opened in your mail app.": "Il preventivo è stato salvato e si è aperta una bozza nella tua app di posta.",
 };

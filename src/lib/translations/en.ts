@@ -5962,4 +5962,8 @@ export const en: Record<string, string> = {
   "Item name is required for a new item": "Item name is required for a new item",
   "This item already has stock movements, so its stock is left as it is": "This item already has stock movements, so its stock is left as it is",
   "This item is serial/lot-tracked, so its stock is left as it is": "This item is serial/lot-tracked, so its stock is left as it is",
+  "Please find attached our quote {{id}} for {{total}}, valid until {{date}}.": "Please find attached our quote {{id}} for {{total}}, valid until {{date}}.",
+  "Please find attached our quote {{id}} for {{total}}.": "Please find attached our quote {{id}} for {{total}}.",
+  "For the customer": "For the customer",
+  "The quote was saved and a draft opened in your mail app.": "The quote was saved and a draft opened in your mail app.",
 };
