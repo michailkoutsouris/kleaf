@@ -5,7 +5,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { addCustomer, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { addCustomer, createBusinessFile, goTo, launch, setBusinessCurrency, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -28,15 +28,15 @@ function germanComputer(): { env: Record<string, string>; switches: string[] } |
   return null; // Windows takes the locale from the account, not the process.
 }
 
-// The customers' and suppliers' amounts, the import dialog's row limit and History's date and time, as each locale writes them.
-const ZERO_EUR = { "de-DE": /^0,00\s€$/, "en-US": /^€0\.00$/ };
+// The customers' and suppliers' amounts (in the business currency, pounds), the import dialog's row limit and History's date and time, as each locale writes them.
+const ZERO_GBP = { "de-DE": /^0,00\s£$/, "en-US": /^£0\.00$/ };
 const ROW_LIMIT = { "de-DE": "5.000 rows", "en-US": "5,000 rows" };
 const HISTORY_WHEN = { "de-DE": /^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}$/, "en-US": /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M$/ };
 
 async function expectFormats(locale: "de-DE" | "en-US", example: string) {
   await goTo(page, "/operations/customers");
   await expect(page.getByText("Avg Purchase Value")).toBeVisible(); // still English
-  await expect(page.getByText(ZERO_EUR[locale]).first()).toBeVisible();
+  await expect(page.getByText(ZERO_GBP[locale]).first()).toBeVisible();
   await page.getByRole("button", { name: "Import" }).click();
   const dialog = page.getByRole("dialog", { name: "Import customers" });
   await expect(dialog).toContainText(ROW_LIMIT[locale]);
@@ -44,7 +44,7 @@ async function expectFormats(locale: "de-DE" | "en-US", example: string) {
   await expect(dialog).toBeHidden();
   await goTo(page, "/operations/suppliers-orders");
   await expect(page.getByText("Pending Value")).toBeVisible();
-  await expect(page.getByText(ZERO_EUR[locale]).first()).toBeVisible();
+  await expect(page.getByText(ZERO_GBP[locale]).first()).toBeVisible();
   await goTo(page, "/operations/history");
   await expect(page.getByText(HISTORY_WHEN[locale])).toBeVisible();
   await goTo(page, "/settings/organization");
@@ -58,6 +58,7 @@ test("under a German computer locale the English app formats the German way, unt
   await createBusinessFile(app, page, join(space.dir, "Formats.korvin"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Anna Format");
+  await setBusinessCurrency(page, "GBP");
 
   await expectFormats("de-DE", "25.11.2026 · 1.234,56");
   const format = page.getByRole("combobox", { name: "Regional format" });
