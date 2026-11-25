@@ -229,9 +229,9 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
         customerPublicId,
         status: existing ? existing.status : "draft",
         issueDate: toOptionalString(args.issueDate) ?? businessToday(session),
-        validUntil: toOptionalString(args.validUntil) ?? null,
+        validUntil: toOptionalString(args.validUntil),
         currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? (await readBusinessCurrency(tx, orgId)),
-        notes: toOptionalString(args.notes) ?? null,
+        notes: toOptionalString(args.notes),
       };
       let base: Quote;
       if (existing) {
