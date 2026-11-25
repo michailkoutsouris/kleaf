@@ -234,8 +234,11 @@ later browser view are thin adapters over it. Its interface is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
   change source. Undoing a deletion also brings back the owned children
   (`cascadeRefs`) deleted with the record, by its `deleted_at`: a supplier
-  comes back with its contacts, a lead with its activities. Undo for
-  `invoice`, `inventory_item` and `customer_sale` still needs its
+  comes back with its contacts, a lead with its activities. Undoing an
+  inventory item's stock change writes a compensating adjustment movement
+  (reference `reversal`, the History entry's id) and never rewrites stock
+  history; an undo that would take out stock the item no longer has is
+  refused. Undo for `invoice` and `customer_sale` still needs its
   Postgres-only strategy ported, so it is refused until then.
 
 **Attachments** are rows in the business file's `files` table, never files on
@@ -292,8 +295,7 @@ catalog (`data/greek-starter-catalog.json`) ships with the app and is never
 copied into a business file: `catalog.listTemplates` filters it, and its
 templates have stable `TPL-NACE<code>` ids. For now every business file offers
 it; it follows the business country once setup asks for one. Test:
-`worker/tests/local/catalog.test.ts` (inventory items and suppliers are seeded by
-SQL until their modules move).
+`worker/tests/local/catalog.test.ts`.
 
 Suppliers (`routes/suppliers.ts`, the `inventory.*Supplier*` RPCs) run on the
 business file with their contacts (`inventory_supplier_contacts`): a save that
@@ -301,8 +303,24 @@ sends `contacts` replaces them, and deleting a supplier deletes them. Their
 item, catalog product link and open purchase order counts read those modules'
 tables; the open purchase order count is 0 until purchase orders are ported. Tests:
 `worker/tests/local/suppliers.test.ts`, the supplier cases in
-`deletes.test.ts` (those with dependents run once the three tables exist) and
-`desktop/e2e/suppliers.spec.ts`.
+`deletes.test.ts` (those with open purchase orders run once purchase orders are
+ported) and `desktop/e2e/suppliers.spec.ts`.
+
+Inventory (`routes/inventory.ts`, the other `inventory.*` RPCs) runs on the
+business file: categories (CTG-), items (ITM-) with their item suppliers
+(`inventory_item_suppliers`, replaced by a save that sends `suppliers`) and
+mandatory location, stock movements (MOV-), transfers between locations and
+the low-stock list (active items that track stock, at or below their reorder
+point). A movement whose id (`syncId`) is already stored returns that
+movement and changes nothing. A transfer takes the quantity off the item and
+adds it to the item with the same SKU at the destination, creating it there
+when there is none, with linked `transfer_out` / `transfer_in` movements, in
+one write transaction. Stock counts and the count-due list stay on Postgres
+(`routes/stockCountsPostgres.ts`) and serial or lot tracking is refused (501)
+until "Lots, expiry and stock counts on SQLite". Tests:
+`worker/tests/local/inventory.test.ts`, `stock-transfer.test.ts`, the
+inventory cases in `concurrency.test.ts` and `deletes.test.ts`, and
+`desktop/e2e/inventory.spec.ts`.
 
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
 run on the business file. A staff member is an ordinary record and grants no
