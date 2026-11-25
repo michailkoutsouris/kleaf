@@ -4714,4 +4714,7 @@ export const es: Record<string, string> = {
   "The selected staff schedules were updated.": "Se actualizaron las agendas del personal seleccionado.",
   "This staff member already has an appointment at that time.": "Este miembro del personal ya tiene una cita a esa hora.",
   "This staff member is off at that time.": "Este miembro del personal no está disponible a esa hora.",
+  "This staff member's topics, prices and durations now apply to the schedule.": "Los temas, precios y duraciones de este miembro del personal ya se aplican a la agenda.",
+  "The staff calendar was updated.": "Se actualizó el calendario del personal.",
+  "Use the business catalog as the shared topic list for staff schedules.": "Usa el catálogo de la empresa como lista común de temas para las agendas del personal.",
 };

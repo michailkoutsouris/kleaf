@@ -307,15 +307,13 @@ export default function AppointmentDialog({
     {},
     { enabled: open && Boolean(appointment) },
   );
+  const bookedPerson = personnel.find((person) => person.id === appointment?.personnelPublicId);
   const confirmation =
     appointment && appointment.source !== "closure"
       ? appointmentConfirmation({
           appointment,
           topic: services.find((service) => service.id === appointment.servicePublicId)?.customName,
-          staff: (() => {
-            const person = personnel.find((candidate) => candidate.id === appointment.personnelPublicId);
-            return person?.preferredName || person?.fullName;
-          })(),
+          staff: bookedPerson?.preferredName || bookedPerson?.fullName,
           location: locations?.find((location) => location.publicId === appointment.locationId)?.name,
           business: businessProfile?.companyName ?? undefined,
         })

@@ -117,7 +117,7 @@ const PotentialSalesManager = ({
           <h3 className="text-lg font-medium">{t("Topic library")}</h3>
           <p className="text-sm text-muted-foreground">
             {t(
-              "Use the business catalog as the shared topic list for staff schedules and public booking.",
+              "Use the business catalog as the shared topic list for staff schedules.",
             )}
           </p>
         </div>

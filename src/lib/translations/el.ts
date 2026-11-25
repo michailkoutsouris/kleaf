@@ -6017,4 +6017,7 @@ export const el: Record<string, string> = {
   "The selected staff schedules were updated.": "Τα προγράμματα του επιλεγμένου προσωπικού ενημερώθηκαν.",
   "This staff member already has an appointment at that time.": "Αυτό το μέλος του προσωπικού έχει ήδη ραντεβού εκείνη την ώρα.",
   "This staff member is off at that time.": "Αυτό το μέλος του προσωπικού δεν εργάζεται εκείνη την ώρα.",
+  "This staff member's topics, prices and durations now apply to the schedule.": "Τα θέματα, οι τιμές και οι διάρκειες αυτού του μέλους του προσωπικού ισχύουν πλέον στο πρόγραμμα.",
+  "The staff calendar was updated.": "Το ημερολόγιο του προσωπικού ενημερώθηκε.",
+  "Use the business catalog as the shared topic list for staff schedules.": "Χρησιμοποιήστε τον κατάλογο της επιχείρησης ως κοινή λίστα θεμάτων για τα προγράμματα του προσωπικού.",
 };

@@ -5894,4 +5894,7 @@ export const en: Record<string, string> = {
   "The selected staff schedules were updated.": "The selected staff schedules were updated.",
   "This staff member already has an appointment at that time.": "This staff member already has an appointment at that time.",
   "This staff member is off at that time.": "This staff member is off at that time.",
+  "This staff member's topics, prices and durations now apply to the schedule.": "This staff member's topics, prices and durations now apply to the schedule.",
+  "The staff calendar was updated.": "The staff calendar was updated.",
+  "Use the business catalog as the shared topic list for staff schedules.": "Use the business catalog as the shared topic list for staff schedules.",
 };

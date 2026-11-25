@@ -355,7 +355,8 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
       appointmentType: "service",
     });
     await app.evaluate(({ shell }) => {
-      const record = ((globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell = { opened: [], revealed: [] });
+      const record: { opened: string[]; revealed: string[] } = { opened: [], revealed: [] };
+      (globalThis as never as { shell: typeof record }).shell = record;
       shell.openExternal = (async (url: string) => void record.opened.push(url)) as never;
       shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
     });
