@@ -4,7 +4,7 @@
 // are written by ./bookingSettings.ts until they move with the internal schedule.
 import { and, eq } from "drizzle-orm";
 
-import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode } from "../lib/normalize";
+import { normalizeCurrencyCode } from "../lib/normalize";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
@@ -70,7 +70,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
   if (!row || typeof row.deletedAt === "number") {
     return {
       baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-      currency: DEFAULT_CURRENCY_CODE,
+      currency: null,
       payment: { iban: null, beneficiary: null, bic: null },
       procurement: { poApprovalThreshold: null },
       booking: readBookingSettings(null),
@@ -79,7 +79,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
   }
   return {
     baseRegisterAmount: Number(row.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT),
-    currency: normalizeCurrencyCode(row.currency) || DEFAULT_CURRENCY_CODE,
+    currency: normalizeCurrencyCode(row.currency),
     payment: readPaymentSettings(row),
     procurement: readProcurementSettings(row),
     booking: readBookingSettings(row),
@@ -143,7 +143,6 @@ const writeSettings =
       await tx.insert(settings).values({
         organizationId,
         baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-        currency: DEFAULT_CURRENCY_CODE,
         ...values,
         createdAt: now,
         ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
@@ -167,12 +166,13 @@ const updateSettings: RpcHandler = async (ctx) => {
   if (!Number.isFinite(baseRegisterAmount) || baseRegisterAmount < 0) {
     throw new HttpError(400, "Base register amount must be a positive number");
   }
+  // The schema refuses a code that is not ISO 4217; none given keeps the business currency.
   const currency = normalizeCurrencyCode(ctx.args.currency);
   return runOrgMutation(
     settingsMutation(ctx, "settings.updateSettings"),
     writeSettings(
       ctx,
-      () => ({ baseRegisterAmount, currency }),
+      () => ({ baseRegisterAmount, ...(currency ? { currency } : {}) }),
       (row) => ({ baseRegisterAmount: Number(row.baseRegisterAmount), currency: normalizeCurrencyCode(row.currency) }),
     ),
   );

@@ -1,6 +1,7 @@
 // Argument schemas for worker/src/routes/settings.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; the handler keeps its own
-// "must be a positive number" check and currency normalization (EUR fallback).
+// "must be a positive number" check and currency normalization.
+import { normalizeCurrencyCode } from "../lib/normalize";
 import { idArg, money, mutationBase, noArgs, z } from "./common";
 
 export const settingsSchemas: Record<string, z.ZodTypeAny> = {
@@ -9,7 +10,12 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       baseRegisterAmount: money,
-      currency: z.string().max(16).optional().nullable(),
+      // The business currency; left out (or null) keeps the current one.
+      currency: z
+        .string()
+        .refine((code) => normalizeCurrencyCode(code) !== null, "must be an ISO 4217 currency code")
+        .optional()
+        .nullable(),
     })
     .passthrough(),
   // Payment identifiers for the IRIS/SEPA document QR. Empty iban clears.
