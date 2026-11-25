@@ -11,6 +11,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
+import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import {
   inventoryCategories,
@@ -24,7 +25,8 @@ import {
   type InventoryStockMovement as Movement,
 } from "../local/schema";
 import { HttpError } from "../session";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { openingStockCells } from "../validation/inventory";
+import { importLocationMatcher, requireLocation, resolveRequiredLocation } from "./locations";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Category = typeof inventoryCategories.$inferSelect;
@@ -563,6 +565,39 @@ const getInventoryItem: RpcHandler = async ({ db, session, args }) => {
   return mapInventoryItem(db, item, { includeSuppliers: true, includeMovements: true });
 };
 
+/** What an inventory item save stores from its arguments; the caller resolves its category and primary supplier. */
+function itemFields(args: Record<string, any>, existing: Item | null) {
+  return {
+    sku: String(args.sku ?? "").trim(),
+    barcode: toOptionalString(args.barcode),
+    itemName: String(args.name ?? "").trim(),
+    itemDescription: toOptionalString(args.description),
+    categoryId: null as string | null,
+    primarySupplierId: null as string | null,
+    unitOfMeasure: toOptionalString(args.unit) ?? DEFAULT_UNIT,
+    costPrice: sanitizeMoney(args.costPrice, 0),
+    retailPrice: args.sellingPrice !== undefined ? sanitizeMoney(args.sellingPrice, 0) : null,
+    wholesalePrice: args.wholesalePrice !== undefined ? sanitizeMoney(args.wholesalePrice, 0) : null,
+    currentStock: sanitizeQuantity(args.currentStock, 0),
+    reservedStock: 0,
+    minimumStock: sanitizeQuantity(args.minimumStock, 0),
+    reorderQuantity: sanitizeQuantity(args.reorderQuantity, 1),
+    warehouseLocation: toOptionalString(args.location),
+    weightKg: args.weightKg ?? null,
+    trackStock: args.trackStock !== false,
+    allowNegativeStock: Boolean(args.allowNegativeStock),
+    storageNotes: toOptionalString(args.notes),
+    isActive: (args.status ?? "active") === "active",
+    trackingMode: null,
+    warrantyMonths:
+      args.warrantyMonths === undefined
+        ? (existing?.warrantyMonths ?? null)
+        : args.warrantyMonths == null
+          ? null
+          : Math.max(0, Math.trunc(Number(args.warrantyMonths))),
+  };
+}
+
 const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId, userId } = session;
   const sku = String(args.sku ?? "").trim();
@@ -605,33 +640,9 @@ const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
           ? await requireLocation(tx, organizationId, args.locationId)
           : undefined;
       const payload = {
-        sku,
-        barcode: toOptionalString(args.barcode),
-        itemName: name,
-        itemDescription: toOptionalString(args.description),
+        ...itemFields(args, existing),
         categoryId: category?.publicId ?? null,
         primarySupplierId: primarySupplier?.publicId ?? null,
-        unitOfMeasure: toOptionalString(args.unit) ?? DEFAULT_UNIT,
-        costPrice: sanitizeMoney(args.costPrice, 0),
-        retailPrice: args.sellingPrice !== undefined ? sanitizeMoney(args.sellingPrice, 0) : null,
-        wholesalePrice: args.wholesalePrice !== undefined ? sanitizeMoney(args.wholesalePrice, 0) : null,
-        currentStock: sanitizeQuantity(args.currentStock, 0),
-        reservedStock: 0,
-        minimumStock: sanitizeQuantity(args.minimumStock, 0),
-        reorderQuantity: sanitizeQuantity(args.reorderQuantity, 1),
-        warehouseLocation: toOptionalString(args.location),
-        weightKg: args.weightKg ?? null,
-        trackStock: args.trackStock !== false,
-        allowNegativeStock: Boolean(args.allowNegativeStock),
-        storageNotes: toOptionalString(args.notes),
-        isActive: (args.status ?? "active") === "active",
-        trackingMode: null,
-        warrantyMonths:
-          args.warrantyMonths === undefined
-            ? (existing?.warrantyMonths ?? null)
-            : args.warrantyMonths == null
-              ? null
-              : Math.max(0, Math.trunc(Number(args.warrantyMonths))),
       };
       const publicId =
         existing?.publicId ??
@@ -1169,6 +1180,131 @@ const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
   );
 };
 
+// ── opening stock from a file ──────────────────────────────────────────────
+
+const OPENING_STOCK_FIELDS = ["sku", "name", "quantity", "costPrice", "unit", "location"] as const;
+
+/**
+ * Checks every row of an opening stock import. Its item is the live one with
+ * the row's SKU at the row's location (the one it names, else the default), or
+ * a new item, which needs a name. An item that already has stock movements is
+ * refused: an import never overwrites stock.
+ */
+async function checkOpeningStock(db: Db, orgId: string, args: Record<string, any>) {
+  const location = await importLocationMatcher(db, orgId);
+  const seen = new Set<string>();
+  return checkRows(args as ImportRequest, OPENING_STOCK_FIELDS, openingStockCells, async (values) => {
+    if (!values.sku) throw new FieldError("sku", "SKU is required");
+    if (values.quantity == null) throw new FieldError("quantity", "Quantity is required");
+    const quantity = importAmount(values, "quantity", "Quantity must be a number of 0 or more")!;
+    const costPrice = importAmount(values, "costPrice", "Cost price must be a number of 0 or more") ?? 0;
+    const locationId = location(values.location);
+    const [item] = await db
+      .select()
+      .from(inventoryItems)
+      .where(
+        and(
+          eq(inventoryItems.organizationId, orgId),
+          eq(inventoryItems.sku, values.sku),
+          eq(inventoryItems.locationId, locationId),
+          isNull(inventoryItems.deletedAt),
+        ),
+      )
+      .limit(1);
+    if (!item && !values.name) throw new FieldError("name", "Item name is required for a new item");
+    const identity = JSON.stringify([values.sku, locationId]);
+    if (seen.has(identity)) throw new FieldError("sku", "This item is in the file more than once");
+    seen.add(identity);
+    const [movement] = item
+      ? await db
+          .select({ id: inventoryStockMovements.id })
+          .from(inventoryStockMovements)
+          .where(
+            and(
+              eq(inventoryStockMovements.organizationId, orgId),
+              eq(inventoryStockMovements.inventoryItemId, item.publicId),
+              isNull(inventoryStockMovements.deletedAt),
+            ),
+          )
+          .limit(1)
+      : [];
+    if (movement) throw new FieldError("sku", "This item already has stock movements, so its stock is left as it is");
+    return {
+      sku: values.sku,
+      name: item?.itemName ?? values.name,
+      quantity,
+      costPrice: item ? Number(item.costPrice ?? 0) : costPrice,
+      unit: item?.unitOfMeasure ?? values.unit ?? null,
+      locationId,
+      itemId: item?.publicId ?? null,
+    };
+  });
+}
+
+/** inventory.getOpeningStockImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
+const getOpeningStockImportPreview: RpcHandler = async ({ db, session, args }) => {
+  const { records, errors } = await checkOpeningStock(db, session.organizationId, args);
+  return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
+};
+
+/**
+ * inventory.importOpeningStock: each row's stock as one initial stock movement
+ * (reference "import", the import's client mutation id), creating the item when
+ * it has none, in one write transaction, or nothing. Undoing the import from
+ * History removes those movements and puts the stock back (./local/reverse.ts).
+ */
+const importOpeningStock: RpcHandler = async ({ pool, session, args }) => {
+  const { organizationId: orgId, userId } = session;
+  return await runImport(
+    { pool, session, args },
+    {
+      operationName: "inventory.importOpeningStock",
+      entityType: "opening_stock_import",
+      entityKinds: ["inventoryItems", "inventoryStockMovements"],
+      check: (tx) => checkOpeningStock(tx, orgId, args),
+      write: async (tx, { itemId, quantity, locationId, ...fields }) => {
+        const now = Date.now();
+        const existing = itemId ? await getItem(tx, orgId, itemId) : null;
+        const publicId =
+          existing?.publicId ?? (await allocatePublicId("inventoryItems", publicIdTaken(tx, inventoryItems, orgId)));
+        if (existing) {
+          await tx
+            .update(inventoryItems)
+            .set({ currentStock: quantity, updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(inventoryItems.version) })
+            .where(eq(inventoryItems.id, existing.id));
+        } else {
+          await tx.insert(inventoryItems).values({
+            organizationId: orgId,
+            publicId,
+            createdAt: now,
+            locationId,
+            ...buildCreateSyncFields({ now, userId, syncId: publicId }),
+            ...itemFields({ ...fields, currentStock: quantity }, null),
+          });
+        }
+        await createMovementRecord(tx, orgId, publicId, {
+          movementType: "initial",
+          quantity,
+          stockBefore: Number(existing?.currentStock ?? 0),
+          stockAfter: quantity,
+          unitCost: fields.costPrice,
+          referenceType: "import",
+          referenceId: String(args.clientMutationId),
+          notes: "Opening stock",
+        });
+        const item = await getItem(tx, orgId, publicId);
+        await logEntityActivity(
+          { db: tx, session, args },
+          existing
+            ? { action: "update", entityType: "inventory_item", before: existing, after: item }
+            : { action: "create", entityType: "inventory_item", after: item },
+        );
+        return publicId;
+      },
+    },
+  );
+};
+
 export const inventoryHandlers: Record<string, RpcHandler> = {
   "inventory.listInventoryCategories": listInventoryCategories,
   "inventory.upsertInventoryCategory": upsertInventoryCategory,
@@ -1181,6 +1317,8 @@ export const inventoryHandlers: Record<string, RpcHandler> = {
   "inventory.createStockMovement": createStockMovement,
   "inventory.transferStock": transferStock,
   "inventory.listLowStockItems": listLowStockItems,
+  "inventory.getOpeningStockImportPreview": getOpeningStockImportPreview,
+  "inventory.importOpeningStock": importOpeningStock,
 };
 
 export const inventoryMutations = [
@@ -1190,4 +1328,5 @@ export const inventoryMutations = [
   "inventory.deleteInventoryItem",
   "inventory.createStockMovement",
   "inventory.transferStock",
+  "inventory.importOpeningStock",
 ];

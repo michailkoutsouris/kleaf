@@ -133,6 +133,21 @@ const upsertInventoryItem = z
   })
   .passthrough();
 
+const openingStockImport = importSchemas({
+  sku: importColumn,
+  quantity: importColumn,
+  name: importColumn.nullish(),
+  costPrice: importColumn.nullish(),
+  unit: importColumn.nullish(),
+  location: importColumn.nullish(),
+});
+
+/** An opening stock row's text cells, bounded as an inventory item save bounds them. */
+export const openingStockCells = z
+  .object({ sku: z.string().max(200), name: z.string().max(300), unit: z.string().max(50) })
+  .partial()
+  .passthrough();
+
 // ── stock movements / counts ────────────────────────────────────────────────
 
 const createStockMovement = z
@@ -265,6 +280,8 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
   "inventory.listInventoryItems": listItems,
   "inventory.getInventoryItem": z.object({ id: optionalIdArg }).passthrough(),
   "inventory.upsertInventoryItem": upsertInventoryItem,
+  "inventory.getOpeningStockImportPreview": openingStockImport.preview,
+  "inventory.importOpeningStock": openingStockImport.import,
   "inventory.deleteInventoryItem": z
     .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
     .passthrough(),
