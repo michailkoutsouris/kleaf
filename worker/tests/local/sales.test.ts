@@ -1,7 +1,7 @@
 // Parity fixture ported from scripts/sales-test.ts: customer sales with their
 // lines, per-line stock impacts and payment fields, on a fresh business file
 // through the local service's dispatch. The script's register-closure checks
-// join the parity run with "Register closures on SQLite".
+// are in register-closures.test.ts.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

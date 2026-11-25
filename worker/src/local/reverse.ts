@@ -531,6 +531,13 @@ export function applyReverse(
   const entityBefore = loadEntity(tx, desc, organizationId, entry.entity_public_id);
   const blockers = blockersFor(tx, desc, entry, entityBefore);
   if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
+  // One live closure per date and location: an undo that brings one back must not make a second.
+  if (desc.table === "register_closures" && entry.action !== "create" && entry.before) {
+    const clash = tx.get(sql`
+      SELECT 1 FROM register_closures WHERE organization_id = ${organizationId} AND date = ${entry.before.date}
+        AND location_id = ${entry.before.location_id ?? null} AND public_id <> ${entry.entity_public_id} AND deleted_at IS NULL`);
+    if (clash) throw new HttpError(409, "A register closure already exists for this date and location");
+  }
 
   if (entry.entity_type === "customer_sale") {
     reverseSale(tx, organizationId, entry, desc, entityBefore, now);

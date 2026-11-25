@@ -851,6 +851,40 @@ export type CustomerSale = typeof customerSales.$inferSelect;
 export type CustomerSaleItem = typeof customerSaleItems.$inferSelect;
 export type CustomerSaleItemStockImpact = typeof customerSaleItemStockImpacts.$inferSelect;
 
+// ── register closures ───────────────────────────────────────────────────────
+
+/** A location's daily register closure (RCL-): the declared takings and the counted drawer. */
+export const registerClosures = sqliteTable(
+  "register_closures",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    ...syncState(),
+    publicId: text().notNull(),
+    date: text().notNull(),
+    locationId: text(), // LOC- publicId; mandatory on create
+    openingCash: money(),
+    cashSales: money().notNull(),
+    cardSales: money().notNull(),
+    totalSales: money().notNull(),
+    closingCash: money().notNull(),
+    notes: text(),
+  },
+  (t) => [
+    index("reg_closures_org").on(t.organizationId),
+    uniqueIndex("reg_closures_public").on(t.organizationId, t.publicId),
+    index("reg_closures_sync").on(t.organizationId, t.syncId),
+    index("reg_closures_date").on(t.organizationId, t.date),
+    // One live closure per location per day.
+    uniqueIndex("reg_closures_org_date_loc_live")
+      .on(t.organizationId, t.date, t.locationId)
+      .where(sql`deleted_at is null`),
+    locationReference("reg_closures_location_fk", t),
+  ],
+);
+
+export type RegisterClosure = typeof registerClosures.$inferSelect;
+
 /** One unit of a serial-tracked item (SER-), with its warranty once sold. */
 export const inventorySerials = sqliteTable(
   "inventory_serials",
