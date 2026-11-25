@@ -182,4 +182,240 @@ describe("receiving", () => {
       { movement_type: "in", quantity: 3, reference_type: "purchase_order", reference_id: order.id },
     ]);
   });
+  it("records each partial receipt and adds only what it received; a later receipt adds the rest", async () => {
+    const { service, path, item, order, line } = await placedOrder();
+
+    const first = await mutate(service, "purchaseOrders.receivePurchaseOrder", {
+      id: order.id,
+      notes: "First pallet",
+      items: [{ orderItemId: line, quantityReceived: 2 }],
+    });
+    expect(first.orderStatus).toBe("partial");
+    expect(await stockOf(service, item.id)).toBe(12);
+    expect(await call(service, "purchaseOrders.getPurchaseOrder", { id: order.id })).toMatchObject({
+      status: "partial",
+      receivedDate: undefined,
+      items: [{ id: line, quantityOrdered: 5, quantityReceived: 2 }],
+      receipts: [{ id: first.receiptId, notes: "First pallet", items: [{ itemId: item.id, quantityReceived: 2 }] }],
+    });
+
+    const rest = await mutate(service, "purchaseOrders.receivePurchaseOrder", {
+      id: order.id,
+      items: [{ orderItemId: line, quantityReceived: 3 }],
+    });
+    expect(rest.orderStatus).toBe("received");
+    expect(await stockOf(service, item.id)).toBe(15);
+    const received = await call(service, "purchaseOrders.getPurchaseOrder", { id: order.id });
+    expect(received).toMatchObject({ status: "received", items: [{ quantityReceived: 5 }] });
+    expect(received.receivedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(received.receipts.map((r: any) => r.items[0].quantityReceived).sort()).toEqual([2, 3]);
+    const db = await inspect(path);
+    expect(db.all("SELECT quantity, stock_before, stock_after FROM inventory_stock_movements WHERE movement_type = 'in' ORDER BY rowid")).toEqual([
+      { quantity: 2, stock_before: 10, stock_after: 12 },
+      { quantity: 3, stock_before: 12, stock_after: 15 },
+    ]);
+  });
+});
+
+// Ported from scripts/po-approval-test.ts. Its role-denial cases (an editor may
+// not set the threshold or approve) are retired: a business file has no roles.
+describe("approval (scripts/po-approval-test.ts)", () => {
+  it("holds an order at or over the threshold until it is approved, with no role check", async () => {
+    const { service, path, location, supplier, item } = await procurementFile();
+    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
+    expect((await call(service, "settings.getSettings")).procurement).toEqual({ poApprovalThreshold: 500 });
+
+    // 2 x 300 = 600 before tax: over the threshold.
+    const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      orderDate: "2026-07-12",
+      locationId: location.publicId,
+      items: [{ itemId: item.id, quantityOrdered: 2, unitPrice: 300 }],
+    });
+    expect(po.total).toBeGreaterThanOrEqual(500);
+
+    const refusal = { status: 409, message: "This purchase order requires approval first" };
+    await expect(
+      mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "ordered" }),
+    ).rejects.toMatchObject(refusal);
+    await expect(
+      mutate(service, "purchaseOrders.receivePurchaseOrder", {
+        id: po.id,
+        receiptId: "PRC-POA00001",
+        items: [{ orderItemId: po.items[0].id, quantityReceived: 1 }],
+      }),
+    ).rejects.toMatchObject(refusal);
+    expect(await stockOf(service, item.id)).toBe(10);
+
+    // Cancelling needs no approval.
+    expect(
+      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "cancelled" }),
+    ).toMatchObject({ status: "cancelled" });
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "draft" });
+
+    const approve = { id: po.id, clientMutationId: "ap-1" };
+    const approved = await call(service, "purchaseOrders.approvePurchaseOrder", approve);
+    expect(approved).toMatchObject({ status: "approved", approvedAt: expect.any(String) });
+    expect(await call(service, "purchaseOrders.approvePurchaseOrder", approve)).toEqual(approved);
+
+    expect(
+      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "ordered" }),
+    ).toMatchObject({ status: "ordered" });
+    expect(
+      await mutate(service, "purchaseOrders.receivePurchaseOrder", {
+        id: po.id,
+        receiptId: "PRC-POA00002",
+        items: [{ orderItemId: po.items[0].id, quantityReceived: 2 }],
+      }),
+    ).toEqual({ receiptId: "PRC-POA00002", orderStatus: "received" });
+    expect(await stockOf(service, item.id)).toBe(12);
+
+    // The approval is in History, from the desktop app, with no user.
+    const db = await inspect(path);
+    const entries = db.all(
+      "SELECT action, change_source, before, after FROM activity_log WHERE entity_type = 'purchase_order' ORDER BY rowid",
+    );
+    const approval = entries.find((e) => e.before && !JSON.parse(e.before).approved_at && JSON.parse(e.after).approved_at);
+    expect(approval).toMatchObject({ action: "update", change_source: "desktop" });
+    expect(JSON.parse(approval.after)).toMatchObject({ status: "approved", approved_by_user_id: null });
+    expect((await call(service, "activity.list")).entries).toContainEqual(
+      expect.objectContaining({ entityType: "purchase_order", entityPublicId: po.id, changeSource: "desktop" }),
+    );
+  });
+
+  it("lets an order under the threshold, or any order once the threshold is cleared, advance freely", async () => {
+    const { service, location, supplier, item } = await procurementFile();
+    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
+    const order = (unitPrice: number, quantityOrdered: number) =>
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+        supplierId: supplier.id,
+        locationId: location.publicId,
+        items: [{ itemId: item.id, quantityOrdered, unitPrice }],
+      });
+    const advance = (id: string) => mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, status: "ordered" });
+
+    expect(await advance((await order(50, 1)).id)).toMatchObject({ status: "ordered" });
+
+    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: null });
+    expect(await advance((await order(400, 3)).id)).toMatchObject({ status: "ordered" });
+  });
+});
+
+// Ported from scripts/replenishment-test.ts.
+describe("replenishment drafts (scripts/replenishment-test.ts)", () => {
+  it("drafts one order per preferred supplier from low-stock items, and changes no stock", async () => {
+    const { service, path } = await freshBusinessFile();
+    // Two locations, so only an item's own location can say where its order is received.
+    const warehouse = await mutate(service, "locations.upsertLocation", { name: "WH", type: "warehouse" });
+    await mutate(service, "locations.upsertLocation", { name: "Store", type: "store" });
+    const supplierA = await mutate(service, "inventory.upsertInventorySupplier", { name: "Supplier A" });
+    const supplierB = await mutate(service, "inventory.upsertInventorySupplier", { name: "Supplier B" });
+    const stocked = (sku: string, currentStock: number, minimumStock: number, reorderQuantity: number, supplierId?: string) =>
+      mutate(service, "inventory.upsertInventoryItem", {
+        sku,
+        name: sku,
+        currentStock,
+        minimumStock,
+        reorderQuantity,
+        costPrice: 10,
+        ...(supplierId ? { primarySupplierId: supplierId } : {}),
+        locationId: warehouse.publicId,
+      });
+    await stocked("A-1", 2, 5, 8, supplierA.id); // low: orders 8
+    await stocked("A-2", 0, 3, 0, supplierA.id); // low, no reorder quantity: orders the shortfall, 3
+    await stocked("B-1", 1, 4, 10, supplierB.id); // low: orders 10
+    await stocked("N-1", 0, 2, 5); // low, no supplier: skipped
+    await stocked("H-1", 20, 5, 5, supplierA.id); // healthy: left out
+    const stockBefore = (await inspect(path)).all("SELECT public_id, current_stock FROM inventory_items ORDER BY rowid");
+
+    const draft = { clientMutationId: "repl-1" };
+    const result = await call(service, "purchaseOrders.createReplenishmentDraft", draft);
+    expect(result.ordersCreated).toBe(2);
+    expect(result.skipped).toEqual([{ itemId: expect.stringMatching(/^ITM-/), itemName: "N-1" }]);
+
+    const orders = await Promise.all(
+      result.createdOrders.map((o: any) => call(service, "purchaseOrders.getPurchaseOrder", { id: o.purchaseOrderId })),
+    );
+    const poA = orders.find((o: any) => o.supplierId === supplierA.id);
+    const poB = orders.find((o: any) => o.supplierId === supplierB.id);
+    expect(poA).toMatchObject({ status: "draft", locationId: warehouse.publicId, receipts: [] });
+    expect(poA.total).toBeGreaterThan(0);
+    expect(poA.items.map((l: any) => [l.itemName, l.quantityOrdered, l.unitPrice]).sort()).toEqual([
+      ["A-1", 8, 10],
+      ["A-2", 3, 10],
+    ]);
+    expect(poB.items.map((l: any) => [l.itemName, l.quantityOrdered])).toEqual([["B-1", 10]]);
+
+    // A repeated client mutation id drafts nothing more.
+    const replay = await call(service, "purchaseOrders.createReplenishmentDraft", draft);
+    expect(replay).toEqual(result);
+    expect(await call(service, "purchaseOrders.listPurchaseOrders")).toHaveLength(2);
+
+    // A run scoped to one item drafts one order.
+    const a1 = poA.items.find((l: any) => l.itemName === "A-1").itemId;
+    expect((await mutate(service, "purchaseOrders.createReplenishmentDraft", { itemIds: [a1] })).ordersCreated).toBe(1);
+
+    const db = await inspect(path);
+    expect(db.all("SELECT public_id, current_stock FROM inventory_items ORDER BY rowid")).toEqual(stockBefore);
+    expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements WHERE movement_type <> 'initial'")).toEqual([{ n: 0 }]);
+    expect(db.all("SELECT count(*) AS n FROM purchase_order_receipts")).toEqual([{ n: 0 }]);
+  });
+});
+
+describe("stored values", () => {
+  it("keep money at 2 decimals and quantities at 3, rounding half away from zero", async () => {
+    const { service, path, supplier, item } = await procurementFile();
+    const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      shippingCost: 2.675,
+      items: [{ itemId: item.id, quantityOrdered: 2.0005, unitPrice: 1.005, taxRate: 0 }],
+    });
+    // 2.001 x 1.01 = 2.02101 -> 2.02; plus 2.68 shipping.
+    expect(po).toMatchObject({ subtotal: 2.02, shippingCost: 2.68, total: 4.7 });
+    expect(po.items).toMatchObject([{ quantityOrdered: 2.001, unitPrice: 1.01, lineTotal: 2.02 }]);
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "ordered" });
+    await mutate(service, "purchaseOrders.receivePurchaseOrder", {
+      id: po.id,
+      items: [{ orderItemId: po.items[0].id, quantityReceived: 1.0004 }],
+    });
+
+    const db = await inspect(path);
+    expect(db.all("SELECT subtotal, shipping_cost, total_amount, typeof(total_amount) AS kind FROM purchase_orders")).toEqual([
+      { subtotal: 2.02, shipping_cost: 2.68, total_amount: 4.7, kind: "real" },
+    ]);
+    expect(db.all("SELECT quantity_ordered, quantity_received, unit_price, line_total FROM purchase_order_items")).toEqual([
+      { quantity_ordered: 2.001, quantity_received: 1, unit_price: 1.01, line_total: 2.02 },
+    ]);
+    expect(db.all("SELECT current_stock FROM inventory_items")).toEqual([{ current_stock: 11 }]);
+  });
+
+  it("refuse an order edit made on a stale version, and keep the newer one", async () => {
+    const { service, path, supplier, item } = await procurementFile();
+    const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 10 }],
+    });
+    const edit = (notes: string, quantityOrdered: number) =>
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+        id: po.id,
+        notes,
+        expectedVersion: po.version,
+        items: [{ id: po.items[0].id, itemId: item.id, quantityOrdered, unitPrice: 10 }],
+      });
+
+    const newer = await edit("Window A", 6);
+    expect(newer.version).toBe(po.version + 1);
+    await expect(edit("Window B", 7)).rejects.toMatchObject({
+      code: "VERSION_CONFLICT",
+      details: { expectedVersion: po.version, currentVersion: newer.version },
+    });
+
+    expect(await call(service, "purchaseOrders.getPurchaseOrder", { id: po.id })).toMatchObject({
+      notes: "Window A",
+      version: newer.version,
+      items: [{ quantityOrdered: 6 }],
+    });
+    const db = await inspect(path);
+    expect(db.all("SELECT quantity_ordered FROM purchase_order_items")).toEqual([{ quantity_ordered: 6 }]);
+  });
 });

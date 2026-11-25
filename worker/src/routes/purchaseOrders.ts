@@ -20,6 +20,7 @@ import {
   purchaseOrderReceiptItems,
   purchaseOrderReceipts,
   purchaseOrders,
+  roundTo,
 } from "../local/schema";
 import { HttpError } from "../session";
 import { inventoryHandlers } from "./inventory";
@@ -34,14 +35,10 @@ type Receipt = typeof purchaseOrderReceipts.$inferSelect;
 
 const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 const isoDate = (ms?: number | null) => iso(ms).slice(0, 10);
-const money = (v: unknown, f = 0) => {
-  const n = Number(v);
-  return Math.round((Number.isFinite(n) ? n : f) * 100) / 100;
-};
-const qty = (v: unknown, f = 0) => {
-  const n = Number(v);
-  return Math.round((Number.isFinite(n) ? n : f) * 1000) / 1000;
-};
+// Rounded as the money() and quantity() columns store them, so totals add up the stored values.
+const finite = (v: unknown, f: number) => (Number.isFinite(Number(v)) ? Number(v) : f);
+const money = (v: unknown, f = 0) => roundTo(finite(v, f), 2);
+const qty = (v: unknown, f = 0) => roundTo(finite(v, f), 3);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function publicIdExists(db: Db, table: any, orgId: string, candidate: string) {
@@ -230,6 +227,7 @@ async function mapPurchaseOrder(
     notes: order.notes ?? undefined,
     internalNotes: order.internalNotes ?? undefined,
     approvedAt: order.approvedAt ? iso(order.approvedAt) : undefined,
+    version: order.version,
     createdAt: iso(order.createdAt),
     updatedAt: iso(order.updatedAt ?? order.createdAt),
     itemCount: allItems.length,
