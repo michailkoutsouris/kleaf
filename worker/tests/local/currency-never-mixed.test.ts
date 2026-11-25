@@ -62,3 +62,10 @@ describe("the business currency", () => {
     expect(await call(service, "settings.getSettings")).toMatchObject({ baseRegisterAmount: 250, currency: "HUF" });
   });
 });
+
+// Cases whose module is not on the local service yet (#1, Seam 1): they join this
+// suite with the ticket that ports the module.
+describe("totals never mix currencies", () => {
+  it.todo("report builder: documents stored in two currencies get one total per currency (Report builder on SQLite, #37)");
+  it.todo("accountant export: totals are per currency (Accountant CSV export: separators, currencies and recorded fiscal documents, #48)");
+});
