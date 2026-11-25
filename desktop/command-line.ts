@@ -7,11 +7,14 @@ import { fileURLToPath } from "node:url";
 
 /**
  * The business file path in `argv`, or null: the first argument after the
- * executable (and, from source, the app's script) that is not a switch.
- * Linux file managers pass a file URL; a relative path is taken from `cwd`.
+ * executable (and, from source, the app's script) that is not a switch nor
+ * the value of a macOS user default (`-AppleLocale de_DE`: a single-dash key
+ * and its value). Linux file managers pass a file URL; a relative path is
+ * taken from `cwd`.
  */
 export function businessFileArgument(argv: readonly string[], { defaultApp, cwd }: { defaultApp: boolean; cwd: string }) {
-  const [path] = argv.filter((arg) => !arg.startsWith("-")).slice(defaultApp ? 2 : 1);
+  const isUserDefaultValue = (i: number) => /^-[^-]/.test(argv[i - 1] ?? "");
+  const [path] = argv.filter((arg, i) => !arg.startsWith("-") && !isUserDefaultValue(i)).slice(defaultApp ? 2 : 1);
   if (!path) return null;
   return path.startsWith("file:") ? fileURLToPath(path) : resolve(cwd, path);
 }

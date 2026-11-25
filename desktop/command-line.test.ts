@@ -27,6 +27,14 @@ describe("a business file's path on the command line", () => {
     expect(businessFileArgument(argv, { defaultApp: false, cwd: "/" })).toBe("/home/eleni/My Shop.korvin");
   });
 
+  // Regression (the ticket/68 merge): the value "de_DE" was taken for a business file, so a
+  // start with a macOS locale argument showed "This is not a business file" and no window.
+  it("is not the value of a macOS user default, which follows its single-dash key", () => {
+    const argv = ["electron", "--inspect=0", "/repo/desktop/build/main.cjs", "-AppleLocale", "de_DE", "-AppleLanguages", "(de-DE)"];
+    expect(businessFileArgument(argv, { defaultApp: true, cwd: "/" })).toBeNull();
+    expect(businessFileArgument([...argv, "/data/Shop.korvin"], { defaultApp: true, cwd: "/" })).toBe("/data/Shop.korvin");
+  });
+
   it("is absent when only the app (and its switches) was started", () => {
     expect(businessFileArgument(["lm-korvin"], { defaultApp: false, cwd: "/" })).toBeNull();
     expect(businessFileArgument(["lm-korvin", "--no-sandbox"], { defaultApp: false, cwd: "/" })).toBeNull();
