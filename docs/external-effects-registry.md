@@ -65,7 +65,7 @@ writes only the database.
 | `bookings` | `deleteBooking`, `getBooking`, `listBookings`, `setMyDataStatus`, `upsertBooking` | None: `setMyDataStatus` only records flags the owner sets |
 | `businessProfile` | `getBusinessProfile`, `saveBusinessProfile` | None (local service) |
 | `calendar` | `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendarEvent` | None |
-| `catalog` | `deleteCatalogItem`, `getCatalogItem`, `listCatalogItems`, `listTemplates`, `upsertCatalogItem` | None |
+| `catalog` | `deleteCatalogItem`, `getCatalogItem`, `listCatalogItems`, `listTemplates`, `upsertCatalogItem` | None (local service): the starter templates ship with the app |
 | `clientRegistry` | `deleteEntry`, `listEntries`, `recordExit`, `registerEntry`, `submitEntry` | `submitEntry`: client-registry transmission |
 | `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
 | `customerSales` | `deleteCustomerSale`, `listCustomerSales`, `upsertCustomerSale` | None |
@@ -76,12 +76,12 @@ writes only the database.
 | `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `emailInvoice`, `getInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | `emailInvoice`: invoice PDF email |
 | `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
 | `mydata` | `cancelInvoice`, `getSettings`, `listTransmissions`, `saveCredentials`, `submitInvoice` | myDATA submission, cancellation and credentials |
-| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None |
+| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (`getProductsServicesPageData` on the local service) |
 | `personnel` | `deletePersonnel`, `listPersonnel`, `upsertPersonnel` | None |
 | `priceLists` | `deletePriceList`, `getResolvedPrices`, `listPriceLists`, `upsertPriceList` | None |
-| `productBundles` | `deleteBundleComponent`, `listBundleComponents`, `upsertBundleComponent` | None |
-| `productComponents` | `deleteProductComponent`, `getInventoryItemUsage`, `getProductComponentCost`, `listProductComponents`, `upsertProductComponent` | None |
-| `productSuppliers` | `deleteProductSupplier`, `listProductSuppliers`, `listSupplierProducts`, `upsertProductSupplier` | None |
+| `productBundles` | `deleteBundleComponent`, `listBundleComponents`, `upsertBundleComponent` | None (local service) |
+| `productComponents` | `deleteProductComponent`, `getInventoryItemUsage`, `getProductComponentCost`, `listProductComponents`, `upsertProductComponent` | None (local service) |
+| `productSuppliers` | `deleteProductSupplier`, `listProductSuppliers`, `listSupplierProducts`, `upsertProductSupplier` | None (local service) |
 | `purchaseOrders` | `approvePurchaseOrder`, `createReplenishmentDraft`, `deletePurchaseOrder`, `getPurchaseOrder`, `listCoreSupplierOrders`, `listPurchaseOrders`, `listPurchaseOrdersPage`, `receivePurchaseOrder`, `updatePurchaseOrderStatus`, `upsertCoreSupplierOrder`, `upsertPurchaseOrder` | None |
 | `quotes` | `convertToSale`, `deleteQuote`, `getQuote`, `listQuotes`, `updateQuoteStatus`, `upsertQuote` | None (the public page is under share links) |
 | `receivables` | `getAging`, `sendReminder` | `sendReminder`: receivables reminder email |

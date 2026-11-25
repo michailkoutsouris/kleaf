@@ -109,10 +109,52 @@ describe("the location of a new record", () => {
     await expect(requireLocation(db, "another-organization", first.publicId)).rejects.toMatchObject({ status: 400 });
   });
 
-  // The script's catalog cases join the run with "Catalog on SQLite".
-  it.todo("a catalog item created without a location takes the default, and an explicit one wins");
-  it.todo("a catalog item cannot be created in a business file with no location");
-  it.todo("a location a catalog item refers to cannot be deleted");
+  const saveItem = (service: LocalService, customName: string, extra: Record<string, unknown> = {}) =>
+    call(service, "catalog.upsertCatalogItem", {
+      customName,
+      manualTemplate: { templateName: customName },
+      clientMutationId: crypto.randomUUID(),
+      ...extra,
+    });
+
+  it("a catalog item created without a location takes the default, and an explicit one wins", async () => {
+    const { service } = await freshBusinessFile();
+    const first = await save(service, { name: "Central Warehouse", type: "warehouse" });
+    const second = await save(service, { name: "Downtown Store", type: "store" });
+
+    expect(await saveItem(service, "Widget")).toMatchObject({ locationId: first.publicId });
+    const placed = await saveItem(service, "Gadget", { locationId: second.publicId });
+    expect(placed).toMatchObject({ locationId: second.publicId });
+    // An edit that names no location keeps the item's own.
+    expect(await saveItem(service, "Gadget 2", { id: placed.id, templateId: placed.templateId })).toMatchObject({
+      locationId: second.publicId,
+    });
+  });
+
+  it("a catalog item cannot be created in a business file with no location", async () => {
+    const { service, path } = await freshBusinessFile();
+
+    await expect(saveItem(service, "Widget")).rejects.toMatchObject({ status: 400, message: "Location is required" });
+    await expect(saveItem(service, "Widget", { locationId: "LOC-NOPE0000" })).rejects.toMatchObject({
+      status: 400,
+      message: "Location not found",
+    });
+    const db = await inspect(path);
+    expect(db.all("SELECT count(*) AS n FROM products_services")).toEqual([{ n: 0 }]);
+  });
+
+  it("a location a catalog item refers to cannot be deleted", async () => {
+    const { service } = await freshBusinessFile();
+    const location = await save(service, { name: "Central Warehouse", type: "warehouse" });
+    await saveItem(service, "Widget");
+
+    await expect(
+      call(service, "locations.deleteLocation", { id: location.publicId, clientMutationId: crypto.randomUUID() }),
+    ).rejects.toMatchObject({
+      code: "DELETE_BLOCKED",
+      details: { manual: [{ key: "catalog", label: "catalog product/service", kind: "manual", count: 1 }] },
+    });
+  });
 });
 
 /** Rows that carry a location, seeded by raw SQL: their modules' handlers are not on the business file yet. */

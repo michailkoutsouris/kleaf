@@ -11,7 +11,6 @@ import {
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../lib/geo";
 import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode } from "../lib/normalize";
 import { bookingHandlers } from "./bookings";
-import { catalogHandlers } from "./catalog";
 import { customerSaleHandlers } from "./customerSales";
 import { inventoryHandlers } from "./inventory";
 import { purchaseOrderHandlers } from "./purchaseOrders";
@@ -26,16 +25,15 @@ import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 import { vehicleHandlers } from "./vehicles";
 import type { RpcCtx, RpcHandler } from "./types";
 
-const DEFAULT_TEMPLATE_LIMIT = 2000;
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 const BUSINESS_TIME_ZONE = "Europe/Athens";
 
 // Handlers this page-data layer composes (no registry import → no cycle).
-// Customers and settings moved to the business file (ADR-0002), so their reads
-// here only work again once this module is ported too.
+// Customers, settings and the catalog moved to the business file (ADR-0002), so
+// their reads here only work again once this module is ported too. The products
+// & services page's read moved with the catalog (routes/catalog.ts).
 const HANDLERS: Record<string, RpcHandler> = {
   ...customerSaleHandlers,
-  ...catalogHandlers,
   ...inventoryHandlers,
   ...purchaseOrderHandlers,
   ...registerClosureHandlers,
@@ -193,10 +191,6 @@ function calculateRegisterClosureMetrics(closures: any[]) {
   };
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const calculateProductsMetrics = (templates: any[], catalog: any[]) => {
-  const activeCatalogCount = catalog.filter((i) => i.isActive !== false).length;
-  return { catalogCount: catalog.length, activeCatalogCount, inactiveCatalogCount: Math.max(0, catalog.length - activeCatalogCount), templateCount: templates.length };
-};
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const calculateProcurementMetrics = (suppliers: any[], orders: any[]) => {
   const active = new Set(["pending", "approved", "ordered", "partial"]);
@@ -345,15 +339,6 @@ const getRegisterClosurePageData: RpcHandler = async (ctx) => {
   };
 };
 
-const getProductsServicesPageData: RpcHandler = async (ctx) => {
-  const args = ctx.args;
-  const templates = await run<unknown[]>(ctx, "catalog.listTemplates", {
-    query: args.query, type: args.type, sector: args.sector, limit: args.limit ?? DEFAULT_TEMPLATE_LIMIT,
-  });
-  const catalog = args.includeCatalog === false ? [] : await run<unknown[]>(ctx, "catalog.listCatalogItems");
-  return { templates, catalog, metrics: calculateProductsMetrics(templates, catalog) };
-};
-
 const getInventoryPageData: RpcHandler = async () => ({
   items: [], categories: [],
   metrics: { totalItems: 0, activeItems: 0, lowStockItems: 0, outOfStockItems: 0, inventoryValue: 0 },
@@ -431,7 +416,6 @@ export const pageDataHandlers: Record<string, RpcHandler> = {
   "pageData.getPersonnelPageData": getPersonnelPageData,
   "pageData.getReportsPageData": getReportsPageData,
   "pageData.getRegisterClosurePageData": getRegisterClosurePageData,
-  "pageData.getProductsServicesPageData": getProductsServicesPageData,
   "pageData.getInventoryPageData": getInventoryPageData,
   "pageData.getProcurementPageData": getProcurementPageData,
   "pageData.getAppointmentsPageData": getAppointmentsPageData,

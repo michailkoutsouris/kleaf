@@ -4,7 +4,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
 import type { ProductServiceItemType } from "@/lib/storage";
-import { inferItemTypeFromAadeCategoryCode } from "@/shared/aade-category";
 
 export interface CatalogManualTemplateState {
   categoryCode: string;
@@ -19,10 +18,9 @@ export interface CatalogManualTemplateState {
  * - "all" (default): the complete block, byte-identical to the historical
  *   layout — used by callers that keep every manual field together
  *   (e.g. InventoryItemDialog).
- * - "essential": only the category identity fields (code + label) that drive
- *   the AADE classifier and are required by the save path.
- * - "advanced": the remaining, opt-in fields (official template name, item
- *   type, description).
+ * - "essential": only the optional classification fields (code + label).
+ * - "advanced": the remaining, opt-in fields (official template name and
+ *   description). The item type is the catalog dialog's own field there.
  */
 type CatalogManualTemplateVariant = "all" | "essential" | "advanced";
 
@@ -42,23 +40,6 @@ export default function CatalogManualTemplateFields({
   itemTypeOptions = ["product", "service", "bundle"],
   variant = "all",
 }: CatalogManualTemplateFieldsProps) {
-  // The server's `normalizeItemType` overrides any user-supplied `itemType`
-  // whenever the AADE category code falls into a service NACE division.
-  // Surface the inferred type immediately so users do not silently land on a
-  // different itemType than they expected (the 2026-05-15 hardening pass
-  // observed picking "Product" with code 9999 silently saving as "service").
-  const inferredItemType = inferItemTypeFromAadeCategoryCode(state.categoryCode);
-  const itemTypeMismatch =
-    inferredItemType !== null && inferredItemType !== state.itemType;
-  const inferredItemTypeLabel =
-    inferredItemType === "bundle"
-      ? t("Bundle")
-      : inferredItemType === "service"
-        ? t("Service")
-        : inferredItemType === "product"
-          ? t("Product")
-          : "";
-
   const showEssential = variant === "all" || variant === "essential";
   const showAdvanced = variant === "all" || variant === "advanced";
 
@@ -68,7 +49,7 @@ export default function CatalogManualTemplateFields({
         <FieldLabel
           htmlFor="manualCategoryCode"
         >
-          {t("Category code (ΚΑΔ)")} <span className="korvin-dialog-required">*</span>
+          {t("Category code (ΚΑΔ)")}
         </FieldLabel>
         <Input
           id="manualCategoryCode"
@@ -82,7 +63,7 @@ export default function CatalogManualTemplateFields({
         <FieldLabel
           htmlFor="manualCategoryLabel"
         >
-          {t("Category label")} <span className="korvin-dialog-required">*</span>
+          {t("Category label")}
         </FieldLabel>
         <Input
           id="manualCategoryLabel"
@@ -112,40 +93,26 @@ export default function CatalogManualTemplateFields({
             maxLength={255}
           />
         </Field>
-        <Field>
-          <FieldLabel
-            htmlFor="manualItemType"
-          >
-            {t("Item type")}
-          </FieldLabel>
-          <Select
-            value={state.itemType}
-            onValueChange={(value: ProductServiceItemType) => onChange("itemType", value)}
-          >
-            <SelectTrigger id="manualItemType">
-              <SelectValue placeholder={t("Select item type")} />
-            </SelectTrigger>
-            <SelectContent>
-              {itemTypeOptions.map((itemType) => (
-                <SelectItem key={itemType} value={itemType}>
-                  {t(itemType === "bundle" ? "Bundle" : itemType === "service" ? "Service" : "Product")}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {itemTypeMismatch ? (
-            <p
-              role="status"
-              className="mt-1 text-xs text-muted-foreground"
-              data-testid="manual-item-type-aade-hint"
+        {variant === "all" ? (
+          <Field>
+            <FieldLabel htmlFor="manualItemType">{t("Item type")}</FieldLabel>
+            <Select
+              value={state.itemType}
+              onValueChange={(value: ProductServiceItemType) => onChange("itemType", value)}
             >
-              {t(
-                "AADE category code determines the final item type — this entry will be stored as",
-              )}{" "}
-              <span className="font-medium text-foreground">{inferredItemTypeLabel}</span>.
-            </p>
-          ) : null}
-        </Field>
+              <SelectTrigger id="manualItemType">
+                <SelectValue placeholder={t("Select item type")} />
+              </SelectTrigger>
+              <SelectContent>
+                {itemTypeOptions.map((itemType) => (
+                  <SelectItem key={itemType} value={itemType}>
+                    {t(itemType === "bundle" ? "Bundle" : itemType === "service" ? "Service" : "Product")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        ) : null}
       </div>
       <Field>
         <FieldLabel

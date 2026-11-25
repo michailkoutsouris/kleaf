@@ -960,16 +960,17 @@ export const catalogItemSchema = z.object({
 type CatalogItemInput = z.infer<typeof catalogItemSchema>;
 
 export const catalogManualTemplateSchema = z.object({
+  // The classification code is optional and never decides the item type.
   categoryCode: z
     .string()
-    .min(1, "Category code is required")
     .max(50, "Category code must not exceed 50 characters")
-    .trim(),
+    .trim()
+    .optional(),
   categoryLabel: z
     .string()
-    .min(1, "Category label is required")
     .max(255, "Category label must not exceed 255 characters")
-    .trim(),
+    .trim()
+    .optional(),
   templateName: z
     .string()
     .min(1, "Template name is required")

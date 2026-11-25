@@ -141,9 +141,10 @@ const CatalogItemDialog = ({
   const [isMadeInHouse, setIsMadeInHouse] = useState(false);
   const [locationId, setLocationId] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // The owner decides the item type; a template or classification code only suggests it.
+  const [itemType, setItemType] = useState<ProductServiceItemType>("product");
   const isManagedFromInventory = Boolean(item?.managedFromInventory);
-  const effectiveItemType =
-    item?.itemType ?? template?.itemType ?? manualState.itemType ?? "product";
+  const effectiveItemType = itemType;
   const unitOptions = useMemo(
     () => getUnitSelectOptions(getCatalogUnitOptions(), formState.unitLabel),
     [formState.unitLabel],
@@ -225,10 +226,12 @@ const CatalogItemDialog = ({
       setIsMadeInHouse(false);
       setLocationId("");
       setAdvancedOpen(false);
+      setItemType("product");
       return;
     }
 
     if (mode === "create" && template) {
+      setItemType(template.itemType);
       setFormState({
         customName: template.templateName,
         defaultPrice: "",
@@ -255,6 +258,7 @@ const CatalogItemDialog = ({
     }
 
     if (mode === "edit" && item) {
+      setItemType(item.itemType);
       setFormState({
         customName: item.customName,
         defaultPrice: item.defaultPrice.toString(),
@@ -270,16 +274,6 @@ const CatalogItemDialog = ({
       setAdvancedOpen(Boolean(item.isMadeInHouse) || Boolean(item.notes));
     }
   }, [item, manualMode, mode, open, template]);
-
-  useEffect(() => {
-    if (!open || mode !== "create" || !manualMode) {
-      return;
-    }
-    setManualState((prev) => ({
-      ...prev,
-      templateName: prev.templateName || formState.customName,
-    }));
-  }, [formState.customName, manualMode, mode, open]);
 
   useEffect(() => {
     if (
@@ -369,6 +363,7 @@ const CatalogItemDialog = ({
       defaultPrice: baseValidation.data.defaultPrice,
       vatRate: baseValidation.data.vatRate,
       unitLabel: baseValidation.data.unitLabel,
+      itemType,
       notes: baseValidation.data.notes,
       isMadeInHouse,
       locationId: locationId || undefined,
@@ -376,8 +371,8 @@ const CatalogItemDialog = ({
 
     if (manualMode && mode === "create") {
       const manualValidation = validateInput(catalogManualTemplateSchema, {
-        categoryCode: sanitizeText(manualState.categoryCode, 50),
-        categoryLabel: sanitizeText(manualState.categoryLabel, 255),
+        categoryCode: sanitizeText(manualState.categoryCode, 50) || undefined,
+        categoryLabel: sanitizeText(manualState.categoryLabel, 255) || undefined,
         templateName:
           sanitizeText(manualState.templateName, 255) || payload.customName,
         description: sanitizeText(manualState.description, 1000) || undefined,
@@ -398,7 +393,7 @@ const CatalogItemDialog = ({
         categoryCode: manualValidation.data.categoryCode,
         categoryLabel: manualValidation.data.categoryLabel,
         templateName: manualValidation.data.templateName,
-        itemType: manualState.itemType,
+        itemType,
         vatRate: payload.vatRate,
         unitLabel: payload.unitLabel,
         description: manualValidation.data.description,
@@ -458,6 +453,24 @@ const CatalogItemDialog = ({
           maxLength={255}
           disabled={isManagedFromInventory}
         />
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="itemType">{t("Item type")}</FieldLabel>
+        <Select
+          value={itemType}
+          onValueChange={(value: ProductServiceItemType) => setItemType(value)}
+          disabled={isManagedFromInventory}
+        >
+          <SelectTrigger id="itemType">
+            <SelectValue placeholder={t("Select item type")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="product">{t("Product")}</SelectItem>
+            <SelectItem value="service">{t("Service")}</SelectItem>
+            <SelectItem value="bundle">{t("Bundle")}</SelectItem>
+          </SelectContent>
+        </Select>
       </Field>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
