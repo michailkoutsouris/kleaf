@@ -46,7 +46,7 @@ describe("catalog import preview", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.records).toEqual([
-      expect.objectContaining({ row: 2, name: "Boxed software", itemType: "product", categoryCode: "62", defaultPrice: 49.9, locationId: store.publicId }),
+      expect.objectContaining({ row: 2, name: "Boxed software", itemType: "product", categoryCode: "62", defaultPrice: 49.9, locationId: store.publicId, locationName: "Downtown Store" }),
       expect.objectContaining({ row: 3, name: "Gift wrapping", itemType: "service", categoryCode: null, defaultPrice: 2.5, locationId: warehouse.publicId }),
       expect.objectContaining({ row: 4, name: "Spark plug", itemType: "product", defaultPrice: 0, locationId: store.publicId }),
     ]);

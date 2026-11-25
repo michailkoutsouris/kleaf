@@ -83,6 +83,9 @@ interface ReverseAnalysis {
 const ENTITY_TYPE_LABELS: Record<string, string> = {
   customer: "Customer",
   customer_import: "Customer import",
+  supplier_import: "Supplier import",
+  catalog_import: "Catalog import",
+  opening_stock_import: "Opening stock import",
   vehicle: "Vehicle",
   inventory_item: "Inventory item",
   inventory_supplier: "Supplier",
@@ -206,6 +209,17 @@ const reverseExplanation = (action: string, entityType?: string): string => {
   // document instead of removing it.
   if (action === "create" && entityType === "customer_import") {
     return t("This removes every customer this import created.");
+  }
+  if (action === "create" && entityType === "supplier_import") {
+    return t("This removes every supplier this import created.");
+  }
+  if (action === "create" && entityType === "catalog_import") {
+    return t("This removes every catalog item this import created.");
+  }
+  if (action === "create" && entityType === "opening_stock_import") {
+    return t(
+      "This removes the stock movements this import recorded and the items it created, and puts every stock level back to what it was before.",
+    );
   }
   if (action === "create" && entityType === "invoice") {
     return t("This cancels the invoice. The numbered document is kept and marked as cancelled.");

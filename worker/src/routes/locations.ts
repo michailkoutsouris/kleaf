@@ -106,14 +106,14 @@ export async function resolveRequiredLocation(db: Db, organizationId: string, pr
  * locations are read once, for the whole file.
  */
 export async function importLocationMatcher(db: Db, organizationId: string) {
-  const byKey = new Map<string, string>();
+  const byKey = new Map<string, Location>();
   for (const row of await db.select().from(locations).where(NOT_DELETED(organizationId))) {
-    for (const key of [row.publicId, row.code, row.name]) if (key && !byKey.has(key.toLowerCase())) byKey.set(key.toLowerCase(), row.publicId);
+    for (const key of [row.publicId, row.code, row.name]) if (key && !byKey.has(key.toLowerCase())) byKey.set(key.toLowerCase(), row);
   }
-  const fallback = (await findDefault(db, organizationId))?.publicId;
+  const fallback = await findDefault(db, organizationId);
   return (value: string | undefined) => {
     const found = value ? byKey.get(value.toLowerCase()) : fallback;
-    if (found) return found;
+    if (found) return { locationId: found.publicId, locationName: found.name };
     throw new FieldError("location", value ? "No location has this name or code" : "This business file has no location yet");
   };
 }

@@ -72,7 +72,7 @@ describe("opening stock import preview", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.records).toEqual([
-      expect.objectContaining({ row: 2, sku: "BOLT-1", name: "Bolt", quantity: 120, locationId: store.publicId, itemId: null }),
+      expect.objectContaining({ row: 2, sku: "BOLT-1", name: "Bolt", quantity: 120, locationId: store.publicId, locationName: "Downtown Store", itemId: null }),
       expect.objectContaining({ row: 3, sku: "NUT-1", name: "Nut", quantity: 300, locationId: warehouse.publicId, itemId: null }),
     ]);
     expect(await count(path, "inventory_items")).toBe(0);

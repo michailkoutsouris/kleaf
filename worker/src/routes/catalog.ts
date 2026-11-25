@@ -649,7 +649,7 @@ async function checkCatalogImport(db: Db, orgId: string, args: Record<string, an
       vatRate: importAmount(values, "vatRate", "VAT rate must be a number of 0 or more") ?? 0,
       unitLabel: values.unit ?? null,
       notes: values.notes ?? null,
-      locationId: location(values.location),
+      ...location(values.location),
     };
     const identity = JSON.stringify([record.categoryCode, record.name]);
     if (seen.has(identity)) throw new FieldError("name", "This item is in the file more than once");
@@ -678,7 +678,7 @@ const importCatalogItems: RpcHandler = async ({ pool, session, args }) => {
       entityType: "catalog_import",
       entityKinds: ["productsServices"],
       check: (tx) => checkCatalogImport(tx, orgId, args),
-      write: async (tx, { name, categoryCode, itemType, locationId, ...rest }) => {
+      write: async (tx, { name, categoryCode, itemType, locationId, locationName: _shown, ...rest }) => {
         const template = await createManualTemplate(tx, orgId, { templateName: name, categoryCode, itemType, ...rest });
         const publicId = await allocatePublicId("productsServices", (candidate) =>
           publicIdExists(tx, productsServices, orgId, candidate));

@@ -1198,7 +1198,7 @@ async function checkOpeningStock(db: Db, orgId: string, args: Record<string, any
     if (values.quantity == null) throw new FieldError("quantity", "Quantity is required");
     const quantity = importAmount(values, "quantity", "Quantity must be a number of 0 or more")!;
     const costPrice = importAmount(values, "costPrice", "Cost price must be a number of 0 or more") ?? 0;
-    const locationId = location(values.location);
+    const { locationId, locationName } = location(values.location);
     const [item] = await db
       .select()
       .from(inventoryItems)
@@ -1236,6 +1236,7 @@ async function checkOpeningStock(db: Db, orgId: string, args: Record<string, any
       costPrice: item ? Number(item.costPrice ?? 0) : costPrice,
       unit: item?.unitOfMeasure ?? values.unit ?? null,
       locationId,
+      locationName,
       itemId: item?.publicId ?? null,
     };
   });
@@ -1262,7 +1263,7 @@ const importOpeningStock: RpcHandler = async ({ pool, session, args }) => {
       entityType: "opening_stock_import",
       entityKinds: ["inventoryItems", "inventoryStockMovements"],
       check: (tx) => checkOpeningStock(tx, orgId, args),
-      write: async (tx, { itemId, quantity, locationId, ...fields }) => {
+      write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {
         const now = Date.now();
         const existing = itemId ? await getItem(tx, orgId, itemId) : null;
         const publicId =
