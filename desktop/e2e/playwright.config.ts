@@ -6,8 +6,9 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: ".",
   outputDir: "../../test-results/desktop",
-  timeout: 90_000,
-  expect: { timeout: 15_000 },
+  // CI's packaged runs share slow runners (Windows arm64 above all): more time there.
+  timeout: process.env.KORVIN_APP ? 180_000 : 90_000,
+  expect: { timeout: process.env.KORVIN_APP ? 30_000 : 15_000 },
   workers: 1,
   reporter: [["list"]],
 });

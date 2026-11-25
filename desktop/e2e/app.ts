@@ -21,7 +21,9 @@ const TEST_SWITCHES = process.env.KORVIN_TEST_SWITCHES?.split(" ").filter(Boolea
 /** A temp folder for one test: the app's user data and the business files. */
 export async function workspace() {
   const dir = await mkdtemp(join(tmpdir(), "korvin-desktop-"));
-  return { dir, userData: join(dir, "user-data"), cleanup: () => rm(dir, { recursive: true, force: true }) };
+  // Windows releases a killed process's file handles a moment after it exits.
+  const cleanup = () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  return { dir, userData: join(dir, "user-data"), cleanup };
 }
 
 /**
