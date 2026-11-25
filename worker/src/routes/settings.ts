@@ -1,12 +1,14 @@
 // The business file's settings: one settings row (general, payment and
-// procurement settings), absent until the owner first saves, so every read
-// falls back to the defaults. The booking settings in settings.data.booking
-// are written by ./bookingSettings.ts until they move with the internal schedule.
+// procurement settings and the business time zone), created with the business
+// file; a read falls back to the defaults for anything not saved. The booking
+// settings in settings.data.booking are written by ./bookingSettings.ts until
+// they move with the internal schedule.
 import { and, eq } from "drizzle-orm";
 
 import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode } from "../lib/normalize";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
+import { computerTimeZone, isTimeZone } from "../lib/zonedDateTime";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import {
@@ -25,6 +27,28 @@ const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 async function findForOrg(db: Db, organizationId: string) {
   const rows = await db.select().from(settings).where(eq(settings.organizationId, organizationId)).limit(1);
   return rows[0] ?? null;
+}
+
+const readTimeZone = (row: { data?: unknown } | null): string => {
+  const zone = (row?.data as { timeZone?: unknown } | null)?.timeZone;
+  return isTimeZone(zone) ? zone : computerTimeZone(); // a business file from before the setting existed
+};
+
+/** The business time zone: what "today", this month and a business date mean for this business file. */
+export const readBusinessTimeZone = async (db: Db, organizationId: string): Promise<string> =>
+  readTimeZone(await findForOrg(db, organizationId));
+
+/** A new business file's settings row: the defaults, with the computer's time zone as the business time zone. */
+export async function createSettings(db: Db, organizationId: string) {
+  const now = Date.now();
+  await db.insert(settings).values({
+    organizationId,
+    baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
+    currency: DEFAULT_CURRENCY_CODE,
+    data: { timeZone: computerTimeZone() },
+    createdAt: now,
+    ...buildCreateSyncFields({ now }),
+  });
 }
 
 // Payment identifiers (IRIS/SEPA QR on documents) live in settings.data.payment.
@@ -74,6 +98,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
       payment: { iban: null, beneficiary: null, bic: null },
       procurement: { poApprovalThreshold: null },
       booking: readBookingSettings(null),
+      timeZone: readTimeZone(null),
       version: 0,
     };
   }
@@ -83,6 +108,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
     payment: readPaymentSettings(row),
     procurement: readProcurementSettings(row),
     booking: readBookingSettings(row),
+    timeZone: readTimeZone(row),
     version: row.version,
   };
 };
@@ -215,15 +241,28 @@ const updateProcurementSettings: RpcHandler = async (ctx) => {
   );
 };
 
+/** The business time zone (an IANA zone; the schema refuses an unknown one). */
+const updateTimeZone: RpcHandler = async (ctx) =>
+  runOrgMutation(
+    settingsMutation(ctx, "settings.updateTimeZone"),
+    writeSettings(
+      ctx,
+      (existing) => withData(existing, "timeZone", ctx.args.timeZone),
+      (row) => ({ timeZone: readTimeZone(row) }),
+    ),
+  );
+
 export const settingsHandlers: Record<string, RpcHandler> = {
   "settings.getSettings": getSettings,
   "settings.updateSettings": updateSettings,
   "settings.updatePaymentSettings": updatePaymentSettings,
   "settings.updateProcurementSettings": updateProcurementSettings,
+  "settings.updateTimeZone": updateTimeZone,
 };
 
 export const settingsMutations = [
   "settings.updateSettings",
   "settings.updatePaymentSettings",
   "settings.updateProcurementSettings",
+  "settings.updateTimeZone",
 ];

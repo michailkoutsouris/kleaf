@@ -105,3 +105,37 @@ export function appointmentUtcRange(args: {
   if (!end || end.getTime() <= start.getTime()) return null;
   return { start, end };
 }
+
+// ── the business time zone ──────────────────────────────────────────────────
+// A business file's settings hold one IANA zone that decides what "today",
+// this month and a business document's date are (Settings > Business time
+// zone). These helpers work out dates in it; nothing else in the handlers
+// reads the clock as a UTC calendar day.
+
+/** The computer's IANA time zone: what a new business file starts with. */
+export const computerTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+/** True for a time zone this platform knows (an IANA name or an alias of one). */
+export function isTimeZone(value: unknown): value is string {
+  if (typeof value !== "string" || !value.trim()) return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The calendar date ("YYYY-MM-DD") of a moment in `timeZone`; now by default. */
+export function dateInTimeZone(timeZone: string, at: Date | number = Date.now()): string {
+  const { year, month, day } = partsAt(typeof at === "number" ? at : at.getTime(), timeZone);
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/**
+ * Today in the caller's business time zone. The local service's dispatch puts
+ * the zone on the session; the web-era handlers still on Postgres have none,
+ * so they use the computer's until their module is ported.
+ */
+export const businessToday = (session: { organizationId: string; timeZone?: string }): string =>
+  dateInTimeZone(session.timeZone ?? computerTimeZone());

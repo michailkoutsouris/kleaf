@@ -1,6 +1,7 @@
 // The business file's general, payment and procurement settings through the
-// local service's dispatch. One settings row per business file, absent until
-// the owner first saves; the booking settings move with the internal schedule.
+// local service's dispatch. One settings row per business file, created with it
+// (tests/local/business-time-zone.test.ts covers its time zone); the booking
+// settings move with the internal schedule.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -25,7 +26,7 @@ describe("business file settings", () => {
       currency: "EUR",
       payment: { iban: null, beneficiary: null, bic: null },
       procurement: { poApprovalThreshold: null },
-      version: 0,
+      version: 1,
     });
   });
 
@@ -41,7 +42,7 @@ describe("business file settings", () => {
       currency: "GBP",
       payment: { iban: "GR1601101250000000012300695", beneficiary: "Example Workshop Ltd", bic: "ETHNGRAA" },
       procurement: { poApprovalThreshold: 500 },
-      version: 3,
+      version: 4,
     });
     const db = await inspect(path);
     expect(db.all("SELECT organization_id, base_register_amount, updated_by_user_id FROM settings")).toEqual([
@@ -65,18 +66,18 @@ describe("business file settings", () => {
       expect(await mutate(service, name, { ...args, clientMutationId: `${name}-1` }), name).toEqual(first);
     }
     const db = await inspect(path);
-    expect(db.all("SELECT version FROM settings")).toEqual([{ version: 3 }]);
+    expect(db.all("SELECT version FROM settings")).toEqual([{ version: 4 }]);
     expect(db.all("SELECT count(*) AS n FROM activity_log")).toEqual([{ n: 3 }]);
 
     await expect(
-      mutate(service, "settings.updateSettings", { baseRegisterAmount: 1, currency: "EUR", expectedVersion: 2 }),
-    ).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", details: { expectedVersion: 2, currentVersion: 3 } });
+      mutate(service, "settings.updateSettings", { baseRegisterAmount: 1, currency: "EUR", expectedVersion: 3 }),
+    ).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", details: { expectedVersion: 3, currentVersion: 4 } });
     await expect(
       mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 1, expectedVersion: 1 }),
     ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
-    expect(await mutate(service, "settings.updateSettings", { baseRegisterAmount: 300, currency: "EUR", expectedVersion: 3 })).toMatchObject({
+    expect(await mutate(service, "settings.updateSettings", { baseRegisterAmount: 300, currency: "EUR", expectedVersion: 4 })).toMatchObject({
       baseRegisterAmount: 300,
-      version: 4,
+      version: 5,
     });
     expect(await call(service, "settings.getSettings")).toMatchObject({
       baseRegisterAmount: 300,
@@ -93,7 +94,7 @@ describe("business file settings", () => {
       status: 400,
       message: "Beneficiary name is required with an IBAN",
     });
-    expect((await call(service, "settings.getSettings")).version).toBe(0);
+    expect((await call(service, "settings.getSettings")).version).toBe(1);
 
     await mutate(service, "settings.updatePaymentSettings", PAYMENT);
     await mutate(service, "settings.updatePaymentSettings", { iban: "", beneficiary: "Kept?" });

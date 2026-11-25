@@ -12,6 +12,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError } from "../lib/rpc-error";
 import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
+import { createSettings } from "../routes/settings";
 import type { ChangeSource, LocalSession } from "../routes/types";
 import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
@@ -308,6 +309,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       await writeEnvelope(path, envelope);
       file = { path, envelope, backups: noBackups() };
       openDatabase(path, dataKey);
+      await createSettings(open!.writer.db, LOCAL_ORGANIZATION_ID);
       await markFolder(path);
       return { recoveryKey };
     },

@@ -1,6 +1,7 @@
 // Argument schemas for worker/src/routes/settings.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; the handler keeps its own
 // "must be a positive number" check and currency normalization (EUR fallback).
+import { isTimeZone } from "../lib/zonedDateTime";
 import { idArg, money, mutationBase, noArgs, z } from "./common";
 
 export const settingsSchemas: Record<string, z.ZodTypeAny> = {
@@ -79,6 +80,12 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       poApprovalThreshold: z.union([z.number().min(0).max(999_999_999), z.null()]).optional(),
+    })
+    .passthrough(),
+  "settings.updateTimeZone": z
+    .object({
+      ...mutationBase,
+      timeZone: z.string().max(100).refine(isTimeZone, "Unknown time zone"),
     })
     .passthrough(),
   "settings.updatePaymentSettings": z
