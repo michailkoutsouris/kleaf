@@ -434,6 +434,28 @@ export const inventorySuppliers = sqliteTable(
   ],
 );
 
+// ── settings ────────────────────────────────────────────────────────────────
+
+/**
+ * The business file's settings: one row, absent until the owner first saves.
+ * `data` holds the payment, procurement and (until the internal schedule)
+ * booking settings as JSON.
+ */
+export const settings = sqliteTable(
+  "settings",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    ...syncState(),
+    baseRegisterAmount: money(),
+    currency: text(),
+    data: text({ mode: "json" }),
+  },
+  (t) => [uniqueIndex("settings_org").on(t.organizationId)],
+);
+
+export type Settings = typeof settings.$inferSelect;
+
 // ── business profile ────────────────────────────────────────────────────────
 
 /**

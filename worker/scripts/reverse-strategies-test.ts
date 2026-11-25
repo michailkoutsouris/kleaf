@@ -1,13 +1,13 @@
 // Entity-specific reversal strategies: customer_sale (stock + totals round
-// trip), purchase_order / repair_order guards, settings singleton restore,
-// inventory_item compensating stock movement.
+// trip), purchase_order / repair_order guards, inventory_item compensating
+// stock movement. The settings case runs on the business file
+// (tests/local/settings.test.ts).
 // Run: DATABASE_URL=... bun scripts/reverse-strategies-test.ts
 import { getDb, createPool } from "../src/db/client";
 import { customerSaleHandlers } from "../src/routes/customerSales";
 import { catalogHandlers } from "../src/routes/catalog";
 import { inventoryHandlers } from "../src/routes/inventory";
 import { purchaseOrderHandlers } from "../src/routes/purchaseOrders";
-import { settingsHandlers } from "../src/routes/settings";
 import { analyzeReverse, applyReverse } from "../src/lib/activityReverse";
 
 const env = { DATABASE_URL: process.env.DATABASE_URL } as any;
@@ -109,19 +109,6 @@ try {
   const rPo = await applyReverse(pool, org, ePo!, actor);
   check("draft PO create reversed", rPo.reversed === true, rPo.reason ?? "");
 
-  // ── settings: singleton restore by organization_id ────────────────────────
-  await call(settingsHandlers, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR", clientMutationId: "s-set-1" });
-  await call(settingsHandlers, "settings.updateSettings", { baseRegisterAmount: 250, currency: "EUR", clientMutationId: "s-set-2" });
-  const eSet = (await pool.query(
-    `SELECT id FROM activity_log WHERE organization_id=$1 AND entity_type='settings' AND action='update' ORDER BY created_at DESC LIMIT 1`,
-    [org],
-  )).rows[0]?.id as string;
-  check("settings update logged", !!eSet);
-  const rSet = await applyReverse(pool, org, eSet, actor);
-  check("settings update reversed", rSet.reversed === true, rSet.reason ?? "");
-  const setRow = (await pool.query(`SELECT base_register_amount FROM settings WHERE organization_id=$1`, [org])).rows[0];
-  check("baseRegisterAmount restored to 100", Number(setRow.base_register_amount) === 100, String(setRow.base_register_amount));
-
   // ── inventory_item: stock change reverses via compensating movement ───────
   await call(inventoryHandlers, "inventory.createStockMovement", {
     itemId: itemPub, movementType: "out", quantity: 10, syncId: "MOV-RVST0001", clientMutationId: "s-mov-1",
@@ -145,7 +132,7 @@ try {
     "activity_log", "inventory_stock_movements", "customer_sale_item_stock_impacts",
     "customer_sale_items", "customer_sales", "purchase_order_items", "purchase_orders",
     "products_services", "product_inventory_components", "inventory_items",
-    "inventory_suppliers", "settings", "mutation_receipts",
+    "inventory_suppliers", "mutation_receipts",
   ]) {
     await pool.query(`DELETE FROM "${t}" WHERE organization_id=$1`, [org]).catch(() => undefined);
   }

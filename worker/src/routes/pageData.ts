@@ -22,7 +22,6 @@ import {
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
-import { settingsHandlers } from "./settings";
 import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 import { vehicleHandlers } from "./vehicles";
 import type { RpcCtx, RpcHandler } from "./types";
@@ -32,15 +31,14 @@ const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 const BUSINESS_TIME_ZONE = "Europe/Athens";
 
 // Handlers this page-data layer composes (no registry import → no cycle).
-// Customers moved to the business file (ADR-0002), so its customer reads only
-// work again once this module is ported too.
+// Customers and settings moved to the business file (ADR-0002), so their reads
+// here only work again once this module is ported too.
 const HANDLERS: Record<string, RpcHandler> = {
   ...customerSaleHandlers,
   ...catalogHandlers,
   ...inventoryHandlers,
   ...purchaseOrderHandlers,
   ...registerClosureHandlers,
-  ...settingsHandlers,
   ...vehicleHandlers,
   ...repairOrderHandlers,
   ...serviceAppointmentHandlers,
