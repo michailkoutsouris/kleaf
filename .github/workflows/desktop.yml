@@ -234,3 +234,98 @@ jobs:
           path: |
             test-results/measurements
             test-results/desktop
+
+  # Installing over an older version (#65): the older build is installed and
+  # given an encrypted business file with a customer and an attachment, then
+  # this build is installed over it and must unlock it with both intact. Both
+  # phases and both installs run with all outbound traffic blocked and monitored.
+  install-over:
+    name: Install over an older version, ${{ matrix.name }}
+    needs: package
+    if: ${{ !cancelled() }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS arm64, runner: macos-15, arch: arm64 }
+          - { name: Windows x64, runner: windows-2022, arch: x64 }
+          - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
+    env:
+      # The older version: the newest release once there is one. Until then, the
+      # integration branch just before business files were upgraded on open.
+      OLDER_REF: 3cdabf8790733be079a4bcbf55bb6cee17a481a8
+      KORVIN_UPGRADE_DIR: ${{ github.workspace }}/test-results/install-over
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Windows screen
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"KORVIN_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV'
+      - name: Linux tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump \
+            libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
+      - name: Install
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+
+      - name: Build the older version's packages
+        timeout-minutes: 30
+        run: |
+          git worktree add older "$OLDER_REF"
+          cd older
+          bun install --frozen-lockfile --ignore-scripts
+          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+          APP_VERSION=0.0.1 bun run desktop:package --${{ matrix.arch }}
+      - name: Install the older version with the network disconnected, and make its test build
+        run: |
+          cd older
+          ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun desktop/ci/spike.ts install
+          bun desktop/ci/spike.ts test-build
+          mkdir -p ../test-results/measurements
+          cp test-results/measurements/installed-*.txt ../test-results/measurements/
+          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+      - name: The older version creates an encrypted business file with a customer and an attachment, offline
+        env:
+          KORVIN_UPGRADE_PHASE: older
+          KORVIN_EGRESS_LABEL: install over, older version
+        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts upgrades.spec.ts -g "installing over"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-${{ runner.os }}-${{ matrix.arch }}
+          path: desktop/build/release
+      - name: Install this version over it with the network disconnected, and make its test build
+        run: |
+          bun desktop/ci/spike.ts install-over
+          bun desktop/ci/spike.ts test-build
+          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+      - name: This version unlocks it with the customer and the attachment intact, offline
+        env:
+          KORVIN_UPGRADE_PHASE: newer
+          KORVIN_EGRESS_LABEL: install over, this version
+        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts upgrades.spec.ts -g "installing over"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measurements-install-over-${{ runner.os }}-${{ matrix.arch }}
+          path: |
+            test-results/measurements
+            test-results/desktop
+            older/test-results/measurements
