@@ -5,7 +5,7 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
-  Euro,
+  Coins,
   RefreshCw,
   ShoppingBag,
   Store,
@@ -139,6 +139,7 @@ const DAY_KEYS = [
 ] as const;
 
 import { buildSeasonalWeekdaySeries } from "@/lib/sales-trend";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 // The dashboard only consumes the register float; currency comes from the
 // organization currency hook elsewhere.
@@ -466,6 +467,9 @@ const Dashboard = () => {
   );
 
   const locale = formatLocale(); // memo key: formats changed
+  const { currencyCode } = useOrganizationCurrency();
+  // Amounts in the business currency; plain numbers while none is chosen.
+  const money = currencyCode ? ({ style: "currency", currency: currencyCode } as const) : {};
   const evilBarConfig = {
     revenue: { label: t("Revenue"), color: "hsl(var(--chart-1))" },
   } satisfies ChartConfig;
@@ -485,23 +489,21 @@ const Dashboard = () => {
   const moneyFormatter = useMemo(
     () =>
       numberFormat({
-        style: "currency",
-        currency: "EUR",
+        ...money,
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }),
-    [locale],
+    [locale, currencyCode],
   );
 
   const compactMoneyFormatter = useMemo(
     () =>
       numberFormat({
-        style: "currency",
-        currency: "EUR",
+        ...money,
         notation: "compact",
         maximumFractionDigits: 1,
       }),
-    [locale],
+    [locale, currencyCode],
   );
 
   const formatMoney = useCallback(
@@ -831,7 +833,7 @@ const Dashboard = () => {
                           {formatMoney(metrics.unpaidAmount)}
                         </span>
                       }
-                      icon={Euro}
+                      icon={Coins}
                     />
 
                     <MetricTile

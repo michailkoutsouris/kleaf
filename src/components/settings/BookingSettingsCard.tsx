@@ -188,7 +188,6 @@ export function BookingSettingsCard() {
           accentColor: config.accentColor,
           languages: config.languages,
           defaultLanguage: config.defaultLanguage,
-          bookingCurrency: config.currency,
           timezone: config.timezone,
           homeUrl: config.homeUrl,
           closures: config.closures,
@@ -703,7 +702,7 @@ export function BookingSettingsCard() {
         <SectionHeader
           title={t("Locale and language")}
           description={t(
-            "Set the public page's language order, currency and scheduling timezone.",
+            "Set the public page's language order and scheduling timezone.",
           )}
         />
         <SettingsPanel>
@@ -765,24 +764,6 @@ export function BookingSettingsCard() {
                 {config.languages.includes("en") ? (
                   <SelectItem value="en">English</SelectItem>
                 ) : null}
-              </SelectContent>
-            </Select>
-          </SettingRow>
-          <SettingRow
-            title={t("Currency")}
-            description={t("Used for topic prices and the booking summary.")}
-          >
-            <Select
-              value={config.currency}
-              onValueChange={(currency) => patch({ currency })}
-            >
-              <SelectTrigger className="w-full sm:w-56">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="EUR">EUR · €</SelectItem>
-                <SelectItem value="USD">USD · $</SelectItem>
-                <SelectItem value="GBP">GBP · £</SelectItem>
               </SelectContent>
             </Select>
           </SettingRow>

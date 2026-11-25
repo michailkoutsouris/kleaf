@@ -49,6 +49,7 @@ import {
   DataTableSecondaryText,
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface InventoryItemsTableProps {
   items: InventoryItem[];
@@ -106,12 +107,6 @@ const getStockBadge = (item: InventoryItem) => {
   );
 };
 
-const formatCurrency = (amount: number) => {
-  return formatNumber(amount, {
-    style: "currency",
-    currency: "EUR",
-  });
-};
 
 
 const InventoryItemsTable = ({
@@ -125,6 +120,7 @@ const InventoryItemsTable = ({
   onUpdate,
 }: InventoryItemsTableProps) => {
   const { toast } = useToast();
+  const { formatAmount: formatCurrency, currencyCode } = useOrganizationCurrency();
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     itemId: string | null;
@@ -443,6 +439,7 @@ const InventoryItemsTable = ({
     onCountStock,
     onTransferStock,
     onViewTracking,
+    currencyCode,
   ]);
 
   const table = useReactTable({

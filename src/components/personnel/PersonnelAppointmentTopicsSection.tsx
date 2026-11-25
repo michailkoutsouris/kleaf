@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { ChevronDown, Save } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useToast } from "@/hooks/use-toast";
-import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
   updatePersonnel,
@@ -15,6 +14,7 @@ import {
   type StoreCatalogItem,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type Props = {
   personnel: Personnel[];
@@ -48,7 +48,7 @@ export function PersonnelAppointmentTopicsSection({
     [topics],
   );
   const editing = activePersonnel.find((person) => person.id === expandedId);
-  const currency = numberFormat({ style: "currency", currency: "EUR" });
+  const { formatAmount } = useOrganizationCurrency();
 
   const togglePerson = (person: Personnel) => {
     if (expandedId === person.id) {
@@ -199,7 +199,7 @@ export function PersonnelAppointmentTopicsSection({
                                   {topic.customName}
                                 </span>
                                 <span className="block truncate text-xs text-muted-foreground">
-                                  {topic.categoryLabel} · {currency.format(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
+                                  {topic.categoryLabel} · {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
                                 </span>
                               </span>
                             </label>

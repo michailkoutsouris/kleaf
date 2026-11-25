@@ -43,11 +43,15 @@ export function isValidRfReference(rf: string): boolean {
   return mod97(rf.slice(4) + rf.slice(0, 4)) === 1;
 }
 
+// EPC069-12 defines the SCT QR for credit transfers in this one currency, so the QR
+// is offered only for documents in that currency.
+const EPC_CURRENCY = "EUR";
+
 export interface EpcQrInput {
   beneficiary: string;
   iban: string;
   bic?: string | null;
-  /** EUR amount, > 0. */
+  /** Amount in the EPC currency, > 0. */
   amount: number;
   /** RF creditor reference (preferred) — mutually exclusive with freeText. */
   reference?: string;
@@ -68,7 +72,7 @@ export function buildEpcQrPayload(input: EpcQrInput): string {
     (input.bic ?? "").toUpperCase(),
     input.beneficiary.slice(0, 70),
     input.iban.replace(/ /g, "").toUpperCase(),
-    `EUR${amount.toFixed(2)}`,
+    `${EPC_CURRENCY}${amount.toFixed(2)}`,
     "", // purpose code
     input.reference ?? "",
     input.reference ? "" : (input.freeText ?? "").slice(0, 140),
@@ -103,7 +107,7 @@ export function buildDocumentQrs(
     payment?.iban &&
     payment.beneficiary &&
     amount > 0 &&
-    invoice.currency === "EUR" &&
+    invoice.currency === EPC_CURRENCY &&
     !NON_PAYABLE_KINDS.has(invoice.documentKind) &&
     invoice.cancelledAt == null
   ) {

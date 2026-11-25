@@ -27,6 +27,7 @@ import {
 } from "@/components/services/ServicePageShell";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type CustomerServiceMetrics = {
   totalCustomers: number;
@@ -92,12 +93,7 @@ const CustomerService = () => {
 
   // ── Handlers ───────────────────────────────────────────────────────
 
-  const formatCurrency = (amount: number) =>
-    formatNumber(amount, {
-      style: "currency",
-      currency: "EUR",
-      minimumFractionDigits: 2,
-    });
+  const { formatAmount: formatCurrency } = useOrganizationCurrency();
 
   const handleAddCustomer = () => {
     setEditingCustomer(undefined);

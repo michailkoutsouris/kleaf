@@ -17,9 +17,7 @@ const deleteLeadMock = vi.hoisted(() => vi.fn());
 const toastMock = vi.hoisted(() => vi.fn());
 const pageActionsMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
-}));
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: toastMock }),

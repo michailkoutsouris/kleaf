@@ -36,7 +36,6 @@ import {
   X,
 } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { formatUnitLabel } from "@/lib/unit-options";
@@ -49,6 +48,7 @@ import {
   type InventoryItem,
   type StoreCatalogItem,
 } from "@/lib/storage";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface ProductComponentsManagerProps {
   product: StoreCatalogItem;
@@ -100,12 +100,7 @@ const ProductComponentsManager = ({
     }
   }, [product?.id, loadData]);
 
-  const formatCurrency = (amount: number) => {
-    return formatNumber(amount, {
-      style: "currency",
-      currency: "EUR",
-    });
-  };
+  const { formatAmount: formatCurrency } = useOrganizationCurrency();
 
   // Filter available inventory items (not already added as components)
   const availableItems = useMemo(() => {

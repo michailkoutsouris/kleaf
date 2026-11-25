@@ -6,6 +6,8 @@ import SupplierDialog from "@/components/suppliers/SupplierDialog";
 
 const saveInventorySupplierMock = vi.fn();
 
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
@@ -13,7 +15,6 @@ vi.mock("@/hooks/use-toast", () => ({
 vi.mock("@/lib/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/storage")>()),
   saveInventorySupplier: (...args: unknown[]) => saveInventorySupplierMock(...args),
-  getSettings: () => Promise.resolve({}),
 }));
 
 describe("SupplierDialog", () => {

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   Package,
-  Euro,
+  Coins,
   CalendarDays,
   RefreshCw,
   CheckCircle2,
@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { t } from "@/lib/i18n";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type ReminderCategory =
   | "low_stock"
@@ -33,8 +34,7 @@ interface Reminder {
   meta?: Record<string, number | string | boolean>;
 }
 
-function formatDetail(r: Reminder): string {
-  const money = (v: unknown) => `€${Number(v ?? 0).toFixed(2)}`;
+function formatDetail(r: Reminder, money: (amount: number | undefined) => string): string {
   switch (r.category) {
     case "low_stock": {
       const stock = Number(r.meta?.stock ?? 0);
@@ -61,8 +61,8 @@ const CATEGORY_META: Record<
   { icon: typeof Package; route: string }
 > = {
   low_stock: { icon: Package, route: "/operations/inventory" },
-  receivable: { icon: Euro, route: "/operations/sales" },
-  bill_due: { icon: Euro, route: "/operations/suppliers-orders?tab=bills" },
+  receivable: { icon: Coins, route: "/operations/sales" },
+  bill_due: { icon: Coins, route: "/operations/suppliers-orders?tab=bills" },
   appointment: { icon: CalendarDays, route: "/operations/appointments" },
   recurring_due: { icon: RefreshCw, route: "/operations/suppliers-orders?tab=bills" },
 };
@@ -71,6 +71,7 @@ const CATEGORY_META: Record<
 // receivables, unpaid bills, upcoming appointments, due recurring expenses.
 export function NeedsAttentionCard() {
   const navigate = useNavigate();
+  const { formatAmount } = useOrganizationCurrency();
   const { data } = useRpcQuery<{
     reminders: Reminder[];
     counts: { total: number; warning: number };
@@ -128,7 +129,7 @@ export function NeedsAttentionCard() {
                         {r.title}
                       </span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {formatDetail(r)}
+                        {formatDetail(r, formatAmount)}
                       </span>
                     </span>
                   </button>

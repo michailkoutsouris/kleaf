@@ -123,7 +123,7 @@ const SupplierDialog = ({
   const [paymentMethod, setPaymentMethod] =
     useState<InventorySupplierPaymentMethod>("bank_transfer");
   const [creditLimit, setCreditLimit] = useState<string>("");
-  const [currency, setCurrency] = useState("EUR");
+  const [currency, setCurrency] = useState<string | null>(null);
   const [bankName, setBankName] = useState("");
   const [bankIban, setBankIban] = useState("");
 
@@ -284,7 +284,7 @@ const SupplierDialog = ({
         paymentTerms,
         paymentMethod,
         creditLimit: creditLimit ? parseFloat(creditLimit) : undefined,
-        currency: sanitizeText(currency, 10) || organizationCurrency,
+        currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
         bankName: sanitizeText(bankName, 200) || undefined,
         bankIban: sanitizeText(bankIban.toUpperCase(), 50) || undefined,
         contacts: contacts
@@ -699,7 +699,7 @@ const SupplierDialog = ({
                   <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
                   <CurrencySelect
                     id="currency"
-                    value={currency}
+                    value={currency ?? undefined}
                     onValueChange={setCurrency}
                   />
                 </Field>

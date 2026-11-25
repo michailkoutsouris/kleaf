@@ -64,7 +64,6 @@ export { CornersOutIcon as MaximizeIcon } from "@phosphor-icons/react/dist/csr/C
 export { CreditCardIcon as CreditCard } from "@phosphor-icons/react/dist/csr/CreditCard";
 export { CrownIcon as Crown } from "@phosphor-icons/react/dist/csr/Crown";
 export { CubeIcon as Box } from "@phosphor-icons/react/dist/csr/Cube";
-export { CurrencyEurIcon as Euro } from "@phosphor-icons/react/dist/csr/CurrencyEur";
 export { DeviceMobileIcon as Smartphone } from "@phosphor-icons/react/dist/csr/DeviceMobile";
 export { DotIcon as Dot } from "@phosphor-icons/react/dist/csr/Dot";
 export { DotsSixVerticalIcon as GripVertical } from "@phosphor-icons/react/dist/csr/DotsSixVertical";

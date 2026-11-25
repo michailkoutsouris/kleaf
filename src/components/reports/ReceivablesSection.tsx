@@ -69,7 +69,7 @@ type Aging = {
 export function ReceivablesSection({
   currency,
 }: {
-  currency: string;
+  currency: string | null;
 }) {
   const { toast } = useToast();
   const [remindingId, setRemindingId] = useState<string | null>(null);

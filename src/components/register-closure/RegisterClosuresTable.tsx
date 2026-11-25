@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Pencil, Trash2, Check, Eye, X } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
-import { formatDate, formatNumber } from "@/lib/formats";
+import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { formatISO, subDays, subMonths } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -67,7 +68,6 @@ interface RegisterClosuresTableProps {
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
 
-const formatAmount = (value: number) => formatNumber(value, { style: "currency", currency: "EUR" });
 
 const roundAmount = (value: number) => Math.round(value * 100) / 100;
 
@@ -117,6 +117,7 @@ const RegisterClosuresTable = ({
   onEdit,
 }: RegisterClosuresTableProps) => {
   const { toast } = useToast();
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(
     new Set(),
@@ -487,7 +488,7 @@ const RegisterClosuresTable = ({
       size: 88,
     });
     return defs;
-  }, [locationNames, onEdit, periodFilterOptions]);
+  }, [locationNames, onEdit, periodFilterOptions, currencyCode]);
 
   const table = useReactTable({
     data: closures,

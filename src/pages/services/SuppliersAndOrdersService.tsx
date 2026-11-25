@@ -9,7 +9,7 @@ import { t } from "@/lib/i18n";
 import {
   Plus,
   Clock,
-  Euro,
+  Coins,
   Factory,
   Mailbox,
 } from "@/components/ui/phosphor-icons";
@@ -45,6 +45,7 @@ import {
   markInteractionEndSoon,
 } from "@/lib/performanceMarks";
 import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type ProcurementPageMetrics = {
   suppliers: number;
@@ -264,12 +265,7 @@ const SuppliersAndOrdersService = () => {
   }, [orders, procurementData?.metrics, suppliers.length]);
 
 
-  const formatCurrency = (amount: number) => {
-    return formatNumber(amount, {
-      style: "currency",
-      currency: "EUR",
-    });
-  };
+  const { formatAmount: formatCurrency } = useOrganizationCurrency();
 
   const showInitialSkeleton = procurementInitialLoading || suppliersInitialLoading;
 
@@ -346,7 +342,7 @@ const SuppliersAndOrdersService = () => {
                   {formatCurrency(metrics.pendingValue)}
                 </span>
               }
-              icon={Euro}
+              icon={Coins}
             />
           </div>
         }

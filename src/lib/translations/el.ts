@@ -37,7 +37,7 @@ export const el: Record<string, string> = {
   "appointments": "ραντεβού",
   "Add products or services first, then make them available for appointments.": "Προσθέστε πρώτα προϊόντα ή υπηρεσίες και μετά κάντε τα διαθέσιμα στα ραντεβού.",
   "This booking will be permanently deleted.": "Η κράτηση θα διαγραφεί οριστικά.",
-  "Set the public page's language order, currency and scheduling timezone.": "Ορίστε τη σειρά γλωσσών, το νόμισμα και τη ζώνη ώρας προγραμματισμού για τη δημόσια σελίδα.",
+  "Set the public page's language order and scheduling timezone.": "Ορίστε τη σειρά γλωσσών και τη ζώνη ώρας προγραμματισμού για τη δημόσια σελίδα.",
   "LM Korvin is a business management platform for managing operations, customers, inventory, suppliers, and financial reporting in one workspace.": "Το LM Korvin είναι μια πλατφόρμα επιχειρηματικής διαχείρισης για λειτουργίες, πελάτες, αποθήκη, προμηθευτές και οικονομικές αναφορές, όλα σε έναν χώρο εργασίας.",
   "m": "λ",
   "h": "ώ",
@@ -313,11 +313,9 @@ export const el: Record<string, string> = {
   // These were already untranslated before the redesign, but the section
   // format promotes them to visible headers, so they can't stay English.
   "Financial Settings": "Οικονομικές Ρυθμίσεις",
-  "Set the base amount and default currency used across the application":
-    "Ορίστε το βασικό ποσό και το προεπιλεγμένο νόμισμα που χρησιμοποιούνται σε όλη την εφαρμογή",
-  "Organization Currency": "Νόμισμα Οργανισμού",
-  "Choose the default currency for new records and general money displays":
-    "Επιλέξτε το προεπιλεγμένο νόμισμα για νέες εγγραφές και τις γενικές εμφανίσεις ποσών",
+  "Set the base register amount and the business currency": "Ορίστε το βασικό ποσό ταμείου και το νόμισμα της επιχείρησης",
+  "Business currency": "Νόμισμα επιχείρησης",
+  "The one currency for every price, total and document in this business file": "Το νόμισμα όλων των τιμών, των συνόλων και των παραστατικών σε αυτό το αρχείο επιχείρησης",
   "Application Information": "Πληροφορίες Εφαρμογής",
   // Shorter than "Save payment settings"/"Save organization details" so the
   // Greek fits the fixed 15rem settings-action button.
@@ -676,13 +674,11 @@ export const el: Record<string, string> = {
   "New Supplier": "Νέος Προμηθευτής",
   "Select supplier": "Επιλέξτε προμηθευτή",
   "Bill Date": "Ημερομηνία Λογαριασμού",
-  "Amount (€)": "Ποσό (€)",
   "Payment Status": "Κατάσταση Πληρωμής",
   Unpaid: "Ανεξόφλητο",
   "Partially paid": "Μερικώς πληρωμένο",
   "Partially Paid": "Μερικώς Πληρωμένο",
   "Fully Paid": "Πλήρως Πληρωμένο",
-  "Paid Amount (€)": "Πληρωμένο Ποσό (€)",
   Cancel: "Ακύρωση",
   "New customer": "Νέος πελάτης",
   "New product / service": "Νέο προϊόν / υπηρεσία",
@@ -883,12 +879,9 @@ export const el: Record<string, string> = {
   "Add Sale": "Προσθήκη Καταχώρησης",
   "Record Daily Sale": "Ημερήσια Καταχώρηση",
   "Edit Sale": "Επεξεργασία Καταχώρησης",
-  "POS Sales (€)": "Έσοδα Κάρτας/Τραπεζικής Μεταφοράς (€)",
   "Sales through POS": "Έσοδα μέσω κάρτας/τραπεζικής μεταφοράς",
-  "Cash Sales (€)": "Συνολικά Έσοδα - Ζ (€)",
   "Sales with cash": "Συνολικά νόμιμα έσοδα ημέρας",
   "Total Daily Revenue": "Συνολικά Έσοδα ημέρας",
-  "Register Balance (€)": "Συνολικά Μετρητά Ταμείου (€)",
   "Total in register": "Σύνολο στο ταμείο",
   "Save Sale": "Αποθήκευση Καταχώρησης",
   "Sale recorded": "Καταχώρηση ολοκληρώθηκε",
@@ -905,7 +898,6 @@ export const el: Record<string, string> = {
   "POS Sales": "Κάρτα/Τραπεζική Μεταφορά",
   "Cash Sales": "Μετρητά (Ζ)",
   "Total Sales": "Συνολικά Έσοδα (Ζ)",
-  "Total Sales (€)": "Συνολικά Έσοδα - Ζ (€)",
   "Register Balance": "Συνολικά Μετρητά Ταμείου",
   "No sales records found. Add your first entry to get started.":
     "Δεν βρέθηκαν αρχεία πωλήσεων. Προσθέστε την πρώτη σας καταχώρηση για να ξεκινήσετε.",
@@ -921,7 +913,6 @@ export const el: Record<string, string> = {
   "Cash Register Settings": "Ρυθμίσεις Ταμείου",
   "Set the base amount that always stays in the register":
     "Ορίστε το βασικό ποσό που παραμένει πάντα στο ταμείο",
-  "Base Register Amount (€)": "Βασικό Ποσό Ταμείου (€)",
   "This amount will be subtracted from the register balance in calculations":
     "Αυτό το ποσό θα αφαιρεθεί από το υπόλοιπο του ταμείου στους υπολογισμούς",
   "Save Settings": "Αποθήκευση Ρυθμίσεων",
@@ -1221,8 +1212,6 @@ export const el: Record<string, string> = {
   "Bill amount is required": "Το ποσό λογαριασμού είναι υποχρεωτικό",
   "Bill amount must be greater than 0":
     "Το ποσό λογαριασμού πρέπει να είναι μεγαλύτερο από 0",
-  "Bill amount must not exceed 999,999.99 euros":
-    "Το ποσό λογαριασμού δεν πρέπει να υπερβαίνει τα 999.999,99 ευρώ",
   "Paid amount must be greater than 0 for partially paid or paid status":
     "Το πληρωμένο ποσό πρέπει να είναι μεγαλύτερο από 0 για μερικώς πληρωμένο ή πληρωμένο",
   "Paid amount cannot be greater than the bill amount":
@@ -1238,18 +1227,12 @@ export const el: Record<string, string> = {
   "POS amount is required": "Το ποσό POS είναι υποχρεωτικό",
   "POS amount must be greater than or equal to 0":
     "Το ποσό POS πρέπει να είναι μεγαλύτερο ή ίσο με 0",
-  "POS amount must not exceed 999,999.99 euros":
-    "Το ποσό POS δεν πρέπει να υπερβαίνει τα 999.999,99 ευρώ",
   "Cash amount is required": "Το ποσό μετρητών είναι υποχρεωτικό",
   "Cash amount must be greater than or equal to 0":
     "Το ποσό μετρητών πρέπει να είναι μεγαλύτερο ή ίσο με 0",
-  "Cash amount must not exceed 999,999.99 euros":
-    "Το ποσό μετρητών δεν πρέπει να υπερβαίνει τα 999.999,99 ευρώ",
   "Register amount is required": "Το ποσό ταμείου είναι υποχρεωτικό",
   "Register amount must be greater than or equal to 0":
     "Το ποσό ταμείου πρέπει να είναι μεγαλύτερο ή ίσο με 0",
-  "Register amount must not exceed 999,999.99 euros":
-    "Το ποσό ταμείου δεν πρέπει να υπερβαίνει τα 999.999,99 ευρώ",
 
   // Welcome & Greetings
   "Good morning": "Καλημέρα",
@@ -2235,7 +2218,6 @@ export const el: Record<string, string> = {
   "Optional code": "Προαιρετικός κωδικός",
   "Internal SKU or reference": "Εσωτερικός κωδικός ή αναφορά",
   "Default price": "Προεπιλεγμένη τιμή",
-  "Default price (€)": "Προεπιλεγμένη τιμή (€)",
   "VAT (%)": "ΦΠΑ (%)",
   "Select VAT rate": "Επιλέξτε συντελεστή ΦΠΑ",
   "Select unit": "Επιλέξτε μονάδα",
@@ -2269,8 +2251,6 @@ export const el: Record<string, string> = {
   "Line {{index}}": "Γραμμή {{index}}",
   "Catalog item": "Στοιχείο καταλόγου",
   "Select item": "Επιλέξτε στοιχείο",
-  "Unit price (€)": "Τιμή μονάδας (€)",
-  "Discount (€)": "Έκπτωση (€)",
   "Item notes": "Σημειώσεις γραμμής",
   "Optional line item note": "Προαιρετική σημείωση γραμμής",
   "Line total": "Σύνολο γραμμής",
@@ -2669,7 +2649,6 @@ export const el: Record<string, string> = {
     "Κάντε κλικ στο 'Προσθήκη Επαφής' για να προσθέσετε επαφές",
   "Loading contacts...": "Φόρτωση επαφών...",
   "e.g., Sales Manager": "π.χ., Υπεύθυνος Πωλήσεων",
-  "EUR - Euro": "EUR - Ευρώ",
   "USD - US Dollar": "USD - Δολάριο ΗΠΑ",
   "GBP - British Pound": "GBP - Βρετανική Λίρα",
   Information: "Πληροφορίες",
@@ -5798,8 +5777,6 @@ export const el: Record<string, string> = {
   Timezone: "Ζώνη ώρας",
   "Controls how public availability dates and times are interpreted.":
     "Καθορίζει πώς ερμηνεύονται οι ημερομηνίες και οι ώρες δημόσιας διαθεσιμότητας.",
-  "Used for topic prices and the booking summary.":
-    "Χρησιμοποιείται στις τιμές θεμάτων και στη σύνοψη κράτησης.",
   "Back to home": "Επιστροφή στην αρχική",
   "End time must be after start time":
     "Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης",

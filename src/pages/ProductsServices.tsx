@@ -48,7 +48,6 @@ import {
 } from "@/components/ui/data-table-content";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { useToast } from "@/hooks/use-toast";
-import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
   Collapsible,
@@ -88,6 +87,7 @@ import {
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const TEMPLATE_LIMIT = 2000;
 const ProductsServicesIcon = SECTION_IDENTITY_ICONS.productsServices;
@@ -131,12 +131,7 @@ const ProductsServices = () => {
   }>({ open: false, item: null });
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const currencyFormatter = numberFormat({
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
 
   const templateFilterSections: FilterSection[] = useMemo(
     () => [
@@ -635,7 +630,7 @@ const ProductsServices = () => {
         cell: ({ row }) => (
           <div className="text-right">
             <DataTableAmountText>
-              {currencyFormatter.format(row.original.defaultPrice)}
+              {formatAmount(row.original.defaultPrice)}
             </DataTableAmountText>
           </div>
         ),
@@ -752,7 +747,7 @@ const ProductsServices = () => {
     });
 
     return defs;
-  }, [rowActionId, currencyFormatter]);
+  }, [rowActionId, currencyCode]);
 
   const catalogTableInstance = useReactTable({
     data: catalog,

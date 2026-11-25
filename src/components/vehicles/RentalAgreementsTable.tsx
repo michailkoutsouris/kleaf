@@ -47,6 +47,7 @@ import {
   formatVehicleHeadline,
 } from "./vehicle-ui";
 import type { Customer } from "@/lib/storage";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface RentalAgreementsTableProps {
   rentals: RentalAgreementRecord[];
@@ -94,6 +95,7 @@ const RentalAgreementsTable = ({
   onClose,
   onChanged,
 }: RentalAgreementsTableProps) => {
+  const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [pendingDelete, setPendingDelete] =
     useState<RentalAgreementRecord | null>(null);
@@ -267,7 +269,7 @@ const RentalAgreementsTable = ({
         cell: ({ row }) => (
           <div className="text-right">
             <DataTableAmountText>
-              {formatVehicleCurrency(row.original.totalAmount ?? 0)}
+              {formatVehicleCurrency(row.original.totalAmount ?? 0, currencyCode)}
             </DataTableAmountText>
           </div>
         ),
@@ -380,6 +382,7 @@ const RentalAgreementsTable = ({
       runStatusChange,
       onEdit,
       onClose,
+      currencyCode,
     ],
   );
 

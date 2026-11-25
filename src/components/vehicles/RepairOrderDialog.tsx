@@ -258,7 +258,7 @@ const RepairOrderDialog = ({
         label: item.customName,
         description:
           typeof item.defaultPrice === "number"
-            ? formatVehicleCurrency(item.defaultPrice)
+            ? formatVehicleCurrency(item.defaultPrice, currencyCode)
             : undefined,
         keywords: [item.customName, item.publicId],
       })),
@@ -914,7 +914,7 @@ const RepairOrderDialog = ({
                         {t("Subtotal")}
                       </span>
                       <span className="font-mono tabular-nums">
-                        {formatVehicleCurrency(totals.subtotal)}
+                        {formatVehicleCurrency(totals.subtotal, currencyCode)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -922,7 +922,7 @@ const RepairOrderDialog = ({
                         {t("VAT Amount")}
                       </span>
                       <span className="font-mono tabular-nums">
-                        {formatVehicleCurrency(totals.vat)}
+                        {formatVehicleCurrency(totals.vat, currencyCode)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -930,13 +930,13 @@ const RepairOrderDialog = ({
                         {t("Discount")}
                       </span>
                       <span className="font-mono tabular-nums">
-                        -{formatVehicleCurrency(toNumber(discountAmount))}
+                        -{formatVehicleCurrency(toNumber(discountAmount), currencyCode)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between border-t border-border pt-2 text-base font-semibold">
                       <span>{t("Total Amount")}</span>
                       <span className="font-mono tabular-nums">
-                        {formatVehicleCurrency(totals.total)}
+                        {formatVehicleCurrency(totals.total, currencyCode)}
                       </span>
                     </div>
                   </div>
