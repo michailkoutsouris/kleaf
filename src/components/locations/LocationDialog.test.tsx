@@ -44,4 +44,41 @@ describe("LocationDialog", () => {
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("makes a location the default, and shows the default as one that stays so until another is chosen", async () => {
+    const user = userEvent.setup();
+    saveLocationMock.mockReset().mockResolvedValue({ publicId: "LOC-STORE001", name: "Downtown Store" });
+    const location = {
+      id: "row-1",
+      publicId: "LOC-STORE001",
+      name: "Downtown Store",
+      code: "STR-01",
+      type: "store",
+      address: null,
+      city: null,
+      postalCode: null,
+      region: null,
+      country: null,
+      phone: null,
+      email: null,
+      notes: null,
+      isDefault: false,
+      isActive: true,
+      createdAt: 1,
+      updatedAt: null,
+    };
+
+    const { rerender } = render(<LocationDialog open onClose={vi.fn()} location={location} />);
+    const toggle = screen.getByRole("switch", { name: "Default location" });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(saveLocationMock).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "LOC-STORE001", name: "Downtown Store", isDefault: true }),
+    );
+
+    rerender(<LocationDialog open onClose={vi.fn()} location={{ ...location, isDefault: true }} />);
+    expect(screen.getByRole("switch", { name: "Default location" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Default location" })).toBeDisabled();
+  });
 });

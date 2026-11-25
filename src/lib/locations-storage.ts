@@ -54,6 +54,8 @@ export interface LocationSavePayload {
   phone?: string | null;
   email?: string | null;
   notes?: string | null;
+  /** true makes this the default location (the default is never unset directly). */
+  isDefault?: boolean;
 }
 
 const LOCATION_QUERIES = [rpcApi.locations.listLocations];
@@ -76,6 +78,7 @@ export async function saveLocation(
       phone: payload.phone,
       email: payload.email,
       notes: payload.notes,
+      isDefault: payload.isDefault,
       clientMutationId: createClientMutationId(),
     },
   );

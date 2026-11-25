@@ -10,6 +10,7 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -56,6 +57,7 @@ interface LocationForm {
   country: string;
   phone: string;
   notes: string;
+  isDefault: boolean;
 }
 
 const emptyForm: LocationForm = {
@@ -69,6 +71,7 @@ const emptyForm: LocationForm = {
   country: "",
   phone: "",
   notes: "",
+  isDefault: false,
 };
 
 export function LocationDialog({
@@ -96,6 +99,7 @@ export function LocationDialog({
             country: location.country ?? "",
             phone: location.phone ?? "",
             notes: location.notes ?? "",
+            isDefault: Boolean(location.isDefault),
           }
         : emptyForm,
     );
@@ -123,6 +127,7 @@ export function LocationDialog({
         country: form.country.trim() || null,
         phone: form.phone.trim() || null,
         notes: form.notes.trim() || null,
+        isDefault: form.isDefault || undefined,
       });
       toast({
         title: location ? t("Location updated") : t("Location created"),
@@ -192,6 +197,18 @@ export function LocationDialog({
                 ))}
               </SelectContent>
             </Select>
+          </Field>
+          {/* The default is changed by choosing another location, never unset. */}
+          <Field className="flex items-center justify-between space-x-2">
+            <FieldLabel htmlFor="location-default" className="cursor-pointer">
+              {t("Default location")}
+            </FieldLabel>
+            <Switch
+              id="location-default"
+              checked={form.isDefault}
+              onCheckedChange={(checked) => update("isDefault", checked)}
+              disabled={Boolean(location?.isDefault)}
+            />
           </Field>
           <AddressFields
             idPrefix="location"
