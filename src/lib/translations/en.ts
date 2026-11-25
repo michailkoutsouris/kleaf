@@ -5214,8 +5214,8 @@ export const en: Record<string, string> = {
   "Order approved": "Order approved",
   "Couldn't approve the order": "Couldn't approve the order",
   "Procurement approvals": "Procurement approvals",
-  "Purchase orders at or over this amount need an owner/admin approval before they can advance or receive stock. Leave empty to disable.":
-    "Purchase orders at or over this amount need an owner/admin approval before they can advance or receive stock. Leave empty to disable.",
+  "Purchase orders at or over this amount need approval before they can advance or receive stock. Leave empty to disable.":
+    "Purchase orders at or over this amount need approval before they can advance or receive stock. Leave empty to disable.",
   "Approval threshold": "Approval threshold",
   Off: "Off",
   "PO approvals are off.": "PO approvals are off.",

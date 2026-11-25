@@ -294,8 +294,8 @@ const PurchaseOrdersTable = ({
     }
   };
 
-  // Approval workflow (Tier 2): orders at/over the org threshold need an
-  // owner/admin approval before they can advance or receive stock.
+  // Approval workflow: orders at/over the threshold need approving before
+  // they can advance or receive stock.
   const { data: orgSettings } = useRpcQuery<{
     procurement?: { poApprovalThreshold: number | null };
   }>(api.settings.getSettings, {});

@@ -3178,7 +3178,7 @@ export const getPurchaseOrderById = async (
 ): Promise<PurchaseOrder | null> =>
   rpcQuery<PurchaseOrder | null>(rpcApi.purchaseOrders.getPurchaseOrder, { id });
 
-/** Owner/admin approval for an over-threshold purchase order (Tier 2). */
+/** Approves an over-threshold purchase order. */
 export const approvePurchaseOrder = async (id: string): Promise<PurchaseOrder> => {
   const saved = await rpcMutation<PurchaseOrder>(
     rpcApi.purchaseOrders.approvePurchaseOrder,

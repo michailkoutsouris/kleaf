@@ -1,13 +1,12 @@
 // Entity-specific reversal strategies: customer_sale (stock + totals round
-// trip), purchase_order / repair_order guards. The settings and inventory_item
-// cases run on the business file (tests/local/settings.test.ts,
-// tests/local/inventory.test.ts).
+// trip). The settings, inventory_item and purchase_order cases run on the
+// business file (tests/local/settings.test.ts, tests/local/inventory.test.ts,
+// tests/local/purchase-orders.test.ts).
 // Run: DATABASE_URL=... bun scripts/reverse-strategies-test.ts
 import { getDb, createPool } from "../src/db/client";
 import { customerSaleHandlers } from "../src/routes/customerSales";
 import { catalogHandlers } from "../src/routes/catalog";
 import { inventoryHandlers } from "../src/routes/inventory";
-import { purchaseOrderHandlers } from "../src/routes/purchaseOrders";
 import { analyzeReverse, applyReverse } from "../src/lib/activityReverse";
 
 const env = { DATABASE_URL: process.env.DATABASE_URL } as any;
@@ -90,31 +89,13 @@ try {
   check("stock re-consumed (100→95)", (await stockOf(itemPub)) === 95);
   const itemsBack = (await pool.query(`SELECT count(*)::int n FROM customer_sale_items WHERE organization_id=$1 AND customer_sale_id='SAL-RVST0002' AND deleted_at IS NULL`, [org])).rows[0].n;
   check("sale line restored", Number(itemsBack) === 1);
-
-  // ── purchase_order: draft reversible; received blocked ────────────────────
-  const sup = await call(inventoryHandlers, "inventory.upsertInventorySupplier", { name: "REV Sup", clientMutationId: "s-sup" });
-  const po2 = await call(purchaseOrderHandlers, "purchaseOrders.upsertCoreSupplierOrder", {
-    supplierId: sup.id, amount: 50, status: "unpaid", date: "2026-07-04", clientMutationId: "s-po-2",
-  });
-  const poPub: string = po2.id;
-  const ePo = await entryId("purchase_order", poPub!, "create");
-  check("PO create logged", !!ePo);
-  const aPo = await analyzeReverse(pool, org, ePo!);
-  check("draft PO reversible", aPo.canReverse === true, JSON.stringify(aPo.blockers));
-  // simulate received status → selfBlock kicks in
-  await pool.query(`UPDATE purchase_orders SET status='received' WHERE organization_id=$1 AND public_id=$2`, [org, poPub]);
-  const aPo2 = await analyzeReverse(pool, org, ePo!);
-  check("received PO blocked", aPo2.canReverse === false && aPo2.blockers.some((b) => b.label === "received stock"), JSON.stringify(aPo2.blockers));
-  await pool.query(`UPDATE purchase_orders SET status='draft' WHERE organization_id=$1 AND public_id=$2`, [org, poPub]);
-  const rPo = await applyReverse(pool, org, ePo!, actor);
-  check("draft PO create reversed", rPo.reversed === true, rPo.reason ?? "");
 } catch (error) {
   console.error("ERROR", error);
   failed += 1;
 } finally {
   for (const t of [
     "activity_log", "inventory_stock_movements", "customer_sale_item_stock_impacts",
-    "customer_sale_items", "customer_sales", "purchase_order_items", "purchase_orders",
+    "customer_sale_items", "customer_sales",
     "products_services", "product_inventory_components", "inventory_items",
     "inventory_suppliers", "mutation_receipts",
   ]) {

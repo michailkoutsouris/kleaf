@@ -113,6 +113,13 @@
       "when": 1795608673559,
       "tag": "0015_lots_and_stock_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1795623452883,
+      "tag": "0016_purchase_orders",
+      "breakpoints": true
     }
   ]
 }

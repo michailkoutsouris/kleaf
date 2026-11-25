@@ -63,7 +63,6 @@ import type { LocalRpcHandler, RpcHandler } from "./types";
 // the client uses in getMutationReference() (src/lib/local-sync.ts) and
 // convexQuery references. Phase 4 grows this map toward all 173 functions.
 export const rpcHandlers: Record<string, RpcHandler> = {
-  ...purchaseOrderHandlers,
   ...customerSaleHandlers,
   ...registerClosureHandlers,
   ...invoiceHandlers,
@@ -100,6 +99,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...catalogHandlers,
   ...productCatalogLinkHandlers,
   ...inventoryHandlers,
+  ...purchaseOrderHandlers,
   ...personnelHandlers,
   ...shiftHandlers,
   ...calendarHandlers,

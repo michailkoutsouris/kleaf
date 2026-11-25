@@ -882,6 +882,117 @@ export const inventoryStockCountItems = sqliteTable(
   ],
 );
 
+// ── purchase orders ─────────────────────────────────────────────────────────
+
+/** Orders to suppliers. Only receiving one (a receipt) changes stock. */
+export const purchaseOrders = sqliteTable(
+  "purchase_orders",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // POR-XXXXXXXX
+    ...syncState(),
+    supplierId: text().notNull(), // SUP- publicId
+    status: text(),
+    locationId: text(), // LOC- publicId (receiving location); mandatory on create
+    orderDate: text(),
+    expectedDeliveryDate: text(),
+    receivedDate: text(),
+    notes: text(),
+    internalNotes: text(),
+    paymentStatus: text(),
+    paymentMethod: text(),
+    paymentReference: text(),
+    shippingAddress: text(),
+    subtotal: money(),
+    taxAmount: money(),
+    shippingCost: money(),
+    discountAmount: money(),
+    currency: text(),
+    totalAmount: money(),
+    paidAmount: money(),
+    createdByUserId: text(),
+    approvedByUserId: text(),
+    approvedAt: integer(),
+  },
+  (t) => [
+    index("po_org").on(t.organizationId),
+    uniqueIndex("po_public").on(t.organizationId, t.publicId),
+    index("po_supplier").on(t.supplierId),
+    locationReference("po_location_fk", t),
+  ],
+);
+
+export const purchaseOrderItems = sqliteTable(
+  "purchase_order_items",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // POI-XXXXXXXX
+    ...syncState(),
+    purchaseOrderId: text().notNull(), // POR- publicId
+    inventoryItemId: text().notNull(), // ITM- publicId
+    description: text(),
+    quantityOrdered: quantity().notNull(),
+    quantityReceived: quantity(),
+    unitPrice: money(),
+    discountPercent: rate(),
+    taxRate: rate(),
+    lineTotal: money(),
+    status: text(),
+    notes: text(),
+  },
+  (t) => [
+    index("poi_org").on(t.organizationId),
+    uniqueIndex("poi_public").on(t.organizationId, t.publicId),
+    index("poi_po").on(t.purchaseOrderId),
+    index("poi_item").on(t.inventoryItemId),
+  ],
+);
+
+export const purchaseOrderReceipts = sqliteTable(
+  "purchase_order_receipts",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    purchaseOrderId: text().notNull(), // POR- publicId
+    status: text(),
+    receivedAt: integer(),
+    receiptDate: text(),
+    notes: text(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("por_org").on(t.organizationId),
+    uniqueIndex("por_public").on(t.organizationId, t.publicId),
+    index("por_po").on(t.purchaseOrderId),
+  ],
+);
+
+export const purchaseOrderReceiptItems = sqliteTable(
+  "purchase_order_receipt_items",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    receiptId: text().notNull(), // receipt publicId
+    purchaseOrderItemId: text().notNull(), // POI- publicId
+    inventoryItemId: text().notNull(), // ITM- publicId
+    quantityReceived: quantity().notNull(),
+    inspectionStatus: text(),
+    notes: text(),
+  },
+  (t) => [
+    index("pori_org").on(t.organizationId),
+    uniqueIndex("pori_public").on(t.organizationId, t.publicId),
+    index("pori_receipt").on(t.receiptId),
+    index("pori_po_item").on(t.purchaseOrderItemId),
+  ],
+);
+
 // ── staff and shifts ────────────────────────────────────────────────────────
 
 /**

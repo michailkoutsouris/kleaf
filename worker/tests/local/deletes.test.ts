@@ -4,10 +4,8 @@
 // transaction on the business file, reports cascade and manual dependents in
 // the DeleteAnalysis shape DeleteConfirmDialog renders, and refuses before
 // anything is removed.
-import { getTableName, isTable } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import * as schema from "../../src/local/schema";
 import type { LocalService } from "../../src/local/service";
 import { freshBusinessFile, inspect } from "./helpers";
 
@@ -198,11 +196,6 @@ describe("deleting a customer", () => {
   });
 });
 
-// A supplier's open purchase orders are not on the business file yet; those
-// cases join the run once purchase_orders is in the local schema.
-const localTables = new Set(Object.values(schema).filter(isTable).map(getTableName));
-const purchaseOrdersPorted = localTables.has("purchase_orders");
-
 const createSupplier = async (service: LocalService, name: string) =>
   (await call(service, "inventory.upsertInventorySupplier", { name, clientMutationId: crypto.randomUUID() }))
     .id as string;
@@ -323,7 +316,7 @@ describe("deleting a supplier", () => {
     ]);
   });
 
-  it.skipIf(!purchaseOrdersPorted)(
+  it(
     "reports its items, product links and open orders as cascade dependents and removes nothing without cascade",
     async () => {
       const { service, path } = await freshBusinessFile();
@@ -359,7 +352,7 @@ describe("deleting a supplier", () => {
     },
   );
 
-  it.skipIf(!purchaseOrdersPorted)(
+  it(
     "with cascade, unlinks its items, removes its product links and open orders, and leaves closed orders",
     async () => {
       const { service, path } = await freshBusinessFile();

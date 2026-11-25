@@ -12,7 +12,6 @@ import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../l
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { bookingHandlers } from "./bookings";
 import { customerSaleHandlers } from "./customerSales";
-import { purchaseOrderHandlers } from "./purchaseOrders";
 import {
   buildRegisterClosureViews,
   registerClosureHandlers,
@@ -27,13 +26,13 @@ import { addDays, addMonths, businessToday, dateInTimeZone, sessionTimeZone, sta
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
 // Handlers this page-data layer composes (no registry import → no cycle).
-// Customers, suppliers, settings, the catalog and inventory moved to the
-// business file (ADR-0002), so their reads here only work again once this
-// module is ported too. The products & services page's read moved with the catalog
-// (routes/catalog.ts).
+// Customers, suppliers, settings, the catalog, inventory and purchase orders
+// moved to the business file (ADR-0002), so their reads here only work again
+// once this module is ported too. The products & services page's read moved
+// with the catalog (routes/catalog.ts), the procurement page's with purchase
+// orders (routes/purchaseOrders.ts).
 const HANDLERS: Record<string, RpcHandler> = {
   ...customerSaleHandlers,
-  ...purchaseOrderHandlers,
   ...registerClosureHandlers,
   ...vehicleHandlers,
   ...repairOrderHandlers,
@@ -178,17 +177,6 @@ function calculateRegisterClosureMetrics(closures: any[]) {
   };
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const calculateProcurementMetrics = (suppliers: any[], orders: any[]) => {
-  const active = new Set(["pending", "approved", "ordered", "partial"]);
-  return {
-    suppliers: suppliers.length,
-    activeOrders: orders.filter((o) => active.has(o.status ?? "")).length,
-    receivedOrders: orders.filter((o) => o.status === "received").length,
-    pendingValue: roundMoney(orders.filter((o) => active.has(o.status ?? "")).reduce((s, o) => s + numberOrZero(o.total), 0)),
-  };
-};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const calculateAccommodationMetrics = (bookings: any[]) => ({
   totalBookings: bookings.length,
   confirmedBookings: bookings.filter((b) => (b.bookingStatus ?? "confirmed") === "confirmed").length,
@@ -331,15 +319,6 @@ const getInventoryPageData: RpcHandler = async () => ({
   metrics: { totalItems: 0, activeItems: 0, lowStockItems: 0, outOfStockItems: 0, inventoryValue: 0 },
 });
 
-const getProcurementPageData: RpcHandler = async (ctx) => {
-  const [suppliers, orders, inventoryItems] = await Promise.all([
-    run<unknown[]>(ctx, "inventory.listInventorySuppliers"),
-    run<unknown[]>(ctx, "purchaseOrders.listPurchaseOrders"),
-    ctx.args.includeInventoryItems === true ? run<unknown[]>(ctx, "inventory.listInventoryItems") : Promise.resolve([] as unknown[]),
-  ]);
-  return { suppliers, orders, inventoryItems, metrics: calculateProcurementMetrics(suppliers, orders) };
-};
-
 const getVehiclesPageData: RpcHandler = async (ctx) => {
   const [vehicles, repairOrders, appointments, listings, rentals, customers, productsServices, inventoryItems] = await Promise.all([
     run<unknown[]>(ctx, "vehicles.listVehicles"),
@@ -371,7 +350,6 @@ export const pageDataHandlers: Record<string, RpcHandler> = {
   "pageData.getReportsPageData": getReportsPageData,
   "pageData.getRegisterClosurePageData": getRegisterClosurePageData,
   "pageData.getInventoryPageData": getInventoryPageData,
-  "pageData.getProcurementPageData": getProcurementPageData,
   "pageData.getVehiclesPageData": getVehiclesPageData,
   "pageData.getAccommodationPageData": getAccommodationPageData,
 };
