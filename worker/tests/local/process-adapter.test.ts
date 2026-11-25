@@ -22,8 +22,9 @@ describe("desktop process adapter", () => {
     const { handle, api, path } = await adapter();
 
     expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: null, locked: true, connections: null, keyringSlot: false } });
-    const created = await handle({ op: "create", path, passphrase: PASSPHRASE });
+    const created = await handle({ op: "create", path, passphrase: PASSPHRASE, setup: { country: "OTHER", currency: "NOK" } });
     expect(created).toMatchObject({ status: 200, body: { recoveryKey: expect.stringMatching(/^[A-Z2-7-]+$/) } });
+    expect(await api("settings.getSettings", {})).toMatchObject({ status: 200, body: { country: "OTHER", currency: "NOK" } });
 
     expect(
       await api("customers.upsertCustomer", { fullName: "Desktop Customer", country: "GR", clientMutationId: "c1" }),
@@ -33,6 +34,16 @@ describe("desktop process adapter", () => {
       body: [expect.objectContaining({ fullName: "Desktop Customer" })],
     });
     expect(await handle({ op: "status" })).toMatchObject({ status: 200, body: { path, locked: false, keyringSlot: false } });
+  });
+
+  it("refuses a business country without a preset, creating nothing", async () => {
+    const { handle, path } = await adapter();
+
+    expect(await handle({ op: "create", path, passphrase: PASSPHRASE, setup: { country: "XX" } })).toMatchObject({
+      status: 400,
+      body: { code: "UNKNOWN_BUSINESS_COUNTRY" },
+    });
+    expect(await handle({ op: "status" })).toMatchObject({ body: { path: null } });
   });
 
   it("reports the database settings the open business file runs with, so the packaged app can be checked", async () => {

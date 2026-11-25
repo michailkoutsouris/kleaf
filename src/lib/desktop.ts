@@ -13,6 +13,8 @@ export type BusinessFileStatus = { path: string | null; locked: boolean; keyring
 /** "Remember on this computer" (Linux): offered only with a real desktop keyring. */
 export type KeyringSettings = { offered: boolean; on: boolean };
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
+/** Setup's business country (a country preset's key) and, when its preset has none, the business currency. */
+export type CountrySetup = { country: string; currency?: string | null };
 /** One backup attempt, as the local service records it. */
 export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
 export type BackupStatus = { folder: string | null; last: BackupRecord | null };
@@ -35,8 +37,8 @@ export type KorvinDesktop = {
   /** The computer's locale for formats (Electron's app.getSystemLocale()), e.g. "de-DE". */
   systemLocale: string;
   status(): Promise<DesktopReply<BusinessFileStatus>>;
-  /** Asks where to save the new business file; null when the person cancels. */
-  create(passphrase: string): Promise<DesktopReply<{ recoveryKey: string } | DesktopError> | null>;
+  /** Asks where to save the new business file, seeded from its country preset; null when the person cancels. */
+  create(passphrase: string, setup: CountrySetup): Promise<DesktopReply<{ recoveryKey: string } | DesktopError> | null>;
   /** Asks which business file to open; the window then reloads. */
   open(): Promise<void>;
   unlock(secret: UnlockSecret): Promise<DesktopReply<null | DesktopError>>;

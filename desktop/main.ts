@@ -410,9 +410,12 @@ function registerIpc() {
   });
   ipcMain.handle("korvin:status", (event) => (fromApp(event), status()));
 
-  ipcMain.handle("korvin:create", async (event, passphrase: unknown) => {
+  ipcMain.handle("korvin:create", async (event, passphrase: unknown, setup: unknown) => {
     const win = fromApp(event);
     if (typeof passphrase !== "string" || !passphrase) return invalid("Choose a passphrase.");
+    // The local service checks the country against the presets before writing anything.
+    const { country, currency } = (setup ?? {}) as { country?: unknown; currency?: unknown };
+    if (typeof country !== "string") return invalid("Choose a business country.");
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       title: "Create a business file",
       buttonLabel: "Create",
@@ -420,7 +423,12 @@ function registerIpc() {
     });
     if (canceled || !filePath) return null;
     const path = filePath.endsWith(".korvin") ? filePath : `${filePath}.korvin`;
-    const reply = await call({ op: "create", path, passphrase });
+    const reply = await call({
+      op: "create",
+      path,
+      passphrase,
+      setup: { country, currency: typeof currency === "string" ? currency : null },
+    });
     if (reply.status === 200) {
       await rememberBusinessFile(path);
       closeOthers(win);
