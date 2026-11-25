@@ -59,6 +59,17 @@ describe("categories and items", () => {
       "initial",
     ]);
   });
+
+  it("refuse serial and lot tracking, whose registers are not on the business file yet", async () => {
+    const { service, path } = await inventoryFile();
+    for (const trackingMode of ["serial", "lot"]) {
+      await expect(
+        mutate(service, "inventory.upsertInventoryItem", { sku: "T1", name: "Tracked", trackingMode }),
+      ).rejects.toMatchObject({ status: 501 });
+    }
+    const db = await inspect(path);
+    expect(db.all("SELECT count(*) AS n FROM inventory_items")).toEqual([{ n: 0 }]);
+  });
 });
 
 /** An item "Bolt" with 10 in stock at the default location. */
