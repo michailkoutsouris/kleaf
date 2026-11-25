@@ -105,3 +105,46 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Seam 1 tests on encrypted business files, under Node
         run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts
+
+  desktop-linux-keyring:
+    name: Desktop app on Linux (keyring)
+    runs-on: ubuntu-24.04
+    env:
+      SPEC: npx playwright test --config desktop/e2e/playwright.config.ts keyring.spec.ts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install
+        run: |
+          bun install --frozen-lockfile
+          cd worker && bun install --frozen-lockfile
+      - name: Virtual display and session bus
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb dbus dbus-x11
+          # Ubuntu 24.04 confines unprivileged user namespaces, which Chromium's sandbox needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the desktop app
+        run: bun run desktop:build
+      - name: No keyring (basic-text backend) hides the option
+        run: xvfb-run -a dbus-run-session -- $SPEC
+      - name: A GNOME desktop with no keyring running hides the option
+        run: |
+          # D-Bus would start a preinstalled keyring daemon on demand, which is not this case.
+          if dpkg -s gnome-keyring >/dev/null 2>&1; then echo "::warning::gnome-keyring is preinstalled; case skipped"; exit 0; fi
+          XDG_CURRENT_DESKTOP=GNOME xvfb-run -a dbus-run-session -- $SPEC
+      - name: Install GNOME Keyring
+        run: sudo apt-get install -y --no-install-recommends gnome-keyring
+      - name: With GNOME Keyring running, the option is offered and unlocks after a restart
+        env:
+          XDG_CURRENT_DESKTOP: GNOME
+          KORVIN_E2E_KEYRING: gnome-keyring
+        run: |
+          xvfb-run -a dbus-run-session -- sh -c '
+            printf "%s" "ci keyring password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+            $SPEC'

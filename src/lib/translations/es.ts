@@ -4615,4 +4615,18 @@ export const es: Record<string, string> = {
   "Choose a passphrase.": "Elija una frase de contraseña.",
   "Issue a new recovery key first.": "Emita primero una nueva clave de recuperación.",
   "Open a business file first.": "Abra primero un archivo de empresa.",
+
+  // Desktop app: Remember on this computer (Linux keyring)
+  "Remember on this computer": "Recordar en este ordenador",
+  "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.": "Desbloquea este archivo de empresa sin la frase de contraseña al iniciar LM Korvin. El llavero de su escritorio guarda la clave.",
+  "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.": "Es una comodidad que cambia algo de protección por rapidez. El llavero de su escritorio guarda la clave, así que cualquiera que pueda usar esta sesión del escritorio, y cualquier programa que usted ejecute, puede abrir este archivo de empresa sin la frase de contraseña. Déjelo desactivado en ordenadores compartidos o que no sean de confianza.",
+  "LM Korvin uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.": "LM Korvin solo usa el llavero al iniciarse. Después de un bloqueo, pide la frase de contraseña. Las copias de seguridad siguen abriéndose solo con la frase de contraseña o la clave de recuperación.",
+  "Turn on": "Activar",
+  "Unlocking with your desktop keyring…": "Desbloqueando con el llavero de su escritorio…",
+  "Unlock with the passphrase or the recovery key.": "Desbloquee con la frase de contraseña o la clave de recuperación.",
+  "The keyring entry for this business file is missing on this computer.": "Falta en este ordenador la entrada del llavero para este archivo de empresa.",
+  "Your desktop keyring is locked or not available.": "El llavero de su escritorio está bloqueado o no está disponible.",
+  "Your desktop keyring has changed since you turned on Remember on this computer.": "El llavero de su escritorio ha cambiado desde que activó «Recordar en este ordenador».",
+  "The keyring no longer opens this business file.": "El llavero ya no abre este archivo de empresa.",
+  "After a lock, LM Korvin needs the passphrase until it restarts.": "Después de un bloqueo, LM Korvin necesita la frase de contraseña hasta que se reinicie.",
 };

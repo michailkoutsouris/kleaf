@@ -4615,4 +4615,18 @@ export const de: Record<string, string> = {
   "Choose a passphrase.": "Wählen Sie eine Passphrase.",
   "Issue a new recovery key first.": "Stellen Sie zuerst einen neuen Wiederherstellungsschlüssel aus.",
   "Open a business file first.": "Öffnen Sie zuerst eine Geschäftsdatei.",
+
+  // Desktop app: Remember on this computer (Linux keyring)
+  "Remember on this computer": "Auf diesem Computer merken",
+  "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.": "Entsperrt diese Geschäftsdatei ohne die Passphrase, wenn LM Korvin startet. Der Schlüsselbund Ihrer Arbeitsumgebung verwahrt den Schlüssel.",
+  "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.": "Das ist eine Bequemlichkeit, die etwas Schutz gegen Tempo eintauscht. Der Schlüsselbund Ihrer Arbeitsumgebung verwahrt den Schlüssel. Daher kann jeder, der diese Arbeitssitzung benutzen kann, und jedes Programm, das Sie ausführen, diese Geschäftsdatei ohne die Passphrase öffnen. Lassen Sie es auf gemeinsam genutzten oder nicht vertrauenswürdigen Computern ausgeschaltet.",
+  "LM Korvin uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.": "LM Korvin verwendet den Schlüsselbund nur beim Start. Nach einer Sperre fragt es nach der Passphrase. Sicherungen lassen sich weiterhin nur mit der Passphrase oder dem Wiederherstellungsschlüssel öffnen.",
+  "Turn on": "Einschalten",
+  "Unlocking with your desktop keyring…": "Entsperren mit dem Schlüsselbund Ihrer Arbeitsumgebung…",
+  "Unlock with the passphrase or the recovery key.": "Entsperren Sie mit der Passphrase oder dem Wiederherstellungsschlüssel.",
+  "The keyring entry for this business file is missing on this computer.": "Der Schlüsselbund-Eintrag für diese Geschäftsdatei fehlt auf diesem Computer.",
+  "Your desktop keyring is locked or not available.": "Der Schlüsselbund Ihrer Arbeitsumgebung ist gesperrt oder nicht verfügbar.",
+  "Your desktop keyring has changed since you turned on Remember on this computer.": "Der Schlüsselbund Ihrer Arbeitsumgebung hat sich geändert, seit Sie „Auf diesem Computer merken“ eingeschaltet haben.",
+  "The keyring no longer opens this business file.": "Der Schlüsselbund öffnet diese Geschäftsdatei nicht mehr.",
+  "After a lock, LM Korvin needs the passphrase until it restarts.": "Nach einer Sperre braucht LM Korvin die Passphrase, bis es neu gestartet wird.",
 };

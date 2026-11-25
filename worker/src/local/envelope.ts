@@ -3,7 +3,9 @@
 // reissuing the recovery key only rewraps its own slot.
 //  - passphrase slot: Argon2id (WebAssembly, so it also runs in Electron, whose
 //    BoringSSL-based Node has no Argon2), never below the RFC 9106 floor;
-//  - recovery slot: HKDF-SHA256 over a printed 256-bit secret.
+//  - recovery slot: HKDF-SHA256 over a printed 256-bit secret;
+//  - keyring slot (optional, "Remember on this computer" on Linux): HKDF-SHA256
+//    over a random 256-bit secret that the desktop keyring keeps.
 import { argon2id } from "hash-wasm";
 
 import { RpcError } from "../lib/rpc-error";
@@ -46,12 +48,13 @@ export async function measureArgon2(): Promise<Argon2Params> {
 type WrappedKey = { salt: string; iv: string; wrappedKey: string };
 export type PassphraseSlot = WrappedKey & { kdf: "argon2id" } & Argon2Params;
 export type RecoverySlot = WrappedKey & { kdf: "hkdf-sha256" };
+export type KeyringSlot = WrappedKey & { kdf: "hkdf-sha256" };
 
 export type KeyEnvelope = {
   format: "lm-korvin-key-envelope";
   version: 1;
   fileId: string;
-  slots: { passphrase: PassphraseSlot; recovery: RecoverySlot };
+  slots: { passphrase: PassphraseSlot; recovery: RecoverySlot; keyring?: KeyringSlot };
 };
 
 export type SlotName = keyof KeyEnvelope["slots"];
@@ -74,10 +77,10 @@ function deriveArgon2(passphrase: string, salt: Uint8Array, params: Argon2Params
   });
 }
 
-async function deriveRecovery(secret: Uint8Array, salt: Uint8Array) {
+async function deriveHkdf(secret: Uint8Array, salt: Uint8Array, slot: "recovery" | "keyring") {
   const ikm = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "HKDF", hash: "SHA-256", salt, info: encoder.encode("lm-korvin recovery slot v1") },
+    { name: "HKDF", hash: "SHA-256", salt, info: encoder.encode(`lm-korvin ${slot} slot v1`) },
     ikm,
     256,
   );
@@ -154,11 +157,25 @@ export async function newRecoverySlot(
 ): Promise<{ slot: RecoverySlot; recoveryKey: string }> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const secret = crypto.getRandomValues(new Uint8Array(32));
-  const kek = await deriveRecovery(secret, salt);
+  const kek = await deriveHkdf(secret, salt, "recovery");
   const slot: RecoverySlot = { kdf: "hkdf-sha256", ...(await wrap(kek, dataKey, aad(fileId, "recovery"), salt)) };
   const recoveryKey = await formatRecoveryKey(secret);
   secret.fill(0);
   return { slot, recoveryKey };
+}
+
+/** A keyring slot over a new random secret, and that secret (base64) for the desktop keyring to keep. */
+export async function newKeyringSlot(
+  fileId: string,
+  dataKey: Uint8Array,
+): Promise<{ slot: KeyringSlot; keyringSecret: string }> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const secret = crypto.getRandomValues(new Uint8Array(32));
+  const kek = await deriveHkdf(secret, salt, "keyring");
+  const slot: KeyringSlot = { kdf: "hkdf-sha256", ...(await wrap(kek, dataKey, aad(fileId, "keyring"), salt)) };
+  const keyringSecret = toBase64(secret);
+  secret.fill(0);
+  return { slot, keyringSecret };
 }
 
 /** Wraps `dataKey` in a passphrase slot and a new recovery slot. */
@@ -196,7 +213,7 @@ export async function unwrapWithRecoveryKey(envelope: KeyEnvelope, recoveryKey: 
   const secret = await parseRecoveryKey(recoveryKey);
   const slot = envelope.slots.recovery;
   const dataKey = secret
-    ? await unwrap(await deriveRecovery(secret, fromBase64(slot.salt)), slot, aad(envelope.fileId, "recovery"))
+    ? await unwrap(await deriveHkdf(secret, fromBase64(slot.salt), "recovery"), slot, aad(envelope.fileId, "recovery"))
     : null;
   secret?.fill(0);
   if (!dataKey) {
@@ -206,6 +223,30 @@ export async function unwrapWithRecoveryKey(envelope: KeyEnvelope, recoveryKey: 
       message: secret
         ? "This recovery key does not open this business file."
         : "This is not a valid recovery key. Check it for typing mistakes.",
+    });
+  }
+  return dataKey;
+}
+
+/** Refuses a business file without a keyring slot exactly as a secret that does not open it. */
+export async function unwrapWithKeyringSecret(envelope: KeyEnvelope, keyringSecret: string) {
+  const slot = envelope.slots.keyring;
+  let secret: Uint8Array | null = null;
+  try {
+    secret = fromBase64(keyringSecret);
+  } catch {
+    // not base64: refused below
+  }
+  const dataKey =
+    slot && secret?.length === 32
+      ? await unwrap(await deriveHkdf(secret, fromBase64(slot.salt), "keyring"), slot, aad(envelope.fileId, "keyring"))
+      : null;
+  secret?.fill(0);
+  if (!dataKey) {
+    throw new RpcError({
+      status: 401,
+      code: "WRONG_KEYRING_SECRET",
+      message: "The keyring no longer opens this business file.",
     });
   }
   return dataKey;

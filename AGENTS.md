@@ -97,11 +97,12 @@ later browser view are thin adapters over it. Its interface is
 
 - `create(path, passphrase)` makes a business file in a new or empty folder,
   leaves it unlocked and returns the `recoveryKey` to print. `open(path)`
-  selects one, locked (closing any previous one). `unlock({ passphrase })` or
-  `unlock({ recoveryKey })` opens it; `lock()` closes it, and a lock that
-  comes while an unlock derives the key wins (that unlock answers `LOCKED`).
-  `status()` reports the path, the lock state, the backup folder and last
-  backup, and each connection's settings.
+  selects one, locked (closing any previous one). `unlock({ passphrase })`,
+  `unlock({ recoveryKey })` or `unlock({ keyringSecret })` opens it; `lock()`
+  closes it, and a lock that comes while an unlock derives the key wins (that
+  unlock answers `LOCKED`). `status()` reports the path, the lock state,
+  whether the key envelope has a keyring slot (`keyringSlot`), the backup
+  folder and last backup, and each connection's settings.
 - Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
   demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
   one `.korvin-backup` file: magic, format version, the passphrase and
@@ -123,6 +124,12 @@ later browser view are thin adapters over it. Its interface is
   or logged (`docs/open-with-sqlcipher.md`). The envelope is replaced
   atomically (write, flush, rename, flush the folder) and keeps every slot it
   does not rewrap.
+- "Remember on this computer" (Linux): `addKeyringSlot(passphrase)` adds a
+  keyring slot (HKDF over a random 256-bit secret) in place of any earlier
+  one and returns its `keyringSecret` for the desktop keyring to keep;
+  `removeKeyringSlot()` drops it and needs no proof. The secret only unlocks:
+  it proves nothing to the key lifecycle operations, and backups never carry
+  the slot. A secret that does not open the slot is `WRONG_KEYRING_SECRET`.
 - `dispatch(name, args, changeSource)` runs one RPC as the fixed local owner
   (organization `"local"`, user ids null). It refuses names missing from
   `routes/registry.ts`, validates `args` with `rpcSchemas`, and uses
@@ -138,7 +145,7 @@ later browser view are thin adapters over it. Its interface is
   desktop shell forwards it to every window, which invalidates its RPC
   queries; nothing polls.
 - Every failure is an `RpcError` with a code: `LOCKED`, `WRONG_PASSPHRASE`,
-  `WRONG_RECOVERY_KEY`, `RECOVERY_KEY_NOT_ISSUED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
+  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
   not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
@@ -180,7 +187,8 @@ A business file is a folder: `business.db` (SQLCipher v4 format through
 SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
 `better-sqlite3` alias; WAL, `synchronous=FULL`, `temp_store=MEMORY`, foreign
 keys on), `key-envelope.json` (the data key wrapped by an Argon2id
-passphrase slot and an HKDF recovery slot) and, once a backup folder is
+passphrase slot, an HKDF recovery slot and, once remembered on a Linux
+computer, an HKDF keyring slot) and, once a backup folder is
 chosen, `backups.json` (the folder, the last attempt and the automatic
 backups to prune; no records). The packaged app ships
 `worker/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
@@ -230,6 +238,21 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   changes the passphrase, issues a new recovery key and reveals the database
   key, each after the secret is typed again. `RecoveryKeyPrintout` is the one
   recovery-key sheet (setup and reissue); printing shows only it.
+- "Remember on this computer" (Linux only, `desktop/keyring.ts`): the keyring
+  slot's secret, encrypted by `safeStorage`'s async API, is the business
+  file's keyring entry in `keyring.json` in the user-data folder (by business
+  file path). It is offered only when the keyring is positively real: the
+  backend is `gnome_libsecret` or `kwallet*` and a probe ciphertext carries a
+  keyring key's tag (`v11` Secret Service, `v12` Secret portal), never
+  Chromium's hard-coded `v10` fallback; the backend name alone follows the
+  desktop name, not a running daemon. Turning it on asks for the passphrase
+  and shows the trade-off; turning it off removes the slot, then the entry.
+  The unlock screen tries it only until the first lock of a run (after a
+  lock, the passphrase until a restart) and falls back to the passphrase with
+  the reason: `KEYRING_ENTRY_MISSING`, `KEYRING_UNAVAILABLE` (locked or no
+  keyring), `KEYRING_CHANGED` or `WRONG_KEYRING_SECRET`. CI's
+  `desktop-linux-keyring` job runs `desktop/e2e/keyring.spec.ts` with no
+  keyring and with GNOME Keyring.
 - Lock (File > Lock, Ctrl/Cmd+L, the idle period, sleep, or screen lock on
   macOS and Windows) locks the service and reloads every window. The reload is
   what clears the query cache and all UI state, so the desktop app keeps its

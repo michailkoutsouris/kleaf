@@ -2,7 +2,9 @@
 // passphrase, issue a new recovery key and reveal the database key. Each asks
 // for the secret again (device unlock never counts) and the local service
 // rewraps only one slot of the key envelope, so each takes effect at once.
-import { useState } from "react";
+// On Linux with a real desktop keyring, "Remember on this computer" adds or
+// removes the keyring slot.
+import { useEffect, useState } from "react";
 
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
@@ -13,12 +15,19 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Check, Eye, Key, KeyRound, Loader2, X } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { desktop, desktopErrorText, MIN_PASSPHRASE_LENGTH, type KorvinDesktop } from "@/lib/desktop";
+import {
+  desktop,
+  desktopErrorText,
+  MIN_PASSPHRASE_LENGTH,
+  type KeyringSettings,
+  type KorvinDesktop,
+} from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 
-type DialogName = "passphrase" | "recovery" | "reveal";
+type DialogName = "passphrase" | "recovery" | "reveal" | "remember";
 type DialogProps = { api: KorvinDesktop; onClose: () => void };
 
 /** Outside the desktop app (the dev web build) there is no business file to protect. */
@@ -27,8 +36,20 @@ export function BusinessFileSecurity() {
 }
 
 export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
+  const { toast } = useToast();
   const [open, setOpen] = useState<DialogName | null>(null);
+  const [keyring, setKeyring] = useState<KeyringSettings | null>(null);
   const onClose = () => setOpen(null);
+
+  useEffect(() => {
+    void api.keyringSettings().then((reply) => setKeyring(reply.body));
+  }, [api]);
+
+  const forget = async () => {
+    const reply = await api.forgetOnThisComputer();
+    if (reply.status === 200) setKeyring({ offered: true, on: false });
+    else toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
+  };
   const action = (name: DialogName, icon: React.ReactNode, label: string) => (
     <Button variant="outline" size="settings-action" onClick={() => setOpen(name)}>
       <SettingsButtonContent icon={icon} label={label} showLabelOnMobile />
@@ -59,6 +80,20 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
         >
           {action("reveal", <Eye className="h-4 w-4" />, t("Reveal database key"))}
         </SettingsRow>
+        {keyring?.offered ? (
+          <SettingsRow
+            title={t("Remember on this computer")}
+            description={t(
+              "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.",
+            )}
+          >
+            <Switch
+              aria-label={t("Remember on this computer")}
+              checked={keyring.on}
+              onCheckedChange={(on) => (on ? setOpen("remember") : void forget())}
+            />
+          </SettingsRow>
+        ) : null}
       </SettingsPanel>
 
       {/* Each dialog mounts only while open, so nothing typed or shown outlives it. */}
@@ -66,6 +101,9 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
         {open === "passphrase" ? <ChangePassphraseDialog api={api} onClose={onClose} /> : null}
         {open === "recovery" ? <NewRecoveryKeyDialog api={api} onClose={onClose} /> : null}
         {open === "reveal" ? <RevealKeyDialog api={api} onClose={onClose} /> : null}
+        {open === "remember" ? (
+          <RememberDialog api={api} onClose={onClose} onRemembered={() => setKeyring({ offered: true, on: true })} />
+        ) : null}
       </Dialog>
     </SettingsSection>
   );
@@ -312,6 +350,51 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
       </div>
       <FormDialogFooter>
         <CancelButton onClose={onClose} label={t("Close")} />
+      </FormDialogFooter>
+    </FormDialogShell>
+  );
+}
+
+function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRemembered: () => void }) {
+  const { toast } = useToast();
+  const [passphrase, setPassphrase] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const turnOn = async () => {
+    setBusy(true);
+    try {
+      const reply = await api.rememberOnThisComputer(passphrase);
+      if (reply.status !== 200) {
+        return toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
+      }
+      onRemembered();
+      onClose();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <FormDialogShell title={t("Remember on this computer")} contentClassName="sm:max-w-md">
+      <div className="space-y-4">
+        <p className="text-sm font-medium text-destructive">
+          {t(
+            "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.",
+          )}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "LM Korvin uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.",
+          )}
+        </p>
+        <PassphraseField id="remember-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
+      </div>
+      <FormDialogFooter>
+        <CancelButton onClose={onClose} busy={busy} />
+        <Button onClick={() => void turnOn()} disabled={busy || !passphrase}>
+          <BusyIcon busy={busy} icon={<Check className="h-4 w-4" />} />
+          {t("Turn on")}
+        </Button>
       </FormDialogFooter>
     </FormDialogShell>
   );
