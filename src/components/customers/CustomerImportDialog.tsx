@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SectionHeader } from "@/components/ui/section-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-file";
 import {
@@ -155,7 +156,7 @@ export function CustomerImportDialog({ open, onClose }: { open: boolean; onClose
           "Choose a CSV file (UTF-8, separated by commas or semicolons) or an Excel workbook (.xlsx) of up to {{size}} MB and {{rows}} rows. Its first row must name the columns.",
         )
           .replace("{{size}}", String(IMPORT_LIMITS.bytes / 1024 / 1024))
-          .replace("{{rows}}", IMPORT_LIMITS.rows.toLocaleString())}
+          .replace("{{rows}}", formatNumber(IMPORT_LIMITS.rows))}
         contentClassName="sm:max-w-3xl"
       >
         {preview ? (

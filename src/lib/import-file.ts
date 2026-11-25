@@ -8,6 +8,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import Papa from "papaparse";
 
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
 export const IMPORT_LIMITS = { bytes: 5 * 1024 * 1024, rows: 5_000, columns: 100 } as const;
@@ -23,7 +24,7 @@ export type ImportTable = { columns: string[]; rows: string[][] };
 const refuse = (message: string, values: Record<string, string | number> = {}) =>
   new ImportFileError(
     Object.entries(values).reduce(
-      (text, [name, value]) => text.replace(`{{${name}}}`, typeof value === "number" ? value.toLocaleString() : value),
+      (text, [name, value]) => text.replace(`{{${name}}}`, typeof value === "number" ? formatNumber(value) : value),
       t(message),
     ),
   );
