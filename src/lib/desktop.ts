@@ -14,6 +14,18 @@ export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
 export type BackupStatus = { folder: string | null; last: BackupRecord | null };
 
+/**
+ * Automatic updates (desktop/updates.ts): `on` is the setting, `lastCheck` the
+ * last check of the release feed, `ready` a downloaded version waiting for
+ * Restart to update. `supported` is false for a copy installed from the MSI package.
+ */
+export type UpdateState = {
+  supported: boolean;
+  on: boolean;
+  lastCheck: { at: string; ok: boolean } | null;
+  ready: string | null;
+};
+
 export { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "./idle-periods";
 
 export type KorvinDesktop = {
@@ -56,6 +68,13 @@ export type KorvinDesktop = {
   idlePeriod(): Promise<number>;
   /** Saves one of IDLE_PERIOD_MINUTES; it applies at once. */
   setIdlePeriod(minutes: number): Promise<DesktopReply<null | DesktopError>>;
+  updates(): Promise<UpdateState>;
+  /** Turns the update check on or off; off stops all update traffic at once. */
+  setUpdateCheck(on: boolean): Promise<DesktopReply<null | DesktopError>>;
+  /** Backs up and locks the open business file, then installs the downloaded update and restarts. */
+  restartToUpdate(): Promise<DesktopReply<null | DesktopError>>;
+  /** The update state changed: a check ran, or an update is ready. */
+  onUpdateState(callback: (state: UpdateState) => void): () => void;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
   /** Records changed: a save in any window, or by an agent. */
