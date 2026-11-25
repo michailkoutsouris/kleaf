@@ -25,24 +25,25 @@ the working reference. There is no release yet.
 
 ## Develop
 
-You need [Bun](https://bun.sh). No accounts or API keys are needed.
+You need Git, [Bun](https://bun.sh) and Node.js. No accounts, service or API
+keys are needed. The [contributor guide](CONTRIBUTING.md) has the quickstart
+(clone, install, run the app, run the tests), the other commands and how to
+sign off commits for the
+[Developer Certificate of Origin](https://developercertificate.org/): CI
+rejects pull requests with an unsigned commit.
+[docs/offline-build.md](docs/offline-build.md) builds everything with no
+network access. Coding agents and humans follow the same rules, in `AGENTS.md`.
 
-```sh
-bun install
-bun run desktop         # build and start the desktop app from source
-bun run test:frontend   # vitest
-bun run test:desktop    # drive the desktop app with Playwright
-bun run lint
-bun run build
-```
+## Project policies
 
-Coding agents and humans follow the same rules, in `AGENTS.md`.
-
-## Contributing
-
-Every commit needs a [Developer Certificate of Origin](https://developercertificate.org/)
-sign-off: commit with `git commit -s`. CI rejects pull requests with an unsigned
-commit.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute, the quickstart and DCO sign-off.
+- [SECURITY.md](SECURITY.md): report a vulnerability privately; supported versions.
+- [docs/encryption-threat-model.md](docs/encryption-threat-model.md): what encryption of the business file does and does not protect against.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): the Contributor Covenant 3.0.
+- [GOVERNANCE.md](GOVERNANCE.md): who decides and how maintainers are added.
+- [TRADEMARKS.md](TRADEMARKS.md): modified builds must use another name.
+- [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md): the licences of everything bundled.
+- [docs/redistribution-review.md](docs/redistribution-review.md): the source and licence of every bundled asset and dataset.
 
 ## Licence
 
@@ -51,5 +52,7 @@ terms of the GNU Affero General Public License as published by the Free Software
 Foundation, either version 3 of the License, or (at your option) any later
 version. See `LICENSE`.
 
-The bundled fonts are under the SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
-The LM Korvin name and logo are not licensed for use by modified versions.
+Bundled fonts, datasets and packages keep their own licences, listed in
+`THIRD-PARTY-NOTICES.md`; `REUSE.toml` and `LICENSES/` record the licence of
+every file. The LM Korvin name and logo are not licensed for use by modified
+versions: see `TRADEMARKS.md`.

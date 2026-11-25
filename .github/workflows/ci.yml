@@ -148,3 +148,64 @@ jobs:
           xvfb-run -a dbus-run-session -- sh -c '
             printf "%s" "ci keyring password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
             $SPEC'
+
+  licensing:
+    name: Licensing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install
+        run: |
+          bun install --frozen-lockfile
+          bun install --cwd worker --frozen-lockfile
+      - name: Third-party notices are current and every bundled licence is allowed
+        run: node tools/third-party-notices.mjs --check
+      - name: REUSE metadata covers every file
+        run: pipx run --spec "reuse[charset-normalizer]==6.3.0" reuse lint
+
+  quickstart:
+    name: Quickstart (clean runner, no secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Only the prerequisites CONTRIBUTING.md lists, and a display for the app.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Let Electron's sandbox start (Ubuntu 24.04 restricts user namespaces)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Follow the quickstart in CONTRIBUTING.md as written
+        run: xvfb-run -a sh tools/quickstart.sh
+
+  offline-build:
+    name: Offline build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch the dependencies once (docs/offline-build.md)
+        run: |
+          bun install --frozen-lockfile
+          bun install --cwd worker --frozen-lockfile
+          node node_modules/electron/install.js
+      - name: Build every package with no network access
+        run: |
+          # A network namespace with only loopback: nothing inside can reach the network.
+          sudo unshare --net -- sudo -u "$(id -un)" env "PATH=$PATH" "HOME=$HOME" sh -euc '
+            if curl -fsS -m 5 -o /dev/null https://registry.npmjs.org/; then echo "The network is reachable" >&2; exit 1; fi
+            bun install --frozen-lockfile --offline
+            bun install --cwd worker --frozen-lockfile --offline
+            bun run build
+            bun run desktop:build
+          '
