@@ -101,7 +101,7 @@ writes only the database.
 | `reports` | `deleteReport`, `getFilterOptions`, `getReport`, `getReportData`, `getReportSchema`, `listReports`, `saveReport` | None |
 | `schedules` | `deleteSchedule`, `listSchedules`, `runNow`, `saveSchedule` | `runNow`, `saveSchedule`: scheduled report and alert email |
 | `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `getAvailableSlots`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | None (local service; `convertAppointmentToRepairOrder` still on Postgres) |
-| `settings` | `getSettings`, `updateCountrySettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateScheduleSettings`, `updateSettings`, `updateTimeZone` | None (local service) |
+| `settings` | `getSettings`, `saveTaxCode`, `saveTaxGroup`, `updateCountrySettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateScheduleSettings`, `updateSettings`, `updateTimeZone` | None (local service) |
 | `shifts` | `deleteShift`, `listShifts`, `upsertShift` | None |
 | `tracking` | `listLots`, `listSerials`, `lookupSerial`, `updateSerial` | None |
 | `vehicleSalesListings` | `deleteVehicleSalesListing`, `getVehicleSalesListing`, `listVehicleSalesListings`, `markVehicleSalesListingSold`, `updateVehicleSalesListingStatus`, `upsertVehicleSalesListing` | None |

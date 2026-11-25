@@ -96,6 +96,19 @@ describe("customers server-authoritative routing", () => {
     expect(args.creditLimit).toBeUndefined();
   });
 
+  it("keeps the customer's tax group through an edit that leaves it out, and changes or clears it when one sets it", async () => {
+    rpcQueryMock.mockResolvedValue({ ...SERVER_ROW, taxGroupId: "exempt-intra-eu" });
+    rpcMutationMock.mockResolvedValue(SERVER_ROW);
+    const { updateCustomer } = await import("./storage");
+
+    await updateCustomer("CUS-1", { notes: "Exports only" });
+    await updateCustomer("CUS-1", { tax_group_id: "vat-13" });
+    await updateCustomer("CUS-1", { tax_group_id: null });
+
+    const sent = rpcMutationMock.mock.calls.map(([, args]) => args.taxGroupId);
+    expect(sent).toEqual(["exempt-intra-eu", "vat-13", undefined]);
+  });
+
   it("saves an edit on the version it was based on, so a stale save is refused", async () => {
     // Another window already saved version 3; this edit started from version 2.
     rpcQueryMock.mockResolvedValue({ ...SERVER_ROW, version: 3 });

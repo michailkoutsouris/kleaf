@@ -427,7 +427,12 @@ with wastage, or a bundle's children) is a stock impact
 item. Saving, editing (the old lines' stock comes back, the new lines' goes
 out) and deleting a sale move stock and the customer's totals in one write
 transaction; a sale short of stock is refused (409). Prices come from the sale
-dialog, which asks `priceLists.getResolvedPrices`. A payment is the sale's
+dialog, which asks `priceLists.getResolvedPrices`. Each line runs through the
+tax engine (see "Tax engine" below) with prices treated as tax-included until
+#44: `lineTotal` is the gross, and the line keeps `taxGroupId`, `netAmount`,
+`taxAmount` and the `taxes` snapshot, which History undo restores; the sale's
+`netAmount` and `taxAmount` are the sums of its lines. Lines no longer copy the
+catalog item's `vatRate`. A payment is the sale's
 `paymentStatus` (paid, partial with `paidAmount`, or unpaid), and
 `receivables.getAging` groups what is open by customer and age bucket on the
 business date. `receivables.getReminder({ customerId, language })` is a read
@@ -993,6 +998,29 @@ code path. See `data/README.md`.
   alpha-3 code or its tax-ID prefix. Tests:
   `worker/tests/local/business-country.test.ts`,
   `desktop/e2e/business-country.spec.ts`.
+
+### Tax engine
+
+`src/shared/tax-engine.ts` is the one tax module, imported by the local service
+and the window alike (it imports nothing). Tax codes and tax groups are the
+settings the country preset seeded (`taxCodes`, `taxGroups`,
+`defaultTaxGroup`); `settings.saveTaxCode` and `settings.saveTaxGroup` add one
+or replace the one with its id (`isDefault: true` makes a group the default),
+and Settings > Tax codes / Tax groups (`TaxSettingsCard`) edits them through
+`src/lib/taxes-storage.ts`. A rename keeps the label's other languages.
+Catalog items carry a default `taxGroupId`, customers an overriding one (an
+exempt group marks a customer exempt), and a sale line may name its own; a
+line's group is the first of line, customer, item, business default
+(`lineTaxGroupId`), and a save naming a group the business file lacks is a 400.
+`computeLineTaxes` applies the group's codes in order (applyOnTop codes on the
+net plus the taxes before them; exempt and reverse-charge codes carry zero tax
+and their note), backs tax out of a tax-included amount or adds it to a
+tax-excluded one, rounds each code's tax to 2 decimals per line (half away
+from zero), and returns the snapshot a line stores. Document totals are sums of
+rounded lines. The owner-facing description is `docs/taxes.md`. The catalog
+dialog still saves `vatRate` (the group's tax on a net of 100) for the
+documents #45 moves onto the engine. Tests: `worker/tests/local/taxes.test.ts`,
+`src/lib/taxes-routing.test.ts`, `src/components/settings/TaxSettingsCard.test.tsx`.
 
 The customer and supplier forms check a tax ID against the preset of the
 record's country (`taxIdWarning`, `src/lib/tax-id-warning.ts`, on this

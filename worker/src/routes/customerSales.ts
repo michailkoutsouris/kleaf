@@ -6,6 +6,14 @@
 // undo can restore both (../local/reverse.ts).
 import { and, eq } from "drizzle-orm";
 
+import {
+  computeLineTaxes,
+  findTaxGroup,
+  lineTaxGroupId,
+  roundMoney,
+  SALE_PRICES_INCLUDE_TAX,
+  type LineTax,
+} from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -35,6 +43,7 @@ import {
 import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
 import { mapCustomer } from "./pageData";
+import { readTaxSettings } from "./settings";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
@@ -127,15 +136,28 @@ interface PreparedItem {
   quantity: number;
   unitPrice: number;
   discountAmount: number;
-  vatRate: number;
   lineTotal: number;
+  taxGroupId: string | null;
+  netAmount: number;
+  taxAmount: number;
+  taxes: LineTax[];
   notes?: string;
 }
 
-async function prepareSaleItems(db: Db, orgId: string, rawItems: any[]): Promise<{ items: PreparedItem[]; total: number }> {
+/**
+ * Checks the lines and runs the tax engine on each: its group is the line's
+ * own, else the customer's, else the catalog item's, else the business default.
+ */
+async function prepareSaleItems(
+  db: Db,
+  orgId: string,
+  rawItems: any[],
+  customer: Customer | null,
+): Promise<{ items: PreparedItem[]; total: number }> {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throw new HttpError(400, "At least one product/service item is required");
   }
+  const taxSettings = await readTaxSettings(db, orgId);
   const items: PreparedItem[] = [];
   for (const [index, raw] of rawItems.entries()) {
     const catalog = await getProduct(db, orgId, String(raw.catalogItemId));
@@ -146,8 +168,11 @@ async function prepareSaleItems(db: Db, orgId: string, rawItems: any[]): Promise
     if (unitPrice <= 0) throw new HttpError(400, `Unit price must be valid for item #${index + 1}`);
     const discountAmount = money(raw.discountAmount ?? 0);
     if (discountAmount < 0) throw new HttpError(400, `Discount must be zero or positive for item #${index + 1}`);
-    const lineTotal = Math.max(0, money(quantity * unitPrice - discountAmount));
-    if (lineTotal <= 0) throw new HttpError(400, `Line total must be positive for item #${index + 1}`);
+    const amount = Math.max(0, money(quantity * unitPrice - discountAmount));
+    if (amount <= 0) throw new HttpError(400, `Line total must be positive for item #${index + 1}`);
+    const groupId = lineTaxGroupId(taxSettings, raw.taxGroupId, customer?.taxGroupId, catalog.taxGroupId);
+    if (groupId && !findTaxGroup(taxSettings, groupId)) throw new HttpError(400, `The tax group does not exist: ${groupId}`);
+    const taxed = computeLineTaxes(taxSettings, { amount, pricesIncludeTax: SALE_PRICES_INCLUDE_TAX, taxGroupId: groupId });
     items.push({
       requestedItemId: raw.id,
       requestedStockImpactId: raw.stockImpactId,
@@ -157,8 +182,11 @@ async function prepareSaleItems(db: Db, orgId: string, rawItems: any[]): Promise
       quantity,
       unitPrice,
       discountAmount,
-      vatRate: money(catalog.vatRate ?? 0),
-      lineTotal,
+      lineTotal: taxed.gross,
+      taxGroupId: taxed.taxGroupId,
+      netAmount: taxed.net,
+      taxAmount: taxed.tax,
+      taxes: taxed.taxes,
       notes: toOptionalString(raw.notes),
     });
   }
@@ -184,7 +212,11 @@ async function createSaleItems(db: Db, orgId: string, salePublicId: string, item
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
       lineTotal: item.lineTotal,
-      vatRate: item.vatRate,
+      vatRate: null,
+      taxGroupId: item.taxGroupId,
+      netAmount: item.netAmount,
+      taxAmount: item.taxAmount,
+      taxes: item.taxes,
       notes: item.notes,
       name: item.catalog.customName,
       unitLabel: item.catalog.unitLabel ?? "pcs",
@@ -256,6 +288,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
       Number(ex.unitPrice ?? 0) === item.unitPrice &&
       Number(ex.discountAmount ?? 0) === item.discountAmount &&
       Number(ex.lineTotal ?? 0) === item.lineTotal &&
+      (ex.taxGroupId ?? null) === item.taxGroupId &&
       (ex.notes ?? undefined) === item.notes
     );
   });
@@ -273,6 +306,10 @@ const snapshotItem = (i: SaleItem) => ({
   discountAmount: i.discountAmount,
   lineTotal: i.lineTotal,
   vatRate: i.vatRate,
+  taxGroupId: i.taxGroupId,
+  netAmount: i.netAmount,
+  taxAmount: i.taxAmount,
+  taxes: i.taxes,
   notes: i.notes,
   name: i.name,
   unitLabel: i.unitLabel,
@@ -340,7 +377,7 @@ async function readSaleFields(tx: Db, orgId: string, args: Record<string, any>) 
   const customerPid = args.customerId ? String(args.customerId) : null;
   const customer = customerPid ? await getCustomer(tx, orgId, customerPid) : null;
   if (customerPid && !customer) throw new HttpError(400, "Invalid customerId");
-  const prepared = await prepareSaleItems(tx, orgId, Array.isArray(args.items) ? args.items : []);
+  const prepared = await prepareSaleItems(tx, orgId, Array.isArray(args.items) ? args.items : [], customer);
   // Receivables: fully paid by default; a partial payment is clamped to [0, total].
   const paymentStatus: PaymentStatus = ["paid", "partial", "unpaid"].includes(String(args.paymentStatus))
     ? (String(args.paymentStatus) as PaymentStatus)
@@ -495,6 +532,7 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
     })
     .map((sale) => {
       const customer = sale.customerPublicId ? customersByPublicId.get(sale.customerPublicId) : undefined;
+      const lines = itemsBySale.get(sale.publicId) ?? [];
       return {
         id: sale.publicId,
         customerId: sale.customerPublicId ?? null,
@@ -502,11 +540,14 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
         companyName: customer?.companyName ?? undefined,
         date: sale.saleDate ?? "",
         amount: Number(sale.amount ?? 0),
+        // A document's totals are the sums of its rounded lines.
+        netAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.netAmount ?? i.lineTotal ?? 0), 0)),
+        taxAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.taxAmount ?? 0), 0)),
         paymentMethod: sale.paymentMethod ?? "cash",
         paymentStatus: (sale.paymentStatus ?? "paid") as PaymentStatus,
         paidAmount: Number(sale.paidAmount ?? sale.amount ?? 0),
         notes: sale.notes ?? undefined,
-        items: (itemsBySale.get(sale.publicId) ?? [])
+        items: lines
           .sort((l, r) => l.publicId.localeCompare(r.publicId))
           .map((i) => ({
             id: i.publicId,
@@ -515,8 +556,11 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
             quantity: Number(i.quantity ?? 0),
             unitPrice: Number(i.unitPrice ?? 0),
             discountAmount: Number(i.discountAmount ?? 0),
-            vatRate: Number(i.vatRate ?? 0),
             lineTotal: Number(i.lineTotal ?? 0),
+            taxGroupId: i.taxGroupId ?? null,
+            netAmount: Number(i.netAmount ?? i.lineTotal ?? 0),
+            taxAmount: Number(i.taxAmount ?? 0),
+            taxes: (i.taxes as LineTax[] | null) ?? [],
             notes: i.notes ?? null,
             name: i.name ?? null,
             unitLabel: i.unitLabel ?? null,

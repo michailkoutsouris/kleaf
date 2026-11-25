@@ -36,6 +36,8 @@ const upsertCustomer = z
     notes: longText.optional().nullable(),
     priceListId: optionalIdArg,
     creditLimit: z.number().min(0).max(999_999_999).optional().nullable(),
+    // A tax group from settings that overrides the items' groups (an exempt one marks the customer exempt).
+    taxGroupId: z.string().max(64).optional().nullable(),
   })
   .passthrough();
 

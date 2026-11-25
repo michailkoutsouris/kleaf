@@ -32,6 +32,7 @@ import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 import { MoneyInput } from "@/components/ui/money-input";
 import { rpcApi, rpcQuery } from "@/lib/rpc-client";
 import type { PriceListRecord } from "@/lib/price-lists-storage";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 
 interface CustomerDialogProps {
   open: boolean;
@@ -74,6 +75,8 @@ const CustomerDialog = ({
   const [notes, setNotes] = useState("");
   const [priceListId, setPriceListId] = useState("");
   const [creditLimit, setCreditLimit] = useState("");
+  // "" leaves each catalog item's own tax group; a group (an exempt one, say) overrides it.
+  const [taxGroupId, setTaxGroupId] = useState("");
   const [priceLists, setPriceLists] = useState<PriceListRecord[]>([]);
 
   // Reset form when dialog opens/closes or customer changes
@@ -112,6 +115,7 @@ const CustomerDialog = ({
         setNotes(customer.notes || "");
         setPriceListId(customer.price_list_id || "");
         setCreditLimit(customer.credit_limit == null ? "" : String(customer.credit_limit));
+        setTaxGroupId(customer.tax_group_id || "");
       } else {
         // Adding new customer - reset form
         setCustomerType("individual");
@@ -130,6 +134,7 @@ const CustomerDialog = ({
         setNotes("");
         setPriceListId("");
         setCreditLimit("");
+        setTaxGroupId("");
       }
     }
   }, [open, customer]);
@@ -189,6 +194,7 @@ const CustomerDialog = ({
         notes: validation.data.notes || null,
         price_list_id: priceListId || null,
         credit_limit: creditLimit.trim() === "" ? null : Number(creditLimit),
+        tax_group_id: taxGroupId || null,
       };
 
       let savedCustomer: Customer | undefined;
@@ -447,6 +453,15 @@ const CustomerDialog = ({
                     value={creditLimit}
                     onChange={(e) => setCreditLimit(e.target.value)}
                     placeholder={t("No limit")}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="customerTaxGroupId">{t("Tax group")}</FieldLabel>
+                  <TaxGroupSelect
+                    id="customerTaxGroupId"
+                    value={taxGroupId}
+                    onChange={setTaxGroupId}
+                    inheritLabel={t("Each item's own tax group")}
                   />
                 </Field>
               </div>

@@ -22,6 +22,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { businessToday, dateInTimeZone } from "../lib/zonedDateTime";
 import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
+import { requireTaxGroup } from "./settings";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 // ── helpers ──────────────────────────────────────────────────────────────
@@ -226,7 +227,11 @@ const upsertCustomer: RpcHandler = async ({ pool, session, args }) => {
           if (!list) throw new HttpError(404, "Price list not found");
           priceListId = list.publicId;
         }
-        const payload = { ...customerFields(args), priceListId };
+        const payload = {
+          ...customerFields(args),
+          priceListId,
+          taxGroupId: await requireTaxGroup(tx, organizationId, args.taxGroupId),
+        };
         const now = Date.now();
         let publicId: string;
         let before: Customer | null = null;

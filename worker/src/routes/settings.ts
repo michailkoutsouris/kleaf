@@ -5,6 +5,7 @@
 import { and, eq } from "drizzle-orm";
 
 import presetFile from "../../../data/country-presets.json";
+import { findTaxGroup, type TaxSettings } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { DEFAULT_OPENING_HOURS, TIME_RE, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../lib/schedule";
 import { RpcError } from "../lib/rpc-error";
@@ -73,6 +74,20 @@ const readCountrySettings = (row: { data?: unknown } | null) => {
   const data = (row?.data ?? {}) as Record<string, unknown>;
   return Object.fromEntries(COUNTRY_SETTINGS.map((key) => [key, data[key] ?? null]));
 };
+
+/** The business file's tax codes, tax groups and default group (empty in a file from before setup asked). */
+export const readTaxSettings = async (db: Db, organizationId: string): Promise<TaxSettings> => {
+  const { taxCodes, taxGroups, defaultTaxGroup } = readCountrySettings(await findForOrg(db, organizationId)) as TaxSettings;
+  return { taxCodes: taxCodes ?? [], taxGroups: taxGroups ?? [], defaultTaxGroup };
+};
+
+/** A record's tax group as saved: null for none (blank), else a group the business file has (400 otherwise). */
+export async function requireTaxGroup(db: Db, organizationId: string, id: unknown): Promise<string | null> {
+  if (id == null || String(id).trim() === "") return null;
+  const group = findTaxGroup(await readTaxSettings(db, organizationId), String(id));
+  if (!group) throw new HttpError(400, `The tax group does not exist: ${String(id)}`);
+  return group.id;
+}
 
 /** Setup's answer: a country preset's key, and the business currency when that preset has none (Other). */
 export type CountrySetup = { country: string; currency?: string | null };
@@ -417,6 +432,57 @@ const updateCountrySettings: RpcHandler = async (ctx) => {
   );
 };
 
+/** Puts `entry` in place of the one with its id, or at the end. */
+const putById = <T extends { id: string }>(list: unknown, entry: T): T[] => {
+  const entries = Array.isArray(list) ? (list as T[]) : [];
+  return entries.some((item) => item.id === entry.id)
+    ? entries.map((item) => (item.id === entry.id ? entry : item))
+    : [...entries, entry];
+};
+
+const readTaxes = (row: Settings) => {
+  const { taxCodes, taxGroups, defaultTaxGroup } = readCountrySettings(row);
+  return { taxCodes, taxGroups, defaultTaxGroup };
+};
+
+/** Adds a tax code, or replaces the one with its id (a rename or a new rate). Saved sales keep their snapshot. */
+const saveTaxCode: RpcHandler = async (ctx) => {
+  const { id, label, rate, kind, note, applyOnTop } = ctx.args;
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.saveTaxCode"),
+    writeSettings(
+      ctx,
+      (existing) => {
+        const data = (existing?.data as Record<string, unknown>) ?? {};
+        return withData(existing, "taxCodes", putById(data.taxCodes, { id, label, rate, kind, note, applyOnTop }));
+      },
+      readTaxes,
+    ),
+  );
+};
+
+/** Adds a tax group, or replaces the one with its id; `isDefault` makes it the business default. */
+const saveTaxGroup: RpcHandler = async (ctx) => {
+  const { id, label, codes, isDefault } = ctx.args;
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.saveTaxGroup"),
+    writeSettings(
+      ctx,
+      (existing) => {
+        const current = (existing?.data as Record<string, unknown>) ?? {};
+        const data = {
+          ...current,
+          taxGroups: putById(current.taxGroups, { id, label, codes }),
+          ...(isDefault ? { defaultTaxGroup: id } : {}),
+        };
+        requireTaxGroupCodes(data as Parameters<typeof requireTaxGroupCodes>[0]);
+        return { data };
+      },
+      readTaxes,
+    ),
+  );
+};
+
 /** Every tax group names existing tax codes, and the default tax group exists. */
 function requireTaxGroupCodes(data: {
   taxCodes?: Array<{ id: string }> | null;
@@ -443,6 +509,8 @@ export const settingsHandlers: Record<string, RpcHandler> = {
   "settings.updateTimeZone": updateTimeZone,
   "settings.updateScheduleSettings": updateScheduleSettings,
   "settings.updateCountrySettings": updateCountrySettings,
+  "settings.saveTaxCode": saveTaxCode,
+  "settings.saveTaxGroup": saveTaxGroup,
 };
 
 export const settingsMutations = [
@@ -452,4 +520,6 @@ export const settingsMutations = [
   "settings.updateTimeZone",
   "settings.updateScheduleSettings",
   "settings.updateCountrySettings",
+  "settings.saveTaxCode",
+  "settings.saveTaxGroup",
 ];

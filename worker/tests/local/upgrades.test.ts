@@ -107,6 +107,10 @@ async function olderBusinessFile(version: number) {
   return { path, tables };
 }
 
+/** The customers' names in a business file, by SQL: this build's handlers read columns an older chain lacks. */
+const customerNames = async (path: string) =>
+  (await inspect(path)).all("SELECT full_name FROM customers ORDER BY full_name").map((row) => row.full_name);
+
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** A business file this build wrote, with records, an attachment and History, made through dispatch. */
@@ -222,8 +226,7 @@ describe("opening a business file from an older version", () => {
     await previous.open(path);
     await previous.unlock({ passphrase: PASSPHRASE });
     expect(previous.status().schemaVersion).toBe(1);
-    const customers = await call(previous, "customers.listCustomers");
-    expect(customers.map((c: { fullName: string }) => c.fullName).sort()).toEqual(["Eleni Upgrade", "Nikos Upgrade"]);
+    expect(await customerNames(path)).toEqual(["Eleni Upgrade", "Nikos Upgrade"]);
     expect((await call(previous, "activity.list")).entries).toHaveLength(1);
   });
 
@@ -380,12 +383,10 @@ describe("the backup before an upgrade", () => {
 
     // The version that wrote the business file restores the backup as it was.
     const restorer = service(await migrationChain(1));
-    await restorer.restore(record!.path!, { passphrase: PASSPHRASE }, join(await tempFolder(), "Before.korvin"));
+    const restored = join(await tempFolder(), "Before.korvin");
+    await restorer.restore(record!.path!, { passphrase: PASSPHRASE }, restored);
     expect(restorer.status().schemaVersion).toBe(1);
-    expect((await call(restorer, "customers.listCustomers")).map((c: { fullName: string }) => c.fullName).sort()).toEqual([
-      "Eleni Upgrade",
-      "Nikos Upgrade",
-    ]);
+    expect(await customerNames(restored)).toEqual(["Eleni Upgrade", "Nikos Upgrade"]);
   });
 
   it("loses to a lock that comes while it is written: the business file stays locked, at its old version", async () => {

@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 
@@ -16,6 +16,28 @@ vi.mock("@/lib/storage", () => ({
   saveCustomer: (...args: unknown[]) => saveCustomerMock(...args),
   updateCustomer: (...args: unknown[]) => updateCustomerMock(...args),
 }));
+
+vi.mock("@/hooks/use-tax-settings", () => {
+  const settings = {
+    taxCodes: [],
+    taxGroups: [
+      { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
+      { id: "exempt-intra-eu", label: { en: "Intra-Community supply" }, codes: [] },
+    ],
+    defaultTaxGroup: "vat-24",
+  };
+  return { useTaxSettings: () => ({ settings, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }) };
+});
+
+// jsdom lacks the pointer-capture methods Radix Select calls.
+beforeAll(() => {
+  Object.assign(HTMLElement.prototype, {
+    hasPointerCapture: () => false,
+    setPointerCapture: () => {},
+    releasePointerCapture: () => {},
+    scrollIntoView: () => {},
+  });
+});
 
 describe("CustomerDialog local-first submit", () => {
   beforeEach(() => {
@@ -59,6 +81,24 @@ describe("CustomerDialog local-first submit", () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("marks a customer tax-exempt by giving them an exempt tax group, else leaves each item's group", async () => {
+    const user = userEvent.setup();
+    saveCustomerMock.mockResolvedValue({ id: "CUS-EXPORT1", full_name: "Exporter" });
+    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/full name/i), "Exporter");
+    await user.click(screen.getByRole("tab", { name: "Preferences" }));
+    const taxGroup = screen.getByRole("combobox", { name: "Tax group" });
+    expect(taxGroup).toHaveTextContent("Each item's own tax group");
+    await user.click(taxGroup);
+    await user.click(screen.getByRole("option", { name: "Intra-Community supply" }));
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+
+    await waitFor(() =>
+      expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ tax_group_id: "exempt-intra-eu" })),
+    );
   });
 
   it("saves an edit on the version the dialog opened with", async () => {

@@ -36,6 +36,7 @@ const EXISTING = {
   isActive: true,
   isMadeInHouse: false,
   locationId: "LOC-TEST0001",
+  taxGroupId: "vat-13",
 };
 
 describe("catalog storage server-authoritative routing", () => {
@@ -48,7 +49,7 @@ describe("catalog storage server-authoritative routing", () => {
 
   it("creates an item as the type the owner chose, with no classification code, and a fresh client mutation id each time", async () => {
     const { createCatalogItem } = await import("./storage");
-    const values = { customName: "Window cleaning", defaultPrice: 30, vatRate: 24, unitLabel: "hour", itemType: "service" as const };
+    const values = { customName: "Window cleaning", defaultPrice: 30, vatRate: 24, taxGroupId: "vat-24", unitLabel: "hour", itemType: "service" as const };
 
     await createCatalogItem({ ...values, manualTemplate: { templateName: "Window cleaning", itemType: "service" } });
     await createCatalogItem({ ...values, customName: "Haircut", templateId: "TPL-NACE9621" });
@@ -58,6 +59,7 @@ describe("catalog storage server-authoritative routing", () => {
     expect(first).toMatchObject({
       customName: "Window cleaning",
       itemType: "service",
+      taxGroupId: "vat-24",
       unitLabel: "hour",
       manualTemplate: { templateName: "Window cleaning", itemType: "service" },
     });
@@ -68,14 +70,15 @@ describe("catalog storage server-authoritative routing", () => {
     expect(invalidateRpcMock).toHaveBeenCalledWith(CATALOG_QUERIES);
   });
 
-  it("edits an item over the server's row, changing its type only when the owner does", async () => {
+  it("edits an item over the server's row, changing its type and tax group only when the owner does", async () => {
     const { updateCatalogItem } = await import("./storage");
 
     await updateCatalogItem("PSV-TEST0001", { defaultPrice: 18 });
-    await updateCatalogItem("PSV-TEST0001", { itemType: "product" });
+    await updateCatalogItem("PSV-TEST0001", { itemType: "product", taxGroupId: "vat-6" });
 
     const [[, kept], [, changed]] = rpcMutationMock.mock.calls;
-    expect(kept).toMatchObject({ id: "PSV-TEST0001", templateId: "TPL-NACE9621", defaultPrice: 18, itemType: "service" });
+    expect(kept).toMatchObject({ id: "PSV-TEST0001", templateId: "TPL-NACE9621", defaultPrice: 18, itemType: "service", taxGroupId: "vat-13" });
+    expect(changed).toMatchObject({ taxGroupId: "vat-6" });
     expect(changed).toMatchObject({ id: "PSV-TEST0001", defaultPrice: 15, itemType: "product", locationId: "LOC-TEST0001" });
     expect(changed.clientMutationId).not.toBe(kept.clientMutationId);
     expect(invalidateRpcMock).toHaveBeenCalledWith(CATALOG_QUERIES);

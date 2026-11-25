@@ -17,6 +17,7 @@ import {
 import { normalizeCountryToAlpha3 } from "@/shared/country";
 import { normalizeCurrencyCode } from "@/shared/currency";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
+import type { LineTax } from "@/shared/tax-engine";
 
 const DEFAULT_COUNTRY_ALPHA3 = "GRC";
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
@@ -246,7 +247,11 @@ export interface CustomerSaleRecord {
   customerName: string;
   companyName?: string;
   date: string;
+  /** The gross: what the customer pays. */
   amount: number;
+  /** Sums of the lines' rounded net and tax. */
+  netAmount?: number;
+  taxAmount?: number;
   paymentMethod: string;
   paymentStatus?: "paid" | "partial" | "unpaid";
   paidAmount?: number;
@@ -261,8 +266,14 @@ export interface CustomerSaleItemRecord {
   quantity: number;
   unitPrice: number;
   discountAmount: number;
-  vatRate: number;
+  /** Lines saved before tax groups; a line's taxes are in `taxes` now. */
+  vatRate?: number;
   lineTotal: number;
+  /** The tax group the line used, its net and tax, and the codes as they were when saved. */
+  taxGroupId?: string | null;
+  netAmount?: number;
+  taxAmount?: number;
+  taxes?: LineTax[];
   notes?: string | null;
   name?: string | null;
   unitLabel?: string | null;
@@ -305,6 +316,8 @@ export interface StoreCatalogItem {
   customName: string;
   defaultPrice: number;
   vatRate: number;
+  /** The item's default tax group (an id from settings); none means the business default. */
+  taxGroupId?: string | null;
   itemType: ProductServiceItemType;
   unitLabel: string;
   isActive: boolean;
@@ -331,6 +344,7 @@ export interface CatalogItemFormValues {
   customName: string;
   defaultPrice: number;
   vatRate: number;
+  taxGroupId?: string | null;
   unitLabel: string;
   /** The owner's choice; a classification code never decides it. */
   itemType?: ProductServiceItemType;
@@ -1108,6 +1122,7 @@ export const mapCatalogResponse = (row: ApiRow): StoreCatalogItem => ({
   customName: String(row.customName ?? row.custom_name ?? ""),
   defaultPrice: Number(row.defaultPrice ?? row.default_price ?? 0),
   vatRate: Number(row.vatRate ?? row.vat_rate ?? 0),
+  taxGroupId: toOptionalString(row.taxGroupId) ?? null,
   itemType: (row.itemType ??
     row.item_type ??
     "product") as ProductServiceItemType,
@@ -1178,6 +1193,8 @@ type CustomerSaleMutationPayload = {
     quantity: number;
     unitPrice: number;
     discountAmount: number;
+    /** Only when the line overrides the customer's and the item's group. */
+    taxGroupId?: string;
     notes?: string;
       }>;
 };
@@ -1220,6 +1237,7 @@ export const saveCustomerSale = async (
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
+      ...(item.taxGroupId ? { taxGroupId: item.taxGroupId } : {}),
       notes: item.notes || undefined,
       stockImpactId: options.stockImpactIds?.[index],
       stockMovementId: options.stockMovementIds?.[index],
@@ -1258,6 +1276,7 @@ export const updateCustomerSale = async (
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
+      ...(item.taxGroupId ? { taxGroupId: item.taxGroupId } : {}),
       notes: item.notes || undefined,
       stockImpactId: options.stockImpactIds?.[index],
       stockMovementId: options.stockMovementIds?.[index],
@@ -1330,6 +1349,7 @@ function buildLocalCatalogItem(
     customName: payload.customName,
     defaultPrice: payload.defaultPrice,
     vatRate: payload.vatRate,
+    taxGroupId: payload.taxGroupId ?? null,
     itemType,
     unitLabel: payload.unitLabel,
     isActive: true,
@@ -1368,6 +1388,7 @@ function buildCatalogMutationArgs(item: StoreCatalogItem) {
     customName: item.customName,
     defaultPrice: item.defaultPrice,
     vatRate: item.vatRate,
+    taxGroupId: item.taxGroupId ?? undefined,
     itemType: item.itemType,
     unitLabel: item.unitLabel,
     notes: item.notes || undefined,
@@ -1435,6 +1456,7 @@ export const updateCatalogItem = async (
     customName: payload.customName ?? existing.customName,
     defaultPrice: payload.defaultPrice ?? existing.defaultPrice,
     vatRate: payload.vatRate ?? existing.vatRate,
+    taxGroupId: payload.taxGroupId !== undefined ? payload.taxGroupId : existing.taxGroupId,
     itemType: payload.itemType ?? existing.itemType,
     unitLabel: payload.unitLabel ?? existing.unitLabel,
     notes:
@@ -1918,6 +1940,8 @@ export interface Customer {
   notes?: string | null;
   price_list_id?: string | null;
   credit_limit?: number | null;
+  /** A tax group that overrides the items' groups on this customer's sales (an exempt one marks them exempt). */
+  tax_group_id?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -1963,6 +1987,7 @@ export type ConvexCustomerRow = {
   notes?: string;
   priceListId?: string | null;
   creditLimit?: number | null;
+  taxGroupId?: string | null;
   isActive?: boolean;
   createdAt: number;
   updatedAt?: number;
@@ -2002,6 +2027,7 @@ export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   notes: row.notes ?? null,
   price_list_id: row.priceListId ?? null,
   credit_limit: row.creditLimit == null ? null : Number(row.creditLimit),
+  tax_group_id: row.taxGroupId ?? null,
   is_active: row.isActive !== false,
   created_at: new Date(row.createdAt).toISOString(),
   updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
@@ -2066,6 +2092,7 @@ function buildLocalCustomer(
     // null clears these: only a field the edit leaves out keeps its saved value.
     price_list_id: customerData.price_list_id !== undefined ? customerData.price_list_id : existing?.price_list_id ?? null,
     credit_limit: customerData.credit_limit !== undefined ? customerData.credit_limit : existing?.credit_limit ?? null,
+    tax_group_id: customerData.tax_group_id !== undefined ? customerData.tax_group_id : existing?.tax_group_id ?? null,
     is_active: customerData.is_active ?? existing?.is_active ?? true,
     created_at: existing?.created_at ?? customerData.created_at ?? now,
     updated_at: now,
@@ -2100,6 +2127,7 @@ function buildCustomerMutationArgs(customer: Customer) {
     notes: customer.notes || undefined,
     priceListId: customer.price_list_id || undefined,
     creditLimit: customer.credit_limit ?? undefined,
+    taxGroupId: customer.tax_group_id || undefined,
   };
 }
 

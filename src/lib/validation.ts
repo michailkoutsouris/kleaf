@@ -909,6 +909,7 @@ export const customerSaleSchema = z.object({
           quantity: z.number().min(0.0001).max(99999999.99),
           unitPrice: z.number().min(0.0001).max(99999999.99),
           discountAmount: z.number().min(0).max(99999999.99),
+          taxGroupId: z.string().max(64).optional(),
           notes: z.string().max(500).trim().optional(),
         })
         .refine((item) => item.discountAmount <= item.quantity * item.unitPrice, {
