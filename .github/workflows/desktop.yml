@@ -1,0 +1,236 @@
+# The packaged desktop app on every target (#12): build the unsigned installers,
+# install and launch each with the network disconnected, then drive the test
+# build (the installed release with the inspector fuse on) through the desktop
+# suite with all outbound traffic blocked and monitored. Measurements for
+# docs/packaging-spike.md are kept as the "measurements-*" artifacts.
+name: Desktop packages
+
+on:
+  push:
+    branches: [main, "integration/**", "ticket/**"]
+    paths:
+      - "desktop/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "bun.lock"
+      - "worker/src/**"
+      - "worker/drizzle-local/**"
+      - "worker/package.json"
+      - "worker/bun.lock"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS arm64, runner: macos-15, arch: arm64 }
+          - { name: macOS x64, runner: macos-15-intel, arch: x64 }
+          - { name: Windows x64, runner: windows-2022, arch: x64 }
+          - { name: Windows arm64, runner: windows-11-arm, arch: arm64 }
+          - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
+          - { name: Linux arm64, runner: ubuntu-22.04-arm, arch: arm64 }
+    env:
+      APP_VERSION: 0.1.0
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Linux tools (rpm, FUSE for the AppImage, a display, capture, SQLCipher, a keyring, a test printer)
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump gnome-keyring dbus-x11 libglib2.0-bin cups cups-pdf tcl libssl-dev
+          # What the deb depends on, which any desktop Ubuntu has: dpkg installs offline but resolves nothing.
+          sudo apt-get install -y --no-install-recommends libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
+          sudo systemctl start cups
+          # Ubuntu 22.04 packages SQLCipher 3.4.1, which cannot read the SQLCipher 4 format: build the 4.6.1 tool.
+          SRC="$RUNNER_TEMP/sqlcipher-4.6.1"
+          if curl -fsSL https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.6.1.tar.gz | tar -xz -C "$RUNNER_TEMP" &&
+            (cd "$SRC" && ./configure --enable-tempstore=yes CFLAGS="-DSQLITE_HAS_CODEC" LIBS="-lcrypto" >/dev/null && make -j4 >/dev/null); then
+            echo "SQLCIPHER=$(ls "$SRC"/sqlcipher "$SRC"/sqlite3 2>/dev/null | head -1)" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Could not build the SQLCipher 4 tool"
+          fi
+          lpstat -p PDF && echo "KORVIN_TEST_PRINTER=PDF" >> "$GITHUB_ENV" || true
+      - name: macOS tools (SQLCipher, a test printer)
+        if: runner.os == 'macOS'
+        run: |
+          brew install sqlcipher
+          echo "SQLCIPHER=$(brew --prefix sqlcipher)/bin/sqlcipher" >> "$GITHUB_ENV"
+          # A print queue that writes to a file (CUPS allows file: devices only when told to).
+          if echo "FileDevice Yes" | sudo tee -a /etc/cups/cups-files.conf >/dev/null &&
+            sudo launchctl kickstart -k system/org.cups.cupsd && sleep 3 &&
+            lpadmin -p KorvinTestPrinter -E -v "file://$RUNNER_TEMP/korvin-print.out" \
+              -P /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/Generic.ppd; then
+            echo "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No test printer"
+          fi
+      - name: Windows test printer and screen
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # The runners' 1024-pixel screen would put the app in its narrow layout, which the suite does not drive.
+          "KORVIN_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV
+          try {
+            Add-PrinterPort -Name "$env:RUNNER_TEMP\korvin-print.pdf"
+            Add-Printer -Name KorvinTestPrinter -DriverName "Microsoft Print To PDF" -PortName "$env:RUNNER_TEMP\korvin-print.pdf"
+            "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> $env:GITHUB_ENV
+          } catch { Write-Warning "No test printer: $_" }
+
+      # No install scripts: workerd (a web-era dependency) has no Windows arm64
+      # build, and nothing here needs one (Electron is fetched by desktop:package).
+      - name: Install
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+
+      - name: Package (fails unless the release fuses hold)
+        timeout-minutes: 30
+        run: bun run desktop:package --${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ runner.os }}-${{ matrix.arch }}
+          path: |
+            desktop/build/release/*.dmg
+            desktop/build/release/*.exe
+            desktop/build/release/*.msi
+            desktop/build/release/*.AppImage
+            desktop/build/release/*.deb
+            desktop/build/release/*.rpm
+          if-no-files-found: error
+
+      - name: Install and launch every package with the network disconnected
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun desktop/ci/spike.ts install
+      - name: Linux glibc floor
+        if: runner.os == 'Linux'
+        run: bun desktop/ci/spike.ts glibc
+      - name: Make the test build (the installed release, inspector fuse on)
+        run: |
+          bun desktop/ci/spike.ts test-build
+          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+      - name: Desktop suite on the test build, all outbound traffic blocked and monitored
+        env:
+          KORVIN_EXPORT_BACKUP: ${{ github.workspace }}/test-results/milestone-backups
+        # Less the in-suite traffic monitor's own check, which makes a host lookup on purpose (next step).
+        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts --grep-invert traffic.monitor.notices
+      - name: The in-suite traffic monitor notices a lookup and a socket
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts offline.spec.ts -g "traffic monitor notices"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: milestone-backup-${{ runner.os }}-${{ matrix.arch }}
+          path: test-results/milestone-backups
+          if-no-files-found: ignore
+      - name: Linux keyring backend with GNOME Keyring running
+        if: runner.os == 'Linux'
+        run: |
+          # Chromium picks the keyring by desktop: with the daemon alone it still takes basic_text.
+          dbus-run-session -- sh -c 'echo -n ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null &&
+            KORVIN_KEYRING="GNOME Keyring unlocked" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures &&
+            XDG_CURRENT_DESKTOP=GNOME KORVIN_KEYRING="GNOME Keyring unlocked, GNOME desktop" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures'
+      - name: The test printer's output
+        if: always()
+        run: ls -la "$RUNNER_TEMP"/korvin-print* ~/PDF 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measurements-${{ runner.os }}-${{ matrix.arch }}
+          path: |
+            test-results/measurements
+            test-results/desktop
+
+  # A backup restores on any computer: each OS restores the first-milestone
+  # backups every other target made, with their recovery keys.
+  restore-elsewhere:
+    name: Restore elsewhere, ${{ matrix.name }}
+    needs: package
+    if: ${{ !cancelled() }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS arm64, runner: macos-15, arch: arm64 }
+          - { name: Windows x64, runner: windows-2022, arch: x64 }
+          - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Windows screen
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"KORVIN_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV'
+      - name: Linux tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump \
+            libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
+      # No install scripts: workerd (a web-era dependency) has no Windows arm64
+      # build, and nothing here needs one (Electron is fetched by desktop:package).
+      - name: Install
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-${{ runner.os }}-${{ matrix.arch }}
+          path: desktop/build/release
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: milestone-backup-*
+          path: test-results/foreign-backups
+          merge-multiple: true
+      - name: Install and launch every package with the network disconnected
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun desktop/ci/spike.ts install
+      - name: Make the test build
+        run: |
+          bun desktop/ci/spike.ts test-build
+          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+      - name: Restore the other computers' backups, all outbound traffic blocked and monitored
+        env:
+          KORVIN_FOREIGN_BACKUPS: ${{ github.workspace }}/test-results/foreign-backups
+          KORVIN_EGRESS_LABEL: restore elsewhere
+        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g "other computers"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measurements-restore-${{ runner.os }}-${{ matrix.arch }}
+          path: |
+            test-results/measurements
+            test-results/desktop

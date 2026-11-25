@@ -98,9 +98,10 @@ later browser view are thin adapters over it. Its interface is
 - `create(path, passphrase)` makes a business file in a new or empty folder,
   leaves it unlocked and returns the `recoveryKey` to print. `open(path)`
   selects one, locked (closing any previous one). `unlock({ passphrase })` or
-  `unlock({ recoveryKey })` opens it; `lock()` closes it. `status()` reports
-  the path, the lock state, the backup folder and last backup, and each
-  connection's settings.
+  `unlock({ recoveryKey })` opens it; `lock()` closes it, and a lock that
+  comes while an unlock derives the key wins (that unlock answers `LOCKED`).
+  `status()` reports the path, the lock state, the backup folder and last
+  backup, and each connection's settings.
 - Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
   demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
   one `.korvin-backup` file: magic, format version, the passphrase and
@@ -181,8 +182,8 @@ SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
 keys on), `key-envelope.json` (the data key wrapped by an Argon2id
 passphrase slot and an HKDF recovery slot) and, once a backup folder is
 chosen, `backups.json` (the folder, the last attempt and the automatic
-backups to prune; no records). Packaging must ship
-`worker/drizzle-local/` (the migrations) and unpack the `better-sqlite3` addon.
+backups to prune; no records). The packaged app ships
+`worker/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
 
 **Porting a module** onto it:
 1. Add its tables to `src/local/schema.ts`: money, rates and quantities use
@@ -240,19 +241,47 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
 - Network policy (`desktop/network-policy.ts`): a deny-by-default Content
   Security Policy on every app page (no inline scripts, nothing remote), a
   session-level block on every request not addressed to the app protocol, a
-  permission handler that grants only the camera (barcode scanning), and no
-  spellchecker dictionary download. The window cannot write the clipboard:
+  permission handler that grants only the camera (barcode scanning), no
+  spellchecker on Windows and Linux (its dictionary download comes from the
+  browser process, past the session block) and no proxy resolution
+  (`--no-proxy-server`; Windows would look up `wpad`). A Chromium feature that
+  fetches on its own must be switched off at its source: the session block
+  sees only requests from pages. The window cannot write the clipboard:
   copy goes through `korvinDesktop.copyText`. The one outside address the app
   hands over is the "Report an issue" page, opened in the system browser.
 - Opening or creating another business file closes every other window and
   starts on the dashboard. Every download goes through a native save dialog.
-- Menu labels are English for now. Packaging and fuses are later tickets.
+- On macOS a business file is a document package of the app's own file type
+  (`com.lmkorvin.business-file`): Finder shows it as one item, and opening it
+  there sends `open-file`, which opens it locked. Windows and Linux show it as
+  a folder (`docs/packaging-spike.md`).
+- Menu labels are English for now.
 
 `bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
 it from source. The service bundle goes to `worker/build/desktop/` so its
 migrations folder and packages (the SQLite addon is never bundled) resolve as
 from `worker/src/local`. `bun run test:desktop` runs the Playwright Electron
 suite in `desktop/e2e/` (English UI; `KORVIN_USER_DATA_DIR` isolates a run).
+
+**Packaging** (`bun run desktop:package`, add `--x64` or `--arm64`): `node
+desktop/build.mjs desktop/build/app` stages the app with the repository's
+layout (the service bundled apart from the SQLite addon, `dist/`,
+`worker/drizzle-local/`, the addon's JavaScript and prebuilds), then
+electron-builder (`desktop/electron-builder.config.ts`) makes unsigned dmg,
+NSIS + MSI or AppImage + deb + rpm installers in `desktop/build/release/`. The
+addon is never rebuilt, is unpacked from the ASAR archive, and each target
+ships only its own prebuild. The release fuses (`desktop/fuses.ts`: run-as-node,
+the Node-options variable and the inspector off, ASAR-only loading and ASAR
+integrity on) are flipped and checked before any installer is made, so a wrong
+fuse fails the build. Playwright needs the inspector, so the **test build** is
+the installed release with that one fuse turned on (`bun desktop/fuses.ts
+test-build <app>`). `KORVIN_APP=<its executable> playwright test --config
+desktop/e2e/playwright.config.ts` runs the whole desktop suite on it, including
+`packaged.spec.ts` (the first-milestone acceptance and the spike checks).
+`.github/workflows/desktop.yml` does all of this on every target, installing
+and launching each package offline and running the suite with all outbound
+traffic blocked and monitored (`desktop/ci/spike.ts`). Results and the failed
+gate items are in `docs/packaging-spike.md`.
 
 ## Shared UI primitives — never re-code these inline
 

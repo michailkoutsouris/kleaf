@@ -117,6 +117,21 @@ describe("database connections", () => {
   });
 });
 
+describe("a lock during an unlock", () => {
+  it("wins: the business file stays locked once the unlock finishes deriving the key", async () => {
+    const { service } = await freshBusinessFile();
+    await service.lock();
+
+    const unlocking = service.unlock({ passphrase: PASSPHRASE });
+    await service.lock(); // File > Lock while the passphrase is still being checked
+    await expect(unlocking).rejects.toMatchObject({ code: "LOCKED" });
+    expect(service.status()).toMatchObject({ locked: true, connections: null });
+
+    await service.unlock({ passphrase: PASSPHRASE });
+    expect(service.status().locked).toBe(false);
+  });
+});
+
 describe("while locked", () => {
   it("holds no open database and refuses every dispatch call, from the window and from an agent", async () => {
     const { service, path } = await freshBusinessFile();

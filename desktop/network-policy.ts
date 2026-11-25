@@ -50,7 +50,17 @@ export function applyNetworkPolicy(session: Session, { origin, files }: { origin
   );
   session.setDevicePermissionHandler(() => false);
 
-  // Windows and Linux would download Hunspell dictionaries from a Google CDN;
+  // Windows and Linux would download Hunspell dictionaries from a Google CDN
+  // (redirector.gvt1.com) as soon as a window starts, and that download comes
+  // from the browser process, past the request block above: no spellchecker, no
+  // dictionaries, and a download address that cannot reach the network.
   // macOS checks spelling with its own offline spellchecker.
-  if (process.platform !== "darwin") session.setSpellCheckerEnabled(false);
+  if (process.platform !== "darwin") {
+    session.setSpellCheckerEnabled(false);
+    session.setSpellCheckerLanguages([]);
+    session.setSpellCheckerDictionaryDownloadURL(`${origin}/no-spellcheck-dictionaries/`);
+  }
 }
+
+/** Windows and Linux windows run without the spellchecker (see applyNetworkPolicy). */
+export const SPELLCHECK = process.platform === "darwin";

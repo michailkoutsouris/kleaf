@@ -12,7 +12,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true
   },
-  "include": ["*.ts", "e2e/*.ts"],
+  "include": ["*.ts", "e2e/*.ts", "ci/*.ts"],
   // It imports the worker sources, which `cd worker && bun run typecheck` checks
   // with their own (Cloudflare) types.
   "exclude": ["service-process.ts"]

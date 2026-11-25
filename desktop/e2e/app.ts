@@ -1,22 +1,35 @@
 import { _electron as electron, expect, type ElectronApplication, type Page } from "@playwright/test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const MAIN = fileURLToPath(new URL("../build/main.cjs", import.meta.url));
+/**
+ * The packaged test build's executable, when the suite drives it (Seam 3);
+ * otherwise the unpackaged app from the repository.
+ */
+export const PACKAGED = process.env.KORVIN_APP || null;
 export const PASSPHRASE = "correct horse battery staple";
+/**
+ * Chromium switches for the test machine, not the app (KORVIN_TEST_SWITCHES, space-separated):
+ * CI's Windows runners have a 1024-pixel screen, too narrow for the desktop layout the tests use.
+ */
+const TEST_SWITCHES = process.env.KORVIN_TEST_SWITCHES?.split(" ").filter(Boolean) ?? [];
 
 /** A temp folder for one test: the app's user data and the business files. */
 export async function workspace() {
   const dir = await mkdtemp(join(tmpdir(), "korvin-desktop-"));
-  return { dir, userData: join(dir, "user-data"), cleanup: () => rm(dir, { recursive: true, force: true }) };
+  // Windows releases a killed process's file handles a moment after it exits.
+  const cleanup = () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  return { dir, userData: join(dir, "user-data"), cleanup };
 }
 
 /**
- * Launches the unpackaged app on `userData` (with extra Chromium `switches`) and
- * returns its first window, in English unless `keepLanguage` leaves the
- * remembered language alone.
+ * Launches the app (packaged or not) on `userData`, with extra Chromium
+ * `switches`, and returns its first window, in English unless `keepLanguage`
+ * leaves the remembered language alone.
  */
 export async function launch(
   userData: string,
@@ -25,7 +38,8 @@ export async function launch(
   { keepLanguage = false } = {},
 ) {
   const app = await electron.launch({
-    args: [MAIN, ...switches],
+    // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
+    ...(PACKAGED ? { executablePath: PACKAGED, args: [...TEST_SWITCHES, ...switches], chromiumSandbox: true } : { args: [MAIN, ...switches] }),
     env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env },
   });
   const page = await app.firstWindow();
@@ -91,7 +105,14 @@ export async function answerBackupFolderStep(app: ElectronApplication, page: Pag
 }
 
 export async function unlock(page: Page, passphrase = PASSPHRASE) {
-  await page.getByLabel("Passphrase", { exact: true }).fill(passphrase);
+  // A lock reloads the window, and the unlock screen may render twice on a slow
+  // machine: type once it is there, and again if a re-render dropped the text.
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  const field = page.getByLabel("Passphrase", { exact: true });
+  await expect(async () => {
+    await field.fill(passphrase);
+    await expect(field).toHaveValue(passphrase, { timeout: 1_000 });
+  }).toPass();
   await page.getByRole("button", { name: "Unlock" }).click();
 }
 
@@ -107,4 +128,96 @@ export async function addCustomer(page: Page, fullName: string) {
 
 export async function goTo(page: Page, path: string) {
   await page.goto(`app://korvin${path}`);
+}
+
+/** The process ids of the app: the main process, Chromium's and the local service's. */
+export const appProcesses = (app: ElectronApplication) =>
+  app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type })));
+
+/**
+ * "<protocol> <address>" for each end of every internet socket the processes
+ * `pids` hold (only listening TCP sockets with `listening`): lsof on macOS and
+ * Linux, netstat on Windows. A socket bound to every interface reads `*:<port>`.
+ */
+export function internetSockets(pids: number[], { listening = false } = {}): string[] {
+  if (process.platform === "win32") {
+    const wanted = new Set(pids.map(String));
+    const sockets: string[] = [];
+    for (const line of execFileSync("netstat", ["-ano"], { encoding: "utf8" }).split(/\r?\n/)) {
+      const [protocol, local, remote, state, pid = state] = line.trim().split(/\s+/);
+      if ((protocol !== "TCP" && protocol !== "UDP") || !wanted.has(pid)) continue;
+      if (listening && (protocol !== "TCP" || state !== "LISTENING")) continue;
+      for (const end of listening ? [local] : [local, remote]) {
+        const address = end.replace(/^(0\.0\.0\.0|\[::\]):/, "*:");
+        if (address !== "*:*" && address !== "*:0") sockets.push(`${protocol} ${address}`);
+      }
+    }
+    return sockets;
+  }
+  const filter = listening ? ["-iTCP", "-sTCP:LISTEN"] : ["-i"];
+  // lsof exits 1 when no process has such a socket.
+  const out = spawnSync("lsof", ["-nP", "-a", ...filter, "-p", pids.join(","), "-F", "Pn"], { encoding: "utf8" }).stdout;
+  const sockets: string[] = [];
+  let protocol = "";
+  for (const line of out.split("\n")) {
+    if (line.startsWith("P")) protocol = line.slice(1);
+    if (line.startsWith("n")) for (const end of line.slice(1).split("->")) sockets.push(`${protocol} ${end}`);
+  }
+  return sockets;
+}
+
+/** The id of the one customer named `fullName`, from the service. */
+export async function customerId(page: Page, fullName: string): Promise<string> {
+  const customers: Array<{ publicId: string; fullName: string }> = await page.evaluate(() =>
+    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
+  );
+  return customers.find((c) => c.fullName === fullName)!.publicId;
+}
+
+/** Gives the customer an avatar (an attachment) through its detail page's dialog. */
+export async function addAvatar(page: Page, publicId: string) {
+  await goTo(page, `/operations/customers/customer/${publicId}`);
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext("2d")!;
+    for (let x = 0; x < 96; x += 8) {
+      ctx.fillStyle = `hsl(${x * 3}, 70%, 50%)`; // varied pixels, so the stored bytes are distinctive
+      ctx.fillRect(x, 0, 8, 96);
+    }
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByRole("button", { name: "Change profile photo" }).click();
+  await page.getByRole("menuitem", { name: "Update" }).click();
+  const dialog = page.getByRole("dialog", { name: "Profile photo" });
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await dialog.getByRole("button", { name: "Save photo" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The stored bytes of the customer's avatar, as the app serves them (base64). */
+export async function storedAvatar(page: Page, publicId: string): Promise<string> {
+  return page.evaluate(async (id) => {
+    const customer: { avatarUrl?: string | null } = await fetch("/api/rpc/customers.getCustomer", {
+      method: "POST",
+      body: JSON.stringify({ id }),
+    }).then((r) => r.json());
+    if (!customer.avatarUrl) throw new Error(`No avatar: ${JSON.stringify(customer)}`);
+    const bytes = new Uint8Array((await fetch(customer.avatarUrl).then((r) => r.arrayBuffer())) as ArrayBuffer);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  }, publicId);
+}
+
+/**
+ * Adds `values` to this computer's measurements file (test-results/measurements/
+ * <platform>-<arch>.json), which CI keeps for docs/packaging-spike.md.
+ */
+export async function recordMeasurements(values: Record<string, unknown>) {
+  const dir = fileURLToPath(new URL("../../test-results/measurements/", import.meta.url));
+  const file = join(dir, `${process.platform}-${process.arch}.json`);
+  await mkdir(dir, { recursive: true });
+  const current = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
+  await writeFile(file, JSON.stringify({ ...current, ...values }, null, 2));
 }

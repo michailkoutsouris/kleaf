@@ -26,7 +26,7 @@ import { pathToFileURL } from "node:url";
 
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
 import { createIdleLock } from "./idle-lock";
-import { applyNetworkPolicy, CONTENT_SECURITY_POLICY } from "./network-policy";
+import { applyNetworkPolicy, CONTENT_SECURITY_POLICY, SPELLCHECK } from "./network-policy";
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
 const ORIGIN = "app://korvin";
@@ -43,6 +43,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 app.setName("LM Korvin");
+// No proxy resolution: on Windows it would look up "wpad" (proxy auto-discovery) at start.
+app.commandLine.appendSwitch("no-proxy-server");
 // KORVIN_USER_DATA_DIR keeps test runs apart from the person's own settings.
 app.setPath("userData", process.env.KORVIN_USER_DATA_DIR || join(app.getPath("appData"), "LM Korvin"));
 
@@ -174,12 +176,17 @@ async function openBusinessFile(win: BrowserWindow) {
     properties: ["openDirectory"],
   });
   if (canceled || !filePaths[0]) return;
+  await openBusinessFileAt(win, filePaths[0]);
+}
+
+/** Opens the business file at `path`, locked, in `win` alone. */
+async function openBusinessFileAt(win: BrowserWindow, path: string) {
   idleLock.disarm();
   // Opening closes the previous business file even when the new one is refused.
   // Closing it here first shows a failed automatic backup instead of hiding it.
   await reportBackupFailure(await call({ op: "lock" }));
-  const reply = await call({ op: "open", path: filePaths[0] });
-  if (reply.status === 200) await rememberBusinessFile(filePaths[0]);
+  const reply = await call({ op: "open", path });
+  if (reply.status === 200) await rememberBusinessFile(path);
   else dialog.showErrorBox("This business file can't be opened", (reply.body as { message?: string }).message ?? "");
   closeOthers(win);
   void win.loadURL(`${ORIGIN}/`); // a route of the previous file means nothing in this one
@@ -195,6 +202,7 @@ function createWindow() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      spellcheck: SPELLCHECK,
     },
   });
   win.webContents.on("input-event", () => idleLock.touch());
@@ -402,7 +410,17 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", () => createWindow());
 
-  app.whenReady().then(() => {
+  // macOS: a business file opened in Finder (a document package of the app's
+  // file type). One opened to launch the app is the business file it starts on.
+  let launchFile: string | null = null;
+  app.on("open-file", (event, path) => {
+    event.preventDefault();
+    if (app.isReady()) void openBusinessFileAt(focusedOrFirst() ?? createWindow(), path);
+    else launchFile = path;
+  });
+
+  app.whenReady().then(async () => {
+    if (launchFile) await rememberBusinessFile(launchFile);
     protocol.handle("app", async (request) => {
       const url = new URL(request.url);
       if (url.host !== "korvin") return new Response("Not found", { status: 404 });
