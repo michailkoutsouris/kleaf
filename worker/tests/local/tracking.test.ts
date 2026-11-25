@@ -222,7 +222,7 @@ describe("a serial's warranty and notes", () => {
 
 describe("a transfer", () => {
   it("moves the named serials to the same SKU at the other location, and needs them named", async () => {
-    const { service, item } = await serialFile();
+    const { service, path, item } = await serialFile();
     const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
     const transfer = (args: Record<string, unknown>) =>
       mutate(service, "inventory.transferStock", { itemId: item.id, toLocationId: shop.publicId, quantity: 1, ...args });
@@ -231,6 +231,10 @@ describe("a transfer", () => {
     const moved = await transfer({ serials: ["A3"] });
 
     expect(moved).toMatchObject({ sourceStock: 2, destinationStock: 1, destinationCreated: true });
+    const db = await inspect(path);
+    expect(
+      db.all("SELECT public_id FROM inventory_items WHERE sku = 'SER-1' AND location_id = ? AND deleted_at IS NULL", shop.publicId),
+    ).toEqual([{ public_id: moved.destinationItemId }]);
     expect(await call(service, "inventory.getInventoryItem", { id: moved.destinationItemId })).toMatchObject({
       sku: "SER-1",
       trackingMode: "serial",

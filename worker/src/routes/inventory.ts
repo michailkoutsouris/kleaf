@@ -8,6 +8,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
+import { businessToday } from "../lib/zonedDateTime";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
@@ -25,7 +26,6 @@ import {
   type InventoryItem as Item,
   type InventoryStockMovement as Movement,
 } from "../local/schema";
-import { businessToday } from "../lib/zonedDateTime";
 import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import {
@@ -632,12 +632,7 @@ const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
         storageNotes: toOptionalString(args.notes),
         isActive: (args.status ?? "active") === "active",
         // An edit without a tracking mode keeps the item's.
-        trackingMode:
-          args.trackingMode === undefined
-            ? (existing ? itemTrackingMode(existing) : null)
-            : args.trackingMode === "serial" || args.trackingMode === "lot"
-              ? (args.trackingMode as "serial" | "lot")
-              : null,
+        trackingMode: itemTrackingMode(args.trackingMode === undefined ? (existing ?? {}) : args),
         warrantyMonths:
           args.warrantyMonths === undefined
             ? (existing?.warrantyMonths ?? null)
