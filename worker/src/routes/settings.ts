@@ -1,11 +1,13 @@
 // The business file's settings: one settings row (general, payment and
-// procurement settings and the business time zone), created with the business
-// file; a read falls back to the defaults for anything not saved. The booking
-// settings in settings.data.booking are written by ./bookingSettings.ts until
-// they move with the internal schedule.
+// procurement settings, the business time zone and what the country preset
+// seeded), created with the business file; a read falls back to the defaults
+// for anything not saved. The booking settings in settings.data.booking are
+// written by ./bookingSettings.ts until they move with the internal schedule.
 import { and, eq } from "drizzle-orm";
 
+import presetFile from "../../../data/country-presets.json";
 import { normalizeCurrencyCode } from "../lib/normalize";
+import { RpcError } from "../lib/rpc-error";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { computerTimeZone, isTimeZone } from "../lib/zonedDateTime";
@@ -42,13 +44,82 @@ export const readBusinessTimeZone = async (db: Db, organizationId: string): Prom
 export const readBusinessCurrency = async (db: Db, organizationId: string): Promise<string | null> =>
   normalizeCurrencyCode((await findForOrg(db, organizationId))?.currency);
 
-/** A new business file's settings row: the defaults, with the computer's time zone as the business time zone. */
-export async function createSettings(db: Db, organizationId: string) {
+type Wording = Record<string, string>;
+/** The part of a country preset (data/country-presets.json) that setup copies into a business file. */
+type CountryPreset = {
+  currency: string | null;
+  pricesIncludeTax: boolean;
+  taxCodes: unknown[];
+  taxGroups: unknown[];
+  defaultTaxGroup: string;
+  taxId: { label: Wording; prefix: string; format: string; checksum: unknown } | null;
+  documentValidity: { requiresCertifiedChannel: boolean | null; notice: { text: Wording; canTurnOff: boolean } | null };
+  documentTitles: Record<string, Wording>;
+};
+const COUNTRY_PRESETS: Record<string, CountryPreset> = presetFile.presets;
+
+/** The settings a country preset seeds, as getSettings returns them (null in a business file from before setup asked). */
+const COUNTRY_SETTINGS = [
+  "country",
+  "pricesIncludeTax",
+  "taxCodes",
+  "taxGroups",
+  "defaultTaxGroup",
+  "taxId",
+  "documentValidity",
+  "documentTitles",
+] as const;
+
+const readCountrySettings = (row: { data?: unknown } | null) => {
+  const data = (row?.data ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(COUNTRY_SETTINGS.map((key) => [key, data[key] ?? null]));
+};
+
+/** Setup's answer: a country preset's key, and the business currency when that preset has none (Other). */
+export type CountrySetup = { country: string; currency?: string | null };
+
+/**
+ * What a new business file's settings start from: a copy of its country
+ * preset, with the picked currency where the preset has none. Refuses an
+ * unknown country or a missing currency, so a caller checks before writing.
+ */
+export function countrySettings({ country, currency }: CountrySetup) {
+  const preset = Object.hasOwn(COUNTRY_PRESETS, country) ? COUNTRY_PRESETS[country] : null;
+  if (!preset) {
+    throw new RpcError({ status: 400, code: "UNKNOWN_BUSINESS_COUNTRY", message: "Choose a business country." });
+  }
+  const businessCurrency = normalizeCurrencyCode(preset.currency ?? currency);
+  if (!businessCurrency) {
+    throw new RpcError({ status: 400, code: "BUSINESS_CURRENCY_REQUIRED", message: "Choose a business currency." });
+  }
+  const { taxId } = preset;
+  const { requiresCertifiedChannel, notice } = preset.documentValidity;
+  return {
+    currency: businessCurrency,
+    data: {
+      country,
+      pricesIncludeTax: preset.pricesIncludeTax,
+      taxCodes: preset.taxCodes,
+      taxGroups: preset.taxGroups,
+      defaultTaxGroup: preset.defaultTaxGroup,
+      taxId: taxId && { label: taxId.label, prefix: taxId.prefix, format: taxId.format, checksum: taxId.checksum },
+      documentValidity: { requiresCertifiedChannel, notice: notice && { ...notice, on: true } },
+      documentTitles: preset.documentTitles,
+    },
+  };
+}
+
+/**
+ * A new business file's settings row: the defaults, with the computer's time
+ * zone as the business time zone and, from setup, the country preset's settings.
+ */
+export async function createSettings(db: Db, organizationId: string, seeded?: ReturnType<typeof countrySettings>) {
   const now = Date.now();
   await db.insert(settings).values({
     organizationId,
     baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-    data: { timeZone: computerTimeZone() },
+    currency: seeded?.currency ?? null,
+    data: { timeZone: computerTimeZone(), ...seeded?.data },
     createdAt: now,
     ...buildCreateSyncFields({ now }),
   });
@@ -102,6 +173,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
       procurement: { poApprovalThreshold: null },
       booking: readBookingSettings(null),
       timeZone: readTimeZone(null),
+      ...readCountrySettings(null),
       version: 0,
     };
   }
@@ -112,6 +184,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
     procurement: readProcurementSettings(row),
     booking: readBookingSettings(row),
     timeZone: readTimeZone(row),
+    ...readCountrySettings(row),
     version: row.version,
   };
 };
