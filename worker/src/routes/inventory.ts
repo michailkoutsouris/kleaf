@@ -1,7 +1,7 @@
 // Inventory on the business file (ADR-0002): categories, items with their item
-// suppliers and mandatory location, stock movements, transfers between
-// locations and the low-stock list. Stock counts stay on Postgres
-// (./stockCountsPostgres.ts) until "Lots, expiry and stock counts on SQLite".
+// suppliers and mandatory location, stock movements (with the serial or lot
+// detail of tracked items, ./tracking.ts), transfers between locations, the
+// low-stock list, stock counts and the count-due list.
 import { and, eq, isNull } from "drizzle-orm";
 
 import { resolveConditionalWrite } from "../lib/mutation-races";
@@ -23,8 +23,17 @@ import {
   type InventoryItem as Item,
   type InventoryStockMovement as Movement,
 } from "../local/schema";
+import { businessToday } from "../lib/zonedDateTime";
 import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
+import {
+  applyTrackedDecrease,
+  applyTrackedIncrease,
+  itemTrackingMode,
+  requestedDetail,
+  transferTracked,
+  type TrackingDetail,
+} from "./tracking";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Category = typeof inventoryCategories.$inferSelect;
@@ -46,14 +55,6 @@ const publicIdTaken =
         .where(and(eq(table.organizationId, organizationId), eq(table.publicId, candidate)))
         .limit(1)
     ).length > 0;
-
-// shortcut: serial and lot registers are not on the business file until "Lots,
-// expiry and stock counts on SQLite"; tracked items are refused until then.
-function refuseTracking(mode: unknown) {
-  if (mode === "serial" || mode === "lot") {
-    throw new HttpError(501, "Serial and lot tracking is not available in this version yet");
-  }
-}
 
 async function getSupplier(db: Db, orgId: string, publicId: string) {
   const norm = safeNormalizePublicId(publicId);
@@ -468,6 +469,7 @@ async function createMovementRecord(
     referenceId?: string | number;
     batchNumber?: string;
     expiryDate?: string;
+    trackingDetail?: TrackingDetail;
     notes?: string;
     publicId?: string;
     syncId?: string;
@@ -490,6 +492,7 @@ async function createMovementRecord(
     referenceId: input.referenceId !== undefined && input.referenceId !== null ? String(input.referenceId) : null,
     batchNumber: toOptionalString(input.batchNumber),
     expiryDate: toOptionalString(input.expiryDate),
+    trackingDetail: input.trackingDetail?.serials || input.trackingDetail?.lots ? input.trackingDetail : null,
     notes: toOptionalString(input.notes),
     createdAt: now,
     ...buildCreateSyncFields({ now, syncId: input.syncId ?? publicId }),
@@ -571,7 +574,6 @@ const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
   if (!name) throw new HttpError(400, "Item name is required");
   if (args.sellable?.enabled && args.sellingPrice === undefined)
     throw new HttpError(400, "Selling price is required for sellable inventory items");
-  refuseTracking(args.trackingMode);
   return await runOrgMutation(
     {
       pool,
@@ -625,7 +627,13 @@ const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
         allowNegativeStock: Boolean(args.allowNegativeStock),
         storageNotes: toOptionalString(args.notes),
         isActive: (args.status ?? "active") === "active",
-        trackingMode: null,
+        // An edit without a tracking mode keeps the item's.
+        trackingMode:
+          args.trackingMode === undefined
+            ? (existing ? itemTrackingMode(existing) : null)
+            : args.trackingMode === "serial" || args.trackingMode === "lot"
+              ? (args.trackingMode as "serial" | "lot")
+              : null,
         warrantyMonths:
           args.warrantyMonths === undefined
             ? (existing?.warrantyMonths ?? null)
@@ -633,6 +641,19 @@ const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
               ? null
               : Math.max(0, Math.trunc(Number(args.warrantyMonths))),
       };
+      // Tracked stock enters only through movements carrying serial or lot detail.
+      if (!existing && payload.trackingMode && payload.currentStock !== 0) {
+        throw new HttpError(400, "Tracked items start at 0 stock — receive units with serial/lot detail");
+      }
+      if (existing) {
+        const stock = Number(existing.currentStock ?? 0);
+        if (payload.trackingMode !== itemTrackingMode(existing) && stock !== 0) {
+          throw new HttpError(409, "Tracking mode can only change while the item's stock is 0");
+        }
+        if (itemTrackingMode(existing) && payload.currentStock !== stock) {
+          throw new HttpError(409, `"${existing.itemName}" is serial/lot-tracked — change its stock with a movement carrying serial/lot detail`);
+        }
+      }
       const publicId =
         existing?.publicId ??
         requestedId ??
@@ -899,7 +920,6 @@ const createStockMovement: RpcHandler = async ({ pool, session, args }) => {
 
       const item = await getItem(tx, organizationId, String(args.itemId));
       if (!item) throw new HttpError(404, "Item not found");
-      refuseTracking(item.trackingMode);
       const movementType = String(args.movementType ?? "");
       const stockBefore = Number(item.currentStock ?? 0);
       let stockChange = Number(args.quantity ?? 0);
@@ -912,6 +932,30 @@ const createStockMovement: RpcHandler = async ({ pool, session, args }) => {
       if (stockAfter < 0 && !item.allowNegativeStock && item.trackStock !== false) {
         throw new HttpError(409, "Insufficient stock");
       }
+      const referenceType = toOptionalString(args.referenceType) ?? "manual";
+      const referenceId = toOptionalString(args.referenceId);
+      const trackingDetail = !itemTrackingMode(item)
+        ? undefined
+        : stockChange >= 0
+          ? applyTrackedIncrease(tx, {
+              organizationId,
+              item,
+              quantity: stockChange,
+              detail: requestedDetail(args),
+              sourceType: referenceType,
+              sourceId: referenceId,
+            })
+          : applyTrackedDecrease(tx, {
+              organizationId,
+              item,
+              quantity: -stockChange,
+              detail: requestedDetail(args),
+              autoPick: false,
+              consumeStatus: movementType === "sale" ? "sold" : "removed",
+              refType: referenceType,
+              refId: referenceId,
+              today: businessToday(session),
+            });
 
       const now = Date.now();
       const updated = await tx
@@ -949,10 +993,11 @@ const createStockMovement: RpcHandler = async ({ pool, session, args }) => {
         stockBefore,
         stockAfter,
         unitCost: args.unitCost !== undefined ? args.unitCost : item.costPrice,
-        referenceType: toOptionalString(args.referenceType) ?? "manual",
-        referenceId: toOptionalString(args.referenceId),
+        referenceType,
+        referenceId,
         batchNumber: toOptionalString(args.batchNumber),
         expiryDate: toOptionalString(args.expiryDate),
+        trackingDetail,
         notes: toOptionalString(args.notes),
         publicId: movementPublicId || undefined,
         syncId: movementPublicId || undefined,
@@ -1019,7 +1064,6 @@ const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
     async ({ tx, expectedVersion }) => {
       const source = await getItem(tx, organizationId, sourceHint.publicId);
       if (!source) throw new HttpError(404, "Item not found");
-      refuseTracking(source.trackingMode);
       const toLocationId = await requireLocation(tx, organizationId, args.toLocationId);
       if (source.locationId === toLocationId) {
         throw new HttpError(409, "The item is already at that location");
@@ -1123,6 +1167,16 @@ const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
           isActive: true,
         });
       }
+      // The same serials or lots leave the source and arrive at the destination.
+      const trackingDetail = transferTracked(tx, {
+        organizationId,
+        sourceItem: source,
+        destItem: { ...source, publicId: destinationPublicId },
+        quantity,
+        detail: requestedDetail(args),
+        refId: outMovementId,
+        today: businessToday(session),
+      });
       await createMovementRecord(tx, organizationId, source.publicId, {
         movementType: "transfer_out",
         quantity: -quantity,
@@ -1131,6 +1185,7 @@ const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
         unitCost: source.costPrice,
         referenceType: "transfer",
         referenceId: outMovementId,
+        trackingDetail,
         notes,
         publicId: outMovementId,
       });
@@ -1142,6 +1197,7 @@ const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
         unitCost: source.costPrice,
         referenceType: "transfer",
         referenceId: outMovementId,
+        trackingDetail,
         notes,
       });
       const updatedSource = (await getItem(tx, organizationId, source.publicId))!;

@@ -85,7 +85,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...reportHandlers,
   ...scheduleHandlers,
   ...accountantHandlers,
-  ...trackingHandlers,
   ...shareHandlers,
 };
 
@@ -110,6 +109,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...priceListHandlers,
   ...serviceAppointmentHandlers,
   ...agentGrantHandlers,
+  ...trackingHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };

@@ -38,7 +38,7 @@ import {
   resolveConditionalWrite,
 } from "../lib/mutation-races";
 import { computeAging } from "./receivables";
-import { listExpiringLots } from "./tracking";
+import { listExpiringLots } from "./trackingPostgres";
 import { listCountDueItems } from "./stockCountsPostgres";
 import { findReport, runReportQuery } from "./reports";
 import type { RpcHandler } from "./types";

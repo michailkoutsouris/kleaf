@@ -18,7 +18,7 @@ import {
   invertTrackedDetail,
   itemTrackingMode,
   type TrackingDetail,
-} from "../routes/tracking";
+} from "../routes/trackingPostgres";
 import {
   buildCreateSyncFields,
   buildDeleteSyncFields,
