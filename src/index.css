@@ -12,87 +12,6 @@
     U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
 }
 
-/* Public booking templates are organization-scoped. They intentionally retune
-   only the booking surface, never the authenticated ERP shell. */
-.korvin-booking-page {
-  --booking-accent: #111114;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-}
-
-.korvin-booking-page[data-template="classic"] {
-  --background: 240 6% 97%;
-  --foreground: 240 8% 8%;
-  --card: 0 0% 100%;
-  --card-foreground: 240 8% 8%;
-  --muted: 240 5% 94%;
-  --muted-foreground: 240 4% 42%;
-  --border: 240 5% 88%;
-}
-
-.korvin-booking-page[data-template="minimal"] {
-  --background: 0 0% 100%;
-  --foreground: 0 0% 9%;
-  --card: 60 7% 99%;
-  --card-foreground: 0 0% 9%;
-  --muted: 60 4% 96%;
-  --muted-foreground: 60 2% 42%;
-  --border: 60 5% 89%;
-  letter-spacing: -0.005em;
-}
-
-.korvin-booking-page[data-template="bold"] {
-  --background: 240 11% 4%;
-  --foreground: 240 11% 96%;
-  --card: 240 8% 8%;
-  --card-foreground: 240 11% 96%;
-  --muted: 240 7% 12%;
-  --muted-foreground: 240 5% 64%;
-  --border: 240 7% 16%;
-}
-
-.korvin-booking-page[data-template="bold"] h1 {
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-}
-
-.korvin-booking-page[data-radius="sharp"] {
-  --radius: 0rem;
-}
-
-.korvin-booking-page[data-radius="small"] {
-  --radius: 0.5rem;
-}
-
-.korvin-booking-page[data-radius="large"] {
-  --radius: 0.875rem;
-}
-
-.korvin-booking-page[data-radius="round"] {
-  --radius: 1.5rem;
-}
-
-.korvin-booking-page .bg-primary {
-  background-color: var(--booking-accent) !important;
-}
-
-.korvin-booking-page .text-primary {
-  color: var(--booking-accent) !important;
-}
-
-.korvin-booking-page .border-primary {
-  border-color: var(--booking-accent) !important;
-}
-
-.korvin-booking-page .ring-primary {
-  --tw-ring-color: var(--booking-accent) !important;
-}
-
-.korvin-booking-page .booking-choice[data-selected="true"] {
-  border-color: var(--booking-accent);
-  background: color-mix(in srgb, var(--booking-accent) 10%, hsl(var(--card)));
-}
-
 @font-face {
   font-family: "Geist";
   src: url("/fonts/GeistItalicVariable.woff2") format("woff2");
@@ -1612,6 +1531,20 @@
     body:has(.korvin-print-sheet) .korvin-print-sheet,
     body:has(.korvin-print-sheet) .korvin-print-sheet * {
       visibility: visible;
+    }
+  }
+
+  /* A sheet that exists only on paper (an appointment confirmation), portaled
+     to body: printing shows it alone, with nothing else taking up pages. */
+  .korvin-print-only {
+    display: none;
+  }
+  @media print {
+    body:has(> .korvin-print-only) > :not(.korvin-print-only) {
+      display: none !important;
+    }
+    .korvin-print-only {
+      display: block;
     }
   }
 

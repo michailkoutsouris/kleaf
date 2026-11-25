@@ -31,6 +31,7 @@ import { pathToFileURL } from "node:url";
 
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
 import { businessFileArgument, isBusinessFile } from "./command-line";
+import { mailtoUrl, parseEmailDraft } from "./email-draft";
 import { createIdleLock } from "./idle-lock";
 import { createRemember } from "./keyring";
 import {
@@ -519,6 +520,23 @@ function registerIpc() {
   ipcMain.handle("korvin:copy-text", (event, text: unknown) => {
     fromApp(event);
     if (typeof text === "string") clipboard.writeText(text);
+  });
+
+  // An email draft: save the document where the person chooses, open a mailto
+  // draft in their mail app and reveal the file to attach. Nothing is sent.
+  ipcMain.handle("korvin:email-draft", async (event, value: unknown) => {
+    const win = fromApp(event);
+    const draft = parseEmailDraft(value);
+    if (!draft) return invalid("That document can't be saved.");
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      defaultPath: join(app.getPath("downloads"), draft.fileName),
+      filters: [{ name: "PDF", extensions: ["pdf"] }],
+    });
+    if (canceled || !filePath) return { status: 200, body: { saved: false } };
+    await writeFile(filePath, draft.data);
+    await shell.openExternal(mailtoUrl(draft));
+    shell.showItemInFolder(filePath);
+    return { status: 200, body: { saved: true } };
   });
 
   // Key lifecycle (settings). Each needs the secret typed again; device unlock never counts.

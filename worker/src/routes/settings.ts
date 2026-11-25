@@ -1,11 +1,11 @@
 // The business file's settings: one settings row (general, payment and
-// procurement settings and the business time zone), created with the business
-// file; a read falls back to the defaults for anything not saved. The booking
-// settings in settings.data.booking are written by ./bookingSettings.ts until
-// they move with the internal schedule.
+// procurement settings, the business time zone and the internal schedule's
+// rules), created with the business file; a read falls back to the defaults
+// for anything not saved.
 import { and, eq } from "drizzle-orm";
 
 import { normalizeCurrencyCode } from "../lib/normalize";
+import { DEFAULT_OPENING_HOURS, TIME_RE, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../lib/schedule";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { computerTimeZone, isTimeZone } from "../lib/zonedDateTime";
@@ -19,7 +19,6 @@ import {
 } from "../local/mutations";
 import { settings, type Settings } from "../local/schema";
 import { HttpError } from "../session";
-import { readBookingSettings } from "./booking";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
@@ -100,7 +99,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
       currency: null,
       payment: { iban: null, beneficiary: null, bic: null },
       procurement: { poApprovalThreshold: null },
-      booking: readBookingSettings(null),
+      schedule: readScheduleSettings(null),
       timeZone: readTimeZone(null),
       version: 0,
     };
@@ -110,7 +109,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
     currency: normalizeCurrencyCode(row.currency),
     payment: readPaymentSettings(row),
     procurement: readProcurementSettings(row),
-    booking: readBookingSettings(row),
+    schedule: readScheduleSettings(row),
     timeZone: readTimeZone(row),
     version: row.version,
   };
@@ -255,12 +254,77 @@ const updateTimeZone: RpcHandler = async (ctx) =>
     ),
   );
 
+/**
+ * The internal schedule's rules (slot length, buffer, back-to-back rule,
+ * anchoring, duration rounding, opening hours, business closures and staff
+ * closure rules), merged over the saved ones: a field left out keeps its
+ * value. `timeZone` sets the one business time zone, as updateTimeZone does.
+ */
+const updateScheduleSettings: RpcHandler = async (ctx) => {
+  const { args } = ctx;
+  const next = (current: ScheduleSettings): ScheduleSettings => {
+    const hoursIn = (args.hours ?? {}) as Record<string, Partial<DayHours>>;
+    const hours: Record<string, DayHours> = {};
+    for (const dayKey of ["1", "2", "3", "4", "5", "6", "7"]) {
+      const base = current.hours[dayKey] ?? DEFAULT_OPENING_HOURS[dayKey];
+      const day = hoursIn[dayKey] ?? {};
+      hours[dayKey] = {
+        open: day.open === undefined ? base.open : day.open === true,
+        from: typeof day.from === "string" && TIME_RE.test(day.from) ? day.from : base.from,
+        to: typeof day.to === "string" && TIME_RE.test(day.to) ? day.to : base.to,
+      };
+    }
+    return {
+      slotMinutes: args.slotMinutes ? Math.min(240, Math.max(5, Math.ceil(Number(args.slotMinutes) / 5) * 5)) : current.slotMinutes,
+      bufferMinutes: args.bufferMinutes == null ? current.bufferMinutes : Math.min(120, Math.max(0, Math.trunc(Number(args.bufferMinutes)))),
+      backToBack: args.backToBack ?? current.backToBack,
+      durationMode: args.durationMode ?? current.durationMode,
+      anchorMode: args.anchorMode ?? current.anchorMode,
+      // The schema checked each rule's dates, times and repeat; a range that ends before it starts is dropped.
+      staffClosures: Array.isArray(args.staffClosures)
+        ? (args.staffClosures as StaffClosureRule[])
+            .filter((rule) => rule.dateFrom <= rule.dateTo)
+            .map((rule) => ({
+              ...rule,
+              staffIds: [...new Set(rule.staffIds.map(String))],
+              weekdays: rule.weekdays ? [...new Set(rule.weekdays)] : undefined,
+              label: rule.label?.trim() || undefined,
+            }))
+        : current.staffClosures,
+      closures: Array.isArray(args.closures) ? [...new Set(args.closures.map(String))] as string[] : current.closures,
+      recurringClosures: Array.isArray(args.recurringClosures)
+        ? args.recurringClosures.map((item: { monthDay: string; label?: string | null }) => ({
+            monthDay: item.monthDay,
+            label: item.label?.trim() || undefined,
+          }))
+        : current.recurringClosures,
+      specialHours: args.specialHours ?? current.specialHours,
+      hours,
+    };
+  };
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updateScheduleSettings"),
+    writeSettings(
+      ctx,
+      (existing) => ({
+        data: {
+          ...((existing?.data as Record<string, unknown>) ?? {}),
+          schedule: next(readScheduleSettings(existing)),
+          ...(args.timeZone ? { timeZone: args.timeZone } : {}),
+        },
+      }),
+      (row) => ({ schedule: readScheduleSettings(row), timeZone: readTimeZone(row) }),
+    ),
+  );
+};
+
 export const settingsHandlers: Record<string, RpcHandler> = {
   "settings.getSettings": getSettings,
   "settings.updateSettings": updateSettings,
   "settings.updatePaymentSettings": updatePaymentSettings,
   "settings.updateProcurementSettings": updateProcurementSettings,
   "settings.updateTimeZone": updateTimeZone,
+  "settings.updateScheduleSettings": updateScheduleSettings,
 };
 
 export const settingsMutations = [
@@ -268,4 +332,5 @@ export const settingsMutations = [
   "settings.updatePaymentSettings",
   "settings.updateProcurementSettings",
   "settings.updateTimeZone",
+  "settings.updateScheduleSettings",
 ];

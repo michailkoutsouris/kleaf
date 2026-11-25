@@ -106,7 +106,7 @@ export function PersonnelAppointmentTopicsSection({
       toast({
         title: t("Appointment topics saved"),
         description: t(
-          "This staff member's topics, prices and durations now update public booking availability.",
+          "This staff member's topics, prices and durations now apply to the schedule.",
         ),
       });
       setExpandedId(null);

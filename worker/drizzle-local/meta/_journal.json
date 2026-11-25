@@ -92,6 +92,13 @@
       "when": 1795607652868,
       "tag": "0012_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1795607746431,
+      "tag": "0013_internal_schedule",
+      "breakpoints": true
     }
   ]
 }

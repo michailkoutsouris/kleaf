@@ -29,6 +29,16 @@ A printed secret that unlocks a business file or its backups when the passphrase
 **Staff member**  
 A person recorded by a business for operational purposes such as shifts or repair assignments. Recording a staff member grants no access to the business file.
 
+### Appointments
+
+**Internal schedule**  
+The owner's own appointment book: staff members' free slots, generated from their working hours and the schedule settings, which the owner books customers into. Customers never book themselves.  
+_Avoid_: booking page, online booking
+
+**Staff closure**  
+Time a staff member is off, one-off or repeating weekly or monthly, all day or by hours. It removes their slots from the internal schedule.  
+_Avoid_: holiday, absence (when meaning the rule)
+
 ### Documents
 
 **Business profile**  

@@ -7,6 +7,7 @@ import {
   normalizeStaffWorkingHours,
   resolveAppointmentTopicForStaff,
   roundedDurationMinutes,
+  staffClosureBlocks,
   staffClosureMatchesDate,
   weeklyWorkingMinutes,
 } from "@/lib/appointment-scheduling";
@@ -39,7 +40,6 @@ describe("appointment scheduling helpers", () => {
   it("keeps appointment and closure drag modes isolated", () => {
     expect(isScheduleClosure("closure")).toBe(true);
     expect(canMoveScheduleItem("internal", "appointment")).toBe(true);
-    expect(canMoveScheduleItem("public_booking", "appointment")).toBe(true);
     expect(canMoveScheduleItem("closure", "appointment")).toBe(false);
     expect(canMoveScheduleItem("closure", "closure")).toBe(true);
     expect(canMoveScheduleItem("internal", "closure")).toBe(false);
@@ -71,5 +71,25 @@ describe("appointment scheduling helpers", () => {
     expect(staffClosureMatchesDate(weekly, "PER-2", "2026-07-15")).toBe(true);
     expect(staffClosureMatchesDate(weekly, "PER-3", "2026-07-15")).toBe(false);
     expect(staffClosureMatchesDate(weekly, "PER-2", "2026-08-05")).toBe(false);
+  });
+
+  it("keeps the schedule off a staff member's closure rule, all day or by hours", () => {
+    const rule = {
+      id: "r1",
+      staffIds: ["PER-1"],
+      dateFrom: "2030-07-01",
+      dateTo: "2030-07-31",
+      allDay: false,
+      start: "09:00",
+      end: "10:00",
+      recurrence: "weekly" as const,
+      weekdays: [1],
+    };
+    // Monday 22 July 2030: blocked 09:00-10:00 only, for PER-1 only.
+    expect(staffClosureBlocks([rule], "PER-1", "2030-07-22", 9 * 60 + 30, 10 * 60 + 30)).toBe(true);
+    expect(staffClosureBlocks([rule], "PER-1", "2030-07-22", 10 * 60, 11 * 60)).toBe(false);
+    expect(staffClosureBlocks([rule], "PER-2", "2030-07-22", 9 * 60, 10 * 60)).toBe(false);
+    expect(staffClosureBlocks([rule], "PER-1", "2030-07-23", 9 * 60, 10 * 60)).toBe(false);
+    expect(staffClosureBlocks([{ ...rule, allDay: true }], "PER-1", "2030-07-22", 15 * 60, 16 * 60)).toBe(true);
   });
 });

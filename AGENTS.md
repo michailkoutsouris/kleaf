@@ -276,12 +276,11 @@ the fixed local owner. The business profile (the optional issuer details on
 business documents) is `businessProfile.getBusinessProfile` /
 `saveBusinessProfile`, one `business_profile` row per business file. The
 general (base register amount and business currency), payment and
-procurement settings and the business time zone are one `settings` row,
-created with the business file (holding the computer's time zone;
-`settings.getSettings` returns the defaults for anything not saved);
-undoing a settings change from History restores its previous values.
-`settings.updateBookingSettings` stays on Postgres (`routes/bookingSettings.ts`)
-until it moves with the internal schedule.
+procurement settings, the business time zone and the internal schedule's
+rules are one `settings` row, created with the business file (holding the
+computer's time zone; `settings.getSettings` returns the defaults for
+anything not saved); undoing a settings change from History restores its
+previous values.
 
 The catalog (`routes/catalog.ts`, `routes/productCatalogLinks.ts`) is on the
 business file: items, the owner's own templates, bundles, inventory components
@@ -361,6 +360,33 @@ activities are in History and undo there. The calendar file export
 (`src/lib/calendar-export.ts`) is a browser-style download, so it goes
 through the native save dialog. Tests: `worker/tests/local/calendar.test.ts`,
 `crm.test.ts`, `desktop/e2e/calendar-crm.spec.ts`.
+
+**Appointments on the internal schedule** (`routes/serviceAppointments.ts`,
+`lib/schedule.ts`). There is no public booking page: the owner books customers
+(APT-) into staff members' free slots. `serviceAppointments.getAvailableSlots`
+(`{ staffId, serviceId?, durationMinutes?, from?, to? }`, business dates)
+runs the slot engine: the staff member's working hours (the schedule's opening
+hours as fallback) on the slot grid, minus business closures, staff closure
+rules, breaks, live appointments and anything already past in the business
+time zone. The rules (`settings.data.schedule`: slot length, buffer,
+back-to-back off/on/only, anchoring on the clock or the shift start, duration
+rounding, opening hours, closures and staff closure rules) are saved by
+`settings.updateScheduleSettings`, whose `timeZone` sets the one business time
+zone. The Postgres exclusion constraint against double-booking is
+`assertStaffSlotFree` (`src/local/staffSlots.ts`), run inside the write
+transaction by every write that leaves an appointment active, History undo
+included (`SLOT_TAKEN`); cancelled, no-show and deleted appointments free their
+time. An appointment inside a staff closure rule is refused (`STAFF_CLOSED`); a
+`source: "closure"` appointment is an ad-hoc block. Appointments create no
+repair order, stock movement, sale or invoice; converting one to a repair order
+stays on Postgres (`routes/serviceAppointmentsPostgres.ts`) until repair orders
+move. The confirmation for the customer is built in the window
+(`src/lib/appointment-confirmation.ts`): Save PDF (a download, so the native
+save dialog), Email draft (`korvinDesktop.emailDraft`: the shell saves the PDF,
+opens a `mailto:` draft and reveals the file) and Print (the `korvin-print-only`
+sheet, alone on paper). Nothing is emailed. Tests:
+`worker/tests/local/appointments.test.ts`, `src/lib/appointments-routing.test.ts`
+and the confirmation case in `desktop/e2e/offline.spec.ts`.
 
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
@@ -483,7 +509,9 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   fetches on its own must be switched off at its source: the session block
   sees only requests from pages. The window cannot write the clipboard:
   copy goes through `korvinDesktop.copyText`. The one outside address the app
-  hands over is the "Report an issue" page, opened in the system browser.
+  hands over is the "Report an issue" page, opened in the system browser; an
+  email draft is a `mailto:` link the shell builds itself (`desktop/email-draft.ts`)
+  and hands to the person's mail app, which sends nothing unless they do.
 - Updates (`desktop/updates.ts`, ADR-0004, `docs/updates.md`): electron-updater
   checks the project's GitHub Releases at launch and daily while the setting
   (Settings > Updates, `updateCheck` in `desktop-settings.json`, on by default)

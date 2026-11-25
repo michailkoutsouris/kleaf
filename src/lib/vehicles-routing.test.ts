@@ -37,6 +37,8 @@ const VEHICLES_QUERIES = ["pageData.getVehiclesPageData"];
 const APPOINTMENTS_QUERIES = [
   "pageData.getVehiclesPageData",
   "pageData.getAppointmentsPageData",
+  "serviceAppointments.getAvailableSlots",
+  "calendar.listCalendarPageData",
 ];
 
 describe("vehicles server-authoritative routing", () => {

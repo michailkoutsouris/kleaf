@@ -16,6 +16,8 @@ export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 /** One backup attempt, as the local service records it. */
 export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
 export type BackupStatus = { folder: string | null; last: BackupRecord | null };
+/** A document for the person's own mail app: the PDF's bytes, its suggested file name, and the draft's address, subject and body. */
+export type EmailDraft = { fileName: string; data: Uint8Array; to: string; subject: string; body: string };
 
 /**
  * Automatic updates (desktop/updates.ts): `on` is the setting, `lastCheck` the
@@ -62,6 +64,11 @@ export type KorvinDesktop = {
   restore(secret: UnlockSecret): Promise<DesktopReply<BackupRecord | null | DesktopError> | null>;
   /** Writes text to the clipboard; the window's own clipboard access is refused. */
   copyText(text: string): Promise<void>;
+  /**
+   * Asks where to save the PDF (a file name only; the shell picks the folder in a
+   * native dialog), opens a mailto draft and reveals the saved file. Nothing is sent.
+   */
+  emailDraft(draft: EmailDraft): Promise<DesktopReply<{ saved: boolean } | DesktopError>>;
   /** Rewraps only the passphrase slot; the current passphrase or the recovery key proves it. */
   changePassphrase(current: UnlockSecret, newPassphrase: string): Promise<DesktopReply<null | DesktopError>>;
   /** Shows a new recovery key; the old one works until `confirmRecoveryKey`. */

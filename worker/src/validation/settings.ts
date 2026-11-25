@@ -19,30 +19,16 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
         .nullable(),
     })
     .passthrough(),
-  // Payment identifiers for the IRIS/SEPA document QR. Empty iban clears.
-  "settings.updateBookingSettings": z
+  // The internal schedule's rules (settings.data.schedule); timeZone is the one business time zone.
+  "settings.updateScheduleSettings": z
     .object({
       ...mutationBase,
-      enabled: z.boolean().optional(),
       slotMinutes: z.number().int().min(5).max(240).optional().nullable(),
-      capacity: z.number().int().min(1).max(20).optional().nullable(),
-      leadHours: z.number().min(0).max(168).optional().nullable(),
-      cancelNoticeHours: z.number().min(0).max(720).optional().nullable(),
-      horizonDays: z.number().int().min(1).max(90).optional().nullable(),
-      locationId: z.string().max(32).optional().nullable(),
-      customerSelfManage: z.boolean().optional().nullable(),
       backToBack: z.enum(["off", "on", "only"]).optional().nullable(),
       bufferMinutes: z.number().int().min(0).max(120).optional().nullable(),
       durationMode: z.enum(["exact", "round"]).optional().nullable(),
       anchorMode: z.enum(["clock", "open"]).optional().nullable(),
-      layout: z.enum(["standard", "compact"]).optional().nullable(),
-      template: z.enum(["classic", "minimal", "bold"]).optional().nullable(),
-      radius: z.enum(["sharp", "small", "large", "round"]).optional().nullable(),
-      accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().nullable(),
-      languages: z.array(z.enum(["el", "en"])).min(1).max(2).optional().nullable(),
-      defaultLanguage: z.enum(["el", "en"]).optional().nullable(),
-      timezone: z.string().min(1).max(100).optional().nullable(),
-      homeUrl: z.string().max(200).optional().nullable(),
+      timeZone: z.string().max(100).refine(isTimeZone, "Unknown time zone").optional().nullable(),
       staffClosures: z.array(z.object({
         id: z.string().min(1).max(100),
         staffIds: z.array(idArg).min(1).max(100),

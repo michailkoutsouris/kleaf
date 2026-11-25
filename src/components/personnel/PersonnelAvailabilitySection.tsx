@@ -114,7 +114,7 @@ export function PersonnelAvailabilitySection({
       toast({
         title: t("Availability saved"),
         description: t(
-          "The staff calendar and public booking availability were updated.",
+          "The staff calendar was updated.",
         ),
       });
       setExpandedId(null);

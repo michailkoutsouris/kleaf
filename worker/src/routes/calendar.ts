@@ -14,7 +14,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
-import { calendarEvents, calendarSources, customers } from "../local/schema";
+import { calendarEvents, calendarSources, customers, serviceAppointments, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 import { dateInTimeZone } from "../lib/zonedDateTime";
@@ -208,8 +208,10 @@ const safeCalendar = (row: CalendarSourceRow) => ({ ...buildCustomCalendarSource
 
 const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
   const orgId = session.organizationId;
-  const [customerRows, customCalendarRows, customEventRows] = await Promise.all([
+  const [customerRows, appointmentRows, vehicleRows, customCalendarRows, customEventRows] = await Promise.all([
     db.select().from(customers).where(eq(customers.organizationId, orgId)),
+    db.select().from(serviceAppointments).where(eq(serviceAppointments.organizationId, orgId)),
+    db.select().from(vehicles).where(eq(vehicles.organizationId, orgId)),
     db.select().from(calendarSources).where(eq(calendarSources.organizationId, orgId)),
     db.select().from(calendarEvents).where(eq(calendarEvents.organizationId, orgId)),
   ]);
@@ -224,6 +226,13 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
     const route = `/operations/customers/customer/${customer.publicId}`;
     pushEvent(events, { id: `customer:${customer.publicId}:since`, calendarId: "customers", title: `Customer since · ${customer.fullName}`, start: customer.customerSince ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined });
     pushEvent(events, { id: `customer:${customer.publicId}:last-purchase`, calendarId: "customers", title: `Last purchase · ${customer.fullName}`, start: customer.lastPurchaseDate ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined, amount: customer.totalPurchases ?? undefined });
+  }
+  const vehicleByPublicId = new Map(vehicleRows.filter(activeRow).map((v) => [v.publicId, v] as const));
+  // A closure only blocks a staff member's time, so the calendar leaves it out.
+  for (const appointment of appointmentRows.filter((row) => activeRow(row) && row.source !== "closure")) {
+    const vehicle = appointment.vehiclePublicId ? vehicleByPublicId.get(appointment.vehiclePublicId) : undefined;
+    const who = vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : appointment.customerName;
+    pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "vehicles", title: who ? `Appointment · ${who}` : "Appointment", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", sourceRoute: "/operations/appointments", status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
   }
   const calendarIds = new Set(calendars.map((c) => c.id));
   for (const customEvent of customEventRows.filter(activeRow)) {

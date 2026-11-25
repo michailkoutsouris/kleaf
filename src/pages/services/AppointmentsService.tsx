@@ -13,7 +13,7 @@ import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedu
 import { BookableServicesSettings } from "@/components/appointments/BookableServicesSettings";
 import { StaffClosuresSettings } from "@/components/appointments/StaffClosuresSettings";
 import { PersonnelAvailabilitySection } from "@/components/personnel/PersonnelAvailabilitySection";
-import { BookingSettingsCard } from "@/components/settings/BookingSettingsCard";
+import { ScheduleSettingsCard } from "@/components/appointments/ScheduleSettingsCard";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -45,7 +45,7 @@ import type {
   ServiceAppointmentRecord,
 } from "@/lib/appointments-storage";
 import { api } from "@/lib/rpc-api";
-import type { AppointmentBookingPolicy } from "@/lib/appointment-scheduling";
+import type { ScheduleSettings } from "@/lib/appointment-scheduling";
 
 type AppointmentsPageData = {
   appointments: ServiceAppointmentRecord[];
@@ -60,24 +60,12 @@ type ProductsServicesPageData = {
 };
 
 type AppointmentSettingsData = {
-  booking?: Pick<
-    AppointmentBookingPolicy,
-    "slotMinutes" | "backToBack" | "bufferMinutes" | "anchorMode"
-  >;
+  schedule?: ScheduleSettings;
 };
 
-type TabValue =
-  | "appointments"
-  | "potential-sales"
-  | "staff-schedules"
-  | "public-booking";
+type TabValue = "appointments" | "potential-sales" | "schedule-settings";
 
-const VALID_TABS: TabValue[] = [
-  "appointments",
-  "potential-sales",
-  "staff-schedules",
-  "public-booking",
-];
+const VALID_TABS: TabValue[] = ["appointments", "potential-sales", "schedule-settings"];
 
 function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
   return appointments.filter(
@@ -264,11 +252,9 @@ const AppointmentsService = () => {
     <>
       <ServicePageShell
         backgroundClassName={OPERATION_PAGE_ACCENTS.appointments}
-        kicker={t("Staff scheduling and online booking")}
+        kicker={t("Staff scheduling")}
         title={t("Appointments")}
-        description={t(
-          "Manage staff availability, services, appointments and public booking",
-        )}
+        description={t("Manage staff availability, services and appointments")}
         showInitialSkeleton={
           (appointmentsInitialLoading ||
             productsInitialLoading ||
@@ -337,11 +323,8 @@ const AppointmentsService = () => {
               <TabsTrigger value="potential-sales">
                 {t("Appointment topics")} ({potentialSalesCount})
               </TabsTrigger>
-              <TabsTrigger value="staff-schedules">
-                {t("Staff schedules")}
-              </TabsTrigger>
-              <TabsTrigger value="public-booking">
-                {t("Public booking")}
+              <TabsTrigger value="schedule-settings">
+                {t("Schedule settings")}
               </TabsTrigger>
             </TabsList>
 
@@ -352,7 +335,7 @@ const AppointmentsService = () => {
                 personnel={personnel}
                 services={catalog}
                 locations={locations}
-                bookingPolicy={appointmentSettingsData?.booking}
+                bookingPolicy={appointmentSettingsData?.schedule}
                 onEdit={openEditAppointment}
                 onEditClosure={openEditClosure}
                 onCreate={openAppointmentAt}
@@ -365,20 +348,12 @@ const AppointmentsService = () => {
               <PotentialSalesManager items={catalog} />
             </TabsContent>
 
-            <TabsContent value="staff-schedules" className="space-y-6">
-              {/* PersonnelAvailabilitySection renders this tab's own header. */}
-              <PersonnelAvailabilitySection
-                personnel={personnel}
-              />
-              <StaffClosuresSettings
-                personnel={personnel}
-              />
-            </TabsContent>
-
-            <TabsContent value="public-booking" className="space-y-4">
-              {/* BookableServicesSettings renders this tab's own header. */}
+            <TabsContent value="schedule-settings" className="space-y-6">
+              {/* Each section below renders its own header. */}
+              <ScheduleSettingsCard />
+              <PersonnelAvailabilitySection personnel={personnel} />
+              <StaffClosuresSettings personnel={personnel} />
               <BookableServicesSettings services={catalog} />
-              <BookingSettingsCard />
             </TabsContent>
           </Tabs>
         </div>

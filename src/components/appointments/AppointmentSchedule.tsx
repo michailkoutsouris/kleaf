@@ -11,7 +11,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns,
-  Globe,
   ListBullets,
   LockSimple,
 } from "@/components/ui/phosphor-icons";
@@ -30,8 +29,9 @@ import {
   isScheduleClosure,
   normalizeSlotMinutes,
   normalizeStaffWorkingHours,
-  type AppointmentBookingPolicy,
+  type ScheduleSettings,
   type ScheduleInteractionMode,
+  staffClosureBlocks,
   timeToMinutes,
 } from "@/lib/appointment-scheduling";
 import { formatDate, weekStartsOn } from "@/lib/formats";
@@ -45,6 +45,12 @@ import {
 import { cn } from "@/lib/utils";
 
 type ScheduleView = "day" | "week" | "list";
+
+/** The schedule rules the grid generates start times from, the staff closure rules included. */
+type SchedulePolicy = Pick<
+  ScheduleSettings,
+  "slotMinutes" | "backToBack" | "bufferMinutes" | "anchorMode" | "staffClosures"
+>;
 
 type Props = {
   appointments: ServiceAppointmentRecord[];
@@ -65,10 +71,7 @@ type Props = {
     personnelId: string,
     locationId?: string,
   ) => void;
-  bookingPolicy?: Pick<
-    AppointmentBookingPolicy,
-    "slotMinutes" | "backToBack" | "bufferMinutes" | "anchorMode"
-  > | null;
+  bookingPolicy?: Partial<SchedulePolicy> | null;
 };
 
 type ScheduleColumn = {
@@ -125,11 +128,12 @@ const MIN_EVENT_HEIGHT = 40;
 const DRAG_THRESHOLD_PX = 5;
 const DEFAULT_START = 8 * 60;
 const DEFAULT_END = 18 * 60;
-const DEFAULT_BOOKING_POLICY = {
+const DEFAULT_BOOKING_POLICY: SchedulePolicy = {
   slotMinutes: 30,
-  backToBack: "off" as const,
+  backToBack: "off",
   bufferMinutes: 0,
-  anchorMode: "clock" as const,
+  anchorMode: "clock",
+  staffClosures: [],
 };
 
 function startOfDay(date: Date): Date {
@@ -342,9 +346,6 @@ function AppointmentCard({
     >
       <span className="korvin-schedule-event__time">
         {formatTime(minutesOfDay(start))}–{formatTime(minutesOfDay(end))}
-        {appointment.source === "public_booking" ? (
-          <Globe aria-label={t("Public booking")} />
-        ) : null}
       </span>
       <strong className="korvin-schedule-event__customer">
         {isClosure
@@ -389,10 +390,7 @@ function ScheduleGrid({
   appointments: ServiceAppointmentRecord[];
   services: StoreCatalogItem[];
   interactionMode: ScheduleInteractionMode;
-  bookingPolicy: Pick<
-    AppointmentBookingPolicy,
-    "slotMinutes" | "backToBack" | "bufferMinutes" | "anchorMode"
-  >;
+  bookingPolicy: SchedulePolicy;
   onEdit: (appointment: ServiceAppointmentRecord) => void;
   onCreate: (
     start: Date,
@@ -538,7 +536,18 @@ function ScheduleGrid({
         }
       });
     }
-    const unique = [...new Set(candidates)].sort((left, right) => left - right);
+    const unique = [...new Set(candidates)]
+      .filter(
+        (minute) =>
+          !staffClosureBlocks(
+            bookingPolicy.staffClosures,
+            column.person.id,
+            dateKey(column.date),
+            minute,
+            minute + duration,
+          ),
+      )
+      .sort((left, right) => left - right);
     if (bookingPolicy.backToBack !== "only" || busyAppointments.length === 0) {
       return unique;
     }
@@ -600,7 +609,15 @@ function ScheduleGrid({
         rawMinute + duration > scheduleEnd ||
         startMinute < scheduleStart ||
         endMinute > scheduleEnd ||
-        overlapsScheduleBreak(startMinute, endMinute, schedule))
+        overlapsScheduleBreak(startMinute, endMinute, schedule) ||
+        (!isScheduleClosure(state.appointment.source) &&
+          staffClosureBlocks(
+            bookingPolicy.staffClosures,
+            column.person.id,
+            dateKey(column.date),
+            startMinute,
+            endMinute,
+          )))
     ) {
       reason = "outside-hours";
     }
@@ -878,7 +895,14 @@ function ScheduleGrid({
         if (
           rawMinute < minute ||
           rawMinute >= endMinute ||
-          overlapsScheduleBreak(minute, endMinute, schedule)
+          overlapsScheduleBreak(minute, endMinute, schedule) ||
+          staffClosureBlocks(
+            bookingPolicy.staffClosures,
+            column.person.id,
+            dateKey(column.date),
+            minute,
+            endMinute,
+          )
         ) {
           return false;
         }
