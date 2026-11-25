@@ -6,16 +6,14 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { RefreshCw, X } from "@/components/ui/phosphor-icons";
 import { desktop, type KorvinDesktop, type UpdateState } from "@/lib/desktop";
-import { getLanguage, t } from "@/lib/i18n";
+import { formatDate } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { RELEASES_URL } from "@/lib/project-links";
 import { APP_VERSION } from "@/lib/version";
 
 function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
   if (!lastCheck) return t("Never");
-  const when = new Date(lastCheck.at).toLocaleString(getLanguage() === "el" ? "el-GR" : "en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const when = formatDate(lastCheck.at, { dateStyle: "medium", timeStyle: "short" });
   return lastCheck.ok ? when : `${t("Failed")} · ${when}`;
 }
 
