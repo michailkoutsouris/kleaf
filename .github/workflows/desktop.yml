@@ -68,9 +68,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
           sudo systemctl start cups
           # Ubuntu 22.04 packages SQLCipher 3.4.1, which cannot read the SQLCipher 4 format: build the 4.6.1 tool.
-          curl -fsSL https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.6.1.tar.gz | tar -xz -C "$RUNNER_TEMP"
-          (cd "$RUNNER_TEMP/sqlcipher-4.6.1" && ./configure --enable-tempstore=yes CFLAGS="-DSQLITE_HAS_CODEC" LDFLAGS="-lcrypto" >/dev/null && make -j4 sqlite3 >/dev/null)
-          echo "SQLCIPHER=$RUNNER_TEMP/sqlcipher-4.6.1/sqlite3" >> "$GITHUB_ENV"
+          SRC="$RUNNER_TEMP/sqlcipher-4.6.1"
+          if curl -fsSL https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.6.1.tar.gz | tar -xz -C "$RUNNER_TEMP" &&
+            (cd "$SRC" && ./configure --enable-tempstore=yes CFLAGS="-DSQLITE_HAS_CODEC" LIBS="-lcrypto" >/dev/null && make -j4 >/dev/null); then
+            echo "SQLCIPHER=$(ls "$SRC"/sqlcipher "$SRC"/sqlite3 2>/dev/null | head -1)" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Could not build the SQLCipher 4 tool"
+          fi
           lpstat -p PDF && echo "KORVIN_TEST_PRINTER=PDF" >> "$GITHUB_ENV" || true
       - name: macOS tools (SQLCipher, a test printer)
         if: runner.os == 'macOS'
