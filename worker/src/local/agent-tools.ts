@@ -20,6 +20,13 @@ export interface AgentToolDef {
   buildArgs: (input: Record<string, unknown>) => Record<string, unknown>;
 }
 
+/**
+ * What every agent call gets while LM Korvin is locked, closed or has its local
+ * connector off. The bridge answers with it when it can't reach the app.
+ */
+export const LOCKED_MESSAGE =
+  "LM Korvin is locked. Open LM Korvin and unlock the business file, with the local connector on in Settings > Agent access.";
+
 /** What an agent's client is told about the server behind the bridge. */
 export const MCP_SERVER_INFO = { name: "lm-korvin", version: "1.0.0" };
 
