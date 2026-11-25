@@ -493,7 +493,7 @@ const CustomerSaleDialog = ({
         <div className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="customer">{t("Customer")}</FieldLabel>
+              <FieldLabel>{t("Customer")}</FieldLabel>
               <Select
                 value={customerId}
                 onValueChange={setCustomerId}
@@ -527,7 +527,7 @@ const CustomerSaleDialog = ({
             />
 
             <Field>
-              <FieldLabel htmlFor="paymentMethod">{t("Payment Method")}</FieldLabel>
+              <FieldLabel>{t("Payment Method")}</FieldLabel>
               <Select
                 value={paymentMethod}
                 onValueChange={setPaymentMethod}
@@ -565,7 +565,7 @@ const CustomerSaleDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="paymentStatus">{t("Payment Status")}</FieldLabel>
+              <FieldLabel>{t("Payment Status")}</FieldLabel>
               <Select
                 value={paymentStatus}
                 onValueChange={(v) => setPaymentStatus(v as "paid" | "partial" | "unpaid")}
