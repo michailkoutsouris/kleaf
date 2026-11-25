@@ -31,14 +31,18 @@ export async function workspace() {
 /**
  * Launches the app (packaged or not) on `userData`, with extra Chromium
  * `switches`, and returns its first window, in English unless `keepLanguage`
- * leaves the remembered language alone.
+ * leaves the remembered language alone. The update check is on by default in
+ * the app; here it starts off (`updates` turns it on, for a test's local fake
+ * release feed), so the suite reaches nothing: CI runs it with all outbound
+ * traffic blocked. A setting the person changed in an earlier launch stays.
  */
 export async function launch(
   userData: string,
   env: Record<string, string> = {},
   switches: string[] = [],
-  { keepLanguage = false } = {},
+  { keepLanguage = false, updates }: { keepLanguage?: boolean; updates?: boolean } = {},
 ) {
+  await seedSettings(userData, (saved) => ({ ...saved, updateCheck: updates ?? saved.updateCheck ?? false }));
   const app = await electron.launch({
     // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
     ...(PACKAGED ? { executablePath: PACKAGED, args: [...TEST_SWITCHES, ...switches], chromiumSandbox: true } : { args: [MAIN, ...switches] }),
@@ -75,6 +79,14 @@ export async function recordErrorBoxes(app: ElectronApplication) {
     dialog.showErrorBox = (title, content) => void shown.push({ title, content });
   });
   return () => app.evaluate(() => (globalThis as { errorBoxes?: unknown[] }).errorBoxes);
+}
+
+/** Changes desktop-settings.json, the app's settings on this computer, before a launch. */
+export async function seedSettings(userData: string, change: (saved: Record<string, unknown>) => Record<string, unknown>) {
+  const file = join(userData, "desktop-settings.json");
+  await mkdir(userData, { recursive: true });
+  const saved = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
+  await writeFile(file, JSON.stringify(change(saved)));
 }
 
 /** Makes the next native save dialog (business file or download) answer `filePath`. */

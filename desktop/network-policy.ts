@@ -1,9 +1,13 @@
 // The desktop shell's network policy: nothing leaves the computer through LM
-// Korvin. Pages may load only the app's own files (the Content Security
-// Policy), the session cancels every request not addressed to the app, every
-// permission but the camera (barcode scanning) is refused, and no spellchecker
-// dictionary is downloaded.
+// Korvin but the update check. Pages may load only the app's own files (the
+// Content Security Policy), the windows' session cancels every request not
+// addressed to the app, every permission but the camera (barcode scanning) is
+// refused, and no spellchecker dictionary is downloaded. The update check runs
+// in the main process on a session of its own, which reaches the update host's
+// endpoints and nothing else, and only while the check is on (ADR-0004).
 import type { MediaAccessPermissionRequest, Session } from "electron";
+
+import { RELEASES_URL } from "../src/lib/project-links";
 
 /** Deny by default: the app's own scripts, styles, fonts and images, and nothing remote. */
 export const CONTENT_SECURITY_POLICY = [
@@ -64,3 +68,49 @@ export function applyNetworkPolicy(session: Session, { origin, files }: { origin
 
 /** Windows and Linux windows run without the spellchecker (see applyNetworkPolicy). */
 export const SPELLCHECK = process.platform === "darwin";
+
+/** The update host: GitHub, and the storage a release download redirects to. */
+export const UPDATE_HOSTS = ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"];
+
+/** electron-updater's own session (its HTTP executor's partition). No window uses it. */
+export const UPDATE_PARTITION = "electron-updater";
+
+const RELEASES_PATH = new URL(RELEASES_URL).pathname;
+
+/**
+ * Whether `url` is one of the update host's endpoints: the project's release
+ * feed and release files on github.com, and the release-asset storage GitHub
+ * redirects their download to. `feed` is a test's local fake release feed.
+ */
+export function isUpdateRequest(url: string, feed?: string | null) {
+  if (feed && url.startsWith(feed)) return true;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  const { protocol, host, pathname, username, password } = parsed;
+  if (protocol !== "https:" || username || password) return false;
+  if (host === "github.com") return pathname === `${RELEASES_PATH}.atom` || pathname.startsWith(`${RELEASES_PATH}/`);
+  return UPDATE_HOSTS.includes(host) && pathname.startsWith("/github-production-release-asset");
+}
+
+/** A test's fake release feed (KORVIN_UPDATE_FEED), honoured only on this computer's loopback. */
+export const testFeed = (url: string | undefined) =>
+  url && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+\//.test(url) ? url : null;
+
+/** Request headers that would tell this computer apart: electron-updater's per-install id, and the languages. */
+const IDENTIFYING_HEADERS = /^(x-user-staging-id|accept-language)$/i;
+
+/** The update session cancels every request `allows` refuses, and sends no identifying header. */
+export function applyUpdatePolicy(session: Session, allows: (url: string) => boolean) {
+  session.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !allows(details.url) }));
+  session.webRequest.onBeforeSendHeaders((details, callback) =>
+    callback({
+      requestHeaders: Object.fromEntries(Object.entries(details.requestHeaders).filter(([name]) => !IDENTIFYING_HEADERS.test(name))),
+    }),
+  );
+  session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  session.setPermissionCheckHandler(() => false);
+}

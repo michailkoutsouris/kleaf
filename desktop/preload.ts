@@ -29,10 +29,14 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   revealKey: (passphrase: string) => ipcRenderer.invoke("korvin:reveal-key", passphrase),
   idlePeriod: () => ipcRenderer.invoke("korvin:idle-period"),
   setIdlePeriod: (minutes: number) => ipcRenderer.invoke("korvin:set-idle-period", minutes),
+  updates: () => ipcRenderer.invoke("korvin:updates"),
+  setUpdateCheck: (on: boolean) => ipcRenderer.invoke("korvin:set-update-check", on),
+  restartToUpdate: () => ipcRenderer.invoke("korvin:restart-to-update"),
+  onUpdateState: (callback: (state: unknown) => void) => subscribe("korvin:update-state", callback),
 });
 
-function subscribe(channel: string, callback: () => void) {
-  const listener = () => callback();
+function subscribe(channel: string, callback: (value?: unknown) => void) {
+  const listener = (_event: unknown, value?: unknown) => callback(value);
   ipcRenderer.on(channel, listener);
   return () => void ipcRenderer.removeListener(channel, listener);
 }

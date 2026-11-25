@@ -1,9 +1,11 @@
 // The packaged-app spike's CI steps (#12), on the runner's own OS and arch:
 //
-//   bun desktop/ci/spike.ts install     installs every package in desktop/build/release with the
-//                                       network disconnected, checks the installed release fuses,
-//                                       launches each one offline, and keeps one installed; records
-//                                       installer sizes; prints the kept executable (for KORVIN_APP)
+//   bun desktop/ci/spike.ts install     checks the update metadata, installs every package in
+//                                       desktop/build/release with the network disconnected, checks
+//                                       the installed release fuses, launches each one offline (the
+//                                       kept one also with the update check off), and keeps one
+//                                       installed; records installer sizes; prints the kept
+//                                       executable (for KORVIN_APP)
 //   bun desktop/ci/spike.ts install-over
 //                                       installs this build's kept package type over an installed
 //                                       older version with the network disconnected, as a person
@@ -12,7 +14,8 @@
 //   bun desktop/ci/spike.ts offline -- <command...>
 //                                       runs <command> with all outbound traffic blocked and
 //                                       monitored, after proving the monitor sees a control attempt;
-//                                       fails on any outbound attempt
+//                                       fails on any outbound attempt (the suite runs with the update
+//                                       check off, or against a fake release feed on loopback)
 //   bun desktop/ci/spike.ts glibc       records the minimum glibc of Electron and of the SQLite module
 //   bun desktop/ci/spike.ts uninstall   uninstalls the kept package (Windows, Linux) and checks that
 //                                       "Open in LM Korvin" went with it
@@ -21,13 +24,19 @@
 // route leads into a dummy interface, captured with tcpdump; macOS traces every connect() of the
 // app's processes with DTrace (monitored only, see offline()); Windows blocks the app's executable
 // in the firewall and reads the audited blocked connections and the DNS client's queries.
+//
+// The update host is the one destination allowed (ADR-0004): a launch with the update check on
+// may reach for it (egress.ts tells those attempts apart) and fails on any other destination;
+// with the update check off, a launch must make no outbound attempt at all.
 import { execFileSync, spawn, spawnSync, type SpawnSyncOptions } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 import { fuseProblems, makeTestBuild } from "../fuses";
+import { toUpdateHost, updateHostAddresses } from "./egress";
 
 const RELEASE = "desktop/build/release";
 const MEASUREMENTS = "test-results/measurements";
@@ -167,7 +176,8 @@ async function offline(
   ) as string[] | string;
   const program_ = basename(program).toLowerCase();
   const attempts = [
-    ...[blocked].flat().filter((line) => line.toLowerCase().includes(program_)),
+    // Loopback stays on the computer (a test's fake release feed); the other monitors skip it too.
+    ...[blocked].flat().filter((line) => line.toLowerCase().includes(program_) && !/ -> (127\.[\d.]+|::1):\d+$/.test(line)),
     ...[lookups]
       .flat()
       .filter((line) => ours(line.split(" ")[0], Number(line.split(" ")[1])))
@@ -177,8 +187,11 @@ async function offline(
   return { attempts, status: result.status ?? 1, lookups: [lookups].flat() };
 }
 
-/** Proves the monitor sees an outbound attempt (a host lookup and a connection), then runs `command`. */
-async function offlineChecked(command: string[], label: string, { app }: { app?: string } = {}) {
+/**
+ * Proves the monitor sees an outbound attempt (a host lookup and a connection), then runs
+ * `command`. With `updates` (the app's update check on) attempts to the update host are allowed.
+ */
+async function offlineChecked(command: string[], label: string, { app, updates = false }: { app?: string; updates?: boolean } = {}) {
   const control =
     platform === "win32"
       ? await offline(["C:\\Windows\\System32\\curl.exe", "-s", "-m", "3", "http://192.0.2.1/", "http://example.com/", "||", "exit", "0"], {
@@ -187,12 +200,33 @@ async function offlineChecked(command: string[], label: string, { app }: { app?:
       : await offline(["sh", "-c", "curl -s -m 3 http://192.0.2.1/ http://example.com/; exit 0"], { app: "curl" });
   if (control.attempts.length === 0) throw new Error("The egress monitor saw nothing from the control attempt; it would miss the app's too.");
   const result = await offline(command, { app });
+  const addresses = updates ? await updateHostAddresses() : new Set<string>();
+  const toUpdate = result.attempts.filter((attempt) => updates && toUpdateHost(attempt, addresses));
+  const elsewhere = result.attempts.filter((attempt) => !toUpdate.includes(attempt));
   const file = join(MEASUREMENTS, `egress-${target}.json`);
   const runs = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
   await mkdir(MEASUREMENTS, { recursive: true });
-  await writeFile(file, JSON.stringify({ ...runs, [label]: { control: [...control.attempts, ...(control.lookups ?? [])], attempts: result.attempts, lookups: result.lookups, status: result.status } }, null, 2));
-  for (const attempt of result.attempts) console.error(`outbound attempt: ${attempt}`);
-  if (result.attempts.length) throw new Error(`${label}: ${result.attempts.length} outbound attempts with the network blocked`);
+  await writeFile(
+    file,
+    JSON.stringify(
+      {
+        ...runs,
+        [label]: {
+          updateCheck: updates,
+          control: [...control.attempts, ...(control.lookups ?? [])],
+          attempts: elsewhere,
+          updateHost: toUpdate,
+          lookups: result.lookups,
+          status: result.status,
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  for (const attempt of toUpdate) console.log(`update host attempt (allowed): ${attempt}`);
+  for (const attempt of elsewhere) console.error(`outbound attempt: ${attempt}`);
+  if (elsewhere.length) throw new Error(`${label}: ${elsewhere.length} outbound attempts with the network blocked`);
   if (result.status !== 0) throw new Error(`${label} exited with ${result.status}`);
 }
 
@@ -241,9 +275,13 @@ async function uninstall() {
 /** The release executable inside an installed or unpacked app, as fuses.ts takes it. */
 const fuseTarget = (exe: string) => (platform === "darwin" ? exe.replace(/\/Contents\/MacOS\/[^/]+$/, "") : exe);
 
-/** Launches the release `exe` (no inspector) offline; it must still run after 20 s and have created its user data. */
-async function smoke(exe: string, label: string) {
+/**
+ * Launches the release `exe` (no inspector) offline; it must still run after 20 s and have created
+ * its user data. The update check is on, as on a first launch, unless `updates` is false.
+ */
+async function smoke(exe: string, label: string, { updates = true } = {}) {
   const userData = mkdtempSync(join(tmpdir(), "korvin-smoke-"));
+  if (!updates) writeFileSync(join(userData, "desktop-settings.json"), JSON.stringify({ updateCheck: false }));
   const launcher = join(userData, "..", `korvin-smoke-${Date.now()}.${platform === "win32" ? "cmd" : "sh"}`);
   // The launcher runs the app, waits, checks it is alive, then ends it.
   if (platform === "win32") {
@@ -258,8 +296,11 @@ async function smoke(exe: string, label: string) {
       { mode: 0o755 },
     );
   }
-  await offlineChecked(platform === "win32" ? [launcher] : ["sh", launcher], `launch ${label}`, { app: exe });
-  if (readdirSync(userData).length === 0) throw new Error(`${label}: the app created no user data; it did not start`);
+  await offlineChecked(platform === "win32" ? [launcher] : ["sh", launcher], `launch ${label}${updates ? "" : ", update check off"}`, {
+    app: exe,
+    updates,
+  });
+  if (readdirSync(userData).length <= (updates ? 0 : 1)) throw new Error(`${label}: the app created no user data; it did not start`);
   console.log(`${label}: launched offline`);
 }
 
@@ -295,8 +336,30 @@ const windowsExe = () => {
 const LINUX_EXE = "/opt/LM Korvin/lm-korvin";
 const MAC_APP = "/Applications/LM Korvin.app";
 
+/**
+ * The update metadata electron-updater reads from GitHub Releases (ADR-0004): this target's
+ * latest*.yml names its update package (the zip on macOS, the NSIS installer on Windows, the
+ * AppImage, deb and rpm on Linux) with the package's SHA-512.
+ */
+function checkUpdateMetadata() {
+  const name = { darwin: "latest-mac.yml", win32: "latest.yml" }[platform as "darwin"] ?? `latest-linux${process.arch === "x64" ? "" : `-${process.arch}`}.yml`;
+  const path = join(RELEASE, name);
+  if (!existsSync(path)) throw new Error(`electron-builder wrote no update metadata (${name})`);
+  const text = readFileSync(path, "utf8");
+  const files = [...text.matchAll(/^ {2}- url: (.+)\n {4}sha512: (\S+)$/gm)].map(([, url, sha512]) => ({ url, sha512 }));
+  const wanted = { darwin: [".zip"], win32: [".exe"] }[platform as "darwin"] ?? [".AppImage", ".deb", ".rpm"];
+  for (const ext of wanted) {
+    const file = files.find(({ url }) => url.endsWith(ext));
+    if (!file) throw new Error(`${name} names no ${ext} update package`);
+    const sha512 = createHash("sha512").update(readFileSync(join(RELEASE, file.url))).digest("base64");
+    if (sha512 !== file.sha512) throw new Error(`${name}: the SHA-512 of ${file.url} does not match`);
+  }
+  return { [name]: files.map(({ url }) => url) };
+}
+
 async function install() {
   const packages = releasePackages();
+  await record({ updateMetadata: checkUpdateMetadata() });
   await record({ installers: Object.fromEntries(packages.map((name) => [name, statSync(join(RELEASE, name)).size])) });
   const installed: Record<string, string> = {};
   const openActions: Record<string, string | null> = {};
@@ -314,6 +377,7 @@ async function install() {
     kept = installed.dmg = `${MAC_APP}/Contents/MacOS/LM Korvin`;
     await checkInstalledFuses(kept, "dmg");
     await smoke(kept, "dmg");
+    await smoke(kept, "dmg", { updates: false });
   } else if (platform === "win32") {
     const where = windowsExe;
     const msiexec = "C:\\Windows\\System32\\msiexec.exe";
@@ -337,6 +401,7 @@ async function install() {
     openActions.nsis = expectOpenAction("nsis", true);
     await checkInstalledFuses(kept, "nsis");
     await smoke(kept, "nsis");
+    await smoke(kept, "nsis", { updates: false });
   } else {
     // The AppImage needs no install: it is made executable and run (through FUSE).
     const appimage = find(".AppImage");
@@ -359,6 +424,7 @@ async function install() {
     openActions.deb = expectOpenAction("deb", true);
     await checkInstalledFuses(exe, "deb");
     await smoke(exe, "deb");
+    await smoke(exe, "deb", { updates: false });
   }
   await record({ installedOffline: installed, openInLmKorvin: openActions });
   await writeFile(KEPT, kept);

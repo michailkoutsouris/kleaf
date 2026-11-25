@@ -20,9 +20,11 @@ Read before you change anything:
 
 ## Rules for the offline product
 
-- The app makes no outbound requests: no telemetry, crash upload, update check,
-  online lookup or AI inside the product. Do not add an online service, SDK,
-  CDN asset or remote font.
+- The app makes no outbound requests but its update check (ADR-0004,
+  `docs/updates.md`): no telemetry, crash upload, online lookup or AI inside
+  the product. The update host (the project's GitHub Releases) is the one
+  destination, reached from the main process only. Do not add an online
+  service, SDK, CDN asset or remote font.
 - Nothing from the business records is written to disk unencrypted, apart from
   files the person explicitly exports.
 - No secrets, API keys or service accounts are needed to clone, build or test.
@@ -46,8 +48,8 @@ Read before you change anything:
 - Do not reintroduce removed systems: the local-first sync engine (IndexedDB
   mutation queue, tombstones, offline write queue, per-record sync status),
   Convex, Docker/Compose, JWT-in-storage or bearer-token browser auth, a
-  `/core` page, error reporting (Sentry), a bot challenge (Turnstile), an
-  update check, a persisted query cache, the realtime hub or the feedback
+  `/core` page, error reporting (Sentry), a bot challenge (Turnstile), the
+  web-era version poll, a persisted query cache, the realtime hub or the feedback
   forms. `tools/repo-hygiene.test.ts` keeps their packages and code out.
 - Anything that would reach outside the computer goes in
   `docs/external-effects-registry.md` with the ticket that removes or replaces
@@ -363,6 +365,19 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   sees only requests from pages. The window cannot write the clipboard:
   copy goes through `korvinDesktop.copyText`. The one outside address the app
   hands over is the "Report an issue" page, opened in the system browser.
+- Updates (`desktop/updates.ts`, ADR-0004, `docs/updates.md`): electron-updater
+  checks the project's GitHub Releases at launch and daily while the setting
+  (Settings > Updates, `updateCheck` in `desktop-settings.json`, on by default)
+  is on, and nowhere else; it downloads in the background (SHA-512, and the code
+  signature on macOS and Windows) and never installs on quit. Restart to update
+  (a toast and About) backs up the open business file, locks it once a running
+  write commits, then installs. It runs on its own session
+  (`UPDATE_PARTITION`), which `applyUpdatePolicy` limits to the update host's
+  endpoints (`isUpdateRequest`) while the check is on and strips identifying
+  headers; turning the check off aborts the updater's requests. A copy
+  installed from the MSI package never checks. `KORVIN_UPDATE_FEED` (loopback
+  only, and never in a release: only from source or in the test build) points
+  it at a test's fake release feed.
 - Opening or creating another business file closes every other window and
   starts on the dashboard. Every download goes through a native save dialog.
 - On macOS a business file is a document package of the app's own file type
@@ -393,8 +408,10 @@ suite in `desktop/e2e/` (English UI; `KORVIN_USER_DATA_DIR` isolates a run).
 desktop/build.mjs desktop/build/app` stages the app with the repository's
 layout (the service bundled apart from the SQLite addon, `dist/`,
 `worker/drizzle-local/`, the addon's JavaScript and prebuilds), then
-electron-builder (`desktop/electron-builder.config.ts`) makes unsigned dmg,
-NSIS + MSI or AppImage + deb + rpm installers in `desktop/build/release/`. The
+electron-builder (`desktop/electron-builder.config.ts`) makes unsigned dmg (+ the
+zip macOS updates from), NSIS + MSI or AppImage + deb + rpm installers in
+`desktop/build/release/`, with the GitHub Releases update metadata
+(`latest*.yml`, and `app-update.yml` inside each package). The
 addon is never rebuilt, is unpacked from the ASAR archive, and each target
 ships only its own prebuild. The release fuses (`desktop/fuses.ts`: run-as-node,
 the Node-options variable and the inspector off, ASAR-only loading and ASAR
@@ -406,15 +423,18 @@ desktop/e2e/playwright.config.ts` runs the whole desktop suite on it, including
 `packaged.spec.ts` (the first-milestone acceptance and the spike checks).
 `.github/workflows/desktop.yml` does all of this on every target, installing
 and launching each package offline and running the suite with all outbound
-traffic blocked and monitored (`desktop/ci/spike.ts`). It also runs the
-Seam 1 business file folder test on each OS, and checks that every installer
-registers "Open in LM Korvin" and every uninstall removes it. Results and the
-failed gate items are in `docs/packaging-spike.md`. Its `install-over` job
-builds and installs an older version (`OLDER_REF`; move it to the newest
-release once there is one), runs `upgrades.spec.ts`'s install-over test in its
-`older` phase, installs this build over it (`spike.ts install-over`) and runs
-the `newer` phase, all offline-checked; locally, `KORVIN_MAIN=<another
-checkout's desktop/build/main.cjs>` runs the older phase unpackaged.
+traffic blocked and monitored (`desktop/ci/spike.ts`). The gate allows the
+update host alone, and only to launches with the update check on
+(`desktop/ci/egress.ts`); the e2e `launch()` starts the app with the check off.
+It also runs the Seam 1 business file folder test on each OS, and checks that
+every installer registers "Open in LM Korvin" and every uninstall removes it.
+Results and the failed gate items are in `docs/packaging-spike.md`. Its
+`install-over` job builds and installs an older version (`OLDER_REF`; move it
+to the newest release once there is one), runs `upgrades.spec.ts`'s
+install-over test in its `older` phase, installs this build over it
+(`spike.ts install-over`) and runs the `newer` phase, all offline-checked;
+locally, `KORVIN_MAIN=<another checkout's desktop/build/main.cjs>` runs the
+older phase unpackaged.
 
 ## Shared UI primitives — never re-code these inline
 

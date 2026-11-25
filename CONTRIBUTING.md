@@ -34,8 +34,8 @@ bun run --cwd worker test:local   # local service tests on encrypted business fi
 <!-- /quickstart -->
 
 On first start the app asks you to create a business file: pick a folder and
-a passphrase, and use made-up records. The app makes no outbound requests, so
-it works with the network off.
+a passphrase, and use made-up records. The app makes no outbound requests (run
+from source, it does not even check for updates), so it works with the network off.
 
 CI follows this quickstart as written on a clean runner with no secrets
 (`tools/quickstart.sh`), so if it stops working for you, that is a bug: please

@@ -1,8 +1,10 @@
-# The packaged desktop app on every target (#12): build the unsigned installers,
-# install and launch each with the network disconnected, then drive the test
-# build (the installed release with the inspector fuse on) through the desktop
-# suite with all outbound traffic blocked and monitored. Measurements for
-# docs/packaging-spike.md are kept as the "measurements-*" artifacts.
+# The packaged desktop app on every target (#12): build the unsigned installers
+# and their update metadata, install and launch each with the network
+# disconnected (the update host alone allowed while the update check is on,
+# #72), then drive the test build (the installed release with the inspector
+# fuse on) through the desktop suite with all outbound traffic blocked and
+# monitored. Measurements for docs/packaging-spike.md are kept as the
+# "measurements-*" artifacts.
 name: Desktop packages
 
 on:
@@ -127,6 +129,9 @@ jobs:
             desktop/build/release/*.AppImage
             desktop/build/release/*.deb
             desktop/build/release/*.rpm
+            desktop/build/release/*.zip
+            desktop/build/release/*.blockmap
+            desktop/build/release/latest*.yml
           if-no-files-found: error
 
       - name: Install and launch every package with the network disconnected

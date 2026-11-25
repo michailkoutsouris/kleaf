@@ -2,7 +2,8 @@
 // internal app:// protocol and forwards /api calls to the local service in a
 // Node utility process, so no TCP port opens and the RPC client is unchanged.
 // Only this process starts lifecycle operations, each from a native dialog or
-// a menu command; renderers get the narrow preload API and nothing else.
+// a menu command; renderers get the narrow preload API and nothing else. It
+// also runs the update check, the one request that leaves the computer (ADR-0004).
 import {
   app,
   BrowserWindow,
@@ -17,19 +18,31 @@ import {
   session,
   shell,
   utilityProcess,
+  type ClientRequest,
   type IpcMainInvokeEvent,
   type UtilityProcess,
 } from "electron";
-import { existsSync, statSync } from "node:fs";
+import { autoUpdater, DebUpdater, RpmUpdater } from "electron-updater";
+import { existsSync, statSync, writeFileSync } from "node:fs";
+import { url as inspectorUrl } from "node:inspector";
 import { readFile, writeFile } from "node:fs/promises";
-import { basename, join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
 import { businessFileArgument, isBusinessFile } from "./command-line";
 import { createIdleLock } from "./idle-lock";
 import { createRemember } from "./keyring";
-import { applyNetworkPolicy, CONTENT_SECURITY_POLICY, SPELLCHECK } from "./network-policy";
+import {
+  applyNetworkPolicy,
+  applyUpdatePolicy,
+  CONTENT_SECURITY_POLICY,
+  isUpdateRequest,
+  SPELLCHECK,
+  testFeed,
+  UPDATE_PARTITION,
+} from "./network-policy";
+import { createUpdates, type UpdateError, type UpdateSettings } from "./updates";
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
 const ORIGIN = "app://korvin";
@@ -92,7 +105,7 @@ function call(request: ServiceRequest): Promise<Reply> {
 
 // ── settings saved on this computer ─────────────────────────────────────────
 
-type DesktopSettings = { lastBusinessFile?: string; idlePeriodMinutes?: number };
+type DesktopSettings = { lastBusinessFile?: string; idlePeriodMinutes?: number } & UpdateSettings;
 
 const settingsFile = () => join(app.getPath("userData"), "desktop-settings.json");
 
@@ -220,6 +233,90 @@ async function openBusinessFileAt(win: BrowserWindow, path: string) {
   closeOthers(win);
   void win.loadURL(`${ORIGIN}/`); // a route of the previous file means nothing in this one
 }
+
+// ── updates (ADR-0004) ──────────────────────────────────────────────────────
+
+// A test's local fake release feed, honoured from source and in the test build
+// (its inspector on), never in a release, whose feed is the project's GitHub
+// Releases (app-update.yml).
+const UPDATE_FEED = !app.isPackaged || inspectorUrl() ? testFeed(process.env.KORVIN_UPDATE_FEED) : null;
+
+// The system package manager installs a downloaded deb or rpm from the file
+// alone: never apt-get or dnf, which would fetch from the distribution's mirrors.
+DebUpdater.installWithCommandRunner = (_manager, file, run) => run(["dpkg", "-i", file]);
+RpmUpdater.installWithCommandRunner = (_manager, file, run) => run(["rpm", "-U", file]);
+
+/** Before an update installs: backs up the open business file, then locks it once any running write commits. */
+async function prepareForUpdate(): Promise<UpdateError | null> {
+  const { path, locked } = (await call({ op: "status" })).body as { path: string | null; locked: boolean };
+  if (path && locked) {
+    return { code: "LOCKED", message: "Unlock the business file first, so that LM Korvin can back it up before the update." };
+  }
+  if (path) {
+    const backup = await call({ op: "backUp" });
+    if (backup.status !== 200) return backup.body as UpdateError;
+  }
+  await lockEverywhere();
+  return null;
+}
+
+function createUpdater() {
+  const updater = autoUpdater;
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = false; // only Restart to update installs, after its backup
+  if (UPDATE_FEED) {
+    updater.forceDevUpdateConfig = true;
+    // An unpackaged run has no app-update.yml, where the download cache is named.
+    if (!app.isPackaged) {
+      const config = join(app.getPath("userData"), "dev-app-update.yml");
+      writeFileSync(config, "updaterCacheDirName: lm-korvin-updater-test\n");
+      updater.updateConfigPath = config; // before the feed: setting it forgets one
+    }
+    updater.setFeedURL({ provider: "generic", url: UPDATE_FEED });
+  }
+  const updateSession = session.fromPartition(UPDATE_PARTITION, { cache: false });
+  // electron-updater's cancel leaves its request running, and closing the
+  // session's connections spares active ones: its requests are kept here, so
+  // turning the check off can abort them.
+  const executor = (updater as unknown as { httpExecutor: { createRequest(...args: unknown[]): ClientRequest } }).httpExecutor;
+  const inFlight = new Set<ClientRequest>();
+  const createRequest = executor.createRequest.bind(executor);
+  executor.createRequest = (...args) => {
+    const request = createRequest(...args);
+    const done = () => inFlight.delete(request);
+    inFlight.add(request);
+    request.on("response", (response) => response.on("end", done).on("aborted", done).on("error", done));
+    request.on("abort", done).on("error", done);
+    return request;
+  };
+  const updates = createUpdates({
+    updater,
+    // A copy installed from the MSI package has no NSIS uninstaller; a newer MSI package updates it.
+    supported: !(process.platform === "win32" && app.isPackaged && !existsSync(join(dirname(app.getPath("exe")), "Uninstall LM Korvin.exe"))),
+    settings: { read: readSettings, save: saveSettings },
+    prepare: prepareForUpdate,
+    stopTraffic: () => {
+      for (const request of inFlight) request.abort();
+      void updateSession.closeAllConnections();
+    },
+    changed: (state) => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:update-state", state);
+    },
+    installFailed: (detail) => {
+      const options = {
+        type: "warning" as const,
+        message: "The update could not be installed",
+        detail: `${detail}\n\nLM Korvin keeps running this version. Your records are safe in the business file.`,
+      };
+      const win = focusedOrFirst();
+      void (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options));
+    },
+  });
+  applyUpdatePolicy(updateSession, (url) => updates.allowsTraffic() && isUpdateRequest(url, UPDATE_FEED));
+  return updates;
+}
+
+let updates: ReturnType<typeof createUpdates>;
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -450,6 +547,15 @@ function registerIpc() {
 
   ipcMain.handle("korvin:idle-period", (event) => (fromApp(event), idlePeriod()));
 
+  ipcMain.handle("korvin:updates", (event) => (fromApp(event), updates.state()));
+  ipcMain.handle("korvin:set-update-check", async (event, on: unknown) => {
+    fromApp(event);
+    if (typeof on !== "boolean") return invalid("Turn the update check on or off.");
+    await updates.setOn(on);
+    return { status: 200, body: null };
+  });
+  ipcMain.handle("korvin:restart-to-update", (event) => (fromApp(event), updates.restart()));
+
   ipcMain.handle("korvin:set-idle-period", async (event, minutes: unknown) => {
     fromApp(event);
     if (!isIdlePeriod(minutes)) return invalid("Choose one of the offered idle periods.");
@@ -510,6 +616,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     // The app protocol reads its pages from dist/ with file: requests, which the session must let through.
     applyNetworkPolicy(session.defaultSession, { origin: ORIGIN, files: `${pathToFileURL(DIST).href}/` });
+    updates = createUpdater();
 
     // Every browser-style download asks where to save; cancelling writes nothing.
     session.defaultSession.on("will-download", (event, item, contents) => {
@@ -528,6 +635,7 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on("lock-screen", () => void lockEverywhere());
     startService();
     createWindow();
+    void updates.start(); // at launch, then daily, while the setting is on
   });
 
   app.on("window-all-closed", () => app.quit());

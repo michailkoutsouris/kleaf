@@ -8,6 +8,7 @@ import { SettingsButtonContent } from "@/components/settings/SettingsButtonConte
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
 import { FormatsSettingsCard } from "@/components/settings/FormatsSettingsCard";
 import { IdlePeriodSettingsCard } from "@/components/settings/IdlePeriodSettingsCard";
+import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
 import { MydataSettingsCard } from "@/components/settings/MydataSettingsCard";
 import { PaymentSettingsCard } from "@/components/settings/PaymentSettingsCard";
 import { ProcurementSettingsCard } from "@/components/settings/ProcurementSettingsCard";
@@ -321,6 +322,9 @@ const OrganizationSettings = () => {
 
           {/* ── Lock (desktop app only) ───────────────── */}
           {desktop ? <IdlePeriodSettingsCard api={desktop} /> : null}
+
+          {/* ── Updates (desktop app only) ─────────────── */}
+          {desktop ? <UpdateSettingsCard api={desktop} /> : null}
         </SettingsStack>
       </div>
     </PageTransition>

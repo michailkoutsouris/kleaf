@@ -7,7 +7,9 @@ appointments, staff, vehicles and repairs, and reports.
 
 There is no account and no online service. Each business keeps its records in an
 encrypted business file on its own computer, with backups that open only with the
-passphrase or a printed recovery key.
+passphrase or a printed recovery key. The one network request is the update
+check against the project's GitHub Releases, which sends no business data and
+can be turned off ([docs/updates.md](docs/updates.md)).
 
 ## Status
 
@@ -39,6 +41,7 @@ network access. Coding agents and humans follow the same rules, in `AGENTS.md`.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute, the quickstart and DCO sign-off.
 - [SECURITY.md](SECURITY.md): report a vulnerability privately; supported versions.
 - [docs/encryption-threat-model.md](docs/encryption-threat-model.md): what encryption of the business file does and does not protect against.
+- [docs/updates.md](docs/updates.md): the automatic update check, what it reveals and how to turn it off.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): the Contributor Covenant 3.0.
 - [GOVERNANCE.md](GOVERNANCE.md): who decides and how maintainers are added.
 - [TRADEMARKS.md](TRADEMARKS.md): modified builds must use another name.

@@ -1,9 +1,11 @@
 # Security policy
 
 LM Korvin keeps a business's records in an encrypted business file on the
-owner's own computer and makes no outbound requests. A flaw that lets someone
-read, change or destroy those records, or that makes the app reach the network,
-is a security issue. [The encryption threat model](docs/encryption-threat-model.md)
+owner's own computer and makes no outbound requests but its update check, which
+reaches only the project's GitHub Releases ([docs/updates.md](docs/updates.md)).
+A flaw that lets someone read, change or destroy those records, that makes the
+app reach any other address, or that installs an update not signed by the
+project, is a security issue. [The encryption threat model](docs/encryption-threat-model.md)
 explains what the encryption is meant to protect against and what it is not.
 
 ## Report a vulnerability privately

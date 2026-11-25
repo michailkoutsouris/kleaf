@@ -97,7 +97,7 @@ describe("repository hygiene", () => {
     expect(code.filter((path) => lookups.test(read(path)))).toEqual([]);
   });
 
-  it("reports nothing and polls nothing: no error reporting, bot challenge, update poll, persisted cache or realtime hub", () => {
+  it("reports nothing and polls nothing: no error reporting, bot challenge, web-era version poll, persisted cache or realtime hub", () => {
     const removed = /sentry|turnstile|^idb-keyval$|^@tanstack\/(query-async-storage-persister|react-query-persist-client)$/i;
     for (const manifest of tracked.filter((path) => path.endsWith("package.json"))) {
       const { dependencies = {}, devDependencies = {}, trustedDependencies = [] } = JSON.parse(read(manifest));

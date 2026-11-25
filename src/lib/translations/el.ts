@@ -5891,7 +5891,21 @@ export const el: Record<string, string> = {
   // Help: report an issue and About
   "Report an issue": "Αναφορά προβλήματος",
   "Releases": "Εκδόσεις",
-  "LM Korvin never checks for updates. To update, download a newer release from this address.": "Το LM Korvin δεν ελέγχει ποτέ για ενημερώσεις. Για να ενημερώσετε, κατεβάστε μια νεότερη έκδοση από αυτή τη διεύθυνση.",
+
+  // Desktop app: automatic updates from GitHub Releases (ADR-0004)
+  "Updates": "Ενημερώσεις",
+  "At launch and once a day, LM Korvin asks the project's GitHub Releases for a newer version. The request reveals the app version and your IP address to GitHub, and no business data.": "Κατά την εκκίνηση και μία φορά την ημέρα, το LM Korvin αναζητά νεότερη έκδοση στα GitHub Releases του έργου. Το αίτημα αποκαλύπτει στο GitHub την έκδοση της εφαρμογής και τη διεύθυνση IP σας, και κανένα επιχειρηματικό δεδομένο.",
+  "Check for updates automatically": "Αυτόματος έλεγχος για ενημερώσεις",
+  "A newer version downloads in the background and installs when you choose Restart to update, after a backup of the open business file.": "Η νεότερη έκδοση κατεβαίνει στο παρασκήνιο και εγκαθίσταται όταν επιλέξετε «Επανεκκίνηση για ενημέρωση», αφού γραφτεί αντίγραφο ασφαλείας του ανοιχτού αρχείου της επιχείρησης.",
+  "This copy was installed from the MSI package. A newer MSI package updates it.": "Αυτό το αντίγραφο εγκαταστάθηκε από το πακέτο MSI. Ενημερώνεται με νεότερο πακέτο MSI.",
+  "Last update check": "Τελευταίος έλεγχος για ενημερώσεις",
+  "Restart to update": "Επανεκκίνηση για ενημέρωση",
+  "LM Korvin {{version}} is ready to install.": "Το LM Korvin {{version}} είναι έτοιμο για εγκατάσταση.",
+  "An update is ready": "Υπάρχει έτοιμη ενημέρωση",
+  "The update must wait": "Η ενημέρωση πρέπει να περιμένει",
+  "Unlock the business file first, so that LM Korvin can back it up before the update.": "Ξεκλειδώστε πρώτα το αρχείο της επιχείρησης, ώστε το LM Korvin να γράψει αντίγραφο ασφαλείας πριν από την ενημέρωση.",
+  "No update has been downloaded.": "Δεν έχει κατέβει καμία ενημέρωση.",
+  "Turn the update check on or off.": "Ενεργοποιήστε ή απενεργοποιήστε τον έλεγχο για ενημερώσεις.",
 
   // Desktop app: business file security (change passphrase, new recovery key, reveal key)
   "Business file security": "Ασφάλεια αρχείου επιχείρησης",

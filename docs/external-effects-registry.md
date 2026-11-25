@@ -3,8 +3,11 @@
 An external effect is anything that reaches outside the computer: a provider
 write (email, tax-authority transmission, object storage), a public endpoint
 other people's browsers call, or a background call home. The offline app has
-none: it makes no outbound requests (spec stories 46 and 47, enforced by the
-desktop shell's network policy and the blocked-egress release gate).
+one: the update check against the project's GitHub Releases (ADR-0004,
+`docs/updates.md`), which sends no business data and can be turned off. Every
+other outbound request is refused (spec stories 46 and 47, enforced by the
+desktop shell's network policy and the blocked-egress release gate, which
+allows the update host alone).
 
 This registry lists every external effect the hosted web app had, where it
 lives in the code, and what the offline app does instead, naming the ticket
@@ -40,7 +43,7 @@ custom endpoint has no row in the audits below.
 | `Error reporting` | Sentry in the UI, the Worker and the build-time source-map upload | Errors, traces, logs and source maps | Removed (#13) |
 | `Neon usage monitor` | the hourly cron's `monitorNeonComputeUsage` | Polled Neon's control-plane API and alerted through Sentry | Removed (#13) |
 | `Bot challenge` | Turnstile script and server-side siteverify | Challenge script fetch and a verification call | Removed (#13); its sign-in and lead forms went with #8 and #15 |
-| `Update check` | the `/version.json` poll | Polled the deployed version every 5 minutes and on focus | Removed (#13): About shows the version and the releases address as text |
+| `Update check` | the `/version.json` poll | Polled the deployed version every 5 minutes and on focus | Removed (#13); replaced (#72) by the desktop app's check of GitHub Releases at launch and daily, from the main process on a session that reaches the update host alone, with a setting that turns it off |
 | `Realtime hub and change poll` | `GET /api/sync/connect` (WebSocket to the `SyncHub` Durable Object), `GET /api/sync/changes` | Server-shaped invalidation hints for open tabs | Replaced (#13): the local service's in-process change events refresh every open window |
 | `Bug and feature forms` | `feedback.*` RPCs | Rows for the maintainers to read on the hosted database | Replaced (#13): "Report an issue" opens the public tracker in the system browser with the version filled in; the app sends nothing |
 
