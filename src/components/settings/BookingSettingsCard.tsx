@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
+import { getBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { invalidateRpc } from "@/lib/query-client";
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
@@ -189,7 +190,7 @@ export function BookingSettingsCard() {
           languages: config.languages,
           defaultLanguage: config.defaultLanguage,
           bookingCurrency: config.currency,
-          timezone: config.timezone,
+          timezone: getBusinessTimeZone(), // schedules follow the one business time zone
           homeUrl: config.homeUrl,
           closures: config.closures,
           recurringClosures: config.recurringClosures,
@@ -789,25 +790,10 @@ export function BookingSettingsCard() {
           <SettingRow
             title={t("Timezone")}
             description={t(
-              "Controls how public availability dates and times are interpreted.",
+              "Schedules use the business time zone, which you change in Settings.",
             )}
           >
-            <Select
-              value={config.timezone}
-              onValueChange={(timezone) => patch({ timezone })}
-            >
-              <SelectTrigger className="w-full sm:w-72">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Europe/Athens">Europe/Athens</SelectItem>
-                <SelectItem value="Europe/London">Europe/London</SelectItem>
-                <SelectItem value="Europe/Berlin">Europe/Berlin</SelectItem>
-                <SelectItem value="America/New_York">
-                  America/New_York
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <span className="text-sm">{getBusinessTimeZone()}</span>
           </SettingRow>
         </SettingsPanel>
       </section>

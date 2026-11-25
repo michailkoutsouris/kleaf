@@ -3,7 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "@/components/ui/phosphor
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
 import type { DayButton as DayButtonType } from "react-day-picker";
 
-import { formatDate, weekStartsOn } from "@/lib/formats";
+import { businessTodayDate, formatDate, weekStartsOn } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 
@@ -36,6 +36,8 @@ function Calendar({
       captionLayout={captionLayout}
       // Week start, month and day names follow the format locale (src/lib/formats.ts).
       weekStartsOn={weekStartsOn()}
+      // Today is the business time zone's, whatever the computer's zone says.
+      today={businessTodayDate()}
       formatters={{
         formatCaption: (month) => formatDate(month, { month: "long", year: "numeric" }),
         formatMonthDropdown: (month) => formatDate(month, { month: "short" }),

@@ -1623,6 +1623,16 @@ export const savePaymentSettings = async (payment: {
   return result;
 };
 
+/** The business time zone (an IANA zone): what today, this month and a business date are for this business file. */
+export const saveBusinessTimeZone = async (timeZone: string): Promise<{ timeZone: string }> => {
+  const result = await rpcMutation<{ timeZone: string }>(rpcApi.settings.updateTimeZone, {
+    timeZone,
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(SETTINGS_RPC_QUERIES);
+  return result;
+};
+
 // ============ BOOKINGS ============
 
 export interface Booking {

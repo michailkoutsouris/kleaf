@@ -4670,4 +4670,9 @@ export const fr: Record<string, string> = {
   "Customer country is required": "Le pays du client est obligatoire",
   "Customer country is invalid": "Le pays du client n'est pas valide",
   "This row couldn't be saved.": "Cette ligne n'a pas pu être enregistrée.",
+  "Business time zone": "Fuseau horaire de l'entreprise",
+  "Today, this month and the dates of business documents follow this time zone. A new business file starts with the computer's.": "Aujourd'hui, le mois en cours et les dates des documents commerciaux suivent ce fuseau horaire. Un nouveau fichier d'entreprise commence avec celui de l'ordinateur.",
+  "Time zone": "Fuseau horaire",
+  "Today in this time zone: {{date}}": "Aujourd'hui dans ce fuseau horaire : {{date}}",
+  "Schedules use the business time zone, which you change in Settings.": "Les plannings utilisent le fuseau horaire de l'entreprise, que vous modifiez dans les paramètres.",
 };

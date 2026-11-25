@@ -4670,4 +4670,9 @@ export const es: Record<string, string> = {
   "Customer country is required": "El país del cliente es obligatorio",
   "Customer country is invalid": "El país del cliente no es válido",
   "This row couldn't be saved.": "No se pudo guardar esta fila.",
+  "Business time zone": "Zona horaria de la empresa",
+  "Today, this month and the dates of business documents follow this time zone. A new business file starts with the computer's.": "Hoy, el mes en curso y las fechas de los documentos de la empresa siguen esta zona horaria. Un nuevo archivo de empresa empieza con la del ordenador.",
+  "Time zone": "Zona horaria",
+  "Today in this time zone: {{date}}": "Hoy en esta zona horaria: {{date}}",
+  "Schedules use the business time zone, which you change in Settings.": "Las agendas usan la zona horaria de la empresa, que se cambia en Configuración.",
 };

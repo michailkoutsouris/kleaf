@@ -18,6 +18,7 @@ import { ScrollToTop } from "./components/ScrollToTop";
 import { RouteInteractionGuard } from "@/components/RouteInteractionGuard";
 import Layout from "@/components/Layout";
 import { useFormatLocale } from "@/lib/formats";
+import { useBusinessTimeZoneSync } from "@/hooks/use-business-time-zone-sync";
 import { useLanguage } from "@/lib/i18n";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { PageBackgroundProvider } from "@/context/PageBackgroundContext";
@@ -326,6 +327,7 @@ const PreferenceAwareAppShell = () => {
   useUserPreferencesSync();
   useLanguage(); // re-render the app tree on language change so `t()` updates live
   useFormatLocale(); // and on a format change, so every date and number re-formats
+  useBusinessTimeZoneSync(); // and on a business time zone change, so every "today" is that zone's
 
   return (
     <KeyboardMacroProvider>
