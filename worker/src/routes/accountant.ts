@@ -33,7 +33,7 @@ import {
 import { getMutationReceipt, writeMutationReceipt } from "../lib/sync";
 import { HttpError } from "../session";
 import { toCsv } from "./schedules";
-import { listShiftsInRange } from "./shifts";
+import { listShiftsInRange } from "./shiftsPostgres";
 import type { RpcHandler } from "./types";
 
 const round = (v: number) => Math.round(v * 100) / 100;
