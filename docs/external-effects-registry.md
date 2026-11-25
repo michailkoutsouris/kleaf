@@ -22,7 +22,6 @@ custom endpoint has no row in the audits below.
 | Effect | Entry points | Hosted behaviour | Offline |
 | --- | --- | --- | --- |
 | `Accountant export email` | `accountant.emailExport` | Resend, through an organization-scoped `external_intents` claim (`clientMutationId` sent as `Idempotency-Key`; rejection is `failed`, transport ambiguity `unknown_reconcile`) | Removed (#48): the export is saved through a native save dialog |
-| `Invoice PDF email` | `invoices.emailInvoice` | Resend with a stable provider key; confirmed delivery records `lastEmailed*` | Replaced (#27): save the PDF, open a mailto draft, reveal the file |
 | `Scheduled report and alert email` | `schedules.saveSchedule`, `schedules.runNow`, the hourly cron (`runDueSchedules` in `worker/src/index.ts`) | Resend, one SHA-256 delivery identity per run and recipient | Removed (#36), with the schedule settings and the cron entry point |
 | `myDATA invoice submission` | `mydata.submitInvoice` | AADE `SendInvoices`, one provider key per organization and invoice; MARK/UID stored | Removed (#35): recorded fiscal documents, entered by the owner and labelled unverified |
 | `myDATA invoice cancellation` | `mydata.cancelInvoice` | AADE `CancelInvoice` per invoice and MARK | Removed (#35) |
@@ -52,7 +51,10 @@ the public booking page, its endpoints and token, and the appointment
 confirmation email, which became a confirmation the owner saves as a PDF,
 sends as an email draft or prints (#31); the payment reminder email, which
 became a reminder the local service prepares and the owner opens as an email
-draft in their own mail app or prints as a letter (#25).
+draft in their own mail app or prints as a letter (#25); the invoice PDF email,
+which became a PDF the owner saves through a native save dialog, prints, or
+sends from their own mail app: the window saves the PDF, opens a `mailto:`
+draft to the customer and reveals the file to attach (#27).
 
 ## RPC audit
 
@@ -76,7 +78,7 @@ writes only the database.
 | `entities` | `deleteAnalyze` | None (local service) |
 | `files` | `getFile` | None (local service): reads an attachment from the business file |
 | `inventory` | `createStockMovement`, `deleteInventoryCategory`, `deleteInventoryItem`, `deleteInventorySupplier`, `getInventoryItem`, `getInventorySupplier`, `getOpeningStockImportPreview`, `getSupplierImportPreview`, `importOpeningStock`, `importSuppliers`, `listCoreSuppliers`, `listCountDueItems`, `listInventoryCategories`, `listInventoryItems`, `listInventorySuppliers`, `listInventorySuppliersPage`, `listLowStockItems`, `listStockCounts`, `listStockLevels`, `listStockMovements`, `reconcileStockCount`, `transferStock`, `updateInventorySupplierAvatar`, `upsertInventoryCategory`, `upsertInventoryItem`, `upsertInventorySupplier` | None. All run on the local service; a replaced supplier avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
-| `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `emailInvoice`, `getInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | `emailInvoice`: invoice PDF email |
+| `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service; `createRepairOrderInvoice`, `createVehicleSaleInvoice` and `createVehicleRentalInvoice` still on Postgres) |
 | `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
 | `mydata` | `cancelInvoice`, `getSettings`, `listTransmissions`, `saveCredentials`, `submitInvoice` | myDATA submission, cancellation and credentials |
 | `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (`getAppointmentsPageData`, `getProcurementPageData`, `getProductsServicesPageData` and `getReportsPageData` on the local service) |

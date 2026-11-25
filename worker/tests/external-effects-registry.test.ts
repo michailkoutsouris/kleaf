@@ -32,6 +32,11 @@ describe("external-effects registry", () => {
     expect(registry).not.toMatch(/sendReminder/);
   });
 
+  it("has no invoice email left: the window saves the PDF and opens a mailto draft", () => {
+    expect(Object.keys({ ...rpcHandlers, ...localRpcHandlers })).not.toContain("invoices.emailInvoice");
+    expect(registry).not.toMatch(/emailInvoice/);
+  });
+
   it("audits every custom endpoint", () => {
     const src = join(__dirname, "../src");
     const endpoints = readdirSync(src, { recursive: true, encoding: "utf8" })

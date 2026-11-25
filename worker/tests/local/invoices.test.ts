@@ -1,0 +1,330 @@
+// Parity fixture ported from scripts/invoices-test.ts: invoices of customer
+// sales with their per-kind numbering series, the document language, credit
+// notes and delivery notes, on a fresh business file through the local
+// service's dispatch. The invoice-creators script's repair-order, vehicle-sale
+// and rental checks join the parity run with those modules.
+import { describe, expect, it, vi } from "vitest";
+
+import type { LocalService } from "../../src/local/service";
+import { freshBusinessFile, inspect } from "./helpers";
+
+const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  service.dispatch(name, args, "desktop") as Promise<any>;
+
+const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
+  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+
+/**
+ * A business file with a business customer's sale SAL-INV00001 (2 hours of
+ * consulting at 100) and an individual's sale SAL-INV00002 (1 hour at 50).
+ */
+async function invoicingFile({ currency = "EUR" as string | null } = {}) {
+  const file = await freshBusinessFile();
+  const { service } = file;
+  if (currency) await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency });
+  await mutate(service, "locations.upsertLocation", { name: "Test HQ", type: "warehouse" });
+  const business = await mutate(service, "customers.upsertCustomer", {
+    customerType: "business",
+    fullName: "Acme LLC",
+    companyName: "Acme LLC",
+    email: "buyer@acme.example",
+    address: "1 Main Street",
+    city: "Athens",
+    postalCode: "10431",
+    country: "GRC",
+  });
+  const individual = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane Roe", country: "GRC" });
+  const consulting = await mutate(service, "catalog.upsertCatalogItem", {
+    customName: "Consulting",
+    defaultPrice: 100,
+    vatRate: 24,
+    unitLabel: "hour",
+    itemType: "service",
+    manualTemplate: { templateName: "Consulting" },
+  });
+  await mutate(service, "customerSales.upsertCustomerSale", {
+    id: "SAL-INV00001",
+    syncId: "SAL-INV00001",
+    customerId: business.publicId,
+    date: "2026-03-01",
+    paymentMethod: "transfer",
+    items: [{ catalogItemId: consulting.id, quantity: 2, unitPrice: 100 }],
+  });
+  await mutate(service, "customerSales.upsertCustomerSale", {
+    id: "SAL-INV00002",
+    syncId: "SAL-INV00002",
+    customerId: individual.publicId,
+    date: "2026-03-02",
+    paymentMethod: "cash",
+    items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 50 }],
+  });
+  return file;
+}
+
+describe("invoicing a customer sale", () => {
+  it("issues a business customer's sale as a sales invoice, numbered in its series", async () => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001", syncId: "INV-AAAA1111" });
+
+    expect(invoice).toMatchObject({
+      id: expect.stringMatching(/^INV-/),
+      documentKind: "sales_invoice",
+      series: "TIM",
+      documentNumber: "TIM-00001",
+      mydataDocType: "1.1",
+      sourceType: "customer_sale",
+      sourcePublicId: "SAL-INV00001",
+      currency: "EUR",
+      customerSnapshot: expect.objectContaining({ name: "Acme LLC", email: "buyer@acme.example" }),
+      totals: expect.objectContaining({ grossAmount: 200, currency: "EUR" }),
+      labels: expect.objectContaining({ title: "Τιμολόγιο Πώλησης" }),
+    });
+    expect(await call(service, "invoices.getInvoice", { id: invoice.id })).toEqual(invoice);
+    expect(await call(service, "invoices.listInvoices")).toEqual([invoice]);
+  });
+
+  it("issues an individual's sale as a retail receipt in its own series", async () => {
+    const { service } = await invoicingFile();
+    await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" });
+
+    expect(receipt).toMatchObject({
+      documentKind: "retail_receipt",
+      series: "ALP",
+      documentNumber: "ALP-00001",
+      mydataDocType: "11.1",
+      labels: expect.objectContaining({ title: "Απόδειξη Λιανικής" }),
+    });
+  });
+
+  it("twice with the same client mutation id returns the same invoice and uses no new document number", async () => {
+    const { service, path } = await invoicingFile();
+    const args = { id: "SAL-INV00001", clientMutationId: "invoice-1" };
+    const first = await call(service, "invoices.createCustomerSaleInvoice", args);
+
+    expect(await call(service, "invoices.createCustomerSaleInvoice", args)).toEqual(first);
+    const db = await inspect(path);
+    expect(db.all("SELECT document_number FROM invoices")).toEqual([{ document_number: "TIM-00001" }]);
+    expect(db.all("SELECT series, last_number FROM invoice_sequences")).toEqual([{ series: "TIM", last_number: 1 }]);
+  });
+
+  it("again with a fresh client mutation id returns the sale's live invoice", async () => {
+    const { service, path } = await invoicingFile();
+    const first = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+
+    expect((await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" })).id).toBe(first.id);
+    expect((await inspect(path)).all("SELECT last_number FROM invoice_sequences")).toEqual([{ last_number: 1 }]);
+  });
+
+  it("is refused by the unique constraint when its document number is already taken, writing nothing", async () => {
+    const { service, path } = await invoicingFile();
+    await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    const seed = await inspect(path, { writable: true });
+    // A business file whose counter fell behind: the next number is one already issued.
+    seed.run("UPDATE customer_sales SET customer_id = ?, customer_public_id = ? WHERE public_id = 'SAL-INV00002'",
+      ...Object.values(seed.all("SELECT customer_public_id AS a, customer_public_id AS b FROM customer_sales WHERE public_id = 'SAL-INV00001'")[0]));
+    seed.run("UPDATE invoice_sequences SET last_number = 0 WHERE series = 'TIM'");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await expect(mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" })).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
+    logged.mockRestore();
+    expect(seed.all("SELECT document_number FROM invoices")).toEqual([{ document_number: "TIM-00001" }]);
+    expect(seed.all("SELECT last_number FROM invoice_sequences")).toEqual([{ last_number: 0 }]);
+  });
+
+  it("needs the business currency", async () => {
+    const { service } = await invoicingFile({ currency: null });
+
+    await expect(mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" })).rejects.toMatchObject({
+      message: "Choose the business currency in Settings before issuing documents",
+    });
+  });
+});
+
+describe("a credit note", () => {
+  it("credits a business invoice in full, referencing it, in the credit note series", async () => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    const credit = await mutate(service, "invoices.createCreditNote", { id: invoice.id });
+
+    expect(credit).toMatchObject({
+      documentKind: "credit_note",
+      series: "PT",
+      documentNumber: "PT-00001",
+      mydataDocType: "5.1",
+      sourceType: "invoice_credit",
+      sourcePublicId: invoice.publicId,
+      relatedInvoicePublicId: invoice.publicId,
+      totals: expect.objectContaining({ grossAmount: 200 }),
+      customerSnapshot: invoice.customerSnapshot,
+      lineItems: invoice.lineItems,
+      labels: expect.objectContaining({ title: "Πιστωτικό Τιμολόγιο" }),
+      sourceMetadata: [{ label: "Πιστώνει παραστατικό", value: "TIM-00001" }],
+    });
+    // One credit note per document.
+    expect((await mutate(service, "invoices.createCreditNote", { id: invoice.id })).id).toBe(credit.id);
+  });
+
+  it("of a retail receipt is a retail credit note, sharing the credit note series", async () => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    await mutate(service, "invoices.createCreditNote", { id: invoice.id });
+    const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" });
+
+    expect(await mutate(service, "invoices.createCreditNote", { id: receipt.id })).toMatchObject({
+      documentNumber: "PT-00002",
+      mydataDocType: "11.4",
+      labels: expect.objectContaining({ title: "Πιστωτικό Λιανικής" }),
+    });
+  });
+
+  it("cannot be credited, nor can a delivery note or a cancelled document", async () => {
+    const { service, path } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    const credit = await mutate(service, "invoices.createCreditNote", { id: invoice.id });
+    const delivery = await mutate(service, "invoices.createDeliveryNote", { id: "SAL-INV00001" });
+    const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" });
+    (await inspect(path, { writable: true })).run("UPDATE invoices SET cancelled_at = 1 WHERE public_id = ?", receipt.publicId);
+
+    await expect(mutate(service, "invoices.createCreditNote", { id: credit.id })).rejects.toMatchObject({ message: "A credit note cannot be credited" });
+    await expect(mutate(service, "invoices.createCreditNote", { id: delivery.id })).rejects.toMatchObject({ message: "Delivery notes cannot be credited" });
+    await expect(mutate(service, "invoices.createCreditNote", { id: receipt.id })).rejects.toMatchObject({ message: "Cancelled documents cannot be credited" });
+  });
+});
+
+describe("a delivery note", () => {
+  it("lists the sale's quantities without money, with its transport details", async () => {
+    const { service } = await invoicingFile();
+    const delivery = await mutate(service, "invoices.createDeliveryNote", {
+      id: "SAL-INV00001",
+      vehiclePlate: "ABX-1234",
+      purpose: "sale",
+      dispatchDate: "2026-03-01",
+    });
+
+    expect(delivery).toMatchObject({
+      documentKind: "delivery_note",
+      series: "DA",
+      documentNumber: "DA-00001",
+      mydataDocType: "9.3",
+      lineItems: [expect.objectContaining({ description: "Consulting", quantity: 2, unitPrice: 0, grossAmount: 0 })],
+      totals: expect.objectContaining({ grossAmount: 0 }),
+      labels: expect.objectContaining({ title: "Δελτίο Αποστολής" }),
+      deliveryDetails: {
+        vehiclePlate: "ABX-1234",
+        loadingAddress: "",
+        unloadingAddress: "1 Main Street, 10431, Athens",
+        purpose: "sale",
+        dispatchDate: "2026-03-01",
+        dispatchTime: null,
+        status: "issued",
+        deliveredAt: null,
+      },
+    });
+    // One delivery note per sale.
+    expect((await mutate(service, "invoices.createDeliveryNote", { id: "SAL-INV00001" })).id).toBe(delivery.id);
+  });
+
+  it("moves from issued to in transit to delivered, stamping the delivery", async () => {
+    const { service } = await invoicingFile();
+    const delivery = await mutate(service, "invoices.createDeliveryNote", { id: "SAL-INV00001" });
+
+    const moving = await mutate(service, "invoices.updateDeliveryStatus", { id: delivery.id, status: "in_transit" });
+    expect(moving.deliveryDetails).toMatchObject({ status: "in_transit", deliveredAt: null });
+    const done = await mutate(service, "invoices.updateDeliveryStatus", { id: delivery.id, status: "delivered" });
+    expect(done.deliveryDetails).toMatchObject({ status: "delivered", deliveredAt: expect.any(Number) });
+  });
+
+  it("is the only document with a delivery status", async () => {
+    const { service } = await invoicingFile();
+    const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" });
+
+    await expect(mutate(service, "invoices.updateDeliveryStatus", { id: receipt.id, status: "delivered" })).rejects.toMatchObject({
+      message: "Only delivery notes carry a delivery status",
+    });
+  });
+});
+
+describe("the document language", () => {
+  it("relabels the document and its source details in the new language", async () => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    const english = await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, language: "en" });
+
+    expect(english).toMatchObject({
+      language: "en",
+      labels: expect.objectContaining({ title: "Sales Invoice", grandTotal: "Amount due" }),
+      sourceMetadata: [{ label: "Sale ID", value: "SAL-INV00001" }],
+      documentNumber: "TIM-00001",
+    });
+  });
+});
+
+describe("removing a document", () => {
+  it("takes it out of the list and leaves the other documents", async () => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    await mutate(service, "invoices.createCreditNote", { id: invoice.id });
+    await mutate(service, "invoices.createDeliveryNote", { id: "SAL-INV00001" });
+    await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" });
+
+    expect(await mutate(service, "invoices.deleteInvoice", { id: invoice.id })).toEqual({ success: true });
+    expect(await call(service, "invoices.getInvoice", { id: invoice.id })).toBeNull();
+    expect((await call(service, "invoices.listInvoices")).map((d: any) => d.documentNumber).sort()).toEqual(["ALP-00001", "DA-00001", "PT-00001"]);
+  });
+
+  it("is refused while it is registered with the tax authority", async () => {
+    const { service, path } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    (await inspect(path, { writable: true })).run("UPDATE invoices SET mydata_mark = '400001', mydata_status = 'submitted'");
+
+    await expect(mutate(service, "invoices.deleteInvoice", { id: invoice.id })).rejects.toMatchObject({
+      message: "This document is registered with myDATA — cancel the transmission first",
+    });
+  });
+});
+
+describe("History", () => {
+  const history = async (service: LocalService) =>
+    ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "invoice");
+
+  it("records issuing and removing invoices and credit notes from the desktop app", async () => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    const credit = await mutate(service, "invoices.createCreditNote", { id: invoice.id });
+    await mutate(service, "invoices.deleteInvoice", { id: credit.id });
+
+    expect((await history(service)).map((e) => [e.action, e.entityLabel, e.changeSource]).reverse()).toEqual([
+      ["create", "TIM-00001", "desktop"],
+      ["create", "PT-00001", "desktop"],
+      ["delete", "PT-00001", "desktop"],
+    ]);
+  });
+
+  it("undoes issuing a document by cancelling it, keeping its number in the series", async () => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    const [issue] = await history(service);
+
+    expect(await mutate(service, "activity.reverse", { id: issue.id })).toMatchObject({ reversed: true });
+    expect(await call(service, "invoices.getInvoice", { id: invoice.id })).toMatchObject({
+      documentNumber: "TIM-00001",
+      cancelledAt: expect.any(Number),
+    });
+    await expect(mutate(service, "invoices.createCreditNote", { id: invoice.id })).rejects.toMatchObject({
+      message: "Cancelled documents cannot be credited",
+    });
+  });
+
+  it("undoes removing a credit note by bringing it back", async () => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    const credit = await mutate(service, "invoices.createCreditNote", { id: invoice.id });
+    await mutate(service, "invoices.deleteInvoice", { id: credit.id });
+    const [removal] = await history(service);
+
+    expect(await mutate(service, "activity.reverse", { id: removal.id })).toMatchObject({ reversed: true });
+    expect(await call(service, "invoices.getInvoice", { id: credit.id })).toMatchObject({ documentNumber: "PT-00001", cancelledAt: null });
+    expect((await history(service))[0]).toMatchObject({ action: "reverse", changeSource: "desktop" });
+  });
+});

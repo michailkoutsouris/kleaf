@@ -127,6 +127,13 @@
       "when": 1795623787541,
       "tag": "0017_customer_sales",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1795624758140,
+      "tag": "0018_invoices",
+      "breakpoints": true
     }
   ]
 }

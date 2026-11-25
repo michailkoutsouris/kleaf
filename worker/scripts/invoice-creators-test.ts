@@ -1,11 +1,17 @@
-// Direct handler test for invoice document creators (RO / vehicle-sale / rental).
+// Direct handler test for invoice document creators (RO / vehicle-sale / rental),
+// still on Postgres: its checks join the parity run with "Vehicles, repair
+// orders and the vehicle check-in log on SQLite" and "Rentals and vehicle sales
+// listings on SQLite". Invoices of customer sales run on the business file
+// (tests/local/invoices.test.ts).
 //   DATABASE_URL=... bun scripts/invoice-creators-test.ts
+import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "../src/db/client";
+import { invoices } from "../src/db/schema";
 import { catalogHandlers } from "../src/routes/catalog";
 import { customerHandlers } from "../src/routes/customers";
 import { customerSaleHandlers } from "../src/routes/customerSales";
 import { inventoryHandlers } from "../src/routes/inventory";
-import { invoiceHandlers } from "../src/routes/invoices";
+import { invoicePostgresHandlers } from "../src/routes/invoicesPostgres";
 import { locationHandlers } from "../src/routes/locations";
 import { rentalAgreementHandlers } from "../src/routes/rentalAgreements";
 import { repairOrderHandlers } from "../src/routes/repairOrders";
@@ -19,7 +25,7 @@ const session = {
   userId: "u-inv", organizationId: `invc-org-${Date.now()}`, role: "owner",
   user: { id: "u-inv", email: "invc@test" },
 };
-const all = { ...customerHandlers, ...vehicleHandlers, ...catalogHandlers, ...inventoryHandlers, ...customerSaleHandlers, ...repairOrderHandlers, ...vehicleSalesListingHandlers, ...rentalAgreementHandlers, ...invoiceHandlers, ...locationHandlers };
+const all = { ...customerHandlers, ...vehicleHandlers, ...catalogHandlers, ...inventoryHandlers, ...customerSaleHandlers, ...repairOrderHandlers, ...vehicleSalesListingHandlers, ...rentalAgreementHandlers, ...invoicePostgresHandlers, ...locationHandlers };
 const call = (name: string, args: Record<string, unknown>): Promise<any> =>
   all[name]({ db, env, auth: null as never, headers: new Headers(), session, args });
 
@@ -28,7 +34,8 @@ const check = (label: string, cond: boolean, extra = "") => {
   console.log(`${cond ? "ok  " : "FAIL"} ${label}${extra ? " — " + extra : ""}`);
   if (!cond) failed++;
 };
-const invCount = async () => (await call("invoices.listInvoices", {})).length;
+const invCount = async () =>
+  (await db.select().from(invoices).where(and(eq(invoices.organizationId, session.organizationId), isNull(invoices.deletedAt)))).length;
 const saleCount = async () => (await call("customerSales.listCustomerSales", {})).length;
 const stock = async (id: string) => (await call("inventory.getInventoryItem", { id })).currentStock;
 
