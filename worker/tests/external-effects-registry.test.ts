@@ -28,6 +28,10 @@ describe("external-effects registry", () => {
     expect(registry).not.toMatch(/emailServiceAppointmentConfirmation|\/api\/booking/);
   });
 
+  it("has no payment reminder email left", () => {
+    expect(registry).not.toMatch(/sendReminder/);
+  });
+
   it("audits every custom endpoint", () => {
     const src = join(__dirname, "../src");
     const endpoints = readdirSync(src, { recursive: true, encoding: "utf8" })

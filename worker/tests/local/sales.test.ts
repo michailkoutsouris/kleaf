@@ -256,3 +256,39 @@ describe("History", () => {
     expect(await call(service, "customerSales.listCustomerSales")).toEqual([]);
   });
 });
+
+describe("price lists", () => {
+  it("a sale to a customer with a price list gets that list's prices, as the sale dialog asks for them", async () => {
+    const { service, consulting } = await salesFile();
+    const list = await mutate(service, "priceLists.upsertPriceList", {
+      name: "Wholesale",
+      adjustmentPercent: -10,
+      items: [{ catalogItemId: consulting.id, minQuantity: 5, unitPrice: 40 }],
+    });
+    const buyer = await mutate(service, "customers.upsertCustomer", { fullName: "Buyer SA", country: "GRC", priceListId: list.id });
+    const priced = async (quantity: number) =>
+      (await call(service, "priceLists.getResolvedPrices", { customerId: buyer.publicId, lines: [{ catalogItemId: consulting.id, quantity }] }))
+        .prices[0].unitPrice;
+    // The list's adjustment below its tier, the tier from 5 up; the default price (50) for a customer without one.
+    expect([await priced(1), await priced(5)]).toEqual([45, 40]);
+
+    await mutate(service, "customerSales.upsertCustomerSale", {
+      customerId: buyer.publicId,
+      date: "2026-02-05",
+      paymentMethod: "cash",
+      items: [
+        { catalogItemId: consulting.id, quantity: 1, unitPrice: await priced(1) },
+        { catalogItemId: consulting.id, quantity: 5, unitPrice: await priced(5) },
+      ],
+    });
+    const [sale] = await call(service, "customerSales.listCustomerSales");
+    expect(sale.amount).toBe(245);
+    expect(sale.items.map((i: any) => [i.quantity, i.unitPrice, i.lineTotal]).sort()).toEqual([
+      [1, 45, 45],
+      [5, 40, 200],
+    ]);
+    expect(
+      (await call(service, "priceLists.getResolvedPrices", { lines: [{ catalogItemId: consulting.id, quantity: 1 }] })).prices[0].unitPrice,
+    ).toBe(50);
+  });
+});

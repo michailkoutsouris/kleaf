@@ -20,7 +20,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { Pool } from "@neondatabase/serverless";
 import { createPool, getDb, type Db } from "../db/client";
-import { inventoryItems, leads, reportSchedules, type ReportSchedule } from "../db/schema";
+import { customers, customerSales, inventoryItems, leads, reportSchedules, type ReportSchedule } from "../db/schema";
 import { emailConfigured } from "../lib/email";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import {
@@ -37,7 +37,7 @@ import {
   lockMutationResources,
   resolveConditionalWrite,
 } from "../lib/mutation-races";
-import { computeAging } from "./receivables";
+import { agingOf } from "./receivables";
 import { listExpiringLots } from "./tracking";
 import { listCountDueItems } from "./stockCountsPostgres";
 import { findReport, runReportQuery } from "./reports";
@@ -182,7 +182,7 @@ export function buildLowStockEmail(
 
 export function buildReceivablesEmail(
   dateKey: string,
-  aging: Awaited<ReturnType<typeof computeAging>>,
+  aging: ReturnType<typeof agingOf>,
 ): ScheduleEmail {
   const rows = aging.rows.map((r) => [
     r.customerName,
@@ -290,7 +290,11 @@ async function buildEmailFor(env: Env, db: Db, s: ReportSchedule, dateKey: strin
     return buildLowStockEmail(dateKey, low);
   }
   if (s.kind === "receivables") {
-    return buildReceivablesEmail(dateKey, await computeAging(db, s.organizationId));
+    const [sales, customerRows] = await Promise.all([
+      db.select().from(customerSales).where(eq(customerSales.organizationId, s.organizationId)),
+      db.select().from(customers).where(eq(customers.organizationId, s.organizationId)),
+    ]);
+    return buildReceivablesEmail(dateKey, agingOf(sales, customerRows, dateKey));
   }
   if (s.kind === "expiring_lots") {
     return buildExpiringLotsEmail(dateKey, await listExpiringLots(db, s.organizationId, 30, dateKey));
