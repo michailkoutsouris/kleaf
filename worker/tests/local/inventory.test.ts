@@ -234,3 +234,83 @@ describe("deleting an inventory item", () => {
     ]);
   });
 });
+
+// Ported from the inventory_item case of scripts/reverse-strategies-test.ts.
+describe("inventory changes in History", () => {
+  type Entry = { id: string; action: string; entityType: string; changeSource: string; reversible: boolean };
+  const history = async (service: LocalService) =>
+    ((await call(service, "activity.list")).entries as Entry[])
+      .filter((e) => e.entityType === "inventory_item")
+      .reverse(); // oldest first
+  const undo = (service: LocalService, id: string) => mutate(service, "activity.reverse", { id });
+
+  it("undo a stock change with a compensating movement, never by rewriting stock history", async () => {
+    const { service, path, item } = await boltFile(); // 10 in stock
+    await service.dispatch(
+      "inventory.createStockMovement",
+      { itemId: item.id, movementType: "out", quantity: 4, clientMutationId: crypto.randomUUID() },
+      "mcp:Test agent",
+    );
+    const [, moved] = await history(service);
+    expect(moved).toMatchObject({ action: "update", changeSource: "mcp:Test agent", reversible: true });
+
+    expect(await undo(service, moved.id)).toEqual({ reversed: true });
+
+    expect(await stockOf(service, item.id)).toBe(10);
+    const db = await inspect(path);
+    expect(
+      db.all("SELECT movement_type, quantity, stock_before, stock_after, unit_cost, reference_type, reference_id FROM inventory_stock_movements ORDER BY rowid"),
+    ).toEqual([
+      { movement_type: "initial", quantity: 10, stock_before: 0, stock_after: 10, unit_cost: 1.25, reference_type: "manual", reference_id: null },
+      { movement_type: "out", quantity: -4, stock_before: 10, stock_after: 6, unit_cost: 1.25, reference_type: "manual", reference_id: null },
+      { movement_type: "adjustment", quantity: 4, stock_before: 6, stock_after: 10, unit_cost: 1.25, reference_type: "reversal", reference_id: moved.id },
+    ]);
+    expect(db.all("SELECT public_id FROM inventory_stock_movements WHERE reference_type = 'reversal'")[0].public_id).toMatch(/^MOV-/);
+    expect((await history(service)).map((e) => [e.action, e.changeSource])).toEqual([
+      ["create", "desktop"],
+      ["update", "mcp:Test agent"],
+      ["reverse", "desktop"],
+    ]);
+  });
+
+  it("undo an edit's other fields as they were, and its stock change with a movement", async () => {
+    const { service, path, item } = await boltFile();
+    await mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 5 }); // 15
+    await mutate(service, "inventory.upsertInventoryItem", { id: item.id, sku: "SKU1", name: "Bolt M8", currentStock: 12, minimumStock: 2 });
+    const edit = (await history(service)).at(-1)!;
+
+    expect(await undo(service, edit.id)).toEqual({ reversed: true });
+
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ name: "Bolt", currentStock: 15 });
+    const db = await inspect(path);
+    expect(db.all("SELECT quantity, stock_after FROM inventory_stock_movements WHERE reference_type = 'reversal'")).toEqual([
+      { quantity: 3, stock_after: 15 },
+    ]);
+  });
+
+  it("undo a creation and a deletion", async () => {
+    const { service, item } = await boltFile();
+    await mutate(service, "inventory.deleteInventoryItem", { id: item.id });
+    const [created, deleted] = await history(service);
+
+    expect(await undo(service, deleted.id)).toEqual({ reversed: true });
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ name: "Bolt", currentStock: 10 });
+    expect(await undo(service, created.id)).toEqual({ reversed: true });
+    expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toBeNull();
+  });
+
+  it("refuse to take out stock an undo would need, and change nothing", async () => {
+    const { service, path, item } = await boltFile();
+    await mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 5 }); // 15
+    const added = (await history(service)).at(-1)!;
+    await mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "out", quantity: 14 }); // 1
+
+    await expect(undo(service, added.id)).rejects.toMatchObject({
+      message: expect.stringContaining('Insufficient stock for "Bolt"'),
+    });
+
+    expect(await stockOf(service, item.id)).toBe(1);
+    const db = await inspect(path);
+    expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements WHERE reference_type = 'reversal'")).toEqual([{ n: 0 }]);
+  });
+});
