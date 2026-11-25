@@ -20,9 +20,9 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 const FORM_ID = "po-approval-form";
 
 /**
- * Organization Settings → Procurement card (owner/admin). Purchase orders at
- * or over the approval threshold need an owner/admin approval before they can
- * advance status or receive stock. Empty = approvals off.
+ * Organization Settings → Procurement card. Purchase orders at or over the
+ * approval threshold need approving before they can advance status or receive
+ * stock. Empty = approvals off.
  */
 export function ProcurementSettingsCard() {
   const { toast } = useToast();
@@ -68,7 +68,7 @@ export function ProcurementSettingsCard() {
     <SettingsSection
       title={t("Procurement approvals")}
       description={t(
-        "Purchase orders at or over this amount need an owner/admin approval before they can advance or receive stock. Leave empty to disable.",
+        "Purchase orders at or over this amount need approval before they can advance or receive stock. Leave empty to disable.",
       )}
       actions={
         // The button sits in the section header, outside the <form>; `form`

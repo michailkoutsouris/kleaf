@@ -4112,7 +4112,7 @@ export const de: Record<string, string> = {
   "Order approved": "Bestellung genehmigt",
   "Couldn't approve the order": "Die Bestellung konnte nicht genehmigt werden",
   "Procurement approvals": "Beschaffungsgenehmigungen",
-  "Purchase orders at or over this amount need an owner/admin approval before they can advance or receive stock. Leave empty to disable.": "Bestellungen ab diesem Betrag benötigen die Genehmigung eines Inhabers/Administrators, bevor sie fortgeführt werden oder Ware eingehen kann. Leer lassen, um die Funktion zu deaktivieren.",
+  "Purchase orders at or over this amount need approval before they can advance or receive stock. Leave empty to disable.": "Bestellungen ab diesem Betrag müssen genehmigt werden, bevor sie fortgeführt werden oder Ware eingehen kann. Leer lassen, um die Funktion zu deaktivieren.",
   "Approval threshold": "Genehmigungsgrenze",
   "Off": "Aus",
   "PO approvals are off.": "Bestellgenehmigungen sind deaktiviert.",

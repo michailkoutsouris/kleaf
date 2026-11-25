@@ -4547,8 +4547,8 @@ export const el: Record<string, string> = {
   "Order approved": "Η παραγγελία εγκρίθηκε",
   "Couldn't approve the order": "Δεν ήταν δυνατή η έγκριση της παραγγελίας",
   "Procurement approvals": "Εγκρίσεις προμηθειών",
-  "Purchase orders at or over this amount need an owner/admin approval before they can advance or receive stock. Leave empty to disable.":
-    "Παραγγελίες αγοράς ίσες ή πάνω από αυτό το ποσό χρειάζονται έγκριση ιδιοκτήτη/διαχειριστή πριν προχωρήσουν ή παραλάβουν απόθεμα. Αφήστε κενό για απενεργοποίηση.",
+  "Purchase orders at or over this amount need approval before they can advance or receive stock. Leave empty to disable.":
+    "Παραγγελίες αγοράς ίσες ή πάνω από αυτό το ποσό χρειάζονται έγκριση πριν προχωρήσουν ή παραλάβουν απόθεμα. Αφήστε κενό για απενεργοποίηση.",
   "Approval threshold": "Όριο έγκρισης",
   Off: "Ανενεργό",
   "PO approvals are off.": "Οι εγκρίσεις παραγγελιών είναι ανενεργές.",
