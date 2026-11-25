@@ -221,3 +221,58 @@ describe("location references", () => {
     );
   });
 });
+
+describe("location changes in History", () => {
+  const history = async (service: LocalService) =>
+    ((await call(service, "activity.list")).entries as Array<{ id: string; action: string; entityType: string; changeSource: string }>)
+      .slice()
+      .reverse(); // oldest first
+  const undo = (service: LocalService, id: string) =>
+    call(service, "activity.reverse", { id, clientMutationId: crypto.randomUUID() });
+
+  it("show their change source, and undoing an edit, a deletion and a creation restores what was there", async () => {
+    const { service } = await freshBusinessFile();
+    const created = await save(service, { name: "Central Warehouse", type: "warehouse", city: "Athens" });
+    await service.dispatch(
+      "locations.upsertLocation",
+      { id: created.publicId, name: "Central Warehouse", type: "warehouse", city: "Piraeus", clientMutationId: "agent-edit" },
+      "mcp:Test agent",
+    );
+    const entries = await history(service);
+    expect(entries.map((e) => [e.action, e.entityType, e.changeSource])).toEqual([
+      ["create", "location", "desktop"],
+      ["update", "location", "mcp:Test agent"],
+    ]);
+
+    expect(await undo(service, entries[1].id)).toEqual({ reversed: true });
+    expect(await call(service, "locations.getLocation", { id: created.publicId })).toMatchObject({ city: "Athens" });
+
+    await call(service, "locations.deleteLocation", { id: created.publicId, clientMutationId: crypto.randomUUID() });
+    const deletion = (await history(service)).find((e) => e.action === "delete")!;
+    expect(await undo(service, deletion.id)).toEqual({ reversed: true });
+    expect(await call(service, "locations.listLocations")).toEqual([
+      expect.objectContaining({ publicId: created.publicId, city: "Athens", isDefault: true }),
+    ]);
+
+    expect(await undo(service, entries[0].id)).toEqual({ reversed: true });
+    expect(await call(service, "locations.listLocations")).toEqual([]);
+  });
+
+  it("refuse to undo a location's creation while records refer to it", async () => {
+    const { service, path } = await freshBusinessFile();
+    const location = await save(service, { name: "Central Warehouse", type: "warehouse" });
+    await seedReferences(path, location.publicId);
+    const [created] = await history(service);
+
+    expect(await undo(service, created.id)).toEqual({
+      reversed: false,
+      reason: "blocked",
+      blockers: [
+        { label: "vehicle", count: 1 },
+        { label: "repair order", count: 1 },
+        { label: "appointment", count: 2 },
+      ],
+    });
+    expect(await call(service, "locations.getLocation", { id: location.publicId })).toMatchObject({ publicId: location.publicId });
+  });
+});
