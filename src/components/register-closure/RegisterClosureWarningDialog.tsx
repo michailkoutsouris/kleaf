@@ -6,9 +6,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { ReconciliationTriple } from "@/components/ui/reconciliation-row";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { t, getLanguage } from "@/lib/i18n";
-import { format, parseISO } from "date-fns";
-import { el } from "date-fns/locale";
+import { formatDate } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import { parseISO } from "date-fns";
 import { AlertTriangle, X } from "@/components/ui/phosphor-icons";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 
@@ -20,9 +20,7 @@ interface RegisterClosureWarningDialogProps {
 
 const formatDateDisplay = (dateString: string) => {
   try {
-    const parsed = parseISO(dateString);
-    const locale = getLanguage() === "el" ? el : undefined;
-    return format(parsed, "dd MMMM yyyy", { locale });
+    return formatDate(parseISO(dateString), { dateStyle: "long" });
   } catch {
     return dateString;
   }

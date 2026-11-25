@@ -31,6 +31,7 @@ import {
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useToast } from "@/hooks/use-toast";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
   deleteVehicle,
@@ -219,7 +220,7 @@ const VehiclesTable = ({
         cell: ({ row }) =>
           typeof row.original.mileage === "number" ? (
             <DataTableNumericText>
-              {row.original.mileage.toLocaleString()}
+              {formatNumber(row.original.mileage)}
             </DataTableNumericText>
           ) : (
             <DataTablePlaceholder>—</DataTablePlaceholder>

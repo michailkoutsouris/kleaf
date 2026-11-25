@@ -27,6 +27,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
+import { formatNumber } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -82,11 +83,7 @@ const getSalePaymentMethodLabel = (
   }
 };
 
-const formatVatAmount = (amount: number) =>
-  `€${amount.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+const formatVatAmount = (amount: number) => formatNumber(amount, { style: "currency", currency: "EUR" });
 
 const SalesService = () => {
   const { toast } = useToast();
@@ -389,7 +386,7 @@ const SalesService = () => {
               title={t("Customers with Sales")}
               value={
                 <span className="font-mono tabular-nums">
-                  {isLoading ? "-" : metrics.customersWithSales.toLocaleString()}
+                  {isLoading ? "-" : formatNumber(metrics.customersWithSales)}
                 </span>
               }
               icon={Users}
@@ -400,10 +397,7 @@ const SalesService = () => {
                 <span className="font-mono tabular-nums">
                   {isLoading
                     ? "-"
-                    : `€${metrics.totalRevenue.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}`}
+                    : formatVatAmount(metrics.totalRevenue)}
                 </span>
               }
               icon={Euro}
@@ -412,7 +406,7 @@ const SalesService = () => {
               title={t("Total Transactions")}
               value={
                 <span className="font-mono tabular-nums">
-                  {isLoading ? "-" : metrics.totalTransactions.toLocaleString()}
+                  {isLoading ? "-" : formatNumber(metrics.totalTransactions)}
                 </span>
               }
               icon={TrendingUp}
@@ -423,10 +417,7 @@ const SalesService = () => {
                 <span className="font-mono tabular-nums">
                   {isLoading
                     ? "-"
-                    : `€${metrics.averageTransaction.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}`}
+                    : formatVatAmount(metrics.averageTransaction)}
                 </span>
               }
               icon={Calculator}

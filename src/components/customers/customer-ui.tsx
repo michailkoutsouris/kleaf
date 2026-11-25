@@ -1,5 +1,3 @@
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import {
   Building2,
   CircleOff,
@@ -26,8 +24,9 @@ import {
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
 import { formatCountryDisplayName } from "@/shared/country";
-import { formatMoney, getCurrencyLocale } from "@/shared/currency";
+import { formatMoney } from "@/shared/currency";
 import { formatPhoneDisplayValue } from "@/shared/phone";
+import { formatDate } from "@/lib/formats";
 import { getCachedSettings, type Customer } from "@/lib/storage";
 import { getLanguage, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -54,9 +53,6 @@ const CUSTOMER_SEGMENT_STYLES: Record<
   },
 };
 
-function getLocale() {
-  return getLanguage() === "el" ? el : enUS;
-}
 
 function getSegmentLabel(segment: Customer["customer_segment"]) {
   if (!segment) return t("New");
@@ -100,16 +96,14 @@ function formatCustomerDate(dateString: string | null | undefined) {
   if (!dateString) return t("Not recorded");
 
   try {
-    return format(new Date(dateString), "dd MMM yyyy", { locale: getLocale() });
+    return formatDate(dateString, { dateStyle: "medium" });
   } catch {
     return t("Not recorded");
   }
 }
 
 function formatCustomerCurrency(amount: number) {
-  return formatMoney(amount, getCachedSettings().currency, {
-    locale: getCurrencyLocale(getLanguage() === "el" ? "el" : "en"),
-  });
+  return formatMoney(amount, getCachedSettings().currency);
 }
 
 function getCustomerInitials(customer: Customer) {
@@ -135,9 +129,7 @@ function getCustomerTypeMeta(customerType: Customer["customer_type"]): {
 
 function getCountryLabel(country: Customer["country"]) {
   return formatCountryDisplayName(
-    country,
-    getLanguage() === "el" ? "el" : "en",
-  );
+    country);
 }
 
 function getCustomerLocation(customer: Customer) {
@@ -157,7 +149,6 @@ function getCustomerAddress(customer: Customer) {
         postalCode: customer.postal_code,
         country: customer.country,
       },
-      getLanguage() === "el" ? "el" : "en",
     ) || t("Not recorded")
   );
 }

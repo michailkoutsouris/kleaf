@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
 import { FlowArrow, X } from "@/components/ui/phosphor-icons";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -62,7 +62,6 @@ export function QuoteDetailDialog({
   onAccept,
   onDecline,
 }: QuoteDetailDialogProps) {
-  const locale = getLanguage() === "el" ? "el-GR" : "en-US";
 
   // Fetch the full quote (line items + email are omitted from listQuotes) once
   // open. getQuote is NOT invalidated by status mutations, so it must not drive
@@ -80,7 +79,7 @@ export function QuoteDetailDialog({
   const customerEmail = full?.customerEmail ?? view?.customerEmail;
 
   const money = (value: number) =>
-    formatMoney(value, view?.currency, { locale });
+    formatMoney(value, view?.currency);
 
   if (!quote || !view) {
     return (

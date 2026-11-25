@@ -33,6 +33,7 @@ import {
   type ScheduleInteractionMode,
   timeToMinutes,
 } from "@/lib/appointment-scheduling";
+import { formatDate, formatNumber, weekStartsOn } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
 import type { Personnel, StoreCatalogItem } from "@/lib/storage";
@@ -144,8 +145,7 @@ function addDays(date: Date, amount: number): Date {
 
 function startOfWeek(date: Date): Date {
   const next = startOfDay(date);
-  const offset = next.getDay() === 0 ? -6 : 1 - next.getDay();
-  return addDays(next, offset);
+  return addDays(next, -((next.getDay() - weekStartsOn() + 7) % 7));
 }
 
 function dateKey(date: Date): string {
@@ -180,10 +180,7 @@ function formatTime(minutes: number): string {
 
 function formatMoney(value?: number): string | null {
   if (value == null || !Number.isFinite(value)) return null;
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "EUR",
-  }).format(value);
+  return formatNumber(value, { style: "currency", currency: "EUR" });
 }
 
 function appointmentEnd(appointment: ServiceAppointmentRecord): Date {
@@ -979,11 +976,11 @@ function ScheduleGrid({
                         candidate.person.id === column.person.id &&
                         candidate.date.getTime() !== column.date.getTime(),
                     )
-                      ? new Intl.DateTimeFormat(undefined, {
+                      ? formatDate(column.date, {
                           weekday: "short",
                           day: "numeric",
                           month: "short",
-                        }).format(column.date)
+                        })
                       : column.person.department ||
                         column.person.officialTitleLabelEn}
                   </small>
@@ -1344,7 +1341,7 @@ export function AppointmentSchedule({
   onCreate,
   onCreateClosure,
 }: Props) {
-  const language = useLanguage();
+  useLanguage();
   const activePersonnel = useMemo(
     () => personnel.filter((person) => person.employmentStatus === "active"),
     [personnel],
@@ -1475,19 +1472,11 @@ export function AppointmentSchedule({
 
   const dateLabel =
     view === "week"
-      ? `${new Intl.DateTimeFormat(language === "el" ? "el-GR" : "en-GB", {
-          day: "numeric",
-          month: "short",
-        }).format(startOfWeek(date))} – ${new Intl.DateTimeFormat(
-          language === "el" ? "el-GR" : "en-GB",
+      ? `${formatDate(startOfWeek(date), { day: "numeric", month: "short" })} – ${formatDate(
+          addDays(startOfWeek(date), 6),
           { day: "numeric", month: "short", year: "numeric" },
-        ).format(addDays(startOfWeek(date), 6))}`
-      : new Intl.DateTimeFormat(language === "el" ? "el-GR" : "en-GB", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        }).format(date);
+        )}`
+      : formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
     <div className="korvin-schedule space-y-4">
@@ -1560,7 +1549,7 @@ export function AppointmentSchedule({
             buttonVariant="ghost"
             triggerContent={dateLabel}
             triggerClassName="h-[var(--control-h)] w-auto max-w-[min(34rem,52vw)] justify-start px-3 text-sm font-medium capitalize [&_svg]:m-0"
-            displayFormat="dd MMM yyyy"
+            displayFormat={{ dateStyle: "medium" }}
             align="start"
           />
         </div>

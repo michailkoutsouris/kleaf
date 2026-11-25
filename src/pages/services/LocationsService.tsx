@@ -25,6 +25,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatNumber } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -136,19 +137,19 @@ const LocationsService = () => {
     {
       key: "total",
       title: t("Locations"),
-      value: isLoading ? "-" : metrics.total.toLocaleString(),
+      value: isLoading ? "-" : formatNumber(metrics.total),
       icon: MapPin,
     },
     {
       key: "warehouses",
       title: t("Warehouses"),
-      value: isLoading ? "-" : metrics.warehouses.toLocaleString(),
+      value: isLoading ? "-" : formatNumber(metrics.warehouses),
       icon: Warehouse,
     },
     {
       key: "stores",
       title: t("Stores"),
-      value: isLoading ? "-" : metrics.stores.toLocaleString(),
+      value: isLoading ? "-" : formatNumber(metrics.stores),
       icon: Building2,
     },
     {

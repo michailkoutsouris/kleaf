@@ -36,7 +36,7 @@ import {
 } from "@/lib/storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import {
   Plus,
@@ -904,10 +904,6 @@ const InventoryItemDialog = ({
                           {formatMoney(
                             parseFloat(sellingPrice) - parseFloat(costPrice),
                             organizationCurrency,
-                            {
-                              locale:
-                                getLanguage() === "el" ? "el-GR" : "en-US",
-                            },
                           )}
                         </span>
                       </div>
@@ -1152,9 +1148,7 @@ const InventoryItemDialog = ({
                           </FieldLabel>
                           <p className="text-sm text-muted-foreground">
                             {sellingPrice
-                              ? formatMoney(Number(sellingPrice), organizationCurrency, {
-                                  locale: getLanguage() === "el" ? "el-GR" : "en-US",
-                                })
+                              ? formatMoney(Number(sellingPrice), organizationCurrency)
                               : t("Set a selling price in the Pricing tab")}
                           </p>
                         </Field>

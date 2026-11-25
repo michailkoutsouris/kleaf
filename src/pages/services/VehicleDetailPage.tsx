@@ -34,6 +34,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -316,7 +317,7 @@ const VehicleDetailPage = () => {
                 value={
                   typeof vehicle.mileage === "number" ? (
                     <span className="font-mono tabular-nums">
-                      {vehicle.mileage.toLocaleString()}
+                      {formatNumber(vehicle.mileage)}
                     </span>
                   ) : (
                     "—"

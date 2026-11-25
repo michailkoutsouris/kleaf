@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { t, getLanguage } from "@/lib/i18n";
+import { formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import {
   Plus,
   Clock,
@@ -262,17 +263,12 @@ const SuppliersAndOrdersService = () => {
     };
   }, [orders, procurementData?.metrics, suppliers.length]);
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat(
-      getLanguage() === "el" ? "el-GR" : "en-US",
-    ).format(num);
-  };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(getLanguage() === "el" ? "el-GR" : "en-US", {
+    return formatNumber(amount, {
       style: "currency",
       currency: "EUR",
-    }).format(amount);
+    });
   };
 
   const showInitialSkeleton = procurementInitialLoading || suppliersInitialLoading;

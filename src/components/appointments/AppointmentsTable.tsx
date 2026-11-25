@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate } from "@/lib/formats";
 import { isScheduleClosure } from "@/lib/appointment-scheduling";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel, StoreCatalogItem } from "@/lib/storage";
@@ -58,10 +59,10 @@ type Props = {
 function formatDateTime(value: string, language: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(language === "el" ? "el-GR" : "en-GB", {
+  return formatDate(date, {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(date);
+  });
 }
 
 export default function AppointmentsTable({

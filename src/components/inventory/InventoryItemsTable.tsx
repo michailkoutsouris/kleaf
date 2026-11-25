@@ -27,6 +27,7 @@ import {
   ArrowsLeftRight,
   Barcode,
 } from "@/components/ui/phosphor-icons";
+import { formatNumber } from "@/lib/formats";
 import {
   deleteInventoryItem,
   type InventoryItem,
@@ -34,7 +35,7 @@ import {
   type InventoryItemStatus,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
-import { t, getLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
@@ -106,17 +107,12 @@ const getStockBadge = (item: InventoryItem) => {
 };
 
 const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat(getLanguage() === "el" ? "el-GR" : "en-US", {
+  return formatNumber(amount, {
     style: "currency",
     currency: "EUR",
-  }).format(amount);
+  });
 };
 
-const formatNumber = (num: number) => {
-  return new Intl.NumberFormat(
-    getLanguage() === "el" ? "el-GR" : "en-US"
-  ).format(num);
-};
 
 const InventoryItemsTable = ({
   items,

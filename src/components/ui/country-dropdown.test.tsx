@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 
 const i18nState = vi.hoisted(() => ({
-  language: "en" as "en" | "el",
+  language: "en" as "en" | "el" | "de",
 }));
 
 const translations = {
@@ -26,7 +26,7 @@ const translations = {
 vi.mock("@/lib/i18n", () => ({
   getLanguage: () => i18nState.language,
   t: (key: keyof (typeof translations)["en"]) =>
-    translations[i18nState.language][key] || key,
+    (translations as Record<string, Record<string, string>>)[i18nState.language]?.[key] || key,
 }));
 
 vi.mock("react-circle-flags", () => ({
@@ -99,5 +99,17 @@ describe("CountryDropdown", () => {
 
     expect(screen.queryByText("Δεν βρέθηκε χώρα")).not.toBeInTheDocument();
     expect(screen.getByText("Ελλάδα")).toBeInTheDocument();
+  });
+
+  it("names countries through the platform in any interface language, searchable by that name", async () => {
+    i18nState.language = "de";
+    const user = userEvent.setup();
+
+    render(<CountryDropdown defaultValue="GRC" />);
+    expect(screen.getByRole("combobox")).toHaveTextContent("Griechenland");
+
+    await user.click(screen.getByRole("combobox"));
+    await user.type(screen.getByPlaceholderText("Search country"), "Deutschland");
+    expect(screen.getByText("Deutschland")).toBeInTheDocument();
   });
 });

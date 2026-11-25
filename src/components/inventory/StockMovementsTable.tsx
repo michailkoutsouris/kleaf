@@ -31,13 +31,12 @@ import {
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { NUMERIC_DATE, formatDate as formatLocaleDate, formatNumber } from "@/lib/formats";
 import { type InventoryStockMovement } from "@/lib/storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { t, getLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import {
   PackagePlus,
   PackageMinus,
@@ -122,19 +121,9 @@ const getMovementBadge = (type: string) => {
 
 const formatDate = (dateString: string | undefined) => {
   if (!dateString) return "-";
-  const locale = getLanguage() === "el" ? el : enUS;
-  try {
-    return format(new Date(dateString), "dd/MM/yyyy HH:mm", { locale });
-  } catch {
-    return "-";
-  }
+  return formatLocaleDate(dateString, { ...NUMERIC_DATE, hour: "2-digit", minute: "2-digit" });
 };
 
-const formatNumber = (num: number) => {
-  return new Intl.NumberFormat(
-    getLanguage() === "el" ? "el-GR" : "en-US"
-  ).format(num);
-};
 
 const getMovementDirection = (movement: InventoryStockMovement) => {
   const quantity = Number(movement.quantity ?? 0);

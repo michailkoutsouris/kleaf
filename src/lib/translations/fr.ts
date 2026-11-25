@@ -4615,6 +4615,11 @@ export const fr: Record<string, string> = {
   "Choose a passphrase.": "Choisissez une phrase secrète.",
   "Issue a new recovery key first.": "Émettez d'abord une nouvelle clé de récupération.",
   "Open a business file first.": "Ouvrez d'abord un fichier d'entreprise.",
+  "Formats": "Formats",
+  "How dates, times, numbers and amounts look. The interface language does not change them.": "L'apparence des dates, des heures, des nombres et des montants. La langue de l'interface ne les modifie pas.",
+  "Regional format": "Format régional",
+  "Follow the computer": "Comme l'ordinateur",
+  "Example:": "Exemple :",
 
   // Desktop app: Remember on this computer (Linux keyring)
   "Remember on this computer": "Mémoriser sur cet ordinateur",

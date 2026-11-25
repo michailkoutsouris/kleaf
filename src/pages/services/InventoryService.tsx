@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { t, getLanguage } from "@/lib/i18n";
+import { formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import {
   Plus,
   AlertTriangle,
@@ -333,17 +334,12 @@ const InventoryService = () => {
     };
   }, [items]);
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat(
-      getLanguage() === "el" ? "el-GR" : "en-US",
-    ).format(num);
-  };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(getLanguage() === "el" ? "el-GR" : "en-US", {
+    return formatNumber(amount, {
       style: "currency",
       currency: "EUR",
-    }).format(amount);
+    });
   };
 
   const showInitialSkeleton = inventoryInitialLoading;

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FolderOpen, Loader2, RotateCcw, Save } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate } from "@/lib/formats";
 import {
   desktop,
   showRestoreScreen,
@@ -13,14 +14,11 @@ import {
   type DesktopError,
   type KorvinDesktop,
 } from "@/lib/desktop";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 
 function lastBackupText(last: BackupRecord | null) {
   if (!last) return t("No backup yet");
-  const when = new Date(last.at).toLocaleString(getLanguage() === "el" ? "el-GR" : "en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const when = formatDate(last.at, { dateStyle: "medium", timeStyle: "short" });
   const kind = last.automatic ? t("automatic") : t("on demand");
   return last.ok
     ? `${t("Succeeded")} · ${when} (${kind})`

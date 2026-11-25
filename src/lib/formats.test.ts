@@ -1,0 +1,127 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import presetFile from "../../data/country-presets.json";
+
+const presets = presetFile.presets;
+
+// The desktop shell hands the computer's locale to the UI as
+// `korvinDesktop.systemLocale` (desktop/preload.ts); the helper reads it on load.
+async function formatsOn(systemLocale: string | undefined) {
+  vi.stubGlobal("korvinDesktop", systemLocale === undefined ? undefined : { systemLocale });
+  vi.resetModules();
+  return import("@/lib/formats");
+}
+
+const NOV_25 = new Date(2026, 10, 25, 14, 5);
+
+afterEach(() => {
+  localStorage.clear();
+});
+
+describe("formats follow the computer's locale", () => {
+  it("formats numbers and dates the German way on a de-DE computer", async () => {
+    const { formatNumber, formatDate } = await formatsOn("de-DE");
+
+    expect(formatNumber(1234.56, { minimumFractionDigits: 2 })).toBe("1.234,56");
+    expect(formatDate(NOV_25)).toBe("25.11.2026");
+  });
+
+  it("formats numbers and dates the US way on an en-US computer", async () => {
+    const { formatNumber, formatDate } = await formatsOn("en-US");
+
+    expect(formatNumber(1234.56, { minimumFractionDigits: 2 })).toBe("1,234.56");
+    expect(formatDate(NOV_25)).toBe("11/25/2026");
+  });
+
+  it("reads macOS's region override, as in English with the region set to Germany", async () => {
+    const { formatLocale, formatNumber } = await formatsOn("en-US@rg=dezzzz");
+
+    expect(formatLocale()).toBe("en-DE");
+    expect(formatNumber(1234.56, { minimumFractionDigits: 2 })).toBe("1.234,56");
+  });
+
+  it("falls back to the browser's locale outside the desktop app or for a tag it cannot read", async () => {
+    expect((await formatsOn(undefined)).formatLocale()).toBe(navigator.language);
+    expect((await formatsOn("not a locale")).formatLocale()).toBe(navigator.language);
+  });
+});
+
+describe("the format override in Settings", () => {
+  it("formats in Greek with English as the interface language, keeps it across a restart and can follow the computer again", async () => {
+    const { setLanguage } = await import("@/lib/i18n");
+    setLanguage("en");
+    const formats = await formatsOn("en-US");
+    const changed = vi.fn();
+    formats.subscribeFormats(changed);
+
+    formats.setFormatOverride("el-GR");
+    expect(changed).toHaveBeenCalled();
+    expect(formats.formatNumber(1234.56, { minimumFractionDigits: 2 })).toBe("1.234,56");
+    expect(formats.formatDate(NOV_25)).toBe("25/11/2026");
+
+    const restarted = await formatsOn("en-US");
+    expect(restarted.getFormatOverride()).toBe("el-GR");
+    expect(restarted.formatDate(NOV_25)).toBe("25/11/2026");
+
+    restarted.setFormatOverride(null);
+    expect(restarted.formatDate(NOV_25)).toBe("11/25/2026");
+    expect((await formatsOn("en-US")).getFormatOverride()).toBeNull();
+  });
+});
+
+describe("the first day of the week", () => {
+  it("is the locale's: Monday for de-DE and el-GR, Sunday for en-US", async () => {
+    expect((await formatsOn("de-DE")).weekStartsOn()).toBe(1);
+    expect((await formatsOn("el-GR")).weekStartsOn()).toBe(1);
+    const us = await formatsOn("en-US");
+    expect(us.weekStartsOn()).toBe(0);
+
+    us.setFormatOverride("de-DE");
+    expect(us.weekStartsOn()).toBe(1);
+  });
+});
+
+describe("country names", () => {
+  it("come from the platform in the interface language, whatever the format locale", async () => {
+    const { countryName } = await formatsOn("en-US");
+    const { setLanguage } = await import("@/lib/i18n");
+
+    setLanguage("de");
+    expect(countryName("GR")).toBe("Griechenland");
+    setLanguage("fr");
+    expect(countryName("DE")).toBe("Allemagne");
+    setLanguage("en");
+    expect(countryName("DE")).toBe("Germany");
+  });
+});
+
+describe("amounts", () => {
+  it("use the format locale with the business currency", async () => {
+    await formatsOn("de-DE");
+    const { formatMoney } = await import("@/shared/currency");
+
+    expect(formatMoney(1234.5, "EUR")).toBe("1.234,50\u00a0€");
+    expect(formatMoney(1234.5, "USD")).toBe("1.234,50\u00a0$");
+  });
+});
+
+describe("relative times", () => {
+  it("name the largest whole unit in the format locale", async () => {
+    const now = NOV_25.getTime();
+    const threeDaysAgo = now - 3 * 86_400_000 - 3_600_000;
+    expect((await formatsOn("en-US")).formatTimeAgo(threeDaysAgo, now)).toBe("3 days ago");
+    expect((await formatsOn("de-DE")).formatTimeAgo(threeDaysAgo, now)).toBe("vor 3 Tagen");
+    expect((await formatsOn("en-US")).formatTimeAgo(now - 20_000, now)).toBe("20 seconds ago");
+  });
+});
+
+describe("the locales Settings offers", () => {
+  it("cover every country preset's locale and US English", async () => {
+    const { FORMAT_LOCALES } = await formatsOn("en-US");
+    const presetLocales = Object.values(presets)
+      .map((preset) => preset.locale.locale)
+      .filter((locale) => locale.includes("-"));
+
+    expect([...FORMAT_LOCALES].sort()).toEqual([...presetLocales, "en-US"].sort());
+  });
+});

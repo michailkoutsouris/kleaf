@@ -9,7 +9,7 @@ import { Slider } from "@/components/ui/slider";
 import { CheckCircle2, CircleOff, Save, Wallet } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { savePayment, type Bill, type PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
 
@@ -102,7 +102,6 @@ export function ExpenseActionsDialog({
 }: ExpenseActionsDialogProps) {
   const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
-  const locale = getLanguage() === "el" ? "el-GR" : "en-US";
   const [selected, setSelected] = useState<BillStatus>("unpaid");
   const [amount, setAmount] = useState("0");
   const [saving, setSaving] = useState(false);
@@ -115,7 +114,7 @@ export function ExpenseActionsDialog({
     }
   }, [open, bill?.id, bill?.status]);
 
-  const money = (value: number) => formatMoney(value, currencyCode, { locale });
+  const money = (value: number) => formatMoney(value, currencyCode);
   const max = bill?.amount ?? 0;
   const paid = Math.max(0, Math.min(max, Number(amount) || 0));
 

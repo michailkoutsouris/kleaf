@@ -38,7 +38,8 @@ import {
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { formatDate, formatLocale } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { deleteBill, type Bill, type Supplier } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
 
@@ -88,12 +89,12 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
     [actionsBillId, bills],
   );
 
-  const locale = getLanguage() === "en" ? "en-GB" : "el-GR";
+  const locale = formatLocale(); // memo key: formats changed
 
   const moneyFormatter = useMemo(
     () => ({
       format: (amount: number) =>
-        formatMoney(amount, organizationCurrency, { locale }),
+        formatMoney(amount, organizationCurrency),
     }),
     [locale, organizationCurrency]
   );
@@ -110,7 +111,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
     (rawDate: string) => {
       const parsedDate = parseDateString(rawDate);
       if (!parsedDate) return "-";
-      return new Date(`${parsedDate}T00:00:00`).toLocaleDateString(locale, {
+      return formatDate(new Date(`${parsedDate}T00:00:00`), {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",

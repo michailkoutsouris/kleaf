@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { ChevronDown, Save } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { numberFormat } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import {
   updatePersonnel,
   type Personnel,
@@ -47,10 +48,7 @@ export function PersonnelAppointmentTopicsSection({
     [topics],
   );
   const editing = activePersonnel.find((person) => person.id === expandedId);
-  const currency = new Intl.NumberFormat(
-    getLanguage() === "el" ? "el-GR" : "en-GB",
-    { style: "currency", currency: "EUR" },
-  );
+  const currency = numberFormat({ style: "currency", currency: "EUR" });
 
   const togglePerson = (person: Personnel) => {
     if (expandedId === person.id) {

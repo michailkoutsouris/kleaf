@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
-import { getLanguage } from "@/lib/i18n";
+import { NUMERIC_DATE, formatDate, formatNumber } from "@/lib/formats";
+
 import { cn } from "@/lib/utils";
 import {
   Card,
@@ -785,7 +784,7 @@ const AccommodationService = () => {
               title={t("Total Bookings")}
               value={
                 <span className="font-mono tabular-nums">
-                  {metrics.totalBookings.toLocaleString()}
+                  {formatNumber(metrics.totalBookings)}
                 </span>
               }
               icon={FileText}
@@ -794,7 +793,7 @@ const AccommodationService = () => {
               title={t("Active Integrations")}
               value={
                 <span className="font-mono tabular-nums">
-                  {integrationCount.toLocaleString()}
+                  {formatNumber(integrationCount)}
                 </span>
               }
               icon={Mail}
@@ -898,12 +897,9 @@ const AccommodationService = () => {
                             <TableCell>
                               {credential.last_used_at ? (
                                 <DataTableDateText>
-                                  {format(
+                                  {formatDate(
                                     new Date(credential.last_used_at),
-                                    "dd/MM/yyyy, HH:mm:ss",
-                                    {
-                                      locale: getLanguage() === "el" ? el : enUS,
-                                    }
+                                    { ...NUMERIC_DATE, hour: "2-digit", minute: "2-digit", second: "2-digit" },
                                   )}
                                 </DataTableDateText>
                               ) : (
@@ -991,12 +987,9 @@ const AccommodationService = () => {
                             <span className="flex items-center gap-1 text-sm text-muted-foreground">
                               <Clock className="h-3 w-3" />
                               {t("Last sync")}:{" "}
-                              {format(
+                              {formatDate(
                                 new Date(gmailLastSync),
-                                "dd/MM/yyyy, HH:mm:ss",
-                                {
-                                  locale: getLanguage() === "el" ? el : enUS,
-                                }
+                                { ...NUMERIC_DATE, hour: "2-digit", minute: "2-digit", second: "2-digit" },
                               )}
                             </span>
                           ) : null}

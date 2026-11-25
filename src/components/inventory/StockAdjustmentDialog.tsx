@@ -14,9 +14,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatNumber } from "@/lib/formats";
 import { createStockMovement, type InventoryItem } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
-import { t, getLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { cn } from "@/lib/utils";
 import { Plus, Minus, RotateCcw, X, Check } from "@/components/ui/phosphor-icons";
@@ -202,10 +203,6 @@ const StockAdjustmentDialog = ({
     });
   };
 
-  const formatNumber = (num: number) =>
-    new Intl.NumberFormat(
-      getLanguage() === "el" ? "el-GR" : "en-US",
-    ).format(num);
 
   const calculateNewStock = () => {
     if (!item) return 0;

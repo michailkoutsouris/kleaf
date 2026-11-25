@@ -10,8 +10,6 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 import { Link, useNavigate } from "react-router-dom";
-import { formatDistanceToNowStrict } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import {
   ArrowUpDown,
   CalendarDays,
@@ -37,7 +35,8 @@ import {
   getCustomerTypeMeta,
 } from "@/components/customers/customer-ui";
 import { useToast } from "@/hooks/use-toast";
-import { t, getLanguage } from "@/lib/i18n";
+import { formatTimeAgo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { deleteCustomer, type Customer } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -165,7 +164,6 @@ const CustomersTable = ({
   }>({ open: false, customerId: null, customerName: null });
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
 
-  const locale = getLanguage() === "el" ? el : enUS;
   useEffect(() => {
     markLocalFirstTiming("CustomersTable render customers", {
       count: customers.length,
@@ -619,13 +617,7 @@ const CustomersTable = ({
 
     if (customer.last_purchase_date) {
       try {
-        relativePurchase = formatDistanceToNowStrict(
-          new Date(customer.last_purchase_date),
-          {
-            addSuffix: true,
-            locale,
-          },
-        );
+        relativePurchase = formatTimeAgo(customer.last_purchase_date);
       } catch {
         relativePurchase = null;
       }

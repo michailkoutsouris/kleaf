@@ -4,6 +4,7 @@ import { CalendarGlyph, Clock, X } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
 type ManagePayload = {
@@ -20,8 +21,8 @@ type ManagePayload = {
   days: Array<{ date: string; slots: string[] }>;
 };
 
-const formatDate = (value: string) =>
-  new Date(value).toLocaleString(undefined, {
+const formatWhen = (value: string) =>
+  formatDate(value, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -31,7 +32,7 @@ const formatDate = (value: string) =>
   });
 
 const dayLabel = (value: string) =>
-  new Date(`${value}T12:00:00`).toLocaleDateString(undefined, {
+  formatDate(new Date(`${value}T12:00:00`), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -121,7 +122,7 @@ export default function ManageBookingPage() {
               <CardHeader><CardTitle className="text-base">{t("Current appointment")}</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 <p className="font-medium">{payload.appointment.customerName}</p>
-                <p className="text-sm text-muted-foreground">{formatDate(payload.appointment.scheduledStart)}</p>
+                <p className="text-sm text-muted-foreground">{formatWhen(payload.appointment.scheduledStart)}</p>
                 <p className="text-xs text-muted-foreground">{t("Reference")}: {payload.appointment.reference}</p>
                 <p className="text-xs text-muted-foreground">{t("Changes are allowed up to")} {payload.cancelNoticeHours}h {t("before the appointment.")}</p>
               </CardContent>

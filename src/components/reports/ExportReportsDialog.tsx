@@ -8,6 +8,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { downloadCsv } from "@/lib/csv-export";
+import { formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { rpcApi, rpcQuery } from "@/lib/rpc-client";
 import {
@@ -70,7 +71,7 @@ export function ExportReportsDialog({
     const l = resolveReportLabels(catalog, report.config);
     const valueHeader = l.isCount ? t("Number of records") : `${t(AGG_LABELS[l.aggKey])} · ${t(l.metricLabel)}`;
     const groupHeader = t(l.groupLabel);
-    const fmt = (v: number) => (l.money ? formatAmount(v) : v.toLocaleString());
+    const fmt = (v: number) => (l.money ? formatAmount(v) : formatNumber(v));
     const meta: Array<{ label: string; value: string }> = [
       { label: t("Data source"), value: t(l.sourceLabel) },
       { label: t("Measure"), value: valueHeader },
@@ -96,7 +97,7 @@ export function ExportReportsDialog({
           const rows = results[i].rows;
           return {
             title: report.name,
-            generatedAt: new Date().toLocaleString(),
+            generatedAt: formatDate(new Date(), { dateStyle: "medium", timeStyle: "short" }),
             meta: d.meta,
             groupHeader: d.groupHeader,
             valueHeader: d.valueHeader,

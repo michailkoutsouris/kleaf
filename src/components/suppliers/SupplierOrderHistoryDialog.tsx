@@ -20,7 +20,7 @@ import {
   formatSupplierCurrency,
   formatSupplierDate,
 } from "@/components/suppliers/supplier-ui";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import type {
   InventorySupplier,
   PurchaseOrder,
@@ -28,7 +28,7 @@ import type {
   PurchaseOrderStatus,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { formatMoney, getCurrencyLocale } from "@/shared/currency";
+import { formatMoney } from "@/shared/currency";
 
 const ORDER_STATUS_BADGE: Record<
   PurchaseOrderStatus,
@@ -123,9 +123,7 @@ function SupplierOrderHistory({
   supplierCurrency?: string;
 }) {
   const formatOrderAmount = (amount: number, currency: string | undefined) =>
-    formatMoney(amount, currency || supplierCurrency, {
-      locale: getCurrencyLocale(getLanguage() === "el" ? "el" : "en"),
-    });
+    formatMoney(amount, currency || supplierCurrency);
 
   const totalOrderValue = orders.reduce((sum, order) => {
     if (order.status === "cancelled") return sum;

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setFormatOverride } from "@/lib/formats";
 import { setLanguage } from "@/lib/i18n";
 import type { CalendarPageData } from "@/lib/calendar-events";
 
@@ -19,8 +20,10 @@ vi.mock("@fullcalendar/react", async () => {
       {
         events?: Array<{ id?: string; title?: string }>;
         initialView?: string;
+        firstDay?: number;
+        locale?: string;
       }
-    >(({ events = [], initialView }, ref) => {
+    >(({ events = [], initialView, firstDay, locale }, ref) => {
       React.useImperativeHandle(ref, () => ({
         getApi: () => ({
           changeView: changeViewMock,
@@ -31,7 +34,12 @@ vi.mock("@fullcalendar/react", async () => {
       }));
 
       return (
-        <div data-testid="full-calendar" data-view={initialView}>
+        <div
+          data-testid="full-calendar"
+          data-view={initialView}
+          data-first-day={firstDay}
+          data-locale={locale}
+        >
           {events.map((event) => (
             <div key={event.id}>{event.title}</div>
           ))}
@@ -208,6 +216,20 @@ describe("/operations/calendar", () => {
       expect(screen.getByText("Team planning")).toBeInTheDocument();
       expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
     });
+  });
+
+  it("starts the week on the format locale's first day and formats in that locale", async () => {
+    setFormatOverride("en-US");
+    const { unmount } = render(<CalendarService />);
+    const calendar = await screen.findByTestId("full-calendar");
+    expect(calendar).toHaveAttribute("data-first-day", "0");
+    expect(calendar).toHaveAttribute("data-locale", "en-US");
+    unmount();
+
+    setFormatOverride("de-DE");
+    render(<CalendarService />);
+    expect(await screen.findByTestId("full-calendar")).toHaveAttribute("data-first-day", "1");
+    setFormatOverride(null);
   });
 
   it("changes FullCalendar views from the shared view controls", async () => {

@@ -2,6 +2,8 @@
 // that shape: it holds no country-specific rules.
 import * as z from "zod";
 
+import { dateKeyInTimeZone } from "@/lib/formats";
+
 import { normalizeCurrencyCode } from "./currency";
 
 export const DOCUMENT_KINDS = ["invoice", "receipt", "creditNote", "deliveryNote", "quote"] as const;
@@ -95,7 +97,7 @@ function crossCheck(preset: CountryPreset): string[] {
   }
   try {
     Intl.getCanonicalLocales(preset.locale.locale);
-    if (preset.locale.timeZone) new Intl.DateTimeFormat("en", { timeZone: preset.locale.timeZone });
+    if (preset.locale.timeZone) dateKeyInTimeZone(preset.locale.timeZone);
   } catch {
     problems.push("locale hints name an unknown locale or time zone");
   }

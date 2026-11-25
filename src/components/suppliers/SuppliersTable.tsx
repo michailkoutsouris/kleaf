@@ -399,9 +399,7 @@ const SuppliersTable = ({
         cell: ({ row }) => {
           const supplier = row.original;
           const supplierCountry = formatCountryDisplayName(
-            supplier.country,
-            getLanguage() === "el" ? "el" : "en",
-          );
+            supplier.country);
           const typeMeta = getSupplierTypeMeta(supplier.supplierType);
           return (
             <div className="flex min-w-0 items-center gap-3">
@@ -660,9 +658,7 @@ const SuppliersTable = ({
       cardDisplayMode === "expanded" ||
       expandedSupplierIds.includes(supplier.id);
     const supplierCountry = formatCountryDisplayName(
-      supplier.country,
-      getLanguage() === "el" ? "el" : "en",
-    );
+      supplier.country);
     const supplierSubtitle =
       supplier.legalName && supplier.legalName !== supplier.name
         ? supplier.legalName

@@ -293,6 +293,10 @@ function unlockSecret(secret: unknown) {
 const chosenBackups = new Map<number, string>();
 
 function registerIpc() {
+  // The computer's locale for formats, read by the preload once per page; it is no secret.
+  ipcMain.on("korvin:system-locale", (event) => {
+    event.returnValue = app.getSystemLocale();
+  });
   ipcMain.handle("korvin:status", (event) => (fromApp(event), status()));
 
   ipcMain.handle("korvin:create", async (event, passphrase: unknown) => {

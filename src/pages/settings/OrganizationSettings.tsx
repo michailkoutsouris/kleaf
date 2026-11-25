@@ -6,6 +6,7 @@ import { BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity"
 import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
+import { FormatsSettingsCard } from "@/components/settings/FormatsSettingsCard";
 import { IdlePeriodSettingsCard } from "@/components/settings/IdlePeriodSettingsCard";
 import { MydataSettingsCard } from "@/components/settings/MydataSettingsCard";
 import { PaymentSettingsCard } from "@/components/settings/PaymentSettingsCard";
@@ -14,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { desktop } from "@/lib/desktop";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { businessProfileSchema, validateInput } from "@/lib/validation";
 import {
   DEFAULT_SETTINGS,
@@ -134,9 +135,7 @@ const OrganizationSettings = () => {
       });
       toast({
         title: t("Financial settings updated"),
-        description: formatMoney(baseAmount, organizationCurrency, {
-          locale: getLanguage() === "el" ? "el-GR" : "en-US",
-        }),
+        description: formatMoney(baseAmount, organizationCurrency),
       });
     } catch {
       toast({
@@ -316,6 +315,9 @@ const OrganizationSettings = () => {
 
           {/* ── Procurement approvals ───────────────── */}
           <ProcurementSettingsCard />
+
+          {/* ── Formats (this computer) ───────────────── */}
+          <FormatsSettingsCard />
 
           {/* ── Lock (desktop app only) ───────────────── */}
           {desktop ? <IdlePeriodSettingsCard api={desktop} /> : null}

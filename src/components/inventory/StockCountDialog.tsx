@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { formatNumber } from "@/lib/formats";
 import {
   reconcileInventoryStockCount,
   type InventoryItem,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
-import { t, getLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { cn } from "@/lib/utils";
 import { ClipboardList, X, Check } from "@/components/ui/phosphor-icons";
@@ -49,10 +50,6 @@ const StockCountDialog = ({
     }
   };
 
-  const formatNumber = (num: number) =>
-    new Intl.NumberFormat(
-      getLanguage() === "el" ? "el-GR" : "en-US",
-    ).format(num);
 
   const parsedCount = Number.parseFloat(countedQuantity);
   const countedValue = Number.isFinite(parsedCount) ? parsedCount : 0;

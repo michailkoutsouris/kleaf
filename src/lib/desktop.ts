@@ -17,6 +17,8 @@ export type BackupStatus = { folder: string | null; last: BackupRecord | null };
 export { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "./idle-periods";
 
 export type KorvinDesktop = {
+  /** The computer's locale for formats (Electron's app.getSystemLocale()), e.g. "de-DE". */
+  systemLocale: string;
   status(): Promise<DesktopReply<BusinessFileStatus>>;
   /** Asks where to save the new business file; null when the person cancels. */
   create(passphrase: string): Promise<DesktopReply<{ recoveryKey: string } | DesktopError> | null>;

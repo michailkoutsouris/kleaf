@@ -127,7 +127,8 @@ describe("/operations/crm", () => {
     expect(screen.getByLabelText("Open activity")).toBeInTheDocument();
     expect(screen.getByLabelText("Edit lead")).toBeInTheDocument();
     expect(screen.getByLabelText("Delete lead")).toBeInTheDocument();
-    expect(screen.getByText("20 Jul 2026")).toBeInTheDocument();
+    // Formats follow the computer (en-US in jsdom), not the English interface.
+    expect(screen.getByText("Jul 20, 2026")).toBeInTheDocument();
     expect(
       document.querySelector("[data-horizontal-scroll-viewport]"),
     ).toHaveClass("korvin-scrollbar-hidden", "overflow-x-auto", "pb-2");

@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { formatDate, formatNumber } from "@/lib/formats";
 import { getLanguage, setLanguage, t, type Language } from "@/lib/i18n";
 import { resolveAppointmentTopicForStaff } from "@/lib/appointment-scheduling";
 import { cn } from "@/lib/utils";
@@ -72,10 +73,7 @@ type BookingPayload = {
 };
 
 const dayLabel = (date: string) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString(
-    getLanguage() === "el" ? "el-GR" : "en-GB",
-    { weekday: "short", day: "numeric", month: "short" },
-  );
+  formatDate(new Date(`${date}T12:00:00`), { weekday: "short", day: "numeric", month: "short" });
 
 const Choice = ({
   selected,
@@ -240,10 +238,7 @@ export default function BookingPage() {
   const activeDay = payload?.days.find((day) => day.date === selectedDate);
   const currency = payload?.theme.currency || "EUR";
   const formatMoney = (value: number) =>
-    value.toLocaleString(getLanguage() === "el" ? "el-GR" : "en-GB", {
-      style: "currency",
-      currency,
-    });
+    formatNumber(value, { style: "currency", currency });
 
   const submit = async () => {
     if (!selectedDate || !selectedTime || !locationId || !serviceId || !staffId) return;

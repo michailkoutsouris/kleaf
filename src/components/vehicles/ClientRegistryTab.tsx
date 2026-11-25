@@ -52,6 +52,7 @@ import {
   X,
 } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { invalidateRpc } from "@/lib/query-client";
@@ -86,7 +87,7 @@ const ENTRY_TYPE_LABELS: Record<ClientRegistryEntry["entryType"], string> = {
 const REGISTRY_QUERIES = ["clientRegistry.listEntries"];
 
 const formatWhen = (ms?: number | null) =>
-  ms ? new Date(ms).toLocaleString("el-GR", { dateStyle: "short", timeStyle: "short" }) : null;
+  ms ? formatDate(ms, { dateStyle: "short", timeStyle: "short" }) : null;
 
 /**
  * Ψηφιακό πελατολόγιο tab (Vehicles page): the real-time vehicle entry/exit

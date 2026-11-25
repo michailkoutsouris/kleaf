@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -15,12 +16,12 @@ import { cn } from "@/lib/utils";
 const EPSILON = 0.005;
 
 const formatAmount = (value: number, currencyCode?: string | null) =>
-  new Intl.NumberFormat(undefined, {
+  formatNumber(value, {
     style: "currency",
     currency: currencyCode || "EUR",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value);
+  });
 
 /* ------------------------------------------------------------------ */
 /*  VarianceText — signed, tinted amount                               */

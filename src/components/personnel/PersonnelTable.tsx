@@ -20,8 +20,6 @@ import {
   UsersRound,
   type LucideIcon,
 } from "@/components/ui/phosphor-icons";
-import { format } from "date-fns";
-import { el } from "date-fns/locale";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +40,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate as formatLocaleDate } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import {
   deletePersonnel,
@@ -70,7 +69,7 @@ const formatDate = (date: string | null | undefined) => {
   if (!date) {
     return "";
   }
-  return format(new Date(date), "dd/MM/yyyy", { locale: el });
+  return formatLocaleDate(date);
 };
 
 const formatPhoneHref = (phone: string) =>

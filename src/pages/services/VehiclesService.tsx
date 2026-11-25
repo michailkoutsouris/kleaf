@@ -28,6 +28,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
@@ -302,7 +303,7 @@ const VehiclesService = () => {
               title={t("All Vehicles")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.totalVehicles ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.totalVehicles ?? 0)}
                 </span>
               }
               icon={Car}
@@ -311,7 +312,7 @@ const VehiclesService = () => {
               title={t("Active Repair Orders")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.openRepairOrders ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.openRepairOrders ?? 0)}
                 </span>
               }
               icon={Wrench}
@@ -320,7 +321,7 @@ const VehiclesService = () => {
               title={t("Upcoming This Week")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.upcomingThisWeek ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.upcomingThisWeek ?? 0)}
                 </span>
               }
               icon={CalendarGlyph}
@@ -329,7 +330,7 @@ const VehiclesService = () => {
               title={t("Listings Available")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.listingsAvailable ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.listingsAvailable ?? 0)}
                 </span>
               }
               icon={Tag}

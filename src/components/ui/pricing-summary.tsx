@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Separator } from "@/components/ui/separator";
 import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/shared/currency";
 
@@ -37,8 +37,7 @@ export function PricingSummary({
   totalLabel,
   className,
 }: PricingSummaryProps) {
-  const locale = getLanguage() === "el" ? "el-GR" : "en-US";
-  const money = (value: number) => formatMoney(value, currency, { locale });
+  const money = (value: number) => formatMoney(value, currency);
   const visible = rows.filter((row) => Number(row.value) !== 0);
 
   return (

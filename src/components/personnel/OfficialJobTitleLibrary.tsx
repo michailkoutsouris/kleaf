@@ -40,6 +40,7 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
+import { formatNumber } from "@/lib/formats";
 import {
   OFFICIAL_JOB_TITLE_SOURCE,
   OFFICIAL_JOB_TITLES,
@@ -260,7 +261,7 @@ const OfficialJobTitleLibrary = ({
 
             <p className="text-xs text-muted-foreground">
               {OFFICIAL_JOB_TITLE_SOURCE.version} ·{" "}
-              {OFFICIAL_JOB_TITLE_SOURCE.count.toLocaleString()}{" "}
+              {formatNumber(OFFICIAL_JOB_TITLE_SOURCE.count)}{" "}
               {t("official occupations")}
             </p>
           </CardContent>
