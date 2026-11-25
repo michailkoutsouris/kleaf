@@ -2995,6 +2995,9 @@ const getLowStockItems = async (): Promise<InventoryItem[]> =>
 const INVENTORY_STOCK_RPC_QUERIES = [
   "inventory.listStockMovements",
   "inventory.listStockCounts",
+  "inventory.listCountDueItems",
+  "tracking.listSerials",
+  "tracking.listLots",
   "inventory.listInventoryItems",
   "inventory.getInventoryItem",
   "inventory.listLowStockItems",
@@ -3037,6 +3040,7 @@ export const reconcileInventoryStockCount = async (
   const result = await rpcMutation<{ stockCount?: InventoryStockCount }>(
     rpcApi.inventory.reconcileStockCount,
     {
+      syncId: countId,
       countNumber: countId,
       countType: "single_item",
       status: "reconciled",

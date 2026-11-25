@@ -155,4 +155,22 @@ describe("InventoryItemDialog", () => {
       }),
     );
   });
+
+  it("keeps the item's serial or lot tracking and warranty when saving it", async () => {
+    getInventorySuppliers.mockResolvedValue([supplierFixture]);
+    fetchProductServiceTemplates.mockResolvedValue([templateFixture]);
+    const tracked: InventoryItem = { ...itemFixture, trackingMode: "serial", warrantyMonths: 24 };
+    getInventoryItemById.mockResolvedValue(tracked);
+    saveInventoryItem.mockResolvedValue(tracked);
+
+    render(<InventoryItemDialog open onClose={vi.fn()} item={tracked} categories={[]} onUpdate={vi.fn()} />);
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("SKU-1")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /update item/i }));
+
+    await waitFor(() => {
+      expect(saveInventoryItem).toHaveBeenCalledWith(expect.objectContaining({ trackingMode: "serial", warrantyMonths: 24 }));
+    });
+  });
 });
