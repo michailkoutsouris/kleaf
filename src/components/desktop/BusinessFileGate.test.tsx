@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DesktopGate } from "@/components/desktop/BusinessFileGate";
 import type { BusinessFileStatus, KorvinDesktop } from "@/lib/desktop";
@@ -71,14 +71,94 @@ describe("the unlock screen with Remember on this computer", () => {
   });
 });
 
+/** First run: no business file yet. `create` answers with a recovery key. */
+const firstRun = () =>
+  fakeDesktop(false, {
+    status: vi.fn(async () => ({ status: 200, body: { path: null, locked: true, keyringUnlock: false } })),
+    create: vi.fn(async () => ({ status: 200, body: { recoveryKey: "AAAA-BBBB" } })),
+  });
+
+describe("setup's business-country step", () => {
+  // jsdom lacks the pointer-capture methods Radix Select calls.
+  beforeAll(() => {
+    Object.assign(HTMLElement.prototype, {
+      hasPointerCapture: () => false,
+      setPointerCapture: () => {},
+      releasePointerCapture: () => {},
+    });
+  });
+
+  async function chooseCountry(user: ReturnType<typeof userEvent.setup>, name: string) {
+    await user.click(await screen.findByRole("combobox", { name: "Business country" }));
+    await user.click(screen.getByRole("option", { name }));
+  }
+
+  async function createWithPassphrase(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("heading", { name: "Create your business file" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Passphrase"), "a long passphrase");
+    await user.type(screen.getByLabelText("Repeat the passphrase"), "a long passphrase");
+    await user.click(screen.getByRole("button", { name: "Create business file" }));
+  }
+
+  it("lists all 28 country presets by name, then Other", async () => {
+    const user = await renderGate(firstRun());
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Choose your business country" })).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "Business country" }));
+    const names = within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent);
+
+    expect(names).toHaveLength(29);
+    expect(names).toEqual(expect.arrayContaining(["Greece", "Germany", "Ireland", "Malta", "United Kingdom"]));
+    expect(names.at(-1)).toBe("Other");
+    expect(names.slice(0, -1)).toEqual(names.slice(0, -1).sort((a, b) => a!.localeCompare(b!)));
+  });
+
+  it("creates the business file with a preset's country and no currency question", async () => {
+    const api = firstRun();
+    const user = await renderGate(api);
+
+    await chooseCountry(user, "Greece");
+    expect(screen.queryByRole("combobox", { name: "Business currency" })).not.toBeInTheDocument();
+    await createWithPassphrase(user);
+
+    expect(api.create).toHaveBeenCalledWith("a long passphrase", { country: "GR" });
+    expect(await screen.findByRole("heading", { name: "Your recovery key" })).toBeInTheDocument();
+  });
+
+  it("with Other, asks for the business currency and creates the business file with it", async () => {
+    const api = firstRun();
+    const user = await renderGate(api);
+
+    await chooseCountry(user, "Other");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose your business currency.");
+    await user.click(screen.getByRole("combobox", { name: "Business currency" }));
+    await user.type(screen.getByPlaceholderText("Search currency"), "CHF");
+    await user.click(screen.getByRole("option", { name: /^CHF/ }));
+    await createWithPassphrase(user);
+
+    expect(api.create).toHaveBeenCalledWith("a long passphrase", { country: "OTHER", currency: "CHF" });
+  });
+
+  it("needs a country before the passphrase, and Back returns to it", async () => {
+    const user = await renderGate(firstRun());
+
+    await user.click(await screen.findByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose your business country.");
+    await chooseCountry(user, "Malta");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("button", { name: "Back" }));
+
+    expect(await screen.findByRole("combobox", { name: "Business country" })).toHaveTextContent("Malta");
+  });
+});
+
 describe("the gate's page outline", () => {
   it("gives setup one level-1 heading, its title", async () => {
-    const api = fakeDesktop(false, {
-      status: vi.fn(async () => ({ status: 200, body: { path: null, locked: true, keyringUnlock: false } })),
-    });
-    await renderGate(api);
+    await renderGate(firstRun());
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Create your business file");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Choose your business country");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 

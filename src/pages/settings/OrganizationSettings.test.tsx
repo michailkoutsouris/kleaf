@@ -6,9 +6,10 @@ import { describe, expect, it, vi } from "vitest";
 import OrganizationSettings from "@/pages/settings/OrganizationSettings";
 
 const saveBusinessProfileMock = vi.fn();
+const saved = vi.hoisted(() => ({ settings: undefined as Record<string, unknown> | undefined }));
 
 vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: () => ({ data: undefined }),
+  useRpcQuery: (name: unknown) => ({ data: String(name) === "settings.getSettings" ? saved.settings : undefined }),
 }));
 
 vi.mock("@/hooks/use-toast", () => ({
@@ -65,5 +66,28 @@ describe("Business profile settings", () => {
       0,
     );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("Business country", () => {
+  it("shows the country chosen at setup beside its business currency", async () => {
+    saved.settings = { baseRegisterAmount: 100, currency: "CHF", country: "OTHER", timeZone: "Europe/Zurich", version: 1 };
+    const { unmount } = render(
+      <MemoryRouter>
+        <OrganizationSettings />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Business country" })).toHaveValue("Other");
+    expect(document.getElementById("organizationCurrency")).toHaveTextContent("CHF");
+    unmount();
+
+    saved.settings = { ...saved.settings, currency: "EUR", country: "GR" };
+    render(
+      <MemoryRouter>
+        <OrganizationSettings />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("textbox", { name: "Business country" })).toHaveValue("Greece");
   });
 });

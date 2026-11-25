@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
@@ -35,6 +36,7 @@ import {
   SettingsSection,
 } from "@/components/ui/settings-panel";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { businessCountryName } from "@/lib/business-countries";
 import { t, type Language } from "@/lib/i18n";
 import { APP_VERSION } from "@/lib/version";
 
@@ -82,6 +84,8 @@ const SettingsOverviewMetrics = ({
 };
 
 interface SettingsCashRegisterSectionProps {
+  /** The business country chosen at setup; null in a business file from before setup asked. */
+  country?: string | null;
   baseAmount: number;
   /** The business currency; null until one is chosen. */
   currency: string | null;
@@ -92,6 +96,7 @@ interface SettingsCashRegisterSectionProps {
 }
 
 const SettingsCashRegisterSection = ({
+  country,
   baseAmount,
   currency,
   savingBaseAmount,
@@ -131,6 +136,16 @@ const SettingsCashRegisterSection = ({
         {/* Both rows are wideControl so the select and the money input stretch
             to the SAME column width — without it each cell hugs its own
             content and the two controls end up different sizes. */}
+        {country ? (
+          <SettingsRow
+            wideControl
+            title={t("Business country")}
+            description={t("Chosen when this business file was created. Its country preset filled in the business currency, taxes and document rules.")}
+          >
+            <Input readOnly value={businessCountryName(country)} aria-label={t("Business country")} />
+          </SettingsRow>
+        ) : null}
+
         <SettingsRow
           wideControl
           title={t("Business currency")}

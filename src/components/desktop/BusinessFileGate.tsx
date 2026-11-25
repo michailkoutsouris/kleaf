@@ -1,19 +1,23 @@
 // In the desktop app, nothing from the records renders until a business file
-// is unlocked. The gate shows first-run setup (create a business file, its
-// recovery key, then the backup folder), restoring a backup, or the unlock
-// screen. Lock reloads every window (main process), so the gate is also what a
-// locked window shows.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+// is unlocked. The gate shows first-run setup (the business country, then
+// create a business file, its recovery key and the backup folder), restoring a
+// backup, or the unlock screen. Lock reloads every window (main process), so
+// the gate is also what a locked window shows.
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { CurrencySelect } from "@/components/ui/currency-select";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, ArrowRight, FolderOpen, Loader2, Plus, RotateCcw, Unlock } from "@/components/ui/phosphor-icons";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
+import { businessCountries } from "@/lib/business-countries";
 import {
   desktop,
   desktopErrorText,
@@ -122,10 +126,24 @@ function CreateScreen({
   onRestore: () => void;
   onBack?: () => void;
 }) {
+  const countries = useMemo(businessCountries, []);
+  const [country, setCountry] = useState("");
+  const [currency, setCurrency] = useState("");
+  const [step, setStep] = useState<"country" | "passphrase">("country");
   const [passphrase, setPassphrase] = useState("");
   const [repeated, setRepeated] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A preset with no currency of its own (Other) leaves the business currency to the owner.
+  const asksCurrency = countries.find((choice) => choice.code === country)?.currency === null;
+
+  const next = (event: FormEvent) => {
+    event.preventDefault();
+    if (!country) return setError(t("Choose your business country."));
+    if (asksCurrency && !currency) return setError(t("Choose your business currency."));
+    setError(null);
+    setStep("passphrase");
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -134,7 +152,7 @@ function CreateScreen({
     setError(null);
     setBusy(true);
     try {
-      const reply = await api.create(passphrase);
+      const reply = await api.create(passphrase, asksCurrency ? { country, currency } : { country });
       if (!reply) return; // the person cancelled the save dialog
       if (reply.status === 200) onCreated((reply.body as { recoveryKey: string }).recoveryKey);
       else setError(desktopErrorText(reply.body));
@@ -142,6 +160,80 @@ function CreateScreen({
       setBusy(false);
     }
   };
+
+  const otherWays = (back?: () => void) => (
+    <div className="flex flex-wrap gap-2">
+      {back ? (
+        <Button variant="ghost" onClick={back}>
+          <ArrowLeft className="h-4 w-4" />
+          {t("Back")}
+        </Button>
+      ) : null}
+      <Button variant="ghost" onClick={() => void api.open()}>
+        <FolderOpen className="h-4 w-4" />
+        {t("Open an existing business file")}
+      </Button>
+      <Button variant="ghost" onClick={onRestore}>
+        <RotateCcw className="h-4 w-4" />
+        {t("Restore a backup")}
+      </Button>
+    </div>
+  );
+
+  if (step === "country") {
+    return (
+      <Screen
+        title={t("Choose your business country")}
+        description={t("Your business currency, taxes and document rules start from this country's preset.")}
+      >
+        <form className="space-y-4" onSubmit={next}>
+          <Field>
+            <FieldLabel>{t("Business country")}</FieldLabel>
+            <Select
+              value={country}
+              onValueChange={(value) => {
+                setCountry(value);
+                setError(null);
+              }}
+            >
+              <SelectTrigger autoFocus>
+                <SelectValue placeholder={t("Select a country")} />
+              </SelectTrigger>
+              <SelectContent>
+                {countries.map((choice) => (
+                  <SelectItem key={choice.code} value={choice.code}>
+                    {choice.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          {asksCurrency ? (
+            <Field>
+              <FieldLabel htmlFor="business-currency">{t("Business currency")}</FieldLabel>
+              {/* CurrencySelect closes on navigation, so it needs a router; the gate sits outside the app's. */}
+              <MemoryRouter>
+                <CurrencySelect
+                  id="business-currency"
+                  value={currency || undefined}
+                  onValueChange={(value) => {
+                    setCurrency(value);
+                    setError(null);
+                  }}
+                />
+              </MemoryRouter>
+            </Field>
+          ) : null}
+          <ErrorLine text={error} />
+          <Button type="submit" className="w-full">
+            <ArrowRight className="h-4 w-4" />
+            {t("Continue")}
+          </Button>
+        </form>
+        {otherWays(onBack)}
+      </Screen>
+    );
+  }
 
   return (
     <Screen
@@ -176,22 +268,10 @@ function CreateScreen({
           {t("Create business file")}
         </Button>
       </form>
-      <div className="flex flex-wrap gap-2">
-        {onBack ? (
-          <Button variant="ghost" onClick={onBack}>
-            <ArrowLeft className="h-4 w-4" />
-            {t("Back")}
-          </Button>
-        ) : null}
-        <Button variant="ghost" onClick={() => void api.open()}>
-          <FolderOpen className="h-4 w-4" />
-          {t("Open an existing business file")}
-        </Button>
-        <Button variant="ghost" onClick={onRestore}>
-          <RotateCcw className="h-4 w-4" />
-          {t("Restore a backup")}
-        </Button>
-      </div>
+      {otherWays(() => {
+        setError(null);
+        setStep("country");
+      })}
     </Screen>
   );
 }
