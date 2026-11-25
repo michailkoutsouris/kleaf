@@ -288,7 +288,7 @@ const SupplierDialog = ({
         paymentTerms,
         paymentMethod,
         creditLimit: creditLimit ? parseFloat(creditLimit) : undefined,
-        currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
+        currency: sanitizeText(currency ?? "", 10) || organizationCurrency || undefined,
         bankName: sanitizeText(bankName, 200) || undefined,
         bankIban: sanitizeText(bankIban.toUpperCase(), 50) || undefined,
         contacts: contacts

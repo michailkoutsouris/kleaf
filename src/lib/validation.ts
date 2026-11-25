@@ -830,7 +830,8 @@ export const inventorySupplierProfileSchema = z.object({
   paymentTerms: inventorySupplierPaymentTermsSchema,
   paymentMethod: inventorySupplierPaymentMethodSchema,
   creditLimit: z.number().min(0).max(99999999.99).optional(),
-  currency: currencyCodeSchema,
+  // None named: the supplier takes the business currency, if the file has one yet.
+  currency: currencyCodeSchema.optional(),
   bankName: z.string().max(200).trim().optional(),
   bankIban: z.string().max(50).trim().optional(),
   contacts: z

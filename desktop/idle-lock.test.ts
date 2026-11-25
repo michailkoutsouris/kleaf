@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createIdleLock } from "./idle-lock";
+import { createIdleLock, isPersonInput } from "./idle-lock";
 
 const MINUTE = 60_000;
 
@@ -59,5 +59,26 @@ describe("idle lock", () => {
     idle.setPeriod(1 * MINUTE);
     vi.advanceTimersByTime(60 * MINUTE);
     expect(onIdle).not.toHaveBeenCalled();
+  });
+});
+
+// Regression (the idle-lock e2e test's flakiness): a window opening or closing over the
+// resting pointer sent these to the window beneath, which restarted the idle period, so
+// with other windows coming and going the app locked late or never. Shapes as Electron 45
+// reported them on macOS.
+describe("input that keeps the app unlocked", () => {
+  const resting = { clickCount: 0, movementX: 0, movementY: 0, button: "none", globalX: 483.6, globalY: 567.2, x: 300.6, y: 268.2 };
+
+  it("is the person's: keys, clicks, scrolling and a pointer that moves", () => {
+    expect(isPersonInput({ type: "keyDown" })).toBe(true);
+    expect(isPersonInput({ ...resting, type: "mouseDown" })).toBe(true);
+    expect(isPersonInput({ ...resting, type: "mouseWheel" })).toBe(true);
+    expect(isPersonInput({ ...resting, type: "mouseMove", movementX: 3, movementY: -1 })).toBe(true);
+  });
+
+  it("is not a window passing over a resting pointer", () => {
+    expect(isPersonInput({ ...resting, type: "mouseMove" })).toBe(false);
+    expect(isPersonInput({ ...resting, type: "mouseLeave" })).toBe(false);
+    expect(isPersonInput({ ...resting, type: "mouseEnter" })).toBe(false);
   });
 });

@@ -111,10 +111,11 @@ const SupplierDetailPage = () => {
       { supplierId: parsedSupplierId },
       { enabled: hasValidSupplierId },
     );
+  // Only a supplier that is there has products to ask for (a deleted one's answer 404).
   const { data: productsQueryData } = useRpcQuery(
     api.productSuppliers.listSupplierProducts,
     { supplierId: parsedSupplierId },
-    { enabled: hasValidSupplierId },
+    { enabled: hasValidSupplierId && Boolean(supplierQueryData) },
   );
 
   const supplier = useMemo(
