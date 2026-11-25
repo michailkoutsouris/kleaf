@@ -397,10 +397,26 @@ quantity. An order at or over the procurement settings' `poApprovalThreshold`
 can't move to ordered, partial, received or closed, or be received, until
 `approvePurchaseOrder`, which needs no role (the owner approves) and is in
 History. A serial- or lot-tracked item's receipt line must carry its
-`serials` / `lots`, which the registers take in. The
-Expenses tab's read (`pageData.getCorePageData`) stays on Postgres until
-"Expenses and recurring expenses on SQLite". Tests:
+`serials` / `lots`, which the registers take in. Tests:
 `worker/tests/local/purchase-orders.test.ts`, `desktop/e2e/purchase-orders.spec.ts`.
+
+**Expenses and recurring expenses** (spec story 93) run on the business file.
+An expense is a header-only purchase order: no lines, its amount the subtotal
+it is saved with (`upsertPurchaseOrder` with `items: []`, also on an edit),
+its title in the notes; it never changes stock. The Expenses tab reads
+`pageData.getCorePageData` (`routes/purchaseOrders.ts`: the suppliers and every
+live order as an expense). Recurring expenses (`routes/recurringExpenses.ts`,
+REX-) keep an amount, a cadence (weekly, monthly, quarterly, yearly) and a
+calendar-date `nextDueDate` (its schema refuses one that does not exist).
+Nothing posts on its own: `generateRecurringExpenseBill` is the owner's one
+click, which creates the expense dated on the due date and moves the due date
+on by the cadence in one write transaction (a repeated client mutation id
+replays it), with a History entry for each. The window opens the recurring
+expenses card when one is due and marks it. Tests:
+`worker/tests/local/expenses.test.ts`, `recurring-expenses.test.ts`, the
+header-only cases in `purchase-orders.test.ts`, `src/lib/expenses-routing.test.ts`
+and `desktop/e2e/expenses.spec.ts`. `reminders.listReminders` still reads
+recurring expenses on Postgres until "Dashboard and Needs attention on SQLite".
 
 **Customer sales and receivables** (`routes/customerSales.ts`,
 `routes/receivables.ts`; sales SAL-, lines SLI-, stock impacts SSI-) run on the

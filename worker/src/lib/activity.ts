@@ -321,6 +321,16 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     cascadeRefs: [{ table: "repair_order_items", column: "repair_order_id" }],
     selfBlock: { column: "status", blockedValues: ["invoiced"], label: "invoiced repair order" },
   },
+  recurring_expense: {
+    type: "recurring_expense",
+    table: "recurring_expenses",
+    // A template: the expenses it posted are their own purchase orders, so
+    // nothing references it and undoing a post's due-date move is a plain restore.
+    reversible: true,
+    label: (r) => firstOf(r.name, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
+  },
   register_closure: {
     type: "register_closure",
     table: "register_closures",

@@ -1,4 +1,4 @@
-import { idArg, optionalIdArg, mutationBase, money, dateString, shortText, longText, noArgs, z } from "./common";
+import { idArg, optionalIdArg, mutationBase, money, calendarDate, shortText, longText, noArgs, z } from "./common";
 
 const upsert = z
   .object({
@@ -8,7 +8,7 @@ const upsert = z
     supplierId: shortText.optional().nullable(),
     amount: money,
     cadence: z.enum(["weekly", "monthly", "quarterly", "yearly"]).optional(),
-    nextDueDate: dateString,
+    nextDueDate: calendarDate,
     isActive: z.boolean().optional(),
     notes: longText.optional().nullable(),
   })
