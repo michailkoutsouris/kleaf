@@ -19,6 +19,20 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return { ...actual, rename: (from: string, to: string) => (fsHooks.rename ?? actual.rename)(from, to) };
 });
 
+// A version whose chain predates the settings table made no settings row and read no business time zone.
+vi.mock("../../src/routes/settings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/routes/settings")>();
+  const { hasTable } = await import("../../src/local/deleteGuard");
+  return {
+    ...actual,
+    createSettings: async (db: Parameters<typeof actual.createSettings>[0], organizationId: string) => {
+      if (hasTable(db, "settings")) await actual.createSettings(db, organizationId);
+    },
+    readBusinessTimeZone: async (db: Parameters<typeof actual.readBusinessTimeZone>[0], organizationId: string) =>
+      hasTable(db, "settings") ? actual.readBusinessTimeZone(db, organizationId) : "UTC",
+  };
+});
+
 const CHAIN = fileURLToPath(new URL("../../drizzle-local", import.meta.url));
 const journal = JSON.parse(await readFile(join(CHAIN, "meta/_journal.json"), "utf8")) as {
   entries: Array<{ idx: number; when: number; tag: string }>;
