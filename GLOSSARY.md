@@ -39,6 +39,12 @@ _Avoid_: booking page, online booking
 Time a staff member is off, one-off or repeating weekly or monthly, all day or by hours. It removes their slots from the internal schedule.  
 _Avoid_: holiday, absence (when meaning the rule)
 
+### Sales
+
+**Register closure**  
+A location's end-of-day record of its cash and card takings and the cash counted in the drawer, reconciled against the sales recorded that day. One per location per day.  
+_Avoid_: Z report, daily sales (when meaning the record); closure alone (a staff closure is something else)
+
 ### Documents
 
 **Business profile**  
