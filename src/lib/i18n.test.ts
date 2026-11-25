@@ -62,7 +62,7 @@ describe("language switching", () => {
   });
 
   // The computer's preferred languages (navigator.languages) apply only until
-  // a language is chosen; a computer language that doesn't ship falls back to Greek.
+  // a language is chosen; a computer language that doesn't ship falls back to English.
   it.each([
     { session: "en", local: "el", os: ["de-DE"], starts: "en" },
     { session: null, local: "en", os: ["de-DE"], starts: "en" },
@@ -75,8 +75,9 @@ describe("language switching", () => {
     { session: null, local: null, os: ["es-MX"], starts: "es" },
     { session: null, local: null, os: ["it-CH"], starts: "it" },
     { session: null, local: null, os: ["pt-BR", "es-ES"], starts: "es" },
-    { session: null, local: null, os: ["pt-BR"], starts: "el" },
-    { session: "xx", local: "xx", os: ["pt-BR"], starts: "el" },
+    { session: null, local: null, os: ["pt-BR"], starts: "en" },
+    { session: "xx", local: "xx", os: ["pt-BR"], starts: "en" },
+    { session: null, local: null, os: [], starts: "en" },
   ])(
     "starts in $starts with session=$session, local=$local and computer=$os",
     async ({ session, local, os, starts }) => {

@@ -58,11 +58,12 @@ let currentLanguage: Language = (() => {
     }
     // Then check localStorage (remember-me across sessions)
     const stored = localStorage.getItem("language");
-    const resolved = isLanguage(stored) ? stored : (computerLanguage() ?? "el");
+    // A computer language that doesn't ship falls back to English, the source text.
+    const resolved = isLanguage(stored) ? stored : (computerLanguage() ?? "en");
     applyLanguageToDocument(resolved);
     return resolved;
   }
-  return "el";
+  return "en";
 })();
 
 export const getLanguage = (): Language => currentLanguage;
@@ -98,7 +99,7 @@ export const subscribeLanguage = (onChange: () => void): (() => void) => {
  * language changes so they re-render immediately, no page refresh needed.
  */
 export const useLanguage = (): Language =>
-  useSyncExternalStore(subscribeLanguage, getLanguage, () => "el" as Language);
+  useSyncExternalStore(subscribeLanguage, getLanguage, () => "en" as Language);
 
 export const t = (key: string): string => {
   return translationTable[currentLanguage]?.[key] || key;

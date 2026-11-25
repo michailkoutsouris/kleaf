@@ -34,7 +34,7 @@
       window.localStorage.setItem("language", language);
     }
   } catch (_error) {
-    language = root.lang || "el";
+    language = root.lang || "en";
   }
 
   var prefersDark = false;
