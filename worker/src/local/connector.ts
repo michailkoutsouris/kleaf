@@ -12,7 +12,6 @@ import { McpServer, fromJsonSchema, type JsonSchemaType, type ServerContext } fr
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { chmod, lstat, mkdir, rm } from "node:fs/promises";
 import { createServer, type Server, type Socket } from "node:net";
-import { createRequire } from "node:module";
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -29,7 +28,9 @@ export const connectorDir = (env: NodeJS.ProcessEnv = process.env) =>
 
 /** The peer check's native addon, built by native/build.ts into `nativeDir`. */
 export function nativePeerUid(nativeDir: string): (fd: number) => number {
-  return createRequire(import.meta.url)(join(nativeDir, "peer-user.node")).peerUid;
+  const addon = { exports: {} as { peerUid: (fd: number) => number } };
+  process.dlopen(addon, join(nativeDir, "peer-user.node"));
+  return addon.exports.peerUid;
 }
 
 const MAX_HELLO = 1024;

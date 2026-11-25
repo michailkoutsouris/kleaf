@@ -10,12 +10,13 @@ const service = createLocalService();
 // The local connector (off until the main process turns it on) checks peers with the
 // addon worker/native/build.ts builds beside this bundle (worker/build/desktop/service.mjs).
 // Windows has no connector until its named pipe and peer checks land (#60).
+let peerUid: ((fd: number) => number) | undefined;
 const connector =
   process.platform === "win32"
     ? undefined
     : createConnector(service, {
         peerUid: (fd) =>
-          nativePeerUid(fileURLToPath(new URL(`../native/${process.platform}-${process.arch}/`, import.meta.url)))(fd),
+          (peerUid ??= nativePeerUid(fileURLToPath(new URL(`../native/${process.platform}-${process.arch}/`, import.meta.url))))(fd),
       });
 const handle = createProcessAdapter(service, connector);
 
