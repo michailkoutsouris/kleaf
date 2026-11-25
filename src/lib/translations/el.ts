@@ -6052,4 +6052,12 @@ export const el: Record<string, string> = {
   "History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.": "Το Ιστορικό δείχνει ό,τι κάνει ο πράκτορας ως MCP: {{name}}. Η άδεια ισχύει μέχρι να την ανακαλέσεις.",
   "Create grant": "Δημιουργία άδειας",
   "Turn the local connector on or off.": "Ενεργοποίησε ή απενεργοποίησε τον τοπικό σύνδεσμο.",
+
+  // Inventory: the count-due list
+  "Counts due": "Οφειλόμενες καταμετρήσεις",
+  "Cycle counting": "Κυκλική καταμέτρηση",
+  "Last counted": "Τελευταία καταμέτρηση",
+  "Never counted": "Δεν έχει καταμετρηθεί",
+  "No counts due": "Καμία οφειλόμενη καταμέτρηση",
+  "Every stocked item was counted in the last 90 days.": "Κάθε είδος με απόθεμα καταμετρήθηκε τις τελευταίες 90 ημέρες.",
 };

@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
 import { requireLocation, resolveRequiredLocation } from "./locationsPostgres";
-import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
+import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./trackingPostgres";
 import {
   recordVehicleExitForRelated,
   registerVehicleEntryForRelated,

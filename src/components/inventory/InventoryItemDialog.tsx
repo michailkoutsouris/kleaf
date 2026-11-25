@@ -501,6 +501,8 @@ const InventoryItemDialog = ({
         reorderQuantity: validation.data.reorderQuantity,
         trackStock: validation.data.trackStock,
         allowNegativeStock: validation.data.allowNegativeStock,
+        trackingMode: trackingMode || null,
+        warrantyMonths: warrantyMonths.trim() === "" ? null : Number(warrantyMonths),
         primarySupplierId: validation.data.primarySupplierId,
         suppliers: validation.data.suppliers?.map((supplierLink) => ({
           supplierId: supplierLink.supplierId,

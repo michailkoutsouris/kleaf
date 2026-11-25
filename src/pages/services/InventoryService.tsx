@@ -25,6 +25,7 @@ import CategoriesManager from "@/components/inventory/CategoriesManager";
 import StockMovementsTable from "@/components/inventory/StockMovementsTable";
 import StockAdjustmentDialog from "@/components/inventory/StockAdjustmentDialog";
 import StockCountDialog from "@/components/inventory/StockCountDialog";
+import { CountDueTable } from "@/components/inventory/CountDueTable";
 import StockTransferDialog from "@/components/inventory/StockTransferDialog";
 import { TrackingDialog } from "@/components/inventory/TrackingDialog";
 import { createReplenishmentDraft } from "@/lib/storage";
@@ -189,6 +190,11 @@ const InventoryService = () => {
   const handleCountStock = (item: InventoryItem) => {
     setCountingItem(item);
     setCountStockDialogOpen(true);
+  };
+
+  const handleCountDueItem = (itemId: string) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    if (item) handleCountStock(item);
   };
 
   const handleCloseAdjustStock = () => {
@@ -407,6 +413,7 @@ const InventoryService = () => {
                 {t("Categories")} ({categories.length})
               </TabsTrigger>
               <TabsTrigger value="movements">{t("Stock Movements")}</TabsTrigger>
+              <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
             </TabsList>
           </div>
 
@@ -458,6 +465,11 @@ const InventoryService = () => {
           <TabsContent value="movements" className="space-y-4">
             <SectionHeader className="pt-1" title={t("Movement log")} />
             <StockMovementsTable refreshNonce={movementsNonce} />
+          </TabsContent>
+
+          <TabsContent value="counts-due" className="space-y-4">
+            <SectionHeader className="pt-1" title={t("Cycle counting")} />
+            <CountDueTable onCount={handleCountDueItem} />
           </TabsContent>
         </Tabs>
       </ServicePageShell>

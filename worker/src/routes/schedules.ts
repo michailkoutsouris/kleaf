@@ -20,7 +20,14 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { Pool } from "@neondatabase/serverless";
 import { createPool, getDb, type Db } from "../db/client";
-import { inventoryItems, leads, reportSchedules, type ReportSchedule } from "../db/schema";
+import {
+  inventoryItems,
+  inventoryStockCountItems,
+  inventoryStockCounts,
+  leads,
+  reportSchedules,
+  type ReportSchedule,
+} from "../db/schema";
 import { emailConfigured } from "../lib/email";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import {
@@ -38,8 +45,8 @@ import {
   resolveConditionalWrite,
 } from "../lib/mutation-races";
 import { computeAging } from "./receivables";
-import { listExpiringLots } from "./tracking";
-import { listCountDueItems } from "./stockCountsPostgres";
+import { listExpiringLots } from "./trackingPostgres";
+import { countDueItems } from "./inventory";
 import { findReport, runReportQuery } from "./reports";
 import type { RpcHandler } from "./types";
 import { computerTimeZone } from "../lib/zonedDateTime";
@@ -203,7 +210,7 @@ export function buildReceivablesEmail(
 
 export function buildCountDueEmail(
   dateKey: string,
-  items: Awaited<ReturnType<typeof listCountDueItems>>,
+  items: ReturnType<typeof countDueItems>,
 ): ScheduleEmail {
   const rows = items.map((i) => [
     i.name || i.sku,
@@ -296,7 +303,13 @@ async function buildEmailFor(env: Env, db: Db, s: ReportSchedule, dateKey: strin
     return buildExpiringLotsEmail(dateKey, await listExpiringLots(db, s.organizationId, 30, dateKey));
   }
   if (s.kind === "count_due") {
-    return buildCountDueEmail(dateKey, await listCountDueItems(db, s.organizationId, 90));
+    const orgId = s.organizationId;
+    const [items, counts, countItems] = await Promise.all([
+      db.select().from(inventoryItems).where(eq(inventoryItems.organizationId, orgId)),
+      db.select().from(inventoryStockCounts).where(eq(inventoryStockCounts.organizationId, orgId)),
+      db.select().from(inventoryStockCountItems).where(eq(inventoryStockCountItems.organizationId, orgId)),
+    ]);
+    return buildCountDueEmail(dateKey, countDueItems(items, counts, countItems, 90));
   }
   if (s.kind === "followups_due") {
     return buildFollowUpsEmail(dateKey, await listDueFollowUps(db, s.organizationId, dateKey));

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   blob,
   customType,
@@ -748,9 +749,12 @@ export const inventoryStockMovements = sqliteTable(
     referenceId: text(),
     batchNumber: text(),
     expiryDate: text(),
-    // Serial/lot allocations the movement carried, for tracked items (they
-    // come with "Lots, expiry and stock counts on SQLite").
-    trackingDetail: text({ mode: "json" }),
+    // Serial/lot allocations the movement carried, for tracked items, so
+    // reversing it inverts exactly them (routes/tracking.ts TrackingDetail).
+    trackingDetail: text({ mode: "json" }).$type<{
+      serials?: string[];
+      lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;
+    }>(),
     notes: text(),
     performedByUserId: text(),
   },
@@ -763,6 +767,120 @@ export const inventoryStockMovements = sqliteTable(
 );
 
 export type InventoryStockMovement = typeof inventoryStockMovements.$inferSelect;
+
+/** One unit of a serial-tracked item (SER-), with its warranty once sold. */
+export const inventorySerials = sqliteTable(
+  "inventory_serials",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // SER-XXXXXXXX
+    ...syncState(),
+    inventoryItemId: text().notNull(), // ITM- publicId
+    serialNumber: text().notNull(),
+    status: text().notNull(), // in_stock | sold | consumed | removed
+    receivedAt: integer().notNull(),
+    sourceType: text(), // purchase_order | manual | transfer | reversal
+    sourceId: text(),
+    soldAt: integer(),
+    soldRefType: text(), // customer_sale | repair_order | manual
+    soldRefId: text(),
+    warrantyMonths: integer(),
+    warrantyUntil: text(), // YYYY-MM-DD, stamped at sale
+    notes: text(),
+  },
+  (t) => [
+    index("inv_serials_org").on(t.organizationId),
+    uniqueIndex("inv_serials_public").on(t.organizationId, t.publicId),
+    index("inv_serials_item").on(t.organizationId, t.inventoryItemId),
+    // A serial number is unique per item while not deleted.
+    uniqueIndex("inv_serials_number")
+      .on(t.organizationId, t.inventoryItemId, t.serialNumber)
+      .where(sql`deleted_at is null`),
+    index("inv_serials_status").on(t.organizationId, t.status),
+  ],
+);
+
+export type InventorySerial = typeof inventorySerials.$inferSelect;
+
+/** A batch of a lot-tracked item (LTN-), with its expiry date. */
+export const inventoryLots = sqliteTable(
+  "inventory_lots",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // LTN-XXXXXXXX
+    ...syncState(),
+    inventoryItemId: text().notNull(), // ITM- publicId
+    lotNumber: text().notNull(),
+    expiryDate: text(), // YYYY-MM-DD; null for a batch that does not expire
+    quantityReceived: quantity().notNull(),
+    quantityRemaining: quantity().notNull(),
+    receivedAt: integer().notNull(),
+    sourceType: text(),
+    sourceId: text(),
+    notes: text(),
+  },
+  (t) => [
+    index("inv_lots_org").on(t.organizationId),
+    uniqueIndex("inv_lots_public").on(t.organizationId, t.publicId),
+    index("inv_lots_item").on(t.organizationId, t.inventoryItemId),
+    uniqueIndex("inv_lots_number")
+      .on(t.organizationId, t.inventoryItemId, t.lotNumber)
+      .where(sql`deleted_at is null`),
+    index("inv_lots_expiry").on(t.organizationId, t.expiryDate),
+  ],
+);
+
+export type InventoryLot = typeof inventoryLots.$inferSelect;
+
+/** A reconciled stock count at one location; its lines are inventory_stock_count_items. */
+export const inventoryStockCounts = sqliteTable(
+  "inventory_stock_counts",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    ...syncState(),
+    publicId: text().notNull(),
+    countNumber: text(),
+    countType: text(),
+    locationId: text(), // LOC- publicId; mandatory on create
+    status: text(),
+    scheduledAt: integer(),
+    completedAt: integer(),
+    notes: text(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("inv_count_org").on(t.organizationId),
+    uniqueIndex("inv_count_public").on(t.organizationId, t.publicId),
+    index("inv_count_status").on(t.organizationId, t.status),
+    locationReference("inv_count_location_fk", t),
+  ],
+);
+
+export const inventoryStockCountItems = sqliteTable(
+  "inventory_stock_count_items",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    ...syncState(),
+    publicId: text().notNull(),
+    stockCountId: text().notNull(), // the count's public id
+    inventoryItemId: text().notNull(), // ITM- publicId
+    expectedQuantity: quantity(),
+    countedQuantity: quantity(),
+    varianceQuantity: quantity(),
+    status: text(),
+    notes: text(),
+  },
+  (t) => [
+    index("inv_count_item_org").on(t.organizationId),
+    uniqueIndex("inv_count_item_public").on(t.organizationId, t.publicId),
+    index("inv_count_item_count").on(t.stockCountId),
+    index("inv_count_item_item").on(t.inventoryItemId),
+  ],
+);
 
 // ── staff and shifts ────────────────────────────────────────────────────────
 

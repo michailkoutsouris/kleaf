@@ -5929,4 +5929,12 @@ export const en: Record<string, string> = {
   "History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.": "History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.",
   "Create grant": "Create grant",
   "Turn the local connector on or off.": "Turn the local connector on or off.",
+
+  // Inventory: the count-due list
+  "Counts due": "Counts due",
+  "Cycle counting": "Cycle counting",
+  "Last counted": "Last counted",
+  "Never counted": "Never counted",
+  "No counts due": "No counts due",
+  "Every stocked item was counted in the last 90 days.": "Every stocked item was counted in the last 90 days.",
 };
