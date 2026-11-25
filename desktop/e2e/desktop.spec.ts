@@ -1,7 +1,7 @@
 // The desktop app driven through Playwright's Electron launcher, unpackaged.
 // These become Seam 3 (packaged app) tests once the app is packaged.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -16,6 +16,8 @@ import {
   internetSockets,
   launch,
   PASSPHRASE,
+  recordErrorBoxes,
+  startAgain,
   unlock,
   workspace,
 } from "./app";
@@ -273,6 +275,35 @@ test("opening another business file closes everything from the previous one", as
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
   await goTo(page, "/operations/customers");
   await expect(page.getByText("Only In First").first()).toBeVisible();
+});
+
+test("a business file named on the command line opens locked, at launch and in the running app, and anything else is refused", async () => {
+  let page;
+  ({ app, page } = await launch(space.userData));
+  const first = join(space.dir, "First.korvin");
+  const second = join(space.dir, "Second.korvin");
+  await createBusinessFile(app, page, first);
+  await clickMenu(app, "lock");
+  await page.getByRole("button", { name: "Create a new business file" }).click();
+  await createBusinessFile(app, page, second); // the last one opened: a plain start shows it
+  await app.close();
+
+  ({ app, page } = await launch(space.userData, {}, [first]));
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  await expect(page.getByText("First", { exact: true })).toBeVisible();
+
+  const errorBoxes = await recordErrorBoxes(app);
+  startAgain(space.userData, [second]);
+  await expect(page.getByText("Second", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+
+  const photos = join(space.dir, "Holiday photos");
+  mkdirSync(photos);
+  startAgain(space.userData, [photos]);
+  await expect.poll(errorBoxes).toEqual([{ title: "This is not a business file", content: expect.stringContaining(photos) }]);
+  await expect(page.getByText("Second", { exact: true })).toBeVisible(); // still the one it had
+  await unlock(page);
+  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
 });
 
 test("renderers are isolated and sandboxed, and API calls reach the service only through the app protocol", async () => {

@@ -1,6 +1,7 @@
 import { _electron as electron, expect, type ElectronApplication, type Page } from "@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +50,30 @@ export async function launch(
     await page.reload();
   }
   return { app, page };
+}
+
+/**
+ * Starts the app again on `userData` with `args`, as the file manager or a
+ * terminal would while it runs: the new start hands its command line to the
+ * running app and quits.
+ */
+export function startAgain(userData: string, args: string[]) {
+  const [command, ...before] = PACKAGED ? [PACKAGED] : [createRequire(import.meta.url)("electron") as string, MAIN];
+  const run = spawnSync(command, [...before, ...args], {
+    env: { ...process.env, KORVIN_USER_DATA_DIR: userData },
+    timeout: 60_000,
+  });
+  if (run.status !== 0) throw new Error(`The second start exited with ${run.status ?? run.signal}: ${run.stderr}`);
+}
+
+/** Records the native error boxes the app shows from now on (titles and text) instead of showing them. */
+export async function recordErrorBoxes(app: ElectronApplication) {
+  await app.evaluate(({ dialog }) => {
+    const shown: Array<{ title: string; content: string }> = [];
+    (globalThis as { errorBoxes?: typeof shown }).errorBoxes = shown;
+    dialog.showErrorBox = (title, content) => void shown.push({ title, content });
+  });
+  return () => app.evaluate(() => (globalThis as { errorBoxes?: unknown[] }).errorBoxes);
 }
 
 /** Makes the next native save dialog (business file or download) answer `filePath`. */

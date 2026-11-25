@@ -26,6 +26,7 @@ import { basename, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
+import { businessFileArgument, isBusinessFile } from "./command-line";
 import { createIdleLock } from "./idle-lock";
 import { createRemember } from "./keyring";
 import { applyNetworkPolicy, CONTENT_SECURITY_POLICY, SPELLCHECK } from "./network-policy";
@@ -134,7 +135,7 @@ const remember = createRemember({
 async function status(): Promise<Reply> {
   let reply = await call({ op: "status" });
   const last = await lastBusinessFile();
-  if ((reply.body as { path: string | null }).path === null && last && existsSync(join(last, "key-envelope.json"))) {
+  if ((reply.body as { path: string | null }).path === null && last && isBusinessFile(last)) {
     await call({ op: "open", path: last });
     reply = await call({ op: "status" });
   }
@@ -194,8 +195,17 @@ async function openBusinessFile(win: BrowserWindow) {
   await openBusinessFileAt(win, filePaths[0]);
 }
 
+/** Refuses a path that is not a business file, before anything is closed. */
+function refuseNotBusinessFile(path: string) {
+  dialog.showErrorBox(
+    "This is not a business file",
+    `${path}\n\nLM Korvin opens only business files: the folders ending in .korvin that it creates.`,
+  );
+}
+
 /** Opens the business file at `path`, locked, in `win` alone. */
 async function openBusinessFileAt(win: BrowserWindow, path: string) {
+  if (!isBusinessFile(path)) return refuseNotBusinessFile(path);
   idleLock.disarm();
   // Opening closes the previous business file even when the new one is refused.
   // Closing it here first shows a failed automatic backup instead of hiding it.
@@ -445,11 +455,21 @@ if (!app.requestSingleInstanceLock()) {
   // A second copy on the same user data would be a second writer: hand over.
   app.quit();
 } else {
-  app.on("second-instance", () => createWindow());
+  // A business file on the command line ("Open in LM Korvin" in Explorer, the Linux desktop
+  // entry, a terminal) opens locked; a second start hands its command line to this one.
+  const commandLineFile = (argv: string[], cwd: string) => businessFileArgument(argv, { defaultApp: Boolean(process.defaultApp), cwd });
+  app.on("second-instance", (_event, argv, cwd) => {
+    const path = commandLineFile(argv, cwd);
+    if (!path) return void createWindow();
+    const win = focusedOrFirst() ?? createWindow();
+    win.focus();
+    void openBusinessFileAt(win, path);
+  });
 
   // macOS: a business file opened in Finder (a document package of the app's
-  // file type). One opened to launch the app is the business file it starts on.
-  let launchFile: string | null = null;
+  // file type). One opened to launch the app, like one on its command line, is
+  // the business file it starts on.
+  let launchFile = commandLineFile(process.argv, process.cwd());
   app.on("open-file", (event, path) => {
     event.preventDefault();
     if (app.isReady()) void openBusinessFileAt(focusedOrFirst() ?? createWindow(), path);
@@ -457,7 +477,8 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
-    if (launchFile) await rememberBusinessFile(launchFile);
+    if (launchFile && !isBusinessFile(launchFile)) refuseNotBusinessFile(launchFile);
+    else if (launchFile) await rememberBusinessFile(launchFile);
     protocol.handle("app", async (request) => {
       const url = new URL(request.url);
       if (url.host !== "korvin") return new Response("Not found", { status: 404 });

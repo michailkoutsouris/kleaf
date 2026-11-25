@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
+import { FOLDER_LOOK_FILE } from "../../src/local/folder-look";
 import { BUSINESS_FILE, createLocalService, type LocalService } from "../../src/local/service";
 import { fingerprint, freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
 
@@ -211,7 +212,7 @@ describe("the key envelope", () => {
     await expect(service.confirmRecoveryKey(issued.recoveryKey)).rejects.toThrow("power cut");
 
     expect(await readEnvelope(path)).toEqual(before);
-    expect((await readdir(path)).sort()).toEqual([BUSINESS_FILE.database, BUSINESS_FILE.envelope].sort());
+    expect((await readdir(path)).sort()).toEqual([BUSINESS_FILE.database, BUSINESS_FILE.envelope, FOLDER_LOOK_FILE].filter(Boolean).sort());
     const restarted = await reopened(path);
     await expect(restarted.unlock({ passphrase: NEW_PASSPHRASE })).rejects.toMatchObject({ code: "WRONG_PASSPHRASE" });
     await restarted.unlock({ passphrase: PASSPHRASE });

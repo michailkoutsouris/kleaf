@@ -5,6 +5,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -293,8 +294,24 @@ test("a standard SQLCipher tool opens a copy of the business file with its revea
   expect(opened, run.stderr).toBe(true);
 });
 
-/** How the OS's file manager shows `path`: as one item or a folder, and with which type. */
-function fileManagerView(path: string) {
+/** Runs a PowerShell script with `env` added to its environment, and returns what it prints. */
+const powershell = (script: string, env: Record<string, string>) =>
+  execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, ...env } });
+
+// Explorer's verbs on the folder at $env:KORVIN_PATH, without their accelerator marks.
+const EXPLORER_ITEM = `$shell = New-Object -ComObject Shell.Application
+  function item($path) { $shell.NameSpace((Split-Path $path)).ParseName((Split-Path $path -Leaf)) }
+  function verbs($path) { @((item $path).Verbs() | ForEach-Object { $_.Name -replace '&', '' }) }`;
+const OPEN_IN_LM_KORVIN = "Open in LM Korvin";
+/** The deb's and rpm's desktop entry, which offers the app for folders. */
+const LINUX_DESKTOP_ENTRY = "/usr/share/applications/lm-korvin.desktop";
+
+/**
+ * How the OS's file manager shows the business file at `path`: on macOS as one
+ * item of the app's type; on Windows and Linux as a folder with the app's icon
+ * and type name, and the app offered to open it (`other` is a plain folder).
+ */
+function fileManagerView(path: string, other: string) {
   if (process.platform === "darwin") {
     const script = `ObjC.import("Foundation");
       function run(argv) {
@@ -305,46 +322,91 @@ function fileManagerView(path: string) {
     return JSON.parse(execFileSync("osascript", ["-l", "JavaScript", "-e", script, path], { encoding: "utf8" }));
   }
   if (process.platform === "win32") {
-    const script = `$item = (New-Object -ComObject Shell.Application).NameSpace((Split-Path $env:KORVIN_PATH)).ParseName((Split-Path $env:KORVIN_PATH -Leaf))
-      @{ singleItem = -not $item.IsFolder; type = $item.Type } | ConvertTo-Json -Compress`;
-    return JSON.parse(
-      execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, KORVIN_PATH: path } }),
+    const explorer = JSON.parse(
+      powershell(
+        `${EXPLORER_ITEM}
+        @{ folder = [bool](item $env:KORVIN_PATH).IsFolder; verbs = @(verbs $env:KORVIN_PATH); otherVerbs = @(verbs $env:KORVIN_OTHER);
+           attributes = (Get-Item -Force -LiteralPath $env:KORVIN_PATH).Attributes.ToString();
+           iniAttributes = (Get-Item -Force -LiteralPath (Join-Path $env:KORVIN_PATH 'desktop.ini')).Attributes.ToString() } | ConvertTo-Json -Compress`,
+        { KORVIN_PATH: path, KORVIN_OTHER: other },
+      ),
     );
+    const ini = readFileSync(join(path, "desktop.ini")).subarray(2).toString("utf16le"); // past the byte-order mark
+    return {
+      folder: explorer.folder,
+      // Explorer reads desktop.ini only in a system folder; the file itself is hidden.
+      readsDesktopIni: explorer.attributes.includes("System") && explorer.iniAttributes.includes("Hidden"),
+      icon: ini.match(/^IconResource=(.*)$/m)?.[1].trim().toLowerCase(),
+      typeName: ini.match(/^InfoTip=(.*)$/m)?.[1].trim(),
+      openInLmKorvin: explorer.verbs.includes(OPEN_IN_LM_KORVIN),
+      onOtherFolders: explorer.otherVerbs.includes(OPEN_IN_LM_KORVIN),
+    };
   }
   const type = execFileSync("gio", ["info", "-a", "standard::content-type", path], { encoding: "utf8" }).match(
     /standard::content-type: (\S+)/,
   )![1];
-  return { singleItem: type !== "inode/directory", type };
+  // GIO's applications for folders: what Files and Dolphin offer under "Open With".
+  const folderApps = execFileSync("gio", ["mime", "inode/directory"], { encoding: "utf8" });
+  return {
+    folder: type === "inode/directory",
+    directoryFile: readFileSync(join(path, ".directory"), "utf8"),
+    openWithLmKorvin: /^\s*lm-korvin\.desktop$/m.test(folderApps.split(/Registered applications:/)[1] ?? ""),
+  };
 }
 
-/** Opens `path` from the file manager, as a double-click does. */
-function openFromFileManager(path: string) {
-  const [command, ...args] = { darwin: ["open", path], win32: ["explorer.exe", path] }[process.platform as "darwin"] ?? ["xdg-open", path];
-  spawnSync(command, args, { timeout: 15_000 });
+/** Opens `path` from the file manager: a double-click on macOS, "Open in LM Korvin" on Windows, "Open With LM Korvin" on Linux. */
+function openFromFileManager(path: string, userData: string) {
+  // The new start hands the business file over to the app already running on this user data.
+  const env = { ...process.env, KORVIN_USER_DATA_DIR: userData, KORVIN_PATH: path };
+  if (process.platform === "win32") {
+    powershell(
+      `${EXPLORER_ITEM}
+      (item $env:KORVIN_PATH).Verbs() | Where-Object { ($_.Name -replace '&', '') -eq '${OPEN_IN_LM_KORVIN}' } | ForEach-Object { $_.DoIt() }
+      Start-Sleep 3`,
+      env,
+    );
+    return;
+  }
+  // gio launch expands the desktop entry's Exec line as Files does (a file URL for %U).
+  const [command, ...args] = process.platform === "darwin" ? ["open", path] : ["gio", "launch", LINUX_DESKTOP_ENTRY, path];
+  spawnSync(command, args, { timeout: 15_000, env });
 }
 
-const EXPECTED_TYPE: Partial<Record<NodeJS.Platform, string>> = {
-  darwin: "LM Korvin business file",
-  win32: "LM Korvin business file",
-  linux: "application/x-lmkorvin-business-file",
+const EXPECTED_VIEW: Partial<Record<NodeJS.Platform, Record<string, unknown>>> = {
+  darwin: { singleItem: true, type: "LM Korvin business file" },
+  win32: {
+    folder: true,
+    readsDesktopIni: true,
+    icon: `${PACKAGED},0`.toLowerCase(),
+    typeName: "LM Korvin business file",
+    openInLmKorvin: true,
+    onOtherFolders: false,
+  },
+  linux: {
+    folder: true,
+    directoryFile: "[Desktop Entry]\nIcon=lm-korvin\nComment=LM Korvin business file\n",
+    openWithLmKorvin: true,
+  },
 };
 
-test("a business file shows as a single item of the app's file type in the file manager, and opening it there opens it in the app", async () => {
+// Story 18 as amended after the packaging gate (docs/packaging-spike.md, item 1): Explorer and
+// the Linux file managers give file types to files only, so there the business file stays a folder.
+test("a business file shows as one item on macOS and as a marked folder on Windows and Linux, and opening it from the file manager opens it in the app", async () => {
   test.skip(!PACKAGED, "needs the installed app, registered with the OS");
-  // docs/packaging-spike.md: a failed gate item on Windows and Linux, written up with its cause.
-  test.fail(process.platform !== "darwin", "Explorer and Linux file managers show a folder as a folder");
   ({ app, page } = await launch(space.userData));
   const opened = join(space.dir, "Opened From The File Manager.korvin");
   await createBusinessFile(app, page, opened);
   await clickMenu(app, "lock");
   await page.getByRole("button", { name: "Create a new business file" }).click();
   await createBusinessFile(app, page, join(space.dir, "Another.korvin"));
+  const other = join(space.dir, "Holiday photos");
+  await mkdir(other);
 
-  const view = fileManagerView(opened);
+  const view = fileManagerView(opened, other);
   await recordMeasurements({ fileManagerView: view });
-  expect(view).toEqual({ singleItem: true, type: EXPECTED_TYPE[process.platform] });
+  expect(view).toEqual(EXPECTED_VIEW[process.platform]);
 
-  openFromFileManager(opened);
+  openFromFileManager(opened, space.userData);
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
   await expect(page.getByText("Opened From The File Manager", { exact: true })).toBeVisible();
   await unlock(page);

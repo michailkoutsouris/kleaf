@@ -109,6 +109,11 @@ jobs:
           bun install --frozen-lockfile --ignore-scripts
           (cd worker && bun install --frozen-lockfile --ignore-scripts)
 
+      # Seam 1 on this OS: a business file folder gets the icon and type name Explorer or KDE reads.
+      - name: The business file folder on this OS (local service)
+        working-directory: worker
+        run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts tests/local/business-file-folder.test.ts
+
       - name: Package (fails unless the release fuses hold)
         timeout-minutes: 30
         run: bun run desktop:package --${{ matrix.arch }}
@@ -153,6 +158,9 @@ jobs:
           dbus-run-session -- sh -c 'echo -n ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null &&
             KORVIN_KEYRING="GNOME Keyring unlocked" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures &&
             XDG_CURRENT_DESKTOP=GNOME KORVIN_KEYRING="GNOME Keyring unlocked, GNOME desktop" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures'
+      - name: Uninstalling removes "Open in LM Korvin"
+        if: runner.os != 'macOS'
+        run: bun desktop/ci/spike.ts uninstall
       - name: The test printer's output
         if: always()
         run: ls -la "$RUNNER_TEMP"/korvin-print* ~/PDF 2>/dev/null || true

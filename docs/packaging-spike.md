@@ -54,9 +54,9 @@ samples the app's sockets with lsof (macOS, Linux) or netstat (Windows).
 
 ## Results
 
-Per gate item and target. "Expected fail" means the packaged test is marked
-as an expected failure, so it fails CI if the behaviour ever changes; see the
-failed items below.
+Per gate item and target, as the gate measured them; see the failed items
+below. "To run" marks a check changed since the gate that has not run on that
+target yet.
 
 | Gate item | macOS arm64 | macOS x64 | Windows x64 | Windows arm64 | Linux x64 | Linux arm64 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ failed items below.
 | Blocked and monitored run (first run, printing, backup, restore and the rest of the suite) | pass, monitored only (item 5) | pass, monitored only (item 5) | pass | pass | pass | pass |
 | Session block, CSP and permission handler (#13) | pass | pass | pass | pass | pass | pass |
 | Database settings read back from the packaged app | pass | pass | pass | pass | pass | pass |
-| Business file is one item of the app's type, and opens from the file manager (story 18) | pass | pass | expected fail | expected fail | expected fail | expected fail |
+| Story 18 as amended (item 1): one item of the app's type on macOS; on Windows and Linux a folder with the app's icon, type name and "Open in LM Korvin", opening from the file manager | pass | pass | to run | to run | to run | to run |
 | Backup made here restores on macOS arm64, Windows x64 and Linux x64 with its recovery key, same customer ID and attachment checksum | pass | pass | pass | pass | pass | pass |
 
 ## Measurements per target
@@ -217,6 +217,43 @@ file managers apply file types to files only; a folder's type is always
 A is a small change and keeps ADR-0002. B is the only way to meet story 18 as
 written on Windows and Linux, and needs its own spike.
 
+**Decision (round 4) and change made: option A** (issue #70). Story 18 is
+amended for Windows and Linux; macOS keeps its document package.
+
+- Creating or restoring a business file writes the folder's look beside the
+  encrypted database (`worker/src/local/folder-look.ts`): on Windows a
+  `desktop.ini` in UTF-16 with `IconResource` (the installed `LM Korvin.exe`)
+  and `InfoTip` ("LM Korvin business file"), marked hidden and system, in a
+  folder marked system, which is what makes Explorer read it (read-only would
+  too, but stops programs deleting the folder); on Linux a `.directory` file
+  with `Icon=lm-korvin` and the type name for KDE. Neither holds records.
+- The NSIS installer and the MSI register an Explorer verb, "Open in LM
+  Korvin", for folders whose name matches `*.korvin`
+  (`HKCU\Software\Classes\Directory\shell\LMKorvin.Open`, `AppliesTo`
+  `System.FileName:"*.korvin"`), and remove it on uninstall. The Linux desktop
+  entry (deb, rpm, and the AppImage's own) lists `inode/directory`, so Files
+  and Dolphin offer LM Korvin under "Open With" for folders. GIO and KIO give
+  folders no type of their own, so this offers the app for every folder, and
+  the app refuses one that is not a business file. On a desktop that sets no
+  default application for folders, LM Korvin could become it.
+- The app takes a business file's path, or a file URL, on its command line
+  and opens it locked, at launch or handed over by a second start to the
+  running app. Any other path is refused with a message, and the open
+  business file stays as it was.
+- The `.korvin` file associations the installers registered on Windows and
+  Linux are gone: no `.korvin` file ever exists there.
+
+The packaged test is no longer an expected failure. On Windows it checks the
+`desktop.ini`, the attributes, and the verb (offered on the business file, not
+on another folder), then opens the business file through the verb. On Linux
+it checks the `.directory` file and that GIO lists LM Korvin for folders, then
+opens the business file through `gio launch` on the desktop entry. The
+install step checks that every installer registers the action and every
+uninstall removes it, and each target runs the Seam 1 folder test
+(`worker/tests/local/business-file-folder.test.ts`). These Windows and Linux
+checks have not run on the CI runners yet (the "to run" cells above); what
+Explorer shows for the icon and tip has been checked by no person.
+
 ### 2. The recovery key printed as a blank page (fixed)
 
 **Result.** The print view of the recovery-key sheet showed nothing: the
@@ -331,8 +368,8 @@ while it derived the key drops the key and answers `LOCKED`
   true`). Ubuntu 22.04 allows unprivileged user namespaces; Ubuntu 24.04
   restricts them through AppArmor, where the deb installs the AppArmor profile
   electron-builder ships and the AppImage needs one from the person.
-- **Windows file type.** The NSIS and MSI installers register `.korvin` for
-  files; Explorer never applies it to a folder (item 1).
+- **Windows file type.** The NSIS and MSI installers register no `.korvin`
+  file type; they add the "Open in LM Korvin" folder verb instead (item 1).
 - **Unsigned.** Nothing is signed yet. macOS arm64 runs only because the
   packaging signs the bundle ad hoc again after flipping its fuses; Gatekeeper
   still blocks a downloaded copy until the person allows it.
