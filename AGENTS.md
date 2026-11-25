@@ -248,8 +248,8 @@ later browser view are thin adapters over it. Its interface is
   history; an undo that would take out stock the item no longer has is
   refused. Undoing a customer sale's create, edit or delete moves its lines,
   the stock they took (with the same compensating movements) and the
-  customer's totals with it. Undo for `invoice` still needs its Postgres-only
-  strategy ported, so it is refused until then.
+  customer's totals with it. Undoing an invoice's creation cancels it
+  (`cancelled_at`), keeping its number in its series.
 
 **Attachments** are rows in the business file's `files` table, never files on
 disk or in object storage (`src/local/files.ts`). A mutation that takes a file
@@ -426,6 +426,30 @@ sales again. `quotes.convertToSale` saves its sale on Postgres through
 `worker/tests/local/sales.test.ts`, `receivables.test.ts`, the sale cases in
 `catalog.test.ts`, `deletes.test.ts` and `calendar.test.ts`,
 `src/components/reports/PaymentReminderDialog.test.tsx` and the sales case in
+`desktop/e2e/offline.spec.ts`.
+
+**Invoices and credit notes** (`routes/invoices.ts`, INV-, spec stories 76-79,
+83 and 94) run on the business file: a customer sale's invoice or retail
+receipt (`createCustomerSaleInvoice`; the customer decides the kind), a credit
+note against one (`createCreditNote`: it copies the original's lines, totals
+and customer and references it by `relatedInvoicePublicId`; one per document,
+never for a credit note, a delivery note or a cancelled document), a delivery
+note with its status (`createDeliveryNote`, `updateDeliveryStatus`), the
+document language and removal (refused while the tax-authority fields say it
+is registered). Each document is numbered in its kind's series by
+`invoice_sequences` in the same write transaction; the business file keeps
+document numbers unique per series and one live document per source, so a
+repeated client mutation id or sale returns the document it issued and uses
+no new number. The repair order, vehicle sale and rental invoices stay on
+Postgres (`routes/invoicesPostgres.ts`) until those modules move. Nothing is
+emailed: the Invoicing page's Save PDF is a download (the native save dialog),
+Print puts the invoice preview on the `korvin-print-only` sheet, and Email
+draft hands the PDF and a draft naming the document (`invoiceEmailDraft` in
+`src/lib/invoice-format.ts`, in the document's language) to
+`korvinDesktop.emailDraft`. The PDF template embeds Noto Sans (Latin, Greek and
+Cyrillic); `src/test/pdf-text.ts` reads back what a PDF draws for tests. Tests:
+`worker/tests/local/invoices.test.ts`, `src/lib/sales-invoicing-routing.test.ts`,
+`src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
 `desktop/e2e/offline.spec.ts`.
 
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
