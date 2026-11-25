@@ -56,6 +56,7 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
 
   return (
     <SettingsSection
+      aria-label={t("Agent access")}
       title={t("Agent access")}
       description={t(
         "An AI agent you run yourself can search this business file's catalog through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.",

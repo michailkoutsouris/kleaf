@@ -8,6 +8,7 @@
 //                                 same layout, so main.ts finds everything as from
 //                                 the repository.
 import { build } from "esbuild";
+import { execFileSync } from "node:child_process";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -38,8 +39,22 @@ await Promise.all([
   }),
 ]);
 
+// The local connector's native parts (worker/native/build.ts): the bridge an
+// agent's client starts, lmk-mcp, and the peer-check addon the service loads.
+// macOS builds both architectures, Linux its own; Windows has none yet (#60).
+const nativeArches = { darwin: ["arm64", "x64"], linux: [process.arch] }[process.platform] ?? [];
+for (const arch of nativeArches) execFileSync("bun", ["worker/native/build.ts", "--arch", arch], { stdio: "inherit" });
+
 if (app) {
   await cp("dist", join(app, "dist"), { recursive: true });
+  // Beside the service bundle, as in the repository: electron-builder keeps the target's and
+  // unpacks it from the ASAR archive. The bridge goes into the package's resources from
+  // worker/build/native (electron-builder.config.ts).
+  for (const arch of nativeArches) {
+    const target = `worker/build/native/${process.platform}-${arch}`;
+    await mkdir(join(app, target), { recursive: true });
+    await cp(join(target, "peer-user.node"), join(app, target, "peer-user.node"));
+  }
   await cp("worker/drizzle-local", join(app, "worker/drizzle-local"), { recursive: true });
 
   // SQLite3 Multiple Ciphers, installed under the better-sqlite3 alias: its
