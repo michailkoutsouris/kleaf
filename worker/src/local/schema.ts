@@ -1076,6 +1076,35 @@ export const purchaseOrderReceiptItems = sqliteTable(
   ],
 );
 
+// ── recurring expenses ──────────────────────────────────────────────────────
+
+/**
+ * Rent, utilities, subscriptions: an amount, a cadence and the next due date.
+ * Posting a due one (by hand, never on its own) creates its expense, a
+ * header-only purchase order, and moves the next due date on by the cadence.
+ */
+export const recurringExpenses = sqliteTable(
+  "recurring_expenses",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // REX-XXXXXXXX
+    ...syncState(),
+    name: text().notNull(),
+    supplierId: text(), // SUP- publicId, optional
+    amount: money().notNull(),
+    cadence: text().notNull(), // weekly | monthly | quarterly | yearly
+    nextDueDate: text().notNull(), // YYYY-MM-DD
+    isActive: bool(),
+    notes: text(),
+  },
+  (t) => [
+    index("recurring_expenses_org").on(t.organizationId),
+    uniqueIndex("recurring_expenses_public").on(t.organizationId, t.publicId),
+    index("recurring_expenses_next_due").on(t.organizationId, t.nextDueDate),
+  ],
+);
+
 // ── staff and shifts ────────────────────────────────────────────────────────
 
 /**

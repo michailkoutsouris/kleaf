@@ -42,6 +42,15 @@ export const epochMs = z.number().finite().min(0).max(4_102_444_800_000); // ≤
  *  client; here we only bound it. */
 export const dateString = z.string().max(64);
 
+/** A calendar date, YYYY-MM-DD, that exists (no 30 February). */
+export const calendarDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected a YYYY-MM-DD date")
+  .refine((value) => {
+    const at = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
+  }, "Expected a date that exists");
+
 /** Bounded list page size. */
 export const listLimit = z.number().int().min(1).max(1_000).optional();
 
