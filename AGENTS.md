@@ -98,9 +98,10 @@ later browser view are thin adapters over it. Its interface is
 - `create(path, passphrase)` makes a business file in a new or empty folder,
   leaves it unlocked and returns the `recoveryKey` to print. `open(path)`
   selects one, locked (closing any previous one). `unlock({ passphrase })` or
-  `unlock({ recoveryKey })` opens it; `lock()` closes it. `status()` reports
-  the path, the lock state, the backup folder and last backup, and each
-  connection's settings.
+  `unlock({ recoveryKey })` opens it; `lock()` closes it, and a lock that
+  comes while an unlock derives the key wins (that unlock answers `LOCKED`).
+  `status()` reports the path, the lock state, the backup folder and last
+  backup, and each connection's settings.
 - Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
   demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
   one `.korvin-backup` file: magic, format version, the passphrase and
