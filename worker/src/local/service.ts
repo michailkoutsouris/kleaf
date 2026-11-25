@@ -39,7 +39,7 @@ import {
   type RecoverySlot,
   type SlotName,
 } from "./envelope";
-import { readMigrations, schemaVersion, upgrade } from "./upgrade";
+import { checkBusinessFile, readMigrations, schemaVersion, upgrade } from "./upgrade";
 
 /**
  * A business file is a folder holding these (plus the database's -wal/-shm
@@ -208,23 +208,49 @@ export function createLocalService(
   }
 
   /**
-   * Opens the writer (running pending migrations), then the read-only reader.
-   * The service never keeps the data key: it is zeroed once both connections
-   * hold it, so closing them on lock leaves no key in the service.
+   * Opens the writer and the read-only reader, checks the business file and
+   * upgrades it (upgrade.ts). Before an upgrade, when a backup folder is
+   * chosen, a backup of the file as it was goes there ("before upgrade",
+   * never pruned); that attempt is returned, and a failed one doesn't stop the
+   * upgrade, which changes nothing unless it completes. The service never
+   * keeps the data key: it is zeroed once both connections hold it, so
+   * closing them on lock leaves no key in the service.
    */
-  function openDatabase(path: string, dataKey: Uint8Array) {
+  async function openDatabase(path: string, dataKey: Uint8Array): Promise<BackupRecord | null> {
+    const locksBefore = locks;
+    const selected = file!;
     const databasePath = join(path, BUSINESS_FILE.database);
+    let writer: Connection | undefined;
+    let reader: Connection;
     try {
-      const writer = openConnection(databasePath, dataKey);
-      try {
-        upgrade(writer.raw, migrations);
-        open = { writer, reader: openConnection(databasePath, dataKey, { readOnly: true }) };
-      } catch (error) {
-        writer.raw.close();
-        throw error;
-      }
+      writer = openConnection(databasePath, dataKey);
+      reader = openConnection(databasePath, dataKey, { readOnly: true });
+    } catch (error) {
+      writer?.raw.close();
+      throw error;
     } finally {
       dataKey.fill(0);
+    }
+    const close = () => {
+      reader.raw.close();
+      writer.raw.close();
+    };
+    try {
+      const version = checkBusinessFile(writer.raw, migrations);
+      const pending = version < migrations.length;
+      const backup = pending && selected.backups.folder ? await backUp({ reader }, selected, "before upgrade") : null;
+      // A lock while the backup was written wins over this open.
+      if (locks !== locksBefore) throw lockedError();
+      if (open || file !== selected) {
+        close(); // already unlocked meanwhile, or another file was opened
+        return null;
+      }
+      upgrade(writer.raw, migrations, version);
+      open = { writer, reader };
+      return backup;
+    } catch (error) {
+      close();
+      throw error;
     }
   }
 
@@ -236,14 +262,15 @@ export function createLocalService(
   async function backUp(
     connections: { reader: Connection },
     selected: NonNullable<typeof file>,
-    automatic: boolean,
+    kind: "on demand" | "automatic" | "before upgrade",
   ): Promise<BackupRecord> {
+    const automatic = kind === "automatic";
     const at = now();
     const state = selected.backups;
     let record: BackupRecord;
     try {
       if (!state.folder) throw noBackupFolder();
-      const name = `${basename(selected.path).replace(/\.korvin$/, "")} ${localDay(at)} ${localTime(at)}${automatic ? " automatic" : ""}`;
+      const name = `${basename(selected.path).replace(/\.korvin$/, "")} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
       let target = join(state.folder, name + BACKUP_EXTENSION);
       for (let n = 2; existsSync(target); n++) target = join(state.folder, `${name} (${n})${BACKUP_EXTENSION}`);
       await writeBackup(connections.reader, selected.envelope, target, at);
@@ -280,7 +307,7 @@ export function createLocalService(
       try {
         const latest = selected?.backups.automatic.at(-1);
         const due = selected?.backups.folder && (!latest || localDay(new Date(latest.at)) !== localDay(now()));
-        return due ? await backUp(closing, selected, true) : null;
+        return due ? await backUp(closing, selected, "automatic") : null;
       } finally {
         closing.reader.raw.close();
         closing.writer.raw.close();
@@ -304,7 +331,7 @@ export function createLocalService(
       );
       await writeEnvelope(path, envelope);
       file = { path, envelope, backups: noBackups() };
-      openDatabase(path, dataKey);
+      await openDatabase(path, dataKey);
       return { recoveryKey };
     },
 
@@ -319,8 +346,11 @@ export function createLocalService(
       file = { path, envelope: parseEnvelope(text ?? ""), backups: await readBackupState(path) };
     },
 
-    /** Unlocks the selected business file with its passphrase, recovery key or keyring secret. */
-    async unlock(secret: UnlockSecret | KeyringSecret) {
+    /**
+     * Unlocks the selected business file with its passphrase, recovery key or
+     * keyring secret. Returns the backup written before an upgrade, if any.
+     */
+    async unlock(secret: UnlockSecret | KeyringSecret): Promise<BackupRecord | null> {
       const { path, envelope } = selectedFile();
       const locksBefore = locks;
       const dataKey =
@@ -334,9 +364,9 @@ export function createLocalService(
       }
       if (open || file?.path !== path) {
         dataKey.fill(0); // already unlocked meanwhile, or another file was opened
-        return;
+        return null;
       }
-      openDatabase(path, dataKey);
+      return openDatabase(path, dataKey);
     },
 
     lock,
@@ -359,7 +389,7 @@ export function createLocalService(
       const selected = file;
       if (!current || !selected) throw lockedError();
       if (!selected.backups.folder) throw noBackupFolder();
-      const record = await backUp(current, selected, false);
+      const record = await backUp(current, selected, "on demand");
       if (!record.ok) throw new RpcError({ status: 500, code: "BACKUP_FAILED", message: record.message! });
       return record;
     },
@@ -394,7 +424,7 @@ export function createLocalService(
       }
       const closed = await lock();
       file = { path, envelope, backups: noBackups() };
-      openDatabase(path, dataKey);
+      await openDatabase(path, dataKey);
       return closed;
     },
 

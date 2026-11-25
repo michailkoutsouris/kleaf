@@ -36,16 +36,11 @@ export const businessFileDamaged = (cause?: unknown) =>
   });
 
 /**
- * Checks the business file and brings it to this chain's schema version.
- * Nothing is written to one from a newer version or one that fails SQLite's
- * quick check (every page is read, so the page checksums catch damage).
- * Otherwise the pending migrations run in order, then the foreign-key and
- * integrity checks, all in one write transaction, so a failure part-way
- * leaves the file exactly as it was. Foreign keys are off meanwhile, as
- * SQLite's schema-change procedure requires: a migration that rebuilds a
- * table would otherwise cascade its DROP into the records pointing at it.
+ * Returns the business file's schema version, writing nothing. Refuses one
+ * from a newer version, and one that fails SQLite's quick check (every page
+ * is read, so the page checksums catch damage).
  */
-export function upgrade(raw: Database.Database, migrations: Migrations) {
+export function checkBusinessFile(raw: Database.Database, migrations: Migrations): number {
   let from: number;
   try {
     from = schemaVersion(raw);
@@ -56,11 +51,28 @@ export function upgrade(raw: Database.Database, migrations: Migrations) {
   } catch (cause) {
     throw businessFileDamaged(cause);
   }
-  const details = { schemaVersion: from, appSchemaVersion: migrations.length };
   if (from > migrations.length) {
-    throw new RpcError({ status: 422, code: "BUSINESS_FILE_TOO_NEW", message: TOO_NEW_MESSAGE, details });
+    throw new RpcError({
+      status: 422,
+      code: "BUSINESS_FILE_TOO_NEW",
+      message: TOO_NEW_MESSAGE,
+      details: { schemaVersion: from, appSchemaVersion: migrations.length },
+    });
   }
+  return from;
+}
+
+/**
+ * Brings the checked business file from schema version `from` to this
+ * chain's. The pending migrations run in order, then the foreign-key and
+ * integrity checks, all in one write transaction, so a failure part-way
+ * leaves the file exactly as it was. Foreign keys are off meanwhile, as
+ * SQLite's schema-change procedure requires: a migration that rebuilds a
+ * table would otherwise cascade its DROP into the records pointing at it.
+ */
+export function upgrade(raw: Database.Database, migrations: Migrations, from = checkBusinessFile(raw, migrations)) {
   if (from === migrations.length) return;
+  const details = { schemaVersion: from, appSchemaVersion: migrations.length };
   raw.pragma("foreign_keys = OFF"); // a no-op inside a transaction, so before BEGIN
   try {
     raw.exec("BEGIN IMMEDIATE");

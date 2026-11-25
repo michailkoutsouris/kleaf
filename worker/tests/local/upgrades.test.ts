@@ -5,12 +5,19 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { handleApiRequest } from "../../src/local/http-adapter";
 import { BUSINESS_FILE, createLocalService, type LocalService } from "../../src/local/service";
 import { fingerprint, inspect, PASSPHRASE, tempFolder } from "./helpers";
+
+// The file system is where a backup is held back mid-write: `rename` can wait; by default it is the real one.
+const fsHooks = vi.hoisted(() => ({ rename: null as null | ((from: string, to: string) => Promise<void>) }));
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...actual, rename: (from: string, to: string) => (fsHooks.rename ?? actual.rename)(from, to) };
+});
 
 const CHAIN = fileURLToPath(new URL("../../drizzle-local", import.meta.url));
 const journal = JSON.parse(await readFile(join(CHAIN, "meta/_journal.json"), "utf8")) as {
@@ -337,5 +344,80 @@ describe("restoring a backup from another version", () => {
     });
     expect(await readdir(parent)).toEqual([]);
     expect(svc.status().path).toBeNull();
+  });
+});
+
+describe("the backup before an upgrade", () => {
+  it("is written into the backup folder before the migrations run, and restores at the old schema version", async () => {
+    const { path } = await olderBusinessFile(1);
+    const older = service(await migrationChain(1));
+    await older.open(path);
+    await older.unlock({ passphrase: PASSPHRASE });
+    const folder = await tempFolder();
+    await older.setBackupFolder(folder);
+    await older.lock();
+
+    const svc = service();
+    await svc.open(path);
+    const record = await svc.unlock({ passphrase: PASSPHRASE });
+    expect(record).toMatchObject({ ok: true, automatic: false, path: expect.stringMatching(/ before upgrade\.korvin-backup$/) });
+    expect(svc.status().backup?.last).toEqual(record);
+    expect(svc.status().schemaVersion).toBe(LATEST);
+
+    // The version that wrote the business file restores the backup as it was.
+    const restorer = service(await migrationChain(1));
+    await restorer.restore(record!.path!, { passphrase: PASSPHRASE }, join(await tempFolder(), "Before.korvin"));
+    expect(restorer.status().schemaVersion).toBe(1);
+    expect((await call(restorer, "customers.listCustomers")).map((c: { fullName: string }) => c.fullName).sort()).toEqual([
+      "Eleni Upgrade",
+      "Nikos Upgrade",
+    ]);
+  });
+
+  it("loses to a lock that comes while it is written: the business file stays locked, at its old version", async () => {
+    const { path } = await olderBusinessFile(1);
+    const older = service(await migrationChain(1));
+    await older.open(path);
+    await older.unlock({ passphrase: PASSPHRASE });
+    await older.setBackupFolder(await tempFolder());
+    await older.lock();
+
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let release!: () => void;
+    let reached!: () => void;
+    const reachedRename = new Promise<void>((resolve) => (reached = resolve));
+    fsHooks.rename = async (from, to) => {
+      fsHooks.rename = null; // only the backup's own rename waits
+      reached();
+      await new Promise<void>((resolve) => (release = resolve));
+      return actual.rename(from, to);
+    };
+    onTestFinished(() => void (fsHooks.rename = null));
+
+    const svc = service();
+    await svc.open(path);
+    const unlocking = svc.unlock({ passphrase: PASSPHRASE });
+    await reachedRename; // the backup before the upgrade is being written
+    await svc.lock();
+    release();
+    await expect(unlocking).rejects.toMatchObject({ code: "LOCKED" });
+    expect(svc.status()).toMatchObject({ locked: true, connections: null });
+
+    const previous = service(await migrationChain(1));
+    await previous.open(path);
+    await previous.unlock({ passphrase: PASSPHRASE });
+    expect(previous.status().schemaVersion).toBe(1);
+  });
+
+  it("is not written when there is nothing to upgrade", async () => {
+    const { path } = await currentBusinessFile();
+    const svc = service();
+    await svc.open(path);
+    await svc.unlock({ passphrase: PASSPHRASE });
+    const folder = await tempFolder();
+    await svc.setBackupFolder(folder);
+    await svc.lock();
+    expect(await svc.unlock({ passphrase: PASSPHRASE })).toBeNull();
+    expect((await readdir(folder)).filter((name) => name.includes("before upgrade"))).toEqual([]);
   });
 });
