@@ -246,3 +246,24 @@ describe("calendar changes in History", () => {
     });
   });
 });
+
+describe("an event whose local calendar is gone", () => {
+  it("shows on Custom Events, e.g. after undoing its deletion once the calendar was deleted", async () => {
+    const { service } = await freshBusinessFile();
+    const event = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Lift inspection",
+      startAt: "2026-07-08",
+      allDay: true,
+      newCalendarTitle: "Workshop",
+    });
+    await write(service, "calendar.deleteCalendarEvent", { id: event.recordId });
+    await write(service, "calendar.deleteCalendar", { id: event.calendarId });
+    const { entries } = (await service.dispatch("activity.list", {}, "desktop")) as {
+      entries: { id: string; action: string; entityType: string }[];
+    };
+    const eventDeletion = entries.find((e) => e.action === "delete" && e.entityType === "calendar_event")!;
+    await service.dispatch("activity.reverse", { id: eventDeletion.id, clientMutationId: crypto.randomUUID() }, "desktop");
+
+    expect((await page(service)).events.find((e) => e.recordId === event.recordId)?.calendarId).toBe("custom");
+  });
+});

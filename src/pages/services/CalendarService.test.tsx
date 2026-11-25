@@ -255,6 +255,40 @@ describe("/operations/calendar", () => {
     expect(changeViewMock).toHaveBeenCalledWith("listWeek");
   });
 
+  it("shows a newly added local calendar's events, as it shows by default", async () => {
+    const { rerender } = render(<CalendarService />);
+    await screen.findByText("Team planning");
+
+    useRpcQueryMock.mockReturnValue({
+      data: {
+        ...CALENDAR_DATA,
+        calendars: [
+          ...CALENDAR_DATA.calendars,
+          { id: "CLS-1", title: "Workshop", color: "#0f766e", defaultVisible: true, version: 1 },
+        ],
+        events: [
+          ...CALENDAR_DATA.events,
+          {
+            id: "custom:CAL-002",
+            calendarId: "CLS-1",
+            title: "Lift inspection",
+            start: "2026-05-04",
+            allDay: true,
+            editable: true,
+            source: "custom",
+            recordId: "CAL-002",
+          },
+        ],
+      },
+      isPending: false,
+      hasResolvedOnce: true,
+    });
+    rerender(<CalendarService />);
+
+    expect(await screen.findByText("Lift inspection")).toBeInTheDocument();
+    expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
+  });
+
   it("lists only the local calendars and saves an edit to one with its version", async () => {
     const user = userEvent.setup();
     saveCalendarMock.mockResolvedValue({ id: "CLS-1", title: "Garage" });

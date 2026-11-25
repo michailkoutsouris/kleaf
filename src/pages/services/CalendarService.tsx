@@ -1674,7 +1674,7 @@ const CalendarService = () => {
     CalendarSourceId[]
   >([]);
   const [showAllCalendars, setShowAllCalendars] = useState(false);
-  const [hasInitializedCalendars, setHasInitializedCalendars] = useState(false);
+  const seenCalendarIds = useRef(new Set<CalendarSourceId>());
   const [stableData, setStableData] = useState<CalendarPageData>();
   const [hasLoadedCalendarPageData, setHasLoadedCalendarPageData] =
     useState(false);
@@ -1794,12 +1794,17 @@ const CalendarService = () => {
     [calendars],
   );
 
+  // Calendars that show by default are selected when they first appear: on the
+  // first load, and when the owner adds a local calendar.
   useEffect(() => {
-    if (!hasInitializedCalendars && calendars.length > 0) {
-      setSelectedCalendarIds([...getDefaultVisibleCalendarIds(calendars)]);
-      setHasInitializedCalendars(true);
+    const fresh = calendars.filter((calendar) => !seenCalendarIds.current.has(calendar.id));
+    if (fresh.length === 0) return;
+    fresh.forEach((calendar) => seenCalendarIds.current.add(calendar.id));
+    const shown = [...getDefaultVisibleCalendarIds(fresh)];
+    if (shown.length > 0) {
+      setSelectedCalendarIds((current) => [...new Set([...current, ...shown])]);
     }
-  }, [calendars, hasInitializedCalendars]);
+  }, [calendars]);
 
   const activeCalendarIds = showAllCalendars
     ? allCalendarIds

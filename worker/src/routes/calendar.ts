@@ -224,8 +224,11 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
     pushEvent(events, { id: `customer:${customer.publicId}:since`, calendarId: "customers", title: `Customer since · ${customer.fullName}`, start: customer.customerSince ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined });
     pushEvent(events, { id: `customer:${customer.publicId}:last-purchase`, calendarId: "customers", title: `Last purchase · ${customer.fullName}`, start: customer.lastPurchaseDate ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined, amount: customer.totalPurchases ?? undefined });
   }
+  const calendarIds = new Set(calendars.map((c) => c.id));
   for (const customEvent of customEventRows.filter(activeRow)) {
-    events.push(...buildCustomEventInstances(customEvent, calendars, from, to));
+    // An event whose local calendar is gone (its deletion undone afterwards) shows on Custom Events.
+    const row = calendarIds.has(customEvent.calendarId ?? "custom") ? customEvent : { ...customEvent, calendarId: "custom" };
+    events.push(...buildCustomEventInstances(row, calendars, from, to));
   }
 
   const rangedEvents = events
