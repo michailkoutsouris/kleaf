@@ -43,6 +43,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 app.setName("LM Korvin");
+// No proxy resolution: on Windows it would look up "wpad" (proxy auto-discovery) at start.
+app.commandLine.appendSwitch("no-proxy-server");
 // KORVIN_USER_DATA_DIR keeps test runs apart from the person's own settings.
 app.setPath("userData", process.env.KORVIN_USER_DATA_DIR || join(app.getPath("appData"), "LM Korvin"));
 
