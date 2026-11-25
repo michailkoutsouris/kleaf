@@ -544,7 +544,8 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   query cache in memory only. The idle period (`desktop/idle-lock.ts`) is a
   setting, 15 minutes by default, kept in `desktop-settings.json` in the user-data
   folder. Only the person's input restarts it (`isPersonInput`): a window passing
-  over a resting pointer sends pointer events with no movement, which don't. Sleep and screen lock come from Electron's `powerMonitor` (`suspend`,
+  over a resting pointer sends pointer events with no movement, which don't.
+  Sleep and screen lock come from Electron's `powerMonitor` (`suspend`,
   `lock-screen`). Linux locks on sleep and idle but not on screen lock:
   Electron reports none there (`docs/offline-research/linux-screen-lock.md`).
 - Network policy (`desktop/network-policy.ts`): a deny-by-default Content
