@@ -166,7 +166,9 @@ later browser view are thin adapters over it. Its interface is
   for an unmapped unique or foreign-key violation, as on Postgres).
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
   and `src/local/reverse.ts` are the SQLite counterparts of `lib/deleteGuard.ts`
-  and `lib/activityReverse.ts` and keep their allow-lists. `activity.reverse` is
+  and `lib/activityReverse.ts` and keep their allow-lists. A rule naming a
+  table the business file does not have yet (its module is not ported) counts
+  no rows. `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
   change source. Undo for `invoice`, `inventory_item` and `customer_sale` still
   needs its Postgres-only strategy ported, so it is refused until then.
@@ -204,7 +206,12 @@ or none while a live record uses one (`IMPORTS` in `src/local/reverse.ts`). Test
 There is no sign-in, no organization switch and no roles: every surface is
 the fixed local owner. The business profile (the optional issuer details on
 business documents) is `businessProfile.getBusinessProfile` /
-`saveBusinessProfile`, one `business_profile` row per business file.
+`saveBusinessProfile`, one `business_profile` row per business file. The
+general, payment and procurement settings are one `settings` row
+(`settings.getSettings` returns the defaults until the first save); undoing a
+settings change from History restores its previous values.
+`settings.updateBookingSettings` stays on Postgres (`routes/bookingSettings.ts`)
+until it moves with the internal schedule.
 
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
@@ -230,12 +237,16 @@ backups to prune; no records). The packaged app ships
 **Porting a module** onto it:
 1. Add its tables to `src/local/schema.ts`: money, rates and quantities use
    `money()`, `rate()` and `quantity()` (REAL rounded to 2, 4 and 3 decimals on
-   save), JSON uses `text({ mode: "json" })`. Run `bun run db:generate:local`.
+   save), JSON uses `text({ mode: "json" })`. A table with a `location_id`
+   adds `locationReference(...)`, the foreign key to the location's LOC-
+   publicId. Run `bun run db:generate:local`.
 2. In the route file, import the schema from `../local/schema`, `Db` from
    `../local/database`, `runOrgMutation`, `lockMutationResources` and
    `atomicVersionIncrement` from `../local/mutations`, `logEntityActivity` from
    `../local/activity`, `guardDelete` from `../local/deleteGuard` (delete
-   handlers), and `LocalRpcHandler` from `./types`. Drop `createPool(env)`:
+   handlers), `requireLocation` / `resolveRequiredLocation` from `./locations`
+   (in place of `./locationsPostgres`), and `LocalRpcHandler` from `./types`.
+   Drop `createPool(env)`:
    `pool` always comes from dispatch. Port its raw SQL. A check on a Postgres
    SQLSTATE uses `sqlState()` (`lib/mutation-races.ts`), which reads SQLite's
    unique and foreign-key violations as `23505` and `23503`.
@@ -449,15 +460,22 @@ Preserve string public IDs; don't coerce them to numbers.
 
 ## Locations (`/operations/locations`): mandatory everywhere
 
-`locations` (`LOC-`, `worker/src/routes/locations.ts`) holds warehouses, stores,
-offices, garages and sites with a single **default**. A `locationId` (FK by
-publicId) is **mandatory on create** for `inventory_items`, `products_services`,
-`personnel`, `vehicles`, `repair_orders`, `service_appointments`,
-`purchase_orders`, `inventory_stock_counts` and `register_closures`. Use
+`locations` (`LOC-`, `worker/src/routes/locations.ts`, on the business file)
+holds warehouses, stores, offices, garages and sites with exactly one
+**default** while any exist: the first location, until the owner marks another
+(`isDefault: true` on `locations.upsertLocation`; the default is never unset
+directly), and the oldest live one if the marked one is gone. A `locationId`
+(FK by publicId, a real foreign key on the business file) is **mandatory on
+create** for `inventory_items`, `products_services`, `personnel`, `vehicles`,
+`repair_orders`, `service_appointments`, `purchase_orders`,
+`inventory_stock_counts` and `register_closures`. Use
 `requireLocation(db, org, id)` or `resolveRequiredLocation(db, org, provided)`
-(explicit → default; 400 if none). ROs/appointments inherit the vehicle's
+(explicit → default; 400 if the business file has none). Modules still on
+Postgres import the web-era versions from `routes/locationsPostgres.ts` (a lone
+location only) until they are ported. ROs/appointments inherit the vehicle's
 location and stock counts the counted item's. Every reference is a **manual**
-delete blocker. Client: the shared `<LocationSelect>` (`src/components/locations/`).
+delete blocker. Client: the shared `<LocationSelect>` (`src/components/locations/`),
+which pre-selects the default.
 Test: `worker/tests/local/locations.test.ts`.
 
 ## Reports (report builder): `/operations/reports`
