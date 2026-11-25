@@ -338,6 +338,7 @@ const listCatalogItems: RpcHandler = async ({ db, session }) => {
           ? Number(linked.costPrice)
           : null),
       vatRate: Number(item.vatRate ?? 0),
+      taxGroupId: item.taxGroupId ?? null,
       itemType,
       unitLabel: item.unitLabel ?? DEFAULT_UNIT,
       isActive: item.isActive !== false,

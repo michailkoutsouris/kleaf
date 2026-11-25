@@ -145,6 +145,18 @@ describe("which tax group a line uses", () => {
     expect(await groupOf({ catalogItemId: plain.id })).toBe("gst");
   });
 
+  it("is kept on the catalog item and the customer, as their lists and reads show it", async () => {
+    const { service, item } = await taxedFile();
+    const widget = await item("Widget", 10, "gst-pst");
+    const exporter = await mutate(service, "customers.upsertCustomer", { fullName: "Exporter", country: "GRC", taxGroupId: "exempt" });
+
+    expect(widget.taxGroupId).toBe("gst-pst");
+    expect((await call(service, "catalog.listCatalogItems"))[0].taxGroupId).toBe("gst-pst");
+    expect((await call(service, "catalog.getCatalogItem", { id: widget.id })).taxGroupId).toBe("gst-pst");
+    expect((await call(service, "customers.listCustomers"))[0].taxGroupId).toBe("exempt");
+    expect((await call(service, "customers.getCustomer", { id: exporter.publicId })).taxGroupId).toBe("exempt");
+  });
+
   it("must be one of the business file's groups", async () => {
     const { service, item } = await taxedFile();
     const widget = await item("Widget", 10);
