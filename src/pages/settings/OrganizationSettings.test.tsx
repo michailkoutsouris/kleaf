@@ -28,7 +28,7 @@ vi.mock("@/components/settings/ProcurementSettingsCard", () => ({ ProcurementSet
 
 describe("Business profile settings", () => {
   it("has no tax-number lookup and saves every issuer field exactly as typed", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null }); // eleven typed fields: no timer between keystrokes, so a busy suite stays under the timeout
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     saveBusinessProfileMock.mockResolvedValue({ version: 1 });
