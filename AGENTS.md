@@ -217,6 +217,10 @@ later browser view are thin adapters over it. Its interface is
   included, reaches handlers only through `dispatch`:
   `worker/tests/dispatch-only.test.ts` fails when a module outside `routes/`
   imports a handler table.
+- `authorizeAgent(token, clientLabel?)` checks an agent grant's token against
+  the open business file and returns `{ grantId, changeSource }`, the change
+  source being `"mcp:<agent name>"`; a missing, unknown or revoked token is
+  `AGENT_GRANT_REFUSED` (see "Agent access" below).
 - `onChange(listener)` announces `{ rpc, changeSource }` after every RPC that
   committed a change (also when the handler threw after committing). The
   desktop shell forwards it to every window, which invalidates its RPC
@@ -224,7 +228,7 @@ later browser view are thin adapters over it. Its interface is
 - Every failure is an `RpcError` with a code: `LOCKED`, `NOT_A_BUSINESS_FILE`,
   `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`,
   `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
-  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
+  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
   not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
@@ -392,6 +396,42 @@ opens a `mailto:` draft and reveals the file) and Print (the `korvin-print-only`
 sheet, alone on paper). Nothing is emailed. Tests:
 `worker/tests/local/appointments.test.ts`, `src/lib/appointments-routing.test.ts`
 and the confirmation case in `desktop/e2e/offline.spec.ts`.
+**Agent access** (spec stories 125-137, ADR-0005). An AI agent the person runs
+reads the open business file through the local connector, never through
+anything in the product itself:
+- *Agent grants* (`routes/agentGrants.ts`, AGT-): `agentGrants.createGrant`
+  takes the agent's name and returns the grant with its token (`lmk_` plus 43
+  base64url characters) this once; the business file keeps only its SHA-256,
+  and a replayed client mutation id returns the grant without it.
+  `revokeGrant` cuts the agent off at its next call; `listGrants` lists the
+  live ones with `clientLabel`, what the agent's client last reported about
+  itself, a display label only. Grants are access settings, not in History.
+- *Tools* (`src/local/agent-tools.ts`) keep the old assistant's registry
+  shape (`name`, `description`, `input_schema`, `annotations`, `rpc`,
+  `buildArgs`). `runAgentTool` checks the token on every call and runs the RPC
+  through `dispatch` with the grant's change source, so validation, the
+  read/mutation classification and History attribution apply. v1 has one
+  read-only tool, `search_catalog` over `catalog.searchCatalog`, which never
+  returns a price. Add a tool by adding a registry entry over an RPC.
+- *The local connector* (`src/local/connector.ts`) is off until the person
+  turns it on in Settings > Agent access (`localConnector` in
+  `desktop-settings.json`; Windows has none until #60). It listens on
+  `agent.sock` in the 0700 folder `~/.lm-korvin` (`LMK_CONNECTOR_DIR`
+  overrides it), never on a TCP port or an abstract socket. It refuses a peer
+  of another OS user (`worker/native/peer-user.c`, a Node-API addon), and
+  serves MCP with the official TypeScript SDK v2 in both protocol eras.
+- *The bridge* `lmk-mcp` (`worker/native/lmk-mcp.c`) is what an agent's
+  client starts, with the token as `LMK_GRANT`. It relays to the connector and
+  never starts the app. With no app to reach, it lists the tool and answers
+  every call with the locked error itself. `worker/native/build.ts` builds it
+  and the addon with `cc` (the test setup and `desktop/build.mjs` run it), and
+  the packages ship the bridge as a resource, a second binary to sign (#66).
+- Tests: `worker/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
+  (Seam 1, with a revoke, a lock and a window's save beside an agent's read),
+  `mcp-bridge.test.ts` (Seam 2: an SDK v2 client with no model starts the
+  built bridge), `mcp-second-account.test.ts` (another OS account, with
+  `KORVIN_SECOND_ACCOUNT`; CI's `mcp-second-account` job) and
+  `desktop/e2e/agent-access.spec.ts`.
 
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
@@ -606,6 +646,7 @@ it.** Canonical homes:
 | Field warning (a value that looks wrong but still saves) | `FieldWarning` (`ui/field.tsx`) | under the control, which points at it with `aria-describedby`; it never blocks the save (refusals stay destructive toasts) |
 | Metric-tile grid | `korvin-metric-grid` (index.css) | replaces `grid gap-4 md:grid-cols-2 xl:grid-cols-4` |
 | Uppercase micro-heading | `korvin-eyebrow` (index.css) | replaces `text-xs uppercase tracking-[0.08em] text-muted-foreground` |
+| A secret shown once to copy | `korvin-secret-text` (index.css) | the database key, an agent grant's token: add only the text size (`text-sm`/`text-xs`) |
 | Metric tiles / stat cards | `MetricTile` (`ui/metric-tile.tsx`) | its label is text, not a heading, so the page outline stays h1 → h2 |
 | List tables (THE table pattern) | `ui/data-table/` kit (TanStack): `DataTable`, `DataTableToolbar`, `DataTableColumnHeader`, `DataTablePagination` | Reference: `suppliers/SuppliersTable.tsx` (card+table) and `purchase-orders/PurchaseOrdersTable.tsx` (plain). `DataTable` has NO variant — its one look is a bordered frame with NO header band: the header reads as the first row, its bottom rule the same `border-border/80` hairline as the row dividers and frame, so the whole table is one border color. Header labels are the table's largest body font (`text-[0.9rem]`) BOLD, sentence-case (no eyebrow caps) — set once via `HEAD_CELL` in `data-table.tsx` (overrides the primitive `TableHead`'s eyebrow-caps micro-type through tailwind-merge; don't restyle per page, and don't touch the bare `ui/table.tsx` header type — dialog micro-tables still use it). The header row sits on ONE flat NEUTRAL tone via the `korvin-dt-head` class (index.css) — `hsl(var(--secondary)/0.5)`, deliberately NOT accent-tied, as a `background-image` (single-stop gradient, NOT `background-color`) so it layers over the pinned header cell's frosted-glass fill instead of clobbering it. The frame is `rounded-lg` to match `Card`/`MetricTile`. Per-cell borders (`border-separate`, so sticky cells keep their rules), and TanStack column pinning via `initialState.columnPinning: { right: ["actions"] }` to keep row actions visible during horizontal scroll. The pinned cell is a FROSTED-GLASS panel (the shadcn/data-table29 look): a translucent fill plus `backdrop-filter: blur() saturate()` so the columns scrolling under it stay visible through it, blurred, instead of being masked. Two non-obvious invariants: (1) the blur MUST sit on the cell's `::before` (`inset:0; z-index:-1`), never on the `td`/`th` itself — **Gecko does not apply `backdrop-filter` to table cells**, so a rule on the cell silently does nothing in Firefox/Zen; set both `-webkit-` and the unprefixed property, and keep the `@supports not (backdrop-filter)` fallback that renders the cell opaque (a translucent cell with no blur shows the columns underneath SHARP). (2) `--dt-row` is the OPAQUE colour the row renders at for the current state and `--dt-glass` is that SAME colour at the glass alpha — that identity is what makes the pinned cell composite to exactly the row colour over its own row (`a·C + (1−a)·C = C`), so the actions column hovers identically to the row; tinting the glass with a *different* mix lands it several levels off. Each state only restates `--dt-row`; order the muted rule BEFORE the hover rule (equal specificity) so a hovered muted row takes the hover colour. The glass switches OFF entirely (blur `none`, opaque fill) once that side is scrolled to its end or the table doesn't overflow — nothing sits under the column then — via `usePinnedScrollFlags` → `data-dt-scroll-*` on the scroller, which flips `--dt-glass` opaque so every state (rest/hover/muted/attention) turns solid together. `.korvin-dt-frame` keeps the frame an opaque `--dt-surface` so the glass has a seam-free backdrop at rest. Pinning only honors a column's DECLARED `size` — TanStack's 150px fallback would stretch action columns; skip pinning on tables using `renderSubRow`, whose full-width sub-rows have no pinned cell to sit under. Header click cycles sort (no menus); pagination defaults to `PAGE_SIZE_ALL`; row actions are ALWAYS-VISIBLE icon buttons — never a dots menu; NO row-selection checkboxes. `onRowClick` rows get a pointer + underline their one `data-row-primary` element (add that attribute ONLY when `onRowClick` is set — the hover rule is gated on it, so it is dead markup otherwise). Pure presentation micro-tables (dialog item lists) stay on the bare `ui/table.tsx` primitives |
 | Table controls (search + filters + columns) | `DataTableToolbar` (`ui/data-table/data-table-toolbar.tsx`) — ONE component | Never hand-roll a `SearchField` + `TableFilters` + column trio for a list table. Search is an expandable button unfolding a full-width field, driven by the first `meta.variant:"text"` column (or `searchValue`/`onSearchChange` when a card view shares the query). Filters are faceted popovers from column `meta` (`select`/`multiSelect` + `options`); enum equality MUST use `arrIncludesExact` (`ui/data-table/filters.ts`) — TanStack's built-in `arrIncludesSome` substring-matches, so "active" wrongly matches "inactive". Numeric columns use `variant: "range"` (dual-thumb slider popover; `rangeFormatter` for currency display) with `filterFn: "inNumberRange"` — the table MUST include `getFacetedMinMaxValues()` in its row models or the bounds come back empty and the control hides itself. Every dropdown is modal (opening one freezes page scroll). Extra controls go in `children`, view toggles in `trailing`, `showViewOptions={false}` hides Columns. Tables with neither search nor filters omit the toolbar entirely |
@@ -702,7 +743,7 @@ orders. Do not reintroduce a `/core` page or older labels.
 Public ID prefixes: Customers `CUS-`, items `ITM-`, POs `POR-`/`POI-`, vehicles
 `VEH-`, repair orders `ROR-`/`ROI-`, appointments `APT-`, vehicle listings `VSL-`,
 rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, calendar `CAL-`, calendar
-sources `CLS-`, leads `LED-`, lead activities `LDA-`, bookings `BKG-`, platform
+sources `CLS-`, leads `LED-`, lead activities `LDA-`, agent grants `AGT-`, bookings `BKG-`, platform
 credentials `PLC-`, saved reports `RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
 Preserve string public IDs; don't coerce them to numbers.
 

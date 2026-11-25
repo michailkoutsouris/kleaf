@@ -1,0 +1,87 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { AgentAccessSettingsCard } from "@/components/settings/AgentAccessSettingsCard";
+import type { KorvinDesktop } from "@/lib/desktop";
+
+const createAgentGrantMock = vi.hoisted(() => vi.fn());
+const revokeAgentGrantMock = vi.hoisted(() => vi.fn());
+const grants = vi.hoisted(() => [
+  { id: "AGT-TEST0001", agentName: "Claude Desktop", clientLabel: "claude-ai 0.14.1", createdAt: "2026-11-20T10:00:00.000Z" },
+]);
+
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: grants, isPending: false }) }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/agent-grants-storage", () => ({
+  createAgentGrant: (...args: unknown[]) => createAgentGrantMock(...args),
+  revokeAgentGrant: (...args: unknown[]) => revokeAgentGrantMock(...args),
+}));
+
+/** The preload API (desktop/preload.ts) with the local connector as given. */
+function fakeDesktop(state = { supported: true, on: false }) {
+  return {
+    localConnector: vi.fn(async () => state),
+    setLocalConnector: vi.fn(async () => ({ status: 200, body: null })),
+    copyText: vi.fn(async () => undefined),
+  } as unknown as KorvinDesktop & Record<"setLocalConnector" | "copyText", ReturnType<typeof vi.fn>>;
+}
+
+describe("Agent access settings", () => {
+  it("keeps the local connector off until it is turned on", async () => {
+    const user = userEvent.setup();
+    const api = fakeDesktop();
+    render(<AgentAccessSettingsCard api={api} />);
+
+    const connector = screen.getByRole("switch", { name: "Local connector" });
+    await waitFor(() => expect(connector).toBeEnabled());
+    expect(connector).not.toBeChecked();
+    await user.click(connector);
+
+    expect(api.setLocalConnector).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(connector).toBeChecked());
+  });
+
+  it("does not offer the connector on Windows yet", async () => {
+    render(<AgentAccessSettingsCard api={fakeDesktop({ supported: false, on: false })} />);
+
+    expect(await screen.findByText("The local connector is not available on Windows yet.")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Local connector" })).toBeDisabled();
+  });
+
+  it("asks for the agent's name, warns what the agent may do with the data, and shows the token only once", async () => {
+    const user = userEvent.setup();
+    const api = fakeDesktop({ supported: true, on: true });
+    createAgentGrantMock.mockResolvedValue({ id: "AGT-TEST0002", agentName: "Cursor", clientLabel: null, createdAt: "", token: "lmk_shown_once" });
+    render(<AgentAccessSettingsCard api={api} />);
+
+    await user.click(screen.getByRole("button", { name: "Create agent grant" }));
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByText(/The agent decides what it does with the data it reads, including sending it to an online AI service\./),
+    ).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Agent name"), "Cursor");
+    await user.click(within(dialog).getByRole("button", { name: "Create grant" }));
+
+    expect(createAgentGrantMock).toHaveBeenCalledWith("Cursor");
+    expect(await screen.findByText("lmk_shown_once")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Copy token" }));
+    expect(api.copyText).toHaveBeenCalledWith("lmk_shown_once");
+
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.queryByText("lmk_shown_once")).not.toBeInTheDocument();
+  });
+
+  it("lists each grant with the client it reported as a label, and revokes it", async () => {
+    const user = userEvent.setup();
+    revokeAgentGrantMock.mockResolvedValue(undefined);
+    render(<AgentAccessSettingsCard api={fakeDesktop()} />);
+
+    expect(screen.getByText("Claude Desktop")).toBeInTheDocument();
+    expect(screen.getByText(/claude-ai 0\.14\.1/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Revoke Claude Desktop" }));
+
+    expect(revokeAgentGrantMock).toHaveBeenCalledWith("AGT-TEST0001");
+  });
+});

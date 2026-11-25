@@ -29,6 +29,10 @@ const OPEN_IN_LM_KORVIN_MSI = `
 
 const [owner, repo] = new URL(PROJECT_URL).pathname.slice(1).split("/");
 
+// The MCP bridge an agent's client starts (docs/adr/0005-mcp-bridge-native-relay.md), built by
+// desktop/build.mjs. Windows packages get it with the named pipe and its peer checks (#60).
+const BRIDGE = { from: "worker/build/native/${platform}-${arch}/lmk-mcp", to: "lmk-mcp" };
+
 const config: Configuration = {
   appId: "com.lmkorvin.desktop",
   productName: "LM Korvin",
@@ -50,8 +54,15 @@ const config: Configuration = {
   // Only the .node file is unpacked: the module's JavaScript stays inside the
   // archive that ASAR integrity covers.
   asar: { smartUnpack: false },
-  asarUnpack: ["node_modules/better-sqlite3/prebuilds/*.node"],
-  files: ["**/*", "!node_modules/better-sqlite3/prebuilds/*", "node_modules/better-sqlite3/prebuilds/${platform}-${arch}.node"],
+  asarUnpack: ["node_modules/better-sqlite3/prebuilds/*.node", "worker/build/native/*/peer-user.node"],
+  files: [
+    "**/*",
+    "!node_modules/better-sqlite3/prebuilds/*",
+    "node_modules/better-sqlite3/prebuilds/${platform}-${arch}.node",
+    // The local connector's peer-check addon (worker/native/build.ts), the target's only.
+    "!worker/build/native/**",
+    "worker/build/native/${platform}-${arch}/peer-user.node",
+  ],
 
   // The release fuses, flipped here rather than through `electronFuses` so they
   // are checked before anything is signed or turned into an installer.
@@ -67,6 +78,9 @@ const config: Configuration = {
   mac: {
     // electron-updater installs an update on macOS from the zip.
     target: ["dmg", "zip"],
+    // The MCP bridge (ADR-0005): a second binary, signed and notarized with the app (#66).
+    extraResources: [BRIDGE],
+    binaries: ["Contents/Resources/lmk-mcp"],
     category: "public.app-category.business",
     minimumSystemVersion: "13.0",
     identity: null, // unsigned for now (ad-hoc on arm64)
@@ -106,6 +120,8 @@ const config: Configuration = {
   },
   linux: {
     executableName: "lm-korvin",
+    // The MCP bridge (ADR-0005); Linux packages are covered by checksums and attestations.
+    extraResources: [BRIDGE],
     target: ["AppImage", "deb", "rpm"],
     category: "Office",
     maintainer: "LM Korvin contributors",

@@ -1,4 +1,5 @@
 import { activityHandlers } from "./activity";
+import { agentGrantHandlers, agentGrantMutations } from "./agentGrants";
 import { recurringExpenseHandlers, recurringExpenseMutations } from "./recurringExpenses";
 import { reminderHandlers } from "./reminders";
 import { deletesHandlers } from "./deletes";
@@ -108,6 +109,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...crmHandlers,
   ...priceListHandlers,
   ...serviceAppointmentHandlers,
+  ...agentGrantHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
@@ -120,6 +122,7 @@ export function isRegisteredRpc(name: string): boolean {
 // Read-only handlers whose names don't start with a read verb.
 const READ_EXCEPTIONS = new Set<string>([
   "activity.reverseAnalyze",
+  "catalog.searchCatalog",
   "entities.deleteAnalyze",
   "tracking.lookupSerial",
 ]);
@@ -165,6 +168,7 @@ export const MUTATION_NAMES = new Set<string>([
   ...shareMutations,
   ...shiftMutations,
   ...crmMutations,
+  ...agentGrantMutations,
 ]);
 
 // ── Fail-closed registration check ──────────────────────────────────────────

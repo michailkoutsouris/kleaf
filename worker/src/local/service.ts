@@ -8,8 +8,11 @@ import { mkdir, open as openFile, readdir, readFile, rename, rm, rmdir, stat, wr
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { and, eq, isNull } from "drizzle-orm";
+
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError } from "../lib/rpc-error";
+import { agentTokenHash } from "../routes/agentGrants";
 import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
 import { countrySettings, createSettings, readBusinessTimeZone, type CountrySetup } from "../routes/settings";
 import type { ChangeSource, LocalSession } from "../routes/types";
@@ -41,6 +44,7 @@ import {
   type SlotName,
 } from "./envelope";
 import { markBusinessFileFolder } from "./folder-look";
+import { agentGrants } from "./schema";
 import { checkBusinessFile, readMigrations, schemaVersion, upgrade } from "./upgrade";
 
 /**
@@ -534,6 +538,53 @@ export function createLocalService(
     async removeKeyringSlot() {
       const { path, envelope } = selectedFile();
       if (envelope.slots.keyring) await replaceSlot(path, "keyring", undefined);
+    },
+
+    /**
+     * Checks an agent grant's token against the open business file: the
+     * grant, and the change source its calls carry ("mcp:<agent name>"). A
+     * missing, unknown or revoked token is AGENT_GRANT_REFUSED, so revoking a
+     * grant or opening another business file cuts its agent off at the next
+     * call. `clientLabel`, what the agent's client reports about itself, is
+     * kept only as the grant's display label.
+     */
+    async authorizeAgent(token: string, clientLabel?: string | null): Promise<{ grantId: string; changeSource: ChangeSource }> {
+      const current = open;
+      if (!current) throw lockedError();
+      const [grant] = token
+        ? await current.reader.db
+            .select()
+            .from(agentGrants)
+            .where(
+              and(
+                eq(agentGrants.organizationId, LOCAL_ORGANIZATION_ID),
+                eq(agentGrants.tokenHash, agentTokenHash(token)),
+                isNull(agentGrants.revokedAt),
+              ),
+            )
+            .limit(1)
+        : [];
+      if (open !== current) throw lockedError();
+      if (!grant) {
+        throw new RpcError({
+          status: 403,
+          code: "AGENT_GRANT_REFUSED",
+          message: token
+            ? "LM Korvin refused this agent: its grant was revoked or belongs to another business file."
+            : "LM Korvin refused this agent: it gave no grant token. Create an agent grant in LM Korvin and give the agent its token as LMK_GRANT.",
+        });
+      }
+      const changeSource: ChangeSource = `mcp:${grant.agentName}`;
+      const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
+      if (label && label !== grant.clientLabel) {
+        await writePool(current.writer)
+          .transaction((tx) => tx.update(agentGrants).set({ clientLabel: label }).where(eq(agentGrants.id, grant.id)))
+          .then(
+            () => announce({ rpc: "agentGrants.listGrants", changeSource }),
+            (error) => console.error("[local service] an agent's client label could not be saved:", error),
+          );
+      }
+      return { grantId: grant.publicId, changeSource };
     },
 
     status() {

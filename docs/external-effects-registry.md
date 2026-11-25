@@ -63,10 +63,11 @@ writes only the database.
 | --- | --- | --- |
 | `accountant` | `emailExport`, `getExport` | `emailExport`: accountant export email |
 | `activity` | `list`, `reverse`, `reverseAnalyze` | None (local service) |
+| `agentGrants` | `createGrant`, `listGrants`, `revokeGrant` | None (local service): a grant lets an agent the person runs read through the local connector, a Unix socket on this computer; nothing leaves the computer through LM Korvin |
 | `bookings` | `deleteBooking`, `getBooking`, `listBookings`, `setMyDataStatus`, `upsertBooking` | None: `setMyDataStatus` only records flags the owner sets |
 | `businessProfile` | `getBusinessProfile`, `saveBusinessProfile` | None (local service) |
 | `calendar` | `deleteCalendar`, `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendar`, `upsertCalendarEvent` | None |
-| `catalog` | `deleteCatalogItem`, `getCatalogItem`, `listCatalogItems`, `listTemplates`, `upsertCatalogItem` | None (local service): the starter templates ship with the app |
+| `catalog` | `deleteCatalogItem`, `getCatalogItem`, `listCatalogItems`, `listTemplates`, `searchCatalog`, `upsertCatalogItem` | None (local service): the starter templates ship with the app |
 | `clientRegistry` | `deleteEntry`, `listEntries`, `recordExit`, `registerEntry`, `submitEntry` | `submitEntry`: client-registry transmission |
 | `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listDueFollowUps`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
 | `customerSales` | `deleteCustomerSale`, `listCustomerSales`, `upsertCustomerSale` | None |

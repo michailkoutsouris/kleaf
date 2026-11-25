@@ -4,6 +4,7 @@
 // registered handler has a schema (fail-closed, like the auth classification).
 import type { z } from "zod";
 import { activitySchemas } from "./activity";
+import { agentGrantsSchemas } from "./agentGrants";
 import { bookingsSchemas } from "./bookings";
 import { businessProfileSchemas } from "./businessProfile";
 import { calendarSchemas } from "./calendar";
@@ -43,6 +44,7 @@ import { vehiclesSchemas } from "./vehicles";
 
 export const rpcSchemas: Record<string, z.ZodTypeAny> = {
   ...activitySchemas,
+  ...agentGrantsSchemas,
   ...bookingsSchemas,
   ...businessProfileSchemas,
   ...calendarSchemas,

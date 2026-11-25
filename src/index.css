@@ -1521,6 +1521,12 @@
     @apply text-xs uppercase tracking-[0.08em] text-muted-foreground;
   }
 
+  /* A secret shown once to copy (the database key, an agent grant's token):
+     selectable in one click, wrapped anywhere. Text size stays at the call site. */
+  .korvin-secret-text {
+    @apply select-all break-all rounded-md border border-border bg-secondary/40 p-3 font-mono;
+  }
+
   /* While a print sheet (the recovery key) is on screen, printing shows only it,
      even from inside a dialog over a page. */
   @media print {

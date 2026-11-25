@@ -52,12 +52,21 @@ feature that is planned but not in the app yet is marked as such.
 - **Someone at the unlocked computer.** While the business file is unlocked,
   anyone using the computer sees what you see. Lock the app (File > Lock) or
   the computer when you step away, and keep the idle period short.
-- **An agent with a grant sending what it reads online.** An agent grant (the
-  planned local connector, not in the app yet) will let an AI agent you choose
-  read from the open business file. LM Korvin itself sends nothing online, but
-  what the agent does with what it reads, such as sending it to its own online
-  model, is up to the agent and its provider. Grant access only to agents you
-  trust, and revoke grants you no longer use.
+- **An agent with a grant sending what it reads online.** With the local
+  connector on (Settings > Agent access, off by default), an agent grant lets
+  an AI agent you choose search the open business file's catalog, without
+  prices. LM Korvin itself sends nothing online, but what the agent does with
+  what it reads, such as sending it to its own online model, is up to the
+  agent and its provider. Grant access only to agents you trust, and revoke
+  grants you no longer use.
+- **A grant's token in the agent's settings.** The token is shown once and the
+  business file keeps only its hash, but the agent's client keeps it in its own
+  settings, usually as plain text. Any program running under your account that
+  reads it can use the grant while the business file is unlocked and the
+  connector is on. Programs of other OS accounts cannot: the connector listens
+  only on a socket in a folder of your account and refuses a connection from
+  another account. Revoking the grant or opening another business file makes
+  the token useless.
 - **Files you export.** PDFs, CSV exports, printouts, email drafts, files you
   save from the app and copies you make with SQLCipher tools are ordinary files.
   LM Korvin does not encrypt them once they leave the business file.

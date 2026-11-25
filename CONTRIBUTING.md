@@ -17,6 +17,8 @@ You need:
 - [Bun](https://bun.sh) 1.4.5 or later;
 - [Node.js](https://nodejs.org/) 22.14 or later, which runs the local service
   tests (the app itself runs on the Node inside Electron);
+- on macOS and Linux, a C compiler (`cc`: the Xcode Command Line Tools, or gcc
+  or clang), which builds the agent bridge and its peer-check addon;
 - about 3 GB of free disk space, and on Linux a desktop session to show the app.
 
 Then, from a terminal:

@@ -69,6 +69,8 @@ app.setPath("userData", process.env.KORVIN_USER_DATA_DIR || join(app.getPath("ap
 
 let service: UtilityProcess | null = null;
 let quitting = false;
+/** The local connector setting (off by default): a restarted service process turns it on again. */
+let connectorOn = false;
 let nextId = 0;
 const pending = new Map<number, (reply: Reply) => void>();
 
@@ -93,6 +95,11 @@ function startService() {
     if (!quitting) reloadAll();
   });
   service = child;
+  if (connectorOn) void call({ op: "connector", on: true }).then(reportConnectorFailure);
+}
+
+function reportConnectorFailure(reply: Reply) {
+  if (reply.status !== 200) console.error("[desktop] the local connector could not start:", reply.body);
 }
 
 function call(request: ServiceRequest): Promise<Reply> {
@@ -106,7 +113,10 @@ function call(request: ServiceRequest): Promise<Reply> {
 
 // ── settings saved on this computer ─────────────────────────────────────────
 
-type DesktopSettings = { lastBusinessFile?: string; idlePeriodMinutes?: number } & UpdateSettings;
+type DesktopSettings = { lastBusinessFile?: string; idlePeriodMinutes?: number; localConnector?: boolean } & UpdateSettings;
+
+/** The local connector for agents (MCP); Windows has none until its named pipe and peer checks land (#60). */
+const CONNECTOR_SUPPORTED = process.platform !== "win32";
 
 const settingsFile = () => join(app.getPath("userData"), "desktop-settings.json");
 
@@ -582,6 +592,23 @@ function registerIpc() {
   });
   ipcMain.handle("korvin:restart-to-update", (event) => (fromApp(event), updates.restart()));
 
+  // Whether it listens: a connector that could not start at launch shows off.
+  ipcMain.handle("korvin:local-connector", async (event) => {
+    fromApp(event);
+    const reply = CONNECTOR_SUPPORTED ? await call({ op: "connectorStatus" }) : null;
+    return { supported: CONNECTOR_SUPPORTED, on: (reply?.body as { on?: boolean } | null)?.on === true };
+  });
+  ipcMain.handle("korvin:set-local-connector", async (event, on: unknown) => {
+    fromApp(event);
+    if (typeof on !== "boolean") return invalid("Turn the local connector on or off.");
+    if (!CONNECTOR_SUPPORTED) return invalid("The local connector is not available on Windows yet.");
+    const reply = await call({ op: "connector", on });
+    if (reply.status !== 200) return reply;
+    connectorOn = on;
+    await saveSettings({ localConnector: on });
+    return { status: 200, body: null };
+  });
+
   ipcMain.handle("korvin:set-idle-period", async (event, minutes: unknown) => {
     fromApp(event);
     if (!isIdlePeriod(minutes)) return invalid("Choose one of the offered idle periods.");
@@ -659,6 +686,7 @@ if (!app.requestSingleInstanceLock()) {
     // Sleep locks on every OS; Electron reports screen lock on macOS and Windows only.
     powerMonitor.on("suspend", () => void lockEverywhere());
     powerMonitor.on("lock-screen", () => void lockEverywhere());
+    connectorOn = CONNECTOR_SUPPORTED && (await readSettings()).localConnector === true;
     startService();
     createWindow();
     void updates.start(); // at launch, then daily, while the setting is on

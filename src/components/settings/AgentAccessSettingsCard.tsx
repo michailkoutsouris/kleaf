@@ -1,0 +1,192 @@
+// Settings > Agent access, in the desktop app (spec stories 125, 126, 129, 133):
+// the local connector, off by default and kept on this computer, and the agent
+// grants, kept in the business file. A grant's token is shown once, in the
+// dialog that creates it, and never again.
+import { useEffect, useState } from "react";
+
+import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { Input } from "@/components/ui/input";
+import { Check, Copy, Loader2, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
+import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/hooks/use-toast";
+import { createAgentGrant, revokeAgentGrant, type AgentGrant } from "@/lib/agent-grants-storage";
+import { desktopErrorText, type KorvinDesktop, type LocalConnectorState } from "@/lib/desktop";
+import { formatDate } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import { api as rpc } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+
+const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : t("Something went wrong. Please try again."));
+
+export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
+  const { toast } = useToast();
+  const [connector, setConnector] = useState<LocalConnectorState>();
+  const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const { data: grants } = useRpcQuery<AgentGrant[]>(rpc.agentGrants.listGrants, {});
+
+  useEffect(() => {
+    void api.localConnector().then(setConnector);
+  }, [api]);
+
+  const turn = async (on: boolean) => {
+    setSaving(true);
+    try {
+      const reply = await api.setLocalConnector(on);
+      if (reply.status === 200) setConnector((current) => current && { ...current, on });
+      else toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const revoke = async (grant: AgentGrant) => {
+    try {
+      await revokeAgentGrant(grant.id);
+      toast({ title: t("Agent grant revoked"), description: t("{{name}} can no longer read this business file.").replace("{{name}}", grant.agentName) });
+    } catch (error) {
+      toast({ title: t("Couldn't revoke the agent grant"), description: errorText(error), variant: "destructive" });
+    }
+  };
+
+  return (
+    <SettingsSection
+      aria-label={t("Agent access")}
+      title={t("Agent access")}
+      description={t(
+        "An AI agent you run yourself can search this business file's catalog through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.",
+      )}
+      actions={
+        <Button variant="outline" size="settings-action" onClick={() => setCreating(true)}>
+          <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Create agent grant")} showLabelOnMobile />
+        </Button>
+      }
+    >
+      <SettingsPanel>
+        <SettingsRow
+          title={t("Local connector")}
+          description={
+            connector?.supported === false
+              ? t("The local connector is not available on Windows yet.")
+              : t(
+                  "Off by default. When on, agents with a grant connect on this computer, from this user account only, while the business file is unlocked.",
+                )
+          }
+        >
+          <Switch
+            aria-label={t("Local connector")}
+            checked={connector?.on ?? false}
+            disabled={!connector?.supported || saving}
+            onCheckedChange={(on) => void turn(on)}
+          />
+        </SettingsRow>
+        {(grants ?? []).map((grant) => (
+          <SettingsRow
+            key={grant.id}
+            title={grant.agentName}
+            description={[
+              t("Created {{date}}").replace("{{date}}", formatDate(grant.createdAt)),
+              grant.clientLabel ? t("Last connected from {{client}}").replace("{{client}}", grant.clientLabel) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          >
+            <Button
+              variant="outline"
+              size="settings-action"
+              aria-label={t("Revoke {{name}}").replace("{{name}}", grant.agentName)}
+              onClick={() => void revoke(grant)}
+            >
+              <SettingsButtonContent icon={<Trash2 className="h-4 w-4" />} label={t("Revoke")} showLabelOnMobile />
+            </Button>
+          </SettingsRow>
+        ))}
+      </SettingsPanel>
+      {grants?.length === 0 ? <SettingsEmptyState icon={Robot}>{t("No agent has a grant.")}</SettingsEmptyState> : null}
+
+      {/* Mounted only while open, so the token leaves the screen with the dialog. */}
+      <Dialog open={creating} onOpenChange={(open) => !open && setCreating(false)}>
+        {creating ? <CreateGrantDialog api={api} onClose={() => setCreating(false)} /> : null}
+      </Dialog>
+    </SettingsSection>
+  );
+}
+
+function CreateGrantDialog({ api, onClose }: { api: KorvinDesktop; onClose: () => void }) {
+  const { toast } = useToast();
+  const [agentName, setAgentName] = useState("");
+  const [token, setToken] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const create = async () => {
+    setBusy(true);
+    try {
+      setToken((await createAgentGrant(agentName.trim())).token);
+    } catch (error) {
+      toast({ title: t("Couldn't create the agent grant"), description: errorText(error), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (token) {
+    return (
+      <FormDialogShell
+        title={t("The agent's token")}
+        description={t("Give the agent this token as LMK_GRANT in its MCP settings. It is shown only now.")}
+        contentClassName="sm:max-w-lg"
+      >
+        <p aria-label={t("Token")} className="korvin-secret-text text-sm">
+          {token}
+        </p>
+        <FormDialogFooter>
+          <Button variant="outline" onClick={() => void api.copyText(token)}>
+            <Copy className="h-4 w-4" />
+            {t("Copy token")}
+          </Button>
+          <Button onClick={onClose}>
+            <Check className="h-4 w-4" />
+            {t("Done")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
+    );
+  }
+
+  return (
+    <FormDialogShell title={t("Create agent grant")} contentClassName="sm:max-w-md">
+      <div className="space-y-4">
+        <p className="text-sm font-medium text-destructive">
+          {t(
+            "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog.",
+          )}
+        </p>
+        <Field>
+          <FieldLabel htmlFor="agent-name">{t("Agent name")}</FieldLabel>
+          <Input id="agent-name" autoComplete="off" maxLength={100} value={agentName} onChange={(event) => setAgentName(event.target.value)} />
+        </Field>
+        <p className="text-sm text-muted-foreground">
+          {t("History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.").replace(
+            "{{name}}",
+            agentName.trim() || t("Agent name"),
+          )}
+        </p>
+      </div>
+      <FormDialogFooter>
+        <Button variant="outline" onClick={onClose} disabled={busy}>
+          <X className="h-4 w-4" />
+          {t("Cancel")}
+        </Button>
+        <Button onClick={() => void create()} disabled={busy || !agentName.trim()}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          {t("Create grant")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
+  );
+}

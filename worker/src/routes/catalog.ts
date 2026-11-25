@@ -317,6 +317,34 @@ const listCatalogItems: RpcHandler = async ({ db, session }) => {
   });
 };
 
+/** Folds letter case and accents, so "καφες" finds "Καφές". */
+const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * Searches the catalog by name or classification, active items first. This is
+ * what an agent grant reads (spec story 131), so it never returns a cost or
+ * selling price.
+ */
+const searchCatalog: RpcHandler = async ({ db, session, args }) => {
+  const query = fold(String(args.query ?? "").trim());
+  const items = await db
+    .select()
+    .from(productsServices)
+    .where(and(eq(productsServices.organizationId, session.organizationId), isNull(productsServices.deletedAt)));
+  return items
+    .filter((item) => !query || fold([item.customName, item.templateName, item.categoryLabel, item.categoryCode].join(" ")).includes(query))
+    .sort((l, r) => Number(r.isActive !== false) - Number(l.isActive !== false) || l.customName.localeCompare(r.customName))
+    .slice(0, Number(args.limit ?? 20))
+    .map((item) => ({
+      id: item.publicId,
+      name: item.customName,
+      itemType: itemTypeOf(item.itemType),
+      unit: item.unitLabel ?? DEFAULT_UNIT,
+      category: item.categoryCode || item.categoryLabel ? { code: item.categoryCode || null, label: item.categoryLabel || null } : null,
+      isActive: item.isActive !== false,
+    }));
+};
+
 const getCatalogItem: RpcHandler = async ({ db, session, args }) => {
   const item = await getProduct(db, session.organizationId, String(args.id));
   return item ? mapProduct(db, session.organizationId, item) : null;
@@ -580,6 +608,7 @@ export const catalogHandlers: Record<string, RpcHandler> = {
   "catalog.listTemplates": listTemplates,
   "catalog.listCatalogItems": listCatalogItems,
   "catalog.getCatalogItem": getCatalogItem,
+  "catalog.searchCatalog": searchCatalog,
   "catalog.upsertCatalogItem": upsertCatalogItem,
   "catalog.deleteCatalogItem": deleteCatalogItem,
 };

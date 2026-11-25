@@ -53,6 +53,7 @@ export const PUBLIC_ID_PREFIXES = {
   workShifts: "WSH",
   leads: "LED",
   leadActivities: "LDA",
+  agentGrants: "AGT",
 } as const;
 
 export type PublicIdTableName = keyof typeof PUBLIC_ID_PREFIXES;

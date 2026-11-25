@@ -335,7 +335,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
         {warning}
         <p
           aria-label={t("Database key")}
-          className="select-all break-all rounded-md border border-border bg-secondary/40 p-3 font-mono text-sm"
+          className="korvin-secret-text text-sm"
         >
           {literal}
         </p>
@@ -344,7 +344,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
             "To open your business file in SQLCipher tools: lock LM Korvin, copy business.db out of the business file folder, open the copy, and run this before anything else. It uses the SQLCipher 4 settings, the default.",
           )}
         </p>
-        <p className="select-all break-all rounded-md border border-border bg-secondary/40 p-3 font-mono text-xs">
+        <p className="korvin-secret-text text-xs">
           {`PRAGMA key = "${literal}";`}
         </p>
       </div>
