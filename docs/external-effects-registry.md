@@ -84,7 +84,7 @@ writes only the database.
 | `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service; `createRepairOrderInvoice`, `createVehicleSaleInvoice` and `createVehicleRentalInvoice` still on Postgres) |
 | `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
 | `mydata` | `cancelInvoice`, `getSettings`, `listTransmissions`, `saveCredentials`, `submitInvoice` | myDATA submission, cancellation and credentials |
-| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (`getAppointmentsPageData`, `getCorePageData`, `getProcurementPageData`, `getProductsServicesPageData` and `getReportsPageData` on the local service) |
+| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (`getAppointmentsPageData`, `getCorePageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData` and `getReportsPageData` on the local service) |
 | `personnel` | `deletePersonnel`, `listPersonnel`, `upsertPersonnel` | None |
 | `priceLists` | `deletePriceList`, `getResolvedPrices`, `listPriceLists`, `upsertPriceList` | None (local service) |
 | `productBundles` | `deleteBundleComponent`, `listBundleComponents`, `upsertBundleComponent` | None (local service) |
@@ -94,7 +94,7 @@ writes only the database.
 | `quotes` | `convertToSale`, `deleteQuote`, `getQuote`, `listQuotes`, `updateQuoteStatus`, `upsertQuote` | None (local service): the quote's PDF, email draft and print are made in the window, and nothing is sent |
 | `receivables` | `getAging`, `getReminder` | None (local service): `getReminder` prepares the reminder's text and writes nothing; the window hands it to the person's mail app as a `mailto:` draft or prints it |
 | `recurringExpenses` | `deleteRecurringExpense`, `generateRecurringExpenseBill`, `listRecurringExpenses`, `upsertRecurringExpense` | None (local service): posting is by hand and only writes the business file |
-| `registerClosures` | `deleteRegisterClosure`, `listRegisterClosures`, `upsertRegisterClosure` | None |
+| `registerClosures` | `deleteRegisterClosure`, `listRegisterClosures`, `upsertRegisterClosure` | None (local service) |
 | `reminders` | `listReminders` | None |
 | `rentalAgreements` | `closeRentalAgreement`, `deleteRentalAgreement`, `getRentalAgreement`, `listRentalAgreements`, `updateRentalAgreementStatus`, `upsertRentalAgreement` | None |
 | `repairOrders` | `completeRepairOrder`, `deleteRepairOrder`, `getRepairOrder`, `invoiceRepairOrder`, `listRepairOrders`, `updateRepairOrderStatus`, `upsertRepairOrder` | None |

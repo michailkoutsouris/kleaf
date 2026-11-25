@@ -117,6 +117,28 @@ describe("the projection of other modules", () => {
       }),
     ]);
   });
+
+  it("shows a live register closure on the Register Closure calendar with its declared total", async () => {
+    const { service } = await freshBusinessFile();
+    await write(service, "locations.upsertLocation", { name: "HQ", type: "store" });
+    const closure = { date: "2026-07-10", cashSales: 30, cardSales: 50, totalSales: 80, closingCash: 130 };
+    await write(service, "registerClosures.upsertRegisterClosure", { ...closure, id: "RCL-CAL00001" });
+    await write(service, "registerClosures.upsertRegisterClosure", { ...closure, date: "2026-07-11", id: "RCL-CAL00002" });
+    await write(service, "registerClosures.deleteRegisterClosure", { id: "RCL-CAL00002" });
+
+    expect((await page(service)).events.filter((e) => e.calendarId === "register-closure")).toEqual([
+      expect.objectContaining({
+        id: "register-closure:RCL-CAL00001",
+        title: "Register closure",
+        start: "2026-07-10",
+        allDay: true,
+        source: "operation",
+        editable: false,
+        recordId: "RCL-CAL00001",
+        amount: 80,
+      }),
+    ]);
+  });
 });
 
 describe("local calendars", () => {

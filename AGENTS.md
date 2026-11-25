@@ -491,6 +491,24 @@ Cyrillic); `src/test/pdf-text.ts` reads back what a PDF draws for tests. Tests:
 `src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
 `desktop/e2e/offline.spec.ts`.
 
+**Register closures** (`routes/registerClosures.ts`, RCL-, spec story 96) run
+on the business file: each location closes its register once a day, declaring
+its cash and card takings and the counted drawer. A live closure per date per
+location is the rule (the handler's check and a partial unique index); a
+second one is refused with 409 "A register closure already exists for this
+date and location", and so is an undo in History that would bring one back. A
+closure without a location takes the default one. `listRegisterClosures` and
+the page's read (`pageData.getRegisterClosurePageData`, with the opening float,
+business currency and totals) reconcile against the day's customer sales: a
+date with one closure checks it against the day's totals and expected cash, a
+date with several checks the day's declared totals and each drawer's own
+arithmetic; suggestions are the dates with sales and no closure at all.
+Closures are on the Register Closure calendar. The dashboard read
+(`pageData.getDashboardPageData`) still reads closures on Postgres until
+"Dashboard and Needs attention on SQLite". Tests:
+`worker/tests/local/register-closures.test.ts`, the closure case in
+`calendar.test.ts` and `desktop/e2e/register-closures.spec.ts`.
+
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
 run on the business file. A staff member is an ordinary record and grants no
 access. Working hours, bookable services and per-service overrides are JSON

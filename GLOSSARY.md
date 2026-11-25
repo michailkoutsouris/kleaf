@@ -49,6 +49,12 @@ _Avoid_: core bill
 Rent, a utility or a subscription that falls due by a cadence (weekly, monthly, quarterly or yearly). When it is due, the owner posts it: one click creates its expense, dated on the due date, and moves the next due date on. Nothing posts on its own.  
 _Avoid_: automatic bill, scheduled payment
 
+### Sales
+
+**Register closure**  
+A location's end-of-day record of its cash and card takings and the cash counted in the drawer, reconciled against the sales recorded that day. One per location per day.  
+_Avoid_: Z report, daily sales (when meaning the record); closure alone (a staff closure is something else)
+
 ### Documents
 
 **Business profile**  

@@ -148,6 +148,13 @@
       "when": 1795627828447,
       "tag": "0020_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1795628062847,
+      "tag": "0021_register_closures",
+      "breakpoints": true
     }
   ]
 }

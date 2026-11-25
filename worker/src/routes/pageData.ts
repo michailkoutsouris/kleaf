@@ -11,10 +11,7 @@ import {
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../lib/geo";
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { bookingHandlers } from "./bookings";
-import {
-  buildRegisterClosureViews,
-  registerClosureHandlers,
-} from "./registerClosures";
+import { buildRegisterClosureViews } from "./registerClosures";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
 import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
@@ -30,9 +27,9 @@ const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 // only work again once this module is ported too. The products & services
 // page's read moved with the catalog (routes/catalog.ts), the procurement
 // page's and the Expenses tab's with purchase orders (routes/purchaseOrders.ts),
-// the Sales page's with customer sales (routes/customerSales.ts).
+// the Sales page's with customer sales (routes/customerSales.ts), the Register
+// Closure page's with register closures (routes/registerClosures.ts).
 const HANDLERS: Record<string, RpcHandler> = {
-  ...registerClosureHandlers,
   ...vehicleHandlers,
   ...repairOrderHandlers,
   ...vehicleSalesListingHandlers,
@@ -158,17 +155,6 @@ const calculateCustomerServiceMetrics = (stats: any) => ({
   vipCustomers: numberOrZero(stats?.vip_customers), avgPurchaseValue: roundMoney(numberOrZero(stats?.avg_purchase_value)),
 });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function calculateRegisterClosureMetrics(closures: any[]) {
-  return {
-    totalCashSales: roundMoney(closures.reduce((s, c) => s + numberOrZero(c.cashSales), 0)),
-    totalDeclaredSales: roundMoney(closures.reduce((s, c) => s + numberOrZero(c.totalSales), 0)),
-    totalCardSales: roundMoney(closures.reduce((s, c) => s + numberOrZero(c.cardSales), 0)),
-    totalCashMismatch: roundMoney(closures.reduce((s, c) =>
-      s + (c.warnings ?? []).reduce((ws: number, w: { type?: string; variance?: number }) =>
-        w.type !== "cash_total_mismatch" ? ws : ws + Math.abs(numberOrZero(w.variance)), 0), 0)),
-  };
-}
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const calculateAccommodationMetrics = (bookings: any[]) => ({
   totalBookings: bookings.length,
   confirmedBookings: bookings.filter((b) => (b.bookingStatus ?? "confirmed") === "confirmed").length,
@@ -283,18 +269,6 @@ const getCustomerServicePageData: RpcHandler = async (ctx) => {
 const getPersonnelPageData: RpcHandler = async () => ({ personnel: [], metrics: calculatePersonnelMetricsEmpty() });
 const calculatePersonnelMetricsEmpty = () => ({ totalPersonnel: 0, activePersonnel: 0, onLeavePersonnel: 0, contractorPersonnel: 0, departments: 0, contractsEndingSoon: 0 });
 
-const getRegisterClosurePageData: RpcHandler = async (ctx) => {
-  const [closureData, settingsResult] = await Promise.all([
-    run<{ items: unknown[]; suggestions: unknown[] }>(ctx, "registerClosures.listRegisterClosures"),
-    run<{ baseRegisterAmount?: number; currency?: string } | null>(ctx, "settings.getSettings"),
-  ]);
-  return {
-    closures: closureData.items, suggestions: closureData.suggestions,
-    baseRegisterAmount: settingsResult?.baseRegisterAmount, currency: settingsResult?.currency,
-    metrics: calculateRegisterClosureMetrics(closureData.items),
-  };
-};
-
 const getInventoryPageData: RpcHandler = async () => ({
   items: [], categories: [],
   metrics: { totalItems: 0, activeItems: 0, lowStockItems: 0, outOfStockItems: 0, inventoryValue: 0 },
@@ -327,7 +301,6 @@ export const pageDataHandlers: Record<string, RpcHandler> = {
   "pageData.getDashboardPageData": getDashboardPageData,
   "pageData.getCustomerServicePageData": getCustomerServicePageData,
   "pageData.getPersonnelPageData": getPersonnelPageData,
-  "pageData.getRegisterClosurePageData": getRegisterClosurePageData,
   "pageData.getInventoryPageData": getInventoryPageData,
   "pageData.getVehiclesPageData": getVehiclesPageData,
   "pageData.getAccommodationPageData": getAccommodationPageData,

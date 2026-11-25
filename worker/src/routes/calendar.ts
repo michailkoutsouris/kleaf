@@ -14,7 +14,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
-import { calendarEvents, calendarSources, customers, customerSales, serviceAppointments, vehicles } from "../local/schema";
+import { calendarEvents, calendarSources, customers, customerSales, registerClosures, serviceAppointments, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 import { dateInTimeZone } from "../lib/zonedDateTime";
@@ -208,9 +208,10 @@ const safeCalendar = (row: CalendarSourceRow) => ({ ...buildCustomCalendarSource
 
 const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
   const orgId = session.organizationId;
-  const [customerRows, saleRows, appointmentRows, vehicleRows, customCalendarRows, customEventRows] = await Promise.all([
+  const [customerRows, saleRows, closureRows, appointmentRows, vehicleRows, customCalendarRows, customEventRows] = await Promise.all([
     db.select().from(customers).where(eq(customers.organizationId, orgId)),
     db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
+    db.select().from(registerClosures).where(eq(registerClosures.organizationId, orgId)),
     db.select().from(serviceAppointments).where(eq(serviceAppointments.organizationId, orgId)),
     db.select().from(vehicles).where(eq(vehicles.organizationId, orgId)),
     db.select().from(calendarSources).where(eq(calendarSources.organizationId, orgId)),
@@ -232,6 +233,9 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
   for (const sale of saleRows.filter(activeRow)) {
     const customer = sale.customerPublicId ? customerByPublicId.get(sale.customerPublicId) : undefined;
     pushEvent(events, { id: `customer-sale:${sale.publicId}`, calendarId: "sales", title: `Sale: ${customer?.fullName || sale.publicId}`, start: sale.saleDate ?? "", allDay: true, editable: false, source: "operation", recordId: sale.publicId, recordTable: "customerSales", sourceRoute: "/operations/sales", amount: sale.amount ?? undefined });
+  }
+  for (const closure of closureRows.filter(activeRow)) {
+    pushEvent(events, { id: `register-closure:${closure.publicId}`, calendarId: "register-closure", title: "Register closure", start: closure.date, allDay: true, editable: false, source: "operation", recordId: closure.publicId, recordTable: "registerClosures", sourceRoute: "/operations/register-closure", amount: closure.totalSales });
   }
   const vehicleByPublicId = new Map(vehicleRows.filter(activeRow).map((v) => [v.publicId, v] as const));
   // A closure only blocks a staff member's time, so the calendar leaves it out.
