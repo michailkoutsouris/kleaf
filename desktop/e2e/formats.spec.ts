@@ -46,7 +46,8 @@ async function expectFormats(locale: "de-DE" | "en-US", example: string) {
   await expect(page.getByText("Pending Value")).toBeVisible();
   await expect(page.getByText(ZERO_GBP[locale]).first()).toBeVisible();
   await goTo(page, "/operations/history");
-  await expect(page.getByText(HISTORY_WHEN[locale])).toBeVisible();
+  // Two entries: the customer and the business currency change.
+  await expect(page.getByText(HISTORY_WHEN[locale])).toHaveCount(2);
   await goTo(page, "/settings/organization");
   await expect(page.getByText(example)).toBeVisible();
 }
