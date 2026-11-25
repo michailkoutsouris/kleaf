@@ -20,14 +20,8 @@ const ALLOWED = new Set([
   "MIT", "MIT-0", "ISC", "0BSD", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "BlueOak-1.0.0",
   "CC0-1.0", "Unlicense", "Zlib", "Python-2.0", "MPL-2.0", "OFL-1.1", "CC-BY-4.0",
 ]);
-const PENDING_REMOVAL = {
-  // FullCalendar Premium, used only by the staff timeline with its non-commercial key.
-  "@fullcalendar/premium-common": "#30",
-  "@fullcalendar/resource": "#30",
-  "@fullcalendar/resource-timeline": "#30",
-  "@fullcalendar/scrollgrid": "#30",
-  "@fullcalendar/timeline": "#30",
-};
+// Package name -> the ticket that removes it before the first release (none at present).
+const PENDING_REMOVAL = {};
 // Manifests that declare no licence, with the licence their own licence file states.
 const LICENCE_FROM_FILE = { "png-js": "MIT" };
 // Sources compiled into a package's native addon, whose own notices must travel with it.

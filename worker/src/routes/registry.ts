@@ -70,7 +70,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...repairOrderHandlers,
   ...vehicleSalesListingHandlers,
   ...rentalAgreementHandlers,
-  ...calendarHandlers,
   ...bookingHandlers,
   ...pageDataHandlers,
   ...recurringExpenseHandlers,
@@ -85,7 +84,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...accountantHandlers,
   ...trackingHandlers,
   ...shareHandlers,
-  ...crmHandlers,
 };
 
 // Handlers ported to the encrypted business file (ADR-0002). Only the local
@@ -103,6 +101,8 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...productCatalogLinkHandlers,
   ...personnelHandlers,
   ...shiftHandlers,
+  ...calendarHandlers,
+  ...crmHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };

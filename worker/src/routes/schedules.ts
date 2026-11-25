@@ -19,7 +19,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { Pool } from "@neondatabase/serverless";
 import { createPool, getDb, type Db } from "../db/client";
-import { inventoryItems, reportSchedules, type ReportSchedule } from "../db/schema";
+import { inventoryItems, leads, reportSchedules, type ReportSchedule } from "../db/schema";
 import { emailConfigured } from "../lib/email";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import {
@@ -39,7 +39,6 @@ import {
 import { computeAging } from "./receivables";
 import { listExpiringLots } from "./tracking";
 import { listCountDueItems } from "./inventory";
-import { listDueFollowUps } from "./crm";
 import { findReport, runReportQuery } from "./reports";
 import type { RpcHandler } from "./types";
 
@@ -216,6 +215,16 @@ export function buildCountDueEmail(
     text: items.map((i) => `${i.name || i.sku} (${i.sku}): ${i.daysSinceCount == null ? "never counted" : `${i.daysSinceCount}d ago`}`).join("\n"),
     empty: items.length === 0,
   };
+}
+
+// shortcut: the leads moved to the business file (routes/crm.ts), so this digest
+// reads the web-era Postgres table; it goes with the email digests in "Dashboard
+// and Needs attention on SQLite; email digests removed".
+async function listDueFollowUps(db: Db, orgId: string, onOrBefore: string) {
+  const rows = await db.select().from(leads).where(and(eq(leads.organizationId, orgId), isNull(leads.deletedAt)));
+  return rows
+    .filter((l) => !["won", "lost"].includes(l.stage) && l.nextFollowUpAt != null && l.nextFollowUpAt <= onOrBefore)
+    .sort((a, b) => (a.nextFollowUpAt ?? "").localeCompare(b.nextFollowUpAt ?? ""));
 }
 
 export function buildFollowUpsEmail(

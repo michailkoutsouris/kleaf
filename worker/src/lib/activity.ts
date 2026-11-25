@@ -100,6 +100,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "vehicle_sales_listings", column: "sold_to_customer_public_id", label: "vehicle sale" },
       { table: "rental_agreements", column: "customer_id", label: "rental" },
       { table: "rental_agreements", column: "customer_public_id", label: "rental" },
+      { table: "leads", column: "customer_public_id", label: "lead" },
     ],
     cascadeRefs: [],
   },
@@ -179,10 +180,18 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   lead: {
     type: "lead",
     table: "leads",
-    reversible: false,
+    reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [{ table: "lead_activities", column: "lead_public_id" }],
+  },
+  lead_activity: {
+    type: "lead_activity",
+    table: "lead_activities",
+    reversible: true,
+    label: (r) => firstOf(r.body, r.kind, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
   },
   product_service: {
     type: "product_service",
@@ -349,6 +358,16 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
+    cascadeRefs: [],
+  },
+
+  // A local calendar: its creation is not undone while events are on it.
+  calendar_source: {
+    type: "calendar_source",
+    table: "calendar_sources",
+    reversible: true,
+    label: (r) => firstOf(r.title, r.publicId),
+    blockRefs: [{ table: "calendar_events", column: "calendar_id", label: "calendar event" }],
     cascadeRefs: [],
   },
 

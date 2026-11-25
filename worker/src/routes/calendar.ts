@@ -1,47 +1,32 @@
+// The calendar on the business file: custom events (with recurrence), local
+// calendars and the read-only projection of records from other modules.
+//
+// The projection shows entries from modules already on the business file. Each
+// later module port brings its own entries back into listCalendarPageData; the
+// web-era projection of every module is worker/src/routes/calendar.ts at commit
+// 1a8d00c.
 import { and, eq, isNull } from "drizzle-orm";
-import { createPool, type Db } from "../db/client";
-import {
-  bookings,
-  calendarEvents,
-  calendarSources,
-  customers,
-  customerSales,
-  inventoryItems,
-  inventoryStockCounts,
-  inventoryStockMovements,
-  inventorySuppliers,
-  invoices,
-  personnel,
-  purchaseOrderReceipts,
-  purchaseOrders,
-  registerClosures,
-  rentalAgreements,
-  repairOrders,
-  sales,
-  serviceAppointments,
-  vehicles,
-  vehicleSalesListings,
-} from "../db/schema";
+
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import {
-  buildCreateSyncFields,
-} from "../lib/sync";
-import { logEntityActivity } from "../lib/activity";
-import { runOrgMutation } from "../lib/mutation-executor";
-import { atomicVersionIncrement, lockMutationResources, resolveConditionalWrite } from "../lib/mutation-races";
+import { buildCreateSyncFields } from "../lib/sync";
+import { resolveConditionalWrite } from "../lib/mutation-races";
+import { logEntityActivity } from "../local/activity";
+import type { LocalDb as Db } from "../local/database";
+import { guardDelete } from "../local/deleteGuard";
+import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { calendarEvents, calendarSources, customers } from "../local/schema";
 import { HttpError } from "../session";
-import type { RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
-type Vehicle = typeof vehicles.$inferSelect;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_RECURRENCE_INSTANCES = 500;
 
 type CalendarRecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
 type CalendarRecurrenceRule = { frequency: CalendarRecurrenceFrequency; interval: number; until?: string; count?: number };
-type CalendarSource = { id: string; title: string; color: string; defaultVisible: boolean; route?: string };
+type CalendarSource = { id: string; title: string; color: string; defaultVisible: boolean; route?: string; version?: number };
 type CalendarEventProjection = {
   id: string; calendarId: string; title: string; start: string; end?: string; allDay: boolean;
   editable: boolean; source: "operation" | "custom"; recordId?: string; recordTable?: string;
@@ -86,7 +71,7 @@ function normalizeCalendarTitle(value: unknown) {
   return next.slice(0, 80);
 }
 function buildCustomCalendarSource(row: CalendarSourceRow): CalendarSource {
-  return { id: row.publicId, title: row.title, color: row.color, defaultVisible: row.defaultVisible ?? true };
+  return { id: row.publicId, title: row.title, color: row.color, defaultVisible: row.defaultVisible ?? true, version: row.version };
 }
 function normalizeRecurrence(value: CalendarRecurrenceRule | undefined, startAt: string): CalendarRecurrenceRule | undefined {
   if (!value) return undefined;
@@ -159,17 +144,6 @@ function pushEvent(events: CalendarEventProjection[], event: Omit<CalendarEventP
 function activeRow<T extends { deletedAt: number | null; isActive?: boolean | null }>(row: T) {
   return row.deletedAt == null && row.isActive !== false;
 }
-function notDeleted<T extends { deletedAt: number | null }>(row: T) {
-  return row.deletedAt == null;
-}
-function moneyDescription(value: number | null | undefined, currency = "EUR") {
-  if (!Number.isFinite(value)) return undefined;
-  return `${currency} ${Number(value ?? 0).toFixed(2)}`;
-}
-function vehicleTitle(vehicle: Vehicle | undefined) {
-  if (!vehicle) return "Vehicle";
-  return [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ");
-}
 function getRecurrence(row: CalendarEvent): CalendarRecurrenceRule | undefined {
   return (row.recurrence as CalendarRecurrenceRule | null) ?? undefined;
 }
@@ -219,159 +193,42 @@ async function getEvent(db: Db, orgId: string, pid: string): Promise<CalendarEve
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(calendarEvents)
-    .where(eq(calendarEvents.organizationId, orgId));
-  return rows.find((r) => r.publicId === norm) ?? null;
+    .where(and(eq(calendarEvents.organizationId, orgId), eq(calendarEvents.publicId, norm))).limit(1);
+  return rows[0] ?? null;
 }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function checkPid(db: Db, table: any, orgId: string, c: string) {
-  const rows = await db.select({ publicId: table.publicId }).from(table).where(eq(table.organizationId, orgId));
-  return rows.some((r: { publicId?: string }) => r.publicId === c);
+async function getCalendar(db: Db, orgId: string, pid: string): Promise<CalendarSourceRow | null> {
+  const norm = safeNormalizePublicId(pid);
+  if (!norm) return null;
+  const rows = await db.select().from(calendarSources)
+    .where(and(eq(calendarSources.organizationId, orgId), eq(calendarSources.publicId, norm))).limit(1);
+  return rows[0] ?? null;
 }
+const safeCalendar = (row: CalendarSourceRow) => ({ ...buildCustomCalendarSource(row), deletedAt: row.deletedAt });
 
 const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
   const orgId = session.organizationId;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const w = <T>(table: any): Promise<T[]> =>
-    db.select().from(table).where(eq(table.organizationId, orgId)) as unknown as Promise<T[]>;
-
-  const [
-    bookingRows, customerSaleRows, dailySaleRows, registerClosureRows, purchaseOrderRows, receiptRows,
-    invoiceRows, personnelRows, inventoryItemRows, movementRows, stockCountRows, vehicleRows,
-    repairOrderRows, appointmentRows, listingRows, rentalRows, customerRows, supplierRows,
-    customCalendarRows, customEventRows,
-  ] = await Promise.all([
-    w<typeof bookings.$inferSelect>(bookings),
-    w<typeof customerSales.$inferSelect>(customerSales),
-    w<typeof sales.$inferSelect>(sales),
-    w<typeof registerClosures.$inferSelect>(registerClosures),
-    w<typeof purchaseOrders.$inferSelect>(purchaseOrders),
-    w<typeof purchaseOrderReceipts.$inferSelect>(purchaseOrderReceipts),
-    w<typeof invoices.$inferSelect>(invoices),
-    w<typeof personnel.$inferSelect>(personnel),
-    w<typeof inventoryItems.$inferSelect>(inventoryItems),
-    w<typeof inventoryStockMovements.$inferSelect>(inventoryStockMovements),
-    w<typeof inventoryStockCounts.$inferSelect>(inventoryStockCounts),
-    w<typeof vehicles.$inferSelect>(vehicles),
-    w<typeof repairOrders.$inferSelect>(repairOrders),
-    w<typeof serviceAppointments.$inferSelect>(serviceAppointments),
-    w<typeof vehicleSalesListings.$inferSelect>(vehicleSalesListings),
-    w<typeof rentalAgreements.$inferSelect>(rentalAgreements),
-    w<typeof customers.$inferSelect>(customers),
-    w<typeof inventorySuppliers.$inferSelect>(inventorySuppliers),
-    w<typeof calendarSources.$inferSelect>(calendarSources),
-    w<typeof calendarEvents.$inferSelect>(calendarEvents),
+  const [customerRows, customCalendarRows, customEventRows] = await Promise.all([
+    db.select().from(customers).where(eq(customers.organizationId, orgId)),
+    db.select().from(calendarSources).where(eq(calendarSources.organizationId, orgId)),
+    db.select().from(calendarEvents).where(eq(calendarEvents.organizationId, orgId)),
   ]);
 
   const calendars = [...CALENDAR_SOURCES, ...customCalendarRows.filter(activeRow).map(buildCustomCalendarSource)];
   const from = args.from as string | undefined;
   const to = args.to as string | undefined;
 
-  const customerByPublicId = new Map(customerRows.filter(activeRow).map((c) => [c.publicId, c] as const));
-  const vehicleByPublicId = new Map(vehicleRows.filter(activeRow).map((v) => [v.publicId, v] as const));
-  const supplierByPublicId = new Map(supplierRows.filter(activeRow).map((s) => [s.publicId, s] as const));
-  const itemByPublicId = new Map(inventoryItemRows.filter(activeRow).map((i) => [i.publicId, i] as const));
-  const orderByPublicId = new Map(purchaseOrderRows.filter(notDeleted).map((o) => [o.publicId, o] as const));
-  const invTotal = (inv: typeof invoices.$inferSelect) => Number((inv.totals as { total?: number } | null)?.total ?? 0);
-
   const events: CalendarEventProjection[] = [];
 
-  for (const booking of bookingRows.filter(activeRow)) {
-    const title = ["Booking", booking.guestName || booking.listingName].filter(Boolean).join(": ");
-    pushEvent(events, {
-      id: `booking:${booking.publicId}`, calendarId: "accommodation", title,
-      start: booking.checkInDate ?? "", end: booking.checkOutDate ?? undefined, allDay: true, editable: false,
-      source: "operation", recordId: booking.publicId, recordTable: "bookings", sourceRoute: "/operations/accommodation",
-      status: booking.bookingStatus ?? undefined, description: booking.propertyName ?? booking.platformConfirmationCode ?? undefined, amount: booking.totalPrice ?? undefined,
-    });
-  }
-  for (const sale of customerSaleRows.filter(notDeleted)) {
-    const customer = sale.customerPublicId ? customerByPublicId.get(sale.customerPublicId) : undefined;
-    pushEvent(events, {
-      id: `customer-sale:${sale.publicId}`, calendarId: "sales",
-      title: ["Sale", customer?.fullName || sale.publicId].join(": "), start: sale.saleDate ?? "", allDay: true,
-      editable: false, source: "operation", recordId: sale.publicId, recordTable: "customerSales",
-      sourceRoute: "/operations/sales", description: moneyDescription(sale.amount), amount: sale.amount ?? undefined,
-    });
-  }
-  for (const sale of dailySaleRows.filter(notDeleted)) {
-    pushEvent(events, {
-      id: `daily-sale:${sale.id}`, calendarId: "sales", title: "Daily sales", start: sale.date ?? "", allDay: true,
-      editable: false, source: "operation", recordTable: "sales", sourceRoute: "/operations/sales",
-      description: moneyDescription(sale.totalAmount), amount: sale.totalAmount ?? undefined,
-    });
-  }
-  for (const closure of registerClosureRows.filter(notDeleted)) {
-    pushEvent(events, {
-      id: `register-closure:${closure.publicId}`, calendarId: "register-closure", title: "Register closure",
-      start: closure.date, allDay: true, editable: false, source: "operation", recordId: closure.publicId,
-      recordTable: "registerClosures", sourceRoute: "/operations/register-closure",
-      description: moneyDescription(closure.totalSales), amount: closure.totalSales ?? undefined,
-    });
-  }
-  for (const order of purchaseOrderRows.filter(notDeleted)) {
-    const supplier = order.supplierId ? supplierByPublicId.get(order.supplierId) : undefined;
-    const orderTitle = ["Purchase order", order.publicId, supplier?.companyName].filter(Boolean).join(" · ");
-    pushEvent(events, { id: `purchase-order:${order.publicId}:order`, calendarId: "suppliers-orders", title: orderTitle, start: order.orderDate ?? "", allDay: true, editable: false, source: "operation", recordId: order.publicId, recordTable: "purchaseOrders", sourceRoute: "/operations/suppliers-orders?tab=orders", status: order.status ?? undefined, amount: order.totalAmount ?? undefined });
-    pushEvent(events, { id: `purchase-order:${order.publicId}:expected`, calendarId: "suppliers-orders", title: `Expected delivery · ${order.publicId}`, start: order.expectedDeliveryDate ?? "", allDay: true, editable: false, source: "operation", recordId: order.publicId, recordTable: "purchaseOrders", sourceRoute: "/operations/suppliers-orders?tab=orders", status: order.status ?? undefined });
-    pushEvent(events, { id: `purchase-order:${order.publicId}:received`, calendarId: "suppliers-orders", title: `Received · ${order.publicId}`, start: order.receivedDate ?? "", allDay: true, editable: false, source: "operation", recordId: order.publicId, recordTable: "purchaseOrders", sourceRoute: "/operations/suppliers-orders?tab=orders", status: order.status ?? undefined });
-  }
-  for (const receipt of receiptRows.filter(notDeleted)) {
-    const order = receipt.purchaseOrderId ? orderByPublicId.get(receipt.purchaseOrderId) : undefined;
-    pushEvent(events, { id: `purchase-order-receipt:${receipt.publicId}`, calendarId: "suppliers-orders", title: `Receipt · ${order?.publicId ?? receipt.publicId}`, start: receipt.receiptDate ?? "", allDay: true, editable: false, source: "operation", recordId: receipt.publicId, recordTable: "purchaseOrderReceipts", sourceRoute: "/operations/suppliers-orders?tab=orders", status: receipt.status ?? undefined });
-  }
-  for (const invoice of invoiceRows.filter(notDeleted)) {
-    pushEvent(events, { id: `invoice:${invoice.publicId}:issue`, calendarId: "invoicing", title: `Invoice issued · ${invoice.publicId}`, start: invoice.issueDate, allDay: true, editable: false, source: "operation", recordId: invoice.publicId, recordTable: "invoices", sourceRoute: `/operations/invoicing?invoice=${invoice.publicId}`, description: moneyDescription(invTotal(invoice), invoice.currency ?? "EUR"), amount: invTotal(invoice) });
-    pushEvent(events, { id: `invoice:${invoice.publicId}:due`, calendarId: "invoicing", title: `Invoice due · ${invoice.publicId}`, start: invoice.dueDate ?? "", allDay: true, editable: false, source: "operation", recordId: invoice.publicId, recordTable: "invoices", sourceRoute: `/operations/invoicing?invoice=${invoice.publicId}`, description: moneyDescription(invTotal(invoice), invoice.currency ?? "EUR"), amount: invTotal(invoice) });
-  }
-  for (const person of personnelRows.filter(activeRow)) {
-    const desc = person.department ?? person.officialTitleLabelEn ?? undefined;
-    pushEvent(events, { id: `personnel:${person.publicId}:start`, calendarId: "personnel", title: `Starts · ${person.fullName}`, start: person.startDate ?? "", allDay: true, editable: false, source: "operation", recordId: person.publicId, recordTable: "personnel", sourceRoute: "/operations/personnel", status: person.employmentStatus ?? undefined, description: desc });
-    pushEvent(events, { id: `personnel:${person.publicId}:end`, calendarId: "personnel", title: `Ends · ${person.fullName}`, start: person.endDate ?? "", allDay: true, editable: false, source: "operation", recordId: person.publicId, recordTable: "personnel", sourceRoute: "/operations/personnel", status: person.employmentStatus ?? undefined, description: desc });
-  }
-  for (const movement of movementRows.filter(notDeleted)) {
-    const item = movement.inventoryItemId ? itemByPublicId.get(movement.inventoryItemId) : undefined;
-    pushEvent(events, { id: `inventory-movement:${movement.publicId}:expiry`, calendarId: "inventory", title: `Batch expires · ${item?.itemName ?? movement.publicId}`, start: movement.expiryDate ?? "", allDay: true, editable: false, source: "operation", recordId: movement.publicId, recordTable: "inventoryStockMovements", sourceRoute: "/operations/inventory", status: movement.movementType ?? undefined, description: movement.batchNumber ?? undefined });
-  }
-  for (const count of stockCountRows.filter(notDeleted)) {
-    const scheduledAt = count.scheduledAt ? new Date(count.scheduledAt).toISOString() : "";
-    const completedAt = count.completedAt ? new Date(count.completedAt).toISOString() : "";
-    pushEvent(events, { id: `inventory-stock-count:${count.id}:scheduled`, calendarId: "inventory", title: `Stock count scheduled · ${count.countNumber ?? count.id}`, start: scheduledAt, allDay: false, editable: false, source: "operation", recordTable: "inventoryStockCounts", sourceRoute: "/operations/inventory", status: count.status ?? undefined });
-    pushEvent(events, { id: `inventory-stock-count:${count.id}:completed`, calendarId: "inventory", title: `Stock count completed · ${count.countNumber ?? count.id}`, start: completedAt, allDay: false, editable: false, source: "operation", recordTable: "inventoryStockCounts", sourceRoute: "/operations/inventory", status: count.status ?? undefined });
-  }
-  for (const vehicle of vehicleRows.filter(activeRow)) {
-    const title = vehicleTitle(vehicle);
-    const route = `/operations/vehicles/vehicle/${vehicle.publicId}`;
-    pushEvent(events, { id: `vehicle:${vehicle.publicId}:service-due`, calendarId: "vehicles", title: `Service due · ${title}`, start: vehicle.nextServiceDueDate ?? "", allDay: true, editable: false, source: "operation", recordId: vehicle.publicId, recordTable: "vehicles", sourceRoute: route });
-    pushEvent(events, { id: `vehicle:${vehicle.publicId}:mot-due`, calendarId: "vehicles", title: `MOT due · ${title}`, start: vehicle.motDueDate ?? "", allDay: true, editable: false, source: "operation", recordId: vehicle.publicId, recordTable: "vehicles", sourceRoute: route });
-    pushEvent(events, { id: `vehicle:${vehicle.publicId}:insurance-expiry`, calendarId: "vehicles", title: `Insurance expires · ${title}`, start: vehicle.insuranceExpiryDate ?? "", allDay: true, editable: false, source: "operation", recordId: vehicle.publicId, recordTable: "vehicles", sourceRoute: route });
-  }
-  for (const appointment of appointmentRows.filter(activeRow)) {
-    const vehicle = appointment.vehiclePublicId ? vehicleByPublicId.get(appointment.vehiclePublicId) : undefined;
-    pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "vehicles", title: `Appointment · ${vehicleTitle(vehicle)}`, start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", sourceRoute: "/operations/vehicles?tab=appointments", status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
-  }
-  for (const rental of rentalRows.filter(activeRow)) {
-    const vehicle = rental.vehiclePublicId ? vehicleByPublicId.get(rental.vehiclePublicId) : undefined;
-    pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", title: `Rental · ${vehicleTitle(vehicle)}`, start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", sourceRoute: "/operations/vehicles?tab=invoicing", status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });
-  }
-  for (const repairOrder of repairOrderRows.filter(activeRow)) {
-    const vehicle = repairOrder.vehiclePublicId ? vehicleByPublicId.get(repairOrder.vehiclePublicId) : undefined;
-    pushEvent(events, { id: `repair-order:${repairOrder.publicId}:opened`, calendarId: "vehicles", title: `Repair opened · ${vehicleTitle(vehicle)}`, start: repairOrder.openedAt ?? "", allDay: true, editable: false, source: "operation", recordId: repairOrder.publicId, recordTable: "repairOrders", sourceRoute: "/operations/vehicles?tab=repair-orders", status: repairOrder.status ?? undefined, description: repairOrder.complaint ?? undefined, amount: repairOrder.totalAmount ?? undefined });
-    pushEvent(events, { id: `repair-order:${repairOrder.publicId}:closed`, calendarId: "vehicles", title: `Repair closed · ${vehicleTitle(vehicle)}`, start: repairOrder.closedAt ?? "", allDay: true, editable: false, source: "operation", recordId: repairOrder.publicId, recordTable: "repairOrders", sourceRoute: "/operations/vehicles?tab=repair-orders", status: repairOrder.status ?? undefined, amount: repairOrder.totalAmount ?? undefined });
-  }
-  for (const listing of listingRows.filter(activeRow)) {
-    const vehicle = listing.vehiclePublicId ? vehicleByPublicId.get(listing.vehiclePublicId) : undefined;
-    const title = vehicleTitle(vehicle);
-    pushEvent(events, { id: `vehicle-listing:${listing.publicId}:acquisition`, calendarId: "vehicles", title: `Acquired · ${title}`, start: listing.acquisitionDate ?? "", allDay: true, editable: false, source: "operation", recordId: listing.publicId, recordTable: "vehicleSalesListings", sourceRoute: "/operations/vehicles?tab=invoicing", status: listing.listingStatus ?? undefined, amount: listing.acquisitionCost ?? undefined });
-    pushEvent(events, { id: `vehicle-listing:${listing.publicId}:listed`, calendarId: "vehicles", title: `Listed · ${title}`, start: listing.listedAt ?? "", allDay: true, editable: false, source: "operation", recordId: listing.publicId, recordTable: "vehicleSalesListings", sourceRoute: "/operations/vehicles?tab=invoicing", status: listing.listingStatus ?? undefined, amount: listing.askingPrice ?? undefined });
-    pushEvent(events, { id: `vehicle-listing:${listing.publicId}:sold`, calendarId: "vehicles", title: `Sold · ${title}`, start: listing.soldAt ?? "", allDay: true, editable: false, source: "operation", recordId: listing.publicId, recordTable: "vehicleSalesListings", sourceRoute: "/operations/vehicles?tab=invoicing", status: listing.listingStatus ?? undefined, amount: listing.soldPrice ?? undefined });
-  }
   for (const customer of customerRows.filter(activeRow)) {
     const route = `/operations/customers/customer/${customer.publicId}`;
     pushEvent(events, { id: `customer:${customer.publicId}:since`, calendarId: "customers", title: `Customer since · ${customer.fullName}`, start: customer.customerSince ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined });
     pushEvent(events, { id: `customer:${customer.publicId}:last-purchase`, calendarId: "customers", title: `Last purchase · ${customer.fullName}`, start: customer.lastPurchaseDate ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined, amount: customer.totalPurchases ?? undefined });
   }
+  const calendarIds = new Set(calendars.map((c) => c.id));
   for (const customEvent of customEventRows.filter(activeRow)) {
-    events.push(...buildCustomEventInstances(customEvent, calendars, from, to));
+    // An event whose local calendar is gone (its deletion undone afterwards) shows on Custom Events.
+    const row = calendarIds.has(customEvent.calendarId ?? "custom") ? customEvent : { ...customEvent, calendarId: "custom" };
+    events.push(...buildCustomEventInstances(row, calendars, from, to));
   }
 
   const rangedEvents = events
@@ -390,7 +247,7 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
   };
 };
 
-const upsertCalendarEvent: RpcHandler = async ({ env, pool, session, args }) => {
+const upsertCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   const title = String(args.title ?? "").trim();
   if (!title) throw new HttpError(400, "Title is required");
@@ -400,136 +257,197 @@ const upsertCalendarEvent: RpcHandler = async ({ env, pool, session, args }) => 
   const recurrence = normalizeRecurrence(args.recurrence as CalendarRecurrenceRule | undefined, startAt);
 
   const newCalendarTitle = toOptionalString(args.newCalendarTitle);
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation({
-      pool: activePool, organizationId: orgId, operationName: "calendar.upsertCalendarEvent",
-      clientMutationId: String(args.clientMutationId ?? ""), request: args,
-      expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
-    }, async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{
-        table: "calendar_events",
-        publicId: args.id
-          ? normalizePublicId(String(args.id))
-          : String(args.syncId ?? args.clientMutationId),
-      }]);
-      const existing = args.id ? await getEvent(tx, orgId, String(args.id)) : null;
-      if (existing?.deletedAt != null) throw new HttpError(409, "Calendar event was deleted");
-      const now = Date.now();
-      let createdCalendar: CalendarSourceRow | null = null;
-      let calendarId = toOptionalString(args.calendarId) ?? existing?.calendarId ?? "custom";
-      if (newCalendarTitle) {
-        const publicId = await allocatePublicId("calendarSources", (candidate) => checkPid(tx, calendarSources, orgId, candidate));
-        const rows = await tx.insert(calendarSources).values({
-          organizationId: orgId, publicId, title: normalizeCalendarTitle(newCalendarTitle),
-          color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? "#64748b",
-          defaultVisible: true, isActive: true, createdByUserId: userId, createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: args.syncId ? `${args.syncId}:calendar-source` : undefined }),
-        }).returning();
-        createdCalendar = rows[0] ?? null;
-        calendarId = publicId;
-      } else if (!BUILT_IN_CALENDAR_SOURCE_IDS.has(calendarId)) {
-        const norm = safeNormalizePublicId(calendarId);
-        const custom = norm ? (await tx.select().from(calendarSources).where(and(eq(calendarSources.organizationId, orgId), eq(calendarSources.publicId, norm))).limit(1))[0] : undefined;
-        if (!custom || !activeRow(custom)) throw new HttpError(404, "Calendar not found");
-      }
-      const payload = {
-        calendarId, title, description: toOptionalString(args.description), location: toOptionalString(args.location),
-        startAt, endAt, allDay: Boolean(args.allDay), color: normalizeColor(args.color), notes: toOptionalString(args.notes),
-        recurrence: recurrence ?? null, isActive: true as const,
-      };
-      let saved: CalendarEvent;
-      if (existing) {
-        const updated = await tx.update(calendarEvents).set({
-          ...payload, version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, updatedByUserId: userId,
-        }).where(and(
-          eq(calendarEvents.organizationId, orgId), eq(calendarEvents.publicId, existing.publicId), isNull(calendarEvents.deletedAt),
-          ...(expectedVersion == null ? [] : [eq(calendarEvents.version, expectedVersion)]),
-        )).returning();
-        saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
-          updated, expectedVersion, loadCurrent: () => getEvent(tx, orgId, existing.publicId),
-          safeCurrent: (row) => ({ id: row.publicId, title: row.title, startAt: row.startAt, endAt: row.endAt, version: row.version, deletedAt: row.deletedAt }),
-        });
-      } else {
-        const publicId = args.id ? normalizePublicId(String(args.id)) : await allocatePublicId("calendarEvents", (candidate) => checkPid(tx, calendarEvents, orgId, candidate));
-        saved = (await tx.insert(calendarEvents).values({
-          organizationId: orgId, publicId, createdByUserId: userId, createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }), ...payload,
-        }).returning())[0]!;
-      }
-      await logEntityActivity({ db: tx, session, args }, existing
-        ? { action: "update", entityType: "calendar_event", before: existing, after: saved }
-        : { action: "create", entityType: "calendar_event", before: null, after: saved });
-      const resultCalendars = createdCalendar ? [...CALENDAR_SOURCES, buildCustomCalendarSource(createdCalendar)] : CALENDAR_SOURCES;
-      return {
-        result: buildCustomEvent(saved, resultCalendars),
-        entityKinds: createdCalendar ? ["calendarEvents", "calendarSources"] : ["calendarEvents"],
-        touchedSyncIds: [String(saved.syncId ?? saved.publicId), ...(createdCalendar ? [String(createdCalendar.syncId ?? createdCalendar.publicId)] : [])],
-      };
-    });
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
-};
-
-const deleteCalendarEvent: RpcHandler = async ({ env, pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation({
-      pool: activePool, organizationId: orgId, operationName: "calendar.deleteCalendarEvent",
-      clientMutationId: String(args.clientMutationId ?? ""), request: args,
-      expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
-    }, async ({ tx, expectedVersion }) => {
-      const publicId = normalizePublicId(String(args.id));
-      await lockMutationResources(tx, [{ table: "calendar_events", publicId }]);
-      const existing = await getEvent(tx, orgId, publicId);
-      if (!existing) throw new HttpError(404, "Calendar event not found");
-      if (existing.deletedAt != null) {
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated: [],
-            expectedVersion,
-            loadCurrent: () => getEvent(tx, orgId, publicId),
-            safeCurrent: (row) => ({
-              id: row.publicId,
-              title: row.title,
-              version: row.version,
-              deletedAt: row.deletedAt,
-            }),
-          });
-        }
-        throw new HttpError(404, "Calendar event not found");
-      }
-      const now = Date.now();
+  return await runOrgMutation({
+    pool, organizationId: orgId, operationName: "calendar.upsertCalendarEvent",
+    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
+    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+  }, async ({ tx, expectedVersion }) => {
+    await lockMutationResources(tx, [{
+      table: "calendar_events",
+      publicId: args.id
+        ? normalizePublicId(String(args.id))
+        : String(args.syncId ?? args.clientMutationId),
+    }]);
+    const existing = args.id ? await getEvent(tx, orgId, String(args.id)) : null;
+    if (existing?.deletedAt != null) throw new HttpError(409, "Calendar event was deleted");
+    const now = Date.now();
+    let createdCalendar: CalendarSourceRow | null = null;
+    let calendarId = toOptionalString(args.calendarId) ?? existing?.calendarId ?? "custom";
+    if (newCalendarTitle) {
+      const publicId = await allocatePublicId("calendarSources", async (candidate) => (await getCalendar(tx, orgId, candidate)) !== null);
+      createdCalendar = (await tx.insert(calendarSources).values({
+        organizationId: orgId, publicId, title: normalizeCalendarTitle(newCalendarTitle),
+        color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? "#64748b",
+        defaultVisible: true, isActive: true, createdByUserId: userId, createdAt: now,
+        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ? `${args.syncId}:calendar-source` : undefined }),
+      }).returning())[0]!;
+      await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "calendar_source", before: null, after: createdCalendar });
+      calendarId = publicId;
+    } else if (!BUILT_IN_CALENDAR_SOURCE_IDS.has(calendarId)) {
+      const custom = await getCalendar(tx, orgId, calendarId);
+      if (!custom || !activeRow(custom)) throw new HttpError(404, "Calendar not found");
+    }
+    const payload = {
+      calendarId, title, description: toOptionalString(args.description), location: toOptionalString(args.location),
+      startAt, endAt, allDay: Boolean(args.allDay), color: normalizeColor(args.color), notes: toOptionalString(args.notes),
+      recurrence: recurrence ?? null, isActive: true as const,
+    };
+    let saved: CalendarEvent;
+    if (existing) {
       const updated = await tx.update(calendarEvents).set({
-        isActive: false, deletedAt: now, deletedByUserId: userId,
-        version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, updatedByUserId: userId,
+        ...payload, version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, updatedByUserId: userId,
       }).where(and(
-        eq(calendarEvents.organizationId, orgId), eq(calendarEvents.publicId, publicId), isNull(calendarEvents.deletedAt),
+        eq(calendarEvents.organizationId, orgId), eq(calendarEvents.publicId, existing.publicId), isNull(calendarEvents.deletedAt),
         ...(expectedVersion == null ? [] : [eq(calendarEvents.version, expectedVersion)]),
       )).returning();
-      if (expectedVersion != null) await resolveConditionalWrite({
-        updated, expectedVersion, loadCurrent: () => getEvent(tx, orgId, publicId),
-        safeCurrent: (row) => ({ id: row.publicId, title: row.title, version: row.version, deletedAt: row.deletedAt }),
+      saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
+        updated, expectedVersion, loadCurrent: () => getEvent(tx, orgId, existing.publicId),
+        safeCurrent: (row) => ({ id: row.publicId, title: row.title, startAt: row.startAt, endAt: row.endAt, version: row.version, deletedAt: row.deletedAt }),
       });
-      await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "calendar_event", before: existing, after: null });
-      return { result: { id: publicId }, entityKinds: ["calendarEvents"], touchedSyncIds: [String(existing.syncId ?? publicId)] };
+    } else {
+      const publicId = args.id ? normalizePublicId(String(args.id)) : await allocatePublicId("calendarEvents", async (candidate) => (await getEvent(tx, orgId, candidate)) !== null);
+      saved = (await tx.insert(calendarEvents).values({
+        organizationId: orgId, publicId, createdByUserId: userId, createdAt: now,
+        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }), ...payload,
+      }).returning())[0]!;
+    }
+    await logEntityActivity({ db: tx, session, args }, existing
+      ? { action: "update", entityType: "calendar_event", before: existing, after: saved }
+      : { action: "create", entityType: "calendar_event", before: null, after: saved });
+    const resultCalendars = createdCalendar ? [...CALENDAR_SOURCES, buildCustomCalendarSource(createdCalendar)] : CALENDAR_SOURCES;
+    return {
+      result: buildCustomEvent(saved, resultCalendars),
+      entityKinds: createdCalendar ? ["calendarEvents", "calendarSources"] : ["calendarEvents"],
+      touchedSyncIds: [String(saved.syncId ?? saved.publicId), ...(createdCalendar ? [String(createdCalendar.syncId ?? createdCalendar.publicId)] : [])],
+    };
+  });
+};
+
+const deleteCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
+  const { organizationId: orgId, userId } = session;
+  return await runOrgMutation({
+    pool, organizationId: orgId, operationName: "calendar.deleteCalendarEvent",
+    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
+    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+  }, async ({ tx, expectedVersion }) => {
+    const publicId = normalizePublicId(String(args.id));
+    await lockMutationResources(tx, [{ table: "calendar_events", publicId }]);
+    const existing = await getEvent(tx, orgId, publicId);
+    if (!existing) throw new HttpError(404, "Calendar event not found");
+    if (existing.deletedAt != null) {
+      if (expectedVersion != null) {
+        await resolveConditionalWrite({
+          updated: [],
+          expectedVersion,
+          loadCurrent: () => getEvent(tx, orgId, publicId),
+          safeCurrent: (row) => ({
+            id: row.publicId,
+            title: row.title,
+            version: row.version,
+            deletedAt: row.deletedAt,
+          }),
+        });
+      }
+      throw new HttpError(404, "Calendar event not found");
+    }
+    const now = Date.now();
+    const updated = await tx.update(calendarEvents).set({
+      isActive: false, deletedAt: now, deletedByUserId: userId,
+      version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, updatedByUserId: userId,
+    }).where(and(
+      eq(calendarEvents.organizationId, orgId), eq(calendarEvents.publicId, publicId), isNull(calendarEvents.deletedAt),
+      ...(expectedVersion == null ? [] : [eq(calendarEvents.version, expectedVersion)]),
+    )).returning();
+    if (expectedVersion != null) await resolveConditionalWrite({
+      updated, expectedVersion, loadCurrent: () => getEvent(tx, orgId, publicId),
+      safeCurrent: (row) => ({ id: row.publicId, title: row.title, version: row.version, deletedAt: row.deletedAt }),
     });
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
+    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "calendar_event", before: existing, after: null });
+    return { result: { id: publicId }, entityKinds: ["calendarEvents"], touchedSyncIds: [String(existing.syncId ?? publicId)] };
+  });
+};
+
+const upsertCalendar: RpcHandler = async ({ pool, session, args }) => {
+  const { organizationId: orgId, userId } = session;
+  const title = normalizeCalendarTitle(args.title);
+  const color = normalizeColor(args.color) ?? "#64748b";
+  return await runOrgMutation({
+    pool, organizationId: orgId, operationName: "calendar.upsertCalendar",
+    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
+    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+  }, async ({ tx, expectedVersion }) => {
+    const existing = args.id ? await getCalendar(tx, orgId, String(args.id)) : null;
+    if (args.id && (!existing || !activeRow(existing))) throw new HttpError(404, "Calendar not found");
+    const now = Date.now();
+    const payload = { title, color, defaultVisible: args.defaultVisible ?? existing?.defaultVisible ?? true };
+    let saved: CalendarSourceRow;
+    if (existing) {
+      const updated = await tx.update(calendarSources).set({
+        ...payload, version: atomicVersionIncrement(calendarSources.version), updatedAt: now, updatedByUserId: userId,
+      }).where(and(
+        eq(calendarSources.organizationId, orgId), eq(calendarSources.publicId, existing.publicId), isNull(calendarSources.deletedAt),
+        ...(expectedVersion == null ? [] : [eq(calendarSources.version, expectedVersion)]),
+      )).returning();
+      saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
+        updated, expectedVersion, loadCurrent: () => getCalendar(tx, orgId, existing.publicId), safeCurrent: safeCalendar,
+      });
+    } else {
+      const publicId = await allocatePublicId("calendarSources", async (candidate) => (await getCalendar(tx, orgId, candidate)) !== null);
+      saved = (await tx.insert(calendarSources).values({
+        organizationId: orgId, publicId, isActive: true, createdByUserId: userId, createdAt: now,
+        ...buildCreateSyncFields({ now, userId }), ...payload,
+      }).returning())[0]!;
+    }
+    await logEntityActivity({ db: tx, session, args }, existing
+      ? { action: "update", entityType: "calendar_source", before: existing, after: saved }
+      : { action: "create", entityType: "calendar_source", before: null, after: saved });
+    return { result: buildCustomCalendarSource(saved), entityKinds: ["calendarSources"], touchedSyncIds: [String(saved.syncId ?? saved.publicId)] };
+  });
+};
+
+/** Deletes a local calendar. Its live events block it (DELETE_BLOCKED): the owner moves or deletes them first. */
+const deleteCalendar: RpcHandler = async ({ pool, session, args }) => {
+  const { organizationId: orgId, userId } = session;
+  return await runOrgMutation({
+    pool, organizationId: orgId, operationName: "calendar.deleteCalendar",
+    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
+    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+  }, async ({ tx, expectedVersion }) => {
+    const publicId = normalizePublicId(String(args.id));
+    const existing = await getCalendar(tx, orgId, publicId);
+    if (!existing || !activeRow(existing)) throw new HttpError(404, "Calendar not found");
+    const now = Date.now();
+    guardDelete(tx, orgId, "calendar_source", publicId, false, { userId }, now);
+    const updated = await tx.update(calendarSources).set({
+      isActive: false, deletedAt: now, deletedByUserId: userId,
+      version: atomicVersionIncrement(calendarSources.version), updatedAt: now, updatedByUserId: userId,
+    }).where(and(
+      eq(calendarSources.organizationId, orgId), eq(calendarSources.publicId, publicId), isNull(calendarSources.deletedAt),
+      ...(expectedVersion == null ? [] : [eq(calendarSources.version, expectedVersion)]),
+    )).returning();
+    if (expectedVersion != null) await resolveConditionalWrite({
+      updated, expectedVersion, loadCurrent: () => getCalendar(tx, orgId, publicId), safeCurrent: safeCalendar,
+    });
+    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "calendar_source", before: existing, after: null });
+    return { result: { id: publicId }, entityKinds: ["calendarSources"], touchedSyncIds: [String(existing.syncId ?? publicId)] };
+  });
 };
 
 export const calendarHandlers: Record<string, RpcHandler> = {
   "calendar.listCalendarPageData": listCalendarPageData,
   "calendar.upsertCalendarEvent": upsertCalendarEvent,
   "calendar.deleteCalendarEvent": deleteCalendarEvent,
+  "calendar.upsertCalendar": upsertCalendar,
+  "calendar.deleteCalendar": deleteCalendar,
 };
 
 export const calendarMutations = [
   "calendar.upsertCalendarEvent",
   "calendar.deleteCalendarEvent",
+  "calendar.upsertCalendar",
+  "calendar.deleteCalendar",
 ];

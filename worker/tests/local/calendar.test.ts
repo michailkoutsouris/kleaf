@@ -1,0 +1,269 @@
+// The calendar on a business file: the parity fixture ported from
+// scripts/calendar-test.ts, run through the local service's dispatch.
+import { describe, expect, it } from "vitest";
+
+import type { LocalService } from "../../src/local/service";
+import { freshBusinessFile, inspect } from "./helpers";
+
+type Projection = {
+  id: string;
+  calendarId: string;
+  title: string;
+  start: string;
+  color?: string;
+  editable: boolean;
+  source: "operation" | "custom";
+  recordId?: string;
+  version?: number;
+};
+type PageData = {
+  calendars: { id: string; title: string; color: string; defaultVisible: boolean }[];
+  events: Projection[];
+  metrics: { totalEvents: number; customEvents: number; operationEvents: number };
+};
+
+const write = (service: LocalService, name: string, args: Record<string, unknown>) =>
+  service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
+const page = (service: LocalService, args: Record<string, unknown> = {}) =>
+  service.dispatch("calendar.listCalendarPageData", args, "desktop") as Promise<PageData>;
+
+describe("custom events", () => {
+  it("round-trip their title, colour and calendar through the projection, and are deleted", async () => {
+    const { service } = await freshBusinessFile();
+    const event = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Team meeting",
+      startAt: "2026-07-01T09:00:00.000Z",
+      endAt: "2026-07-01T10:00:00.000Z",
+      calendarId: "custom",
+      color: "#112233",
+    });
+    expect(event).toMatchObject({ source: "custom", color: "#112233", editable: true, calendarId: "custom" });
+    expect(event.id).toMatch(/^custom:CAL-/);
+
+    let data = await page(service);
+    expect(data.calendars.map((c) => c.id)).toEqual(expect.arrayContaining(["sales", "vehicles", "custom"]));
+    expect(data.events.find((e) => e.recordId === event.recordId)).toMatchObject({
+      title: "Team meeting",
+      color: "#112233",
+      calendarId: "custom",
+      start: "2026-07-01T09:00:00.000Z",
+    });
+
+    const edited = await write(service, "calendar.upsertCalendarEvent", {
+      id: event.recordId,
+      title: "Team sync",
+      startAt: "2026-07-01T09:00:00.000Z",
+      calendarId: "custom",
+      expectedVersion: 1,
+    });
+    expect(edited).toMatchObject({ title: "Team sync", version: 2 });
+
+    expect(await write(service, "calendar.deleteCalendarEvent", { id: event.recordId })).toEqual({ id: event.recordId });
+    data = await page(service);
+    expect(data.events.some((e) => e.recordId === event.recordId)).toBe(false);
+  });
+});
+
+describe("the projection of other modules", () => {
+  it("shows a customer's first and last purchase dates on the Customers calendar", async () => {
+    const { service, path } = await freshBusinessFile();
+    const customer = (await write(service, "customers.upsertCustomer", { fullName: "Jane Doe", country: "GR" })) as {
+      publicId: string;
+    };
+    // Customer sales keep these dates; until they are on the business file, set one directly.
+    (await inspect(path, { writable: true })).run("UPDATE customers SET customer_since = '2026-05-02'");
+
+    const data = await page(service);
+    expect(data.events.filter((e) => e.recordId === customer.publicId)).toEqual([
+      expect.objectContaining({
+        id: `customer:${customer.publicId}:since`,
+        calendarId: "customers",
+        title: "Customer since · Jane Doe",
+        start: "2026-05-02",
+        source: "operation",
+        editable: false,
+      }),
+    ]);
+    expect(data.metrics).toMatchObject({ totalEvents: 1, operationEvents: 1, customEvents: 0 });
+  });
+
+  // From scripts/calendar-test.ts: joins the parity run with "Customer sales and receivables on SQLite".
+  it.todo("shows a customer sale on the Sales calendar with its amount");
+});
+
+describe("local calendars", () => {
+  it("are created by an event with a new calendar title, and the event lands on it", async () => {
+    const { service } = await freshBusinessFile();
+    const event = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Holiday",
+      startAt: "2026-07-04",
+      allDay: true,
+      newCalendarTitle: "Company",
+      newCalendarColor: "#445566",
+    });
+    expect(event.calendarId).toMatch(/^CLS-/);
+
+    const data = await page(service);
+    expect(data.calendars.find((c) => c.id === event.calendarId)).toMatchObject({
+      title: "Company",
+      color: "#445566",
+      defaultVisible: true,
+    });
+    expect(data.events.find((e) => e.recordId === event.recordId)?.calendarId).toBe(event.calendarId);
+  });
+
+  it("are added, edited (title, colour, default visibility) and deleted once no event is on them", async () => {
+    const { service } = await freshBusinessFile();
+    const added = await write(service, "calendar.upsertCalendar", { title: "Workshop", color: "#0f766e" });
+    expect(added).toMatchObject({ title: "Workshop", color: "#0f766e", defaultVisible: true, version: 1 });
+    expect(added.id).toMatch(/^CLS-/);
+
+    const edited = await write(service, "calendar.upsertCalendar", {
+      id: added.id,
+      title: "Garage",
+      color: "#1d4ed8",
+      defaultVisible: false,
+      expectedVersion: 1,
+    });
+    expect(edited).toMatchObject({ id: added.id, title: "Garage", color: "#1d4ed8", defaultVisible: false, version: 2 });
+    expect((await page(service)).calendars.find((c) => c.id === added.id)).toMatchObject({
+      title: "Garage",
+      color: "#1d4ed8",
+      defaultVisible: false,
+    });
+
+    const event = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Lift inspection",
+      startAt: "2026-07-08",
+      allDay: true,
+      calendarId: added.id,
+    });
+    await expect(write(service, "calendar.deleteCalendar", { id: added.id })).rejects.toMatchObject({
+      code: "DELETE_BLOCKED",
+      details: { manual: [{ key: "events", count: 1 }] },
+    });
+
+    await write(service, "calendar.deleteCalendarEvent", { id: event.recordId });
+    expect(await write(service, "calendar.deleteCalendar", { id: added.id })).toEqual({ id: added.id });
+    expect((await page(service)).calendars.some((c) => c.id === added.id)).toBe(false);
+    await expect(
+      write(service, "calendar.upsertCalendarEvent", { title: "Late", startAt: "2026-07-09", calendarId: added.id }),
+    ).rejects.toMatchObject({ status: 404, message: "Calendar not found" });
+  });
+});
+
+describe("recurring events", () => {
+  it("expand into their occurrences in the projection, and the recurring master is not editable", async () => {
+    const { service } = await freshBusinessFile();
+    const master = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Standup",
+      startAt: "2026-07-06T08:00:00.000Z",
+      recurrence: { frequency: "weekly", interval: 1, count: 3 },
+    });
+    expect(master.editable).toBe(false);
+
+    const data = await page(service, { from: "2026-06-01", to: "2026-09-01" });
+    const occurrences = data.events.filter((e) => e.recordId === master.recordId);
+    expect(occurrences.map((e) => e.start)).toEqual([
+      "2026-07-06T08:00:00.000Z",
+      "2026-07-13T08:00:00.000Z",
+      "2026-07-20T08:00:00.000Z",
+    ]);
+    expect(occurrences.every((e) => !e.editable)).toBe(true);
+  });
+});
+
+describe("calendar changes in History", () => {
+  type Entry = { id: string; action: string; entityType: string; entityPublicId: string; changeSource: string; reversible: boolean };
+  const history = async (service: LocalService) =>
+    ((await service.dispatch("activity.list", {}, "desktop")) as { entries: Entry[] }).entries.slice().reverse(); // oldest first
+  const undo = (service: LocalService, id: string) =>
+    service.dispatch("activity.reverse", { id, clientMutationId: crypto.randomUUID() }, "desktop");
+
+  it("show the desktop app as their source, and undoing edits, deletions and creations of events restores what was there", async () => {
+    const { service } = await freshBusinessFile();
+    const event = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Holiday",
+      startAt: "2026-07-04",
+      allDay: true,
+      newCalendarTitle: "Company",
+    });
+    await write(service, "calendar.upsertCalendarEvent", {
+      id: event.recordId,
+      title: "Company holiday",
+      startAt: "2026-07-04",
+      allDay: true,
+      calendarId: event.calendarId,
+    });
+    await write(service, "calendar.deleteCalendarEvent", { id: event.recordId });
+
+    const entries = await history(service);
+    expect(entries.map((e) => [e.action, e.entityType, e.entityPublicId, e.changeSource, e.reversible])).toEqual([
+      ["create", "calendar_source", event.calendarId, "desktop", true],
+      ["create", "calendar_event", event.recordId, "desktop", true],
+      ["update", "calendar_event", event.recordId, "desktop", true],
+      ["delete", "calendar_event", event.recordId, "desktop", true],
+    ]);
+    const find = async () => (await page(service)).events.find((e) => e.recordId === event.recordId);
+
+    expect(await undo(service, entries[3].id)).toEqual({ reversed: true });
+    expect(await find()).toMatchObject({ title: "Company holiday", calendarId: event.calendarId });
+    expect(await undo(service, entries[2].id)).toEqual({ reversed: true });
+    expect(await find()).toMatchObject({ title: "Holiday" });
+
+    // The calendar's creation is not undone while an event is on it.
+    expect(await undo(service, entries[0].id)).toEqual({
+      reversed: false,
+      reason: "blocked",
+      blockers: [{ label: "calendar event", count: 1 }],
+    });
+    expect(await undo(service, entries[1].id)).toEqual({ reversed: true });
+    expect(await find()).toBeUndefined();
+    expect(await undo(service, entries[0].id)).toEqual({ reversed: true });
+    expect((await page(service)).calendars.some((c) => c.id === event.calendarId)).toBe(false);
+  });
+
+  it("undo a local calendar's edit and deletion", async () => {
+    const { service } = await freshBusinessFile();
+    const calendar = await write(service, "calendar.upsertCalendar", { title: "Workshop", color: "#0f766e" });
+    await write(service, "calendar.upsertCalendar", { id: calendar.id, title: "Garage", color: "#1d4ed8", defaultVisible: false });
+    await write(service, "calendar.deleteCalendar", { id: calendar.id });
+    const entries = await history(service);
+    expect(entries.map((e) => [e.action, e.entityType, e.changeSource])).toEqual([
+      ["create", "calendar_source", "desktop"],
+      ["update", "calendar_source", "desktop"],
+      ["delete", "calendar_source", "desktop"],
+    ]);
+
+    expect(await undo(service, entries[2].id)).toEqual({ reversed: true });
+    expect(await undo(service, entries[1].id)).toEqual({ reversed: true });
+    expect((await page(service)).calendars.find((c) => c.id === calendar.id)).toEqual({
+      id: calendar.id,
+      title: "Workshop",
+      color: "#0f766e",
+      defaultVisible: true,
+      version: 5,
+    });
+  });
+});
+
+describe("an event whose local calendar is gone", () => {
+  it("shows on Custom Events, e.g. after undoing its deletion once the calendar was deleted", async () => {
+    const { service } = await freshBusinessFile();
+    const event = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Lift inspection",
+      startAt: "2026-07-08",
+      allDay: true,
+      newCalendarTitle: "Workshop",
+    });
+    await write(service, "calendar.deleteCalendarEvent", { id: event.recordId });
+    await write(service, "calendar.deleteCalendar", { id: event.calendarId });
+    const { entries } = (await service.dispatch("activity.list", {}, "desktop")) as {
+      entries: { id: string; action: string; entityType: string }[];
+    };
+    const eventDeletion = entries.find((e) => e.action === "delete" && e.entityType === "calendar_event")!;
+    await service.dispatch("activity.reverse", { id: eventDeletion.id, clientMutationId: crypto.randomUUID() }, "desktop");
+
+    expect((await page(service)).events.find((e) => e.recordId === event.recordId)?.calendarId).toBe("custom");
+  });
+});

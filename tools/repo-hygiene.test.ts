@@ -76,6 +76,16 @@ describe("repository hygiene", () => {
     }
   });
 
+  it("ships no FullCalendar Premium: no staff timeline packages and no scheduler licence key", () => {
+    const premium = /"@fullcalendar\/(resource|resource-[a-z-]+|premium-common|scrollgrid|timeline)(@|")/;
+    for (const manifest of tracked.filter((path) => path.endsWith("package.json") || path.endsWith("bun.lock"))) {
+      expect({ manifest, premium: premium.test(read(manifest)) }).toEqual({ manifest, premium: false });
+    }
+    // Tests may name the removed view, e.g. to check a stale cached choice falls back.
+    const source = tracked.filter((path) => /^(src|desktop)\/.*\.(tsx?|css)$/.test(path) && !/\.(test|spec)\./.test(path));
+    expect(source.filter((path) => /schedulerLicenseKey|resourceTimeline|NonCommercial/.test(read(path)))).toEqual([]);
+  });
+
   it("has exactly one agent-instructions file, which the per-tool names point to", () => {
     expect(read("AGENTS.md").length).toBeGreaterThan(1000);
     expect(read("CLAUDE.md").trim()).toBe("@AGENTS.md");
