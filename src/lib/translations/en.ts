@@ -3385,7 +3385,6 @@ export const en: Record<string, string> = {
   "Preview invoice": "Preview invoice",
   "Remove invoice": "Remove invoice",
   "Couldn't download invoice": "Couldn't download invoice",
-  "Failed to download invoice.": "Failed to download invoice.",
   "Invoice removed": "Invoice removed",
   "Couldn't remove invoice": "Couldn't remove invoice",
   "Failed to remove invoice.": "Failed to remove invoice.",

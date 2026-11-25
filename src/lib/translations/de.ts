@@ -2631,7 +2631,6 @@ export const de: Record<string, string> = {
   "Preview invoice": "Rechnungsvorschau anzeigen",
   "Remove invoice": "Rechnung entfernen",
   "Couldn't download invoice": "Rechnung konnte nicht heruntergeladen werden",
-  "Failed to download invoice.": "Herunterladen der Rechnung fehlgeschlagen.",
   "Invoice removed": "Rechnung entfernt",
   "Couldn't remove invoice": "Rechnung konnte nicht entfernt werden",
   "Failed to remove invoice.": "Entfernen der Rechnung fehlgeschlagen.",

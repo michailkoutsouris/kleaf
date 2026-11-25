@@ -4003,7 +4003,6 @@ export const el: Record<string, string> = {
   "Preview invoice": "Προεπισκόπηση παραστατικού",
   "Remove invoice": "Αφαίρεση παραστατικού",
   "Couldn't download invoice": "Δεν ήταν δυνατή η λήψη του παραστατικού",
-  "Failed to download invoice.": "Αποτυχία λήψης παραστατικού.",
   "Invoice removed": "Το παραστατικό αφαιρέθηκε",
   "Issue delivery note": "Έκδοση δελτίου αποστολής",
   "Delivery note issued": "Το δελτίο αποστολής εκδόθηκε",

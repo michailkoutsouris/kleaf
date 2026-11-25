@@ -2631,7 +2631,6 @@ export const fr: Record<string, string> = {
   "Preview invoice": "Prévisualiser la facture",
   "Remove invoice": "Supprimer la facture",
   "Couldn't download invoice": "Impossible de télécharger la facture",
-  "Failed to download invoice.": "Échec du téléchargement de la facture.",
   "Invoice removed": "Facture supprimée",
   "Couldn't remove invoice": "Impossible de supprimer la facture",
   "Failed to remove invoice.": "Échec de la suppression de la facture.",

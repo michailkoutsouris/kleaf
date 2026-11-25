@@ -7,7 +7,7 @@
 // (./invoicesPostgres.ts) until those modules move, and share the document
 // plumbing below. Nothing is emailed: the window saves the PDF and opens a
 // mailto draft.
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -415,7 +415,7 @@ async function updateInvoice(db: Db, session: LocalSession, args: Record<string,
     eq(invoices.organizationId, session.organizationId),
     eq(invoices.publicId, inv.publicId),
     eq(invoices.version, expectedVersion ?? inv.version),
-    sql`${invoices.deletedAt} IS NULL`,
+    isNull(invoices.deletedAt),
   )).returning();
   const updated = await resolveConditionalWrite({
     updated: rows,
@@ -462,7 +462,7 @@ const deleteInvoice: RpcHandler = async ({ pool, session, args }) =>
       eq(invoices.organizationId, session.organizationId),
       eq(invoices.publicId, inv.publicId),
       eq(invoices.version, expectedVersion ?? inv.version),
-      sql`${invoices.deletedAt} IS NULL`,
+      isNull(invoices.deletedAt),
     )).returning();
     await resolveConditionalWrite({
       updated: rows,
