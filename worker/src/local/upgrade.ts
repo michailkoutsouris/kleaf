@@ -26,17 +26,36 @@ export function schemaVersion(raw: Database.Database): number {
 /** The one message for a business file (or its key envelope) from a newer version. */
 export const TOO_NEW_MESSAGE = "This business file was made by a newer version of LM Korvin. Update LM Korvin to open it.";
 
+/** A business file whose database or key envelope can't be read: its backup is the way back. */
+export const businessFileDamaged = (cause?: unknown) =>
+  new RpcError({
+    status: 422,
+    code: "BUSINESS_FILE_DAMAGED",
+    message: "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
+    cause,
+  });
+
 /**
- * Brings the business file to this chain's schema version. One from a newer
- * version is refused before anything is written. Otherwise the pending
- * migrations run in order, then the foreign-key and integrity checks, all in
- * one write transaction, so a failure part-way leaves the file exactly as it
- * was. Foreign keys are off meanwhile, as SQLite's schema-change procedure
- * requires: a migration that rebuilds a table would otherwise cascade its
- * DROP into the records pointing at it.
+ * Checks the business file and brings it to this chain's schema version.
+ * Nothing is written to one from a newer version or one that fails SQLite's
+ * quick check (every page is read, so the page checksums catch damage).
+ * Otherwise the pending migrations run in order, then the foreign-key and
+ * integrity checks, all in one write transaction, so a failure part-way
+ * leaves the file exactly as it was. Foreign keys are off meanwhile, as
+ * SQLite's schema-change procedure requires: a migration that rebuilds a
+ * table would otherwise cascade its DROP into the records pointing at it.
  */
 export function upgrade(raw: Database.Database, migrations: Migrations) {
-  const from = schemaVersion(raw);
+  let from: number;
+  try {
+    from = schemaVersion(raw);
+    if (from <= migrations.length) {
+      const result = raw.pragma("quick_check", { simple: true });
+      if (result !== "ok") throw new Error(`The quick check failed: ${result}`);
+    }
+  } catch (cause) {
+    throw businessFileDamaged(cause);
+  }
   const details = { schemaVersion: from, appSchemaVersion: migrations.length };
   if (from > migrations.length) {
     throw new RpcError({ status: 422, code: "BUSINESS_FILE_TOO_NEW", message: TOO_NEW_MESSAGE, details });

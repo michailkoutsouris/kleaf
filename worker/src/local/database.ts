@@ -9,6 +9,7 @@ import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3"
 
 import { RpcError } from "../lib/rpc-error";
 import * as schema from "./schema";
+import { businessFileDamaged } from "./upgrade";
 
 export type LocalDb = BetterSQLite3Database<typeof schema>;
 export type Connection = { raw: Database.Database; db: LocalDb };
@@ -56,12 +57,7 @@ export function openConnection(file: string, dataKey: Uint8Array, options: { rea
     if (options.readOnly) raw.pragma("query_only = ON");
   } catch (error) {
     raw.close();
-    throw new RpcError({
-      status: 422,
-      code: "BUSINESS_FILE_DAMAGED",
-      message: "The business file's database could not be opened.",
-      cause: error,
-    });
+    throw businessFileDamaged(error);
   } finally {
     literal.fill(0);
   }

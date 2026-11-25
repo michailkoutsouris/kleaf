@@ -9,7 +9,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { handleApiRequest } from "../../src/local/http-adapter";
-import { createLocalService, type LocalService } from "../../src/local/service";
+import { BUSINESS_FILE, createLocalService, type LocalService } from "../../src/local/service";
 import { fingerprint, inspect, PASSPHRASE, tempFolder } from "./helpers";
 
 const CHAIN = fileURLToPath(new URL("../../drizzle-local", import.meta.url));
@@ -247,5 +247,49 @@ describe("a business file LM Korvin can't use", () => {
     });
     expect(svc.status()).toMatchObject({ path, locked: true, connections: null });
     expect(await fingerprint(path)).toEqual(before);
+  });
+
+  /** Overwrites 64 bytes in the middle of the database's page `page` (1-based; -1 is the last). */
+  async function damagePage(path: string, page: number) {
+    const file = join(path, BUSINESS_FILE.database);
+    const bytes = await readFile(file);
+    const pages = bytes.length / 4096;
+    const start = ((page < 0 ? pages + page : page - 1) * 4096) + 2048;
+    bytes.fill(0x5a, start, start + 64);
+    await writeFile(file, bytes);
+  }
+
+  it.each([
+    ["its first page", 1],
+    ["a page holding records", -1],
+  ])("damaged in %s is refused with a pointer to restoring a backup, and stays byte-identical", async (_, page) => {
+    const { path } = await currentBusinessFile();
+    await damagePage(path, page);
+    const before = await fingerprint(path);
+
+    const svc = service();
+    await svc.open(path);
+    await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
+      code: "BUSINESS_FILE_DAMAGED",
+      message: expect.stringContaining("Restore your latest backup"),
+    });
+    expect(svc.status()).toMatchObject({ path, locked: true, connections: null });
+    expect(await fingerprint(path)).toEqual(before);
+  });
+
+  it("with a damaged key envelope is refused with a pointer to restoring a backup, and stays byte-identical", async () => {
+    const { path } = await currentBusinessFile();
+    await writeFile(join(path, BUSINESS_FILE.envelope), "{ damaged");
+    const before = await fingerprint(path);
+
+    await expect(service().open(path)).rejects.toMatchObject({
+      code: "BUSINESS_FILE_DAMAGED",
+      message: expect.stringContaining("Restore your latest backup"),
+    });
+    expect(await fingerprint(path)).toEqual(before);
+  });
+
+  it("is told apart from a folder that is not a business file at all", async () => {
+    await expect(service().open(await tempFolder())).rejects.toMatchObject({ code: "NOT_A_BUSINESS_FILE" });
   });
 });

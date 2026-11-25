@@ -312,8 +312,11 @@ export function createLocalService(
     async open(path: string) {
       await lock();
       file = null;
-      const text = await readFile(join(path, BUSINESS_FILE.envelope), "utf8").catch(() => "");
-      file = { path, envelope: parseEnvelope(text), backups: await readBackupState(path) };
+      const text = await readFile(join(path, BUSINESS_FILE.envelope), "utf8").catch(() => null);
+      if (text === null && !existsSync(join(path, BUSINESS_FILE.database))) {
+        throw new RpcError({ status: 404, code: "NOT_A_BUSINESS_FILE", message: "This folder is not an LM Korvin business file." });
+      }
+      file = { path, envelope: parseEnvelope(text ?? ""), backups: await readBackupState(path) };
     },
 
     /** Unlocks the selected business file with its passphrase, recovery key or keyring secret. */
