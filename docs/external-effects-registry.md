@@ -89,7 +89,7 @@ writes only the database.
 | `productComponents` | `deleteProductComponent`, `getInventoryItemUsage`, `getProductComponentCost`, `listProductComponents`, `upsertProductComponent` | None (local service) |
 | `productSuppliers` | `deleteProductSupplier`, `listProductSuppliers`, `listSupplierProducts`, `upsertProductSupplier` | None (local service) |
 | `purchaseOrders` | `approvePurchaseOrder`, `createReplenishmentDraft`, `deletePurchaseOrder`, `getPurchaseOrder`, `listCoreSupplierOrders`, `listPurchaseOrders`, `listPurchaseOrdersPage`, `receivePurchaseOrder`, `updatePurchaseOrderStatus`, `upsertCoreSupplierOrder`, `upsertPurchaseOrder` | None (local service) |
-| `quotes` | `convertToSale`, `deleteQuote`, `getQuote`, `listQuotes`, `updateQuoteStatus`, `upsertQuote` | None |
+| `quotes` | `convertToSale`, `deleteQuote`, `getQuote`, `listQuotes`, `updateQuoteStatus`, `upsertQuote` | None (local service): the quote's PDF, email draft and print are made in the window, and nothing is sent |
 | `receivables` | `getAging`, `getReminder` | None (local service): `getReminder` prepares the reminder's text and writes nothing; the window hands it to the person's mail app as a `mailto:` draft or prints it |
 | `recurringExpenses` | `deleteRecurringExpense`, `generateRecurringExpenseBill`, `listRecurringExpenses`, `upsertRecurringExpense` | None |
 | `registerClosures` | `deleteRegisterClosure`, `listRegisterClosures`, `upsertRegisterClosure` | None |

@@ -360,7 +360,8 @@ async function readSaleFields(tx: Db, orgId: string, args: Record<string, any>) 
   return { customer, fields };
 }
 
-async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, expectedVersion?: number) {
+/** Saves a new sale inside the caller's write transaction (quotes.convertToSale runs it in its own). */
+export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, expectedVersion?: number) {
   const orgId = session.organizationId;
   if (expectedVersion != null) {
     await resolveConditionalWrite({ updated: [], expectedVersion, loadCurrent: async () => null, safeCurrent: (current) => current });
