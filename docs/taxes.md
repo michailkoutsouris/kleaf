@@ -1,0 +1,52 @@
+# How LM Korvin computes tax
+
+This page explains how a business file's taxes turn into the tax on a line and
+on a document. Customer sales use it now; quotes, invoices, repair orders,
+purchase orders, rental agreements and vehicle sales listings move onto the same
+rules later in v1.
+
+## Tax codes and tax groups
+
+A **tax code** is one tax: its name, its rate, its kind (standard, reduced,
+zero-rated, exempt or reverse charge), the note printed on documents, and
+whether it applies on top of earlier taxes. A **tax group** is the set of codes
+a line carries together, such as GST plus PST. Setup fills both in from the
+business country's preset; you add, rename and edit them in Settings, under
+Tax codes and Tax groups, and choose the business default group there.
+
+## Which group a line uses
+
+The first of these that names a group:
+
+1. the line itself (the Tax group field on a sale line);
+2. the customer (their Tax group, for example an exempt one);
+3. the catalog item (its Tax group);
+4. the business default group.
+
+## How the tax is computed
+
+- Codes apply in the order the group lists them. A code that applies on top
+  of earlier taxes is computed on the net plus the taxes before it in the group.
+- An exempt or reverse-charge code puts no tax on the line, whatever rate it
+  holds, and the line keeps its printed note.
+- When a price includes tax, it stays the line's total: the tax is taken out of
+  it and the net is the total minus that tax. When a price excludes tax, it is
+  the net and the tax is added to it. Customer sales treat prices as including
+  tax for now; each price list and the base catalog prices get their own
+  setting later in v1.
+
+## Rounding
+
+Tax is rounded **per line**: each code's tax on a line is rounded to 2 decimals,
+half away from zero (0.005 becomes 0.01), and the line's tax is the sum of
+those amounts. A document's net, tax and total are the sums of its rounded
+lines. They are never recomputed from the document total, so three lines of
+0.99 at 5% included carry 0.05 of tax each and 0.15 together, where 2.97 taxed
+as one amount would carry 0.14.
+
+## Saved documents keep their taxes
+
+A saved line keeps the group it used and a copy of each code as it was then:
+its name, rate, kind, note and amount. Changing a code's rate later changes new
+lines only; a saved sale keeps its taxes and totals. Editing a saved sale
+computes its lines again with the codes as they are at that time.

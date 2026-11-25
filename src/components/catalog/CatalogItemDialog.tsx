@@ -44,6 +44,9 @@ import CatalogManualTemplateFields, {
 import ProductSuppliersManager from "./ProductSuppliersManager";
 import ProductBundleManager from "./ProductBundleManager";
 import { LocationSelect } from "@/components/locations/LocationSelect";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { computeLineTaxes } from "@/shared/tax-engine";
 import { LocationDialog } from "@/components/locations/LocationDialog";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { sanitizeText } from "@/lib/sanitize";
@@ -77,7 +80,8 @@ interface CatalogItemDialogProps {
 interface FormState {
   customName: string;
   defaultPrice: string;
-  vatRate: string;
+  /** "" until the owner picks one: the business default group. */
+  taxGroupId: string;
   unitLabel: string;
   notes: string;
 }
@@ -89,7 +93,6 @@ type ContextSummary =
       categoryLabel: string;
       categoryCode: string;
       sectorLabel?: string | null;
-      vat: number;
       unit: string;
     }
   | {
@@ -97,19 +100,14 @@ type ContextSummary =
       title: string;
       subtitle: string;
       badge: ProductServiceItemType;
-      vat: number;
       unit: string;
       description?: string | null;
     };
 
-// Official VAT brackets for Greece, including the 30% island reductions and zero-rated cases.
-const GREEK_VAT_RATES = ["24", "17", "13", "9", "6", "4", "3", "0"] as const;
-const DEFAULT_VAT_RATE = GREEK_VAT_RATES[0];
-
 const defaultState: FormState = {
   customName: "",
   defaultPrice: "",
-  vatRate: DEFAULT_VAT_RATE,
+  taxGroupId: "",
   unitLabel: "pcs",
   notes: "",
 };
@@ -132,6 +130,7 @@ const CatalogItemDialog = ({
   onSubmit,
 }: CatalogItemDialogProps) => {
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { settings: taxSettings } = useTaxSettings();
   const { toast } = useToast();
   const [formState, setFormState] = useState<FormState>(defaultState);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -149,14 +148,6 @@ const CatalogItemDialog = ({
     () => getUnitSelectOptions(getCatalogUnitOptions(), formState.unitLabel),
     [formState.unitLabel],
   );
-
-  const vatRateOptions = useMemo(() => {
-    const options = new Set<string>(GREEK_VAT_RATES);
-    if (formState.vatRate) {
-      options.add(formState.vatRate);
-    }
-    return Array.from(options).sort((a, b) => Number(b) - Number(a));
-  }, [formState.vatRate]);
 
   const headerTitle =
     mode === "create" ? t("Add to catalog") : t("Edit catalog item");
@@ -199,7 +190,6 @@ const CatalogItemDialog = ({
         categoryLabel: template.categoryLabel,
         categoryCode: template.categoryCode,
         sectorLabel: template.sectorLabel,
-        vat: template.vatRate,
         unit: formatUnitLabel(template.unitLabel),
       };
     }
@@ -209,7 +199,6 @@ const CatalogItemDialog = ({
         title: item.customName,
         subtitle: `${item.categoryCode} · ${item.categoryLabel}`,
         badge: item.itemType,
-        vat: item.vatRate,
         unit: formatUnitLabel(item.unitLabel),
         description: item.notes,
       };
@@ -235,7 +224,7 @@ const CatalogItemDialog = ({
       setFormState({
         customName: template.templateName,
         defaultPrice: "",
-        vatRate: template.vatRate?.toString() ?? DEFAULT_VAT_RATE,
+        taxGroupId: "",
         unitLabel: normalizeCatalogUnitValue(template.unitLabel, "pcs"),
         notes: template.description ?? "",
       });
@@ -248,10 +237,6 @@ const CatalogItemDialog = ({
     }
 
     if (mode === "create" && manualMode) {
-      setFormState((prev) => ({
-        ...prev,
-        vatRate: prev.vatRate || DEFAULT_VAT_RATE,
-      }));
       setIsMadeInHouse(false);
       setAdvancedOpen(false);
       return;
@@ -262,7 +247,7 @@ const CatalogItemDialog = ({
       setFormState({
         customName: item.customName,
         defaultPrice: item.defaultPrice.toString(),
-        vatRate: item.vatRate.toString(),
+        taxGroupId: item.taxGroupId ?? "",
         unitLabel: normalizeCatalogUnitValue(item.unitLabel, "pcs"),
         notes: item.notes ?? "",
       });
@@ -325,9 +310,12 @@ const CatalogItemDialog = ({
       return;
     }
     const numericPrice = Number(formState.defaultPrice || 0);
-    const numericVat = Number(formState.vatRate || DEFAULT_VAT_RATE);
+    const taxGroupId = formState.taxGroupId || taxSettings.defaultTaxGroup || null;
+    // The group's tax on a net of 100: the single rate that quotes, repair
+    // orders and invoices still read from the item until #45 moves them to the engine.
+    const numericVat = computeLineTaxes(taxSettings, { amount: 100, pricesIncludeTax: false, taxGroupId }).tax;
 
-    if (Number.isNaN(numericPrice) || Number.isNaN(numericVat)) {
+    if (Number.isNaN(numericPrice)) {
       toast({
         title: t("Validation error"),
         description: t("Please provide valid numeric values."),
@@ -362,6 +350,7 @@ const CatalogItemDialog = ({
       customName: baseValidation.data.customName,
       defaultPrice: baseValidation.data.defaultPrice,
       vatRate: baseValidation.data.vatRate,
+      taxGroupId,
       unitLabel: baseValidation.data.unitLabel,
       itemType,
       notes: baseValidation.data.notes,
@@ -489,26 +478,13 @@ const CatalogItemDialog = ({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="vatRate">{t("VAT (%)")}</FieldLabel>
-          <Select
-            value={formState.vatRate}
-            onValueChange={(value) => handleInputChange("vatRate", value)}
+          <FieldLabel htmlFor="taxGroupId">{t("Tax group")}</FieldLabel>
+          <TaxGroupSelect
+            id="taxGroupId"
+            value={formState.taxGroupId || taxSettings.defaultTaxGroup || ""}
+            onChange={(value) => handleInputChange("taxGroupId", value)}
             disabled={isManagedFromInventory}
-          >
-            <SelectTrigger id="vatRate">
-              <SelectValue placeholder={t("Select VAT rate")} />
-            </SelectTrigger>
-            <SelectContent>
-              {vatRateOptions.map((option) => (
-                <SelectItem
-                  key={option}
-                  value={option}
-                >
-                  {option === "0" ? `${t("αφορολόγητο")} (0%)` : `${option}%`}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor="unitLabel">{t("Unit label")}</FieldLabel>
@@ -674,14 +650,6 @@ const CatalogItemDialog = ({
                 ) : null}
                 <div className="min-w-0 space-y-1">
                   <p className="text-[0.72rem] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                    {t("VAT")}
-                  </p>
-                  <p className="text-sm font-medium text-foreground">
-                    {contextSummary.vat}%
-                  </p>
-                </div>
-                <div className="min-w-0 space-y-1">
-                  <p className="text-[0.72rem] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                     {t("Unit")}
                   </p>
                   <p className="break-words text-sm font-medium text-foreground">
@@ -705,9 +673,6 @@ const CatalogItemDialog = ({
               </div>
               <p className="text-base font-semibold">{contextSummary.title}</p>
               <div className="flex gap-4 text-xs text-muted-foreground">
-                <span>
-                  {t("VAT")}: {contextSummary.vat}%
-                </span>
                 <span>
                   {t("Unit")}: {contextSummary.unit}
                 </span>

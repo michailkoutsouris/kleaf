@@ -23,6 +23,20 @@ vi.mock("@/components/catalog/ProductBundleManager", () => ({
   default: () => <div data-testid="product-bundle-manager" />,
 }));
 
+// The business file's tax groups, as a Greek business file's setup seeded them.
+vi.mock("@/hooks/use-tax-settings", () => {
+  const code = (id: string, rate: number, label: string) => ({ id, label: { en: label }, rate, kind: "standard", note: {}, applyOnTop: false });
+  const settings = {
+    taxCodes: [code("vat-24", 24, "VAT 24%"), code("vat-13", 13, "VAT 13%")],
+    taxGroups: [
+      { id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] },
+      { id: "vat-13", label: { en: "VAT 13%" }, codes: ["vat-13"] },
+    ],
+    defaultTaxGroup: "vat-24",
+  };
+  return { useTaxSettings: () => ({ settings, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }) };
+});
+
 // LocationSelect reads via useRpcQuery (needs Auth + QueryClient providers this
 // focused unit test doesn't wrap); stub it like the other sub-managers above.
 vi.mock("@/components/locations/LocationSelect", () => ({
@@ -115,7 +129,6 @@ describe("CatalogItemDialog", () => {
     expect(within(summaryRegion).getByText("Zeta")).toBeInTheDocument();
     expect(within(summaryRegion).getByText("CAT-Z")).toBeInTheDocument();
     expect(within(summaryRegion).getByText("Sector A")).toBeInTheDocument();
-    expect(within(summaryRegion).getByText("24%")).toBeInTheDocument();
     expect(within(summaryRegion).getByText("Pieces")).toBeInTheDocument();
     expect(within(summaryRegion).queryByText("Zulu Template")).not.toBeInTheDocument();
     expect(
@@ -180,6 +193,37 @@ describe("CatalogItemDialog", () => {
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ itemType: "product", unitLabel: "service" })),
     );
+  });
+
+  it("offers the business file's tax groups, starting from the business default, and saves the one picked", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<CatalogItemDialog open mode="create" manualMode onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByRole("textbox", { name: /Display name/ }), "Window cleaning");
+    const taxGroup = screen.getByRole("combobox", { name: "Tax group" });
+    expect(taxGroup).toHaveTextContent("VAT 24%");
+    await user.click(taxGroup);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["VAT 24%", "VAT 13%"]);
+    await user.click(screen.getByRole("option", { name: "VAT 13%" }));
+    await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
+
+    // vatRate follows the group for the documents still on a single rate (#45).
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ taxGroupId: "vat-13", vatRate: 13 })));
+  });
+
+  it("shows an item's own tax group when editing it", () => {
+    render(
+      <CatalogItemDialog
+        open
+        mode="edit"
+        item={{ ...catalogItemFixture, taxGroupId: "vat-13" }}
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("combobox", { name: "Tax group" })).toHaveTextContent("VAT 13%");
   });
 
   it("saves a manual item with no classification code", async () => {

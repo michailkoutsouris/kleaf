@@ -55,6 +55,13 @@ const SALE_ITEMS = [
     discountAmount: 1,
     notes: "line note",
   },
+  {
+    catalogItemId: "PSV-2",
+    quantity: 1,
+    unitPrice: 50,
+    discountAmount: 0,
+    taxGroupId: "exempt-intra-eu",
+  },
 ];
 
 describe("customer sales server-authoritative routing", () => {
@@ -86,8 +93,11 @@ describe("customer sales server-authoritative routing", () => {
     expect(args.paymentMethod).toBe("cash");
     expect(args.clientMutationId).toBe("cmid-test");
     // Items are passed straight through to the server, which derives stock.
-    expect(args.items).toHaveLength(1);
+    expect(args.items).toHaveLength(2);
     expect(args.items[0].catalogItemId).toBe("PSV-1");
+    // A line names its tax group only when it overrides the customer's and the item's.
+    expect(args.items[0]).not.toHaveProperty("taxGroupId");
+    expect(args.items[1].taxGroupId).toBe("exempt-intra-eu");
     expect(args.items[0].quantity).toBe(2);
     expect(args.items[0].unitPrice).toBe(10);
     expect(args.items[0].discountAmount).toBe(1);
@@ -126,7 +136,7 @@ describe("customer sales server-authoritative routing", () => {
     expect(args.id).toBe("SAL-1");
     expect(args.paymentMethod).toBe("card");
     expect(args.clientMutationId).toBe("cmid-test");
-    expect(args.items).toHaveLength(1);
+    expect(args.items.map((item: { taxGroupId?: string }) => item.taxGroupId)).toEqual([undefined, "exempt-intra-eu"]);
     expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(SALE_QUERIES));
   });
 

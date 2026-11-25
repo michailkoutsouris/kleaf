@@ -38,7 +38,8 @@ import {
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/lib/formats";
 import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
+import { pickWording } from "@/shared/tax-engine";
 import {
   Building2,
   Invoice,
@@ -131,6 +132,7 @@ const CustomerSalesReport = ({
   onIssueDeliveryNote,
 }: CustomerSalesReportProps) => {
   const { formatAmount, currencyCode } = useOrganizationCurrency();
+  const language = useLanguage();
   const customerLookup = useMemo(() => {
     const map = new Map<string, Customer>();
     customers.forEach((customer) => {
@@ -580,7 +582,7 @@ const CustomerSalesReport = ({
                 {t("Discount")}
               </DataTableExpandedTableHead>
               <DataTableExpandedTableHead className="text-right">
-                {t("VAT")}
+                {t("Tax")}
               </DataTableExpandedTableHead>
               <DataTableExpandedTableHead className="text-right">
                 {t("Line total")}
@@ -616,9 +618,19 @@ const CustomerSalesReport = ({
                     </DataTableAmountText>
                   </TableCell>
                   <TableCell className="text-right">
-                    <DataTableNumericText>
-                      {Number(item.vatRate ?? 0).toFixed(2)}%
-                    </DataTableNumericText>
+                    <DataTableAmountText>
+                      {formatAmount(item.taxAmount ?? 0)}
+                    </DataTableAmountText>
+                    {item.taxes?.length ? (
+                      <DataTableSecondaryText>
+                        {item.taxes
+                          .map((tax) => {
+                            const note = pickWording(tax.note, language);
+                            return note ? `${pickWording(tax.label, language)}: ${note}` : pickWording(tax.label, language);
+                          })
+                          .join(" · ")}
+                      </DataTableSecondaryText>
+                    ) : null}
                   </TableCell>
                   <TableCell className="text-right">
                     <DataTableAmountText>

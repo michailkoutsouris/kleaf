@@ -6,7 +6,14 @@
 // undo can restore both (../local/reverse.ts).
 import { and, eq } from "drizzle-orm";
 
-import { computeLineTaxes, findTaxGroup, lineTaxGroupId, roundMoney, type LineTax } from "../../../src/shared/tax-engine";
+import {
+  computeLineTaxes,
+  findTaxGroup,
+  lineTaxGroupId,
+  roundMoney,
+  SALE_PRICES_INCLUDE_TAX,
+  type LineTax,
+} from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -41,11 +48,6 @@ import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from ".
 
 type Product = typeof productsServices.$inferSelect;
 type PaymentStatus = "paid" | "partial" | "unpaid";
-
-// shortcut: a sale's prices count as tax-included, as they always have; "Price
-// lists and base prices say whether they include tax" (#44) takes the basis
-// from the price list or the business default.
-const PRICES_INCLUDE_TAX = true;
 
 const REGULAR_VISITS = 5;
 const VIP_PURCHASES = 1000;
@@ -170,7 +172,7 @@ async function prepareSaleItems(
     if (amount <= 0) throw new HttpError(400, `Line total must be positive for item #${index + 1}`);
     const groupId = lineTaxGroupId(taxSettings, raw.taxGroupId, customer?.taxGroupId, catalog.taxGroupId);
     if (groupId && !findTaxGroup(taxSettings, groupId)) throw new HttpError(400, `The tax group does not exist: ${groupId}`);
-    const taxed = computeLineTaxes(taxSettings, { amount, pricesIncludeTax: PRICES_INCLUDE_TAX, taxGroupId: groupId });
+    const taxed = computeLineTaxes(taxSettings, { amount, pricesIncludeTax: SALE_PRICES_INCLUDE_TAX, taxGroupId: groupId });
     items.push({
       requestedItemId: raw.id,
       requestedStockImpactId: raw.stockImpactId,

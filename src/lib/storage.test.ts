@@ -87,6 +87,7 @@ describe("storage mapping helpers", () => {
         customName: "Express Shipping",
         defaultPrice: 5.25,
         vatRate: 13,
+        taxGroupId: null,
         itemType: "service",
         unitLabel: "pkg",
         isActive: false,

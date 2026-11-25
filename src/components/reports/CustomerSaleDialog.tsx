@@ -37,7 +37,10 @@ import {
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { LineItemSectionShell } from "@/components/ui/line-item-section-shell";
-import { SummaryStack } from "@/components/ui/summary-stack";
+import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { computeLineTaxes, lineTaxGroupId, roundMoney, SALE_PRICES_INCLUDE_TAX } from "@/shared/tax-engine";
 import { sanitizeText } from "@/lib/sanitize";
 import { customerSaleSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
@@ -49,6 +52,8 @@ type DraftSaleItem = {
   quantity: string;
   unitPrice: string;
   discountAmount: string;
+  /** "" lets the customer's or the item's group apply. */
+  taxGroupId: string;
   notes: string;
 };
 
@@ -67,6 +72,7 @@ const CustomerSaleDialog = ({
 }: CustomerSaleDialogProps) => {
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { settings: taxSettings, wording } = useTaxSettings();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerId, setCustomerId] = useState<string>("unknown");
   const [date, setDate] = useState<Date>();
@@ -140,6 +146,8 @@ const CustomerSaleDialog = ({
           quantity: item.quantity?.toString() ?? "1",
           unitPrice: item.unitPrice?.toString() ?? "0",
           discountAmount: item.discountAmount?.toString() ?? "0",
+          // The group the line was saved with stays its own.
+          taxGroupId: item.taxGroupId ?? "",
           notes: item.notes ?? "",
         }));
         setItemRows(mappedItems);
@@ -207,6 +215,7 @@ const CustomerSaleDialog = ({
       quantity: number;
       unitPrice: number;
       discountAmount: number;
+      taxGroupId?: string;
       notes?: string;
     }> = [];
 
@@ -253,6 +262,7 @@ const CustomerSaleDialog = ({
           quantity,
           unitPrice,
           discountAmount,
+          taxGroupId: row.taxGroupId || undefined,
           notes: row.notes?.trim() ? row.notes.trim() : undefined,
         };
       });
@@ -266,6 +276,7 @@ const CustomerSaleDialog = ({
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           discountAmount: item.discountAmount,
+          taxGroupId: item.taxGroupId,
           notes: sanitizeText(item.notes || "", 500) || undefined,
         })),
       });
@@ -279,6 +290,7 @@ const CustomerSaleDialog = ({
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         discountAmount: item.discountAmount,
+        taxGroupId: item.taxGroupId,
         notes: item.notes,
       }));
     } catch (error) {
@@ -383,17 +395,30 @@ const CustomerSaleDialog = ({
     setItemRows((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const calculateLineTotal = (row: DraftSaleItem) => {
+  const selectedCustomer = customers.find((c) => c.id === customerId);
+  /** The group a line gets when it names none: the customer's, else the item's, else the business default. */
+  const automaticTaxGroup = (row: DraftSaleItem) =>
+    lineTaxGroupId(taxSettings, selectedCustomer?.tax_group_id, catalogMap.get(row.catalogItemId)?.taxGroupId);
+  const taxGroupLabel = (id: string | null) =>
+    wording(taxSettings.taxGroups?.find((group) => group.id === id)?.label) || t("No tax");
+
+  // The same engine the local service saves the line with.
+  const calculateLineTaxes = (row: DraftSaleItem) => {
     const quantity = Number(row.quantity) || 0;
     const unitPrice = Number(row.unitPrice) || 0;
     const discount = Number(row.discountAmount) || 0;
-    return Math.max(0, quantity * unitPrice - discount);
+    return computeLineTaxes(taxSettings, {
+      amount: Math.max(0, roundMoney(quantity * unitPrice - discount)),
+      pricesIncludeTax: SALE_PRICES_INCLUDE_TAX,
+      taxGroupId: row.taxGroupId || automaticTaxGroup(row),
+    });
   };
 
-  const saleTotal = itemRows.reduce(
-    (sum, row) => sum + calculateLineTotal(row),
-    0
-  );
+  const lineTaxes = itemRows.map(calculateLineTaxes);
+  // Totals are the sums of the rounded lines.
+  const saleTotal = roundMoney(lineTaxes.reduce((sum, line) => sum + line.gross, 0));
+  const saleTax = roundMoney(lineTaxes.reduce((sum, line) => sum + line.tax, 0));
+  const saleNet = roundMoney(lineTaxes.reduce((sum, line) => sum + line.net, 0));
 
   // Soft credit check (warn-only) + customer-specific re-pricing when the
   // selected customer changes.
@@ -644,6 +669,16 @@ const CustomerSaleDialog = ({
                     <div className="text-2xl font-semibold">
                       {formatMoney(saleTotal, organizationCurrency)}
                     </div>
+                    <SummaryStackRow
+                      label={t("Net")}
+                      labelClassName="text-muted-foreground"
+                      value={formatMoney(saleNet, organizationCurrency)}
+                    />
+                    <SummaryStackRow
+                      label={t("Total tax")}
+                      labelClassName="text-muted-foreground"
+                      value={formatMoney(saleTax, organizationCurrency)}
+                    />
                   </SummaryStack>
                   {creditExceeded && creditStatus ? (
                     <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
@@ -659,7 +694,7 @@ const CustomerSaleDialog = ({
                 row.catalogItemId
                   ? catalogMap.get(row.catalogItemId)
                   : undefined;
-              const lineTotal = calculateLineTotal(row);
+              const { gross: lineTotal, tax: lineTax } = lineTaxes[index];
               return (
                 <div
                   key={index}
@@ -745,6 +780,15 @@ const CustomerSaleDialog = ({
 
                   <div className="grid gap-4 md:grid-cols-3">
                     <Field>
+                      <FieldLabel htmlFor={`sale-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                      <TaxGroupSelect
+                        id={`sale-line-tax-group-${index}`}
+                        value={row.taxGroupId}
+                        onChange={(taxGroupId) => updateItemRow(index, { taxGroupId })}
+                        inheritLabel={`${t("Automatic")}: ${taxGroupLabel(automaticTaxGroup(row))}`}
+                      />
+                    </Field>
+                    <Field>
                       <FieldLabel>{t("Discount")}</FieldLabel>
                       <MoneyInput
                         currencyCode={organizationCurrency}
@@ -759,7 +803,7 @@ const CustomerSaleDialog = ({
                         }
                       />
                     </Field>
-                    <Field className="md:col-span-2">
+                    <Field>
                       <FieldLabel>{t("Item notes")}</FieldLabel>
                       <Input
                         value={row.notes}
@@ -772,14 +816,19 @@ const CustomerSaleDialog = ({
                     </Field>
                   </div>
 
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      {t("Line total")}
-                    </span>
-                    <span className="font-semibold">
-                      {formatMoney(lineTotal, organizationCurrency)}
-                    </span>
-                  </div>
+                  <SummaryStack className="space-y-1">
+                    <SummaryStackRow
+                      label={t("Tax")}
+                      labelClassName="text-muted-foreground"
+                      value={formatMoney(lineTax, organizationCurrency)}
+                    />
+                    <SummaryStackRow
+                      label={t("Line total")}
+                      labelClassName="text-muted-foreground"
+                      valueClassName="font-semibold"
+                      value={formatMoney(lineTotal, organizationCurrency)}
+                    />
+                  </SummaryStack>
                 </div>
               );
             })}
@@ -815,5 +864,6 @@ const createDraftItem = (catalog?: StoreCatalogItem): DraftSaleItem => ({
   quantity: "1",
   unitPrice: catalog ? catalog.defaultPrice.toString() : "",
   discountAmount: "0",
+  taxGroupId: "",
   notes: "",
 });

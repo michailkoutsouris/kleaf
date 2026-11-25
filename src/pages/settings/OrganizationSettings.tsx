@@ -14,6 +14,7 @@ import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
 import { MydataSettingsCard } from "@/components/settings/MydataSettingsCard";
 import { PaymentSettingsCard } from "@/components/settings/PaymentSettingsCard";
 import { ProcurementSettingsCard } from "@/components/settings/ProcurementSettingsCard";
+import { TaxSettingsCard } from "@/components/settings/TaxSettingsCard";
 import { useToast } from "@/hooks/use-toast";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -296,6 +297,9 @@ const OrganizationSettings = () => {
             onSave={handleSaveBaseAmount}
             savingBaseAmount={savingBaseAmount}
           />
+
+          {/* ── Tax codes and tax groups (seeded from the country preset) ── */}
+          <TaxSettingsCard />
 
           {/* ── myDATA (ΑΑΔΕ) credentials ─────────────────────────── */}
           <MydataSettingsCard />

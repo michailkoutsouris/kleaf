@@ -56,8 +56,14 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
         quantity: 2,
         unitPrice: 50,
         discountAmount: 0,
-        vatRate: 20,
         lineTotal: 120,
+        netAmount: 100,
+        taxAmount: 20,
+        taxGroupId: "vat-20",
+        taxes: [
+          { code: "vat-20", label: { en: "VAT 20%" }, rate: 20, kind: "standard", note: {}, applyOnTop: false, amount: 20 },
+          { code: "eco", label: { en: "Eco levy" }, rate: 0, kind: "exempt", note: { en: "Exempt under the eco scheme" }, applyOnTop: false, amount: 0 },
+        ],
         name: "Premium oil filter",
         unitLabel: "pcs",
       },
@@ -132,6 +138,9 @@ describe("CustomerSalesReport", () => {
     );
     expect(screen.getByText("Premium oil filter")).toBeInTheDocument();
     expect(screen.getByText("ITM-AAAABBBB")).toBeInTheDocument();
+    // The line's taxes as it was saved with them, with any printed note.
+    expect(screen.getByRole("columnheader", { name: "Tax" })).toBeInTheDocument();
+    expect(screen.getByText("VAT 20% · Eco levy: Exempt under the eco scheme")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Hide details" }));
 
