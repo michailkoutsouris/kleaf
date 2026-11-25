@@ -148,7 +148,13 @@ export function computeDaySlots(args: {
   const slots: string[] = [];
   const firstStart =
     args.anchorMode === "clock" ? Math.ceil(openMin / args.slotMinutes) * args.slotMinutes : openMin;
-  for (let start = firstStart; start + durationMinutes <= closeMin; start += args.slotMinutes) {
+  const starts: number[] = [];
+  for (let start = firstStart; start + durationMinutes <= closeMin; start += args.slotMinutes) starts.push(start);
+  // Back-to-back on (or only): a booking may also start the moment another one (and its buffer) ends, off the grid.
+  if (args.backToBack !== "off") {
+    for (const [, bEnd] of busy) if (bEnd >= openMin && bEnd + durationMinutes <= closeMin) starts.push(bEnd);
+  }
+  for (const start of [...new Set(starts)].sort((a, b) => a - b)) {
     const end = start + durationMinutes;
     const slotStartMs = zonedDateTimeToUtc(`${args.date}T${toHHMM(start)}`, args.timeZone)?.getTime() ?? Number.NaN;
     if (!(slotStartMs >= args.notBeforeMs)) continue;

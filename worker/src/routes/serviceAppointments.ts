@@ -30,6 +30,7 @@ import { addDays, appointmentUtcRange, businessToday } from "../lib/zonedDateTim
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { assertStaffSlotFree, FREEING_STATUSES } from "../local/staffSlots";
 import { customers, personnel, productsServices, serviceAppointments, settings, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
@@ -39,8 +40,6 @@ import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
 type Appointment = typeof serviceAppointments.$inferSelect;
 
-/** Statuses that free the slot: they never block a staff member's time. */
-const INACTIVE_STATUSES = ["cancelled", "no_show"];
 
 function versionConflict(expectedVersion: number, current: Appointment | null): never {
   throw new RpcError({
@@ -61,7 +60,13 @@ function versionConflict(expectedVersion: number, current: Appointment | null): 
 const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
   db.select({ id: table.id }).from(table)
     .where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r) => r.length > 0);
-const buildResponse = (r: Appointment) => ({ ...r, id: r.publicId });
+// The UTC instants as ISO text, as they cross the wire (and as a replayed receipt returns them).
+const buildResponse = (r: Appointment) => ({
+  ...r,
+  id: r.publicId,
+  scheduledStartUtc: r.scheduledStartUtc?.toISOString() ?? null,
+  scheduledEndUtc: r.scheduledEndUtc?.toISOString() ?? null,
+});
 
 async function getRow(db: Db, orgId: string, pid: string): Promise<Appointment | null> {
   const norm = safeNormalizePublicId(pid);
@@ -110,41 +115,7 @@ async function staffAppointments(db: Db, orgId: string, personnelPublicId: strin
     eq(serviceAppointments.personnelPublicId, personnelPublicId),
     isNull(serviceAppointments.deletedAt),
   ));
-  return rows.filter((row) => row.isActive !== false && !INACTIVE_STATUSES.includes(row.status));
-}
-
-/**
- * The double-booking check, inside the write transaction: an active
- * appointment may not overlap another active one of the same staff member
- * (what the Postgres exclusion constraint enforced). With one writer at a
- * time, two windows saving the same slot get one save and one SLOT_TAKEN.
- */
-async function assertStaffSlotFree(
-  tx: Db,
-  orgId: string,
-  slot: { publicId?: string; personnelPublicId: string | null; status: string; start: Date; end: Date },
-) {
-  if (!slot.personnelPublicId || INACTIVE_STATUSES.includes(slot.status)) return;
-  const startMs = slot.start.getTime();
-  const endMs = slot.end.getTime();
-  const conflict = (await staffAppointments(tx, orgId, slot.personnelPublicId)).find((appointment) => {
-    if (appointment.publicId === slot.publicId) return false;
-    const appointmentStart = appointment.scheduledStartUtc
-      ? appointment.scheduledStartUtc.getTime()
-      : new Date(appointment.scheduledStart).getTime();
-    const appointmentEnd = appointment.scheduledEndUtc
-      ? appointment.scheduledEndUtc.getTime()
-      : appointmentStart + (appointment.durationMinutes ?? 30) * 60_000;
-    return startMs < appointmentEnd && endMs > appointmentStart;
-  });
-  if (conflict) {
-    throw new RpcError({
-      status: 409,
-      code: "SLOT_TAKEN",
-      message: "This staff member already has an appointment at that time.",
-      retryable: false,
-    });
-  }
+  return rows.filter((row) => row.isActive !== false && !FREEING_STATUSES.includes(row.status));
 }
 
 /** Refuses an appointment inside one of the staff member's closure rules (time off, recurring days off). */
@@ -152,7 +123,7 @@ function assertStaffNotClosed(
   schedule: ScheduleSettings,
   appointment: { personnelPublicId: string | null; source: string; status: string; scheduledStart: string; durationMinutes: number },
 ) {
-  if (!appointment.personnelPublicId || appointment.source === "closure" || INACTIVE_STATUSES.includes(appointment.status)) return;
+  if (!appointment.personnelPublicId || appointment.source === "closure" || FREEING_STATUSES.includes(appointment.status)) return;
   const date = appointment.scheduledStart.slice(0, 10);
   const time = appointment.scheduledStart.slice(11, 16);
   if (!DATE_RE.test(date) || !TIME_RE.test(time)) return;
@@ -201,7 +172,7 @@ const getAppointmentsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
     metrics: {
       upcomingThisWeek: appointments.filter((appointment) => {
         if (appointment.source === "closure") return false;
-        const start = appointment.scheduledStartUtc?.getTime() ?? Number.NaN;
+        const start = Date.parse(appointment.scheduledStartUtc ?? "");
         return start >= now && start < weekEnd && openStatuses.has(appointment.status ?? "scheduled");
       }).length,
     },
@@ -358,12 +329,13 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
         scheduledStart,
         durationMinutes: Math.round((utcRange.end.getTime() - utcRange.start.getTime()) / 60_000),
       });
-      await assertStaffSlotFree(db, orgId, {
+      assertStaffSlotFree(db, {
+        organizationId: orgId,
         publicId,
         personnelPublicId: assignedPerson?.publicId ?? null,
         status,
-        start: utcRange.start,
-        end: utcRange.end,
+        startMs: utcRange.start.getTime(),
+        endMs: utcRange.end.getTime(),
       });
       const now = Date.now();
       const providedLocationId =
@@ -535,12 +507,13 @@ const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args 
       }
       // Reopening a cancelled or no-show appointment takes its slot back, if it is still free.
       if (existing.scheduledStartUtc && existing.scheduledEndUtc) {
-        await assertStaffSlotFree(tx, orgId, {
+        assertStaffSlotFree(tx, {
+          organizationId: orgId,
           publicId: existing.publicId,
           personnelPublicId: existing.personnelPublicId,
           status,
-          start: existing.scheduledStartUtc,
-          end: existing.scheduledEndUtc,
+          startMs: existing.scheduledStartUtc.getTime(),
+          endMs: existing.scheduledEndUtc.getTime(),
         });
       }
       const now = Date.now();

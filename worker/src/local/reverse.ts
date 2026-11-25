@@ -20,6 +20,7 @@ import {
 } from "../lib/activityReverse";
 import type { ChangeSource } from "../routes/types";
 import type { LocalDb } from "./database";
+import { assertStaffSlotFree } from "./staffSlots";
 
 type Row = Record<string, any>;
 
@@ -271,6 +272,17 @@ export function applyReverse(
     if (entry.before) undelete(tx, desc, entityBefore, entry.before, now);
   }
   const entityAfter = loadEntity(tx, desc, organizationId, entry.entity_public_id);
+  // An undo that brings an appointment back must not double-book its staff member (throwing rolls the undo back).
+  if (desc.table === "service_appointments" && entityAfter && entityAfter.deleted_at == null && entityAfter.is_active !== 0) {
+    assertStaffSlotFree(tx, {
+      organizationId,
+      publicId: entityAfter.public_id,
+      personnelPublicId: entityAfter.personnel_public_id,
+      status: entityAfter.status,
+      startMs: entityAfter.scheduled_start_utc,
+      endMs: entityAfter.scheduled_end_utc,
+    });
+  }
 
   recordReverse(tx, organizationId, entry, changeSource, now, entityBefore, entityAfter);
   return { reversed: true };
