@@ -739,7 +739,9 @@ const Layout = ({ children }: LayoutProps) => {
                     : "w-full min-w-0 justify-start gap-2.5 px-3 text-left",
                 )}
                 onClick={handleSearchOpen}
-                aria-label={t("Search")}
+                // The rail shows only the icon; open, the visible label names the button.
+                aria-label={sidebarCollapsed ? t("Search") : undefined}
+                aria-keyshortcuts="Control+K Meta+K"
               >
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                   <AnimatedIcon icon={Search} className="h-5 w-5" />
@@ -750,7 +752,8 @@ const Layout = ({ children }: LayoutProps) => {
                   </span>
                 ) : null}
                 {!sidebarCollapsed ? (
-                  <kbd className="rounded border border-border px-1.5 py-0.5 text-[0.64rem]">
+                  // Not part of the name: aria-keyshortcuts announces it.
+                  <kbd aria-hidden="true" className="rounded border border-border px-1.5 py-0.5 text-[0.64rem]">
                     Ctrl+K
                   </kbd>
                 ) : null}
@@ -838,7 +841,7 @@ const Layout = ({ children }: LayoutProps) => {
                         data-icon-target="true"
                         className="h-10 w-full min-w-0 justify-start gap-2.5 px-3 text-left"
                         onClick={handleSearchOpenFromMobile}
-                        aria-label={t("Search")}
+                        aria-keyshortcuts="Control+K Meta+K"
                       >
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                           <AnimatedIcon icon={Search} className="h-5 w-5" />
@@ -846,7 +849,7 @@ const Layout = ({ children }: LayoutProps) => {
                         <span className="min-w-0 flex-1 truncate">
                           {t("Search")}
                         </span>
-                        <kbd className="hidden rounded border border-border px-1.5 py-0.5 text-[0.64rem] sm:inline-flex">
+                        <kbd aria-hidden="true" className="hidden rounded border border-border px-1.5 py-0.5 text-[0.64rem] sm:inline-flex">
                           Ctrl+K
                         </kbd>
                       </Button>
