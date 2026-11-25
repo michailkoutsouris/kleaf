@@ -419,3 +419,159 @@ describe("stored values", () => {
     expect(db.all("SELECT quantity_ordered FROM purchase_order_items")).toEqual([{ quantity_ordered: 6 }]);
   });
 });
+
+describe("delete guards that waited for purchase orders", () => {
+  it("refuse deleting the location an order is received at, and the database refuses an order to a location that does not exist", async () => {
+    const { service, path, location, supplier, item } = await procurementFile();
+    const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      items: [{ itemId: item.id, quantityOrdered: 1, unitPrice: 1 }],
+    });
+    expect(po.locationId).toBe(location.publicId);
+    await mutate(service, "inventory.deleteInventoryItem", { id: item.id, cascade: true }); // the item is not what blocks
+
+    await expect(mutate(service, "locations.deleteLocation", { id: location.publicId })).rejects.toMatchObject({
+      code: "DELETE_BLOCKED",
+      details: { manual: [{ key: "purchase_orders", label: "purchase order", kind: "manual", count: 1 }] },
+    });
+
+    const db = await inspect(path, { writable: true });
+    expect(() => db.run("UPDATE purchase_orders SET location_id = 'LOC-NOPE0000'")).toThrow(
+      expect.objectContaining({ code: "SQLITE_CONSTRAINT_FOREIGNKEY" }),
+    );
+  });
+
+  it("report an inventory item's lines on open orders, and with cascade remove them, never a closed order's", async () => {
+    const { service, path, supplier, item } = await procurementFile();
+    const order = (status: string) =>
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+        supplierId: supplier.id,
+        status,
+        items: [{ itemId: item.id, quantityOrdered: 1, unitPrice: 1 }],
+      });
+    const open = await order("ordered");
+    const closed = await order("closed");
+    const OPEN_LINES = { key: "open_po_items", label: "open purchase order", kind: "cascade", count: 1 };
+
+    expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_item", id: item.id })).toMatchObject({
+      blockers: [OPEN_LINES],
+      canDelete: false,
+      canCascade: true,
+    });
+    await expect(mutate(service, "inventory.deleteInventoryItem", { id: item.id })).rejects.toMatchObject({
+      code: "DELETE_BLOCKED",
+      message: "Cannot delete — still referenced by 1 open purchase order",
+    });
+
+    expect(await mutate(service, "inventory.deleteInventoryItem", { id: item.id, cascade: true })).toEqual({ success: true });
+    const db = await inspect(path);
+    expect(
+      db.all("SELECT purchase_order_id, deleted_at IS NOT NULL AS deleted FROM purchase_order_items ORDER BY purchase_order_id = ?", closed.id),
+    ).toEqual([
+      { purchase_order_id: open.id, deleted: 1 },
+      { purchase_order_id: closed.id, deleted: 0 },
+    ]);
+  });
+});
+
+// Ported from the purchase_order case of scripts/reverse-strategies-test.ts.
+describe("purchase orders in History", () => {
+  type Entry = { id: string; action: string; entityType: string; entityPublicId: string };
+  const entriesFor = async (service: LocalService, id: string) =>
+    ((await call(service, "activity.list")).entries as Entry[]).filter((e) => e.entityPublicId === id).reverse();
+
+  it("undo a draft's creation, but not while the order has received stock", async () => {
+    const { service, path, supplier } = await procurementFile();
+    const po = await mutate(service, "purchaseOrders.upsertCoreSupplierOrder", {
+      supplierId: supplier.id,
+      amount: 50,
+      status: "unpaid",
+      date: "2026-07-04",
+    });
+    const [created] = await entriesFor(service, po.id);
+    expect(created).toMatchObject({ action: "create", entityType: "purchase_order" });
+    expect(await call(service, "activity.reverseAnalyze", { id: created.id })).toMatchObject({ canReverse: true, blockers: [] });
+
+    // As the script did, the order is marked received behind the handlers' back.
+    const db = await inspect(path, { writable: true });
+    db.run("UPDATE purchase_orders SET status = 'received' WHERE public_id = ?", po.id);
+    expect(await call(service, "activity.reverseAnalyze", { id: created.id })).toMatchObject({
+      canReverse: false,
+      blockers: [{ label: "received stock", count: 1 }],
+    });
+    db.run("UPDATE purchase_orders SET status = 'draft' WHERE public_id = ?", po.id);
+
+    expect(await mutate(service, "activity.reverse", { id: created.id })).toEqual({ reversed: true });
+    expect(await call(service, "purchaseOrders.getPurchaseOrder", { id: po.id })).toBeNull();
+  });
+
+  it("refuse to undo an order's creation once it has a receipt", async () => {
+    const { service, supplier, item } = await procurementFile();
+    const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      status: "ordered",
+      items: [{ itemId: item.id, quantityOrdered: 4, unitPrice: 1 }],
+    });
+    await mutate(service, "purchaseOrders.receivePurchaseOrder", {
+      id: po.id,
+      items: [{ orderItemId: po.items[0].id, quantityReceived: 1 }],
+    });
+    const [created] = await entriesFor(service, po.id);
+
+    expect(await call(service, "activity.reverseAnalyze", { id: created.id })).toMatchObject({
+      canReverse: false,
+      blockers: expect.arrayContaining([{ label: "receipt", count: 1 }, { label: "received stock", count: 1 }]),
+    });
+    expect(await mutate(service, "activity.reverse", { id: created.id })).toMatchObject({ reversed: false, reason: "blocked" });
+    expect(await stockOf(service, item.id)).toBe(11);
+  });
+});
+
+describe("tracked items", () => {
+  it("cannot be received without their serial or lot detail", async () => {
+    const { service, path, supplier, location } = await procurementFile();
+    // Tracked items can't be created on the business file before their registers are; seeded as the scripts did.
+    const db = await inspect(path, { writable: true });
+    const tracked = (publicId: string, mode: string) =>
+      db.run(
+        "INSERT INTO inventory_items (id, organization_id, created_at, public_id, sku, item_name, location_id, current_stock, tracking_mode) VALUES (?, 'local', 1, ?, ?, ?, ?, 0, ?)",
+        crypto.randomUUID(),
+        publicId,
+        publicId,
+        `Tracked ${mode}`,
+        location.publicId,
+        mode,
+      );
+    tracked("ITM-SERIAL01", "serial");
+    tracked("ITM-LOTLOT01", "lot");
+    const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      status: "ordered",
+      items: [
+        { itemId: "ITM-SERIAL01", quantityOrdered: 2, unitPrice: 100 },
+        { itemId: "ITM-LOTLOT01", quantityOrdered: 10, unitPrice: 1 },
+      ],
+    });
+    const line = (itemId: string) => po.items.find((l: any) => l.itemId === itemId).id;
+    const receive = (items: unknown[]) => mutate(service, "purchaseOrders.receivePurchaseOrder", { id: po.id, items });
+
+    await expect(receive([{ orderItemId: line("ITM-SERIAL01"), quantityReceived: 2 }])).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringContaining("provide exactly 2 serial"),
+    });
+    await expect(receive([{ orderItemId: line("ITM-LOTLOT01"), quantityReceived: 10 }])).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringContaining("lot allocations totalling 10"),
+    });
+    // With its detail, it waits for the serial and lot registers ("Lots, expiry and stock counts on SQLite").
+    await expect(
+      receive([{ orderItemId: line("ITM-SERIAL01"), quantityReceived: 2, serials: ["B1", "B2"] }]),
+    ).rejects.toMatchObject({ status: 501 });
+
+    expect(db.all("SELECT current_stock FROM inventory_items WHERE tracking_mode IS NOT NULL")).toEqual([
+      { current_stock: 0 },
+      { current_stock: 0 },
+    ]);
+    expect(db.all("SELECT count(*) AS n FROM purchase_order_receipts")).toEqual([{ n: 0 }]);
+  });
+});
