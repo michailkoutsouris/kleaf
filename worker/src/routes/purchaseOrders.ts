@@ -30,6 +30,7 @@ import {
 } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
+import { businessToday } from "../lib/zonedDateTime";
 
 type Order = typeof purchaseOrders.$inferSelect;
 type OrderItem = typeof purchaseOrderItems.$inferSelect;
@@ -37,7 +38,6 @@ type Receipt = typeof purchaseOrderReceipts.$inferSelect;
 
 const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 const isoDate = (ms?: number | null) => iso(ms).slice(0, 10);
-const today = () => new Date().toISOString().slice(0, 10);
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
   return Math.round((Number.isFinite(n) ? n : f) * 100) / 100;
@@ -482,7 +482,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ env, pool, session, args }) => 
             supplierId: supplier.publicId,
             status: toOptionalString(args.status) ?? "draft",
             locationId: await resolveRequiredLocation(tx, orgId, args.locationId),
-            orderDate: toOptionalString(args.orderDate) ?? today(),
+            orderDate: toOptionalString(args.orderDate) ?? businessToday(session),
             expectedDeliveryDate: toOptionalString(args.expectedDate),
             notes: toOptionalString(args.notes),
             internalNotes: toOptionalString(args.internalNotes),
@@ -1022,7 +1022,7 @@ const receivePurchaseOrder: RpcHandler = async ({ db, env, session, args, pool }
         const nextStatus = isComplete ? "received" : "partial";
         const updatedOrder = await tx.update(purchaseOrders).set({
           status: nextStatus,
-          receivedDate: isComplete ? today() : order.receivedDate,
+          receivedDate: isComplete ? businessToday(session) : order.receivedDate,
           version: atomicVersionIncrement(purchaseOrders.version),
           updatedByUserId: userId,
           updatedAt: now,
@@ -1057,7 +1057,7 @@ const receivePurchaseOrder: RpcHandler = async ({ db, env, session, args, pool }
           purchaseOrderId: order.publicId,
           status: "received",
           receivedAt: now,
-          receiptDate: today(),
+          receiptDate: businessToday(session),
           notes: toOptionalString(args.notes),
           createdAt: now,
           ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? receiptPublicId }),
@@ -1536,7 +1536,7 @@ const createReplenishmentDraft: RpcHandler = async ({ env, pool, session, args }
             supplierId: supplier.publicId,
             status: "draft",
             locationId: await resolveGroupLocation(group),
-            orderDate: today(),
+            orderDate: businessToday(session),
             notes: "Auto-replenishment draft",
             paymentStatus: "unpaid",
             paidAmount: 0,

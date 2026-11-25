@@ -31,6 +31,7 @@ import { runOrgMutation } from "../lib/mutation-executor";
 import { atomicVersionIncrement, lockMutationResources, resolveConditionalWrite } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
+import { dateInTimeZone } from "../lib/zonedDateTime";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
@@ -112,7 +113,7 @@ function allDayEndMs(start: string, end: string | null | undefined) {
   return startMs + DAY_MS;
 }
 function formatOccurrenceDate(date: Date, allDay: boolean) {
-  return allDay ? date.toISOString().slice(0, 10) : date.toISOString();
+  return allDay ? dateInTimeZone("UTC", date) : date.toISOString(); // an all-day occurrence is a UTC-midnight calendar date
 }
 function addMonths(date: Date, months: number) {
   const next = new Date(date);

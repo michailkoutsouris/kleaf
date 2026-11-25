@@ -24,6 +24,7 @@ import {
   CUSTOMER_SALE_ENTITY_KINDS,
   upsertCustomerSaleInTransaction,
 } from "./customerSales";
+import { businessToday } from "../lib/zonedDateTime";
 
 type Quote = typeof quotes.$inferSelect;
 type QuoteItem = typeof quoteItems.$inferSelect;
@@ -233,7 +234,7 @@ const upsertQuote: RpcHandler = async ({ env, pool, session, args }) => {
       if (existing?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be edited");
       const now = Date.now();
       const publicId = existing?.publicId ?? requestedId ?? await alloc(tx, quotes, "quotes", orgId);
-      const header = { customerPublicId, status: existing ? existing.status : "draft", issueDate: toOptionalString(args.issueDate) ?? new Date().toISOString().slice(0, 10), validUntil: toOptionalString(args.validUntil), currency: normalizeCurrencyCode(args.currency), notes: toOptionalString(args.notes) };
+      const header = { customerPublicId, status: existing ? existing.status : "draft", issueDate: toOptionalString(args.issueDate) ?? businessToday(session), validUntil: toOptionalString(args.validUntil), currency: normalizeCurrencyCode(args.currency), notes: toOptionalString(args.notes) };
       let base: Quote;
       if (existing) {
         const rows = await tx.update(quotes).set({ ...header, ...(args.syncId ? { syncId: args.syncId } : {}), updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(quotes.version) }).where(and(eq(quotes.organizationId, orgId), eq(quotes.publicId, publicId), eq(quotes.version, expectedVersion ?? existing.version), isNull(quotes.deletedAt))).returning();
@@ -375,7 +376,7 @@ const convertToSale: RpcHandler = async (ctx) => {
             id: salePublicId,
             syncId: salePublicId,
             customerId: quote.customerPublicId ?? undefined,
-            date: toOptionalString(args.saleDate) ?? new Date().toISOString().slice(0, 10),
+            date: toOptionalString(args.saleDate) ?? businessToday(ctx.session),
             paymentMethod: toOptionalString(args.paymentMethod) ?? "transfer",
             paymentStatus: "unpaid",
             items: lineItems.map((item) => ({

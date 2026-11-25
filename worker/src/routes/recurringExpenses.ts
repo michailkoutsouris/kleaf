@@ -20,6 +20,7 @@ import { runOrgMutation } from "../lib/mutation-executor";
 import { atomicVersionIncrement, lockMutationResources, resolveConditionalWrite } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
+import { dateInTimeZone } from "../lib/zonedDateTime";
 
 type Recurring = typeof recurringExpenses.$inferSelect;
 
@@ -39,7 +40,7 @@ function advanceDate(iso: string, cadence: Cadence): string {
   else if (cadence === "monthly") base.setUTCMonth(base.getUTCMonth() + 1);
   else if (cadence === "quarterly") base.setUTCMonth(base.getUTCMonth() + 3);
   else base.setUTCFullYear(base.getUTCFullYear() + 1);
-  return base.toISOString().slice(0, 10);
+  return dateInTimeZone("UTC", base); // calendar arithmetic on a UTC midnight
 }
 
 function mapRecurring(row: Recurring) {

@@ -11,6 +11,7 @@ import {
   serviceAppointments,
 } from "../db/schema";
 import type { RpcHandler } from "./types";
+import { addDays, businessToday } from "../lib/zonedDateTime";
 
 type Severity = "info" | "warning";
 interface Reminder {
@@ -26,12 +27,6 @@ interface Reminder {
   meta?: Record<string, number | string | boolean>;
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
-const daysFromNow = (n: number) => {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 const num = (v: unknown) => {
   const n = Number(v ?? 0);
   return Number.isFinite(n) ? n : 0;
@@ -43,7 +38,8 @@ const RECURRING_HORIZON_DAYS = 7;
 
 const listReminders: RpcHandler = async ({ db, session }) => {
   const orgId = session.organizationId;
-  const today = todayIso();
+  const today = businessToday(session);
+  const daysFromNow = (n: number) => addDays(today, n);
 
   const [items, sales, orders, appts, recurring, customerRows] = await Promise.all([
     db.select().from(inventoryItems).where(eq(inventoryItems.organizationId, orgId)),

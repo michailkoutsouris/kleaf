@@ -36,6 +36,7 @@ import {
 } from "../lib/external-effect";
 import { enqueueExternalIntent } from "../lib/external-intents";
 import { RpcError } from "../lib/rpc-error";
+import { businessToday } from "../lib/zonedDateTime";
 import {
   emailConfigured,
   ResendRejectedError,
@@ -107,8 +108,8 @@ interface LineSnapshot {
 
 const roundMoney = (v: number) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : 0);
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
-const todayIso = () => new Date().toISOString().split("T")[0];
-const normalizeDate = (v?: string) => { const n = opt(v); return n ? n.split("T")[0] || n : todayIso(); };
+/** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
+const normalizeDate = (v: string | undefined, today: string) => { const n = opt(v); return n ? n.split("T")[0] || n : today; };
 const normalizeCurrency = (v?: string) => opt(v)?.toUpperCase() || "EUR";
 
 function buildResponse(row: Invoice) {
@@ -296,7 +297,7 @@ async function loadRentalSource(db: Db, orgId: string, pid: string) {
 
 async function ensureRepairOrderSale(db: Db, a: {
   orgId: string; userId: string; repairOrder: RepairOrder; items: RepairOrderItem[]; customer: Customer;
-  paymentMethod: PM; issueDate: string; customerSaleId?: string;
+  paymentMethod: PM; issueDate: string; today: string; customerSaleId?: string;
   customerSaleItems?: Array<{ repairOrderItemId: string; itemId: string }>;
   stockMovements?: Array<{ repairOrderItemId: string; movementId: string }>;
 }): Promise<RepairOrder> {
@@ -318,7 +319,7 @@ async function ensureRepairOrderSale(db: Db, a: {
   if (!existingSale) {
     await db.insert(customerSales).values({
       organizationId: a.orgId, publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId: a.userId }),
-      customerId: a.customer.publicId, customerPublicId: a.customer.publicId, saleDate: normalizeDate(a.issueDate),
+      customerId: a.customer.publicId, customerPublicId: a.customer.publicId, saleDate: normalizeDate(a.issueDate, a.today),
       amount: totalAmount, paymentMethod: a.paymentMethod, notes: `Repair order ${a.repairOrder.publicId}`,
     });
   }
@@ -341,7 +342,7 @@ async function ensureRepairOrderSale(db: Db, a: {
     });
   }
   const repairRows = await db.update(repairOrders).set({
-    status: "invoiced", closedAt: a.repairOrder.closedAt ?? normalizeDate(a.issueDate),
+    status: "invoiced", closedAt: a.repairOrder.closedAt ?? normalizeDate(a.issueDate, a.today),
     customerSaleId: saleId, customerSalePublicId: salePublicId, totalAmount,
     updatedAt: now,
     updatedByUserId: a.userId,
@@ -361,7 +362,7 @@ async function ensureRepairOrderSale(db: Db, a: {
 }
 
 async function ensureListingSale(db: Db, a: {
-  orgId: string; userId: string; listing: Listing; vehicle: Vehicle;
+  orgId: string; userId: string; listing: Listing; vehicle: Vehicle; today: string;
   soldToCustomerId?: string; soldPrice?: number; soldAt?: string; paymentMethod: PM;
   customerSaleId?: string; customerSaleItemId?: string;
 }): Promise<Listing> {
@@ -370,7 +371,7 @@ async function ensureListingSale(db: Db, a: {
   const customer = await activeCustomer(db, a.orgId, a.soldToCustomerId);
   if (!customer) throw new HttpError(404, "Customer not found");
   const now = Date.now();
-  const soldAt = normalizeDate(a.soldAt);
+  const soldAt = normalizeDate(a.soldAt, a.today);
   const soldPrice = roundMoney(a.soldPrice);
   const salePublicId = a.customerSaleId ? normalizePublicId(a.customerSaleId) : await allocId(db, customerSales, "customerSales", a.orgId);
   await db.insert(customerSales).values({
@@ -423,7 +424,7 @@ async function ensureListingSale(db: Db, a: {
 }
 
 async function ensureRentalSale(db: Db, a: {
-  orgId: string; userId: string; rental: Rental; vehicle: Vehicle; customer: Customer;
+  orgId: string; userId: string; rental: Rental; vehicle: Vehicle; customer: Customer; today: string;
   actualReturnAt?: string; returnMileage?: number; finalAmount?: number; damageNotes?: string; paymentMethod: PM;
   customerSaleId?: string; customerSaleItemId?: string;
 }): Promise<Rental> {
@@ -434,7 +435,7 @@ async function ensureRentalSale(db: Db, a: {
     typeof a.finalAmount === "number" ? a.finalAmount
       : a.rental.totalAmount ?? dayCount(a.rental.pickupAt, a.actualReturnAt) * Number(a.rental.dailyRate ?? 0),
   );
-  const saleDate = normalizeDate(a.actualReturnAt);
+  const saleDate = normalizeDate(a.actualReturnAt, a.today);
   const salePublicId = a.customerSaleId ? normalizePublicId(a.customerSaleId) : await allocId(db, customerSales, "customerSales", a.orgId);
   await db.insert(customerSales).values({
     organizationId: a.orgId, publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId: a.userId }),
@@ -628,7 +629,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     relatedInvoicePublicId: args.relatedInvoicePublicId,
     template: "vercel_light",
     language,
-    issueDate: normalizeDate(args.issueDate),
+    issueDate: normalizeDate(args.issueDate, businessToday(args.session)),
     dueDate: opt(args.dueDate),
     currency: args.currency,
     paymentMethod: args.paymentMethod,
@@ -883,10 +884,11 @@ const createRepairOrderInvoice: RpcHandler = async ({ env, pool, session, args }
       }
       if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
       const paymentMethod = (args.paymentMethod ?? "cash") as PaymentMethod;
-      const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined);
+      const today = businessToday(session);
+      const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, today);
       const repairOrder = await ensureRepairOrderSale(tx, {
         orgId, userId, repairOrder: source.repairOrder, items: source.items, customer: source.customer,
-        paymentMethod, issueDate, customerSaleId: args.customerSaleId,
+        paymentMethod, issueDate, today, customerSaleId: args.customerSaleId,
         customerSaleItems: args.customerSaleItems, stockMovements: args.stockMovements,
       });
       const currency = await loadCurrency(tx, orgId);
@@ -954,7 +956,7 @@ const createVehicleSaleInvoice: RpcHandler = async ({ env, pool, session, args }
       if (!source.vehicle) throw new HttpError(404, "Vehicle not found");
       const paymentMethod = (args.paymentMethod ?? "transfer") as PaymentMethod;
       const listing = await ensureListingSale(tx, {
-        orgId, userId, listing: source.listing, vehicle: source.vehicle,
+        orgId, userId, listing: source.listing, vehicle: source.vehicle, today: businessToday(session),
         soldToCustomerId: args.soldToCustomerId, soldPrice: args.soldPrice, soldAt: args.soldAt ?? args.issueDate,
         paymentMethod, customerSaleId: args.customerSaleId, customerSaleItemId: args.customerSaleItemId,
       });
@@ -1023,7 +1025,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ env, pool, session, args
       if (!source.customer) throw new HttpError(409, "Rental agreement must have a customer");
       const paymentMethod = (args.paymentMethod ?? "card") as PaymentMethod;
       const rental = await ensureRentalSale(tx, {
-        orgId, userId, rental: source.rental, vehicle: source.vehicle, customer: source.customer,
+        orgId, userId, rental: source.rental, vehicle: source.vehicle, customer: source.customer, today: businessToday(session),
         actualReturnAt: args.actualReturnAt, returnMileage: args.returnMileage, finalAmount: args.finalAmount,
         damageNotes: args.damageNotes, paymentMethod, customerSaleId: args.customerSaleId, customerSaleItemId: args.customerSaleItemId,
       });
@@ -1042,7 +1044,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ env, pool, session, args
         sourceSalePublicId: rental.customerSalePublicId ?? undefined,
         documentKind: serviceKindForCustomer(source.customer, "rental_invoice"),
         language: args.language,
-        issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined), dueDate: args.dueDate, currency, paymentMethod,
+        issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, businessToday(session)), dueDate: args.dueDate, currency, paymentMethod,
         customer: source.customer, lineItems: lines,
         sourceMetadata: [
           { label: args.language === "en" ? "Rental ID" : "Αρ. μίσθωσης", value: rental.publicId },
@@ -1235,7 +1237,7 @@ const createDeliveryNote: RpcHandler = async ({ env, pool, session, args }) => {
           loadingAddress: opt(args.loadingAddress) ?? defaultLoading ?? null,
           unloadingAddress: opt(args.unloadingAddress) ?? (defaultUnloading || null),
           purpose,
-          dispatchDate: normalizeDate(args.dispatchDate ?? args.issueDate),
+          dispatchDate: normalizeDate(args.dispatchDate ?? args.issueDate, businessToday(session)),
           dispatchTime: opt(args.dispatchTime) ?? null,
           status: "issued",
           deliveredAt: null,

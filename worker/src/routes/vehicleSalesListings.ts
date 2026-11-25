@@ -21,10 +21,10 @@ import {
 } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
+import { businessToday } from "../lib/zonedDateTime";
 
 type Listing = typeof vehicleSalesListings.$inferSelect;
 const money = (v: unknown, f = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : Math.round(f * 100) / 100; };
-const todayIso = () => new Date().toISOString().split("T")[0];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
   db.select({ id: table.id }).from(table).where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r) => r.length > 0);
@@ -97,7 +97,7 @@ const upsertVehicleSalesListing: RpcHandler = async ({ env, pool, session, args 
         askingPrice: args.askingPrice ?? null,
         minimumPrice: args.minimumPrice ?? null,
         listingStatus,
-        listedAt: existing?.listedAt ?? (listingStatus === "available" ? todayIso() : undefined),
+        listedAt: existing?.listedAt ?? (listingStatus === "available" ? businessToday(session) : undefined),
         description: toOptionalString(args.description),
         featurePoints: Array.isArray(args.featurePoints) ? args.featurePoints.map(String) : undefined,
         isActive: true as const,
@@ -206,7 +206,7 @@ const updateVehicleSalesListingStatus: RpcHandler = async ({ env, pool, session,
       if (existing.listingStatus !== status || (expectedVersion !== undefined && expectedVersion !== existing.version)) {
         const rows = await tx.update(vehicleSalesListings).set({
           listingStatus: status,
-          listedAt: status === "available" && !existing.listedAt ? todayIso() : existing.listedAt,
+          listedAt: status === "available" && !existing.listedAt ? businessToday(session) : existing.listedAt,
           updatedAt: Date.now(),
           updatedByUserId: userId,
           version: atomicVersionIncrement(vehicleSalesListings.version),

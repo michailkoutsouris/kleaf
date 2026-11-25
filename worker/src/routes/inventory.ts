@@ -47,6 +47,7 @@ import {
 } from "../lib/mutation-races";
 import { HttpError } from "../session";
 import type { RpcHandler } from "./types";
+import { businessToday } from "../lib/zonedDateTime";
 
 type Supplier = typeof inventorySuppliers.$inferSelect;
 type Category = typeof inventoryCategories.$inferSelect;
@@ -1637,6 +1638,7 @@ const createStockMovement: RpcHandler = async ({ env, pool, session, args }) => 
                 consumeStatus: movementType === "sale" ? "sold" : "removed",
                 refType: toOptionalString(args.referenceType) ?? "manual",
                 refId: toOptionalString(args.referenceId),
+                today: businessToday(session),
               });
         }
 

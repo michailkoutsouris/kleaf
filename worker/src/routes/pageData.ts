@@ -25,10 +25,10 @@ import { serviceAppointmentHandlers } from "./serviceAppointments";
 import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 import { vehicleHandlers } from "./vehicles";
 import type { RpcCtx, RpcHandler } from "./types";
+import { addDays, addMonths, businessToday, dateInTimeZone, sessionTimeZone, startOfDayInTimeZone } from "../lib/zonedDateTime";
 
 const DEFAULT_TEMPLATE_LIMIT = 2000;
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
-const BUSINESS_TIME_ZONE = "Europe/Athens";
 
 // Handlers this page-data layer composes (no registry import → no cycle).
 // Customers and settings moved to the business file (ADR-0002), so their reads
@@ -75,17 +75,6 @@ function computeCoreBillPaidAmount(status: "unpaid" | "partial" | "paid", totalA
   const normalized = sanitizeMoney(nextPaidAmount, fallbackPaidAmount);
   return Math.max(0, Math.min(sanitizeMoney(totalAmount, 0), normalized));
 }
-function tzParts(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
-  return {
-    year: parts.find((p) => p.type === "year")?.value ?? "0000",
-    month: parts.find((p) => p.type === "month")?.value ?? "01",
-    day: parts.find((p) => p.type === "day")?.value ?? "01",
-  };
-}
-const getDateKey = (d: Date) => { const { year, month, day } = tzParts(d); return `${year}-${month}-${day}`; };
-const getMonthKey = (d: Date) => { const { year, month } = tzParts(d); return `${year}-${month}`; };
-function addDays(date: Date, days: number) { const next = new Date(date); next.setUTCDate(next.getUTCDate() + days); return next; }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapSupplier(row: any) {
@@ -151,12 +140,12 @@ function calculateCoreMetrics(suppliers: CoreSupplier[], bills: CoreBill[], sale
   };
 }
 
-function calculateDashboardMetrics(bills: CoreBill[], sales: CoreSale[]) {
-  const today = new Date();
-  const todayKey = getDateKey(today);
-  const yesterdayKey = getDateKey(addDays(today, -1));
-  const currentMonthKey = getMonthKey(today);
-  const lastMonthKey = getMonthKey(addDays(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)), -1));
+/** `today` is the business date: today's, this month's and last month's sales are the business time zone's. */
+function calculateDashboardMetrics(bills: CoreBill[], sales: CoreSale[], today: string) {
+  const todayKey = today;
+  const yesterdayKey = addDays(today, -1);
+  const currentMonthKey = today.slice(0, 7);
+  const lastMonthKey = addMonths(`${currentMonthKey}-01`, -1).slice(0, 7);
   const sum = (rows: CoreSale[]) => roundMoney(rows.reduce((s, x) => s + numberOrZero(x.totalAmount), 0));
   return {
     totalBills: bills.length,
@@ -213,12 +202,12 @@ const calculateAccommodationMetrics = (bookings: any[]) => ({
   confirmedBookings: bookings.filter((b) => (b.bookingStatus ?? "confirmed") === "confirmed").length,
 });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; appointments: any[]; listings: any[]; rentals: any[] }) {
-  const startOfWeek = new Date();
-  startOfWeek.setUTCHours(0, 0, 0, 0);
-  startOfWeek.setUTCDate(startOfWeek.getUTCDate() - startOfWeek.getUTCDay());
-  const endOfWeek = new Date(startOfWeek);
-  endOfWeek.setUTCDate(endOfWeek.getUTCDate() + 7);
+function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; appointments: any[]; listings: any[]; rentals: any[] }, timeZone: string) {
+  // This week, Sunday to Sunday, from midnight to midnight in the business time zone.
+  const today = dateInTimeZone(timeZone);
+  const sunday = addDays(today, -new Date(`${today}T00:00:00Z`).getUTCDay());
+  const startOfWeek = new Date(startOfDayInTimeZone(sunday, timeZone));
+  const endOfWeek = new Date(startOfDayInTimeZone(addDays(sunday, 7), timeZone));
   const openStatuses = new Set(["draft", "estimate", "approved", "in_progress", "awaiting_parts"]);
   return {
     totalVehicles: a.vehicles.length,
@@ -238,7 +227,7 @@ function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; app
 }
 
 // ── core/dashboard direct rows ───────────────────────────────────────────────
-async function getCorePageRows(db: Db, orgId: string) {
+async function getCorePageRows(db: Db, orgId: string, timeZone: string) {
   const [supplierRows, orderRows, orderItemRows, closureRows, saleRows, settingsRows] = await Promise.all([
     db.select().from(inventorySuppliers).where(eq(inventorySuppliers.organizationId, orgId)),
     db.select().from(purchaseOrders).where(eq(purchaseOrders.organizationId, orgId)),
@@ -260,7 +249,7 @@ async function getCorePageRows(db: Db, orgId: string) {
     .slice().sort((l, r) => (l.companyName ?? "").localeCompare(r.companyName ?? ""))
     .map((s) => ({ id: s.publicId, name: s.companyName, taxId: s.taxId ?? "", phone: toCompatiblePhone(s.phone, { country: s.country ?? undefined }), email: s.email ?? undefined, createdAt: s.createdAt, updatedAt: s.updatedAt ?? s.createdAt, version: s.version ?? 1 }));
 
-  const orderDateKey = (o: typeof orderRows[number]) => o.orderDate ?? new Date(Number(o.createdAt)).toISOString().slice(0, 10);
+  const orderDateKey = (o: typeof orderRows[number]) => o.orderDate ?? dateInTimeZone(timeZone, Number(o.createdAt));
   const coreBills = orderRows
     .filter((o) => o.deletedAt == null && o.status !== "cancelled")
     .sort((l, r) => orderDateKey(r).localeCompare(orderDateKey(l)) || Number(r.updatedAt ?? r.createdAt) - Number(l.updatedAt ?? l.createdAt) || r.publicId.localeCompare(l.publicId))
@@ -310,11 +299,11 @@ function buildCorePagePayload(rows: { suppliers: any[]; bills: any[]; closureDat
 
 // ── handlers ─────────────────────────────────────────────────────────────────
 const getCorePageData: RpcHandler = async (ctx) =>
-  buildCorePagePayload(await getCorePageRows(ctx.db, ctx.session.organizationId));
+  buildCorePagePayload(await getCorePageRows(ctx.db, ctx.session.organizationId, sessionTimeZone(ctx.session)));
 
 const getDashboardPageData: RpcHandler = async (ctx) => {
-  const core = buildCorePagePayload(await getCorePageRows(ctx.db, ctx.session.organizationId));
-  return { ...core, metrics: calculateDashboardMetrics(core.bills, core.sales) };
+  const core = buildCorePagePayload(await getCorePageRows(ctx.db, ctx.session.organizationId, sessionTimeZone(ctx.session)));
+  return { ...core, metrics: calculateDashboardMetrics(core.bills, core.sales, businessToday(ctx.session)) };
 };
 
 const getCustomerServicePageData: RpcHandler = async (ctx) => {
@@ -382,7 +371,7 @@ const getVehiclesPageData: RpcHandler = async (ctx) => {
   return {
     vehicles, repairOrders, appointments, listings, rentals,
     customers: customers.map(mapCustomer), productsServices, inventoryItems,
-    metrics: calculateVehiclesMetrics({ vehicles, repairOrders, appointments, listings, rentals }),
+    metrics: calculateVehiclesMetrics({ vehicles, repairOrders, appointments, listings, rentals }, sessionTimeZone(ctx.session)),
   };
 };
 

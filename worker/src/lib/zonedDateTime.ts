@@ -133,9 +133,37 @@ export function dateInTimeZone(timeZone: string, at: Date | number = Date.now())
 }
 
 /**
- * Today in the caller's business time zone. The local service's dispatch puts
- * the zone on the session; the web-era handlers still on Postgres have none,
- * so they use the computer's until their module is ported.
+ * The caller's business time zone. The local service's dispatch puts it on
+ * the session; the web-era handlers still on Postgres have none, so they use
+ * the computer's until their module is ported.
  */
+export const sessionTimeZone = (session: { organizationId: string; timeZone?: string }): string =>
+  session.timeZone ?? computerTimeZone();
+
+/** Today in the caller's business time zone. */
 export const businessToday = (session: { organizationId: string; timeZone?: string }): string =>
-  dateInTimeZone(session.timeZone ?? computerTimeZone());
+  dateInTimeZone(sessionTimeZone(session));
+
+/**
+ * The moment (epoch ms) a calendar date's day starts in `timeZone`: its
+ * midnight, or its first hour where a DST change skips midnight. NaN for a
+ * malformed date. Reporting periods run from one of these to the next.
+ */
+export function startOfDayInTimeZone(date: string, timeZone: string): number {
+  const start = zonedDateTimeToUtc(`${date}T00:00`, timeZone) ?? zonedDateTimeToUtc(`${date}T01:00`, timeZone);
+  return start?.getTime() ?? Number.NaN;
+}
+
+/** A calendar date ("YYYY-MM-DD") moved by whole days: calendar arithmetic, with no clock or time zone in it. */
+export function addDays(date: string, days: number): string {
+  const at = new Date(`${date}T00:00:00Z`);
+  at.setUTCDate(at.getUTCDate() + days);
+  return dateInTimeZone("UTC", at);
+}
+
+/** A calendar date moved by whole months (31 January + 1 month runs on into March, as Date does). */
+export function addMonths(date: string, months: number): string {
+  const at = new Date(`${date}T00:00:00Z`);
+  at.setUTCMonth(at.getUTCMonth() + months);
+  return dateInTimeZone("UTC", at);
+}

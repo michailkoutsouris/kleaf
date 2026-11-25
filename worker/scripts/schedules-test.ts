@@ -7,7 +7,7 @@ import { inventoryHandlers } from "../src/routes/inventory";
 import { locationHandlers } from "../src/routes/locations";
 import { reportHandlers } from "../src/routes/reports";
 import {
-  athensClock,
+  businessClock,
   buildLowStockEmail,
   buildReportEmail,
   isDue,
@@ -33,7 +33,7 @@ const check = (label: string, cond: boolean, extra = "") => {
   if (!cond) failed++;
 };
 
-// ── isDue / athensClock (pure) ───────────────────────────────────────────────
+// ── isDue / businessClock (pure) ───────────────────────────────────────────────
 const clock = { hour: 7, isoWeekday: 3, dayOfMonth: 15, dateKey: "2026-07-15" };
 const base = { enabled: true, cadence: "daily", dayOfWeek: null, dayOfMonth: null, hourLocal: 7, lastRunAt: null };
 check("daily due at matching hour", isDue(base as any, clock as any));
@@ -43,14 +43,14 @@ check("weekly due on matching weekday", isDue({ ...base, cadence: "weekly", dayO
 check("weekly not due on other weekday", !isDue({ ...base, cadence: "weekly", dayOfWeek: 4 } as any, clock as any));
 check("monthly due on matching day", isDue({ ...base, cadence: "monthly", dayOfMonth: 15 } as any, clock as any));
 check("monthly not due on other day", !isDue({ ...base, cadence: "monthly", dayOfMonth: 16 } as any, clock as any));
-// lastRunAt guard uses the ATHENS date of the run
+// lastRunAt guard uses the business date of the run (the computer's zone: run with TZ=Europe/Athens)
 const ranToday = new Date("2026-07-15T05:00:00+03:00").getTime();
 const ranYesterday = new Date("2026-07-14T07:30:00+03:00").getTime();
-check("not due twice same Athens day", !isDue({ ...base, lastRunAt: ranToday } as any, clock as any));
-check("due again the next Athens day", isDue({ ...base, lastRunAt: ranYesterday } as any, clock as any));
-// athensClock is +2/+3 vs UTC: 22:30 UTC on the 14th is 01:30 on the 15th in July (EEST)
-const late = athensClock(new Date("2026-07-14T22:30:00Z"));
-check("athensClock crosses midnight (DST-safe)", late.dateKey === "2026-07-15" && late.hour === 1, `${late.dateKey} ${late.hour}h`);
+check("not due twice same business day", !isDue({ ...base, lastRunAt: ranToday } as any, clock as any));
+check("due again the next business day", isDue({ ...base, lastRunAt: ranYesterday } as any, clock as any));
+// Athens is +2/+3 vs UTC: 22:30 UTC on the 14th is 01:30 on the 15th in July (EEST)
+const late = businessClock(new Date("2026-07-14T22:30:00Z"), "Europe/Athens");
+check("businessClock crosses midnight (DST-safe)", late.dateKey === "2026-07-15" && late.hour === 1, `${late.dateKey} ${late.hour}h`);
 
 // ── email builders (pure) ────────────────────────────────────────────────────
 const csv = toCsv(["A", "B"], [["x,y", 'he said "hi"']]);
@@ -127,8 +127,8 @@ check("empty receivables digest reports 'empty'", runEmpty.status === "empty", r
 check("lastStatus recorded on the row", (await call("schedules.listSchedules", {})).find((s: any) => s.id === schRec.id)?.lastStatus === "empty");
 
 // ── cron sweep (runDueSchedules claims lastRunAt exactly once) ──────────────
-// Point the low-stock schedule at the current Athens hour so it's due now.
-const nowClock = athensClock();
+// Point the low-stock schedule at the current business hour so it's due now.
+const nowClock = businessClock();
 await call("schedules.saveSchedule", { id: schLow.id, kind: "low_stock", cadence: "daily", hourLocal: nowClock.hour, recipients: ["ops@example.com"], clientMutationId: "sc2-now" });
 const sweep1 = await runDueSchedules(env);
 check("cron sweep runs the due schedule", sweep1.ran >= 1, JSON.stringify(sweep1));

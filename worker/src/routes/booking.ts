@@ -27,7 +27,7 @@ import {
 } from "../db/schema";
 import type { OrgSession } from "../session";
 import type { Env } from "../types";
-import { appointmentUtcRange } from "../lib/zonedDateTime";
+import { appointmentUtcRange, computerTimeZone } from "../lib/zonedDateTime";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
 
 export interface BookingHoursDay {
@@ -149,7 +149,7 @@ export function readBookingSettings(row: { data?: unknown } | null): BookingSett
     timezone:
       typeof b.timezone === "string" && b.timezone.trim()
         ? b.timezone.trim().slice(0, 100)
-        : "Europe/Athens",
+        : computerTimeZone(),
     homeUrl:
       typeof b.homeUrl === "string" ? b.homeUrl.trim().slice(0, 200) : "",
     staffClosures: Array.isArray(b.staffClosures)
