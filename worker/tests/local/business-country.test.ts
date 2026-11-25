@@ -16,6 +16,9 @@ const WITH_CURRENCY = Object.keys(PRESETS).filter((key) => PRESETS[key].currency
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
 
+const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
+  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+
 async function createWith(setup: { country: string; currency?: string }) {
   const path = join(await tempFolder(), "Test business.korvin");
   const service = createLocalService({ argon2: ARGON2_FLOOR });
@@ -95,9 +98,6 @@ describe("creating a business file with a business country", () => {
     expect(existsSync(path)).toBe(false);
   });
 });
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
 
 const titles = (invoice: string) => ({ invoice, receipt: "Receipt", creditNote: "Credit note", deliveryNote: "Delivery note", quote: "Estimate" });
 

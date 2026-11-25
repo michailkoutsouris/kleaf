@@ -47,7 +47,8 @@ const SCREENS = [
 
 test("with pounds as the business currency, no screen shows a euro sign", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Pounds.korvin"));
+  // A UK business file starts in pounds, so no euro was ever its currency (History shows changes).
+  await createBusinessFile(app, page, join(space.dir, "Pounds.korvin"), undefined, { country: "United Kingdom" });
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Anna Pound");
 
