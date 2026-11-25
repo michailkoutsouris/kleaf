@@ -85,7 +85,7 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
   Commission's reuse policy (Decision 2011/833/EU) and licensed under CC BY 4.0,
   https://creativecommons.org/licenses/by/4.0/. Changed: reduced to
   identifiers, codes and the Greek and English preferred labels.
-- **NACE Rev. 2.1** (`data/nace_templates_preview.csv`, the Greek starter
+- **NACE Rev. 2.1** (`data/greek-starter-catalog.json`, the Greek starter
   catalog, and the section titles in `src/lib/naceSectors.ts` and
   `worker/src/lib/naceSectors.ts`): class codes and Greek titles from
   Commission Delegated Regulation (EU) 2023/137, © European Union, reused under

@@ -49,7 +49,7 @@ SPDX-License-Identifier = "CC-BY-4.0 AND AGPL-3.0-or-later"
 
 # NACE Rev. 2.1 codes and Greek titles; the item type and unit columns are the project's own.
 [[annotations]]
-path = ["data/nace_templates_preview.csv", "src/lib/naceSectors.ts", "worker/src/lib/naceSectors.ts"]
+path = ["data/greek-starter-catalog.json", "src/lib/naceSectors.ts", "worker/src/lib/naceSectors.ts"]
 SPDX-FileCopyrightText = ["European Union (NACE Rev. 2.1, Commission Delegated Regulation (EU) 2023/137)", "The LM Korvin contributors"]
 SPDX-License-Identifier = "CC-BY-4.0 AND AGPL-3.0-or-later"
 

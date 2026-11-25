@@ -1,8 +1,13 @@
 # Data
 
-`nace_templates_preview.csv` is the Greek starter catalog: one premade
-product/service template per NACE Rev. 2.1 class (code, Greek class title,
-template name, item type, unit). `worker/scripts/seed-templates.ts` loads it.
+`greek-starter-catalog.json` is the Greek starter catalog: one premade
+product/service template per NACE Rev. 2.1 class (`categoryCode`, the Greek
+class title as `categoryLabel`, `templateName`, `itemType` and `unitLabel`).
+The unit is a unit code (`pcs`, `service`, `night`) that the app shows in the
+interface language. The app ships it and lists it on the products and services
+page (`worker/src/routes/catalog.ts`); it is never copied into a business file.
+A template's item type is only the starting choice for an item made from it:
+the owner decides whether an item is a product or a service.
 
 The class codes and Greek titles come from the statistical classification of
 economic activities NACE Rev. 2.1 (Commission Delegated Regulation (EU)
