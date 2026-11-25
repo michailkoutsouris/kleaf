@@ -94,6 +94,20 @@ Read before you change anything:
   locale, an `Intl` formatter, `toLocale*String` or date-fns display formatting
   anywhere else in `src/` (`tools/formats-lint.test.ts`); machine dates use
   date-fns `formatISO`.
+- **Business time zone:** one IANA zone per business file, in its settings
+  (`settings.getSettings` returns `timeZone`, `settings.updateTimeZone` sets
+  it, Settings > Business time zone). A new business file starts with the
+  computer's zone. It decides what today, this month, a reporting period and a
+  business date are; times still display in the computer's zone. In the UI
+  take dates from `businessToday()`, `businessTodayDate()` (a local-midnight
+  `Date` for date-fns) and `businessDate(value)` in `src/lib/formats.ts`, which
+  `useBusinessTimeZoneSync` keeps on the setting. In handlers use
+  `businessToday(session)`, `dateInTimeZone`, `startOfDayInTimeZone`, `addDays`
+  and `addMonths` from `worker/src/lib/zonedDateTime.ts`; the local service's
+  dispatch puts the zone on `session.timeZone`, and handlers still on Postgres
+  fall back to the computer's zone. `tools/business-time-zone.test.ts` fails
+  on a hard-coded zone or an ISO timestamp cut to its date or month in `src/`
+  or `worker/src/`.
 
 ### Source of truth
 
@@ -219,9 +233,10 @@ There is no sign-in, no organization switch and no roles: every surface is
 the fixed local owner. The business profile (the optional issuer details on
 business documents) is `businessProfile.getBusinessProfile` /
 `saveBusinessProfile`, one `business_profile` row per business file. The
-general, payment and procurement settings are one `settings` row
-(`settings.getSettings` returns the defaults until the first save); undoing a
-settings change from History restores its previous values.
+general, payment and procurement settings and the business time zone are one
+`settings` row, created with the business file (holding the computer's time
+zone; `settings.getSettings` returns the defaults for anything not saved);
+undoing a settings change from History restores its previous values.
 `settings.updateBookingSettings` stays on Postgres (`routes/bookingSettings.ts`)
 until it moves with the internal schedule.
 
@@ -266,7 +281,9 @@ A failure there is logged, never thrown. The packaged app ships
    Drop `createPool(env)`:
    `pool` always comes from dispatch. Port its raw SQL. A check on a Postgres
    SQLSTATE uses `sqlState()` (`lib/mutation-races.ts`), which reads SQLite's
-   unique and foreign-key violations as `23505` and `23503`.
+   unique and foreign-key violations as `23505` and `23503`. Dates of today and
+   periods already go through `businessToday(session)` and friends, which take
+   the business time zone from the local session once the handler is ported.
 3. Move its handlers from `rpcHandlers` to `localRpcHandlers` in
    `routes/registry.ts`. From then on only the local service serves them.
 4. Re-point its `worker/scripts/*-test.ts` as `worker/tests/local/*.test.ts`,

@@ -60,6 +60,10 @@ _Avoid_: locale, country pack, plugin
 **Business currency**  
 The one currency every price and document in a business file uses.
 
+**Business time zone**  
+The one time zone that decides what today, a reporting period and a business document's date are for a business file. It starts as the computer's time zone and can be changed.  
+_Avoid_: local time, server time
+
 **Tax code**  
 One named tax with its rate, its kind (such as standard, reduced, zero, exempt or reverse-charge) and the note printed on documents. It may apply on top of earlier taxes.
 
