@@ -1946,8 +1946,6 @@ export const el: Record<string, string> = {
   "No items on this order.": "Δεν υπάρχουν είδη σε αυτήν την παραγγελία.",
   "View order": "Προβολή παραγγελίας",
   Lifecycle: "Κύκλος ζωής",
-  Sharing: "Κοινοποίηση",
-  "Copy public page link": "Αντιγραφή συνδέσμου δημόσιας σελίδας",
   "Record that you sent this quote to the customer.":
     "Καταγράψτε ότι στείλατε αυτήν την προσφορά στον πελάτη.",
   "Accept the quote and create a sale from its lines.":
@@ -4159,24 +4157,8 @@ export const el: Record<string, string> = {
     "Προαιρετικό — ελέγχει το μητρώο σειριακών",
   "Warranty work": "Εργασία εγγύησης",
   "Serial not found in the register": "Ο σειριακός δεν βρέθηκε στο μητρώο",
-  "Copy share link": "Αντιγραφή συνδέσμου κοινοποίησης",
-  "Share link copied": "Ο σύνδεσμος αντιγράφηκε",
-  "The customer can accept or decline online.":
-    "Ο πελάτης μπορεί να αποδεχτεί ή να απορρίψει online.",
-  "The customer can view and download the PDF.":
-    "Ο πελάτης μπορεί να δει και να κατεβάσει το PDF.",
-  "Couldn't create the share link":
-    "Δεν ήταν δυνατή η δημιουργία του συνδέσμου",
   Offer: "Προσφορά",
-  "Awaiting your response": "Αναμένουμε την απάντησή σας",
-  "You accepted this offer. Thank you!":
-    "Αποδεχτήκατε την προσφορά. Ευχαριστούμε!",
-  "You declined this offer.": "Απορρίψατε την προσφορά.",
-  For: "Για",
-  "Accept offer": "Αποδοχή προσφοράς",
   "Loading…": "Φόρτωση…",
-  "Preparing PDF…": "Προετοιμασία PDF…",
-  "Download PDF": "Λήψη PDF",
   "Unit tracking": "Παρακολούθηση μονάδων",
   "Serial numbers": "Σειριακοί αριθμοί",
   "Lots / batches (expiry)": "Παρτίδες (λήξη)",
@@ -5116,7 +5098,6 @@ export const el: Record<string, string> = {
   "Camera is not supported in this browser.":
     "Η κάμερα δεν υποστηρίζεται σε αυτό το πρόγραμμα περιήγησης.",
   Approve: "Έγκριση",
-  Decline: "Απόρριψη",
   failed: "απέτυχαν",
   new: "νέος",
   paid: "εξοφλημένο",

@@ -1426,8 +1426,6 @@ export const en: Record<string, string> = {
   "No items on this order.": "No items on this order.",
   "View order": "View order",
   Lifecycle: "Lifecycle",
-  Sharing: "Sharing",
-  "Copy public page link": "Copy public page link",
   "Record that you sent this quote to the customer.":
     "Record that you sent this quote to the customer.",
   "Accept the quote and create a sale from its lines.":
@@ -4830,22 +4828,8 @@ export const en: Record<string, string> = {
     "Optional — checks the serial register",
   "Warranty work": "Warranty work",
   "Serial not found in the register": "Serial not found in the register",
-  "Copy share link": "Copy share link",
-  "Share link copied": "Share link copied",
-  "The customer can accept or decline online.":
-    "The customer can accept or decline online.",
-  "The customer can view and download the PDF.":
-    "The customer can view and download the PDF.",
-  "Couldn't create the share link": "Couldn't create the share link",
   Offer: "Offer",
-  "Awaiting your response": "Awaiting your response",
-  "You accepted this offer. Thank you!": "You accepted this offer. Thank you!",
-  "You declined this offer.": "You declined this offer.",
-  For: "For",
-  "Accept offer": "Accept offer",
   "Loading…": "Loading…",
-  "Preparing PDF…": "Preparing PDF…",
-  "Download PDF": "Download PDF",
   "Unit tracking": "Unit tracking",
   "Serial numbers": "Serial numbers",
   "Lots / batches (expiry)": "Lots / batches (expiry)",
@@ -5439,7 +5423,6 @@ export const en: Record<string, string> = {
   "Couldn't start the camera": "Couldn't start the camera",
   "Camera is not supported in this browser.":
     "Camera is not supported in this browser.",
-  Decline: "Decline",
   failed: "failed",
   new: "new",
   paid: "paid",

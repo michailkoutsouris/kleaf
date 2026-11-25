@@ -48,7 +48,6 @@ import {
   FlowArrow,
   Eye,
   FileText,
-  Link2,
   PaperPlaneRight,
   Pencil,
   Trash2,
@@ -57,7 +56,6 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
-import { createShareLink, shareUrl } from "@/lib/share-storage";
 import { formatMoney } from "@/shared/currency";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -178,20 +176,6 @@ const QuotesService = () => {
       {t("New quote")}
     </Button>,
   );
-
-  const copyShareLink = async (quoteId: string) => {
-    try {
-      const link = await createShareLink("quote", quoteId);
-      await navigator.clipboard.writeText(shareUrl(link));
-      toast({ title: t("Share link copied"), description: t("The customer can accept or decline online.") });
-    } catch (err) {
-      toast({
-        title: t("Couldn't create the share link"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
-    }
-  };
 
   const STATUS_DONE_DESCRIPTION: Record<"sent" | "declined", string> = {
     sent: "The quote is marked as sent and ready to share.",
@@ -433,13 +417,6 @@ const QuotesService = () => {
               >
                 <Eye className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton
-                aria-label={t("Copy public page link")}
-                title={t("Copy public page link")}
-                onClick={() => void copyShareLink(quote.id)}
-              >
-                <Link2 className="h-4 w-4" />
-              </DataTableIconActionButton>
               <>
                 <DataTableIconActionButton
                   aria-label={t("Quote actions")}
@@ -474,7 +451,7 @@ const QuotesService = () => {
         size: 220,
       },
     ],
-    [copyShareLink, currencyCode, customerOptions, productOptions],
+    [currencyCode, customerOptions, productOptions],
   );
 
   const quoteTable = useReactTable({

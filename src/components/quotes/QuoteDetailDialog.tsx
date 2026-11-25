@@ -105,8 +105,7 @@ export function QuoteDetailDialog({
 
   // Offer the Actions dialog as a sidecar button. The Actions dialog itself
   // disables options that the current status doesn't support (they stay
-  // visible with their reason). Copying the public
-  // link lives on the table row, not here — it isn't a lifecycle action.
+  // visible with their reason).
   const actions: SidecarAction[] = [
     {
       id: "actions",
