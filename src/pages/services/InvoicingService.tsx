@@ -12,7 +12,6 @@ import {
 import { useSearchParams } from "react-router-dom";
 import {
   Download,
-  Copy,
   Coins,
   Eye,
   Globe,
@@ -80,7 +79,6 @@ import {
 import { SectionHeader } from "@/components/ui/section-header";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
 import { formatNumber } from "@/lib/formats";
-import { createShareLink, shareUrl } from "@/lib/share-storage";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
@@ -423,20 +421,6 @@ const InvoicingService = () => {
     nextParams.set("invoice", invoice.publicId);
     setSearchParams(nextParams, { replace: true });
     setPreviewInvoice(displayInvoice);
-  };
-
-  const copyShareLink = async (invoiceId: string) => {
-    try {
-      const link = await createShareLink("invoice", invoiceId);
-      await navigator.clipboard.writeText(shareUrl(link));
-      toast({ title: t("Share link copied"), description: t("The customer can view and download the PDF.") });
-    } catch (err) {
-      toast({
-        title: t("Couldn't create the share link"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
-    }
   };
 
   const handleDownload = async (invoice: InvoiceRecord) => {
@@ -886,9 +870,6 @@ const InvoicingService = () => {
             <div className="flex items-center justify-end gap-1">
               <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
                 <Eye className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Copy share link")} title={t("Copy share link")} onClick={() => void copyShareLink(invoice.publicId)}>
-                <Copy className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton aria-label={t("Download invoice")} onClick={() => void handleDownload(invoice)} disabled={downloadingId === invoice.publicId}>
                 <Download className="h-4 w-4" />

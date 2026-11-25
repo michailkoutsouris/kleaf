@@ -37,7 +37,6 @@ import { desktop } from "@/lib/desktop";
 // (providers, layout, guards); each page loads on first navigation and is
 // cached by the browser afterwards.
 const Dashboard = lazy(() => import("./pages/Dashboard"));
-const SharePage = lazy(() => import("./pages/SharePage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const OrganizationSettings = lazy(
   () => import("./pages/settings/OrganizationSettings"),
@@ -148,9 +147,6 @@ const AppRoutes = () => {
       <Routes>
       {/* App root redirects to dashboard */}
       <Route index element={<Navigate to="/dashboard" replace />} />
-
-      {/* Public customer share-links (token = capability; no session) */}
-      <Route path="/share/:token" element={<SharePage />} />
 
       {/* App pages share one persistent <Layout> shell. The sidebar, navbar
           and command palette mount once and stay mounted across navigations;

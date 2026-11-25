@@ -851,6 +851,86 @@ export type CustomerSale = typeof customerSales.$inferSelect;
 export type CustomerSaleItem = typeof customerSaleItems.$inferSelect;
 export type CustomerSaleItemStockImpact = typeof customerSaleItemStockImpacts.$inferSelect;
 
+// ── quotes ──────────────────────────────────────────────────────────────────
+
+/**
+ * Quotes/pro-formas (QUO-): draft → sent → accepted or declined. Accepting one
+ * converts it into a customer sale, which `accepted_sale_public_id` names.
+ */
+export const quotes = sqliteTable(
+  "quotes",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    customerPublicId: text(),
+    status: text().notNull(), // draft | sent | accepted | declined
+    issueDate: text(),
+    validUntil: text(),
+    currency: text(),
+    subtotal: money(),
+    vatAmount: money(),
+    discountAmount: money(),
+    total: money(),
+    notes: text(),
+    acceptedSalePublicId: text(), // SAL- once accepted
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("quotes_org").on(t.organizationId),
+    uniqueIndex("quotes_public").on(t.organizationId, t.publicId),
+    index("quotes_customer").on(t.organizationId, t.customerPublicId),
+    foreignKey({
+      name: "quotes_customer_fk",
+      columns: [t.organizationId, t.customerPublicId],
+      foreignColumns: [customers.organizationId, customers.publicId],
+    }),
+    foreignKey({
+      name: "quotes_accepted_sale_fk",
+      columns: [t.organizationId, t.acceptedSalePublicId],
+      foreignColumns: [customerSales.organizationId, customerSales.publicId],
+    }),
+  ],
+);
+
+export const quoteItems = sqliteTable(
+  "quote_items",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // QUI-XXXXXXXX
+    ...syncState(),
+    quotePublicId: text().notNull(),
+    catalogItemPublicId: text(),
+    name: text().notNull(),
+    quantity: quantity().notNull(),
+    unitPrice: money().notNull(),
+    discountAmount: money(),
+    vatRate: rate(),
+    lineTotal: money(),
+    notes: text(),
+  },
+  (t) => [
+    index("quote_items_org").on(t.organizationId),
+    uniqueIndex("quote_items_public").on(t.organizationId, t.publicId),
+    index("quote_items_quote").on(t.organizationId, t.quotePublicId),
+    foreignKey({
+      name: "quote_items_quote_fk",
+      columns: [t.organizationId, t.quotePublicId],
+      foreignColumns: [quotes.organizationId, quotes.publicId],
+    }),
+    foreignKey({
+      name: "quote_items_catalog_item_fk",
+      columns: [t.organizationId, t.catalogItemPublicId],
+      foreignColumns: [productsServices.organizationId, productsServices.publicId],
+    }),
+  ],
+);
+
+export type Quote = typeof quotes.$inferSelect;
+export type QuoteItem = typeof quoteItems.$inferSelect;
+
 /** One unit of a serial-tracked item (SER-), with its warranty once sold. */
 export const inventorySerials = sqliteTable(
   "inventory_serials",

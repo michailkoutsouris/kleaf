@@ -32,7 +32,6 @@ import { schedulesSchemas } from "./schedules";
 import { priceListsSchemas } from "./priceLists";
 import { accountantSchemas } from "./accountant";
 import { trackingSchemas } from "./tracking";
-import { shareSchemas } from "./share";
 import { shiftsSchemas } from "./shifts";
 import { crmSchemas } from "./crm";
 import { rentalAgreementsSchemas } from "./rentalAgreements";
@@ -72,7 +71,6 @@ export const rpcSchemas: Record<string, z.ZodTypeAny> = {
   ...priceListsSchemas,
   ...accountantSchemas,
   ...trackingSchemas,
-  ...shareSchemas,
   ...shiftsSchemas,
   ...crmSchemas,
   ...rentalAgreementsSchemas,

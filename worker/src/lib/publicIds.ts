@@ -49,7 +49,6 @@ export const PUBLIC_ID_PREFIXES = {
   priceListItems: "PLI",
   inventorySerials: "SER",
   inventoryLots: "LTN",
-  shareLinks: "SHL",
   workShifts: "WSH",
   leads: "LED",
   leadActivities: "LDA",

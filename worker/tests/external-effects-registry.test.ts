@@ -32,6 +32,10 @@ describe("external-effects registry", () => {
     expect(registry).not.toMatch(/sendReminder/);
   });
 
+  it("has no share links left", () => {
+    expect(registry).not.toMatch(/`share`|share\.(createLink|listLinks|revokeLink)|\/api\/share/);
+  });
+
   it("audits every custom endpoint", () => {
     const src = join(__dirname, "../src");
     const endpoints = readdirSync(src, { recursive: true, encoding: "utf8" })

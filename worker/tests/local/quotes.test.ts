@@ -1,0 +1,209 @@
+// Parity fixture ported from scripts/quotes-test.ts: quotes with their lines,
+// the draft → sent → accepted/declined lifecycle and conversion into a customer
+// sale, on a fresh business file through the local service's dispatch.
+import { describe, expect, it } from "vitest";
+
+import type { LocalService } from "../../src/local/service";
+import { freshBusinessFile, inspect } from "./helpers";
+
+const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  service.dispatch(name, args, "desktop") as Promise<any>;
+
+const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
+  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+
+/** A business file with a customer Acme and a Consulting service at 100 with 24% VAT. */
+async function quotesFile() {
+  const file = await freshBusinessFile();
+  const { service } = file;
+  await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+  const customer = await mutate(service, "customers.upsertCustomer", {
+    customerType: "business",
+    fullName: "Acme",
+    companyName: "Acme",
+    email: "buy@acme.example",
+    country: "GRC",
+  });
+  const consulting = await mutate(service, "catalog.upsertCatalogItem", {
+    customName: "Consulting",
+    defaultPrice: 100,
+    vatRate: 24,
+    unitLabel: "hour",
+    itemType: "service",
+    manualTemplate: { categoryCode: "62", categoryLabel: "IT", templateName: "Consulting" },
+  });
+  return { ...file, customer, consulting };
+}
+
+describe("the quotes parity fixture", () => {
+  it("drafts, edits, sends and converts a quote into one customer sale, then locks it", async () => {
+    const { service, customer, consulting } = await quotesFile();
+
+    // 2h at 100 plus 24% VAT is 248.
+    const quote = await mutate(service, "quotes.upsertQuote", {
+      customerId: customer.publicId,
+      validUntil: "2026-12-31",
+      items: [{ catalogItemId: consulting.id, quantity: 2, unitPrice: 100, vatRate: 24 }],
+      notes: "Q1 proposal",
+    });
+    expect(quote.id).toMatch(/^QUO-/);
+    expect(quote.status).toBe("draft");
+    expect([quote.subtotal, quote.vatAmount, quote.total]).toEqual([200, 48, 248]);
+    expect(quote.items.map((i: any) => i.name)).toEqual(["Consulting"]);
+    expect([quote.customerName, quote.customerEmail]).toEqual(["Acme", "buy@acme.example"]);
+
+    // An edit replaces the lines and recomputes the totals: 248 + (50 − 10) × 1.24.
+    const edited = await mutate(service, "quotes.upsertQuote", {
+      id: quote.id,
+      customerId: customer.publicId,
+      items: [
+        { catalogItemId: consulting.id, quantity: 2, unitPrice: 100, vatRate: 24 },
+        { catalogItemId: consulting.id, quantity: 1, unitPrice: 50, vatRate: 24, discountAmount: 10 },
+      ],
+    });
+    expect(edited.items).toHaveLength(2);
+    expect(edited.total).toBe(297.6);
+
+    expect((await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, status: "sent" })).status).toBe("sent");
+    // Accepting goes through the conversion, never the status action.
+    await expect(mutate(service, "quotes.updateQuoteStatus", { id: quote.id, status: "accepted" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+
+    const conversion = await mutate(service, "quotes.convertToSale", { id: quote.id });
+    expect(conversion).toEqual({ quoteId: quote.id, saleId: expect.stringMatching(/^SAL-/), status: "accepted" });
+    const sales = await call(service, "customerSales.listCustomerSales");
+    expect(sales).toEqual([
+      expect.objectContaining({ id: conversion.saleId, customerId: customer.publicId, amount: 240, paymentStatus: "unpaid", notes: `From quote ${quote.id}` }),
+    ]);
+    expect(await call(service, "quotes.getQuote", { id: quote.id })).toMatchObject({
+      status: "accepted",
+      acceptedSalePublicId: conversion.saleId,
+    });
+
+    // An accepted quote is locked.
+    await expect(
+      mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 1 }] }),
+    ).rejects.toMatchObject({ status: 409, message: "Accepted quotes cannot be edited" });
+    await expect(mutate(service, "quotes.deleteQuote", { id: quote.id })).rejects.toMatchObject({
+      status: 409,
+      message: "Accepted quotes cannot be deleted",
+    });
+  });
+
+  it("lists live quotes and deletes a draft", async () => {
+    const { service, customer, consulting } = await quotesFile();
+    const keep = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] });
+    const drop = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] });
+    expect(await call(service, "quotes.listQuotes")).toHaveLength(2);
+
+    expect(await mutate(service, "quotes.deleteQuote", { id: drop.id })).toEqual({ success: true });
+    expect((await call(service, "quotes.listQuotes")).map((q: any) => [q.id, q.itemNames])).toEqual([[keep.id, ["Consulting"]]]);
+    expect(await call(service, "quotes.getQuote", { id: drop.id })).toBeNull();
+  });
+
+  it("links a line to a catalog item whose public id predates the strict format (regression LM-KORVIN-K)", async () => {
+    const { service, path, customer } = await quotesFile();
+    const legacyId = "PSV-LEGACY7";
+    const raw = await inspect(path, { writable: true });
+    raw.run(
+      `INSERT INTO products_services (id, organization_id, public_id, template_public_id, custom_name, default_price, vat_rate, created_at)
+       VALUES (?, 'local', ?, 'TMPL-LEGACY1', 'Legacy Item', 30, 24, ?)`,
+      crypto.randomUUID(),
+      legacyId,
+      Date.now(),
+    );
+    raw.close();
+
+    const quote = await mutate(service, "quotes.upsertQuote", {
+      customerId: customer.publicId,
+      items: [{ catalogItemId: legacyId, quantity: 1, unitPrice: 30, vatRate: 24 }],
+    });
+    expect(quote.items[0]).toMatchObject({ catalogItemId: legacyId, name: "Legacy Item" });
+  });
+});
+
+/** A sent quote for 3 made-in-house Widgets, each taking 2 Steel out of the 100 in stock. */
+async function widgetQuote() {
+  const file = await quotesFile();
+  const { service, customer } = file;
+  const steel = await mutate(service, "inventory.upsertInventoryItem", { sku: "STEEL", name: "Steel", currentStock: 100 });
+  const widget = await mutate(service, "catalog.upsertCatalogItem", {
+    customName: "Widget",
+    defaultPrice: 10,
+    vatRate: 24,
+    itemType: "product",
+    isMadeInHouse: true,
+    manualTemplate: { templateName: "Widget" },
+  });
+  await mutate(service, "productComponents.upsertProductComponent", { productId: widget.id, inventoryItemId: steel.id, quantityRequired: 2 });
+  const quote = await mutate(service, "quotes.upsertQuote", {
+    customerId: customer.publicId,
+    items: [{ catalogItemId: widget.id, quantity: 3, unitPrice: 10 }],
+  });
+  await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, status: "sent" });
+  const saleMovements = async () =>
+    ((await call(service, "inventory.listStockMovements", { itemId: steel.id })) as any[]).filter((m) => m.movementType === "sale");
+  return { ...file, steel, quote, saleMovements };
+}
+
+describe("converting an accepted quote", () => {
+  it("creates exactly one customer sale, and a repeat with the same or a fresh client mutation id returns it", async () => {
+    const { service, path, steel, quote, saleMovements } = await widgetQuote();
+    const args = { id: quote.id, clientMutationId: "convert-1" };
+    const first = await call(service, "quotes.convertToSale", args);
+    expect(await call(service, "quotes.convertToSale", args)).toEqual(first);
+    expect(await mutate(service, "quotes.convertToSale", { id: quote.id })).toEqual(first);
+
+    expect((await call(service, "customerSales.listCustomerSales")).map((s: any) => s.id)).toEqual([first.saleId]);
+    expect((await saleMovements()).map((m) => m.quantity)).toEqual([-6]);
+    expect((await call(service, "inventory.getInventoryItem", { id: steel.id })).currentStock).toBe(94);
+    const db = await inspect(path);
+    expect(db.all("SELECT count(*) AS n FROM customer_sales")).toEqual([{ n: 1 }]);
+    expect(db.all("SELECT count(*) AS n FROM customer_sale_items")).toEqual([{ n: 1 }]);
+  });
+
+  it("writes nothing when the sale is refused for want of stock", async () => {
+    const { service, path, quote, saleMovements } = await widgetQuote();
+    await mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: quote.customerPublicId, items: [{ catalogItemId: quote.items[0].catalogItemId, quantity: 60, unitPrice: 10 }] });
+    await expect(mutate(service, "quotes.convertToSale", { id: quote.id })).rejects.toMatchObject({ status: 409 });
+
+    expect((await call(service, "quotes.getQuote", { id: quote.id })).status).toBe("sent");
+    expect(await saleMovements()).toEqual([]);
+    expect((await inspect(path)).all("SELECT count(*) AS n FROM customer_sales")).toEqual([{ n: 0 }]);
+  });
+});
+
+describe("recording the customer's answer", () => {
+  it("is in History with the desktop app as change source, for an accepted and a declined quote", async () => {
+    const { service, customer, quote } = await widgetQuote();
+    const other = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: quote.items[0].catalogItemId, quantity: 1 }] });
+    await mutate(service, "quotes.updateQuoteStatus", { id: other.id, status: "declined" });
+    const { saleId } = await mutate(service, "quotes.convertToSale", { id: quote.id });
+
+    const history = (await call(service, "activity.list")).entries
+      .filter((e: any) => e.entityType === "quote" || e.entityType === "customer_sale")
+      .map((e: any) => [e.entityType, e.entityPublicId, e.action, e.after?.status ?? null, e.changeSource]);
+    expect(history).toEqual(
+      expect.arrayContaining([
+        ["quote", other.id, "update", "declined", "desktop"],
+        ["quote", quote.id, "update", "accepted", "desktop"],
+        ["customer_sale", saleId, "create", null, "desktop"],
+      ]),
+    );
+    expect(new Set(history.map((entry: unknown[]) => entry[4]))).toEqual(new Set(["desktop"]));
+  });
+});
+
+describe("share links", () => {
+  it("are gone: no link RPCs to dispatch and no share-link table in the business file", async () => {
+    const { service, path, customer } = await quotesFile();
+    const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [] });
+    for (const name of ["share.createLink", "share.listLinks", "share.revokeLink"]) {
+      await expect(mutate(service, name, { entityType: "quote", entityId: quote.id, id: "SHL-AAAA1111" })).rejects.toMatchObject({
+        code: "RPC_NOT_FOUND",
+      });
+    }
+    expect((await inspect(path)).all("SELECT name FROM sqlite_master WHERE name LIKE '%share%'")).toEqual([]);
+  });
+});
