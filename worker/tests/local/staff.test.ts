@@ -225,4 +225,18 @@ describe("staff member changes in History", () => {
     expect(await undo(service, entries[0].id)).toEqual({ reversed: true });
     expect(await call(service, "personnel.listPersonnel")).toEqual([]);
   });
+
+  it("refuse to undo a staff member's creation while their shifts remain", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    const person = await saveStaff(service, {});
+    const shift = await call(service, "shifts.upsertShift", {
+      personnelId: person.publicId, date: "2026-07-06", startTime: "09:00", endTime: "17:00", clientMutationId: crypto.randomUUID(),
+    });
+    const [created] = await history(service);
+
+    expect(await undo(service, created.id)).toEqual({ reversed: false, reason: "blocked", blockers: [{ label: "shift", count: 1 }] });
+    await call(service, "shifts.deleteShift", { id: shift.id, clientMutationId: crypto.randomUUID() });
+    expect(await undo(service, created.id)).toEqual({ reversed: true });
+  });
 });

@@ -5213,6 +5213,7 @@ export const en: Record<string, string> = {
   "Delete shift": "Delete shift",
   "No shifts this week.": "No shifts this week.",
   "Week total": "Week total",
+  Shift: "Shift",
   "Shift saved": "Shift saved",
   "Shift deleted": "Shift deleted",
   "Couldn't save the shift": "Couldn't save the shift",

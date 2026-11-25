@@ -4105,6 +4105,7 @@ export const de: Record<string, string> = {
   "Delete shift": "Schicht löschen",
   "No shifts this week.": "Keine Schichten in dieser Woche.",
   "Week total": "Wochensumme",
+  Shift: "Schicht",
   "Shift saved": "Schicht gespeichert",
   "Shift deleted": "Schicht gelöscht",
   "Couldn't save the shift": "Die Schicht konnte nicht gespeichert werden",

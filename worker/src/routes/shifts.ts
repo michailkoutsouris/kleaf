@@ -7,6 +7,7 @@ import { and, eq, gte, isNull, lte } from "drizzle-orm";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
+import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { personnel, workShifts, type WorkShift } from "../local/schema";
@@ -148,9 +149,10 @@ const upsertShift: RpcHandler = async ({ pool, session, args }) => {
 
       const now = Date.now();
       let publicId: string;
+      let existing: WorkShift | null = null;
       if (args.id) {
         publicId = normalizePublicId(String(args.id));
-        const existing = await findShift(tx, orgId, publicId);
+        existing = await findShift(tx, orgId, publicId);
         if (!existing || existing.deletedAt != null) {
           throw new HttpError(404, "Shift not found");
         }
@@ -199,6 +201,12 @@ const upsertShift: RpcHandler = async ({ pool, session, args }) => {
         });
       }
       const saved = (await findShift(tx, orgId, publicId))!;
+      await logEntityActivity(
+        { db: tx, session, args },
+        existing
+          ? { action: "update", entityType: "work_shift", before: existing, after: saved }
+          : { action: "create", entityType: "work_shift", before: null, after: saved },
+      );
       return {
         result: shiftResponse(saved, person.fullName),
         entityKinds: ["work_shifts"],
@@ -264,6 +272,7 @@ const deleteShift: RpcHandler = async ({ pool, session, args }) => {
             }),
           });
         }
+        await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "work_shift", before: existing, after: null });
       } else if (existing && expectedVersion != null) {
         await resolveConditionalWrite({
           updated: [],

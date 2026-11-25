@@ -91,6 +91,31 @@ describe("shifts", () => {
     expect((await call(service, "shifts.listShifts", { from: "2026-07-08", to: "2026-07-08" }))[0]).toMatchObject({ endTime: "18:00", hours: 9 });
   });
 
+  it("show in History with the desktop app as change source, and undo from there", async () => {
+    const { service, personId } = await withStaffMember();
+    const range = { from: "2026-07-01", to: "2026-07-31" };
+    const shift = { personnelId: personId, date: "2026-07-06", startTime: "09:00", endTime: "17:00", breakMinutes: 30 };
+    const created = await call(service, "shifts.upsertShift", { ...shift, clientMutationId: crypto.randomUUID() });
+    await call(service, "shifts.upsertShift", { ...shift, id: created.id, endTime: "18:00", clientMutationId: crypto.randomUUID() });
+    await call(service, "shifts.deleteShift", { id: created.id, clientMutationId: crypto.randomUUID() });
+
+    const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "work_shift").reverse();
+    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityPublicId])).toEqual([
+      ["create", "desktop", true, created.id],
+      ["update", "desktop", true, created.id],
+      ["delete", "desktop", true, created.id],
+    ]);
+    expect(entries[0].entityLabel).toBe("2026-07-06 09:00–17:00");
+    const undo = (id: string) => call(service, "activity.reverse", { id, clientMutationId: crypto.randomUUID() });
+
+    expect(await undo(entries[2].id)).toEqual({ reversed: true });
+    expect(await call(service, "shifts.listShifts", range)).toEqual([expect.objectContaining({ id: created.id, endTime: "18:00", hours: 8.5 })]);
+    expect(await undo(entries[1].id)).toEqual({ reversed: true });
+    expect(await call(service, "shifts.listShifts", range)).toEqual([expect.objectContaining({ id: created.id, endTime: "17:00", hours: 7.5 })]);
+    expect(await undo(entries[0].id)).toEqual({ reversed: true });
+    expect(await call(service, "shifts.listShifts", range)).toEqual([]);
+  });
+
   // The script's hours-export checks join the parity run with "Accountant CSV
   // export: separators, currencies and recorded fiscal documents".
   it.todo("the accountant export carries the shifts and per-person hour totals");

@@ -326,9 +326,19 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   personnel: {
     type: "personnel",
     table: "personnel",
-    // Self-contained HR record — nothing references personnel rows.
+    // A staff member: undoing its creation waits until its shifts are gone.
     reversible: true,
     label: (r) => firstOf(r.full_name, r.fullName, r.publicId),
+    blockRefs: [{ table: "work_shifts", column: "personnel_public_id", label: "shift" }],
+    cascadeRefs: [],
+  },
+
+  work_shift: {
+    type: "work_shift",
+    table: "work_shifts",
+    // A worked shift: nothing references it.
+    reversible: true,
+    label: (r) => firstOf(r.date && `${str(r.date)} ${str(r.startTime)}–${str(r.endTime)}`, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
   },

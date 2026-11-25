@@ -4105,6 +4105,7 @@ export const es: Record<string, string> = {
   "Delete shift": "Eliminar turno",
   "No shifts this week.": "No hay turnos esta semana.",
   "Week total": "Total semanal",
+  Shift: "Turno",
   "Shift saved": "Turno guardado",
   "Shift deleted": "Turno eliminado",
   "Couldn't save the shift": "No se pudo guardar el turno",
