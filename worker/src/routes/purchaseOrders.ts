@@ -27,6 +27,7 @@ import { inventoryHandlers } from "./inventory";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readApprovalThreshold, readBusinessCurrency as businessCurrency } from "./settings";
 import { supplierHandlers } from "./suppliers";
+import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Order = typeof purchaseOrders.$inferSelect;
@@ -83,35 +84,6 @@ async function getReceipt(db: Db, orgId: string, publicId?: string | null) {
     and(eq(purchaseOrderReceipts.organizationId, orgId), eq(purchaseOrderReceipts.publicId, norm)),
   ).limit(1);
   return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
-}
-
-// shortcut: the serial and lot registers come with "Lots, expiry and stock
-// counts on SQLite" (#22). Until then a tracked item's receipt must still carry
-// detail for every unit, and is then refused: wire applyTrackedIncrease here.
-function refuseTrackedReceipt(
-  item: { itemName: string; trackingMode?: string | null },
-  quantity: number,
-  detail: { serials?: unknown; lots?: unknown },
-) {
-  if (item.trackingMode === "serial") {
-    const given = Array.isArray(detail.serials) ? detail.serials.length : 0;
-    if (given !== quantity) {
-      throw new HttpError(
-        400,
-        `"${item.itemName}" is serial-tracked — provide exactly ${quantity} serial number(s) (got ${given})`,
-      );
-    }
-  } else {
-    const lots = Array.isArray(detail.lots) ? (detail.lots as Array<{ quantity?: unknown }>) : [];
-    const given = qty(lots.reduce((sum, lot) => sum + Math.abs(Number(lot?.quantity ?? 0)), 0));
-    if (lots.length === 0 || given !== quantity) {
-      throw new HttpError(
-        400,
-        `"${item.itemName}" is lot-tracked — provide lot allocations totalling ${quantity} (got ${given})`,
-      );
-    }
-  }
-  throw new HttpError(501, "Serial and lot tracking is not available in this version yet");
 }
 
 function paymentStatusToCoreBill(s: string | null | undefined) {
@@ -966,9 +938,16 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
 
         // Unit tracking (strict): receiving a tracked item requires the units'
         // serial numbers / lot allocations on the receive line.
-        if (toReceive > 0 && (inv.trackingMode === "serial" || inv.trackingMode === "lot")) {
-          refuseTrackedReceipt(inv, toReceive, input);
-        }
+        const trackingDetail = toReceive > 0 && itemTrackingMode(inv)
+          ? applyTrackedIncrease(tx, {
+              organizationId: orgId,
+              item: inv,
+              quantity: toReceive,
+              detail: requestedDetail(input),
+              sourceType: "purchase_order",
+              sourceId: order.publicId,
+            })
+          : undefined;
 
         await tx.update(inventoryItems).set({
           currentStock: stockAfter,
@@ -989,6 +968,7 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           referenceType: "purchase_order",
           referenceId: order.publicId,
           notes: toOptionalString(input.notes) ?? "Purchase order receipt",
+          trackingDetail: trackingDetail?.serials || trackingDetail?.lots ? trackingDetail : null,
           createdAt: now,
           ...buildCreateSyncFields({ now, userId }),
         });

@@ -1,14 +1,13 @@
 // Direct handler test for serial/lot tracking: the cases that still need
-// modules on Postgres (customer sales, purchase-order receiving and the
-// expiring-lots digest). The register rules, serial lookup, transfers, stock
-// counts and History undo run on the business file
-// (tests/local/tracking.test.ts); these join that run when customer sales and
-// purchase orders are ported. The items, customer, catalog products and
-// supplier they need moved to the business file, so they are seeded here.
+// modules on Postgres (customer sales and the expiring-lots digest). The
+// register rules, serial lookup, transfers, stock counts and History undo run
+// on the business file (tests/local/tracking.test.ts), purchase-order receiving
+// in tests/local/purchase-orders.test.ts; these join that run when customer
+// sales are ported. The items, customer and catalog products they need moved to
+// the business file, so they are seeded here.
 //   DATABASE_URL=... bun scripts/tracking-test.ts
 import { getDb, getSql, createPool } from "../src/db/client";
 import { customerSaleHandlers } from "../src/routes/customerSales";
-import { purchaseOrderHandlers } from "../src/routes/purchaseOrders";
 import { buildExpiringLotsEmail } from "../src/routes/schedules";
 import { applyTrackedIncrease, listExpiringLots } from "../src/routes/trackingPostgres";
 import type { Env } from "../src/types";
@@ -19,7 +18,7 @@ const sql = getSql(env);
 const pool = createPool(env);
 const orgId = `trk-org-${Date.now()}`;
 const session = { userId: "u-trk", organizationId: orgId, role: "owner", user: { id: "u-trk", email: "t@test" } };
-const all = { ...customerSaleHandlers, ...purchaseOrderHandlers };
+const all = { ...customerSaleHandlers };
 const call = (name: string, args: Record<string, unknown>): Promise<any> =>
   all[name]({ db, env, headers: new Headers(), session, args, pool });
 
@@ -27,10 +26,6 @@ let failed = 0;
 const check = (label: string, cond: boolean, extra = "") => {
   console.log(`${cond ? "ok  " : "FAIL"} ${label}${extra ? " — " + extra : ""}`);
   if (!cond) failed++;
-};
-const expectErr = async (label: string, fn: () => Promise<unknown>, re: RegExp) => {
-  try { await fn(); check(label, false, "no error thrown"); }
-  catch (e: any) { check(label, re.test(e.message), e.message); }
 };
 const serialsOf = (itemId: string) =>
   sql`SELECT serial_number, status, sold_ref_type, warranty_until FROM inventory_serials WHERE organization_id = ${orgId} AND inventory_item_id = ${itemId} AND deleted_at IS NULL`;
@@ -86,38 +81,14 @@ check("serial A1 back in stock after reversal", (await serialsOf(serItem.publicI
 const lotsAfterRev = Object.fromEntries((await lotsOf(lotItem.publicId)).map((l: any) => [l.lot_number, Number(l.quantity_remaining)]));
 check("lots restocked after reversal (5 + 10)", lotsAfterRev["L-AUG"] === 5 && lotsAfterRev["L-SEP"] === 10, JSON.stringify(lotsAfterRev));
 
-// ── PO receive (strict) ─────────────────────────────────────────────────────
-await sql`INSERT INTO inventory_suppliers (id, organization_id, public_id, created_at, company_name)
-  VALUES (${crypto.randomUUID()}, ${orgId}, 'SUP-TRKTSEED', ${now}, 'Cams Ltd')`;
-const po = await call("purchaseOrders.upsertPurchaseOrder", {
-  supplierId: "SUP-TRKTSEED", orderDate: "2026-07-12", locationId: "LOC-TRKTSEED",
-  items: [{ itemId: serItem.publicId, quantityOrdered: 2, unitPrice: 100 }],
-  clientMutationId: "po1",
-});
-const poItems = po.items ?? po.orderItems ?? [];
-const poItemId = poItems[0]?.id ?? poItems[0]?.publicId;
-await expectErr(
-  "PO receive of tracked item without serials rejected",
-  () => call("purchaseOrders.receivePurchaseOrder", { id: po.id, receiptId: "PRC-TRKT0001", items: [{ orderItemId: poItemId, quantityReceived: 2 }], clientMutationId: "po1-r-bad" }),
-  /provide exactly 2 serial/,
-);
-await call("purchaseOrders.receivePurchaseOrder", { id: po.id, receiptId: "PRC-TRKT0002", items: [{ orderItemId: poItemId, quantityReceived: 2, serials: ["B1", "B2"] }], clientMutationId: "po1-r" });
-const inStock = (await serialsOf(serItem.publicId)).filter((s: any) => s.status === "in_stock");
-check("PO receive registered B1/B2 (5 in stock)", inStock.length === 5, String(inStock.length));
-
 // ── cleanup ──
 await sql`DELETE FROM inventory_serials WHERE organization_id = ${orgId}`;
 await sql`DELETE FROM inventory_lots WHERE organization_id = ${orgId}`;
 await sql`DELETE FROM customer_sale_item_stock_impacts WHERE organization_id = ${orgId}`;
 await sql`DELETE FROM customer_sale_items WHERE organization_id = ${orgId}`;
 await sql`DELETE FROM customer_sales WHERE organization_id = ${orgId}`;
-await sql`DELETE FROM purchase_order_receipt_items WHERE organization_id = ${orgId}`;
-await sql`DELETE FROM purchase_order_receipts WHERE organization_id = ${orgId}`;
-await sql`DELETE FROM purchase_order_items WHERE organization_id = ${orgId}`;
-await sql`DELETE FROM purchase_orders WHERE organization_id = ${orgId}`;
 await sql`DELETE FROM inventory_stock_movements WHERE organization_id = ${orgId}`;
 await sql`DELETE FROM inventory_items WHERE organization_id = ${orgId}`;
-await sql`DELETE FROM inventory_suppliers WHERE organization_id = ${orgId}`;
 await sql`DELETE FROM products_services WHERE organization_id = ${orgId}`;
 await sql`DELETE FROM customers WHERE organization_id = ${orgId}`;
 await sql`DELETE FROM locations WHERE organization_id = ${orgId}`;

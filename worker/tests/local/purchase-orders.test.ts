@@ -528,9 +528,9 @@ describe("purchase orders in History", () => {
 });
 
 describe("tracked items", () => {
-  it("cannot be received without their serial or lot detail", async () => {
+  it("are received only with their serial or lot detail, which the registers take in", async () => {
     const { service, path, supplier, location } = await procurementFile();
-    // Tracked items can't be created on the business file before their registers are; seeded as the scripts did.
+    // Seeded as the scripts did.
     const db = await inspect(path, { writable: true });
     const tracked = (publicId: string, mode: string) =>
       db.run(
@@ -563,15 +563,29 @@ describe("tracked items", () => {
       status: 400,
       message: expect.stringContaining("lot allocations totalling 10"),
     });
-    // With its detail, it waits for the serial and lot registers ("Lots, expiry and stock counts on SQLite").
-    await expect(
-      receive([{ orderItemId: line("ITM-SERIAL01"), quantityReceived: 2, serials: ["B1", "B2"] }]),
-    ).rejects.toMatchObject({ status: 501 });
-
-    expect(db.all("SELECT current_stock FROM inventory_items WHERE tracking_mode IS NOT NULL")).toEqual([
-      { current_stock: 0 },
-      { current_stock: 0 },
-    ]);
     expect(db.all("SELECT count(*) AS n FROM purchase_order_receipts")).toEqual([{ n: 0 }]);
+
+    await receive([
+      { orderItemId: line("ITM-SERIAL01"), quantityReceived: 2, serials: ["B1", "B2"] },
+      { orderItemId: line("ITM-LOTLOT01"), quantityReceived: 10, lots: [{ lotNumber: "L-1", quantity: 10, expiryDate: "2027-01-31" }] },
+    ]);
+    expect(db.all("SELECT public_id, current_stock FROM inventory_items WHERE tracking_mode IS NOT NULL ORDER BY public_id")).toEqual([
+      { public_id: "ITM-LOTLOT01", current_stock: 10 },
+      { public_id: "ITM-SERIAL01", current_stock: 2 },
+    ]);
+    expect(db.all("SELECT serial_number, status, source_type, source_id FROM inventory_serials ORDER BY serial_number")).toEqual([
+      { serial_number: "B1", status: "in_stock", source_type: "purchase_order", source_id: po.id },
+      { serial_number: "B2", status: "in_stock", source_type: "purchase_order", source_id: po.id },
+    ]);
+    expect(db.all("SELECT lot_number, quantity_remaining, expiry_date FROM inventory_lots")).toEqual([
+      { lot_number: "L-1", quantity_remaining: 10, expiry_date: "2027-01-31" },
+    ]);
+    // Each receipt movement records the units it brought in.
+    expect(
+      db.all("SELECT tracking_detail FROM inventory_stock_movements WHERE reference_type = 'purchase_order' ORDER BY inventory_item_id"),
+    ).toEqual([
+      { tracking_detail: JSON.stringify({ lots: [{ lotNumber: "L-1", quantity: 10, expiryDate: "2027-01-31" }] }) },
+      { tracking_detail: JSON.stringify({ serials: ["B1", "B2"] }) },
+    ]);
   });
 });

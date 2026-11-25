@@ -358,8 +358,8 @@ item's location when none is given; `inventory.listCountDueItems` (Inventory
 > Counts due) lists active stocked untracked items never counted or not in
 90 days. Tests: `worker/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
 `src/lib/tracking-routing.test.ts` and `desktop/e2e/tracking.spec.ts`;
-`worker/scripts/tracking-test.ts` keeps the sale, purchase-order and
-expiring-lots digest cases until those modules are ported.
+`worker/scripts/tracking-test.ts` keeps the sale and expiring-lots digest
+cases until those modules are ported.
 
 Purchase orders (`routes/purchaseOrders.ts`, POR- with lines POI-) run on the
 business file with their receipts, the Expenses tab's header-only orders
@@ -372,8 +372,8 @@ already stored receives nothing, and an edit keeps each line's received
 quantity. An order at or over the procurement settings' `poApprovalThreshold`
 can't move to ordered, partial, received or closed, or be received, until
 `approvePurchaseOrder`, which needs no role (the owner approves) and is in
-History. A serial- or lot-tracked item's receipt still needs its detail and is
-then refused (501) until "Lots, expiry and stock counts on SQLite". The
+History. A serial- or lot-tracked item's receipt line must carry its
+`serials` / `lots`, which the registers take in. The
 Expenses tab's read (`pageData.getCorePageData`) stays on Postgres until
 "Expenses and recurring expenses on SQLite". Tests:
 `worker/tests/local/purchase-orders.test.ts`, `desktop/e2e/purchase-orders.spec.ts`.
