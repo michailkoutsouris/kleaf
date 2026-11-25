@@ -5853,4 +5853,11 @@ export const en: Record<string, string> = {
   "Customer country is required": "Customer country is required",
   "Customer country is invalid": "Customer country is invalid",
   "This row couldn't be saved.": "This row couldn't be saved.",
+  "This business file is damaged": "This business file is damaged",
+  "This business file needs a newer LM Korvin": "This business file needs a newer LM Korvin",
+  "This business file could not be upgraded": "This business file could not be upgraded",
+  "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.": "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
+  "This business file was made by a newer version of LM Korvin. Update LM Korvin to open it.": "This business file was made by a newer version of LM Korvin. Update LM Korvin to open it.",
+  "This business file could not be upgraded to this version of LM Korvin. Nothing in it was changed, and the version you used before still opens it. Please report this problem.": "This business file could not be upgraded to this version of LM Korvin. Nothing in it was changed, and the version you used before still opens it. Please report this problem.",
+  "This folder is not an LM Korvin business file.": "This folder is not an LM Korvin business file.",
 };

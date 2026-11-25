@@ -5975,4 +5975,11 @@ export const el: Record<string, string> = {
   "Customer country is required": "Η χώρα του πελάτη είναι υποχρεωτική",
   "Customer country is invalid": "Η χώρα του πελάτη δεν είναι έγκυρη",
   "This row couldn't be saved.": "Αυτή η γραμμή δεν ήταν δυνατό να αποθηκευτεί.",
+  "This business file is damaged": "Αυτό το αρχείο επιχείρησης είναι κατεστραμμένο",
+  "This business file needs a newer LM Korvin": "Αυτό το αρχείο επιχείρησης χρειάζεται νεότερο LM Korvin",
+  "This business file could not be upgraded": "Αυτό το αρχείο επιχείρησης δεν αναβαθμίστηκε",
+  "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.": "Αυτό το αρχείο επιχείρησης είναι κατεστραμμένο και δεν μπορεί να ανοίξει. Επαναφέρετε το πιο πρόσφατο αντίγραφο ασφαλείας του για να συνεχίσετε.",
+  "This business file was made by a newer version of LM Korvin. Update LM Korvin to open it.": "Αυτό το αρχείο επιχείρησης δημιουργήθηκε από νεότερη έκδοση του LM Korvin. Ενημερώστε το LM Korvin για να το ανοίξετε.",
+  "This business file could not be upgraded to this version of LM Korvin. Nothing in it was changed, and the version you used before still opens it. Please report this problem.": "Αυτό το αρχείο επιχείρησης δεν μπόρεσε να αναβαθμιστεί σε αυτή την έκδοση του LM Korvin. Δεν άλλαξε τίποτα σε αυτό, και η έκδοση που χρησιμοποιούσατε πριν εξακολουθεί να το ανοίγει. Αναφέρετε αυτό το πρόβλημα.",
+  "This folder is not an LM Korvin business file.": "Αυτός ο φάκελος δεν είναι αρχείο επιχείρησης του LM Korvin.",
 };
