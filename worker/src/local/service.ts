@@ -40,6 +40,7 @@ import {
   type RecoverySlot,
   type SlotName,
 } from "./envelope";
+import { markBusinessFileFolder } from "./folder-look";
 
 /**
  * A business file is a folder holding these (plus the database's -wal/-shm
@@ -100,6 +101,12 @@ async function saveBackupState(path: string, state: BackupState) {
   await writeFile(`${target}.tmp`, JSON.stringify(state, null, 2), { mode: 0o600, flush: true });
   await rename(`${target}.tmp`, target);
 }
+
+/** The file manager's icon and type name for a new business file; only cosmetic, so a failure is logged, never thrown. */
+const markFolder = (path: string) =>
+  markBusinessFileFolder(path).catch((error) =>
+    console.error("[local service] the business file folder's icon could not be set:", error),
+  );
 
 /** Refuses a folder that exists and is not empty: a new business file never overwrites anything. */
 async function requireNewFolder(path: string) {
@@ -301,6 +308,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       await writeEnvelope(path, envelope);
       file = { path, envelope, backups: noBackups() };
       openDatabase(path, dataKey);
+      await markFolder(path);
       return { recoveryKey };
     },
 
@@ -388,6 +396,7 @@ export function createLocalService(options: { argon2?: Argon2Params; now?: () =>
       const closed = await lock();
       file = { path, envelope, backups: noBackups() };
       openDatabase(path, dataKey);
+      await markFolder(path);
       return closed;
     },
 
