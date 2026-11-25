@@ -1005,10 +1005,14 @@ const CUSTOMER_SALE_RPC_QUERIES = [
   "customerSales.listCustomerSales",
   "pageData.getReportsPageData",
   "pageData.getCustomerServicePageData",
+  "receivables.getAging",
+  "customers.getCreditStatus",
   "customers.getCustomerStats",
   "customers.getCustomer",
   "inventory.listInventoryItems",
+  "inventory.getInventoryItem",
   "inventory.listStockMovements",
+  "inventory.listLowStockItems",
 ] as const;
 
 export const getCustomerSales = async (): Promise<CustomerSaleRecord[]> =>
