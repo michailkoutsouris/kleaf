@@ -415,12 +415,12 @@ const CustomerDialog = ({
               {/* Pricing & credit */}
               <div className="grid gap-4 md:grid-cols-2">
                 <Field>
-                  <FieldLabel>{t("Price list")}</FieldLabel>
+                  <FieldLabel htmlFor="priceListId">{t("Price list")}</FieldLabel>
                   <Select
                     value={priceListId || "__none__"}
                     onValueChange={(v) => setPriceListId(v === "__none__" ? "" : v)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="priceListId">
                       <SelectValue placeholder={t("Default prices")} />
                     </SelectTrigger>
                     <SelectContent>

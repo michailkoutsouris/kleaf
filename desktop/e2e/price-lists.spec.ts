@@ -1,0 +1,127 @@
+// Price lists in the desktop window, on the business file (ticket "Price lists on SQLite").
+import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { join } from "node:path";
+
+import { addCustomer, createBusinessFile, goTo, launch, workspace } from "./app";
+
+let space: Awaited<ReturnType<typeof workspace>>;
+let app: ElectronApplication | undefined;
+let page: Page;
+
+test.beforeEach(async () => {
+  space = await workspace();
+});
+test.afterEach(async () => {
+  await app?.close().catch(() => undefined);
+  app = undefined;
+  await space.cleanup();
+});
+
+/** Calls an RPC from the window, as the RPC client does. */
+const rpc = (name: string, args: Record<string, unknown>) =>
+  page.evaluate(
+    ([rpcName, rpcArgs]) =>
+      fetch(`/api/rpc/${rpcName}`, {
+        method: "POST",
+        body: JSON.stringify({ ...rpcArgs, clientMutationId: crypto.randomUUID() }),
+      }).then(async (response) => ({ status: response.status, body: await response.json() })),
+    [name, args] as const,
+  );
+
+async function choose(combobox: ReturnType<Page["getByRole"]>, option: string) {
+  await combobox.click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
+/** Opens the one customer's edit dialog (the page shows cards), picks `priceList` and saves. */
+async function assignPriceList(priceList: string) {
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit Customer" });
+  await dialog.getByRole("tab", { name: "Preferences" }).click();
+  await choose(dialog.getByRole("combobox", { name: "Price list" }), priceList);
+  await dialog.getByRole("button", { name: "Update Customer" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test("the owner creates, edits and deletes a price list with tiers and assigns it to a customer", async () => {
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Price Lists Test.korvin"));
+  expect((await rpc("locations.upsertLocation", { name: "HQ", type: "warehouse" })).status).toBe(200);
+  for (const [customName, defaultPrice] of [["Widget", 100], ["Gadget", 50]] as const) {
+    const saved = await rpc("catalog.upsertCatalogItem", {
+      customName,
+      defaultPrice,
+      itemType: "product",
+      manualTemplate: { templateName: customName },
+    });
+    expect(saved.status).toBe(200);
+  }
+  // Every call these pages make runs on the business file.
+  const failures: string[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
+  });
+  await goTo(page, "/operations/customers");
+  await addCustomer(page, "Buyer SA");
+
+  // Create a list with a tier.
+  await page.getByRole("button", { name: "Price lists" }).click();
+  const dialog = page.getByRole("dialog", { name: "Price lists" });
+  await expect(dialog.getByText("No price lists yet.")).toBeVisible();
+  await dialog.getByRole("button", { name: "New price list" }).click();
+  const editor = page.getByRole("dialog", { name: "New price list" });
+  await editor.getByLabel("Name").fill("Wholesale");
+  await editor.getByLabel("Adjustment %").fill("-5");
+  await editor.getByRole("button", { name: "Add tier" }).click();
+  await choose(editor.getByRole("combobox", { name: "Catalog item" }), "Widget");
+  await editor.getByLabel("From quantity").fill("10");
+  await editor.getByLabel("Unit price").fill("80");
+  await editor.getByRole("button", { name: "Create price list" }).click();
+  await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("Wholesale")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("-5% · 1 tiers (Widget)")).toBeVisible();
+
+  // Edit it: a new name, adjustment and a second tier.
+  await page.getByRole("button", { name: "Edit price list" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit price list" });
+  await expect(edit.getByLabel("Name")).toHaveValue("Wholesale");
+  await edit.getByLabel("Name").fill("Trade");
+  await edit.getByLabel("Adjustment %").fill("-10");
+  await edit.getByRole("button", { name: "Add tier" }).click();
+  await choose(edit.getByRole("combobox", { name: "Catalog item" }).nth(1), "Gadget");
+  await edit.getByLabel("Unit price").nth(1).fill("40");
+  await edit.getByRole("button", { name: "Update price list" }).click();
+  const lists = page.getByRole("dialog", { name: "Price lists" });
+  await expect(lists.getByText(/^-10% · 2 tiers \((Widget, Gadget|Gadget, Widget)\)$/)).toBeVisible();
+  await lists.getByRole("button", { name: "Close" }).click();
+
+  // Assign it to the customer: their prices now come from the list.
+  await assignPriceList("Trade");
+  const customer = (await rpc("customers.listCustomers", {})).body[0];
+  expect(customer.priceListId).toBeTruthy();
+  const widget = (await rpc("catalog.listCatalogItems", {})).body.find((item: { customName: string }) => item.customName === "Widget");
+  const resolved = await rpc("priceLists.getResolvedPrices", {
+    customerId: customer.publicId,
+    lines: [
+      { catalogItemId: widget.id, quantity: 12 },
+      { catalogItemId: widget.id, quantity: 1 },
+    ],
+  });
+  expect(resolved.body).toMatchObject({
+    priceListName: "Trade",
+    prices: [{ unitPrice: 80, source: "tier" }, { unitPrice: 90, source: "adjustment" }],
+  });
+
+  // A list a customer uses is not deleted; once unassigned it is.
+  await page.getByRole("button", { name: "Price lists" }).click();
+  await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Delete price list" }).click();
+  await expect(page.getByText("Price list is assigned to 1 customer(s) — unassign them first")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("Trade")).toBeVisible();
+  await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Close" }).click();
+  failures.length = 0; // the refused delete answered 409 on purpose
+
+  await assignPriceList("Default prices");
+  await page.getByRole("button", { name: "Price lists" }).click();
+  await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Delete price list" }).click();
+  await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("No price lists yet.")).toBeVisible();
+  expect(failures).toEqual([]);
+});
