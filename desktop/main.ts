@@ -23,7 +23,7 @@ import {
   type UtilityProcess,
 } from "electron";
 import { autoUpdater, DebUpdater, RpmUpdater } from "electron-updater";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, statSync, writeFileSync } from "node:fs";
 import { url as inspectorUrl } from "node:inspector";
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
@@ -255,7 +255,7 @@ function createUpdater() {
     // An unpackaged run has no app-update.yml, where the download cache is named.
     if (!app.isPackaged) {
       const config = join(app.getPath("userData"), "dev-app-update.yml");
-      void writeFile(config, "updaterCacheDirName: lm-korvin-updater-test\n");
+      writeFileSync(config, "updaterCacheDirName: lm-korvin-updater-test\n");
       updater.updateConfigPath = config; // before the feed: setting it forgets one
     }
     updater.setFeedURL({ provider: "generic", url: UPDATE_FEED });
