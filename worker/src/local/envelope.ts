@@ -9,6 +9,7 @@
 import { argon2id } from "hash-wasm";
 
 import { RpcError } from "../lib/rpc-error";
+import { TOO_NEW_MESSAGE } from "./upgrade";
 
 export type Argon2Params = {
   memoryKiB: number;
@@ -271,7 +272,7 @@ export function parseEnvelope(text: string): KeyEnvelope {
     throw new RpcError({
       status: 422,
       code: "BUSINESS_FILE_TOO_NEW",
-      message: "This business file was made by a newer version of LM Korvin.",
+      message: TOO_NEW_MESSAGE,
     });
   }
   return parsed as KeyEnvelope;

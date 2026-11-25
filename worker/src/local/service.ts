@@ -217,7 +217,7 @@ export function createLocalService(
     try {
       const writer = openConnection(databasePath, dataKey);
       try {
-        upgrade(writer.raw, migrations, schemaVersion(writer.raw));
+        upgrade(writer.raw, migrations);
         open = { writer, reader: openConnection(databasePath, dataKey, { readOnly: true }) };
       } catch (error) {
         writer.raw.close();

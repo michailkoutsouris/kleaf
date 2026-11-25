@@ -228,3 +228,24 @@ describe("opening a business file from an older version", () => {
     expect(await fingerprint(path)).toEqual(before);
   });
 });
+
+describe("a business file LM Korvin can't use", () => {
+  it("from a newer version is refused with a request to update, and stays byte-identical", async () => {
+    const path = join(await tempFolder(), "Newer.korvin");
+    const newer = service(await migrationChain(LATEST, [{ tag: "0100_newer", sql: "CREATE TABLE `newer_things` (`id` text);" }]));
+    await newer.create(path, PASSPHRASE);
+    await call(newer, "customers.upsertCustomer", { fullName: "Made By Newer", country: "GR", clientMutationId: crypto.randomUUID() });
+    await newer.lock();
+    const before = await fingerprint(path);
+
+    const svc = service();
+    await svc.open(path);
+    await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
+      code: "BUSINESS_FILE_TOO_NEW",
+      message: expect.stringContaining("Update LM Korvin to open it"),
+      details: { schemaVersion: LATEST + 1, appSchemaVersion: LATEST },
+    });
+    expect(svc.status()).toMatchObject({ path, locked: true, connections: null });
+    expect(await fingerprint(path)).toEqual(before);
+  });
+});

@@ -23,15 +23,25 @@ export function schemaVersion(raw: Database.Database): number {
   return recorded ? (raw.prepare(`SELECT count(*) FROM ${RECORD}`).pluck().get() as number) : 0;
 }
 
+/** The one message for a business file (or its key envelope) from a newer version. */
+export const TOO_NEW_MESSAGE = "This business file was made by a newer version of LM Korvin. Update LM Korvin to open it.";
+
 /**
- * Runs the migrations after `from` in order, then the foreign-key and
- * integrity checks, all in one write transaction, so a failure part-way
- * leaves the file exactly at `from`. Foreign keys are off meanwhile, as
- * SQLite's schema-change procedure requires: a migration that rebuilds a
- * table would otherwise cascade its DROP into the records pointing at it.
+ * Brings the business file to this chain's schema version. One from a newer
+ * version is refused before anything is written. Otherwise the pending
+ * migrations run in order, then the foreign-key and integrity checks, all in
+ * one write transaction, so a failure part-way leaves the file exactly as it
+ * was. Foreign keys are off meanwhile, as SQLite's schema-change procedure
+ * requires: a migration that rebuilds a table would otherwise cascade its
+ * DROP into the records pointing at it.
  */
-export function upgrade(raw: Database.Database, migrations: Migrations, from: number) {
-  if (from >= migrations.length) return;
+export function upgrade(raw: Database.Database, migrations: Migrations) {
+  const from = schemaVersion(raw);
+  const details = { schemaVersion: from, appSchemaVersion: migrations.length };
+  if (from > migrations.length) {
+    throw new RpcError({ status: 422, code: "BUSINESS_FILE_TOO_NEW", message: TOO_NEW_MESSAGE, details });
+  }
+  if (from === migrations.length) return;
   raw.pragma("foreign_keys = OFF"); // a no-op inside a transaction, so before BEGIN
   try {
     raw.exec("BEGIN IMMEDIATE");
@@ -54,7 +64,7 @@ export function upgrade(raw: Database.Database, migrations: Migrations, from: nu
       code: "BUSINESS_FILE_UPGRADE_FAILED",
       message:
         "This business file could not be upgraded to this version of LM Korvin. Nothing in it was changed, and the version you used before still opens it. Please report this problem.",
-      details: { schemaVersion: from, appSchemaVersion: migrations.length },
+      details,
       cause,
     });
   } finally {
