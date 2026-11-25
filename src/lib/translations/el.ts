@@ -6101,4 +6101,5 @@ export const el: Record<string, string> = {
   "Cost price must be a number of 0 or more": "Η τιμή κόστους πρέπει να είναι αριθμός 0 ή μεγαλύτερος",
   "Item name is required for a new item": "Το όνομα είναι υποχρεωτικό για νέο είδος",
   "This item already has stock movements, so its stock is left as it is": "Αυτό το είδος έχει ήδη κινήσεις αποθέματος, οπότε το απόθεμά του μένει ως έχει",
+  "This item is serial/lot-tracked, so its stock is left as it is": "Αυτό το είδος παρακολουθείται με σειριακό αριθμό ή παρτίδα, οπότε το απόθεμά του μένει ως έχει",
 };

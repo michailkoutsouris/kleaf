@@ -4799,4 +4799,5 @@ export const es: Record<string, string> = {
   "Cost price must be a number of 0 or more": "El precio de coste debe ser un número igual o mayor que 0",
   "Item name is required for a new item": "El nombre es obligatorio para un artículo nuevo",
   "This item already has stock movements, so its stock is left as it is": "Este artículo ya tiene movimientos de existencias, así que sus existencias no cambian",
+  "This item is serial/lot-tracked, so its stock is left as it is": "Este artículo se controla por número de serie o lote, así que sus existencias no cambian",
 };

@@ -1556,6 +1556,8 @@ async function checkOpeningStock(db: Db, orgId: string, args: Record<string, any
       )
       .limit(1);
     if (!item && !values.name) throw new FieldError("name", "Item name is required for a new item");
+    // Tracked stock enters only through movements carrying serial or lot detail.
+    if (item && itemTrackingMode(item)) throw new FieldError("sku", "This item is serial/lot-tracked, so its stock is left as it is");
     const identity = JSON.stringify([values.sku, locationId]);
     if (seen.has(identity)) throw new FieldError("sku", "This item is in the file more than once");
     seen.add(identity);

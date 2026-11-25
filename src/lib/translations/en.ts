@@ -5978,4 +5978,5 @@ export const en: Record<string, string> = {
   "Cost price must be a number of 0 or more": "Cost price must be a number of 0 or more",
   "Item name is required for a new item": "Item name is required for a new item",
   "This item already has stock movements, so its stock is left as it is": "This item already has stock movements, so its stock is left as it is",
+  "This item is serial/lot-tracked, so its stock is left as it is": "This item is serial/lot-tracked, so its stock is left as it is",
 };

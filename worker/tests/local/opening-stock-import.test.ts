@@ -167,6 +167,18 @@ describe("opening stock import", () => {
     expect(await count(path, "inventory_stock_movements")).toBe(1);
   });
 
+  it("refuses a serial/lot-tracked item, whose stock enters only with serial or lot detail", async () => {
+    const { service } = await stockFile();
+    const { mutate, preview } = client(service);
+    await mutate("inventory.upsertInventoryItem", { sku: "NUT-1", name: "Nut", trackingMode: "serial" });
+
+    const result = await preview({ rows: ROWS, mapping: MAPPING });
+
+    expect(result.errors).toEqual([
+      expect.objectContaining({ row: 3, field: "sku", message: "This item is serial/lot-tracked, so its stock is left as it is" }),
+    ]);
+  });
+
   it("is all or nothing: a failure while writing a late row leaves no item and no stock movement", async () => {
     const { service, path } = await stockFile();
     const { importRows } = client(service);
