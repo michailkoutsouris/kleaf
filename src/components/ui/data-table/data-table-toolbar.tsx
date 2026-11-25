@@ -4,6 +4,7 @@ import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -334,16 +335,10 @@ function useExpandableSearch({
   };
 
   const fieldNode = (
-    <div
-      className={cn(
-        "grid transition-[grid-template-rows,opacity] duration-200 ease-korvin",
-        open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-      )}
-      aria-hidden={!open}
-    >
+    <CollapsibleRegion open={open}>
       {/* pb-1 lives on the wrapper, not the field: padding on the field
           would shift its absolutely-centered icon. */}
-      <div className="min-h-0 overflow-hidden pb-1">
+      <div className="pb-1">
         <SearchField
           ref={inputRef}
           rootClassName="w-full"
@@ -361,10 +356,9 @@ function useExpandableSearch({
             }
           }}
           clearLabel={t("Clear search")}
-          tabIndex={open ? undefined : -1}
         />
       </div>
-    </div>
+    </CollapsibleRegion>
   );
 
   const buttonNode = (
