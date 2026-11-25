@@ -149,8 +149,10 @@ jobs:
       - name: Linux keyring backend with GNOME Keyring running
         if: runner.os == 'Linux'
         run: |
+          # Chromium picks the keyring by desktop: with the daemon alone it still takes basic_text.
           dbus-run-session -- sh -c 'echo -n ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null &&
-            KORVIN_KEYRING="GNOME Keyring unlocked" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures'
+            KORVIN_KEYRING="GNOME Keyring unlocked" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures &&
+            XDG_CURRENT_DESKTOP=GNOME KORVIN_KEYRING="GNOME Keyring unlocked, GNOME desktop" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures'
       - name: The test printer's output
         if: always()
         run: ls -la "$RUNNER_TEMP"/korvin-print* ~/PDF 2>/dev/null || true

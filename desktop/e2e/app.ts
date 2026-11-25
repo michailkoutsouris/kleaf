@@ -103,7 +103,14 @@ export async function answerBackupFolderStep(app: ElectronApplication, page: Pag
 }
 
 export async function unlock(page: Page, passphrase = PASSPHRASE) {
-  await page.getByLabel("Passphrase", { exact: true }).fill(passphrase);
+  // A lock reloads the window, and the unlock screen may render twice on a slow
+  // machine: type once it is there, and again if a re-render dropped the text.
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  const field = page.getByLabel("Passphrase", { exact: true });
+  await expect(async () => {
+    await field.fill(passphrase);
+    await expect(field).toHaveValue(passphrase, { timeout: 1_000 });
+  }).toPass();
   await page.getByRole("button", { name: "Unlock" }).click();
 }
 
