@@ -259,9 +259,10 @@ it makes no network requests, so it has no proxy to find.
 
 ### 5. macOS runs are monitored, not blocked
 
-**Result.** On macOS the app's outbound attempts are recorded, not prevented.
-DTrace sees every `connect()` (the DNS resolver's socket included) and
-addressed `sendto()` of the app's processes, and found none in any run.
+**Result.** On macOS the app's outbound attempts are recorded, not prevented,
+during the installs, the launches and the suite. DTrace sees every
+`connect()` (the DNS resolver's socket included) and addressed `sendto()` of
+the app's processes, and found none in the final run.
 
 **Cause.** Two ways of blocking failed on GitHub's macOS runners.
 `sandbox-exec` with a no-network profile stops the app from starting, because
@@ -307,8 +308,8 @@ and the packaged tests still load it on every target.
 
 ### 8. A lock pressed during an unlock was undone by it (fixed)
 
-**Result.** On Windows x64 the keys test locked right after an unlock with the
-recovery key, and the window came back unlocked.
+**Result.** On Windows x64 the keys test pressed Lock while an unlock with the
+recovery key was still running, and the window came back unlocked.
 
 **Cause.** The local service handles each message as it comes. The lock found
 no open database, because the unlock was still deriving the key, and the
@@ -332,9 +333,9 @@ while it derived the key drops the key and answers `LOCKED`
   electron-builder ships and the AppImage needs one from the person.
 - **Windows file type.** The NSIS and MSI installers register `.korvin` for
   files; Explorer never applies it to a folder (item 1).
-- **Unsigned.** Nothing is signed yet. macOS arm64 runs only because
-  electron-builder gives the bundle an ad-hoc signature after the fuses
-  change; Gatekeeper still blocks a downloaded copy until the person allows it.
+- **Unsigned.** Nothing is signed yet. macOS arm64 runs only because the
+  packaging signs the bundle ad hoc again after flipping its fuses; Gatekeeper
+  still blocks a downloaded copy until the person allows it.
 - **Debugging port.** `--remote-debugging-port` is a Chromium switch no fuse
   turns off, so the release accepts it on its command line.
 
