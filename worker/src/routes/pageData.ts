@@ -20,7 +20,6 @@ import {
 } from "./registerClosures";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
-import { serviceAppointmentHandlers } from "./serviceAppointments";
 import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 import { vehicleHandlers } from "./vehicles";
 import type { RpcCtx, RpcHandler } from "./types";
@@ -40,7 +39,6 @@ const HANDLERS: Record<string, RpcHandler> = {
   ...registerClosureHandlers,
   ...vehicleHandlers,
   ...repairOrderHandlers,
-  ...serviceAppointmentHandlers,
   ...vehicleSalesListingHandlers,
   ...rentalAgreementHandlers,
   ...bookingHandlers,
@@ -101,8 +99,9 @@ function mapSale(row: any) {
     createdAt: new Date(row.createdAt).toISOString(), updatedAt: new Date(row.updatedAt ?? row.createdAt).toISOString(), version: 1,
   };
 }
+/** A customer row in the snake_case shape the pages read. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapCustomer(row: any) {
+export function mapCustomer(row: any) {
   return {
     id: row.publicId, store_id: 0, customer_type: row.customerType ?? "individual", full_name: row.fullName,
     avatar_url: row.avatarUrl ?? null, company_name: row.companyName ?? null, tax_id: row.taxId ?? null,
@@ -361,39 +360,6 @@ const getVehiclesPageData: RpcHandler = async (ctx) => {
   };
 };
 
-const getAppointmentsPageData: RpcHandler = async (ctx) => {
-  const [appointments, customers] = await Promise.all([
-    run<unknown[]>(ctx, "serviceAppointments.listServiceAppointments"),
-    run<unknown[]>(ctx, "customers.listCustomers"),
-  ]);
-  const now = new Date();
-  const weekEnd = new Date(now);
-  weekEnd.setDate(weekEnd.getDate() + 7);
-  const appointmentRows = appointments as Array<{
-    scheduledStart?: string;
-    status?: string;
-    source?: string;
-  }>;
-  const openStatuses = new Set(["scheduled", "confirmed", "in_progress"]);
-
-  return {
-    appointments,
-    customers: customers.map(mapCustomer),
-    metrics: {
-      upcomingThisWeek: appointmentRows.filter((appointment) => {
-        if (appointment.source === "closure") return false;
-        const start = new Date(appointment.scheduledStart ?? "");
-        return (
-          Number.isFinite(start.getTime()) &&
-          start >= now &&
-          start < weekEnd &&
-          openStatuses.has(appointment.status ?? "scheduled")
-        );
-      }).length,
-    },
-  };
-};
-
 const getAccommodationPageData: RpcHandler = async (ctx) => {
   const bookings = await run<unknown[]>(ctx, "bookings.listBookings");
   return { bookings, metrics: calculateAccommodationMetrics(bookings) };
@@ -408,7 +374,6 @@ export const pageDataHandlers: Record<string, RpcHandler> = {
   "pageData.getRegisterClosurePageData": getRegisterClosurePageData,
   "pageData.getInventoryPageData": getInventoryPageData,
   "pageData.getProcurementPageData": getProcurementPageData,
-  "pageData.getAppointmentsPageData": getAppointmentsPageData,
   "pageData.getVehiclesPageData": getVehiclesPageData,
   "pageData.getAccommodationPageData": getAccommodationPageData,
 };

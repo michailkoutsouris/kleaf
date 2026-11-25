@@ -5,7 +5,6 @@ import { createPool, getDb, getSql } from "./db/client";
 import { MUTATION_NAMES, rpcHandlers } from "./routes/registry";
 import { runDueSchedules } from "./routes/schedules";
 import { registerShareRoutes } from "./routes/share";
-import { registerBookingRoutes } from "./routes/booking";
 import { HttpError, requireOrgSession } from "./session";
 import { isRpcError, RpcError } from "./lib/rpc-error";
 import { requireClientMutationId } from "./lib/mutation-contract";
@@ -125,7 +124,7 @@ app.use("/api/*", async (c, next) => {
 // user-facing errors are thrown as HttpError and keep their own message.
 const GENERIC_SERVER_ERROR = "Something went wrong. Please try again.";
 
-// Custom routes (share, booking) throw HttpError for session/validation
+// Custom routes (share) throw HttpError for session/validation
 // failures; convert them to their intended status instead of a bare 500. The
 // RPC dispatcher still handles its own errors inline (returns typed bodies).
 app.onError((err, c) => {
@@ -183,14 +182,6 @@ app.use("/api/rpc/*", async (c, next) => {
   return next();
 });
 
-// Public booking page: token-capability slot reads + bookings (no session).
-app.use("/api/booking/*", async (c, next) => {
-  if (await overLimit(c.env.RL_EXTERNAL, clientIp(c))) {
-    return c.json({ error: "Rate limit exceeded" }, 429);
-  }
-  return next();
-});
-
 // Public share-links: token-capability reads + quote responses (no session).
 app.use("/api/share/*", async (c, next) => {
   if (await overLimit(c.env.RL_EXTERNAL, clientIp(c))) {
@@ -222,7 +213,6 @@ app.get("/api/health/database", async (c) => {
 });
 
 registerShareRoutes(app);
-registerBookingRoutes(app);
 
 // ── Business RPC dispatch ──────────────────────────────────────────────────
 app.post("/api/rpc/:name", async (c) => {

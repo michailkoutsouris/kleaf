@@ -19,6 +19,10 @@ import {
   serviceAppointmentHandlers,
   serviceAppointmentMutations,
 } from "./serviceAppointments";
+import {
+  serviceAppointmentPostgresHandlers,
+  serviceAppointmentPostgresMutations,
+} from "./serviceAppointmentsPostgres";
 import { vehicleHandlers, vehicleMutations } from "./vehicles";
 import { personnelHandlers, personnelMutations } from "./personnel";
 import {
@@ -49,7 +53,6 @@ import {
   vehicleSalesListingHandlers,
   vehicleSalesListingMutations,
 } from "./vehicleSalesListings";
-import { bookingSettingsHandlers, bookingSettingsMutations } from "./bookingSettings";
 import { settingsHandlers, settingsMutations } from "./settings";
 import { supplierHandlers, supplierMutations } from "./suppliers";
 import { rpcSchemas } from "../validation";
@@ -59,14 +62,13 @@ import type { LocalRpcHandler, RpcHandler } from "./types";
 // the client uses in getMutationReference() (src/lib/local-sync.ts) and
 // convexQuery references. Phase 4 grows this map toward all 173 functions.
 export const rpcHandlers: Record<string, RpcHandler> = {
-  ...bookingSettingsHandlers,
   ...inventoryHandlers,
   ...purchaseOrderHandlers,
   ...customerSaleHandlers,
   ...registerClosureHandlers,
   ...invoiceHandlers,
   ...vehicleHandlers,
-  ...serviceAppointmentHandlers,
+  ...serviceAppointmentPostgresHandlers,
   ...repairOrderHandlers,
   ...vehicleSalesListingHandlers,
   ...rentalAgreementHandlers,
@@ -103,6 +105,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...shiftHandlers,
   ...calendarHandlers,
   ...crmHandlers,
+  ...serviceAppointmentHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
@@ -130,7 +133,6 @@ export const MUTATION_NAMES = new Set<string>([
   ...businessProfileMutations,
   ...personnelMutations,
   ...settingsMutations,
-  ...bookingSettingsMutations,
   ...inventoryMutations,
   ...purchaseOrderMutations,
   ...catalogMutations,
@@ -140,6 +142,7 @@ export const MUTATION_NAMES = new Set<string>([
   ...invoiceMutations,
   ...vehicleMutations,
   ...serviceAppointmentMutations,
+  ...serviceAppointmentPostgresMutations,
   ...repairOrderMutations,
   ...vehicleSalesListingMutations,
   ...rentalAgreementMutations,

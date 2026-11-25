@@ -24,6 +24,10 @@ describe("external-effects registry", () => {
     expect(registered.filter((name) => !audited.has(name))).toEqual([]);
   });
 
+  it("has no public booking page or appointment confirmation email left", () => {
+    expect(registry).not.toMatch(/emailServiceAppointmentConfirmation|\/api\/booking/);
+  });
+
   it("audits every custom endpoint", () => {
     const src = join(__dirname, "../src");
     const endpoints = readdirSync(src, { recursive: true, encoding: "utf8" })
@@ -39,8 +43,6 @@ describe("external-effects registry", () => {
     const effects = tableRows(section("External effects"));
     expect(effects.length).toBeGreaterThan(10);
     for (const row of effects) expect(row).toMatch(/\| (Removed|Replaced)[^|]*#\d+[^|]*\|\s*$/);
-    for (const effect of ["Client-registry transmission", "Appointment confirmation email"]) {
-      expect(effects.some((row) => row.startsWith(`| \`${effect}\``))).toBe(true);
-    }
+    expect(effects.some((row) => row.startsWith("| `Client-registry transmission`"))).toBe(true);
   });
 });
