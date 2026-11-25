@@ -23,7 +23,9 @@ const config: Configuration = {
   npmRebuild: false,
   nodeGypRebuild: false,
   buildDependenciesFromSource: false,
-  asar: true,
+  // Only the .node file is unpacked: the module's JavaScript stays inside the
+  // archive that ASAR integrity covers.
+  asar: { smartUnpack: false },
   asarUnpack: ["node_modules/better-sqlite3/prebuilds/*.node"],
   files: ["**/*", "!node_modules/better-sqlite3/prebuilds/*", "node_modules/better-sqlite3/prebuilds/${platform}-${arch}.node"],
 

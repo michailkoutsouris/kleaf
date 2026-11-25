@@ -242,7 +242,7 @@ async function install() {
     const local = process.env.LOCALAPPDATA!;
     const where = () =>
       [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
-        .flatMap((dir) => [join(dir, "LM Korvin", "LM Korvin.exe"), join(dir, "LM Korvin contributors", "LM Korvin", "LM Korvin.exe")])
+        .flatMap((dir) => ["lm-korvin", "LM Korvin"].map((folder) => join(dir, folder, "LM Korvin.exe")))
         .find(existsSync);
     const msiexec = "C:\\Windows\\System32\\msiexec.exe";
     const msi = find(".msi");

@@ -64,6 +64,8 @@ jobs:
           sudo rm -f /var/lib/man-db/auto-update
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump sqlcipher gnome-keyring dbus-x11 libglib2.0-bin cups cups-pdf
+          # What the deb depends on, which any desktop Ubuntu has: dpkg installs offline but resolves nothing.
+          sudo apt-get install -y --no-install-recommends libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
           sudo systemctl start cups
           echo "SQLCIPHER=$(command -v sqlcipher)" >> "$GITHUB_ENV"
           lpstat -p PDF && echo "KORVIN_TEST_PRINTER=PDF" >> "$GITHUB_ENV" || true
@@ -180,7 +182,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo rm -f /var/lib/man-db/auto-update
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump \
+            libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
       # No install scripts: workerd (a web-era dependency) has no Windows arm64
       # build, and nothing here needs one (Electron is fetched by desktop:package).
       - name: Install
