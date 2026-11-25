@@ -110,6 +110,7 @@ test("with the business profile left empty, every page on the business file work
   for (const [path, heading] of [
     ["/operations/customers", "Customers"],
     ["/operations/locations", "Locations"],
+    ["/operations/products-services", "Products & Services"],
     ["/operations/history", "History"],
     ["/settings/organization", "Settings"],
   ]) {
