@@ -271,7 +271,9 @@ const SuppliersAndOrdersService = () => {
     });
   };
 
-  const showInitialSkeleton = procurementInitialLoading || suppliersInitialLoading;
+  // The suppliers tab needs only the supplier list, so a page-data refetch never remounts it.
+  const showInitialSkeleton =
+    suppliersInitialLoading || (activeTab !== "suppliers" && procurementInitialLoading);
 
   useSetPageActions(
     <>
@@ -373,7 +375,7 @@ const SuppliersAndOrdersService = () => {
               className="pt-1"
               title={t("Directory")}
             />
-            {hasResolvedProcurementPage && suppliers.length === 0 ? (
+            {suppliersData !== undefined && suppliers.length === 0 ? (
               <Card>
                 <CardContent className="py-10">
                   <EmptyState

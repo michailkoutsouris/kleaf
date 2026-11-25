@@ -105,7 +105,7 @@ const SupplierDetailPage = () => {
       { enabled: hasValidSupplierId },
     );
 
-  const { data: ordersQueryData, isPending: ordersInitialLoading } =
+  const { data: ordersQueryData } =
     useRpcQuery(
       api.purchaseOrders.listPurchaseOrders,
       { supplierId: parsedSupplierId },
@@ -134,11 +134,9 @@ const SupplierDetailPage = () => {
     [productsQueryData],
   );
 
-  const isLoading =
-    hasValidSupplierId &&
-    (supplierInitialLoading || ordersInitialLoading);
-  const hasResolvedSupplierDetail =
-    supplierQueryData !== undefined && ordersQueryData !== undefined;
+  // The supplier alone decides loading and not-found: its orders follow when they load.
+  const isLoading = hasValidSupplierId && supplierInitialLoading;
+  const hasResolvedSupplierDetail = supplierQueryData !== undefined;
   const locale = formatLocale(); // memo key: formats changed
 
   useEffect(() => {
