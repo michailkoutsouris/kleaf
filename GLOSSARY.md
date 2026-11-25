@@ -39,6 +39,16 @@ _Avoid_: booking page, online booking
 Time a staff member is off, one-off or repeating weekly or monthly, all day or by hours. It removes their slots from the internal schedule.  
 _Avoid_: holiday, absence (when meaning the rule)
 
+### Purchasing
+
+**Expense**  
+A bill the business pays, recorded on the Expenses tab: a purchase order with no lines, only an amount, a supplier and a title. It never changes stock.  
+_Avoid_: core bill
+
+**Recurring expense**  
+Rent, a utility or a subscription that falls due by a cadence (weekly, monthly, quarterly or yearly). When it is due, the owner posts it: one click creates its expense, dated on the due date, and moves the next due date on. Nothing posts on its own.  
+_Avoid_: automatic bill, scheduled payment
+
 ### Documents
 
 **Business profile**  
