@@ -3,6 +3,7 @@
 // email that reuses the document-email transport (Resend).
 import { and, eq } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
+import { businessCurrency } from "../lib/businessCurrency";
 import { customerSales, customers } from "../db/schema";
 import {
   emailConfigured,
@@ -157,7 +158,7 @@ const sendReminder: RpcHandler = async ({ db, env, session, args, pool }) => {
 
   const language = String(args.language ?? "el") === "en" ? "en" : "el";
   const name = customer.companyName || customer.fullName || (language === "en" ? "customer" : "πελάτη");
-  const amountStr = `${outstanding.toFixed(2)} €`;
+  const amountStr = `${outstanding.toFixed(2)} ${(await businessCurrency(db, orgId)) ?? ""}`.trim();
   const subject =
     (typeof args.subject === "string" && args.subject.trim()) ||
     (language === "en" ? `Payment reminder — ${amountStr} outstanding` : `Υπενθύμιση πληρωμής — υπόλοιπο ${amountStr}`);

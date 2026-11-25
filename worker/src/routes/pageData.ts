@@ -9,7 +9,7 @@ import {
   settings,
 } from "../db/schema";
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../lib/geo";
-import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode } from "../lib/normalize";
+import { normalizeCurrencyCode } from "../lib/normalize";
 import { bookingHandlers } from "./bookings";
 import { catalogHandlers } from "./catalog";
 import { customerSaleHandlers } from "./customerSales";
@@ -290,8 +290,8 @@ async function getCorePageRows(db: Db, orgId: string) {
   );
 
   const coreSettings = typeof settingsRow?.deletedAt === "number"
-    ? { baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT, currency: DEFAULT_CURRENCY_CODE }
-    : { baseRegisterAmount: Number(settingsRow?.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT), currency: normalizeCurrencyCode(settingsRow?.currency ?? undefined) || DEFAULT_CURRENCY_CODE };
+    ? { baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT, currency: null }
+    : { baseRegisterAmount: Number(settingsRow?.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT), currency: normalizeCurrencyCode(settingsRow?.currency) };
 
   return { suppliers: coreSuppliers, bills: coreBills, closureData: { items: closureItems, suggestions }, settings: coreSettings };
 }

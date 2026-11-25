@@ -40,7 +40,6 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
       accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().nullable(),
       languages: z.array(z.enum(["el", "en"])).min(1).max(2).optional().nullable(),
       defaultLanguage: z.enum(["el", "en"]).optional().nullable(),
-      bookingCurrency: z.string().regex(/^[A-Z]{3}$/).optional().nullable(),
       timezone: z.string().min(1).max(100).optional().nullable(),
       homeUrl: z.string().max(200).optional().nullable(),
       staffClosures: z.array(z.object({

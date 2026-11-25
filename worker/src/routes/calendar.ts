@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
+import { businessCurrency } from "../lib/businessCurrency";
 import {
   bookings,
   calendarEvents,
@@ -162,9 +163,9 @@ function activeRow<T extends { deletedAt: number | null; isActive?: boolean | nu
 function notDeleted<T extends { deletedAt: number | null }>(row: T) {
   return row.deletedAt == null;
 }
-function moneyDescription(value: number | null | undefined, currency = "EUR") {
+function moneyDescription(value: number | null | undefined, currency: string | null) {
   if (!Number.isFinite(value)) return undefined;
-  return `${currency} ${Number(value ?? 0).toFixed(2)}`;
+  return `${currency ?? ""} ${Number(value ?? 0).toFixed(2)}`.trim();
 }
 function vehicleTitle(vehicle: Vehicle | undefined) {
   if (!vehicle) return "Vehicle";
@@ -272,6 +273,7 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
   const itemByPublicId = new Map(inventoryItemRows.filter(activeRow).map((i) => [i.publicId, i] as const));
   const orderByPublicId = new Map(purchaseOrderRows.filter(notDeleted).map((o) => [o.publicId, o] as const));
   const invTotal = (inv: typeof invoices.$inferSelect) => Number((inv.totals as { total?: number } | null)?.total ?? 0);
+  const currency = await businessCurrency(db, orgId);
 
   const events: CalendarEventProjection[] = [];
 
@@ -290,14 +292,14 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
       id: `customer-sale:${sale.publicId}`, calendarId: "sales",
       title: ["Sale", customer?.fullName || sale.publicId].join(": "), start: sale.saleDate ?? "", allDay: true,
       editable: false, source: "operation", recordId: sale.publicId, recordTable: "customerSales",
-      sourceRoute: "/operations/sales", description: moneyDescription(sale.amount), amount: sale.amount ?? undefined,
+      sourceRoute: "/operations/sales", description: moneyDescription(sale.amount, currency), amount: sale.amount ?? undefined,
     });
   }
   for (const sale of dailySaleRows.filter(notDeleted)) {
     pushEvent(events, {
       id: `daily-sale:${sale.id}`, calendarId: "sales", title: "Daily sales", start: sale.date ?? "", allDay: true,
       editable: false, source: "operation", recordTable: "sales", sourceRoute: "/operations/sales",
-      description: moneyDescription(sale.totalAmount), amount: sale.totalAmount ?? undefined,
+      description: moneyDescription(sale.totalAmount, currency), amount: sale.totalAmount ?? undefined,
     });
   }
   for (const closure of registerClosureRows.filter(notDeleted)) {
@@ -305,7 +307,7 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
       id: `register-closure:${closure.publicId}`, calendarId: "register-closure", title: "Register closure",
       start: closure.date, allDay: true, editable: false, source: "operation", recordId: closure.publicId,
       recordTable: "registerClosures", sourceRoute: "/operations/register-closure",
-      description: moneyDescription(closure.totalSales), amount: closure.totalSales ?? undefined,
+      description: moneyDescription(closure.totalSales, currency), amount: closure.totalSales ?? undefined,
     });
   }
   for (const order of purchaseOrderRows.filter(notDeleted)) {
@@ -320,8 +322,8 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
     pushEvent(events, { id: `purchase-order-receipt:${receipt.publicId}`, calendarId: "suppliers-orders", title: `Receipt · ${order?.publicId ?? receipt.publicId}`, start: receipt.receiptDate ?? "", allDay: true, editable: false, source: "operation", recordId: receipt.publicId, recordTable: "purchaseOrderReceipts", sourceRoute: "/operations/suppliers-orders?tab=orders", status: receipt.status ?? undefined });
   }
   for (const invoice of invoiceRows.filter(notDeleted)) {
-    pushEvent(events, { id: `invoice:${invoice.publicId}:issue`, calendarId: "invoicing", title: `Invoice issued · ${invoice.publicId}`, start: invoice.issueDate, allDay: true, editable: false, source: "operation", recordId: invoice.publicId, recordTable: "invoices", sourceRoute: `/operations/invoicing?invoice=${invoice.publicId}`, description: moneyDescription(invTotal(invoice), invoice.currency ?? "EUR"), amount: invTotal(invoice) });
-    pushEvent(events, { id: `invoice:${invoice.publicId}:due`, calendarId: "invoicing", title: `Invoice due · ${invoice.publicId}`, start: invoice.dueDate ?? "", allDay: true, editable: false, source: "operation", recordId: invoice.publicId, recordTable: "invoices", sourceRoute: `/operations/invoicing?invoice=${invoice.publicId}`, description: moneyDescription(invTotal(invoice), invoice.currency ?? "EUR"), amount: invTotal(invoice) });
+    pushEvent(events, { id: `invoice:${invoice.publicId}:issue`, calendarId: "invoicing", title: `Invoice issued · ${invoice.publicId}`, start: invoice.issueDate, allDay: true, editable: false, source: "operation", recordId: invoice.publicId, recordTable: "invoices", sourceRoute: `/operations/invoicing?invoice=${invoice.publicId}`, description: moneyDescription(invTotal(invoice), invoice.currency), amount: invTotal(invoice) });
+    pushEvent(events, { id: `invoice:${invoice.publicId}:due`, calendarId: "invoicing", title: `Invoice due · ${invoice.publicId}`, start: invoice.dueDate ?? "", allDay: true, editable: false, source: "operation", recordId: invoice.publicId, recordTable: "invoices", sourceRoute: `/operations/invoicing?invoice=${invoice.publicId}`, description: moneyDescription(invTotal(invoice), invoice.currency), amount: invTotal(invoice) });
   }
   for (const person of personnelRows.filter(activeRow)) {
     const desc = person.department ?? person.officialTitleLabelEn ?? undefined;

@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { createPool, type Db } from "../db/client";
+import { businessCurrency } from "../lib/businessCurrency";
 import { guardDeleteInTransaction } from "../lib/deleteGuard";
 import { requireLocation, resolveRequiredLocation } from "./locationsPostgres";
 import {
@@ -31,7 +32,6 @@ import {
   safeNormalizePublicId,
 } from "../lib/publicIds";
 import {
-  DEFAULT_CURRENCY_CODE,
   normalizeCurrencyCode,
   toOptionalString,
 } from "../lib/normalize";
@@ -141,7 +141,7 @@ export function supplierBase(s: Supplier) {
     paymentTerms: s.paymentTerms ?? "net_30",
     paymentMethod: s.paymentMethod ?? "bank_transfer",
     creditLimit: s.creditLimit ?? undefined,
-    currency: normalizeCurrencyCode(s.currency) || DEFAULT_CURRENCY_CODE,
+    currency: normalizeCurrencyCode(s.currency),
     bankName: s.bankName ?? undefined,
     bankIban: s.bankIban ?? undefined,
     rating: s.rating ?? undefined,
@@ -421,9 +421,12 @@ const upsertInventorySupplier: RpcHandler = async ({ env, pool, session, args })
           (candidate) => publicIdExists(tx, inventorySuppliers, organizationId, candidate),
         );
         const now = Date.now();
+        // A supplier that names no currency keeps its own, or takes the business currency.
+        const currency = payload.currency ?? existingSupplier?.currency ?? (await businessCurrency(tx, organizationId));
         if (existingSupplier) {
           const updated = await tx.update(inventorySuppliers).set({
             ...payload,
+            currency,
             deletedAt: null,
             deletedByUserId: null,
             ...(args.syncId ? { syncId: args.syncId } : {}),
@@ -451,6 +454,7 @@ const upsertInventorySupplier: RpcHandler = async ({ env, pool, session, args })
             createdAt: now,
             ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
             ...payload,
+            currency,
           });
         }
         if (Array.isArray(args.contacts)) {

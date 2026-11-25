@@ -117,8 +117,7 @@ export function toCsv(headers: string[], rows: Array<Array<unknown>>): string {
   return [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
 }
 
-const money = (v: number) =>
-  `€${Number(v ?? 0).toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (v: number) => Number(v ?? 0).toFixed(2);
 
 function htmlTable(headers: string[], rows: Array<Array<unknown>>): string {
   const th = headers.map((h) => `<th align="left" style="padding:6px 12px;border-bottom:2px solid #ddd">${esc(h)}</th>`).join("");
