@@ -1,0 +1,354 @@
+# Packaged app spike: the first-milestone gate
+
+Issue #12, 2026-11-25. This is the feasibility gate the spec puts before any
+module port: the packaged Electron app with SQLite3 Multiple Ciphers, on
+macOS, Windows and Linux, each on x64 and arm64. This page records what CI
+measured and every gate item that failed, with its cause and a proposed
+change.
+
+Source: run [45528943914](https://github.com/michailkoutsouris/lm-korvin/actions/runs/45528943914)
+of the `Desktop packages` workflow on branch `ticket/11`; its
+`measurements-*` artifacts hold the raw numbers. Earlier runs on the branch
+found the failed items below.
+
+## How it is checked
+
+`.github/workflows/desktop.yml` runs one job per target on GitHub-hosted
+runners: `macos-15` (arm64), `macos-15-intel` (x64), `windows-2022` (x64),
+`windows-11-arm` (arm64), `ubuntu-22.04` (x64) and `ubuntu-22.04-arm`
+(arm64). Each job does the following:
+
+1. It builds the unsigned installers for its own arch with `bun run
+   desktop:package --x64` or `--arm64`. The release fuses are flipped and
+   checked after packing, before any installer is made (`desktop/fuses.ts`),
+   so a wrong fuse fails the job.
+2. It installs every package with the network disconnected, checks the
+   installed app's fuses again, and launches each install offline
+   (`desktop/ci/spike.ts install`). A launch passes when the app is still
+   running after 20 s and has created its user data.
+3. It turns the kept install into the test build: the same files with the
+   inspector fuse on, because Playwright's Electron launcher needs it
+   (`desktop/ci/spike.ts test-build`).
+4. It runs the whole desktop suite (`desktop/e2e/*.spec.ts`) on the test build
+   with all outbound traffic blocked and monitored (`desktop/ci/spike.ts
+   offline`). Before each monitored run, a control process tries a host lookup
+   and a connection, and the run fails unless the monitor saw them. The one
+   test that makes a lookup on purpose (the in-suite monitor's own check) runs
+   in a step of its own.
+
+A second job on macOS arm64, Windows x64 and Linux x64 then restores the
+first-milestone backup that every target made, with that backup's recovery
+key, offline and monitored, and checks the customer ID and the attachment's
+checksum.
+
+Blocking and monitoring per OS:
+
+| OS | Blocked by | Monitored by |
+| --- | --- | --- |
+| Linux | A network namespace whose only routes lead into a dummy interface | `tcpdump` on every interface of the namespace, everything except the harness's own loopback TCP |
+| macOS | Not blocked (see failed item 5) | DTrace on every `connect()` and addressed `sendto()` of the app's processes, including the DNS resolver's socket |
+| Windows | A firewall rule blocking the app's executable (every app process runs it) | Audited refusals (Security event 5157), and DNS client queries matched to the app's process ids |
+
+Inside the suite, `offline.spec.ts` also reads Chromium's network log and
+samples the app's sockets with lsof (macOS, Linux) or netstat (Windows).
+
+## Results
+
+Per gate item and target. "Expected fail" means the packaged test is marked
+as an expected failure, so it fails CI if the behaviour ever changes; see the
+failed items below.
+
+| Gate item | macOS arm64 | macOS x64 | Windows x64 | Windows arm64 | Linux x64 | Linux arm64 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Unsigned installers built | dmg | dmg | NSIS, MSI | NSIS, MSI | AppImage, deb, rpm | AppImage, deb, rpm |
+| Release fuses checked before any installer, and again on each install | pass | pass | pass | pass | pass | pass |
+| Each package installs and launches with the network disconnected | pass, monitored only (item 5) | pass, monitored only (item 5) | pass | pass | pass | pass |
+| First-milestone acceptance on the test build | pass | pass | pass | pass | pass | pass |
+| Plaintext-marker scan after a forced exit | pass | pass | pass | pass | pass | pass |
+| Blocked and monitored run (first run, printing, backup, restore and the rest of the suite) | pass, monitored only (item 5) | pass, monitored only (item 5) | pass | pass | pass | pass |
+| Session block, CSP and permission handler (#13) | pass | pass | pass | pass | pass | pass |
+| Database settings read back from the packaged app | pass | pass | pass | pass | pass | pass |
+| Business file is one item of the app's type, and opens from the file manager (story 18) | pass | pass | expected fail | expected fail | expected fail | expected fail |
+| Backup made here restores on macOS arm64, Windows x64 and Linux x64 with its recovery key, same customer ID and attachment checksum | pass | pass | pass | pass | pass | pass |
+
+## Measurements per target
+
+### Installer size
+
+Unsigned, Electron 45.4.1, version 0.1.0, in megabytes (10^6 bytes).
+
+| Target | Installers |
+| --- | --- |
+| macOS arm64 | dmg 125.8 |
+| macOS x64 | dmg 131.8 |
+| Windows x64 | NSIS 124.3, MSI 130.8 |
+| Windows arm64 | NSIS 118.3, MSI 125.2 |
+| Linux x64 | AppImage 131.1, deb 105.4, rpm 94.1 |
+| Linux arm64 | AppImage 132.2, deb 100.2, rpm 89.1 |
+
+That is in line with other Electron apps (Actual Budget's dmg is 139 MB,
+`docs/offline-research/desktop-shell.md`).
+
+### Native-module loading on x64 and arm64
+
+On all six targets, the local service loaded SQLite3 Multiple Ciphers 2.7.1
+from the target's own prebuild (`darwin-arm64.node`, `darwin-x64.node`,
+`win32-x64.node`, `win32-arm64.node`, `linux-x64.node`, `linux-arm64.node`),
+unpacked from the ASAR archive, with nothing rebuilt. The packaged test
+checks that the unpacked folder holds exactly that one prebuild. Only the
+`.node` file is unpacked; the module's JavaScript stays inside the archive
+that ASAR integrity covers.
+
+### Database configuration (read back from the packaged app)
+
+Identical on all six targets, for the writer and the reader connection:
+`journal_mode` WAL, `synchronous` 2 (FULL), `temp_store` 2 (MEMORY),
+`foreign_keys` 1, cipher `sqlcipher` with `legacy` 4 (SQLCipher 4: 4096-byte
+pages, HMAC-SHA512, PBKDF2-HMAC-SHA512), and the reader `query_only`. The
+database file has no SQLite header in the clear.
+
+### Linux glibc floor
+
+Measured with `objdump -T` over every ELF file of the installed deb (x64 and
+arm64 alike):
+
+| Part | Needs |
+| --- | --- |
+| Electron (the executable, its libraries, `chrome-sandbox`, `chrome_crashpad_handler`) | GLIBC_2.25; no libstdc++ (Electron links its own) |
+| SQLite3 Multiple Ciphers prebuild | GLIBC_2.34 and GLIBCXX_3.4.29 |
+
+So the SQLite module sets the floor: glibc 2.34 and libstdc++ from GCC 11,
+which means Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9 or later. Ubuntu 20.04
+and Debian 11 cannot run the app. The CI runners are Ubuntu 22.04 (glibc
+2.35).
+
+### Printing the recovery key
+
+| Target | Print view | PDF (Chromium's print path) | OS print queue |
+| --- | --- | --- | --- |
+| macOS | the sheet only: reminder and key | 1 page | CUPS file queue: printed |
+| Windows | the sheet only | 1 page | "Microsoft Print To PDF" on a file port: printed |
+| Linux | the sheet only | 1 page | CUPS-PDF: printed |
+
+The print view first came out blank (failed item 2, fixed). Paper on a real
+printer has not been tried: that needs a person with a printer.
+
+### Accessibility (axe-core, setup, unlock and customers)
+
+The same on every target: no critical findings. Serious: `color-contrast` on
+the unlock screen, and `aria-hidden-focus` and `label-content-name-mismatch` on
+the customers page. Moderate: `page-has-heading-one` on setup and unlock, and
+`heading-order` on customers. See failed item 6. A screen-reader pass
+(VoiceOver, Narrator, Orca) needs a person.
+
+### SQLCipher tools
+
+| Tool | Opens a copy with the revealed raw key |
+| --- | --- |
+| SQLCipher 4.20.0 community (Homebrew, macOS arm64) | yes |
+| SQLCipher 4.18.0 community (Homebrew, macOS x64) | yes |
+| SQLCipher 4.6.1 community (built from source, Linux x64 and arm64) | yes |
+| SQLCipher 3.4.1 (Ubuntu 22.04's `sqlcipher` package) | no: "file is encrypted or is not a database" |
+
+SQLCipher 3 cannot read the SQLCipher 4 format, as
+`docs/open-with-sqlcipher.md` already says. Windows has no packaged SQLCipher
+tool and was not checked; the file format is the same everywhere.
+
+### Linux keyring backend
+
+| Session | `safeStorage.getSelectedStorageBackend()` | A real keyring? |
+| --- | --- | --- |
+| No keyring daemon (headless CI) | `basic_text` | no: the "Remember" option must stay hidden |
+| GNOME Keyring unlocked on D-Bus, no desktop named | `basic_text` | no |
+| GNOME Keyring unlocked on D-Bus, `XDG_CURRENT_DESKTOP=GNOME` | `gnome_libsecret` | yes |
+
+`basic_text` is Electron's hard-coded fallback key, so it must never count as a
+keyring. Chromium chooses the backend from the desktop environment, not from
+whichever keyring is running: on a desktop it does not know (a tiling window
+manager, say) it falls back to `basic_text` even with a keyring daemon up. So
+`getSelectedStorageBackend()` is a sound test: offer "Remember" only for
+`gnome_libsecret` or a `kwallet` backend. KDE's KWallet has not been tried.
+
+### Plaintext-marker scan
+
+After a forced kill of every app process mid-session, with the business file
+unlocked and its WAL file still present, no app-owned file held the
+customer's name (UTF-8 or UTF-16), a slice of the attachment's stored bytes,
+or the same bytes in base64. It scanned 58 to 74 files per target: the
+business file folder, the backups, the user data, logs, crash dumps, the
+OS's cache folders for the app, macOS's saved application state, and every
+file changed in the temp folder during the test.
+
+
+## Gate items that failed, with cause and proposed change
+
+### 1. A business file is not one item on Windows and Linux (story 18)
+
+**Result.** macOS passes: Finder reports the folder as a package of kind "LM
+Korvin business file", and `open` on it (what a double-click does) opens it
+in the running app, locked. On Windows, Explorer shows it as a "File folder"
+and a double-click opens the folder. On Linux, GIO reports
+`inode/directory` and the file manager opens the folder. The packaged test
+marks this as an expected failure on Windows and Linux, so it starts failing
+if either ever passes.
+
+**Cause.** A business file is a folder (`business.db`, its WAL files and
+`key-envelope.json`, ADR-0002). Only macOS has document packages: a folder
+whose extension an app declares as a package type. Explorer and the Linux
+file managers apply file types to files only; a folder's type is always
+"folder", whatever its name, and no installer-level association changes that.
+
+**Proposed change** (for a decision before the port starts):
+
+- **A. Keep the folder and change story 18 for Windows and Linux.** The folder
+  gets the app's icon and type name where each OS allows it (a `desktop.ini`
+  with `IconResource` and `InfoTip` on Windows, marked read-only so Explorer
+  honours it; a `.directory` file for KDE), the app gains "Open in LM Korvin"
+  for folders ending in `.korvin` (a `Directory\shell` verb on Windows, a
+  file-manager action on Linux), and the app accepts a business file's path on
+  its command line. The folder still opens as a folder on a double-click.
+- **B. Make the business file one file everywhere.** The database file itself
+  becomes `<name>.korvin`, and the key envelope moves into a small plaintext
+  header written ahead of the encrypted pages through a SQLite VFS. This costs
+  a custom VFS in the addon (none of the prebuilds have one), and WAL still
+  adds `-wal` and `-shm` files beside it while the file is open, so it is one
+  item only while closed.
+
+A is a small change and keeps ADR-0002. B is the only way to meet story 18 as
+written on Windows and Linux, and needs its own spike.
+
+### 2. The recovery key printed as a blank page (fixed)
+
+**Result.** The print view of the recovery-key sheet showed nothing: the
+printing check found the sheet hidden in print media on every OS.
+
+**Cause.** `src/index.css` hid everything while a print sheet is on screen
+with `body:has(.korvin-print-sheet) *` and showed the sheet with
+`.korvin-print-sheet`, which is less specific, so the sheet stayed hidden.
+
+**Change made.** The showing rule now carries the same `body:has(...)`
+prefix. The packaged test asserts that the print view shows the key and none
+of the screen's controls.
+
+### 3. Windows and Linux fetched spellchecker dictionaries at start (fixed)
+
+**Result.** The first blocked launch of the AppImage caught 56 host lookups
+for `redirector.gvt1.com` within a second of start.
+
+**Cause.** On Windows and Linux, Chromium downloads Hunspell dictionaries for
+the system language from Google's CDN when a window starts. The network
+policy did turn the spellchecker off, but the download comes from the browser
+process, which the session's request block does not see.
+
+**Change made.** Windows and Linux windows run with `spellcheck: false`, the
+session has no spellchecker languages, and the dictionary address points at
+the app protocol (`desktop/network-policy.ts`). macOS keeps its own offline
+spellchecker. Lesson for later tickets: the session block covers only
+requests from pages, so every Chromium feature that fetches on its own must
+be switched off at its source.
+
+### 4. Windows looked up "wpad" at start (fixed)
+
+**Result.** The blocked launch of the MSI install caught four DNS lookups of
+`wpad` made by `LM Korvin.exe` itself.
+
+**Cause.** Chromium's proxy auto-discovery (WPAD), on by default on Windows.
+
+**Change made.** The app starts with `--no-proxy-server` (`desktop/main.ts`):
+it makes no network requests, so it has no proxy to find.
+
+### 5. macOS runs are monitored, not blocked
+
+**Result.** On macOS the app's outbound attempts are recorded, not prevented.
+DTrace sees every `connect()` (the DNS resolver's socket included) and
+addressed `sendto()` of the app's processes, and found none in any run.
+
+**Cause.** Two ways of blocking failed on GitHub's macOS runners.
+`sandbox-exec` with a no-network profile stops the app from starting, because
+Chromium's helpers cannot apply their own sandbox inside another one
+("sandbox initialization failed: Operation not permitted"). `pf` cannot tell
+the app's traffic from the runner's own: both run as the same user, and
+blocking that user cuts the job off from GitHub.
+
+On Windows the firewall blocks the app's connections, but a host lookup is
+made by the DNS client service for the app, so a lookup would be seen
+(through the DNS client log), not prevented.
+
+**Proposed change.** Run the macOS blocked-egress job on a machine whose whole
+network can be cut for the run: a self-hosted Mac or a macOS VM (for example
+Tart) with its network interface removed during the test, or a dedicated test
+user with a `pf` user rule. Until then the macOS result rests on the DTrace
+monitor, which the control attempt proves on every run.
+
+### 6. Accessibility: serious axe findings on unlock and customers
+
+**Result.** No critical findings (the gate). Serious findings, the same on
+every target: `color-contrast` on the unlock screen, and `aria-hidden-focus`
+and `label-content-name-mismatch` on the customers page. Moderate findings:
+`page-has-heading-one` on setup and unlock, and `heading-order` on customers.
+A screen-reader pass (VoiceOver, Narrator, Orca) needs a person.
+
+**Proposed change.** A ticket to fix the three serious findings before the
+customers page is used as the port template. It would raise the unlock
+screen's muted-text contrast, keep focusable content out of `aria-hidden`
+regions on the customers page, and make each visible label part of its
+control's accessible name.
+
+### 7. The SQLite module's JavaScript sat outside the ASAR archive (fixed)
+
+**Result.** On Windows, the MSI log listed
+`app.asar.unpacked\node_modules\better-sqlite3\lib\*.js`.
+
+**Cause.** electron-builder's smart unpack moves a native module's whole
+folder out of the archive, beyond ASAR integrity's reach.
+
+**Change made.** `asar.smartUnpack` is off. Only the `.node` file is unpacked,
+and the packaged tests still load it on every target.
+
+### 8. A lock pressed during an unlock was undone by it (fixed)
+
+**Result.** On Windows x64 the keys test locked right after an unlock with the
+recovery key, and the window came back unlocked.
+
+**Cause.** The local service handles each message as it comes. The lock found
+no open database, because the unlock was still deriving the key, and the
+unlock then opened the business file after the lock.
+
+**Change made.** The service counts locks. An unlock that sees a lock arrive
+while it derived the key drops the key and answers `LOCKED`
+(`worker/tests/local/business-file.test.ts`, "a lock during an unlock").
+
+## Notes for the release work
+
+- **deb offline.** `dpkg -i` installs offline but resolves no dependencies.
+  The deb needs `libgtk-3-0`, `libnotify4`, `libnss3`, `libxss1`, `libxtst6`,
+  `xdg-utils`, `libatspi2.0-0`, `libuuid1` and `libsecret-1-0`, which a
+  desktop Ubuntu has; the CI image lacked `libnotify4`. On a machine without
+  them, the AppImage is the offline choice. The rpm was installed with `rpm -i
+  --nodeps` on Ubuntu, not on a Fedora system.
+- **Linux sandbox.** The suite runs with Chromium's sandbox on (`chromiumSandbox:
+  true`). Ubuntu 22.04 allows unprivileged user namespaces; Ubuntu 24.04
+  restricts them through AppArmor, where the deb installs the AppArmor profile
+  electron-builder ships and the AppImage needs one from the person.
+- **Windows file type.** The NSIS and MSI installers register `.korvin` for
+  files; Explorer never applies it to a folder (item 1).
+- **Unsigned.** Nothing is signed yet. macOS arm64 runs only because
+  electron-builder gives the bundle an ad-hoc signature after the fuses
+  change; Gatekeeper still blocks a downloaded copy until the person allows it.
+- **Debugging port.** `--remote-debugging-port` is a Chromium switch no fuse
+  turns off, so the release accepts it on its command line.
+
+## Reproduce locally (macOS)
+
+```sh
+bun run desktop:package --arm64           # installers in desktop/build/release
+cp -R "desktop/build/release/mac-arm64/LM Korvin.app" /tmp/
+bun desktop/fuses.ts check "/tmp/LM Korvin.app"
+bun desktop/fuses.ts test-build "/tmp/LM Korvin.app"
+KORVIN_APP="/tmp/LM Korvin.app/Contents/MacOS/LM Korvin" \
+  npx playwright test --config desktop/e2e/playwright.config.ts
+```
+
+Set `SQLCIPHER` to a SQLCipher command-line tool to add the interoperability
+check. The file-manager test needs the app installed in `/Applications` and
+registered with LaunchServices, as CI does.
