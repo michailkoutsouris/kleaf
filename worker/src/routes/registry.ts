@@ -51,7 +51,7 @@ import {
 } from "./vehicleSalesListings";
 import { bookingSettingsHandlers, bookingSettingsMutations } from "./bookingSettings";
 import { settingsHandlers, settingsMutations } from "./settings";
-import { supplierHandlers } from "./suppliers";
+import { supplierHandlers, supplierMutations } from "./suppliers";
 import { rpcSchemas } from "../validation";
 import type { LocalRpcHandler, RpcHandler } from "./types";
 
@@ -126,7 +126,7 @@ export const MUTATION_NAMES = new Set<string>([
   "customers.updateCustomerAvatar",
   "customers.importCustomers",
   "activity.reverse",
-  "inventory.updateInventorySupplierAvatar",
+  ...supplierMutations,
   ...businessProfileMutations,
   ...personnelMutations,
   ...settingsMutations,

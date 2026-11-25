@@ -29,9 +29,10 @@ const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 const BUSINESS_TIME_ZONE = "Europe/Athens";
 
 // Handlers this page-data layer composes (no registry import → no cycle).
-// Customers, settings and the catalog moved to the business file (ADR-0002), so
-// their reads here only work again once this module is ported too. The products
-// & services page's read moved with the catalog (routes/catalog.ts).
+// Customers, suppliers, settings and the catalog moved to the business file
+// (ADR-0002), so their reads here only work again once this module is ported
+// too. The products & services page's read moved with the catalog
+// (routes/catalog.ts).
 const HANDLERS: Record<string, RpcHandler> = {
   ...customerSaleHandlers,
   ...inventoryHandlers,

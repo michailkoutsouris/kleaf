@@ -207,8 +207,11 @@ later browser view are thin adapters over it. Its interface is
   table the business file does not have yet (its module is not ported) counts
   no rows. `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
-  change source. Undo for `invoice`, `inventory_item` and `customer_sale` still
-  needs its Postgres-only strategy ported, so it is refused until then.
+  change source. Undoing a deletion also brings back the owned children
+  (`cascadeRefs`) deleted with the record, by its `deleted_at`: a supplier
+  comes back with its contacts. Undo for `invoice`, `inventory_item` and
+  `customer_sale` still needs its Postgres-only strategy ported, so it is
+  refused until then.
 
 **Attachments** are rows in the business file's `files` table, never files on
 disk or in object storage (`src/local/files.ts`). A mutation that takes a file
@@ -264,6 +267,15 @@ templates have stable `TPL-NACE<code>` ids. For now every business file offers
 it; it follows the business country once setup asks for one. Test:
 `worker/tests/local/catalog.test.ts` (inventory items and suppliers are seeded by
 SQL until their modules move).
+
+Suppliers (`routes/suppliers.ts`, the `inventory.*Supplier*` RPCs) run on the
+business file with their contacts (`inventory_supplier_contacts`): a save that
+sends `contacts` replaces them, and deleting a supplier deletes them. Their
+item, catalog product link and open purchase order counts read those modules'
+tables; the open purchase order count is 0 until purchase orders are ported. Tests:
+`worker/tests/local/suppliers.test.ts`, the supplier cases in
+`deletes.test.ts` (those with dependents run once the three tables exist) and
+`desktop/e2e/suppliers.spec.ts`.
 
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored

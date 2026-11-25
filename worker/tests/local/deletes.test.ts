@@ -1,10 +1,12 @@
 // Parity fixture ported from scripts/delete-guard-test.ts and
-// scripts/delete-guard-rpc-test.ts, for customers: the delete guard runs inside
-// the delete's write transaction on the business file, reports cascade and
-// manual dependents in the DeleteAnalysis shape DeleteConfirmDialog renders,
-// and refuses before anything is removed.
+// scripts/delete-guard-rpc-test.ts, for customers and suppliers: the delete
+// guard runs inside the delete's write transaction on the business file,
+// reports cascade and manual dependents in the DeleteAnalysis shape
+// DeleteConfirmDialog renders, and refuses before anything is removed.
+import { getTableName, isTable } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
+import * as schema from "../../src/local/schema";
 import type { LocalService } from "../../src/local/service";
 import { freshBusinessFile, inspect } from "./helpers";
 
@@ -193,4 +195,144 @@ describe("deleting a customer", () => {
     const db = await inspect(path);
     expect(db.all("SELECT public_id FROM customers")).toEqual([{ public_id: id }]);
   });
+});
+
+// A supplier's dependents live in modules not on the business file yet; those
+// cases join the run once all three tables are in the local schema.
+const localTables = new Set(Object.values(schema).filter(isTable).map(getTableName));
+const supplierDependentsPorted = ["inventory_items", "product_service_suppliers", "purchase_orders"].every((t) =>
+  localTables.has(t),
+);
+
+const createSupplier = async (service: LocalService, name: string) =>
+  (await call(service, "inventory.upsertInventorySupplier", { name, clientMutationId: crypto.randomUUID() }))
+    .id as string;
+
+const deleteSupplier = (service: LocalService, id: string, extra: Record<string, unknown> = {}) =>
+  call(service, "inventory.deleteInventorySupplier", { id, clientMutationId: crypto.randomUUID(), ...extra });
+
+/** A linked item, a catalog product link, an open and a closed purchase order, seeded by raw SQL as the old scripts did. */
+async function seedSupplierDependents(path: string, supplierId: string) {
+  const db = await inspect(path, { writable: true });
+  const row = (table: string, publicId: string, values: Record<string, unknown>) => {
+    const all = { id: crypto.randomUUID(), organization_id: "local", created_at: Date.now(), public_id: publicId, ...values };
+    const columns = Object.keys(all);
+    db.run(
+      `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+      ...Object.values(all),
+    );
+  };
+  row("inventory_items", "ITM-DG000001", { sku: "SKU1", item_name: "Widget", primary_supplier_id: supplierId });
+  row("product_service_suppliers", "PSS-DG000001", { product_service_id: "PRD-DG000001", supplier_id: supplierId });
+  row("purchase_orders", "POR-DG000001", { supplier_id: supplierId, status: "draft" });
+  row("purchase_orders", "POR-DGCLOSED", { supplier_id: supplierId, status: "closed" }); // never blocks
+  db.close();
+}
+
+const ITEMS = { key: "items", label: "inventory item", kind: "cascade", count: 1 };
+const PRODUCT_LINKS = { key: "product_links", label: "catalog product link", kind: "cascade", count: 1 };
+const OPEN_POS = { key: "open_pos", label: "open purchase order", kind: "cascade", count: 1 };
+
+describe("deleting a supplier", () => {
+  it("soft-deletes one nothing depends on, with its contacts, and records it in History", async () => {
+    const { service, path } = await freshBusinessFile();
+    const id = await createSupplier(service, "Acme");
+    expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_supplier", id })).toEqual({
+      entityType: "inventory_supplier",
+      publicId: id,
+      blockers: [],
+      cascadeable: [],
+      manual: [],
+      canDelete: true,
+      canCascade: false,
+    });
+
+    expect(await deleteSupplier(service, id)).toEqual({ success: true });
+
+    expect(await call(service, "inventory.getInventorySupplier", { id })).toBeNull();
+    expect(await call(service, "inventory.listInventorySuppliers")).toEqual([]);
+    const db = await inspect(path);
+    expect(db.all("SELECT version, deleted_at IS NOT NULL AS deleted FROM inventory_suppliers")).toEqual([
+      { version: 2, deleted: 1 },
+    ]);
+    expect(db.all("SELECT action, change_source, entity_type, entity_public_id FROM activity_log ORDER BY rowid")).toEqual([
+      { action: "create", change_source: "desktop", entity_type: "inventory_supplier", entity_public_id: id },
+      { action: "delete", change_source: "desktop", entity_type: "inventory_supplier", entity_public_id: id },
+    ]);
+  });
+
+  it("is idempotent: a repeated client mutation id replays, and an already-deleted supplier is not found", async () => {
+    const { service, path } = await freshBusinessFile();
+    const id = await createSupplier(service, "Acme");
+
+    const first = await deleteSupplier(service, id, { clientMutationId: "cmid-delete" });
+    expect(await deleteSupplier(service, id, { clientMutationId: "cmid-delete" })).toEqual(first);
+    await expect(deleteSupplier(service, id)).rejects.toMatchObject({ status: 404, message: "Supplier not found" });
+
+    const db = await inspect(path);
+    expect(db.all("SELECT version FROM inventory_suppliers")).toEqual([{ version: 2 }]);
+    expect(db.all("SELECT action FROM activity_log ORDER BY rowid")).toEqual([{ action: "create" }, { action: "delete" }]);
+  });
+
+  it.skipIf(!supplierDependentsPorted)(
+    "reports its items, product links and open orders as cascade dependents and removes nothing without cascade",
+    async () => {
+      const { service, path } = await freshBusinessFile();
+      const id = await createSupplier(service, "DG Sup");
+      await seedSupplierDependents(path, id);
+      const analysis = {
+        entityType: "inventory_supplier",
+        publicId: id,
+        blockers: [ITEMS, PRODUCT_LINKS, OPEN_POS],
+        cascadeable: [ITEMS, PRODUCT_LINKS, OPEN_POS],
+        manual: [],
+        canDelete: false,
+        canCascade: true,
+      };
+
+      expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_supplier", id })).toEqual(analysis);
+      await expect(deleteSupplier(service, id)).rejects.toMatchObject({
+        status: 409,
+        code: "DELETE_BLOCKED",
+        message: "Cannot delete — still referenced by 1 inventory item, 1 catalog product link, 1 open purchase order",
+        details: analysis,
+      });
+
+      expect(await call(service, "inventory.getInventorySupplier", { id })).toMatchObject({
+        id,
+        itemCount: 1,
+        productCount: 1,
+        openOrderCount: 1,
+      });
+      const db = await inspect(path);
+      expect(db.all("SELECT primary_supplier_id FROM inventory_items")).toEqual([{ primary_supplier_id: id }]);
+      expect(db.all("SELECT count(*) AS n FROM purchase_orders WHERE deleted_at IS NULL")).toEqual([{ n: 2 }]);
+    },
+  );
+
+  it.skipIf(!supplierDependentsPorted)(
+    "with cascade, unlinks its items, removes its product links and open orders, and leaves closed orders",
+    async () => {
+      const { service, path } = await freshBusinessFile();
+      const id = await createSupplier(service, "DG Sup");
+      await seedSupplierDependents(path, id);
+
+      expect(await deleteSupplier(service, id, { cascade: true })).toEqual({ success: true });
+
+      expect(await call(service, "inventory.getInventorySupplier", { id })).toBeNull();
+      const db = await inspect(path);
+      expect(db.all("SELECT primary_supplier_id, deleted_at FROM inventory_items")).toEqual([
+        { primary_supplier_id: null, deleted_at: null },
+      ]);
+      expect(db.all("SELECT deleted_at IS NOT NULL AS deleted FROM product_service_suppliers")).toEqual([{ deleted: 1 }]);
+      expect(db.all("SELECT public_id, deleted_at IS NOT NULL AS deleted FROM purchase_orders ORDER BY public_id")).toEqual([
+        { public_id: "POR-DG000001", deleted: 1 },
+        { public_id: "POR-DGCLOSED", deleted: 0 },
+      ]);
+      expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_supplier", id })).toMatchObject({
+        blockers: [],
+        canDelete: true,
+      });
+    },
+  );
 });

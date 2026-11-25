@@ -100,11 +100,10 @@ describe("customer avatars", () => {
 describe("supplier avatars", () => {
   it("replace and remove the superseded file in the same transaction, leaving no orphaned file rows", async () => {
     const { service, path } = await freshBusinessFile();
-    // shortcut: seeded by hand until "Suppliers on SQLite" ports the supplier saves.
-    (await inspect(path, { writable: true })).run(
-      "INSERT INTO inventory_suppliers (id, organization_id, created_at, public_id, company_name) VALUES (?, 'local', ?, 'SUP-AVATAR01', 'Avatar Supplies')",
-      crypto.randomUUID(),
-      Date.now(),
+    await service.dispatch(
+      "inventory.upsertInventorySupplier",
+      { id: "SUP-AVATAR01", name: "Avatar Supplies", clientMutationId: crypto.randomUUID() },
+      "desktop",
     );
     const setAvatar = (file: ReturnType<typeof upload> | null, extra = {}) =>
       service.dispatch(
@@ -123,6 +122,12 @@ describe("supplier avatars", () => {
     const second = await setAvatar(upload(new Uint8Array([1])));
     const db = await inspect(path);
     expect(db.all("SELECT id FROM files")).toEqual([{ id: second.avatarUrl!.split("/").pop() }]);
+    for (const read of [
+      await service.dispatch("inventory.getInventorySupplier", { id: "SUP-AVATAR01" }, "desktop"),
+      ...((await service.dispatch("inventory.listInventorySuppliers", {}, "desktop")) as unknown[]),
+    ]) {
+      expect(read).toMatchObject({ avatarUrl: second.avatarUrl });
+    }
     await expect(setAvatar(null, { expectedVersion: first.version })).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
     expect(db.all("SELECT count(*) AS n FROM files")).toEqual([{ n: 1 }]);
 

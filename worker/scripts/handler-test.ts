@@ -40,19 +40,17 @@ const check = (label: string, cond: boolean, extra = "") => {
   if (!cond) failed++;
 };
 
-// ── suppliers + categories ──────────────────────────────────────────────────
-const sup = await call("inventory.upsertInventorySupplier", {
-  name: "Acme", taxId: "EL1", creditLimit: 5000.5, currency: "usd",
-  contacts: [{ name: "Bob", isPrimary: true }], clientMutationId: "s-c1",
-});
-check("supplier created", sup.name === "Acme" && /^SUP-/.test(sup.id));
-check("supplier credit real", sup.creditLimit === 5000.5);
-check("supplier currency USD", sup.currency === "USD");
-check("supplier contact", sup.contacts?.[0]?.name === "Bob");
-const dupSup = await call("inventory.upsertInventorySupplier", {
-  name: "X", clientMutationId: "s-c1",
-});
-check("supplier idempotent", dupSup.name === "Acme");
+// ── categories ──────────────────────────────────────────────────────────────
+// Suppliers run on the business file (tests/local/suppliers.test.ts); the items
+// below only need one to link to, so it is seeded here.
+const sup = { id: "SUP-TESTSEED" };
+{
+  const { getSql } = await import("../src/db/client");
+  await getSql(env)`
+    INSERT INTO inventory_suppliers (id, organization_id, public_id, created_at, company_name)
+    VALUES (${crypto.randomUUID()}, ${session.organizationId}, ${sup.id}, ${Date.now()}, 'Acme')
+  `;
+}
 
 const cat = await call("inventory.upsertInventoryCategory", {
   name: "Engine", sortOrder: 1, clientMutationId: "cat1",
@@ -127,22 +125,11 @@ await call("inventory.upsertInventoryItem", {
 const low = await call("inventory.listLowStockItems", {});
 check("washer low stock", low.some((i: any) => i.name === "Washer"));
 
-// ── deletes (+ guards) ──────────────────────────────────────────────────────
-let supBlocked = false;
-try {
-  // Delete-guard: a linked item is a CASCADE blocker, so a non-cascade delete is
-  // rejected ("Cannot delete — still referenced by 1 inventory item").
-  await call("inventory.deleteInventorySupplier", { id: sup.id, clientMutationId: "s-d0" });
-} catch (e: any) { supBlocked = /inventory item/.test(e.message); }
-check("supplier delete blocked by linked item", supBlocked);
-
+// ── deletes ─────────────────────────────────────────────────────────────────
+// The supplier delete guard runs on the business file (tests/local/deletes.test.ts).
 const delItem = await call("inventory.deleteInventoryItem", { id: item.id, clientMutationId: "i-d1" });
 check("item delete ok", delItem.success === true);
 check("item gone", (await call("inventory.getInventoryItem", { id: item.id })) === null);
-
-const delSup = await call("inventory.deleteInventorySupplier", { id: sup.id, clientMutationId: "s-d1" });
-check("supplier delete ok", delSup.success === true);
-check("supplier gone", (await call("inventory.getInventorySupplier", { id: sup.id })) === null);
 
 console.log(failed === 0 ? "\nALL PASS" : `\n${failed} FAILED`);
 if (failed) process.exit(1);
