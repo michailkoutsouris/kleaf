@@ -9,7 +9,12 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import {
+  atomicVersionIncrement,
+  lockMutationResources,
+  runOrgMutation,
+  type LocalMutationExecutionContext,
+} from "../local/mutations";
 import { settings, type Settings } from "../local/schema";
 import { HttpError } from "../session";
 import { readBookingSettings } from "./booking";
@@ -82,78 +87,76 @@ const getSettings: RpcHandler = async ({ db, session }) => {
   };
 };
 
+/** The mutation boundary's arguments for a settings write (receipt, optional expected version). */
+const settingsMutation = ({ pool, session, args }: LocalRpcCtx, operationName: string) => ({
+  pool,
+  organizationId: session.organizationId,
+  operationName,
+  clientMutationId: String(args.clientMutationId ?? ""),
+  request: args,
+  expectedVersion: args.expectedVersion,
+  deviceId: args.deviceId,
+  actorUserId: session.userId,
+  policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } as const,
+});
+
 /**
- * One settings write: an idempotent, optionally version-checked update of the
- * business file's settings row (created on the first save), recorded in History.
- * `change` gives the columns to set from the current row; `result` shapes the reply.
+ * One settings write, run inside runOrgMutation: an optionally version-checked
+ * update of the business file's settings row (created on the first save),
+ * recorded in History. `change` gives the columns to set from the current row;
+ * `result` shapes the reply.
  */
-function writeSettings(
-  { pool, session, args }: LocalRpcCtx,
-  operationName: string,
-  change: (existing: Settings | null) => Partial<Pick<Settings, "baseRegisterAmount" | "currency" | "data">>,
-  result: (after: Settings) => Record<string, unknown>,
-) {
-  const { organizationId, userId } = session;
-  return runOrgMutation(
-    {
-      pool,
-      organizationId,
-      operationName,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
-    },
-    async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "settings", publicId: organizationId }]);
-      const existing = await findForOrg(tx, organizationId);
-      const now = Date.now();
-      const values = change(existing);
-      if (existing) {
-        const updated = await tx
-          .update(settings)
-          .set({
-            ...values,
-            deletedAt: null,
-            deletedByUserId: null,
-            version: atomicVersionIncrement(settings.version),
-            updatedAt: now,
-            updatedByUserId: userId,
-          })
-          .where(
-            and(eq(settings.id, existing.id), expectedVersion == null ? undefined : eq(settings.version, expectedVersion)),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findForOrg(tx, organizationId),
-            safeCurrent: (row) => ({ ...result(row), version: row.version, deletedAt: row.deletedAt }),
-          });
-        }
-      } else {
-        await tx.insert(settings).values({
-          organizationId,
-          baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-          currency: DEFAULT_CURRENCY_CODE,
+const writeSettings =
+  (
+    { session, args }: LocalRpcCtx,
+    change: (existing: Settings | null) => Partial<Pick<Settings, "baseRegisterAmount" | "currency" | "data">>,
+    result: (after: Settings) => Record<string, unknown>,
+  ) =>
+  async ({ tx, expectedVersion }: LocalMutationExecutionContext) => {
+    const { organizationId, userId } = session;
+    await lockMutationResources(tx, [{ table: "settings", publicId: organizationId }]);
+    const existing = await findForOrg(tx, organizationId);
+    const now = Date.now();
+    const values = change(existing);
+    if (existing) {
+      const updated = await tx
+        .update(settings)
+        .set({
           ...values,
-          createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
+          deletedAt: null,
+          deletedByUserId: null,
+          version: atomicVersionIncrement(settings.version),
+          updatedAt: now,
+          updatedByUserId: userId,
+        })
+        .where(and(eq(settings.id, existing.id), expectedVersion == null ? undefined : eq(settings.version, expectedVersion)))
+        .returning();
+      if (expectedVersion != null) {
+        await resolveConditionalWrite({
+          updated,
+          expectedVersion,
+          loadCurrent: () => findForOrg(tx, organizationId),
+          safeCurrent: (row) => ({ ...result(row), version: row.version, deletedAt: row.deletedAt }),
         });
       }
-      const after = (await findForOrg(tx, organizationId))!;
-      await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "settings", before: existing, after });
-      return {
-        result: { ...result(after), version: after.version },
-        entityKinds: ["settings"],
-        touchedSyncIds: [existing?.syncId ?? args.syncId ?? `settings:${organizationId}`],
-      };
-    },
-  );
-}
+    } else {
+      await tx.insert(settings).values({
+        organizationId,
+        baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
+        currency: DEFAULT_CURRENCY_CODE,
+        ...values,
+        createdAt: now,
+        ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
+      });
+    }
+    const after = (await findForOrg(tx, organizationId))!;
+    await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "settings", before: existing, after });
+    return {
+      result: { ...result(after), version: after.version },
+      entityKinds: ["settings"],
+      touchedSyncIds: [existing?.syncId ?? args.syncId ?? `settings:${organizationId}`],
+    };
+  };
 
 const withData = (existing: Settings | null, key: string, value: unknown) => ({
   data: { ...((existing?.data as Record<string, unknown>) ?? {}), [key]: value },
@@ -165,11 +168,13 @@ const updateSettings: RpcHandler = async (ctx) => {
     throw new HttpError(400, "Base register amount must be a positive number");
   }
   const currency = normalizeCurrencyCode(ctx.args.currency);
-  return writeSettings(
-    ctx,
-    "settings.updateSettings",
-    () => ({ baseRegisterAmount, currency }),
-    (row) => ({ baseRegisterAmount: Number(row.baseRegisterAmount), currency: normalizeCurrencyCode(row.currency) }),
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updateSettings"),
+    writeSettings(
+      ctx,
+      () => ({ baseRegisterAmount, currency }),
+      (row) => ({ baseRegisterAmount: Number(row.baseRegisterAmount), currency: normalizeCurrencyCode(row.currency) }),
+    ),
   );
 };
 
@@ -183,11 +188,13 @@ const updatePaymentSettings: RpcHandler = async (ctx) => {
   const payment: PaymentSettings = iban
     ? { iban, beneficiary, bic: bic || null }
     : { iban: null, beneficiary: null, bic: null };
-  return writeSettings(
-    ctx,
-    "settings.updatePaymentSettings",
-    (existing) => withData(existing, "payment", payment),
-    (row) => ({ payment: readPaymentSettings(row) }),
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updatePaymentSettings"),
+    writeSettings(
+      ctx,
+      (existing) => withData(existing, "payment", payment),
+      (row) => ({ payment: readPaymentSettings(row) }),
+    ),
   );
 };
 
@@ -198,11 +205,13 @@ const updateProcurementSettings: RpcHandler = async (ctx) => {
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)) {
     throw new HttpError(400, "The approval threshold must be zero or a positive amount");
   }
-  return writeSettings(
-    ctx,
-    "settings.updateProcurementSettings",
-    (existing) => withData(existing, "procurement", { poApprovalThreshold: threshold }),
-    (row) => ({ procurement: readProcurementSettings(row) }),
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updateProcurementSettings"),
+    writeSettings(
+      ctx,
+      (existing) => withData(existing, "procurement", { poApprovalThreshold: threshold }),
+      (row) => ({ procurement: readProcurementSettings(row) }),
+    ),
   );
 };
 
