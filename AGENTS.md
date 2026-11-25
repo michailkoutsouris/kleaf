@@ -224,7 +224,12 @@ keys on), `key-envelope.json` (the data key wrapped by an Argon2id
 passphrase slot, an HKDF recovery slot and, once remembered on a Linux
 computer, an HKDF keyring slot) and, once a backup folder is
 chosen, `backups.json` (the folder, the last attempt and the automatic
-backups to prune; no records). The packaged app ships
+backups to prune; no records). On Windows and Linux, `create` and `restore`
+also write the file the file manager reads the folder's icon and type name
+from (`src/local/folder-look.ts`, no records): a hidden, system `desktop.ini`
+(the running program's icon, "LM Korvin business file" as its tip) in a
+folder marked system, so Explorer reads it, or a `.directory` file for KDE.
+A failure there is logged, never thrown. The packaged app ships
 `worker/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
 
 **Porting a module** onto it:
@@ -310,8 +315,20 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   starts on the dashboard. Every download goes through a native save dialog.
 - On macOS a business file is a document package of the app's own file type
   (`com.lmkorvin.business-file`): Finder shows it as one item, and opening it
-  there sends `open-file`, which opens it locked. Windows and Linux show it as
-  a folder (`docs/packaging-spike.md`).
+  there sends `open-file`, which opens it locked. Explorer and the Linux file
+  managers give file types to files only, so there it stays a folder with the
+  app's icon and type name (see "Local service") and an "Open in LM Korvin"
+  action (`docs/packaging-spike.md`, item 1). The NSIS installer
+  (`desktop/resources/installer.nsh`) and the MSI (a component added in
+  `desktop/electron-builder.config.ts`) write the Explorer verb
+  `Directory\shell\LMKorvin.Open` for folders named `*.korvin`. On Linux the
+  desktop entry lists `inode/directory`, so Files and Dolphin offer the app
+  under "Open With" for every folder. Uninstalling removes both.
+- A business file's path on the command line (`desktop/command-line.ts`; a
+  file URL too, as Linux file managers pass) opens it locked, at launch or
+  handed over to the running app by a second start. A path with no key
+  envelope is refused with a message before anything is closed; File > Open
+  Business File… and Finder get the same check.
 - Menu labels are English for now.
 
 `bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
@@ -337,8 +354,10 @@ desktop/e2e/playwright.config.ts` runs the whole desktop suite on it, including
 `packaged.spec.ts` (the first-milestone acceptance and the spike checks).
 `.github/workflows/desktop.yml` does all of this on every target, installing
 and launching each package offline and running the suite with all outbound
-traffic blocked and monitored (`desktop/ci/spike.ts`). Results and the failed
-gate items are in `docs/packaging-spike.md`.
+traffic blocked and monitored (`desktop/ci/spike.ts`). It also runs the
+Seam 1 business file folder test on each OS, and checks that every installer
+registers "Open in LM Korvin" and every uninstall removes it. Results and the
+failed gate items are in `docs/packaging-spike.md`.
 
 ## Shared UI primitives — never re-code these inline
 
