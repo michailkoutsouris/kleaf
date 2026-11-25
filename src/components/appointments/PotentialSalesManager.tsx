@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatNumber, numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
+import { formatUnitLabel } from "@/lib/unit-options";
 
 interface PotentialSalesManagerProps {
   items: StoreCatalogItem[];
@@ -27,8 +28,9 @@ function formatPrice(value: number) {
   return formatNumber(value, { style: "currency", currency: "EUR" });
 }
 
-function formatUnitLabel(unitLabel: string) {
-  return unitLabel.trim() || t("Unit");
+/** The item's unit in the interface language. */
+function formatItemUnit(unitLabel: string) {
+  return formatUnitLabel(unitLabel) || t("Unit");
 }
 
 function getSearchText(item: StoreCatalogItem) {
@@ -187,7 +189,7 @@ const PotentialSalesManager = ({
                         <span className="inline-flex items-center gap-1">
                           <Euro className="h-3.5 w-3.5" />
                           {formatPrice(item.defaultPrice)} /{" "}
-                          {formatUnitLabel(item.unitLabel)}
+                          {formatItemUnit(item.unitLabel)}
                         </span>
                       </div>
                       {item.linkedInventoryItemName ? (

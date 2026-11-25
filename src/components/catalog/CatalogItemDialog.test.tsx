@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import type { ProductServiceTemplate, StoreCatalogItem } from "@/lib/storage";
@@ -28,6 +28,16 @@ vi.mock("@/components/catalog/ProductBundleManager", () => ({
 vi.mock("@/components/locations/LocationSelect", () => ({
   LocationSelect: () => <div data-testid="location-select" />,
 }));
+
+// jsdom lacks the pointer-capture methods Radix Select calls.
+beforeAll(() => {
+  Object.assign(HTMLElement.prototype, {
+    hasPointerCapture: () => false,
+    setPointerCapture: () => {},
+    releasePointerCapture: () => {},
+    scrollIntoView: () => {},
+  });
+});
 
 const templateFixture: ProductServiceTemplate = {
   id: "TPL-AAAABBBB",
@@ -146,6 +156,52 @@ describe("CatalogItemDialog", () => {
         "Save this catalog item first, then return here to link the inventory components it consumes.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("saves the item type the owner picks, whatever the template's classification", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <CatalogItemDialog
+        open
+        mode="create"
+        template={{ ...templateFixture, itemType: "service", unitLabel: "service" }}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    const itemType = screen.getByRole("combobox", { name: "Item type" });
+    expect(itemType).toHaveTextContent("Service");
+    await user.click(itemType);
+    await user.click(screen.getByRole("option", { name: "Product" }));
+    await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ itemType: "product", unitLabel: "service" })),
+    );
+  });
+
+  it("saves a manual item with no classification code", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<CatalogItemDialog open mode="create" manualMode onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByRole("textbox", { name: /Display name/ }), "Window cleaning");
+    await user.click(screen.getByRole("combobox", { name: "Item type" }));
+    await user.click(screen.getByRole("option", { name: "Service" }));
+    await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          customName: "Window cleaning",
+          itemType: "service",
+          manualTemplate: expect.objectContaining({ templateName: "Window cleaning", itemType: "service" }),
+        }),
+      ),
+    );
+    expect(onSubmit.mock.calls[0][0].manualTemplate.categoryCode).toBeUndefined();
   });
 
   it("keeps the footer actions stable when switching to suppliers", async () => {

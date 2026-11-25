@@ -334,13 +334,15 @@ export interface CatalogItemFormValues {
   defaultPrice: number;
   vatRate: number;
   unitLabel: string;
+  /** The owner's choice; a classification code never decides it. */
+  itemType?: ProductServiceItemType;
   notes?: string | null;
   locationId?: string | null;
 }
 
 export interface ManualTemplatePayload {
-  categoryCode: string;
-  categoryLabel: string;
+  categoryCode?: string;
+  categoryLabel?: string;
   templateName: string;
   itemType: ProductServiceItemType;
   vatRate?: number;
@@ -1122,7 +1124,7 @@ export const mapTemplateResponse = (row: ApiRow): ProductServiceTemplate => {
       row.item_type ??
       "product") as ProductServiceItemType,
     vatRate: Number(row.vatRate ?? row.vat_rate ?? 0),
-    unitLabel: String(row.unitLabel ?? row.unit_label ?? "τεμ."),
+    unitLabel: String(row.unitLabel ?? row.unit_label ?? "pcs"),
     description:
       row.description !== undefined && row.description !== null
         ? String(row.description)
@@ -1151,7 +1153,7 @@ export const mapCatalogResponse = (row: ApiRow): StoreCatalogItem => ({
   itemType: (row.itemType ??
     row.item_type ??
     "product") as ProductServiceItemType,
-  unitLabel: String(row.unitLabel ?? row.unit_label ?? "τεμ."),
+  unitLabel: String(row.unitLabel ?? row.unit_label ?? "pcs"),
   isActive: toBoolean(row.isActive ?? row.is_active, true),
   isPotentialSale: toBoolean(
     row.isPotentialSale ?? row.is_potential_sale,
@@ -1361,7 +1363,7 @@ function buildLocalCatalogItem(
 ): StoreCatalogItem {
   const template = payload.template;
   const manualTemplate = payload.manualTemplate;
-  const itemType = manualTemplate?.itemType ?? template?.itemType ?? "product";
+  const itemType = payload.itemType ?? manualTemplate?.itemType ?? template?.itemType ?? "product";
   const now = new Date().toISOString();
 
   return {
@@ -1408,6 +1410,7 @@ function buildCatalogMutationArgs(item: StoreCatalogItem) {
     customName: item.customName,
     defaultPrice: item.defaultPrice,
     vatRate: item.vatRate,
+    itemType: item.itemType,
     unitLabel: item.unitLabel,
     notes: item.notes || undefined,
     isActive: item.isActive,
@@ -1474,6 +1477,7 @@ export const updateCatalogItem = async (
     customName: payload.customName ?? existing.customName,
     defaultPrice: payload.defaultPrice ?? existing.defaultPrice,
     vatRate: payload.vatRate ?? existing.vatRate,
+    itemType: payload.itemType ?? existing.itemType,
     unitLabel: payload.unitLabel ?? existing.unitLabel,
     notes:
       payload.notes !== undefined ? payload.notes ?? null : existing.notes ?? null,
@@ -1489,7 +1493,7 @@ export const updateCatalogItem = async (
         ? payload.isMadeInHouse
         : existing.isMadeInHouse,
     compositionType:
-      existing.itemType === "bundle"
+      (payload.itemType ?? existing.itemType) === "bundle"
         ? "bundle"
         : payload.isMadeInHouse !== undefined
           ? payload.isMadeInHouse

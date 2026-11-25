@@ -22,7 +22,8 @@ const INVENTORY_UNIT_OPTIONS: UnitOption[] = [
 const CATALOG_ONLY_UNIT_OPTIONS: UnitOption[] = [
   { value: "hour", labelKey: "Hours", aliases: ["hour", "hours", "ώρα", "ώρες"] },
   { value: "day", labelKey: "Days", aliases: ["day", "days", "ημέρα", "ημέρες"] },
-  { value: "night", labelKey: "Nights", aliases: ["night", "nights", "διανυκτέρευση", "διανυκτερεύσεις"] },
+  { value: "night", labelKey: "Nights", aliases: ["night", "nights", "διανυκτ", "διανυκτέρευση", "διανυκτερεύσεις"] },
+  { value: "service", labelKey: "Services", aliases: ["service", "services", "υπηρ", "υπηρεσία", "υπηρεσίες"] },
   { value: "session", labelKey: "Sessions", aliases: ["session", "sessions", "συνεδρία", "συνεδρίες"] },
   { value: "guest", labelKey: "Guests", aliases: ["guest", "guests", "άτομο", "άτομα", "επισκέπτης", "επισκέπτες"] },
 ];

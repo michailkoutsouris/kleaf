@@ -129,7 +129,8 @@ describe("storage mapping helpers", () => {
         templateName: "Advisory Session",
         itemType: "service",
         vatRate: 24,
-        unitLabel: "τεμ.",
+        // A unit code the UI shows in its language, never a hard-wired Greek label.
+        unitLabel: "pcs",
         description: undefined,
       });
     });
