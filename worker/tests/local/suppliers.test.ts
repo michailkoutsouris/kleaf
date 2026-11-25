@@ -58,6 +58,18 @@ describe("supplier saves", () => {
     expect(await call(service, "inventory.getInventorySupplier", { id: saved.id })).toEqual(saved);
   });
 
+  it("store a tax ID that fails its country's check exactly as typed: the check only warns", async () => {
+    const { service, path } = await freshBusinessFile();
+    // Fabricated: a Greek ΑΦΜ with a wrong check digit, typed with its prefix and spaces.
+    const saved = await save(service, { name: "Typo Wholesale", country: "GRC", taxId: "el 123 456 784" });
+
+    expect(await call(service, "inventory.getInventorySupplier", { id: saved.id })).toMatchObject({
+      taxId: "el 123 456 784",
+    });
+    const db = await inspect(path);
+    expect(db.all("SELECT tax_id FROM inventory_suppliers")).toEqual([{ tax_id: "el 123 456 784" }]);
+  });
+
   it("return the same supplier for a repeated client mutation id, with no duplicate row", async () => {
     const { service, path } = await freshBusinessFile();
     const args = { name: "Acme", contacts: [{ name: "Bob" }], clientMutationId: "cmid-1" };
