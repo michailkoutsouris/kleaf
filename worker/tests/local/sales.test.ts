@@ -180,3 +180,79 @@ describe("stock", () => {
     expect(await stock()).toBe(100);
   });
 });
+
+describe("History", () => {
+  const saleEntries = async (service: LocalService) =>
+    ((await call(service, "activity.list")).entries as Array<{ id: string; action: string; entityType: string; changeSource: string }>)
+      .filter((e) => e.entityType === "customer_sale")
+      .reverse(); // oldest first
+  const undo = (service: LocalService, id: string) => mutate(service, "activity.reverse", { id });
+
+  it("records creating, editing and deleting a sale with the desktop app as change source", async () => {
+    const { service, customer, widget } = await salesFile();
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 5));
+    await mutate(service, "customerSales.deleteCustomerSale", { id: "SAL-AAAA1111" });
+
+    expect((await saleEntries(service)).map((e) => [e.action, e.changeSource])).toEqual([
+      ["create", "desktop"],
+      ["update", "desktop"],
+      ["delete", "desktop"],
+    ]);
+  });
+
+  it("undoing a deletion brings back the sale, its lines and the stock it took", async () => {
+    const { service, customer, widget, stock, purchases } = await salesFile();
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
+    await mutate(service, "customerSales.deleteCustomerSale", { id: "SAL-AAAA1111" });
+    expect(await stock()).toBe(100);
+
+    expect(await undo(service, (await saleEntries(service))[1].id)).toEqual({ reversed: true });
+    expect(await stock()).toBe(94);
+    expect(await purchases()).toBe(30);
+    expect(await call(service, "customerSales.listCustomerSales")).toEqual([
+      expect.objectContaining({ id: "SAL-AAAA1111", amount: 30, items: [expect.objectContaining({ id: "SLI-AAAA1111", quantity: 3 })] }),
+    ]);
+    // Deleting it again gives the stock back once more, from the restored impacts.
+    await mutate(service, "customerSales.deleteCustomerSale", { id: "SAL-AAAA1111" });
+    expect(await stock()).toBe(100);
+  });
+
+  it("undoing a creation removes the sale and gives its stock back", async () => {
+    const { service, customer, widget, stock, purchases } = await salesFile();
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
+
+    expect(await undo(service, (await saleEntries(service))[0].id)).toEqual({ reversed: true });
+    expect(await stock()).toBe(100);
+    expect(await purchases()).toBe(0);
+    expect(await call(service, "customerSales.listCustomerSales")).toEqual([]);
+    const undone = (await call(service, "activity.list")).entries[0];
+    expect(undone).toMatchObject({ action: "reverse", entityType: "customer_sale", changeSource: "desktop" });
+  });
+
+  it("undoing an edit puts back the old lines, amount and stock", async () => {
+    const { service, customer, widget, stock, purchases } = await salesFile();
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 5));
+    expect(await stock()).toBe(90);
+
+    expect(await undo(service, (await saleEntries(service))[1].id)).toEqual({ reversed: true });
+    expect(await stock()).toBe(94);
+    expect(await purchases()).toBe(30);
+    expect(await call(service, "customerSales.listCustomerSales")).toEqual([
+      expect.objectContaining({ amount: 30, items: [expect.objectContaining({ id: "SLI-AAAA1111", quantity: 3, lineTotal: 30 })] }),
+    ]);
+  });
+
+  it("refuses to undo a deletion while the stock it would take is gone, changing nothing", async () => {
+    const { service, customer, widget, steel, stock } = await salesFile();
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
+    await mutate(service, "customerSales.deleteCustomerSale", { id: "SAL-AAAA1111" });
+    await mutate(service, "inventory.createStockMovement", { itemId: steel.id, movementType: "adjustment", quantity: -98 });
+    expect(await stock()).toBe(2);
+
+    await expect(undo(service, (await saleEntries(service))[1].id)).rejects.toMatchObject({ status: 409 });
+    expect(await stock()).toBe(2);
+    expect(await call(service, "customerSales.listCustomerSales")).toEqual([]);
+  });
+});
