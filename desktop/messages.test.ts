@@ -29,7 +29,7 @@ describe("the main process's messages", () => {
     const shown = sources.flatMap((source) => [
       ...[...source.matchAll(/\b(?:t|invalid)\(\s*"([^"]+)"/g)].map(([, key]) => key),
       ...[...source.matchAll(/message: "([^"]+)"/g)].map(([, key]) => key),
-      ...[...source.matchAll(/refused\(\s*\d+,\s*"[A-Z_]+",\s*"([^"]+)"/g)].map(([, key]) => key),
+      ...[...source.matchAll(/refused?\(\s*\d+,\s*"[A-Z_]+",\s*"([^"]+)"/g)].map(([, key]) => key),
     ]);
     expect(shown.length).toBeGreaterThan(30);
     expect(shown.filter((key) => !(key in en))).toEqual([]);

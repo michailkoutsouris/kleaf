@@ -187,7 +187,8 @@ describe("Restart to update", () => {
     found.settle.resolve();
     await vi.waitFor(async () => expect((await updates.state()).ready).toBe("2.0.0"));
 
-    expect(await updates.restart()).toEqual({ status: 409, body: refusal });
+    // The same error reply as every other preload call: its status, code and message.
+    expect(await updates.restart()).toEqual({ status: 409, body: { status: 409, ...refusal } });
     expect(updater.quitAndInstall).not.toHaveBeenCalled();
     expect((await updates.state()).ready).toBe("2.0.0");
   });

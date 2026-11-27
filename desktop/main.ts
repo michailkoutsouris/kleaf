@@ -37,6 +37,7 @@ import { mailtoUrl, parseEmailDraft } from "./email-draft";
 import { pickLanguage, translate } from "./messages";
 import { createIdleLock, isPersonInput } from "./idle-lock";
 import { createJsonFile } from "./json-file";
+import { refuse, type Reply } from "./reply";
 import { createRemember } from "./keyring";
 import {
   applyNetworkPolicy,
@@ -57,7 +58,6 @@ const DIST = join(ROOT, "dist");
 // migrations folder and its packages resolve as they do from worker/src/local.
 const SERVICE_ENTRY = join(ROOT, "worker/build/desktop/service.mjs");
 
-type Reply = { status: number; body: unknown; contentType?: string };
 type ServiceRequest = Record<string, unknown> & { op: string };
 
 protocol.registerSchemesAsPrivileged([
@@ -94,7 +94,7 @@ function startService() {
     if (service !== child) return;
     service = null;
     for (const settle of pending.values()) {
-      settle({ status: 503, body: { status: 503, code: "SERVICE_STOPPED", message: "Please try again." } });
+      settle(refuse(503, "SERVICE_STOPPED", "Please try again."));
     }
     pending.clear();
     // The key went with the process: every window goes back to the unlock screen.
@@ -425,7 +425,7 @@ function unlocked() {
   void attentionNotice.afterUnlock();
 }
 
-const invalid = (message: string): Reply => ({ status: 400, body: { status: 400, code: "VALIDATION_ERROR", message } });
+const invalid = (message: string) => refuse(400, "VALIDATION_ERROR", message);
 
 function unlockSecret(secret: unknown) {
   const s = secret as { passphrase?: unknown; recoveryKey?: unknown } | null;

@@ -7,6 +7,8 @@
 // version opens a business file only after its backup. Turning the setting off
 // stops all update traffic at once. The update session's network policy
 // (network-policy.ts) lets electron-updater reach the update host and nothing else.
+import { refuse, type Reply } from "./reply";
+
 const DAY = 24 * 60 * 60 * 1000;
 
 /** The last check of the release feed: when it ran, and whether it (and any download) succeeded. */
@@ -140,10 +142,10 @@ export function createUpdates({
     },
 
     /** Backs up and locks the open business file, then installs the downloaded update and restarts. */
-    async restart(): Promise<{ status: number; body: UpdateError | null }> {
-      if (!ready) return { status: 409, body: { code: "NO_UPDATE_READY", message: "No update has been downloaded." } };
+    async restart(): Promise<Reply> {
+      if (!ready) return refuse(409, "NO_UPDATE_READY", "No update has been downloaded.");
       const refused = await prepare();
-      if (refused) return { status: 409, body: refused };
+      if (refused) return refuse(409, refused.code, refused.message);
       installing = true;
       updater.quitAndInstall(true, true); // silently on Windows, then the new version starts
       return { status: 200, body: null };

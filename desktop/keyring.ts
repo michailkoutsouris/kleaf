@@ -15,9 +15,9 @@
 import type { SafeStorage } from "electron";
 
 import { createJsonFile } from "./json-file";
+import { refuse as refused, type Reply } from "./reply";
 
 export type SafeStorageApi = Pick<SafeStorage, "getSelectedStorageBackend" | "encryptStringAsync" | "decryptStringAsync">;
-type Reply = { status: number; body: unknown };
 type Call = (request: { op: string } & Record<string, unknown>) => Promise<Reply>;
 /** A business file's keyring entry: which keyring encrypted the secret, and the encrypted secret (base64). */
 type Entry = { keyring: string; secret: string };
@@ -25,10 +25,6 @@ type Entry = { keyring: string; secret: string };
 const REAL_KEYRINGS = ["gnome_libsecret", "kwallet", "kwallet5", "kwallet6"];
 const KEYRING_TAGS = ["v11", "v12"];
 
-const refused = (status: number, code: string, message: string): Reply => ({
-  status,
-  body: { status, code, message },
-});
 const unavailable = (status = 409) => refused(status, "KEYRING_UNAVAILABLE", "Your desktop keyring is locked or not available.");
 const OK: Reply = { status: 200, body: null };
 
