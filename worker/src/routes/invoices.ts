@@ -56,7 +56,8 @@ export function buildResponse<T extends { publicId: string }>(row: T) {
 /** The business profile's issuer details; empty when the owner has not saved one. */
 type IssuerDetails = Partial<Pick<BusinessProfile, "companyName" | "taxId" | "taxOffice" | "gemiNumber" | "gemiOffice" | "businessProfession" | "street" | "streetNumber" | "city" | "postalCode" | "region">>;
 
-export function buildIssuerSnapshot(org: IssuerDetails) {
+/** `country`: the business country's two-letter code (the Postgres documents are all Greek). */
+export function buildIssuerSnapshot(org: IssuerDetails, country: string | undefined = "GR") {
   const street = [org.street, org.streetNumber].filter(Boolean).join(" ").trim() || undefined;
   return {
     name: org.companyName || "",
@@ -69,7 +70,7 @@ export function buildIssuerSnapshot(org: IssuerDetails) {
     city: org.city || undefined,
     postalCode: org.postalCode || undefined,
     region: org.region || undefined,
-    country: "GR",
+    country,
   };
 }
 
@@ -265,7 +266,7 @@ const ISSUER_DETAILS = { companyName: "company name", taxId: "tax ID", street: "
  */
 async function requireIssuer(db: Db, organizationId: string) {
   const profile = await loadBusinessProfile(db, organizationId);
-  const { hasTaxId } = await readDocumentSettings(db, organizationId);
+  const { hasTaxId, country } = await readDocumentSettings(db, organizationId);
   const missing = (Object.keys(ISSUER_DETAILS) as Array<keyof typeof ISSUER_DETAILS>).filter(
     (field) => (field !== "taxId" || hasTaxId) && !profile[field]?.trim(),
   );
@@ -277,12 +278,13 @@ async function requireIssuer(db: Db, organizationId: string) {
       details: { missing },
     });
   }
-  return profile;
+  return { profile, country };
 }
 
 /** What issuing writes: the next number in the kind's series for the document's date, and the issuer details as they are now. */
 async function issueFields(db: Db, organizationId: string, kind: BusinessDocumentKind, issueDate: string) {
-  const issuer = buildIssuerSnapshot(await requireIssuer(db, organizationId));
+  const { profile, country } = await requireIssuer(db, organizationId);
+  const issuer = buildIssuerSnapshot(profile, country);
   return { ...(await allocateDocumentNumber(db, organizationId, kind, issueDate)), issuerSnapshot: issuer };
 }
 

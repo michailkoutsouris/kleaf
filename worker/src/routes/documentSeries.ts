@@ -21,14 +21,16 @@ import { invoiceSequences, settings } from "../local/schema";
 /** A business file from before setup asked for a country has no titles: it takes Other's. */
 const FALLBACK_TITLES: DocumentTitles = presetFile.presets.OTHER.documentTitles;
 
-/** The business file's document series, document titles and whether its business country has a tax ID. */
+/** The business file's document series, document titles, business country and whether it has a tax ID. */
 export async function readDocumentSettings(db: Db, organizationId: string) {
   const [row] = await db.select({ data: settings.data }).from(settings).where(eq(settings.organizationId, organizationId)).limit(1);
-  const data = (row?.data ?? {}) as { documentSeries?: unknown; documentTitles?: DocumentTitles | null; taxId?: unknown };
+  const data = (row?.data ?? {}) as { documentSeries?: unknown; documentTitles?: DocumentTitles | null; taxId?: unknown; country?: unknown };
   return {
     series: readDocumentSeries(data.documentSeries),
     titles: data.documentTitles ?? FALLBACK_TITLES,
     hasTaxId: data.taxId != null,
+    // A preset's key is the country's two-letter code; Other has none.
+    country: typeof data.country === "string" && /^[A-Z]{2}$/.test(data.country) ? data.country : undefined,
   };
 }
 
