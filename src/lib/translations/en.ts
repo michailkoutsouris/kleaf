@@ -4756,38 +4756,9 @@ export const en: Record<string, string> = {
   "Prepare price offers for customers and convert accepted ones into sales":
     "Prepare price offers for customers and convert accepted ones into sales",
   "Prepare quotes": "Prepare quotes",
-  "Scheduled emails & alerts": "Scheduled emails & alerts",
-  "Email saved reports on a cadence, or get low-stock and receivables digests.":
-    "Email saved reports on a cadence, or get low-stock and receivables digests.",
-  "New schedule": "New schedule",
-  "Edit schedule": "Edit schedule",
-  "Delete schedule": "Delete schedule",
-  "Update schedule": "Update schedule",
-  "Create schedule": "Create schedule",
-  "No schedules yet": "No schedules yet",
-  "Schedule saved": "Schedule saved",
-  "Schedule deleted": "Schedule deleted",
-  "Couldn't save the schedule": "Couldn't save the schedule",
-  "Couldn't delete the schedule": "Couldn't delete the schedule",
-  "It will be emailed on its cadence.": "It will be emailed on its cadence.",
-  "Saved report": "Saved report",
-  "Low stock alert": "Low stock alert",
-  "Receivables alert": "Receivables alert",
-  "Select a saved report": "Select a saved report",
-  "Day of week": "Day of week",
-  "Day of month": "Day of month",
-  "Send at": "Send at",
-  Recipients: "Recipients",
-  "Separate multiple addresses with commas.":
-    "Separate multiple addresses with commas.",
-  Enabled: "Enabled",
-  "Send now": "Send now",
   "Email sent": "Email sent",
   "Email not configured": "Email not configured",
-  "Nothing to report": "Nothing to report",
   Failed: "Failed",
-  "The digest had no rows, so no email was sent.":
-    "The digest had no rows, so no email was sent.",
   "Outbound email is not configured on the server.":
     "Outbound email is not configured on the server.",
   "Price lists": "Price lists",
@@ -4861,8 +4832,6 @@ export const en: Record<string, string> = {
   "In stock": "In stock",
   Consumed: "Consumed",
   Removed: "Removed",
-  "Expiring lots alert": "Expiring lots alert",
-  "Cycle count reminder": "Cycle count reminder",
   "Track sales leads through the pipeline":
     "Track sales leads through the pipeline",
   "Leads, follow-ups and an activity log — from first contact to customer.":
@@ -4993,7 +4962,6 @@ export const en: Record<string, string> = {
   Log: "Log",
   "No activity yet.": "No activity yet.",
   "Activity log": "Activity log",
-  "Follow-ups reminder": "Follow-ups reminder",
   "Book an appointment": "Book an appointment",
   "Your appointment is booked!": "Your appointment is booked!",
   "We'll contact you if anything changes.":

@@ -4080,41 +4080,9 @@ export const el: Record<string, string> = {
   "Prepare price offers for customers and convert accepted ones into sales":
     "Ετοιμάστε προσφορές τιμών για πελάτες",
   "Prepare quotes": "Ετοιμάστε προσφορές",
-  "Scheduled emails & alerts": "Προγραμματισμένα email & ειδοποιήσεις",
-  "Email saved reports on a cadence, or get low-stock and receivables digests.":
-    "Στείλτε αποθηκευμένες αναφορές με email σε τακτά διαστήματα, ή λάβετε συνόψεις χαμηλού αποθέματος και απαιτήσεων.",
-  "New schedule": "Νέος προγραμματισμός",
-  "Edit schedule": "Επεξεργασία προγραμματισμού",
-  "Delete schedule": "Διαγραφή προγραμματισμού",
-  "Update schedule": "Ενημέρωση προγραμματισμού",
-  "Create schedule": "Δημιουργία προγραμματισμού",
-  "No schedules yet": "Δεν υπάρχουν προγραμματισμοί ακόμα",
-  "Schedule saved": "Ο προγραμματισμός αποθηκεύτηκε",
-  "Schedule deleted": "Ο προγραμματισμός διαγράφηκε",
-  "Couldn't save the schedule":
-    "Δεν ήταν δυνατή η αποθήκευση του προγραμματισμού",
-  "Couldn't delete the schedule":
-    "Δεν ήταν δυνατή η διαγραφή του προγραμματισμού",
-  "It will be emailed on its cadence.":
-    "Θα αποστέλλεται με email στο πρόγραμμά του.",
-  "Saved report": "Αποθηκευμένη αναφορά",
-  "Low stock alert": "Ειδοποίηση χαμηλού αποθέματος",
-  "Receivables alert": "Ειδοποίηση απαιτήσεων",
-  "Select a saved report": "Επιλέξτε αποθηκευμένη αναφορά",
-  "Day of week": "Ημέρα εβδομάδας",
-  "Day of month": "Ημέρα μήνα",
-  "Send at": "Ώρα αποστολής",
-  Recipients: "Παραλήπτες",
-  "Separate multiple addresses with commas.":
-    "Διαχωρίστε πολλαπλές διευθύνσεις με κόμματα.",
-  Enabled: "Ενεργό",
-  "Send now": "Αποστολή τώρα",
   "Email sent": "Το email στάλθηκε",
   "Email not configured": "Το email δεν έχει ρυθμιστεί",
-  "Nothing to report": "Δεν υπάρχει κάτι προς αναφορά",
   Failed: "Απέτυχε",
-  "The digest had no rows, so no email was sent.":
-    "Η σύνοψη δεν είχε γραμμές, οπότε δεν στάλθηκε email.",
   "Outbound email is not configured on the server.":
     "Η εξερχόμενη αλληλογραφία δεν έχει ρυθμιστεί στον διακομιστή.",
   "Price lists": "Τιμοκατάλογοι",
@@ -4192,8 +4160,6 @@ export const el: Record<string, string> = {
   "In stock": "Σε απόθεμα",
   Consumed: "Αναλώθηκε",
   Removed: "Αφαιρέθηκε",
-  "Expiring lots alert": "Ειδοποίηση παρτίδων προς λήξη",
-  "Cycle count reminder": "Υπενθύμιση κυκλικής απογραφής",
   "Track sales leads through the pipeline":
     "Παρακολουθήστε ευκαιρίες πώλησης στη διοχέτευση",
   "Leads, follow-ups and an activity log — from first contact to customer.":
@@ -4324,7 +4290,6 @@ export const el: Record<string, string> = {
   Log: "Καταγραφή",
   "No activity yet.": "Δεν υπάρχει δραστηριότητα ακόμα.",
   "Activity log": "Ημερολόγιο ενεργειών",
-  "Follow-ups reminder": "Υπενθύμιση follow-ups",
   "Book an appointment": "Κλείστε ραντεβού",
   "Your appointment is booked!": "Το ραντεβού σας κλείστηκε!",
   "We'll contact you if anything changes.":

@@ -16,7 +16,6 @@ import {
 
 import { ExportReportsDialog } from "@/components/reports/ExportReportsDialog";
 import { SaveReportDialog } from "@/components/reports/SaveReportDialog";
-import { SchedulesSection } from "@/components/reports/SchedulesSection";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -694,9 +693,6 @@ export default function ReportBuilderService() {
             </div>
           </div>
         </div>
-
-        {/* scheduled emails & threshold alerts (cron-delivered) */}
-        <SchedulesSection saved={saved} />
       </div>
 
       <SaveReportDialog
