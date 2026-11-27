@@ -12,8 +12,6 @@ export const en: Record<string, string> = {
 
   // Authentication
   Email: "Email",
-  "The service is temporarily unavailable. Your credentials were not rejected. Please try again later.":
-    "The service is temporarily unavailable. Your credentials were not rejected. Please try again later.",
   "Keyboard shortcuts": "Keyboard shortcuts",
   "Hold the master key to reveal shortcuts, then press a key to jump.":
     "Hold the master key to reveal shortcuts, then press a key to jump.",
@@ -2161,15 +2159,7 @@ export const en: Record<string, string> = {
   "Repair Order": "Repair Order",
   Opened: "Opened",
   "Request failed": "Request failed",
-  "Authentication is unavailable": "Authentication is unavailable",
-  "The service is temporarily unavailable. Please try again later.":
-    "The service is temporarily unavailable. Please try again later.",
-  "Request was cancelled because its session context changed.":
-    "Request was cancelled because its session context changed.",
   "Network request failed": "Network request failed",
-  "The active organization changed while this request was running.":
-    "The active organization changed while this request was running.",
-  "Session expired": "Session expired",
   "The server is taking too long to respond. Please try again.":
     "The server is taking too long to respond. Please try again.",
   "Network connection lost. Please check your internet connection and try again.":

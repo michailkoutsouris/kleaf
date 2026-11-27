@@ -58,12 +58,7 @@ export const el: Record<string, string> = {
   "Repair Order": "Εντολή Επισκευής",
   "Opened": "Ημερομηνία Ανοίγματος",
   "Request failed": "Το αίτημα απέτυχε",
-  "Authentication is unavailable": "Η ταυτοποίηση δεν είναι διαθέσιμη",
-  "The service is temporarily unavailable. Please try again later.": "Η υπηρεσία είναι προσωρινά μη διαθέσιμη. Παρακαλώ δοκιμάστε ξανά αργότερα.",
-  "Request was cancelled because its session context changed.": "Το αίτημα ακυρώθηκε επειδή άλλαξε το πλαίσιο της συνεδρίας.",
   "Network request failed": "Το αίτημα δικτύου απέτυχε",
-  "The active organization changed while this request was running.": "Ο ενεργός οργανισμός άλλαξε κατά την εκτέλεση αυτού του αιτήματος.",
-  "Session expired": "Η συνεδρία έληξε",
   "The server is taking too long to respond. Please try again.": "Ο διακομιστής αργεί πολύ να απαντήσει. Παρακαλώ δοκιμάστε ξανά.",
   "Network connection lost. Please check your internet connection and try again.": "Η σύνδεση δικτύου χάθηκε. Παρακαλώ ελέγξτε τη σύνδεσή σας στο διαδίκτυο και δοκιμάστε ξανά.",
   "Failed to update preferences": "Αποτυχία ενημέρωσης προτιμήσεων",
@@ -266,8 +261,6 @@ export const el: Record<string, string> = {
 
   // Authentication
   Email: "Ηλεκτρονικό ταχυδρομείο",
-  "The service is temporarily unavailable. Your credentials were not rejected. Please try again later.":
-    "Η υπηρεσία δεν είναι προσωρινά διαθέσιμη. Τα στοιχεία σύνδεσής σας δεν απορρίφθηκαν. Παρακαλώ δοκιμάστε ξανά αργότερα.",
   "Keyboard shortcuts": "Συντομεύσεις πληκτρολογίου",
   "Hold the master key to reveal shortcuts, then press a key to jump.":
     "Κρατήστε πατημένο το βασικό πλήκτρο για να εμφανιστούν οι συντομεύσεις και πατήστε ένα πλήκτρο για μετάβαση.",
