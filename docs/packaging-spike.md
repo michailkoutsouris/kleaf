@@ -29,7 +29,10 @@ runners: `macos-15` (arm64), `macos-15-intel` (x64), `windows-2022` (x64),
    passes when the app is still running after 20 s and has created its user
    data. These launches have the update check on, as a first launch does: an
    attempt to reach the update host is allowed and recorded, and any other
-   destination fails the job (`desktop/ci/egress.ts`). The kept install
+   destination fails the job (`desktop/ci/egress.ts`). On macOS, where DTrace
+   sees a lookup only as a connection to mDNSResponder with no name, a
+   process may make as many lookups as it makes connections to the update
+   host, and any more fail the job. The kept install
    launches once more with the update check off and must make no attempt at all.
 3. It turns the kept install into the test build: the same files with the
    inspector fuse on, because Playwright's Electron launcher needs it

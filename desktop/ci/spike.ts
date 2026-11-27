@@ -36,7 +36,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 import { fuseProblems, makeTestBuild } from "../fuses";
-import { toUpdateHost, updateHostAddresses } from "./egress";
+import { updateHostAddresses, updateHostAttempts } from "./egress";
 
 const RELEASE = "desktop/build/release";
 const MEASUREMENTS = "test-results/measurements";
@@ -201,7 +201,7 @@ async function offlineChecked(command: string[], label: string, { app, updates =
   if (control.attempts.length === 0) throw new Error("The egress monitor saw nothing from the control attempt; it would miss the app's too.");
   const result = await offline(command, { app });
   const addresses = updates ? await updateHostAddresses() : new Set<string>();
-  const toUpdate = result.attempts.filter((attempt) => updates && toUpdateHost(attempt, addresses));
+  const toUpdate = updates ? updateHostAttempts(result.attempts, addresses) : [];
   const elsewhere = result.attempts.filter((attempt) => !toUpdate.includes(attempt));
   const file = join(MEASUREMENTS, `egress-${target}.json`);
   const runs = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
