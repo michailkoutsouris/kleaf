@@ -283,3 +283,53 @@ describe("vehicle sale and rental invoices", () => {
     expect(numbers()).toEqual([null, "RCT-00001"]);
   });
 });
+
+describe("what listing and rental changes leave alone", () => {
+  it("creating, editing or deleting a listing or rental creates no repair order, appointment or stock movement", async () => {
+    const { service, path, customerId, dealerId, fleetId } = await dealership();
+    const db = await inspect(path);
+    const untouched = () =>
+      ["repair_orders", "service_appointments", "inventory_stock_movements", "customer_sales"].map(
+        (table) => [table, db.all(`SELECT count(*) AS n FROM ${table}`)[0].n] as const,
+      );
+    const before = untouched();
+
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "draft" });
+    await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { id: listing.id, vehicleId: dealerId, listingStatus: "available", askingPrice: 9000 });
+    await mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, listingStatus: "reserved" });
+    await mutate(service, "vehicleSalesListings.deleteVehicleSalesListing", { id: listing.id });
+    const rentalArgs = { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 };
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", rentalArgs);
+    await mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, dailyRate: 55 });
+    await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, agreementStatus: "cancelled" });
+    await mutate(service, "rentalAgreements.deleteRentalAgreement", { id: rental.id });
+
+    expect(untouched()).toEqual(before);
+  });
+
+  it("refuses deleting a vehicle that a live rental or listing references, naming them", async () => {
+    const { service, customerId, dealerId, fleetId } = await dealership();
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available" });
+    await mutate(service, "rentalAgreements.upsertRentalAgreement", {
+      vehicleId: fleetId,
+      customerId,
+      pickupAt: "2026-06-01",
+      expectedReturnAt: "2026-06-04",
+      dailyRate: 50,
+      agreementStatus: "reserved",
+    });
+
+    const listed = await refused(mutate(service, "vehicles.deleteVehicle", { id: dealerId, cascade: true }));
+    expect(listed.code).toBe("DELETE_BLOCKED");
+    expect(listed.details.blockers).toEqual([{ key: "sales_listing", label: "vehicle sales listing", kind: "manual", count: 1 }]);
+    const rented = await refused(mutate(service, "vehicles.deleteVehicle", { id: fleetId }));
+    expect(rented.code).toBe("DELETE_BLOCKED");
+    expect(rented.details.blockers).toEqual([{ key: "active_rental", label: "active rental agreement", kind: "manual", count: 1 }]);
+    expect(await call(service, "entities.deleteAnalyze", { entityType: "vehicle", id: dealerId })).toMatchObject({ canDelete: false });
+    expect(await call(service, "vehicles.listVehicles")).toHaveLength(2);
+
+    // Once the listing is gone, so is the block.
+    await mutate(service, "vehicleSalesListings.deleteVehicleSalesListing", { id: listing.id });
+    expect(await mutate(service, "vehicles.deleteVehicle", { id: dealerId })).toEqual({ success: true });
+  });
+});

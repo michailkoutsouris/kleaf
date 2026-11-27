@@ -2813,6 +2813,7 @@ export const fr: Record<string, string> = {
   "open repair order": "ordre de réparation en cours",
   "upcoming appointment": "rendez-vous à venir",
   "active rental agreement": "contrat de location actif",
+  "vehicle sales listing": "annonce de vente d'un véhicule",
   "Resolve these first — they can't be removed automatically": "Résolvez d'abord ces éléments — ils ne peuvent pas être supprimés automatiquement",
   "These would also be removed:": "Ces éléments seraient également supprimés :",
   "Deleting this will also remove:": "Cette suppression retirera également :",

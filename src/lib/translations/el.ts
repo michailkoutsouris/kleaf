@@ -4799,6 +4799,7 @@ export const el: Record<string, string> = {
   "open repair order": "ανοιχτή εντολή επισκευής",
   "upcoming appointment": "επερχόμενο ραντεβού",
   "active rental agreement": "ενεργή συμφωνία ενοικίασης",
+  "vehicle sales listing": "αγγελία πώλησης οχήματος",
   "Resolve these first — they can't be removed automatically":
     "Επιλύστε πρώτα αυτά — δεν μπορούν να αφαιρεθούν αυτόματα",
   "These would also be removed:": "Θα αφαιρεθούν επίσης:",
