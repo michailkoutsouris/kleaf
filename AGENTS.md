@@ -793,7 +793,9 @@ anything in the product itself:
   and a replayed client mutation id returns the grant without it.
   `revokeGrant` cuts the agent off at its next call; `listGrants` lists the
   live ones with `clientLabel`, what the agent's client last reported about
-  itself, a display label only. Grants are access settings, not in History.
+  itself this run, a display label only, held in the service's memory (an
+  agent's read writes nothing to the business file). Grants are access
+  settings, not in History.
 - *Tools* (`src/local/agent-tools.ts`) keep the old assistant's registry
   shape (`name`, `description`, `input_schema`, `annotations`, `rpc`,
   `buildArgs`). `runAgentTool` checks the token on every call and runs the RPC

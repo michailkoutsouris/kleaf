@@ -18,10 +18,10 @@ type GrantRow = typeof agentGrants.$inferSelect;
 /** The hash a grant's token is found by; the token itself is never stored. */
 export const agentTokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-const mapGrant = (row: GrantRow) => ({
+const mapGrant = (row: GrantRow, labels?: ReadonlyMap<string, string>) => ({
   id: row.publicId,
   agentName: row.agentName,
-  clientLabel: row.clientLabel ?? null,
+  clientLabel: labels?.get(row.publicId) ?? null,
   createdAt: new Date(row.createdAt).toISOString(),
 });
 
@@ -44,7 +44,7 @@ const listGrants: RpcHandler = async ({ db, session }) =>
       .from(agentGrants)
       .where(and(eq(agentGrants.organizationId, session.organizationId), isNull(agentGrants.revokedAt)))
       .orderBy(asc(agentGrants.createdAt), asc(agentGrants.agentName))
-  ).map(mapGrant);
+  ).map((row) => mapGrant(row, session.agentLabels));
 
 /**
  * Creates a grant for the named agent and returns it with its token, the only

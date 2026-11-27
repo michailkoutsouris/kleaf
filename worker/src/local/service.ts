@@ -197,6 +197,8 @@ export function createLocalService(
    * waits for nothing, so one grant at its limit slows no other caller.
    */
   const agentCalls = new Map<string, number[]>();
+  /** What each grant's agent client last reported about itself this run: a display label only. */
+  const agentLabels = new Map<string, string>();
 
   function limitAgent(grantId: string) {
     const perMinute = options.agentCallsPerMinute ?? AGENT_CALLS_PER_MINUTE;
@@ -573,7 +575,7 @@ export function createLocalService(
      * grant or opening another business file cuts its agent off at the next
      * call. Each grant may make AGENT_CALLS_PER_MINUTE calls in any minute;
      * past that it is RATE_LIMITED. `clientLabel`, what the agent's client
-     * reports about itself, is kept only as the grant's display label.
+     * reports about itself, is kept in memory only as the grant's display label.
      */
     async authorizeAgent(token: string, clientLabel?: string | null): Promise<{ grantId: string; changeSource: ChangeSource }> {
       const current = open;
@@ -602,17 +604,9 @@ export function createLocalService(
         });
       }
       limitAgent(grant.publicId);
-      const changeSource: ChangeSource = `mcp:${grant.agentName}`;
-      const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
-      if (label && label !== grant.clientLabel) {
-        await writePool(current.writer)
-          .transaction((tx) => tx.update(agentGrants).set({ clientLabel: label }).where(eq(agentGrants.id, grant.id)))
-          .then(
-            () => announce({ rpc: "agentGrants.listGrants", changeSource }),
-            (error) => console.error("[local service] an agent's client label could not be saved:", error),
-          );
-      }
-      return { grantId: grant.publicId, changeSource };
+      const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200);
+      if (label) agentLabels.set(grant.publicId, label); // in memory: an agent's read writes nothing to the file
+      return { grantId: grant.publicId, changeSource: `mcp:${grant.agentName}` };
     },
 
     status() {
@@ -661,6 +655,7 @@ export function createLocalService(
         userId: null,
         changeSource,
         timeZone: await readBusinessTimeZone(current.reader.db, LOCAL_ORGANIZATION_ID),
+        agentLabels,
       };
       let committed = false;
       const writes = writePool(current.writer);

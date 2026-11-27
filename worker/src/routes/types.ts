@@ -13,6 +13,8 @@ export interface LocalSession {
   changeSource: ChangeSource;
   /** The business time zone (settings), read for each call: what "today" and this month mean. */
   timeZone: string;
+  /** What each agent grant's client last reported this run, by grant id: a display label, never written to the file. */
+  agentLabels?: ReadonlyMap<string, string>;
 }
 
 export interface LocalRpcCtx {
