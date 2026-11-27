@@ -233,14 +233,15 @@ const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 1000;
 
 // ── SQL fragment builders (registry-driven, never user strings) ──────────────
+/** A registry entry by its key: never an inherited property such as "constructor". */
+const own = <T>(record: Record<string, T>, key: unknown): T | undefined =>
+  typeof key === "string" && Object.hasOwn(record, key) ? record[key] : undefined;
+
 function resolveSource(key: unknown): SourceDef {
-  const src = typeof key === "string" && Object.hasOwn(SOURCE_REGISTRY, key) ? SOURCE_REGISTRY[key] : undefined;
+  const src = own(SOURCE_REGISTRY, key);
   if (!src) throw new HttpError(400, "Unknown report source");
   return src;
 }
-
-const own = <T>(record: Record<string, T>, key: unknown): T | undefined =>
-  typeof key === "string" && Object.hasOwn(record, key) ? record[key] : undefined;
 
 /** The record's business date ('YYYY-MM-DD'): an epoch-ms moment's in the business time zone, a text date's own. */
 function businessDay(src: SourceDef, timeZone: string): SQL {
