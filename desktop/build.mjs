@@ -12,32 +12,13 @@ import { execFileSync } from "node:child_process";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { desktopBundles } from "./bundles.mjs";
+
 const app = process.argv[2];
 const root = app ?? ".";
-const common = { bundle: true, platform: "node", target: "node22", logLevel: "warning" };
-
 if (app) await rm(app, { recursive: true, force: true });
 
-await Promise.all([
-  build({ ...common, entryPoints: ["desktop/main.ts"], outfile: join(root, "desktop/build/main.cjs"), format: "cjs", external: ["electron"] }),
-  build({ ...common, entryPoints: ["desktop/preload.ts"], outfile: join(root, "desktop/build/preload.cjs"), format: "cjs", external: ["electron"] }),
-  // Two levels under worker/, like worker/src/local/service.ts: its migrations
-  // folder (../../drizzle-local) and its packages then resolve as from worker/.
-  // The SQLite addon is never bundled; a staged app bundles everything else.
-  build({
-    ...common,
-    entryPoints: ["desktop/service-process.ts"],
-    outfile: join(root, "worker/build/desktop/service.mjs"),
-    format: "esm",
-    ...(app
-      ? {
-          external: ["better-sqlite3"],
-          // Bundled CommonJS packages still require Node's built-in modules.
-          banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-        }
-      : { packages: "external" }),
-  }),
-]);
+await Promise.all(desktopBundles(root, Boolean(app)).map((options) => build(options)));
 
 // The local connector's native parts (worker/native/build.ts): the bridge an
 // agent's client starts, lmk-mcp, and the peer-check addon the service loads.
