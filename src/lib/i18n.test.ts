@@ -13,6 +13,7 @@ import {
 } from "@/lib/i18n";
 
 import beforeSplitJson from "./i18n.before-split.json";
+import { translationTable } from "./translations";
 import { en } from "./translations/en";
 
 // What t() returned for every key, in each language, from the single
@@ -208,5 +209,61 @@ describe("translation placeholders", () => {
       es: [],
       it: [],
     });
+  });
+});
+
+// Wording a native-speaker review (#51) would catch first, pinned so it stays
+// fixed. Patterns match whole words, Greek included, in translated text only.
+const words = (...forms: string[]) => new RegExp(`(?<!\\p{L})(?:${forms.join("|")})(?!\\p{L})`, "u");
+const matching = (lang: Exclude<keyof typeof translationTable, "en">, keys: RegExp, pattern: RegExp, wanted: boolean) =>
+  Object.entries(translationTable[lang] as Record<string, string>)
+    .filter(([key, text]) => keys.test(key) && pattern.test(text) !== wanted)
+    .map(([key, text]) => `${key} => ${text}`);
+
+describe("translation wording", () => {
+  // Every language speaks to the user formally: Sie, vous, usted, Lei and the
+  // Greek plural. These are the informal forms that slipped in before.
+  const INFORMAL = {
+    de: words("[Dd]u", "[Dd]ich", "[Dd]ir", "[Dd]ein\\p{L}*", "Gib", "Erstelle", "Schalte"),
+    el: words("σου", "εσύ", "Δώσε", "Δημιούργησε", "Ενεργοποίησε", "εκτελείς", "δημιουργείς", "εμπιστεύεσαι", "ανακαλέσεις"),
+    fr: words("[Tt]u", "[Tt]oi", "[Tt]on", "[Tt]es", "te"),
+    es: words("[Tt]ú", "[Tt]u", "[Tt]us", "ti", "te", "[Tt]uy[oa]s?", "ejecutas", "creas", "confíes", "revoques", "emitiste",
+      "Define aquí", "Usa el", "Gestiona la", "Da al", "Crea un", "Activa o", "Selecciona un"),
+    it: words("[Tt]u", "[Tt]uo", "[Tt]ua", "[Tt]uoi", "[Tt]ue", "te", "ti", "[Pp]uoi", "hai", "esegui", "crei qui", "emetti",
+      "revochi", "affidi", "Scegli (?:il|la|una|tu)", "Imposta qui", "Usa il", "Dai all", "Gestisci (?!pagamento)", "Lascia vuoto",
+      "Seleziona un paese", "Completa", "Disattivalo", "Emettilo", "Attiva o"),
+  } as const;
+
+  it.each(Object.keys(INFORMAL) as (keyof typeof INFORMAL)[])("addresses the user formally in %s", (lang) => {
+    expect(matching(lang, /./, INFORMAL[lang], false)).toEqual([]);
+  });
+
+  // Labels shown side by side must not read the same.
+  it.each(["el", "de", "fr", "es", "it"] as const)("keeps neighbouring labels apart in %s", (lang) => {
+    const table = translationTable[lang] as Record<string, string>;
+    const pairs = [["Reverse", "Cancel"], ["Asking Price", "Sold Price"]];
+    expect(pairs.filter(([a, b]) => table[a] === table[b])).toEqual([]);
+  });
+
+  // One concept, one word: a field label and its messages use the same term.
+  const TERMS: [Exclude<keyof typeof translationTable, "en">, RegExp, RegExp, boolean][] = [
+    ["el", /topic/i, /[θΘ][έε]μ/, true],
+    ["de", /topic/i, /Leistung/i, true],
+    ["fr", /topic/i, /[Pp]restation/, true],
+    ["es", /topic/i, /[Mm]otivo/, true],
+    ["it", /topic/i, /[Pp]restazion/, true],
+    ["el", /Products & Services/, /Προϊόντα & Υπηρεσίες/, true],
+    ["de", /Products & Services/, /Produkte & Dienstleistungen/, true],
+    ["fr", /Products & Services/, /Produits et services/, true],
+    ["es", /Products & Services/, /Productos y Servicios/, true],
+    ["it", /Products & Services/, /Prodotti e Servizi/, true],
+    ["fr", /tax id/i, /[Nn](?:uméro|°) fiscal/, true],
+    ["it", /tax id/i, /[Pp]artita IVA/, true],
+    ["it", /\bbills?\b/i, /fattur[ae] (?:fornitore|di spesa)/i, false],
+    ["el", /Bill of Materials/, /Λογαριασμ/, false],
+  ];
+
+  it.each(TERMS)("uses one term in %s for keys matching %s", (lang, keys, term, wanted) => {
+    expect(matching(lang, keys, term, wanted)).toEqual([]);
   });
 });
