@@ -14,11 +14,10 @@ can be turned off ([docs/updates.md](docs/updates.md)).
 ## Status
 
 Work in progress. This repository was seeded from the code of a hosted web
-version, which has been retired. The v1 spec (issue #1) turns it into an
-Electron desktop app for macOS, Windows and Linux over an encrypted SQLite
-business file, porting one module at a time. Until a module is ported, its
-web-era code (a React SPA in `src/` and Hono API handlers in `worker/src`) is
-the working reference. There is no release yet.
+version, which has been retired and deleted. The v1 spec (issue #1) makes it an
+Electron desktop app for macOS, Windows and Linux: a React window (`src/`) over
+the local service (`worker/src`), which keeps every record in an encrypted
+SQLite business file. There is no release yet.
 
 - `GLOSSARY.md`: the domain language.
 - `docs/adr/`: the decisions so far (desktop shell, encrypted SQLite, licence).

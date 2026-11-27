@@ -1,5 +1,4 @@
-// What a customer sale takes out of stock, on the business file (ported from
-// the web-era Postgres stock engine). A line consumes its catalog
+// What a customer sale takes out of stock, on the business file. A line consumes its catalog
 // item's linked inventory item, a made-in-house product's components (with
 // wastage) or a bundle's children, recursively. Every stock change writes a
 // `sale` movement referencing the sale; a movement whose id is already stored

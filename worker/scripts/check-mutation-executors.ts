@@ -1,30 +1,12 @@
-import {
-  localRpcHandlers,
-  MUTATION_NAMES,
-  rpcHandlers,
-} from "../src/routes/registry";
+import { localRpcHandlers, MUTATION_NAMES } from "../src/routes/registry";
 
-// These handlers deliberately coordinate a provider between two short
-// transactions. Their implementations are covered by the external-intent
-// tests/registry; sending a provider request inside runOrgMutation is forbidden.
-const EXTERNAL_INTENT_MUTATIONS = new Set([
-  "receivables.sendReminder",
-  "schedules.runNow",
-]);
-
-const EXECUTOR_MARKERS = [
-  "runOrgMutation",
-  "runUserMutation",
-  "runOrgRawMutation",
-];
-
+// Every mutation handler goes through the fail-closed executor
+// (runOrgMutation in src/local/mutations.ts, or runImport, which calls it),
+// which owns its idempotency receipt.
 const missing: string[] = [];
 for (const name of MUTATION_NAMES) {
-  if (EXTERNAL_INTENT_MUTATIONS.has(name)) continue;
-  const source = String(rpcHandlers[name] ?? localRpcHandlers[name]);
-  if (!EXECUTOR_MARKERS.some((marker) => source.includes(marker))) {
-    missing.push(name);
-  }
+  const source = String(localRpcHandlers[name]);
+  if (!["runOrgMutation", "runImport"].some((marker) => source.includes(marker))) missing.push(name);
 }
 
 if (missing.length > 0) {

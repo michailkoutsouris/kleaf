@@ -14,6 +14,6 @@
   },
   "include": ["*.ts", "e2e/*.ts", "ci/*.ts"],
   // It imports the worker sources, which `cd worker && bun run typecheck` checks
-  // with their own (Cloudflare) types.
+  // with their own settings.
   "exclude": ["service-process.ts"]
 }

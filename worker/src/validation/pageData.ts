@@ -1,4 +1,4 @@
-// Argument schemas for worker/src/routes/pageData.ts — read-only page
+// Argument schemas for the read-only page
 // aggregations. Most take no args; getProductsServicesPageData forwards
 // query/type/sector/limit to catalog.listTemplates, and the procurement page
 // takes an include flag.
@@ -20,12 +20,9 @@ const productsServicesArgs = z
 export const pageDataSchemas: Record<string, z.ZodTypeAny> = {
   "pageData.getCorePageData": noArgs,
   "pageData.getDashboardPageData": noArgs,
-  "pageData.getCustomerServicePageData": noArgs,
-  "pageData.getPersonnelPageData": noArgs,
   "pageData.getReportsPageData": noArgs,
   "pageData.getRegisterClosurePageData": noArgs,
   "pageData.getProductsServicesPageData": productsServicesArgs,
-  "pageData.getInventoryPageData": noArgs,
   "pageData.getProcurementPageData": z
     .object({ includeInventoryItems: z.boolean().optional() })
     .passthrough(),

@@ -641,13 +641,6 @@ export function createLocalService(
         throw new RpcError({ status: 404, code: "RPC_NOT_FOUND", message: `Unknown RPC: ${name}` });
       }
       const handler = localRpcHandlers[name];
-      if (!handler) {
-        throw new RpcError({
-          status: 501,
-          code: "RPC_NOT_AVAILABLE",
-          message: `${name} does not run on the business file yet.`,
-        });
-      }
       if (typeof changeSource !== "string" || !CHANGE_SOURCE.test(changeSource)) {
         throw new RpcError({ status: 400, code: "INVALID_CHANGE_SOURCE", message: "Unknown change source." });
       }

@@ -1,25 +1,6 @@
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../lib/geo";
-import type { RpcCtx, RpcHandler } from "./types";
 
-// Handlers this page-data layer composes (no registry import → no cycle).
-// Customers, suppliers, settings, the catalog, inventory, purchase orders and
-// customer sales moved to the business file (ADR-0002), so their reads here
-// only work again once this module is ported too. The products & services
-// page's read moved with the catalog (routes/catalog.ts), the procurement
-// page's and the Expenses tab's with purchase orders (routes/purchaseOrders.ts),
-// the Sales page's with customer sales (routes/customerSales.ts), the Register
-// Closure page's with register closures (routes/registerClosures.ts), the
-// Vehicles page's with vehicles (routes/vehicles.ts), the accommodation page's
-// with bookings (routes/bookings.ts), the dashboard's to routes/dashboard.ts.
-const HANDLERS: Record<string, RpcHandler> = {};
-
-const run = <T>(ctx: RpcCtx, name: string, args: Record<string, unknown> = {}): Promise<T> =>
-  HANDLERS[name]({ ...ctx, args }) as Promise<T>;
-
-// ── helpers ─────────────────────────────────────────────────────────────────
-const numberOrZero = (v: unknown) => { const n = Number(v ?? 0); return Number.isFinite(n) ? n : 0; };
-const roundMoney = (v: number) => Math.round(numberOrZero(v) * 100) / 100;
-const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+// The customer row shape the pages read, shared by the handlers that embed a customer.
 // Lenient phone normalization (parity with src/shared toCompatiblePhone): prefer
 // E.164, else fall back to the trimmed value, dropping prefix-only/empty.
 function toCompatiblePhone(value: unknown, ctx: PhoneContext = {}): string | undefined {
@@ -47,29 +28,3 @@ export function mapCustomer(row: any) {
     updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(), created_by: 0, version: 1,
   };
 }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const calculateCustomerServiceMetrics = (stats: any) => ({
-  totalCustomers: numberOrZero(stats?.total_customers), newThisMonth: numberOrZero(stats?.new_this_month),
-  vipCustomers: numberOrZero(stats?.vip_customers), avgPurchaseValue: roundMoney(numberOrZero(stats?.avg_purchase_value)),
-});
-
-// ── handlers ─────────────────────────────────────────────────────────────────
-const getCustomerServicePageData: RpcHandler = async (ctx) => {
-  const stats = await run(ctx, "customers.getCustomerStats");
-  return { customers: [], stats, metrics: calculateCustomerServiceMetrics(stats) };
-};
-
-const getPersonnelPageData: RpcHandler = async () => ({ personnel: [], metrics: calculatePersonnelMetricsEmpty() });
-const calculatePersonnelMetricsEmpty = () => ({ totalPersonnel: 0, activePersonnel: 0, onLeavePersonnel: 0, contractorPersonnel: 0, departments: 0, contractsEndingSoon: 0 });
-
-const getInventoryPageData: RpcHandler = async () => ({
-  items: [], categories: [],
-  metrics: { totalItems: 0, activeItems: 0, lowStockItems: 0, outOfStockItems: 0, inventoryValue: 0 },
-});
-
-export const pageDataHandlers: Record<string, RpcHandler> = {
-  "pageData.getCustomerServicePageData": getCustomerServicePageData,
-  "pageData.getPersonnelPageData": getPersonnelPageData,
-  "pageData.getInventoryPageData": getInventoryPageData,
-};

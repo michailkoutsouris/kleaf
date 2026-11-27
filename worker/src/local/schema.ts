@@ -13,13 +13,11 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 /**
- * The business file's tables in Drizzle's SQLite dialect (ADR-0002), ported
- * module by module from the Postgres schema in ../db/schema.ts. Each table keeps
- * its Postgres name, columns and indexes; only the types change:
- *  - numeric money/rate/quantity -> REAL through money()/rate()/quantity(),
+ * The business file's tables in Drizzle's SQLite dialect (ADR-0002). Types:
+ *  - money/rate/quantity -> REAL through money()/rate()/quantity(),
  *    which round on save;
- *  - bigint epoch-ms -> INTEGER; boolean -> INTEGER (boolean mode);
- *  - jsonb -> JSON text.
+ *  - epoch-ms -> INTEGER; boolean -> INTEGER (boolean mode);
+ *  - JSON -> JSON text.
  * Column names are snake_case through `casing: "snake_case"`.
  */
 

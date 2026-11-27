@@ -10,10 +10,9 @@ desktop shell's network policy and the blocked-egress release gate, which
 allows the update host alone).
 
 This registry lists every external effect the hosted web app had, where it
-lives in the code, and what the offline app does instead, naming the ticket
-that removes it or gives it an offline replacement. Until that ticket lands,
-the hosted code below still exists as the web-era reference; the local
-service does not serve it (`RPC_NOT_AVAILABLE` until a module is ported).
+lived in the code, and what the offline app does instead, naming the ticket
+that removed it or gave it an offline replacement. The hosted backend itself
+was deleted with #38, so none of that code remains.
 `worker/tests/external-effects-registry.test.ts` fails when an RPC or a
 custom endpoint has no row in the audits below.
 
@@ -33,8 +32,8 @@ custom endpoint has no row in the audits below.
 | `Superseded booking logo deletion` | `settings.updateBookingSettings` | R2 delete through a cleanup intent | Removed (#10) with the booking page's logo |
 | `R2 cleanup queue and reconciliation` | the hourly cron | Retries requested, expired and unknown R2 deletes | Replaced (#10): files are rows in the business file, deleted in the same transaction |
 | `File upload and serving` | `media.generateAvatarUploadUrl`, the Worker's `POST /api/files` and `GET /api/files/:key` | Signed upload token, unattached R2 object, served to its organization | Replaced (#10): uploads go through dispatch, reads through the app protocol |
-| `Platform webhook dispatch` | `platform_webhooks` and `webhook_events` tables, no dispatcher | Nothing sends today | Removed (#34): the tables are not carried into SQLite; the Postgres schema goes with #38 |
-| `Email delivery and the intent outbox` | `worker/src/lib/email.ts`, `worker/src/lib/resend-effect.ts`, `worker/src/lib/external-effect.ts`, the `external_intents` table | The shared Resend client and the provider-write boundary every effect above used | Removed (#38) once its last caller is gone |
+| `Platform webhook dispatch` | `platform_webhooks` and `webhook_events` tables, no dispatcher | Nothing sends today | Removed (#34): the tables are not carried into SQLite; the Postgres schema went with #38 |
+| `Email delivery and the intent outbox` | `worker/src/lib/email.ts`, `worker/src/lib/resend-effect.ts`, `worker/src/lib/external-effect.ts`, the `external_intents` table | The shared Resend client and the provider-write boundary every effect above used | Removed (#38) after its last caller: nothing in the app or the local service can send email |
 | `Error reporting` | Sentry in the UI, the Worker and the build-time source-map upload | Errors, traces, logs and source maps | Removed (#13) |
 | `Neon usage monitor` | the hourly cron's `monitorNeonComputeUsage` | Polled Neon's control-plane API and alerted through Sentry | Removed (#13) |
 | `Bot challenge` | Turnstile script and server-side siteverify | Challenge script fetch and a verification call | Removed (#13); its sign-in and lead forms went with #8 and #15 |
@@ -61,7 +60,7 @@ attach (#27).
 
 ## RPC audit
 
-Every registered RPC (`rpcHandlers` and `localRpcHandlers` in
+Every registered RPC (`localRpcHandlers` in
 `worker/src/routes/registry.ts`), by module. "None" means the RPC reads or
 writes only the database.
 
@@ -84,7 +83,7 @@ writes only the database.
 | `inventory` | `createStockMovement`, `deleteInventoryCategory`, `deleteInventoryItem`, `deleteInventorySupplier`, `getInventoryItem`, `getInventorySupplier`, `getOpeningStockImportPreview`, `getSupplierImportPreview`, `importOpeningStock`, `importSuppliers`, `listCoreSuppliers`, `listCountDueItems`, `listInventoryCategories`, `listInventoryItems`, `listInventorySuppliers`, `listInventorySuppliersPage`, `listLowStockItems`, `listStockCounts`, `listStockLevels`, `listStockMovements`, `reconcileStockCount`, `transferStock`, `updateInventorySupplierAvatar`, `upsertInventoryCategory`, `upsertInventoryItem`, `upsertInventorySupplier` | None. All run on the local service; a replaced supplier avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
 | `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `issueInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service) |
 | `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
-| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (`getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getDashboardPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData` and `getVehiclesPageData` on the local service) |
+| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getDashboardPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (local service) |
 | `personnel` | `deletePersonnel`, `listPersonnel`, `upsertPersonnel` | None |
 | `priceLists` | `deletePriceList`, `getResolvedPrices`, `listPriceLists`, `upsertPriceList` | None (local service) |
 | `productBundles` | `deleteBundleComponent`, `listBundleComponents`, `upsertBundleComponent` | None (local service) |
@@ -108,11 +107,11 @@ writes only the database.
 
 ## Endpoint audit
 
-Every custom endpoint, in `worker/src` and in the desktop shell.
+Every custom endpoint the local service's UI adapters (`handleApiRequest` in
+`worker/src/local/http-adapter.ts`) and the desktop shell serve.
 
 | Endpoint | External effect |
 | --- | --- |
-| `POST /api/rpc/:name` | None itself; each RPC is audited above. The local service serves the same route through `handleApiRequest` (dev HTTP adapter and the desktop app protocol) |
-| `GET /health`, `GET /api/health/database` | None: the hosted Worker's health probes (#38 deletes the Worker) |
+| `POST /api/rpc/<name>` | None itself; each RPC is audited above. Served through `handleApiRequest` by the dev HTTP adapter and the desktop app protocol |
 | `GET /api/files/<id>` (local service: `http-adapter.ts` and the app protocol) | None: a stored file's bytes, read from the business file through `files.getFile` |
 | `app://korvin/*` (desktop shell) | None: serves `dist/` and forwards `/api/*` to the local service in-process; the session cancels every other address |

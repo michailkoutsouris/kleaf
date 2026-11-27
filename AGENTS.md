@@ -6,11 +6,10 @@ what exists, preserve working behaviour and follow the patterns below.
 
 ## What this repository is
 
-LM Korvin is becoming an open-source (AGPL-3.0-or-later), fully offline desktop
-ERP for small businesses. The code here started as a web app: a React SPA plus a
-Hono API on a Cloudflare Worker over Postgres. The v1 spec (issue #1) ports it
-module by module to an Electron app over an encrypted SQLite business file.
-Until a module is ported, its web-era code below stays the working reference.
+LM Korvin is an open-source (AGPL-3.0-or-later), fully offline desktop ERP for
+small businesses: an Electron app (the desktop shell) whose React window talks
+to the local service, which keeps every record in an encrypted SQLite business
+file. There is no server, database service or account. The v1 spec is issue #1.
 
 Read before you change anything:
 
@@ -56,16 +55,20 @@ Read before you change anything:
   it; `worker/tests/external-effects-registry.test.ts` fails for an RPC or
   endpoint with no audit row.
 
-## Current architecture (web-era code, being ported)
+## Architecture
 
 - **Frontend:** React 18 + Vite + TypeScript + Tailwind under `src/`; shared
   shadcn-style primitives in `src/components/ui`.
-- **API:** Hono handlers in `worker/src`. Business calls go through
-  `POST /api/rpc/<module>.<function>`; the fail-closed registry is
+- **Handlers:** `worker/src/routes/*`, one module each, run only inside the
+  local service (`worker/src/local/`; the `worker/` folder name is historical).
+  Business calls are `<module>.<function>` RPCs; the fail-closed registry is
   `worker/src/routes/registry.ts` and the zod schemas live in `worker/src/validation`.
-- **Database:** Postgres via Drizzle ORM (`worker/src/db/schema.ts`, migrations in
-  `worker/drizzle`). ADR-0002 replaces it with encrypted SQLite: ported modules
-  already run on the local service (see "Local service" below).
+- **Database:** the encrypted SQLite business file (ADR-0002) through Drizzle
+  ORM's SQLite dialect: the tables are `worker/src/local/schema.ts`, the
+  migrations `worker/drizzle-local/` (see "Local service" below).
+- **Desktop shell:** Electron in `desktop/` (see "Desktop shell" below); the
+  dev HTTP adapter and the MCP bridge are the other surfaces over the same
+  local service.
 - **Client data layer:** TanStack Query only. Reads use `useRpcQuery`
   (`src/lib/rpc-hooks.ts`); writes are awaited RPCs through the domain functions
   in `src/lib/storage.ts` / `*-storage.ts`.
@@ -108,8 +111,7 @@ Read before you change anything:
   `useBusinessTimeZoneSync` keeps on the setting. In handlers use
   `businessToday(session)`, `dateInTimeZone`, `startOfDayInTimeZone`, `addDays`
   and `addMonths` from `worker/src/lib/zonedDateTime.ts`; the local service's
-  dispatch puts the zone on `session.timeZone`, and handlers still on Postgres
-  fall back to the computer's zone. `tools/business-time-zone.test.ts` fails
+  dispatch puts the zone on `session.timeZone`. `tools/business-time-zone.test.ts` fails
   on a hard-coded zone or an ISO timestamp cut to its date or month in `src/`
   or `worker/src/`.
 - **Business currency:** a business file has one, an ISO 4217 code in its
@@ -228,17 +230,15 @@ later browser view are thin adapters over it. Its interface is
 - Every failure is an `RpcError` with a code: `LOCKED`, `NOT_A_BUSINESS_FILE`,
   `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`,
   `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
-  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `RPC_NOT_FOUND`, `RPC_NOT_AVAILABLE` (registered but
-  not ported yet), `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
+  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `RPC_NOT_FOUND`, `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
   renders), `HTTP_ERROR` (a handler's own `HttpError`), `INTERNAL_ERROR` (also
-  for an unmapped unique or foreign-key violation, as on Postgres).
+  for an unmapped unique or foreign-key violation).
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
-  and `src/local/reverse.ts` are the SQLite counterparts of `lib/deleteGuard.ts`
-  and `lib/activityReverse.ts` and keep their allow-lists. A rule naming a
-  table the business file does not have yet (its module is not ported) counts
-  no rows. `activity.reverse` is
+  takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
+  `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule
+  naming a table the business file does not have counts no rows. `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
   change source. Undoing a deletion also brings back the owned children
   (`cascadeRefs`) deleted with the record, by its `deleted_at`: a supplier
@@ -373,23 +373,21 @@ earliest expiry first) of items whose `trackingMode` is `serial` or `lot`.
 The strict rules: the mode changes only while the item's stock is 0 (a new
 tracked item starts at 0) and an item save cannot change a tracked item's
 stock; manual movements and transfers must name the serials or lots
-(`serials` / `lots`), while indirect consumption (sales, repair orders, when
-ported) is auto-picked FIFO for serials and FEFO for lots. Every movement
+(`serials` / `lots`), while a repair order's consumption is auto-picked FIFO
+for serials and FEFO for lots; a customer sale refuses a tracked item for now
+(501, `src/local/customerSaleStock.ts`). Every movement
 stores the allocation it carried (`tracking_detail`), and undoing it in
 History inverts exactly that allocation (found through the movement's
 mutation receipt) on the compensating movement; any other stock change of a
 tracked item is refused by undo. `tracking.lookupSerial` is a read. The
-register helpers are synchronous so History undo can call them; the
-modules still on Postgres use the web-era ones in `routes/trackingPostgres.ts`.
+register helpers are synchronous so History undo can call them.
 Stock counts (`inventory.reconcileStockCount`, `listStockCounts`) write one
 adjustment movement per changed item, replay nothing for a repeated client
 mutation id or count id (`syncId`), refuse tracked items and take the counted
 item's location when none is given; `inventory.listCountDueItems` (Inventory
 > Counts due) lists active stocked untracked items never counted or not in
 90 days. Tests: `worker/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
-`src/lib/tracking-routing.test.ts` and `desktop/e2e/tracking.spec.ts`;
-`worker/scripts/tracking-test.ts` keeps the cases of customer sales of tracked
-items until those are ported.
+`src/lib/tracking-routing.test.ts` and `desktop/e2e/tracking.spec.ts`.
 
 Purchase orders (`routes/purchaseOrders.ts`, POR- with lines POI-) run on the
 business file with their receipts, the Expenses tab's header-only orders
@@ -659,7 +657,7 @@ recurring expenses due within 7 days (`recurring_due`), lots with stock left
 that expire within 30 days or have expired (`expiring_lot`, the record being
 their item) and open leads whose follow-up is today or earlier (`follow_up`).
 Nothing runs on a timer and nothing is emailed: the scheduled report emails,
-alert digests, their settings and the Worker's cron entry point are gone. The
+alert digests, their settings and their cron entry point are gone. The
 card opens an expiring lot's item with its lot register
 (`/operations/inventory?lots=<ITM->`), a due follow-up's lead to edit
 (`/operations/crm?lead=<LED->`) and an overdue sale's customer. After the
@@ -709,7 +707,7 @@ time zone. The rules (`settings.data.schedule`: slot length, buffer,
 back-to-back off/on/only, anchoring on the clock or the shift start, duration
 rounding, opening hours, closures and staff closure rules) are saved by
 `settings.updateScheduleSettings`, whose `timeZone` sets the one business time
-zone. The Postgres exclusion constraint against double-booking is
+zone. Double-booking is refused by
 `assertStaffSlotFree` (`src/local/staffSlots.ts`), run inside the write
 transaction by every write that leaves an appointment active, History undo
 included (`SLOT_TAKEN`); cancelled, no-show and deleted appointments free their
@@ -835,9 +833,7 @@ runs on the local service with the RPC client unchanged. `bun run dev:local`
 `KORVIN_BUSINESS_FILE` and `KORVIN_PASSPHRASE` override it, the default
 passphrase is "development only"; a new one's business country is
 `KORVIN_COUNTRY`, Greece by default) and listens on `127.0.0.1:8787`, where
-`bun run dev` proxies `/api`. It runs on Node through `tsx`. Pages whose
-module is not ported yet get `RPC_NOT_AVAILABLE` (501) and show their
-empty or error state.
+`bun run dev` proxies `/api`. It runs on Node through `tsx`.
 
 A business file is a folder: `business.db` (SQLCipher v4 format through
 SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
@@ -854,7 +850,7 @@ folder marked system, so Explorer reads it, or a `.directory` file for KDE.
 A failure there is logged, never thrown. The packaged app ships
 `worker/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
 
-**Porting a module** onto it:
+**Adding a table or a module:**
 1. Add its tables to `src/local/schema.ts`: money, rates and quantities use
    `money()`, `rate()` and `quantity()` (REAL rounded to 2, 4 and 3 decimals on
    save), JSON uses `text({ mode: "json" })`. A table with a `location_id`
@@ -868,23 +864,17 @@ A failure there is logged, never thrown. The packaged app ships
    `../local/database`, `runOrgMutation`, `lockMutationResources` and
    `atomicVersionIncrement` from `../local/mutations`, `logEntityActivity` from
    `../local/activity`, `guardDelete` from `../local/deleteGuard` (delete
-   handlers), `requireLocation` / `resolveRequiredLocation` from `./locations`
-   (in place of `./locationsPostgres`), and `LocalRpcHandler` from `./types`.
-   Drop `createPool(env)`:
-   `pool` always comes from dispatch. Port its raw SQL. A check on a Postgres
-   SQLSTATE uses `sqlState()` (`lib/mutation-races.ts`), which reads SQLite's
-   unique and foreign-key violations as `23505` and `23503`. Dates of today and
-   periods already go through `businessToday(session)` and friends, which take
-   the business time zone from the local session once the handler is ported.
-3. Move its handlers from `rpcHandlers` to `localRpcHandlers` in
-   `routes/registry.ts`. From then on only the local service serves them.
-4. Re-point its `worker/scripts/*-test.ts` as `worker/tests/local/*.test.ts`,
-   each on a fresh business file (`tests/local/helpers.ts`; `inspect()` gives
-   raw-SQL access like the scripts' own pool, and `{ writable: true }` seeds
-   rows for modules not ported yet).
-5. If the web-era calendar projection showed the module's records, bring
-   those entries back into `calendar.listCalendarPageData` (the web-era
-   projection is `worker/src/routes/calendar.ts` at commit 1a8d00c).
+   handlers), `requireLocation` / `resolveRequiredLocation` from `./locations`,
+   and `LocalRpcHandler` from `./types`. `pool` always comes from dispatch. A
+   check on a constraint violation uses `sqlState()` (`lib/mutation-races.ts`),
+   which reads SQLite's unique and foreign-key violations as `23505` and
+   `23503`. Dates of today and periods go through `businessToday(session)` and
+   friends.
+3. Register its handlers in `localRpcHandlers` in `routes/registry.ts`, its
+   mutations in `MUTATION_NAMES` and its argument schemas in `src/validation`.
+4. Test it in `worker/tests/local/*.test.ts`, each on a fresh business file
+   (`tests/local/helpers.ts`; `inspect()` gives raw-SQL access, and
+   `{ writable: true }` seeds rows directly).
 
 ## Desktop shell (`desktop/`)
 
@@ -1156,9 +1146,7 @@ create** for `inventory_items`, `products_services`, `personnel`, `vehicles`,
 `repair_orders`, `service_appointments`, `purchase_orders`,
 `inventory_stock_counts` and `register_closures`. Use
 `requireLocation(db, org, id)` or `resolveRequiredLocation(db, org, provided)`
-(explicit → default; 400 if the business file has none). Modules still on
-Postgres import the web-era versions from `routes/locationsPostgres.ts` (a lone
-location only) until they are ported. ROs/appointments inherit the vehicle's
+(explicit → default; 400 if the business file has none). ROs/appointments inherit the vehicle's
 location and stock counts the counted item's. Every reference is a **manual**
 delete blocker. Client: the shared `<LocationSelect>` (`src/components/locations/`),
 which pre-selects the default.
@@ -1288,7 +1276,7 @@ bun run typecheck:desktop
 bun run test:desktop   # Playwright drives the unpackaged Electron app
 
 cd worker && bun install && bun run typecheck
-bun run test           # worker unit tests (still in worker/)
+bun run test           # unit tests of the shared handler code
 bun run test:local     # local service on encrypted business files (runs on Node)
 
 cd ..
@@ -1298,11 +1286,13 @@ sh tools/quickstart.sh                       # the CONTRIBUTING.md quickstart, i
 ```
 
 `bun run build` will ship an undefined variable or a type error, so run the
-`tsc` line before calling a frontend change done. The web-era handler test
-scripts (`worker/scripts/*-test.ts`) need a Postgres `DATABASE_URL`; the v1
-port re-points them at the local service. `test:local` loads the SQLite3
-Multiple Ciphers addon, which Bun 1.3.x cannot load, so vitest runs it on
-Node 22 or later (its `node` shebang does this even under `bun run`).
+`tsc` line before calling a frontend change done. Bun 1.4.5 or later is the
+development and test runner (`engines` in both `package.json` files, and the
+version CI installs). `test:local` loads the SQLite3 Multiple Ciphers addon, so
+vitest runs it on Node 22.14 or later (its `node` shebang does this even under
+`bun run`); CI runs it on macOS, Windows and Linux under the Node major the
+shipped Electron bundles. Regenerate a lockfile with `npx -y bun@1.4.5 install`;
+CI installs with `--frozen-lockfile`.
 
 ## Definition of done
 

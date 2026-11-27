@@ -1,24 +1,126 @@
-// The mutation boundary on a business file: the SQLite counterpart of
-// ../lib/mutation-executor.ts and the lock helpers in ../lib/mutation-races.ts.
-// SQLite has one writer at a time (the transaction wrapper's mutex), so the
-// Postgres serializable retries, advisory locks and row locks are dropped.
-// Idempotency receipts and version-conditional writes stay.
+// The mutation boundary on a business file. SQLite has one writer at a time
+// (the transaction wrapper's mutex), so there are no serializable retries,
+// advisory locks or row locks: idempotency receipts and version-conditional
+// writes are what keep a mutation exactly-once.
 import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
 
-import {
-  validatePolicy,
-  type MutationExecutionContext,
-  type MutationResult,
-  type OrgMutationArgs,
-} from "../lib/mutation-executor";
-import { sortMutationLocks, type MutationLock } from "../lib/mutation-races";
+import { requireExpectedVersion, sortMutationLocks, type MutationLock } from "../lib/mutation-races";
 import { canonicalRequestHash } from "../lib/request-hash";
 import { RpcError } from "../lib/rpc-error";
 import { normalizeReceiptIdentity, receiptReplay, type MutationReceiptClaim } from "../lib/sync";
 import type { LocalDb, LocalPool } from "./database";
 import { mutationReceipts } from "./schema";
 
-export type LocalMutationExecutionContext = Omit<MutationExecutionContext, "tx"> & { tx: LocalDb };
+export type MutationIsolation = "read-committed" | "serializable";
+export type MutationVersionPolicy = "not-applicable" | "optional" | "required";
+
+export type MutationPolicy = {
+  isolation: MutationIsolation;
+  versionPolicy: MutationVersionPolicy;
+  /** Nothing a mutation does reaches outside the computer. */
+  externalEffects: "none";
+};
+
+export type MutationResult<T> = {
+  result: T;
+  touchedSyncIds?: string[];
+  entityKinds?: string[];
+};
+
+export type LocalMutationExecutionContext = {
+  tx: LocalDb;
+  operationName: string;
+  clientMutationId: string;
+  requestHash: string;
+  expectedVersion?: number;
+  policy: MutationPolicy;
+};
+
+export type MutationFaultCheckpoint =
+  | "after_receipt_claim"
+  | "after_domain_writes"
+  | "after_receipt_completion"
+  | "after_commit";
+
+export type MutationFaultInjector = (
+  checkpoint: MutationFaultCheckpoint,
+) => void | Promise<void>;
+
+type CommonMutationArgs = {
+  operationName: string;
+  clientMutationId: string;
+  request: unknown;
+  expectedVersion?: number | null;
+  deviceId?: string | null;
+  actorUserId?: string | null;
+  policy: MutationPolicy;
+  /** Test-only fault hook. Throwing before `after_commit` rolls back the tx. */
+  faultInjector?: MutationFaultInjector;
+};
+
+export type OrgMutationArgs = CommonMutationArgs & { organizationId: string; pool: LocalPool };
+
+export function validatePolicy(args: CommonMutationArgs) {
+  const operationName = args.operationName.trim();
+  const clientMutationId = args.clientMutationId.trim();
+  if (!operationName || !clientMutationId) {
+    throw new RpcError({
+      status: 400,
+      code: "MUTATION_IDENTITY_REQUIRED",
+      message: "operationName and clientMutationId are required.",
+    });
+  }
+
+  if (
+    args.policy.isolation !== "read-committed" &&
+    args.policy.isolation !== "serializable"
+  ) {
+    throw new RpcError({
+      status: 500,
+      code: "INVALID_MUTATION_POLICY",
+      message: "Every mutation must declare a supported isolation policy.",
+    });
+  }
+  if (
+    args.policy.versionPolicy !== "required" &&
+    args.policy.versionPolicy !== "optional" &&
+    args.policy.versionPolicy !== "not-applicable"
+  ) {
+    throw new RpcError({
+      status: 500,
+      code: "INVALID_MUTATION_POLICY",
+      message: "Every mutation must declare a version policy.",
+    });
+  }
+
+  if (args.policy.versionPolicy === "required") {
+    requireExpectedVersion(args.expectedVersion);
+  } else if (
+    args.policy.versionPolicy === "optional" &&
+    args.expectedVersion != null
+  ) {
+    requireExpectedVersion(args.expectedVersion);
+  } else if (
+    args.policy.versionPolicy === "not-applicable" &&
+    args.expectedVersion != null
+  ) {
+    throw new RpcError({
+      status: 400,
+      code: "UNEXPECTED_VERSION_PRECONDITION",
+      message: "This operation does not accept expectedVersion.",
+    });
+  }
+
+  if (args.policy.externalEffects !== "none") {
+    throw new RpcError({
+      status: 500,
+      code: "INVALID_MUTATION_POLICY",
+      message: "A mutation cannot declare an external effect.",
+    });
+  }
+
+  return { operationName, clientMutationId };
+}
 
 /** Version derived inside the UPDATE, never from a stale read. */
 export function atomicVersionIncrement(column: SQLWrapper) {
@@ -89,7 +191,7 @@ async function claimMutationReceipt<T>(
  * receipt completion share one write transaction on the business file.
  */
 export async function runOrgMutation<T>(
-  args: Omit<OrgMutationArgs, "pool"> & { pool: LocalPool },
+  args: OrgMutationArgs,
   mutate: (context: LocalMutationExecutionContext) => Promise<MutationResult<T>>,
 ): Promise<T> {
   if (!args.organizationId.trim()) {

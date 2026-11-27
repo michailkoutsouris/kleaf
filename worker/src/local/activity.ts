@@ -1,6 +1,5 @@
-// History on a business file: the SQLite counterpart of logEntityActivity in
-// ../lib/activity.ts. There are no users, so each entry records its change
-// source (the desktop app, the browser view or a named agent) instead.
+// History on a business file. There are no users, so each entry records its
+// change source (the desktop app, the browser view or a named agent) instead.
 import { activityLabel, toSnakeRow, type ActivityAction } from "../lib/activity";
 import type { LocalSession } from "../routes/types";
 import type { LocalDb } from "./database";
@@ -8,8 +7,8 @@ import { activityLog } from "./schema";
 
 /**
  * Logs a create/update/delete from inside a mutation handler. Idempotent on
- * (organization, clientMutationId, entity, action); best-effort like the
- * Postgres logger, so a logging failure never breaks the change it records.
+ * (organization, clientMutationId, entity, action); best-effort, so a logging
+ * failure never breaks the change it records.
  */
 export async function logEntityActivity(
   ctx: { db: LocalDb; session: LocalSession; args: Record<string, any> },

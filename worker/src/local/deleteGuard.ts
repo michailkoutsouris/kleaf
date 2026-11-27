@@ -1,9 +1,7 @@
-// The delete guard on a business file: the SQLite counterpart of
-// analyzeDeleteInTransaction / guardDeleteInTransaction in ../lib/deleteGuard.ts.
-// It keeps that file's fixed allow-list (DELETE_GUARDS): every table, column and
-// WHERE fragment comes from it, and only the entity's publicId and the
-// organization are bound as values. With one writer there is nothing to lock,
-// so FOR UPDATE is dropped.
+// The delete guard on a business file. It keeps the fixed allow-list in
+// ../lib/deleteGuard.ts (DELETE_GUARDS): every table, column and WHERE fragment
+// comes from it, and only the entity's publicId and the organization are bound
+// as values. With one writer there is nothing to lock.
 import { sql } from "drizzle-orm";
 
 import {

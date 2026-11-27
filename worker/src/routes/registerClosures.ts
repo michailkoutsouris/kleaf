@@ -55,7 +55,7 @@ const insertMappingDuplicate = async <T>(run: () => Promise<T>): Promise<T> => {
 };
 
 type ClosureWarning = { type: string; declared: number; expected: number; variance: number };
-/** The closure fields the views read: a business-file row, or a Postgres one for the Expenses tab's read. */
+/** The closure fields the views read. */
 type ClosureLike = Pick<
   Closure,
   "publicId" | "date" | "locationId" | "openingCash" | "cashSales" | "cardSales" | "totalSales" | "closingCash" | "notes" | "syncId" | "version" | "deletedAt" | "createdAt" | "updatedAt"

@@ -26,7 +26,6 @@ import {
   productCatalogLinkHandlers,
   productCatalogLinkMutations,
 } from "./productCatalogLinks";
-import { pageDataHandlers } from "./pageData";
 import { dashboardHandlers } from "./dashboard";
 import { purchaseOrderHandlers, purchaseOrderMutations } from "./purchaseOrders";
 import { locationHandlers, locationMutations } from "./locations";
@@ -52,17 +51,11 @@ import {
 import { settingsHandlers, settingsMutations } from "./settings";
 import { supplierHandlers, supplierMutations } from "./suppliers";
 import { rpcSchemas } from "../validation";
-import type { LocalRpcHandler, RpcHandler } from "./types";
+import type { LocalRpcHandler } from "./types";
 
-// Every RPC the Worker serves, keyed by `<module>.<function>` — the same names
-// the client uses in getMutationReference() (src/lib/local-sync.ts) and
-// convexQuery references. Phase 4 grows this map toward all 173 functions.
-export const rpcHandlers: Record<string, RpcHandler> = {
-  ...pageDataHandlers,
-};
-
-// Handlers ported to the encrypted business file (ADR-0002). Only the local
-// service (src/local/service.ts) serves them; index.ts no longer does.
+// Every RPC, keyed by `<module>.<function>`: the names the client's
+// `api.<module>.<fn>` proxy yields. Only the local service (src/local/service.ts)
+// serves them, on the encrypted business file (ADR-0002).
 export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...customerHandlers,
   ...deletesHandlers,
@@ -103,9 +96,9 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...reportHandlers,
 };
 
-const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
+const registeredHandlers: Record<string, unknown> = localRpcHandlers;
 
-/** True when `name` is a registered RPC, on Postgres or on the business file. */
+/** True when `name` is a registered RPC. */
 export function isRegisteredRpc(name: string): boolean {
   return Object.hasOwn(registeredHandlers, name);
 }
