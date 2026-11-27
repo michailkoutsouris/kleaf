@@ -5,9 +5,10 @@
 //
 // The ENTITY_REGISTRY also encodes the reversal model (../local/reverse.ts):
 //  - `reversible`  — whether the History "Reverse" action is offered. Entities
-//    that carry stock / accounting / external side-effects (sales, invoices,
-//    purchase orders, inventory items, repair orders) are LOGGED but undone
-//    through their own dedicated modules, never auto-reversed here.
+//    that carry stock or money (inventory items, customer sales, invoices,
+//    purchase orders, repair orders) are undone by their own strategies in
+//    ../local/reverse.ts: compensating stock movements, never a silent
+//    overwrite, and an undo the records no longer allow is refused.
 //  - `blockRefs`   — other rows that, while live, must BLOCK reverse-of-create
 //    (they would be orphaned — e.g. a sale that needs its customer).
 //  - `cascadeRefs` — owned child rows soft-deleted together with the entity.
@@ -66,7 +67,7 @@ export const toSnakeRow = (
 };
 
 // ── entity registry ─────────────────────────────────────────────────────────
-// Reversible master/leaf entities first, then logged-only side-effect entities.
+// Master/leaf entities first, then the stock and money entities and the rest.
 export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   customer: {
     type: "customer",
@@ -238,7 +239,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     cascadeRefs: [],
   },
 
-  // ── logged, but NOT auto-reversible (undo via their own modules) ───────────
+  // ── stock and money entities (undone by their own strategies), then the rest ──
   inventory_item: {
     type: "inventory_item",
     table: "inventory_items",

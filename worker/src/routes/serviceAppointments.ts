@@ -17,7 +17,7 @@ import {
   isoWeekday,
   readScheduleSettings,
   roundedServiceDuration,
-  serviceForStaff,
+  staffServiceDuration,
   staffClosureApplies,
   staffDayHours,
   toMin,
@@ -202,10 +202,11 @@ const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
     ) {
       return { durationMinutes: null, days: [] };
     }
-    duration ??= serviceForStaff(
-      { id: topic.publicId, durationMinutes: Math.max(5, topic.appointmentDurationMinutes ?? 30), price: 0 },
-      { serviceOverrides: staff.bookableServiceOverrides ?? {} },
-    ).durationMinutes;
+    duration ??= staffServiceDuration(
+      topic.publicId,
+      Math.max(5, topic.appointmentDurationMinutes ?? 30),
+      staff.bookableServiceOverrides ?? undefined,
+    );
   }
   const durationMinutes = roundedServiceDuration(duration ?? schedule.slotMinutes, schedule);
   const from = typeof args.from === "string" ? args.from : businessToday(session);
