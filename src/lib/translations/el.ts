@@ -3260,7 +3260,6 @@ export const el: Record<string, string> = {
   "At launch and once a day, LM Korvin asks the project's GitHub Releases for a newer version. The request reveals the app version and your IP address to GitHub, and no business data.": "Κατά την εκκίνηση και μία φορά την ημέρα, το LM Korvin αναζητά νεότερη έκδοση στα GitHub Releases του έργου. Το αίτημα αποκαλύπτει στο GitHub την έκδοση της εφαρμογής και τη διεύθυνση IP σας, και κανένα επιχειρηματικό δεδομένο.",
   "Check for updates automatically": "Αυτόματος έλεγχος για ενημερώσεις",
   "A newer version downloads in the background and installs when you choose Restart to update, after a backup of the open business file.": "Η νεότερη έκδοση κατεβαίνει στο παρασκήνιο και εγκαθίσταται όταν επιλέξετε «Επανεκκίνηση για ενημέρωση», αφού γραφτεί αντίγραφο ασφαλείας του ανοιχτού αρχείου της επιχείρησης.",
-  "This copy was installed from the MSI package. A newer MSI package updates it.": "Αυτό το αντίγραφο εγκαταστάθηκε από το πακέτο MSI. Ενημερώνεται με νεότερο πακέτο MSI.",
   "Last update check": "Τελευταίος έλεγχος για ενημερώσεις",
   "Restart to update": "Επανεκκίνηση για ενημέρωση",
   "LM Korvin {{version}} is ready to install.": "Το LM Korvin {{version}} είναι έτοιμο για εγκατάσταση.",

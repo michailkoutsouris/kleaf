@@ -1,11 +1,10 @@
 // electron-builder packages the staged app (desktop/build/app, from
 // `node desktop/build.mjs desktop/build/app`) into unsigned installers for
-// the current OS: dmg on macOS, NSIS and MSI on Windows, AppImage, deb and rpm
-// on Linux, for x64 or arm64 (`bun run desktop:package --x64`, `--arm64`, or both).
+// the current OS: dmg on macOS, NSIS on Windows (the only Windows package, so
+// every Windows copy updates itself), AppImage, deb and rpm on Linux, for x64 or arm64 (`bun run desktop:package --x64`, `--arm64`, or both).
 // Beside them it writes the update metadata electron-updater reads from the
 // project's GitHub Releases (latest-mac.yml, latest.yml, latest-linux*.yml).
 import type { Configuration } from "electron-builder";
-import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import electronChecksums from "electron/checksums.json";
@@ -13,21 +12,6 @@ import electronChecksums from "electron/checksums.json";
 import { devDependencies } from "../package.json";
 import { PROJECT_URL } from "../src/lib/project-links";
 import { fuseProblems, isMacBundle, RELEASE_FUSES } from "./fuses";
-
-// Story 18 on Windows: a business file is a folder ending in .korvin, and Explorer gives file
-// types to files only, so those folders get an "Open in LM Korvin" verb. The NSIS installer
-// writes it in desktop/resources/installer.nsh; this is the MSI's component for the same keys
-// (HKMU: the current user's for a per-user install), removed on uninstall.
-const OPEN_IN_LM_KORVIN_MSI = `
-      <Component Id="openInLmKorvin" Guid="F594F00F-D4CF-4CB0-9988-857E7D919E32">
-        <RegistryKey Root="HKMU" Key="Software\\Classes\\Directory\\shell\\LMKorvin.Open" ForceDeleteOnUninstall="yes">
-          <RegistryValue Type="string" Value="Open in LM Korvin" KeyPath="yes"/>
-          <RegistryValue Name="Icon" Type="string" Value="[#mainExecutable],0"/>
-          <RegistryValue Name="AppliesTo" Type="string" Value="System.FileName:&quot;*.korvin&quot;"/>
-          <RegistryValue Key="command" Type="string" Value="&quot;[#mainExecutable]&quot; &quot;%1&quot;"/>
-        </RegistryKey>
-      </Component>
-    `;
 
 const [owner, repo] = new URL(PROJECT_URL).pathname.slice(1).split("/");
 // The app's description and author, here alone: the packaged package.json gets them through extraMetadata.
@@ -115,18 +99,15 @@ const config: Configuration = {
     },
   },
   win: {
-    target: ["nsis", "msi"],
+    target: ["nsis"],
     // electron-updater installs an update only when its installer's signature
     // names this publisher, the SignPath Foundation certificate (#66): until
     // releases are signed, every downloaded update is refused.
     signtoolOptions: { publisherName: ["SignPath Foundation"] },
   },
+  // Story 18 on Windows: a business file is a folder ending in .korvin, and Explorer gives file types
+  // to files only, so the installer gives those folders an "Open in LM Korvin" verb (installer.nsh).
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, include: "desktop/resources/installer.nsh" },
-  msiProjectCreated: async (project) => {
-    const wxs = await readFile(project, "utf8");
-    if (!wxs.includes("</ComponentGroup>")) throw new Error(`No component group to add "Open in LM Korvin" to in ${project}`);
-    await writeFile(project, wxs.replace("</ComponentGroup>", `${OPEN_IN_LM_KORVIN_MSI}</ComponentGroup>`));
-  },
   linux: {
     executableName: "lm-korvin",
     // The MCP bridge (ADR-0005); Linux packages are covered by checksums and attestations.

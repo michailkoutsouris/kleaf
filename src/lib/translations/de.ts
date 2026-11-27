@@ -2622,7 +2622,6 @@ export const de: Record<string, string> = {
   "At launch and once a day, LM Korvin asks the project's GitHub Releases for a newer version. The request reveals the app version and your IP address to GitHub, and no business data.": "Beim Start und einmal täglich fragt LM Korvin die GitHub Releases des Projekts nach einer neueren Version. Die Anfrage verrät GitHub die App-Version und Ihre IP-Adresse, aber keine Geschäftsdaten.",
   "Check for updates automatically": "Automatisch nach Updates suchen",
   "A newer version downloads in the background and installs when you choose Restart to update, after a backup of the open business file.": "Eine neuere Version wird im Hintergrund heruntergeladen und installiert, wenn Sie „Neu starten und aktualisieren“ wählen, nachdem die geöffnete Geschäftsdatei gesichert wurde.",
-  "This copy was installed from the MSI package. A newer MSI package updates it.": "Diese Kopie wurde aus dem MSI-Paket installiert. Ein neueres MSI-Paket aktualisiert sie.",
   "Last update check": "Letzte Suche nach Updates",
   "Restart to update": "Neu starten und aktualisieren",
   "LM Korvin {{version}} is ready to install.": "LM Korvin {{version}} ist bereit zur Installation.",

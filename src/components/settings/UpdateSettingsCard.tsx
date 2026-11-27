@@ -37,18 +37,14 @@ export function UpdateSettingsCard({ api }: { api: KorvinDesktop }) {
       <SettingsPanel>
         <SettingsRow
           title={t("Check for updates automatically")}
-          description={
-            state?.supported === false
-              ? t("This copy was installed from the MSI package. A newer MSI package updates it.")
-              : t(
-                  "A newer version downloads in the background and installs when you choose Restart to update, after a backup of the open business file.",
-                )
-          }
+          description={t(
+            "A newer version downloads in the background and installs when you choose Restart to update, after a backup of the open business file.",
+          )}
         >
           <Switch
             aria-label={t("Check for updates automatically")}
             checked={state?.on ?? false}
-            disabled={!state?.supported || saving}
+            disabled={!state || saving}
             onCheckedChange={(on) => void save(on)}
           />
         </SettingsRow>

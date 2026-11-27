@@ -27,7 +27,7 @@ import { autoUpdater, DebUpdater, RpmUpdater } from "electron-updater";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { url as inspectorUrl } from "node:inspector";
 import { writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { basename, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
@@ -310,8 +310,6 @@ function createUpdater() {
   };
   const updates = createUpdates({
     updater,
-    // A copy installed from the MSI package has no NSIS uninstaller; a newer MSI package updates it.
-    supported: !(process.platform === "win32" && app.isPackaged && !existsSync(join(dirname(app.getPath("exe")), "Uninstall LM Korvin.exe"))),
     settings: { read: readSettings, save: saveSettings },
     prepare: prepareForUpdate,
     stopTraffic: () => {

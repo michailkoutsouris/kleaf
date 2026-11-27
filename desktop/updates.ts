@@ -13,11 +13,8 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** The last check of the release feed: when it ran, and whether it (and any download) succeeded. */
 export type LastCheck = { at: string; ok: boolean };
-/**
- * `supported` is false for a copy installed from the MSI package (a newer MSI
- * package updates it); `ready` is the downloaded version waiting for a restart.
- */
-export type UpdateState = { supported: boolean; on: boolean; lastCheck: LastCheck | null; ready: string | null };
+/** `ready` is the downloaded version waiting for a restart. */
+export type UpdateState = { on: boolean; lastCheck: LastCheck | null; ready: string | null };
 /** What desktop-settings.json keeps about updates. */
 export type UpdateSettings = { updateCheck?: boolean; lastUpdateCheck?: LastCheck };
 export type UpdateError = { code: string; message: string };
@@ -36,7 +33,6 @@ export type Updater = {
 
 export function createUpdates({
   updater,
-  supported,
   settings,
   prepare,
   stopTraffic,
@@ -45,7 +41,6 @@ export function createUpdates({
   now = () => new Date(),
 }: {
   updater: Updater;
-  supported: boolean;
   settings: { read(): Promise<UpdateSettings>; save(change: UpdateSettings): Promise<void> };
   /** Backs up and locks the open business file; an error when the update must wait. */
   prepare(): Promise<UpdateError | null>;
@@ -71,11 +66,11 @@ export function createUpdates({
     installFailed(error.message);
   });
 
-  const isOn = async () => supported && (await settings.read()).updateCheck !== false;
+  const isOn = async () => (await settings.read()).updateCheck !== false;
 
   async function state(): Promise<UpdateState> {
     const saved = await settings.read();
-    return { supported, on: supported && saved.updateCheck !== false, lastCheck: saved.lastUpdateCheck ?? null, ready };
+    return { on: saved.updateCheck !== false, lastCheck: saved.lastUpdateCheck ?? null, ready };
   }
 
   async function record(ok: boolean) {
@@ -130,7 +125,7 @@ export function createUpdates({
 
     /** Turning it on starts the daily check; turning it off stops all update traffic at once. */
     async setOn(value: boolean) {
-      on = value && supported;
+      on = value;
       await settings.save({ updateCheck: value });
       if (on) scheduleDaily();
       else {

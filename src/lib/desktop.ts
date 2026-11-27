@@ -36,10 +36,9 @@ export const mailtoHref = ({ to, subject, body }: Pick<EmailDraft, "to" | "subje
 /**
  * Automatic updates (desktop/updates.ts): `on` is the setting, `lastCheck` the
  * last check of the release feed, `ready` a downloaded version waiting for
- * Restart to update. `supported` is false for a copy installed from the MSI package.
+ * Restart to update.
  */
 export type UpdateState = {
-  supported: boolean;
   on: boolean;
   lastCheck: { at: string; ok: boolean } | null;
   ready: string | null;
