@@ -162,6 +162,13 @@
       "when": 1795628204277,
       "tag": "0022_tax_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1795763266463,
+      "tag": "0023_vehicles_repair_orders",
+      "breakpoints": true
     }
   ]
 }

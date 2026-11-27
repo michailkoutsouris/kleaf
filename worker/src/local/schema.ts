@@ -223,10 +223,10 @@ const locationReference = (name: string, t: { organizationId: SQLiteColumn; loca
     foreignColumns: [locations.organizationId, locations.publicId],
   });
 
-// The customer delete guard and History undo also read these four tables (a
-// customer's dependents). Their own handlers move here with "Vehicles, repair
-// orders and the vehicle check-in log on SQLite", "Appointments on an internal
-// schedule" and "Rentals and vehicle sales listings on SQLite".
+// Vehicles, repair orders and appointments run on the business file. The
+// customer delete guard and History undo also read rental agreements (a
+// customer's dependents), whose handlers move here with "Rentals and vehicle
+// sales listings on SQLite".
 
 export const vehicles = sqliteTable(
   "vehicles",
@@ -315,6 +315,69 @@ export const repairOrders = sqliteTable(
     index("ro_customer").on(t.customerId),
     index("ro_status").on(t.organizationId, t.status),
     locationReference("ro_location_fk", t),
+  ],
+);
+
+export const repairOrderItems = sqliteTable(
+  "repair_order_items",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // ROI-XXXXXXXX
+    ...syncState(),
+    repairOrderId: text().notNull(), // ROR- publicId
+    lineType: text().notNull(), // labor | part | misc
+    productServiceId: text(),
+    productServicePublicId: text(),
+    inventoryItemId: text(),
+    inventoryItemPublicId: text(),
+    description: text(),
+    quantity: quantity().notNull(),
+    unitPrice: money().notNull(),
+    discountAmount: money(),
+    vatRate: rate(),
+    lineTotal: money(),
+    consumedFromStock: bool(),
+    notes: text(),
+  },
+  (t) => [
+    index("roi_org").on(t.organizationId),
+    uniqueIndex("roi_public").on(t.organizationId, t.publicId),
+    index("roi_ro").on(t.repairOrderId),
+    index("roi_item").on(t.inventoryItemId),
+    index("roi_ps").on(t.productServiceId),
+  ],
+);
+
+/**
+ * The vehicle check-in log: a vehicle's arrival and departure. Entries open
+ * on their own when a repair order is created (while the automatic-entries
+ * setting is on) and close when it is completed; walk-ins are added by hand.
+ * Nothing in it is ever transmitted.
+ */
+export const vehicleCheckIns = sqliteTable(
+  "vehicle_check_ins",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // VCI-XXXXXXXX
+    ...syncState(),
+    vehiclePlate: text().notNull(),
+    vehiclePublicId: text(),
+    customerPublicId: text(),
+    entryType: text().notNull(), // service | rental | wash | parking | other
+    checkedInAt: integer().notNull(),
+    checkedOutAt: integer(),
+    // An automatic entry's business record.
+    relatedEntityType: text(), // repair_order
+    relatedPublicId: text(),
+    notes: text(),
+  },
+  (t) => [
+    index("vehicle_check_ins_org").on(t.organizationId),
+    uniqueIndex("vehicle_check_ins_public").on(t.organizationId, t.publicId),
+    index("vehicle_check_ins_plate").on(t.organizationId, t.vehiclePlate),
+    index("vehicle_check_ins_related").on(t.organizationId, t.relatedEntityType, t.relatedPublicId),
   ],
 );
 

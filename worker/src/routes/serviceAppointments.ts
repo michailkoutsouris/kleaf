@@ -2,9 +2,8 @@
 // customers into staff members' free slots (no public booking page). The
 // Postgres exclusion constraint that stopped a staff member being
 // double-booked is a check inside the write transaction here, and staff
-// closure rules (settings.data.schedule) block the schedule too. Converting an
-// appointment to a repair order stays on Postgres until repair orders move
-// (./serviceAppointmentsPostgres.ts).
+// closure rules (settings.data.schedule) block the schedule too. An
+// appointment becomes a repair order only through its explicit conversion.
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -31,7 +30,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { assertStaffSlotFree, FREEING_STATUSES } from "../local/staffSlots";
-import { customers, personnel, productsServices, serviceAppointments, settings, vehicles } from "../local/schema";
+import { customers, personnel, productsServices, repairOrders, serviceAppointments, settings, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
 import { requireLocation, resolveRequiredLocation } from "./locations";
@@ -548,6 +547,97 @@ const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args 
   );
 };
 
+/**
+ * The one way an appointment becomes a repair order: a draft order for its
+ * vehicle and customer, at the appointment's location (else the vehicle's),
+ * with the appointment's notes as the complaint, and the appointment moves to
+ * in progress. Repeating it returns that same order.
+ */
+const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args }) => {
+  const { organizationId: orgId } = session;
+  return runOrgMutation(
+    {
+      pool,
+      organizationId: orgId,
+      operationName: "serviceAppointments.convertAppointmentToRepairOrder",
+      clientMutationId: String(args.clientMutationId ?? ""),
+      request: args,
+      expectedVersion: args.expectedVersion,
+      deviceId: args.deviceId,
+      actorUserId: session.userId,
+      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+    },
+    async ({ tx, expectedVersion }) => {
+      const existing = await getRow(tx, orgId, String(args.id));
+      if (!existing || existing.deletedAt != null || existing.isActive === false) {
+        throw new HttpError(404, "Appointment not found");
+      }
+      if (expectedVersion != null && existing.version !== expectedVersion) versionConflict(expectedVersion, existing);
+      const kinds = ["serviceAppointments", "repairOrders"];
+      if (existing.repairOrderId) {
+        return {
+          result: { repairOrderPublicId: existing.repairOrderId },
+          entityKinds: kinds,
+          touchedSyncIds: [String(existing.syncId ?? existing.publicId)],
+        };
+      }
+      if (!existing.vehicleId) throw new HttpError(409, "Appointment vehicle missing");
+      const vehicle = await getVehicle(tx, orgId, existing.vehicleId);
+      const now = Date.now();
+      // The window proposes the new order's id; a taken one gets a fresh id instead.
+      const proposed = safeNormalizePublicId(args.repairOrderId);
+      const repairOrderPublicId = proposed && !(await existsPublicId(tx, repairOrders, orgId, proposed))
+        ? proposed
+        : await allocatePublicId("repairOrders", (c) => existsPublicId(tx, repairOrders, orgId, c));
+      await tx.insert(repairOrders).values({
+        organizationId: orgId,
+        publicId: repairOrderPublicId,
+        createdAt: now,
+        ...buildCreateSyncFields({ now, syncId: args.syncId ?? repairOrderPublicId }),
+        vehicleId: existing.vehicleId,
+        vehiclePublicId: vehicle?.publicId ?? existing.vehiclePublicId,
+        customerId: existing.customerId,
+        customerPublicId: existing.customerPublicId,
+        locationId: existing.locationId ?? vehicle?.locationId ?? (await resolveRequiredLocation(tx, orgId, undefined)),
+        status: "draft",
+        openedAt: businessToday(session),
+        mileageAtService: vehicle?.mileage ?? null,
+        complaint: existing.notes,
+        technicianName: existing.assignedTechnicianName,
+        isActive: true,
+        subtotalAmount: 0,
+        vatAmount: 0,
+        discountAmount: 0,
+        totalAmount: 0,
+      });
+      const updated = await tx.update(serviceAppointments).set({
+        repairOrderId: repairOrderPublicId,
+        repairOrderPublicId,
+        status: "in_progress",
+        version: atomicVersionIncrement(serviceAppointments.version),
+        updatedAt: now,
+      }).where(and(
+        eq(serviceAppointments.id, existing.id),
+        eq(serviceAppointments.version, existing.version),
+        isNull(serviceAppointments.deletedAt),
+      )).returning({ id: serviceAppointments.id });
+      if (updated.length === 0) versionConflict(existing.version, await getRow(tx, orgId, existing.publicId));
+      const repairOrder = (await tx.select().from(repairOrders)
+        .where(and(eq(repairOrders.organizationId, orgId), eq(repairOrders.publicId, repairOrderPublicId))).limit(1))[0]!;
+      await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "repair_order", before: null, after: { ...repairOrder, items: [] } });
+      await logEntityActivity(
+        { db: tx, session, args },
+        { action: "update", entityType: "service_appointment", before: existing, after: (await getRow(tx, orgId, existing.publicId))! },
+      );
+      return {
+        result: { repairOrderPublicId },
+        entityKinds: kinds,
+        touchedSyncIds: [String(existing.syncId ?? existing.publicId), String(repairOrder.syncId ?? repairOrderPublicId)],
+      };
+    },
+  );
+};
+
 export const serviceAppointmentHandlers: Record<string, RpcHandler> = {
   "pageData.getAppointmentsPageData": getAppointmentsPageData,
   "serviceAppointments.listServiceAppointments": listServiceAppointments,
@@ -556,10 +646,12 @@ export const serviceAppointmentHandlers: Record<string, RpcHandler> = {
   "serviceAppointments.upsertServiceAppointment": upsertServiceAppointment,
   "serviceAppointments.deleteServiceAppointment": deleteServiceAppointment,
   "serviceAppointments.updateServiceAppointmentStatus": updateServiceAppointmentStatus,
+  "serviceAppointments.convertAppointmentToRepairOrder": convertAppointmentToRepairOrder,
 };
 
 export const serviceAppointmentMutations = [
   "serviceAppointments.upsertServiceAppointment",
   "serviceAppointments.deleteServiceAppointment",
   "serviceAppointments.updateServiceAppointmentStatus",
+  "serviceAppointments.convertAppointmentToRepairOrder",
 ];

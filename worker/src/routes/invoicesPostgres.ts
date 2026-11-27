@@ -1,9 +1,8 @@
-// The repair order, vehicle sale and rental invoices, which still run on
-// Postgres inside their source's transaction until "Vehicles, repair orders
-// and the vehicle check-in log on SQLite" and "Rentals and vehicle sales
-// listings on SQLite". Invoices of customer sales, credit notes and delivery
-// notes run on the business file (./invoices.ts), whose document plumbing
-// these share.
+// The vehicle sale and rental invoices, which still run on Postgres inside
+// their source's transaction until "Rentals and vehicle sales listings on
+// SQLite". Invoices of customer sales and repair orders, credit notes and
+// delivery notes run on the business file (./invoices.ts), whose document
+// plumbing these share.
 import { sql, and, eq, isNull } from "drizzle-orm";
 import { createPool, getDb, type Db } from "../db/client";
 import { businessCurrency } from "../lib/businessCurrency";
@@ -14,13 +13,10 @@ import {
   customerSales,
   invoices,
   rentalAgreements,
-  repairOrderItems,
-  repairOrders,
   vehicles,
   vehicleSalesListings,
   invoiceSequences,
 } from "../db/schema";
-import { consumePartStock } from "./repairOrders";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../lib/activity";
@@ -44,7 +40,6 @@ import {
   DOCUMENT_SERIES,
   goodsKindForCustomer,
   lineFromGross,
-  lineFromNet,
   MYDATA_DOC_TYPES,
   normalizeDate,
   opt,
@@ -62,8 +57,6 @@ type Customer = typeof customers.$inferSelect;
 type IssuerDetails = Partial<typeof businessProfile.$inferSelect>;
 
 type Vehicle = typeof vehicles.$inferSelect;
-type RepairOrder = typeof repairOrders.$inferSelect;
-type RepairOrderItem = typeof repairOrderItems.$inferSelect;
 type Listing = typeof vehicleSalesListings.$inferSelect;
 type Rental = typeof rentalAgreements.$inferSelect;
 type PM = PaymentMethod;
@@ -102,19 +95,6 @@ async function activeVehicle(db: Db, orgId: string, pid: string): Promise<Vehicl
   return v && v.deletedAt == null ? v : null;
 }
 
-async function loadRepairOrderSource(db: Db, orgId: string, pid: string) {
-  const ro = await rowByPublicId<RepairOrder>(db, repairOrders, orgId, pid);
-  if (!ro || ro.deletedAt != null || ro.isActive === false) throw new HttpError(404, "Repair order not found");
-  const items = (await db.select().from(repairOrderItems).where(and(
-    eq(repairOrderItems.organizationId, orgId),
-    eq(repairOrderItems.repairOrderId, ro.publicId),
-  )))
-    .filter((i) => i.deletedAt == null);
-  const vehicle = ro.vehicleId ? await activeVehicle(db, orgId, ro.vehicleId) : null;
-  const customer = ro.customerPublicId ? await activeCustomer(db, orgId, ro.customerPublicId) : null;
-  return { repairOrder: ro, vehicle, customer, items };
-}
-
 async function loadListingSource(db: Db, orgId: string, pid: string) {
   const listing = await rowByPublicId<Listing>(db, vehicleSalesListings, orgId, pid);
   if (!listing || listing.deletedAt != null || listing.isActive === false) throw new HttpError(404, "Listing not found");
@@ -129,72 +109,6 @@ async function loadRentalSource(db: Db, orgId: string, pid: string) {
   const vehicle = rental.vehicleId ? await activeVehicle(db, orgId, rental.vehicleId) : null;
   const customer = rental.customerPublicId ? await activeCustomer(db, orgId, rental.customerPublicId) : null;
   return { rental, vehicle, customer };
-}
-
-async function ensureRepairOrderSale(db: Db, a: {
-  orgId: string; userId: string; repairOrder: RepairOrder; items: RepairOrderItem[]; customer: Customer;
-  paymentMethod: PM; issueDate: string; today: string; customerSaleId?: string;
-  customerSaleItems?: Array<{ repairOrderItemId: string; itemId: string }>;
-  stockMovements?: Array<{ repairOrderItemId: string; movementId: string }>;
-}): Promise<RepairOrder> {
-  if (a.repairOrder.status === "invoiced" && a.repairOrder.customerSaleId) return a.repairOrder;
-  const now = Date.now();
-  if (a.repairOrder.status !== "completed") {
-    await consumePartStock(db, { organizationId: a.orgId, userId: a.userId, ro: a.repairOrder, now, stockMovements: a.stockMovements });
-  }
-  const lines = a.items.map((item) => lineFromNet({
-    id: item.publicId, description: item.description ?? item.notes ?? "Repair work",
-    quantity: Number(item.quantity ?? 1), unit: item.lineType === "labor" ? "h" : "pcs",
-    unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
-    vatRate: Number(item.vatRate ?? 0), netAmount: Number(item.lineTotal ?? 0), notes: item.notes,
-  }));
-  const totalAmount = roundMoney(Number(a.repairOrder.totalAmount ?? calculateTotals(lines).grossAmount));
-  const salePublicId = a.customerSaleId ? normalizePublicId(a.customerSaleId) : await allocId(db, customerSales, "customerSales", a.orgId);
-  const existingSale = await rowByPublicId<typeof customerSales.$inferSelect>(db, customerSales, a.orgId, salePublicId);
-  if (existingSale && existingSale.deletedAt != null) throw new HttpError(409, "Customer sale ID collision");
-  if (!existingSale) {
-    await db.insert(customerSales).values({
-      organizationId: a.orgId, publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId: a.userId }),
-      customerId: a.customer.publicId, customerPublicId: a.customer.publicId, saleDate: normalizeDate(a.issueDate, a.today),
-      amount: totalAmount, paymentMethod: a.paymentMethod, notes: `Repair order ${a.repairOrder.publicId}`,
-    });
-  }
-  const saleId = salePublicId;
-  const saleItemMap = new Map((a.customerSaleItems ?? []).map((it) => [normalizePublicId(it.repairOrderItemId), normalizePublicId(it.itemId)]));
-  for (const [index, line] of lines.entries()) {
-    const repairItemId = a.items[index]?.publicId;
-    const requested = repairItemId ? saleItemMap.get(repairItemId) : undefined;
-    const linePublicId = requested ?? await allocId(db, customerSaleItems, "customerSaleItems", a.orgId);
-    const existingItem = await rowByPublicId<typeof customerSaleItems.$inferSelect>(db, customerSaleItems, a.orgId, linePublicId);
-    if (existingItem) {
-      if (existingItem.deletedAt != null || existingItem.customerSaleId !== saleId) throw new HttpError(409, "Customer sale item ID collision");
-      continue;
-    }
-    const unitGross = line.quantity > 0 ? roundMoney(line.grossAmount / line.quantity) : 0;
-    await db.insert(customerSaleItems).values({
-      organizationId: a.orgId, publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId: a.userId }),
-      customerSaleId: saleId, quantity: line.quantity, unitPrice: unitGross, discountAmount: 0,
-      lineTotal: line.grossAmount, vatRate: line.vatRate, notes: line.notes, name: line.description, unitLabel: line.unit,
-    });
-  }
-  const repairRows = await db.update(repairOrders).set({
-    status: "invoiced", closedAt: a.repairOrder.closedAt ?? normalizeDate(a.issueDate, a.today),
-    customerSaleId: saleId, customerSalePublicId: salePublicId, totalAmount,
-    updatedAt: now,
-    updatedByUserId: a.userId,
-    version: atomicVersionIncrement(repairOrders.version),
-  }).where(and(
-    eq(repairOrders.organizationId, a.orgId),
-    eq(repairOrders.publicId, a.repairOrder.publicId),
-    eq(repairOrders.version, a.repairOrder.version),
-    isNull(repairOrders.deletedAt),
-  )).returning();
-  return resolveConditionalWrite({
-    updated: repairRows,
-    expectedVersion: a.repairOrder.version,
-    loadCurrent: () => rowByPublicId<RepairOrder>(db, repairOrders, a.orgId, a.repairOrder.publicId),
-    safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, status: record.status, deletedAt: record.deletedAt }),
-  });
 }
 
 async function ensureListingSale(db: Db, a: {
@@ -489,77 +403,6 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
   return result;
 }
 
-const createRepairOrderInvoice: RpcHandler = async ({ env, pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  const org = await loadBusinessProfile(env, orgId);
-  return runOrgMutation(
-    {
-      pool: pool ?? createPool(env), organizationId: orgId,
-      operationName: "invoices.createRepairOrderInvoice",
-      clientMutationId: String(args.clientMutationId ?? ""), request: args,
-      expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
-    },
-    async ({ tx, expectedVersion }) => {
-      const initial = await loadRepairOrderSource(tx, orgId, String(args.id));
-      await lockMutationResources(tx, [
-        { table: "repair_orders", publicId: initial.repairOrder.publicId },
-        { table: "invoice_source:vehicle_repair_order", publicId: initial.repairOrder.publicId },
-        ...initial.items.filter((item) => item.inventoryItemId)
-          .map((item) => ({ table: "inventory_items", publicId: String(item.inventoryItemId) })),
-      ]);
-      const active = await findActiveInvoiceBySource(tx, orgId, "vehicle_repair_order", initial.repairOrder.publicId);
-      if (active) return { result: buildResponse(active), entityKinds: ["invoices"], touchedSyncIds: [String(active.syncId ?? active.publicId)] };
-      const source = await loadRepairOrderSource(tx, orgId, initial.repairOrder.publicId);
-      if (expectedVersion !== undefined && source.repairOrder.version !== expectedVersion) {
-        throw new RpcError({
-          status: 409, code: "VERSION_CONFLICT", message: "The repair order changed since it was loaded.",
-          details: { expectedVersion, currentVersion: source.repairOrder.version, tombstone: false },
-        });
-      }
-      if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
-      const paymentMethod = (args.paymentMethod ?? "cash") as PaymentMethod;
-      const today = businessToday(session);
-      const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, today);
-      const repairOrder = await ensureRepairOrderSale(tx, {
-        orgId, userId, repairOrder: source.repairOrder, items: source.items, customer: source.customer,
-        paymentMethod, issueDate, today, customerSaleId: args.customerSaleId,
-        customerSaleItems: args.customerSaleItems, stockMovements: args.stockMovements,
-      });
-      const currency = await loadCurrency(tx, orgId);
-      const lines = source.items.map((item) => lineFromNet({
-        id: item.publicId, description: item.description ?? item.notes ?? "Repair work",
-        quantity: Number(item.quantity ?? 1), unit: item.lineType === "labor" ? "h" : "pcs",
-        unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
-        vatRate: Number(item.vatRate ?? 0), netAmount: Number(item.lineTotal ?? 0), notes: item.notes,
-      }));
-      const result = await insertInvoiceSnapshot(tx, {
-        organizationId: orgId, userId, session, org,
-        sourceType: "vehicle_repair_order", sourcePublicId: repairOrder.publicId,
-        sourceSalePublicId: repairOrder.customerSalePublicId ?? undefined,
-        documentKind: serviceKindForCustomer(source.customer, "service_invoice"),
-        language: args.language, issueDate, dueDate: args.dueDate, currency, paymentMethod,
-        customer: source.customer, lineItems: lines,
-        sourceMetadata: [
-          { label: args.language === "en" ? "Repair order ID" : "Αρ. εντολής", value: repairOrder.publicId },
-          { label: args.language === "en" ? "Vehicle" : "Όχημα", value: vehicleHeadline(source.vehicle) },
-          ...(source.vehicle?.vin ? [{ label: "VIN", value: source.vehicle.vin }] : []),
-          ...(source.vehicle?.licensePlate ? [{ label: args.language === "en" ? "Plate" : "Πινακίδα", value: source.vehicle.licensePlate }] : []),
-        ],
-        notes: args.notes ?? repairOrder.notes ?? undefined,
-        totalOverride: Number(repairOrder.totalAmount ?? calculateTotals(lines).grossAmount),
-        extraDiscountAmount: Number(repairOrder.discountAmount ?? 0),
-        invoiceId: args.invoiceId, syncId: args.syncId, clientMutationId: args.clientMutationId, deviceId: args.deviceId,
-      });
-      return {
-        result,
-        entityKinds: ["invoices", "repairOrders", "customerSales", "customerSaleItems", "inventoryItems", "inventoryStockMovements"],
-        touchedSyncIds: [String(result.syncId ?? result.publicId), String(repairOrder.syncId ?? repairOrder.publicId)],
-      };
-    },
-  );
-};
-
 const createVehicleSaleInvoice: RpcHandler = async ({ env, pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   const org = await loadBusinessProfile(env, orgId);
@@ -708,7 +551,6 @@ const createVehicleRentalInvoice: RpcHandler = async ({ env, pool, session, args
  * conveys direction — lines stay positive).
  */
 export const invoicePostgresHandlers: Record<string, RpcHandler> = {
-  "invoices.createRepairOrderInvoice": createRepairOrderInvoice,
   "invoices.createVehicleSaleInvoice": createVehicleSaleInvoice,
   "invoices.createVehicleRentalInvoice": createVehicleRentalInvoice,
 };

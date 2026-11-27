@@ -12,10 +12,6 @@ import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../l
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { bookingHandlers } from "./bookings";
 import { buildRegisterClosureViews } from "./registerClosures";
-import { rentalAgreementHandlers } from "./rentalAgreements";
-import { repairOrderHandlers } from "./repairOrders";
-import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
-import { vehicleHandlers } from "./vehicles";
 import type { RpcCtx, RpcHandler } from "./types";
 import { addDays, addMonths, businessToday, dateInTimeZone, sessionTimeZone, startOfDayInTimeZone } from "../lib/zonedDateTime";
 
@@ -28,12 +24,9 @@ const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 // page's read moved with the catalog (routes/catalog.ts), the procurement
 // page's and the Expenses tab's with purchase orders (routes/purchaseOrders.ts),
 // the Sales page's with customer sales (routes/customerSales.ts), the Register
-// Closure page's with register closures (routes/registerClosures.ts).
+// Closure page's with register closures (routes/registerClosures.ts), the
+// Vehicles page's with vehicles (routes/vehicles.ts).
 const HANDLERS: Record<string, RpcHandler> = {
-  ...vehicleHandlers,
-  ...repairOrderHandlers,
-  ...vehicleSalesListingHandlers,
-  ...rentalAgreementHandlers,
   ...bookingHandlers,
 };
 
@@ -159,31 +152,6 @@ const calculateAccommodationMetrics = (bookings: any[]) => ({
   totalBookings: bookings.length,
   confirmedBookings: bookings.filter((b) => (b.bookingStatus ?? "confirmed") === "confirmed").length,
 });
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; appointments: any[]; listings: any[]; rentals: any[] }, timeZone: string) {
-  // This week, Sunday to Sunday, from midnight to midnight in the business time zone.
-  const today = dateInTimeZone(timeZone);
-  const sunday = addDays(today, -new Date(`${today}T00:00:00Z`).getUTCDay());
-  const startOfWeek = new Date(startOfDayInTimeZone(sunday, timeZone));
-  const endOfWeek = new Date(startOfDayInTimeZone(addDays(sunday, 7), timeZone));
-  const openStatuses = new Set(["draft", "estimate", "approved", "in_progress", "awaiting_parts"]);
-  return {
-    totalVehicles: a.vehicles.length,
-    customerVehicles: a.vehicles.filter((v) => v.ownership === "customer").length,
-    dealerStock: a.vehicles.filter((v) => v.ownership === "dealer_stock").length,
-    rentalFleet: a.vehicles.filter((v) => v.ownership === "rental_fleet").length,
-    openRepairOrders: a.repairOrders.filter((o) => openStatuses.has(o.status ?? "")).length,
-    upcomingThisWeek: a.appointments.filter((ap) => {
-      if (ap.source === "closure") return false;
-      if (!ap.scheduledStart) return false;
-      const ts = new Date(ap.scheduledStart).getTime();
-      return ts >= startOfWeek.getTime() && ts < endOfWeek.getTime() && ap.status !== "cancelled" && ap.status !== "completed";
-    }).length,
-    listingsAvailable: a.listings.filter((l) => l.listingStatus === "available").length,
-    activeRentals: a.rentals.filter((r) => r.agreementStatus === "active" || r.agreementStatus === "overdue").length,
-  };
-}
-
 // ── core/dashboard direct rows ───────────────────────────────────────────────
 async function getCorePageRows(db: Db, orgId: string, timeZone: string) {
   const [supplierRows, orderRows, orderItemRows, closureRows, saleRows, settingsRows] = await Promise.all([
@@ -274,24 +242,6 @@ const getInventoryPageData: RpcHandler = async () => ({
   metrics: { totalItems: 0, activeItems: 0, lowStockItems: 0, outOfStockItems: 0, inventoryValue: 0 },
 });
 
-const getVehiclesPageData: RpcHandler = async (ctx) => {
-  const [vehicles, repairOrders, appointments, listings, rentals, customers, productsServices, inventoryItems] = await Promise.all([
-    run<unknown[]>(ctx, "vehicles.listVehicles"),
-    run<unknown[]>(ctx, "repairOrders.listRepairOrders"),
-    run<unknown[]>(ctx, "serviceAppointments.listServiceAppointments"),
-    run<unknown[]>(ctx, "vehicleSalesListings.listVehicleSalesListings"),
-    run<unknown[]>(ctx, "rentalAgreements.listRentalAgreements"),
-    run<unknown[]>(ctx, "customers.listCustomers"),
-    run<unknown[]>(ctx, "catalog.listCatalogItems"),
-    run<unknown[]>(ctx, "inventory.listInventoryItems"),
-  ]);
-  return {
-    vehicles, repairOrders, appointments, listings, rentals,
-    customers: customers.map(mapCustomer), productsServices, inventoryItems,
-    metrics: calculateVehiclesMetrics({ vehicles, repairOrders, appointments, listings, rentals }, sessionTimeZone(ctx.session)),
-  };
-};
-
 const getAccommodationPageData: RpcHandler = async (ctx) => {
   const bookings = await run<unknown[]>(ctx, "bookings.listBookings");
   return { bookings, metrics: calculateAccommodationMetrics(bookings) };
@@ -302,6 +252,5 @@ export const pageDataHandlers: Record<string, RpcHandler> = {
   "pageData.getCustomerServicePageData": getCustomerServicePageData,
   "pageData.getPersonnelPageData": getPersonnelPageData,
   "pageData.getInventoryPageData": getInventoryPageData,
-  "pageData.getVehiclesPageData": getVehiclesPageData,
   "pageData.getAccommodationPageData": getAccommodationPageData,
 };
