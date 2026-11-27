@@ -45,6 +45,7 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary) / <alpha-value>)",
           foreground: "hsl(var(--primary-foreground) / <alpha-value>)",
+          hover: "hsl(var(--primary-hover) / <alpha-value>)",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary) / <alpha-value>)",
@@ -53,6 +54,7 @@ export default {
         accent: {
           DEFAULT: "hsl(var(--accent) / <alpha-value>)",
           foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
+          soft: "hsl(var(--accent-soft) / <alpha-value>)",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive) / <alpha-value>)",
@@ -93,11 +95,15 @@ export default {
           ring: "hsl(var(--sidebar-ring) / <alpha-value>)",
         },
       },
+      // A control's edge is a hairline one step stronger than a card's; its fill stays --input.
+      borderColor: {
+        input: "hsl(var(--border-strong) / <alpha-value>)",
+      },
       borderRadius: {
         sm: "var(--radius-sm)",
         md: "var(--radius-md)",
         lg: "var(--radius-lg)",
-        xl: "calc(var(--radius-lg) + 0.25rem)",
+        xl: "var(--radius-xl)",
       },
       boxShadow: {
         xs: "var(--shadow-soft-sm)",
