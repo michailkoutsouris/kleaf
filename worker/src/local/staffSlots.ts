@@ -1,5 +1,4 @@
-// The double-booking check that replaced the Postgres exclusion constraint on
-// service_appointments: an active appointment may not overlap another active
+// The double-booking check on service_appointments: an active appointment may not overlap another active
 // one of the same staff member (cancelled, no-show and deleted appointments
 // free their time). Every write that leaves an appointment active runs it
 // inside its write transaction: the appointment handlers and History undo.

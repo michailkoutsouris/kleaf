@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { localRpcHandlers, rpcHandlers } from "../src/routes/registry";
+import { localRpcHandlers } from "../src/routes/registry";
 
 const registry = readFileSync(join(__dirname, "../../docs/external-effects-registry.md"), "utf8");
 const section = (heading: string) => registry.split(`\n## ${heading}\n`)[1]?.split("\n## ")[0] ?? "";
@@ -19,7 +19,7 @@ describe("external-effects registry", () => {
         return [...functions.matchAll(/`(\w+)`/g)].map(([, name]) => `${module.replaceAll("`", "")}.${name}`);
       }),
     );
-    const registered = Object.keys({ ...rpcHandlers, ...localRpcHandlers });
+    const registered = Object.keys(localRpcHandlers);
     expect(registered.length).toBeGreaterThan(100);
     expect(registered.filter((name) => !audited.has(name))).toEqual([]);
   });
@@ -37,31 +37,33 @@ describe("external-effects registry", () => {
   });
 
   it("has no invoice email left: the window saves the PDF and opens a mailto draft", () => {
-    expect(Object.keys({ ...rpcHandlers, ...localRpcHandlers })).not.toContain("invoices.emailInvoice");
+    expect(Object.keys(localRpcHandlers)).not.toContain("invoices.emailInvoice");
     expect(registry).not.toMatch(/emailInvoice/);
   });
 
   it("has no tax-authority transmission left: recorded fiscal documents are entered by the owner", () => {
-    const registered = Object.keys({ ...rpcHandlers, ...localRpcHandlers });
+    const registered = Object.keys(localRpcHandlers);
     expect(registered.filter((name) => /^mydata\.|submitEntry/.test(name))).toEqual([]);
     expect(section("RPC audit")).not.toMatch(/`mydata`|submitInvoice|cancelInvoice|saveCredentials|listTransmissions|submitEntry/);
     expect(registered).toEqual(expect.arrayContaining(["fiscalDocuments.upsertFiscalDocument", "fiscalDocuments.deleteFiscalDocument"]));
   });
 
   it("has no scheduled report or alert email left", () => {
-    expect(Object.keys({ ...rpcHandlers, ...localRpcHandlers }).filter((name) => name.startsWith("schedules."))).toEqual([]);
+    expect(Object.keys(localRpcHandlers).filter((name) => name.startsWith("schedules."))).toEqual([]);
     expect(section("RPC audit")).not.toMatch(/`schedules`|saveSchedule|runNow/);
   });
 
   it("audits every custom endpoint", () => {
+    // The UI adapters' routes are path patterns such as /^\/api\/rpc\/…/ in src/local.
     const src = join(__dirname, "../src");
-    const endpoints = readdirSync(src, { recursive: true, encoding: "utf8" })
+    const prefixes = readdirSync(src, { recursive: true, encoding: "utf8" })
       .filter((path) => path.endsWith(".ts"))
-      .flatMap((path) => [...readFileSync(join(src, path), "utf8").matchAll(/\bapp\.(get|post|put|delete)\(\s*"([^"]+)"/g)])
-      .map(([, method, path]) => `${method.toUpperCase()} ${path}`);
-    expect(endpoints).toContain("POST /api/rpc/:name");
+      .flatMap((path) => [...readFileSync(join(src, path), "utf8").matchAll(/\/\^\\\/api\\\/(\w+)\\\//g)])
+      .map(([, segment]) => `/api/${segment}/`);
+    expect(prefixes).toContain("/api/rpc/");
     const audit = section("Endpoint audit");
-    expect(endpoints.filter((endpoint) => !audit.includes(`\`${endpoint}\``))).toEqual([]);
+    expect(audit).toContain("`POST /api/rpc/<name>`");
+    expect(prefixes.filter((prefix) => !audit.includes(prefix))).toEqual([]);
   });
 
   it("records every external effect as removed or replaced, naming the ticket that does it", () => {

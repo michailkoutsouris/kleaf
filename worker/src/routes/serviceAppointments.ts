@@ -1,7 +1,7 @@
 // Appointments on the business file's internal schedule: the owner books
-// customers into staff members' free slots (no public booking page). The
-// Postgres exclusion constraint that stopped a staff member being
-// double-booked is a check inside the write transaction here, and staff
+// customers into staff members' free slots (no public booking page). A staff
+// member cannot be double-booked: a check inside the write transaction here
+// refuses it, and staff
 // closure rules (settings.data.schedule) block the schedule too. An
 // appointment becomes a repair order only through its explicit conversion.
 import { and, eq, isNull } from "drizzle-orm";

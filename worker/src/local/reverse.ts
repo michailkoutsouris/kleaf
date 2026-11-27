@@ -1,5 +1,6 @@
-// History undo on a business file: the SQLite counterpart of the generic
-// reversal in ../lib/activityReverse.ts. It keeps that engine's allow-lists:
+// History undo on a business file. Undoing a create is blocked while other rows
+// still reference the entity; an update restores the changed fields; a delete
+// brings the row back. Allow-lists keep it injection-safe:
 // tables come only from ENTITY_REGISTRY (../lib/activity.ts) and columns only
 // from the table's own schema (pragma_table_info), so a snapshot key becomes an
 // identifier only when it names a real column, and user input never does.
@@ -9,15 +10,6 @@
 import { sql, type SQL } from "drizzle-orm";
 
 import { descriptorFor, type EntityDescriptor } from "../lib/activity";
-import {
-  META_COLS,
-  NEVER_MATCH,
-  selfBlockerFor,
-  type ActivityEntryRow,
-  type ReverseAnalysis,
-  type ReverseBlocker,
-  type ReverseResult,
-} from "../lib/activityReverse";
 import { generatePublicIdCandidate } from "../lib/publicIds";
 import { invertTrackedDetail, itemTrackingMode, type TrackingDetail } from "../routes/tracking";
 import type { ChangeSource } from "../routes/types";
@@ -27,6 +19,87 @@ import { roundTo } from "./schema";
 import { assertStaffSlotFree } from "./staffSlots";
 
 type Row = Record<string, any>;
+
+// A value that can never equal a real publicId or uuid — used as the second
+// bind when an entity has no internal uuid to match against. Computed (not a
+// bare string literal) to stay clear of editor control-byte hazards.
+export const NEVER_MATCH = ["__activity", "no", "match__"].join("/");
+
+// Snapshot/meta columns never restored field-by-field on an update reversal.
+export const META_COLS = new Set([
+  "id",
+  "organization_id",
+  "public_id",
+  "created_at",
+  "updated_at",
+  "sync_id",
+  "version",
+  "created_by_user_id",
+  "updated_by_user_id",
+  "deleted_at",
+  "deleted_by_user_id",
+]);
+
+export interface ActivityEntryRow {
+  id: string;
+  organization_id: string;
+  action: string;
+  entity_type: string;
+  entity_public_id: string | null;
+  entity_label: string | null;
+  before: Record<string, any> | null;
+  after: Record<string, any> | null;
+  client_mutation_id?: string | null;
+  reversed_at: number | null;
+  reversal_of_id: string | null;
+}
+
+export interface ReverseBlocker {
+  label: string; // human kind, e.g. "sale", "appointment"
+  count: number; // how many live rows still reference the entity
+}
+
+export interface ReverseAnalysis {
+  entryId: string;
+  action: string;
+  entityType: string;
+  entityPublicId: string | null;
+  entityLabel: string | null;
+  alreadyReversed: boolean;
+  reversible: boolean; // entity type supports reversal at all
+  canReverse: boolean; // reversible AND not blocked AND not already reversed
+  blockers: ReverseBlocker[];
+  reason: string | null; // why it can't be reversed (when canReverse is false)
+}
+
+/** Self-condition blocker (e.g. received PO, invoiced RO). Update entries only
+ *  block when the entry itself moved the column into/out of a blocked value. */
+export function selfBlockerFor(
+  desc: EntityDescriptor,
+  entry: ActivityEntryRow,
+  currentRow: Record<string, any> | null,
+): ReverseBlocker | null {
+  const sb = desc.selfBlock;
+  if (!sb) return null;
+  const col = sb.column;
+  if (entry.action === "update") {
+    const b = entry.before ? entry.before[col] : undefined;
+    const a = entry.after ? entry.after[col] : undefined;
+    if (JSON.stringify(a) === JSON.stringify(b)) return null;
+    return sb.blockedValues.includes(String(a)) || sb.blockedValues.includes(String(b))
+      ? { label: sb.label, count: 1 }
+      : null;
+  }
+  const v = currentRow?.[col] ?? (entry.after ? entry.after[col] : undefined) ?? (entry.before ? entry.before[col] : undefined);
+  return sb.blockedValues.includes(String(v)) ? { label: sb.label, count: 1 } : null;
+}
+
+export interface ReverseResult {
+  reversed: boolean;
+  alreadyReversed?: boolean;
+  blockers?: ReverseBlocker[];
+  reason?: string;
+}
 
 /**
  * History entries that stand for a whole import, by the entity type of the
@@ -442,8 +515,7 @@ function compensateStock(tx: LocalDb, organizationId: string, entry: ActivityEnt
 
 // ── customer sales ─────────────────────────────────────────────────────────
 // A sale's lines, the stock they took and the customer's totals move with the
-// sale, as the Postgres strategy in ../lib/activityReverse.ts does. The entry's
-// snapshots carry the lines (`items`) and stock impacts (`stock_impacts`), in
+// sale. The entry's snapshots carry the lines (`items`) and stock impacts (`stock_impacts`), in
 // the camelCase of the rows they were taken from.
 
 /** Gives back the stock the sale's live impacts took and retires them. */

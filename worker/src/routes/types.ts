@@ -1,24 +1,4 @@
-import type { Pool } from "@neondatabase/serverless";
-import type { Db } from "../db/client";
 import type { LocalDb, LocalPool } from "../local/database";
-import type { OrgSession } from "../session";
-import type { Env } from "../types";
-
-export interface RpcCtx {
-  db: Db;
-  env: Env;
-  headers: Headers;
-  session: OrgSession;
-  // The per-request Neon pool. Optional so the direct handler-test harnesses
-  // can omit it; handlers that need it fall back to `createPool(env)`.
-  pool?: Pool;
-  // RPC args are validated per-handler (Phase 4 ports the full zod schemas).
-  args: Record<string, any>;
-}
-
-export type RpcHandler = (ctx: RpcCtx) => Promise<unknown>;
-
-// ── handlers ported to the business file (ADR-0002) ─────────────────────────
 
 /** Where a change came from; History shows it in place of a person. */
 export type ChangeSource = "desktop" | "browser" | `mcp:${string}`;

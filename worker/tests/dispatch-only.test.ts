@@ -11,7 +11,6 @@ const SRC = join(__dirname, "../src");
 
 const DISPATCHERS = [
   "local/service.ts", // the local service's dispatch
-  "index.ts", // the web-era Worker's /api/rpc, deleted with the Worker
 ];
 
 const sourceFiles = (dir: string): string[] =>

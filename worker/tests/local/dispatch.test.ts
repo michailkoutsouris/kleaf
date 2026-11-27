@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { localRpcHandlers, rpcHandlers } from "../../src/routes/registry";
 import { freshBusinessFile, inspect } from "./helpers";
 
 describe("dispatch", () => {
@@ -81,17 +80,6 @@ describe("dispatch", () => {
     }
     const db = await inspect(path);
     expect(db.all("SELECT name FROM sqlite_master WHERE name LIKE '%schedule%'")).toEqual([]);
-  });
-
-  it("refuses registered RPCs that do not run on the business file yet", async () => {
-    const { service } = await freshBusinessFile();
-    // Whatever is still registered only for the web-era Worker.
-    const notPorted = Object.keys(rpcHandlers)[0];
-    expect(localRpcHandlers[notPorted]).toBeUndefined();
-    await expect(service.dispatch(notPorted, {}, "desktop")).rejects.toMatchObject({
-      status: 501,
-      code: "RPC_NOT_AVAILABLE",
-    });
   });
 
   it("refuses arguments that fail the handler's zod schema before the handler runs", async () => {

@@ -1,12 +1,9 @@
 // Audit / history log of business actions (create/update/delete) on the main
 // entities — drives the Operations → History page and its reversal engine.
 //
-// Recording is best-effort and idempotent: it inserts ONE activity_log row per
-// (org, clientMutationId, entity, action) via onConflictDoNothing, so a retried
-// local-first mutation logs exactly once, and a logging failure never breaks the
-// host mutation (errors are swallowed + logged).
+// ../local/activity.ts records the entries; this module describes the entities.
 //
-// The ENTITY_REGISTRY also encodes the reversal model used by activityReverse.ts:
+// The ENTITY_REGISTRY also encodes the reversal model (../local/reverse.ts):
 //  - `reversible`  — whether the History "Reverse" action is offered. Entities
 //    that carry stock / accounting / external side-effects (sales, invoices,
 //    purchase orders, inventory items, repair orders) are LOGGED but undone
@@ -14,16 +11,8 @@
 //  - `blockRefs`   — other rows that, while live, must BLOCK reverse-of-create
 //    (they would be orphaned — e.g. a sale that needs its customer).
 //  - `cascadeRefs` — owned child rows soft-deleted together with the entity.
-import { and, eq } from "drizzle-orm";
-import type { Db } from "../db/client";
-import { activityLog } from "../db/schema";
 
 export type ActivityAction = "create" | "update" | "delete" | "reverse";
-
-export interface ActivityActor {
-  userId?: string | null;
-  name?: string | null;
-}
 
 export interface EntityRef {
   table: string; // SQL (snake_case) table name
@@ -427,95 +416,3 @@ export const activityLabel = (entityType: string, row: Record<string, any> | nul
   const d = ENTITY_REGISTRY[entityType];
   return (d ? d.label(row) : firstOf(row.publicId)) || str(row.publicId);
 };
-
-// ── recording ───────────────────────────────────────────────────────────────
-
-export interface RecordActivityArgs {
-  organizationId: string;
-  actor?: ActivityActor;
-  action: ActivityAction;
-  entityType: string;
-  entityPublicId?: string | null;
-  entityLabel?: string | null;
-  before?: unknown;
-  after?: unknown;
-  clientMutationId?: string | null;
-  reversalOfId?: string | null;
-  now?: number;
-}
-
-/**
- * Append one activity_log row. Idempotent on (org, clientMutationId, entity,
- * action). Best-effort: any failure is logged and swallowed so it can never
- * break the business mutation it is recording.
- */
-export async function recordActivity(db: Db, args: RecordActivityArgs): Promise<void> {
-  try {
-    const actorName = firstOf(args.actor?.name) || null;
-    await db
-      .insert(activityLog)
-      .values({
-        organizationId: args.organizationId,
-        createdAt: args.now ?? Date.now(),
-        actorUserId: args.actor?.userId || null,
-        actorName,
-        action: args.action,
-        entityType: args.entityType,
-        entityPublicId: args.entityPublicId || null,
-        entityLabel: args.entityLabel || null,
-        before: (args.before ?? null) as any,
-        after: (args.after ?? null) as any,
-        clientMutationId: args.clientMutationId || null,
-        reversalOfId: args.reversalOfId || null,
-      })
-      .onConflictDoNothing({
-        target: [
-          activityLog.organizationId,
-          activityLog.clientMutationId,
-          activityLog.entityPublicId,
-          activityLog.action,
-        ],
-      });
-  } catch (err) {
-    console.error("[activity] recordActivity failed:", err);
-  }
-}
-
-// Minimal slice of RpcCtx the convenience logger needs (keeps handler call sites
-// to a single line and avoids importing the full ctx type here).
-export interface ActivityCtx {
-  db: Db;
-  session: { organizationId: string; userId: string; user?: { name?: string | null; email?: string | null } };
-  args: Record<string, any>;
-}
-
-/**
- * Log a create/update/delete from inside a mutation handler. Derives the org,
- * actor, publicId, label and clientMutationId from the handler context; the
- * entity row used for the label/publicId is `after` (falling back to `before`).
- */
-export async function logEntityActivity(
-  ctx: ActivityCtx,
-  input: {
-    action: Exclude<ActivityAction, "reverse">;
-    entityType: string;
-    before?: Record<string, any> | null;
-    after?: Record<string, any> | null;
-  },
-): Promise<void> {
-  const row = input.after ?? input.before ?? null;
-  await recordActivity(ctx.db, {
-    organizationId: ctx.session.organizationId,
-    actor: {
-      userId: ctx.session.userId,
-      name: ctx.session.user?.name ?? ctx.session.user?.email ?? null,
-    },
-    action: input.action,
-    entityType: input.entityType,
-    entityPublicId: row?.publicId ?? null,
-    entityLabel: activityLabel(input.entityType, row),
-    before: toSnakeRow(input.before),
-    after: toSnakeRow(input.after),
-    clientMutationId: ctx.args?.clientMutationId ?? null,
-  });
-}

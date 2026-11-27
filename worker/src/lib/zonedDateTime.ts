@@ -142,8 +142,7 @@ export function dateInTimeZone(timeZone: string, at: Date | number = Date.now())
 
 /**
  * The caller's business time zone. The local service's dispatch puts it on
- * the session; the web-era handlers still on Postgres have none, so they use
- * the computer's until their module is ported.
+ * the session; a session without one uses the computer's.
  */
 export const sessionTimeZone = (session: { organizationId: string; timeZone?: string }): string =>
   session.timeZone ?? computerTimeZone();
