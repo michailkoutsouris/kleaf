@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { taxIdWarning } from "@/lib/tax-id-warning";
+import { documentTitle } from "@/shared/business-documents";
 import { checkTaxId, type CountryPreset, findCountryPresetProblems } from "@/shared/country-presets";
 
 import presetFile from "../../data/country-presets.json";
@@ -24,6 +25,11 @@ describe("country presets", () => {
       text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" },
       canTurnOff: false,
     });
+  });
+
+  it("title an English document in English whatever the business country", () => {
+    for (const country of ["FR", "DE", "IT", "PL"]) expect(documentTitle(presets[country].documentTitles, "invoice", "en")).toBe("Invoice");
+    expect(documentTitle(presets.FR.documentTitles, "invoice", "fr")).toBe("Facture");
   });
 
   it("give Other no tax codes and a neutral notice that can be turned off", () => {
@@ -63,6 +69,20 @@ describe("country preset data checks", () => {
     ["a tax code without a kind", (p) => delete p.taxCodes[0].kind],
     ["a tax code without the apply-on-top flag", (p) => delete p.taxCodes[0].applyOnTop],
   ];
+
+  // A document in English (the fallback for any language a preset lacks) must not mix in another language.
+  it.each([
+    ["a tax label", (p: any) => delete p.taxCodes[0].label.en],
+    ["a tax group label", (p: any) => delete p.taxGroups[0].label.en],
+    ["an exemption note", (p: any) => delete p.taxCodes.find((code: any) => code.kind === "exempt").note.en],
+    ["the tax-ID label", (p: any) => delete p.taxId.label.en],
+    ["the document titles", (p: any) => delete p.documentTitles.en],
+    ["a module label", (p: any) => delete p.modules.touristTax.label.en],
+  ])("fail for a French preset whose %s has no English", (_, breakIt) => {
+    const france = structuredClone(presets.FR);
+    breakIt(france);
+    expect(findCountryPresetProblems({ presets: { FR: france } })).not.toEqual([]);
+  });
 
   it.each(broken)("fail for a preset with %s", (_, breakIt) => {
     const greece = structuredClone(presets.GR);
