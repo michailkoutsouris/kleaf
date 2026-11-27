@@ -6,6 +6,7 @@ import {
   upsertRpcListRow,
 } from "@/lib/query-client";
 import { INVENTORY_STOCK_RPC_QUERIES } from "@/lib/storage";
+import { LISTING_RPC_QUERIES, RENTAL_RPC_QUERIES } from "@/lib/vehicles-storage";
 
 export type InvoiceSourceType =
   | "customer_sale"
@@ -259,7 +260,8 @@ export async function createVehicleSaleInvoice(
     }),
   );
   upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
+  // It sells the listing's vehicle first when the listing is not sold yet.
+  invalidateRpc([...new Set([...INVOICE_RPC_QUERIES, ...LISTING_RPC_QUERIES])]);
   return saved;
 }
 
@@ -296,7 +298,8 @@ export async function createVehicleRentalInvoice(
     }),
   );
   upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
+  // It closes the rental first when it is not completed yet, checking the vehicle out.
+  invalidateRpc([...new Set([...INVOICE_RPC_QUERIES, ...RENTAL_RPC_QUERIES])]);
   return saved;
 }
 
