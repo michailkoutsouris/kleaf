@@ -41,7 +41,6 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const OrganizationSettings = lazy(
   () => import("./pages/settings/OrganizationSettings"),
 );
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const Operations = lazy(() => import("./pages/Operations"));
 const AccommodationService = lazy(
   () => import("./pages/services/AccommodationService"),
@@ -305,10 +304,6 @@ const AppRoutes = () => {
       <Route
         path="/services/appointments"
         element={<LegacyPathRedirect to="/operations/appointments" />}
-      />
-      <Route
-        path="/privacy-policy"
-        element={<PrivacyPolicy />}
       />
         <Route path="*" element={<NotFound />} />
       </Routes>

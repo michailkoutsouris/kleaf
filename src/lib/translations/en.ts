@@ -49,7 +49,6 @@ export const en: Record<string, string> = {
     "The letter row switches the current page's tabs, left to right.",
   "Backspace jumps back to the previous page; hold it to peek and release to snap back.":
     "Backspace jumps back to the previous page; hold it to peek and release to snap back.",
-  "Account Information": "Account Information",
   "Store Name": "Store Name",
   "Store Tax ID": "Store Tax ID",
   "Business Profession": "Business Profession",
@@ -1799,109 +1798,6 @@ export const en: Record<string, string> = {
   "Enter platform fee": "Enter platform fee",
   "Enter discount": "Enter discount",
   // Privacy Policy
-  "Privacy Policy": "Privacy Policy",
-  "Last updated": "Last updated",
-  "November 7, 2025": "November 7, 2025",
-  Introduction: "Introduction",
-  privacy_intro:
-    "LM Korvin ('we', 'us', or 'our') operates the LM Korvin business management platform. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our service. We are committed to protecting your privacy and handling your data in an open and transparent manner.",
-  "Information We Collect": "Information We Collect",
-  privacy_account_info:
-    "When you create an account, we collect your username, email address, password (encrypted), store name, and tax ID for business identification purposes.",
-  "Business Data": "Business Data",
-  privacy_business_data:
-    "We collect and store business-related information you enter into the system, including bills, sales records, supplier information, customer data, inventory, and accommodation bookings.",
-  "Gmail API Data": "Gmail API Data",
-  privacy_gmail_data:
-    "When you connect your Gmail account to enrich Airbnb booking data, we access:",
-  privacy_gmail_point_1:
-    "Email metadata (subject, sender, date) from Airbnb confirmation emails only",
-  privacy_gmail_point_2:
-    "Email content specifically from automated@airbnb.com and noreply@airbnb.com",
-  privacy_gmail_point_3:
-    "OAuth tokens to maintain secure access to your Gmail account",
-  "How We Use Your Information": "How We Use Your Information",
-  privacy_usage_intro: "We use the collected information for:",
-  privacy_usage_1: "Providing and maintaining our service functionality",
-  privacy_usage_2:
-    "Processing and managing your business data (bills, sales, bookings)",
-  privacy_usage_3:
-    "Automatically enriching Airbnb booking records with guest information from confirmation emails",
-  privacy_usage_4: "Authenticating users and securing accounts",
-  privacy_usage_5:
-    "Improving our service based on usage patterns and user feedback",
-  "Gmail API Specific Use": "Gmail API Specific Use",
-  privacy_gmail_specific:
-    "Gmail API access is used exclusively for the following limited purpose:",
-  privacy_gmail_use_1:
-    "Reading Airbnb confirmation emails to extract booking details (guest name, confirmation code, dates, pricing)",
-  privacy_gmail_use_2:
-    "Matching extracted data with existing bookings in your LM Korvin account",
-  privacy_gmail_use_3:
-    "Enriching booking records with complete guest and payment information",
-  privacy_gmail_use_4: "Marking processed emails to avoid duplicate processing",
-  privacy_gmail_no_share:
-    "We do NOT read, store, or process any emails other than Airbnb confirmation emails. Your Gmail data is NEVER shared with third parties, used for advertising, or transferred to other services.",
-  "Data Storage and Security": "Data Storage and Security",
-  privacy_security_intro:
-    "We implement appropriate technical and organizational measures to protect your data:",
-  privacy_security_1:
-    "All passwords are encrypted using bcrypt hashing algorithm",
-  privacy_security_2:
-    "Gmail OAuth tokens are securely stored and encrypted in our database",
-  privacy_security_3:
-    "SSL/TLS encryption for all data transmission between your browser and our servers",
-  privacy_security_4:
-    "Access controls and authentication mechanisms to prevent unauthorized access",
-  "Data Retention": "Data Retention",
-  privacy_retention_intro: "We retain your data as follows:",
-  privacy_retention_1:
-    "Business data: Retained as long as your account is active",
-  privacy_retention_2:
-    "Gmail OAuth tokens: Retained until you disconnect Gmail integration",
-  privacy_retention_3:
-    "Processed email metadata: Retained to prevent duplicate processing and maintain sync history",
-  "Your Rights (GDPR)": "Your Rights (GDPR)",
-  privacy_rights_intro:
-    "Under GDPR and applicable data protection laws, you have the following rights:",
-  "Right to Access": "Right to Access",
-  privacy_right_access:
-    "You can request a copy of the personal data we hold about you",
-  "Right to Rectification": "Right to Rectification",
-  privacy_right_rectification:
-    "You can request correction of inaccurate or incomplete data",
-  "Right to Erasure": "Right to Erasure",
-  privacy_right_erasure:
-    "You can request deletion of your personal data (right to be forgotten)",
-  "Right to Data Portability": "Right to Data Portability",
-  privacy_right_portability:
-    "You can request your data in a structured, machine-readable format",
-  "Right to Withdraw Consent": "Right to Withdraw Consent",
-  privacy_right_withdraw:
-    "You can disconnect Gmail integration at any time from Platform Settings, which will revoke our access to your Gmail data",
-  "Third-Party Services": "Third-Party Services",
-  privacy_third_party_intro:
-    "Our service integrates with the following third-party services:",
-  privacy_third_party_gmail:
-    "Used solely to read Airbnb confirmation emails for booking enrichment. Subject to Google's Privacy Policy and API Services User Data Policy.",
-  privacy_third_party_platforms:
-    "We sync booking data from these platforms via iCal feeds. We do not share your data with these platforms.",
-  "Children's Privacy": "Children's Privacy",
-  privacy_children:
-    "Our service is not intended for individuals under 18 years of age. We do not knowingly collect personal information from children.",
-  "Changes to This Privacy Policy": "Changes to This Privacy Policy",
-  privacy_changes:
-    "We may update this Privacy Policy from time to time. We will notify you of any changes by updating the 'Last updated' date. Continued use of the service after changes constitutes acceptance of the updated policy.",
-  "Contact Us": "Contact Us",
-  privacy_contact_intro:
-    "If you have questions about this Privacy Policy or wish to exercise your data rights, please contact us:",
-  "All rights reserved": "All rights reserved",
-  "Google API Services User Data Policy":
-    "Google API Services User Data Policy",
-  privacy_google_api_policy:
-    "LM Korvin's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
-  "View Google API Services User Data Policy":
-    "View Google API Services User Data Policy",
 
   // Command Palette
   Search: "Search",
@@ -2556,8 +2452,6 @@ export const en: Record<string, string> = {
   "Guest Email": "Guest Email",
   "Guest Phone": "Guest Phone",
   Hospitality: "Hospitality",
-  "How LM Korvin stores, processes and protects account and transaction data.":
-    "How LM Korvin stores, processes and protects account and transaction data.",
   IBAN: "IBAN",
   "In Stock": "In Stock",
   Initial: "Initial",
@@ -3827,8 +3721,6 @@ export const en: Record<string, string> = {
     "Sign-up is taking too long. Please try again.",
   "Finalizing your session is taking too long. Please try again.":
     "Finalizing your session is taking too long. Please try again.",
-  "Google Gmail API": "Google Gmail API",
-  "Airbnb & Booking.com": "Airbnb & Booking.com",
   Sector: "Sector",
   "No templates available right now": "No templates available right now",
   "Your catalog is empty": "Your catalog is empty",
