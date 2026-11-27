@@ -641,9 +641,14 @@ export function createLocalService(
         });
       }
       limitAgent(grant.publicId);
+      const changeSource: ChangeSource = `mcp:${grant.agentName}`;
       const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200);
-      if (label) agentLabels.set(grant.publicId, label); // in memory: an agent's read writes nothing to the file
-      return { grantId: grant.publicId, changeSource: `mcp:${grant.agentName}` };
+      // In memory: an agent's read writes nothing to the file. A new label refreshes the grants list on screen.
+      if (label && agentLabels.get(grant.publicId) !== label) {
+        agentLabels.set(grant.publicId, label);
+        announce({ rpc: "agentGrants.listGrants", changeSource });
+      }
+      return { grantId: grant.publicId, changeSource };
     },
 
     status() {

@@ -172,13 +172,18 @@ describe("the agent's stock summary", () => {
     const unsubscribe = service.onChange((change) => changes.push(change));
 
     for (const input of [{}, { query: "oil" }, { limit: 10_000 }]) expect((await stock(service, token, input)).items.length).toBeGreaterThan(0);
-    // What the agent's client reports about itself is a label kept in memory, not a write (SPE-25).
-    for (const clientLabel of ["claude-ai 0.14.1", "claude-ai 0.15.0"]) {
+    expect(changes).toEqual([]);
+    // What the agent's client reports about itself is a label kept in memory, not a write (SPE-25):
+    // a new one only refreshes the grants list on screen.
+    for (const clientLabel of ["claude-ai 0.14.1", "claude-ai 0.14.1", "claude-ai 0.15.0"]) {
       await runAgentTool(service, { token, tool: "stock_summary", input: {}, clientLabel });
     }
 
     unsubscribe();
-    expect(changes).toEqual([]);
+    expect(changes).toEqual([
+      { rpc: "agentGrants.listGrants", changeSource: "mcp:Claude Desktop" },
+      { rpc: "agentGrants.listGrants", changeSource: "mcp:Claude Desktop" },
+    ]);
     expect(version()).toBe(before.version); // no other connection committed anything
     expect(await call(service, "activity.list")).toEqual(before.history);
   });
