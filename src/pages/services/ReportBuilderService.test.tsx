@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,10 +12,7 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({
-    currencyCode: "EUR",
-    formatAmount: (v: number) => `€${Number(v).toFixed(2)}`,
-  }),
+  useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
 }));
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
@@ -46,6 +43,7 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 }));
 
 import ReportBuilderService from "@/pages/services/ReportBuilderService";
+import { deleteReport, saveReport } from "@/lib/reports-storage";
 
 const CATALOG = {
   sources: [
@@ -73,10 +71,20 @@ const CATALOG = {
 
 const RESULT = {
   rows: [
-    { key: "2026-05", label: "2026-05", value: 100, count: 1 },
-    { key: "2026-06", label: "2026-06", value: 250, count: 2 },
+    { key: "2026-05", label: "2026-05", value: 100, count: 1, currency: "EUR" },
+    { key: "2026-06", label: "2026-06", value: 250, count: 2, currency: "EUR" },
   ],
-  meta: { source: "purchase_orders", metricMoney: true, groupKind: "time", total: 350, count: 2 },
+  meta: { source: "purchase_orders", metricMoney: true, groupKind: "time", totals: [{ currency: "EUR", total: 350 }], count: 2 },
+};
+
+// The report as the page first builds it from the catalog.
+const DEFAULT_QUERY = {
+  source: "purchase_orders",
+  metric: { field: "total_amount", agg: "sum" },
+  groupBy: "month",
+  filters: [],
+  dateRange: { from: undefined, to: undefined },
+  chartType: "bar",
 };
 
 function mockQueries(result: unknown = RESULT, saved: unknown[] = []) {
@@ -136,8 +144,57 @@ describe("/operations/reports", () => {
   });
 
   it("shows the empty state when the aggregation returns no rows", () => {
-    mockQueries({ rows: [], meta: { source: "purchase_orders", metricMoney: true, groupKind: "time", total: 0, count: 0 } });
+    mockQueries({ rows: [], meta: { source: "purchase_orders", metricMoney: true, groupKind: "time", totals: [], count: 0 } });
     render(<ReportBuilderService />);
     expect(screen.getByText("No data for this report")).toBeInTheDocument();
+  });
+
+  it("asks the local service for the report built from the catalog, by its RPC names", () => {
+    render(<ReportBuilderService />);
+
+    const calls = useRpcQueryMock.mock.calls.map(([ref, args]) => [ref, args]);
+    expect(calls).toContainEqual(["reports.getReportSchema", {}]);
+    expect(calls).toContainEqual(["reports.listReports", {}]);
+    expect(calls).toContainEqual(["reports.getReportData", DEFAULT_QUERY]);
+  });
+
+  it("shows one total per currency, never a sum of two currencies", () => {
+    mockQueries({
+      rows: [
+        { key: "2026-05", label: "2026-05 · USD", value: 300, count: 1, currency: "USD" },
+        { key: "2026-06", label: "2026-06 · EUR", value: 100, count: 1, currency: "EUR" },
+        { key: "2026-06", label: "2026-06 · USD", value: 60.1, count: 1, currency: "USD" },
+      ],
+      meta: {
+        source: "invoices",
+        metricMoney: true,
+        groupKind: "time",
+        totals: [
+          { currency: "EUR", total: 100 },
+          { currency: "USD", total: 360.1 },
+        ],
+        count: 3,
+      },
+    });
+    render(<ReportBuilderService />);
+
+    expect(screen.getByText(/^€100\.00 · (US)?\$360\.10$/)).toBeInTheDocument(); // the total
+    expect(screen.getByText(/^€100\.00 · (US)?\$180\.05$/)).toBeInTheDocument(); // the average per group
+    expect(document.body.textContent).not.toMatch(/460[.,]10/);
+  });
+
+  it("saves the report it shows, and deletes a saved one by its id", async () => {
+    mockQueries(RESULT, [{ publicId: "RPT-AAAA1111", name: "Spend by month", config: DEFAULT_QUERY, createdAt: 1, updatedAt: 1, createdByUserId: null }]);
+    vi.mocked(saveReport).mockResolvedValue({ publicId: "RPT-BBBB2222", name: "June spend" } as never);
+    vi.mocked(deleteReport).mockResolvedValue(undefined);
+    render(<ReportBuilderService />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save report" }));
+    fireEvent.change(await screen.findByLabelText("Report name"), { target: { value: "June spend" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Save report" }).at(-1)!);
+    await waitFor(() => expect(saveReport).toHaveBeenCalledWith({ id: undefined, name: "June spend", config: DEFAULT_QUERY }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete report" }));
+    await waitFor(() => expect(deleteReport).toHaveBeenCalledWith("RPT-AAAA1111"));
   });
 });

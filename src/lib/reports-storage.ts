@@ -2,8 +2,10 @@
 // filter options, saved list) go through useRpcQuery in the page; writes (save/
 // delete a saved report) are the awaited RPC mutations below, following the
 // server-authoritative pattern (fresh clientMutationId per submit + invalidate).
+import { formatNumber } from "@/lib/formats";
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { invalidateRpc } from "@/lib/query-client";
+import { formatMoney } from "@/shared/currency";
 
 export type ReportAgg = "sum" | "avg" | "min" | "max" | "count";
 export type ReportChartType = "bar" | "line" | "area" | "pie" | "table";
@@ -57,6 +59,8 @@ export interface ReportRow {
   label: string;
   value: number;
   count: number;
+  /** The amount's currency for a money metric (one row per group and currency), else null. */
+  currency: string | null;
 }
 export interface ReportResult {
   rows: ReportRow[];
@@ -64,7 +68,8 @@ export interface ReportResult {
     source: string;
     metricMoney: boolean;
     groupKind: ReportDimensionKind;
-    total: number;
+    /** One total per currency: amounts in different currencies are never added together. */
+    totals: Array<{ currency: string | null; total: number }>;
     count: number;
   };
 }
@@ -120,6 +125,28 @@ export function resolveReportLabels(
     groupLabel: dim?.label ?? config.groupBy,
     money: metric?.money ?? false,
     isCount: config.metric.field === "__count" || config.metric.agg === "count",
+  };
+}
+
+/** A report value: an amount in its currency, or a plain number. */
+export const formatReportValue = (value: number, currency: string | null, money: boolean) =>
+  money ? formatMoney(value, currency) : formatNumber(value);
+
+/**
+ * A report's total and its average per group, each once per currency and
+ * joined ("€100.00 · US$360.10"); with no rows, zero in `emptyCurrency`.
+ */
+export function reportSummary(result: ReportResult, money: boolean, emptyCurrency: string | null) {
+  const totals = result.meta.totals.length ? result.meta.totals : [{ currency: emptyCurrency, total: 0 }];
+  const join = (value: (t: { currency: string | null; total: number }) => number) =>
+    totals.map((t) => formatReportValue(value(t), money ? t.currency : null, money)).join(" · ");
+  const groups = (currency: string | null) => result.rows.filter((r) => r.currency === currency).length;
+  return {
+    total: join((t) => t.total),
+    average: join((t) => {
+      const average = groups(t.currency) ? t.total / groups(t.currency) : 0;
+      return money ? average : Math.round(average);
+    }),
   };
 }
 
