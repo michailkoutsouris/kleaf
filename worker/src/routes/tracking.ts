@@ -7,10 +7,11 @@
 //    stock can only ENTER through movements that carry detail.
 //  - DIRECT stock operations (manual movements, PO receiving, transfers)
 //    REQUIRE explicit serial/lot detail — they are refused without it.
-//  - INDIRECT consumption (customer-sale stock impacts, repair orders) is
-//    auto-picked deterministically — FIFO for serials (oldest received),
-//    FEFO for lots (earliest expiry, then oldest) — so the counter flow is
-//    never blocked while the registers stay exact. Every movement records
+//  - INDIRECT consumption (customer-sale stock impacts, repair orders) takes
+//    the units a sale line chose, else auto-picks deterministically — FIFO
+//    for serials (oldest received), FEFO for lots (earliest expiry, then
+//    oldest) — so the counter flow is never blocked while the registers stay
+//    exact. Every movement records
 //    the allocation it carried (inventory_stock_movements.tracking_detail),
 //    and reversals invert exactly that recorded detail.
 //  - Stock counts cannot adjust tracked items — the register is the truth.
@@ -61,6 +62,17 @@ export function itemTrackingMode(item: { trackingMode?: string | null }): Tracki
 /** The detail a request carried, if any (`serials` / `lots` arguments). */
 export function requestedDetail(args: Record<string, any>): TrackingDetail | undefined {
   return args.serials || args.lots ? { serials: args.serials ?? undefined, lots: args.lots ?? undefined } : undefined;
+}
+
+/** One detail for several allocations of the same item: their serials, and their lots summed by lot number. */
+export function mergeTrackingDetails(details: Array<TrackingDetail | null | undefined>): TrackingDetail {
+  const serials = details.flatMap((d) => d?.serials ?? []);
+  const lots = new Map<string, { lotNumber: string; quantity: number; expiryDate?: string | null }>();
+  for (const lot of details.flatMap((d) => d?.lots ?? [])) {
+    const seen = lots.get(lot.lotNumber);
+    lots.set(lot.lotNumber, seen ? { ...seen, quantity: qty3(seen.quantity + lot.quantity) } : { ...lot });
+  }
+  return { ...(serials.length ? { serials } : {}), ...(lots.size ? { lots: [...lots.values()] } : {}) };
 }
 
 export function cleanSerials(raw: unknown): string[] {

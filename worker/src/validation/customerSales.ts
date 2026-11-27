@@ -22,6 +22,13 @@ const saleItem = z
     unitPrice: money.optional().nullable(),
     discountAmount: money.optional().nullable(),
     notes: mediumText.optional().nullable(),
+    // The serials or lots the line takes of the one tracked item it sells.
+    serials: z.array(z.string().max(120)).max(2000).optional().nullable(),
+    lots: z
+      .array(z.object({ lotNumber: z.string().min(1).max(120), quantity: z.number() }).passthrough())
+      .max(500)
+      .optional()
+      .nullable(),
     // Idempotency hints for stock impact/movement rows.
     stockImpactId: optionalIdArg,
     stockMovementId: optionalIdArg,

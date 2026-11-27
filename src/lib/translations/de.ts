@@ -3669,6 +3669,8 @@ export const de: Record<string, string> = {
   "Lot number": "Chargennummer",
   "Expiry date": "Ablaufdatum",
   "Add lot": "Charge hinzufügen",
+  "Leave empty to sell the oldest serials first": "Leer lassen, um zuerst die ältesten Seriennummern zu verkaufen",
+  "Leave empty to take the earliest-expiring lots first": "Leer lassen, um zuerst die am frühesten ablaufenden Chargen zu nehmen",
   "One per line: lot number x quantity": "Eine pro Zeile: Chargennummer x Menge",
   "Serial register": "Seriennummernregister",
   "Lot register": "Chargenregister",

@@ -939,6 +939,12 @@ export const customerSaleItemStockImpacts = sqliteTable(
     sourceProductServicePublicId: text(),
     stockMovementId: text(),
     stockReversalMovementId: text(),
+    // The serials or lots this impact took of a tracked item, so giving the
+    // sale's stock back (an edit, a delete, History undo) restores exactly them.
+    trackingDetail: text({ mode: "json" }).$type<{
+      serials?: string[];
+      lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;
+    }>(),
     notes: text(),
   },
   (t) => [

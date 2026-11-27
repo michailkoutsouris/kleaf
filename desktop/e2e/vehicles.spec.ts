@@ -78,7 +78,8 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await dialog.getByRole("button", { name: "Add Repair Order" }).click();
   await expect(dialog).toBeHidden();
   let [order] = await rpc(page, "repairOrders.listRepairOrders");
-  expect(order).toMatchObject({ vehicleId: vehicle.id, customerPublicId: customer.publicId, subtotalAmount: 60 });
+  // The Greek preset's catalog prices include its 24% VAT: 50 + 10 is the total, and the subtotal is its net.
+  expect(order).toMatchObject({ vehicleId: vehicle.id, customerPublicId: customer.publicId, subtotalAmount: 48.38, vatAmount: 11.62, totalAmount: 60 });
   expect(order.items.map((item: { lineType: string }) => item.lineType)).toEqual(["labor", "part"]);
   expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "ABX-1234", relatedPublicId: order.id, checkedOutAt: null }]);
 

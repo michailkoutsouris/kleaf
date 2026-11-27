@@ -27,6 +27,7 @@ import { HttpError } from "../session";
 import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, requireLocation, resolveRequiredLocation } from "./locations";
 import { requireTaxGroup } from "./settings";
+import { itemTrackingMode, type TrackingMode } from "./tracking";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
@@ -319,7 +320,14 @@ const listCatalogItems: RpcHandler = async ({ db, session }) => {
     if (!anySupplierCost.has(l.productServiceId)) anySupplierCost.set(l.productServiceId, cost);
   }
   const compCount = new Map<string, number>();
-  for (const c of invComponents) if (c.deletedAt == null) compCount.set(c.productServiceId, (compCount.get(c.productServiceId) ?? 0) + 1);
+  // The tracking modes of each made-in-house product's serial- or lot-tracked components.
+  const trackedComponents = new Map<string, TrackingMode[]>();
+  for (const c of invComponents) {
+    if (c.deletedAt != null) continue;
+    compCount.set(c.productServiceId, (compCount.get(c.productServiceId) ?? 0) + 1);
+    const mode = itemTrackingMode(invByPublic.get(c.inventoryItemId) ?? {});
+    if (mode) trackedComponents.set(c.productServiceId, [...(trackedComponents.get(c.productServiceId) ?? []), mode]);
+  }
   const bundleCount = new Map<string, number>();
   for (const c of bundleComponents) if (c.deletedAt == null) bundleCount.set(c.parentProductServiceId, (bundleCount.get(c.parentProductServiceId) ?? 0) + 1);
 
@@ -359,6 +367,12 @@ const listCatalogItems: RpcHandler = async ({ db, session }) => {
       supplierCount: supCount.get(item.publicId) ?? 0,
       compositionType: itemType === "bundle" ? "bundle" : item.isMadeInHouse ? "inventory_components" : "none",
       componentCount: itemType === "bundle" ? bundleCount.get(item.publicId) ?? 0 : compCount.get(item.publicId) ?? 0,
+      // Whether a sale line of it names serials or lots: the one tracked item it takes, if exactly one.
+      trackingMode: linked
+        ? itemTrackingMode(linked)
+        : item.isMadeInHouse && trackedComponents.get(item.publicId)?.length === 1
+          ? trackedComponents.get(item.publicId)![0]
+          : null,
     };
   });
 };

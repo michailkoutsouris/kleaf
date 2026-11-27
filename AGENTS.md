@@ -374,8 +374,12 @@ The strict rules: the mode changes only while the item's stock is 0 (a new
 tracked item starts at 0) and an item save cannot change a tracked item's
 stock; manual movements and transfers must name the serials or lots
 (`serials` / `lots`), while a repair order's consumption is auto-picked FIFO
-for serials and FEFO for lots; a customer sale refuses a tracked item for now
-(501, `src/local/customerSaleStock.ts`). Every movement
+for serials and FEFO for lots. A customer sale line takes the serials or lots
+it names (`serials` / `lots`, for the one tracked item the line takes; the
+sale dialog asks for them) and auto-picks the same way otherwise; an unknown
+serial or a short lot is refused, the impact keeps its allocation
+(`tracking_detail`, `src/local/customerSaleStock.ts`), and an edit, a delete
+or a History undo gives back exactly those units. Every movement
 stores the allocation it carried (`tracking_detail`), and undoing it in
 History inverts exactly that allocation (found through the movement's
 mutation receipt) on the compensating movement; any other stock change of a
@@ -387,7 +391,8 @@ mutation id or count id (`syncId`), refuse tracked items and take the counted
 item's location when none is given; `inventory.listCountDueItems` (Inventory
 > Counts due) lists active stocked untracked items never counted or not in
 90 days. Tests: `worker/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
-`src/lib/tracking-routing.test.ts` and `desktop/e2e/tracking.spec.ts`.
+`src/lib/tracking-routing.test.ts`, the tracked-sale case in
+`src/lib/sales-invoicing-routing.test.ts` and `desktop/e2e/tracking.spec.ts`.
 
 Purchase orders (`routes/purchaseOrders.ts`, POR- with lines POI-) run on the
 business file with their receipts, the Expenses tab's header-only orders

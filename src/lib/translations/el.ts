@@ -4002,6 +4002,8 @@ export const el: Record<string, string> = {
   "Lot number": "Αριθμός παρτίδας",
   "Expiry date": "Ημερομηνία λήξης",
   "Add lot": "Προσθήκη παρτίδας",
+  "Leave empty to sell the oldest serials first": "Αφήστε το κενό για να πουληθούν πρώτα οι παλαιότεροι σειριακοί αριθμοί",
+  "Leave empty to take the earliest-expiring lots first": "Αφήστε το κενό για να ληφθούν πρώτα οι παρτίδες που λήγουν νωρίτερα",
   "One per line: lot number x quantity":
     "Μία ανά γραμμή: αριθμός παρτίδας x ποσότητα",
   "Serial register": "Μητρώο σειριακών",

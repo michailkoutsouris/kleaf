@@ -2,11 +2,20 @@
 // item's linked inventory item, a made-in-house product's components (with
 // wastage) or a bundle's children, recursively. Every stock change writes a
 // `sale` movement referencing the sale; a movement whose id is already stored
-// is not written again.
+// is not written again. A serial- or lot-tracked item gives up the units the
+// line chose (`serials` / `lots`), else the oldest serials and the
+// earliest-expiring lots; the impact and the movement keep which.
 import { and, eq } from "drizzle-orm";
 
 import { allocatePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildDeleteSyncFields, buildUpdateSyncFields } from "../lib/sync";
+import {
+  applyTrackedDecrease,
+  invertTrackedDetail,
+  itemTrackingMode,
+  mergeTrackingDetails,
+  type TrackingDetail,
+} from "../routes/tracking";
 import { HttpError } from "../session";
 import type { LocalDb as Db } from "./database";
 import {
@@ -27,6 +36,8 @@ export interface SaleStockInput {
   quantity: number;
   product: Product;
   notes?: string;
+  /** The serials or lots the line chose, for the one tracked item it takes. */
+  detail?: TrackingDetail;
   stockImpactId?: string;
   stockMovementId?: string;
   stockReversalMovementId?: string;
@@ -43,6 +54,7 @@ export interface ResolvedStockImpact {
   stockMovementId?: string;
   stockReversalMovementId?: string;
   notes?: string;
+  trackingDetail?: TrackingDetail | null;
 }
 
 const qty = (v: unknown) => {
@@ -57,13 +69,7 @@ async function getInventoryItem(db: Db, orgId: string, publicId: string) {
     .from(inventoryItems)
     .where(and(eq(inventoryItems.organizationId, orgId), eq(inventoryItems.publicId, publicId)))
     .limit(1);
-  if (!row || row.deletedAt != null) return null;
-  // shortcut: the sale engine does not pick serials or lots yet, so a sale refuses a tracked
-  // item (inventory itself tracks them since "Lots, expiry and stock counts on SQLite").
-  if (row.trackingMode === "serial" || row.trackingMode === "lot") {
-    throw new HttpError(501, "Serial and lot tracking is not available in this version yet");
-  }
-  return row;
+  return row && row.deletedAt == null ? row : null;
 }
 
 async function getProduct(db: Db, orgId: string, publicId: string) {
@@ -175,26 +181,50 @@ async function resolveProductImpacts(
   return [];
 }
 
-/** Totals per inventory item, keeping the first requested movement ids. */
-function aggregate(
-  impacts: Array<{ inventoryItemId: string; quantityConsumed: number; stockMovementId?: string | null; stockReversalMovementId?: string | null }>,
-) {
-  const totals = new Map<string, { quantityConsumed: number; stockMovementId?: string; stockReversalMovementId?: string }>();
+type StockImpact = {
+  inventoryItemId: string;
+  quantityConsumed: number;
+  stockMovementId?: string | null;
+  stockReversalMovementId?: string | null;
+  trackingDetail?: TrackingDetail | null;
+};
+
+/** Totals per inventory item, keeping the first requested movement ids and the impacts they sum. */
+function aggregate<T extends StockImpact>(impacts: T[]) {
+  const totals = new Map<string, { quantityConsumed: number; stockMovementId?: string; stockReversalMovementId?: string; impacts: T[] }>();
   for (const i of impacts) {
     const current = totals.get(i.inventoryItemId);
     totals.set(i.inventoryItemId, {
       quantityConsumed: qty(Number(current?.quantityConsumed ?? 0) + Number(i.quantityConsumed ?? 0)),
       stockMovementId: current?.stockMovementId ?? i.stockMovementId ?? undefined,
       stockReversalMovementId: current?.stockReversalMovementId ?? i.stockReversalMovementId ?? undefined,
+      impacts: [...(current?.impacts ?? []), i],
     });
   }
   return totals;
 }
 
+const chosen = (detail: TrackingDetail | null | undefined) => Boolean(detail?.serials?.length || detail?.lots?.length);
+
 export async function resolveCustomerSaleStockImpacts(db: Db, orgId: string, inputs: SaleStockInput[]): Promise<ResolvedStockImpact[]> {
   const impacts: ResolvedStockImpact[] = [];
   for (const input of inputs) {
-    const productImpacts = await resolveProductImpacts(db, orgId, { product: input.product, quantity: input.quantity, notes: input.notes });
+    const productImpacts: Array<Omit<ResolvedStockImpact, "customerSaleItemId">> = await resolveProductImpacts(db, orgId, {
+      product: input.product,
+      quantity: input.quantity,
+      notes: input.notes,
+    });
+    if (chosen(input.detail)) {
+      // The line's serials or lots belong to the one tracked item it takes.
+      const tracked: typeof productImpacts = [];
+      for (const impact of productImpacts) {
+        if (itemTrackingMode((await getInventoryItem(db, orgId, impact.inventoryItemId)) ?? {})) tracked.push(impact);
+      }
+      if (tracked.length !== 1) {
+        throw new HttpError(400, `Serials or lots can only be chosen for a line that takes one tracked item ("${input.product.customName}")`);
+      }
+      tracked[0].trackingDetail = input.detail;
+    }
     impacts.push(
       ...productImpacts.map((impact, index) => ({
         ...impact,
@@ -231,10 +261,12 @@ export async function applyCustomerSaleStockImpacts(
     impacts: Array<ResolvedStockImpact | CustomerSaleItemStockImpact>;
     reverse?: boolean;
     notes?: string;
+    /** The business date a sold serial's warranty runs from. */
+    today?: string;
   },
 ) {
   const now = Date.now();
-  for (const [publicId, total] of aggregate(args.impacts)) {
+  for (const [publicId, total] of aggregate<StockImpact>(args.impacts)) {
     const item = await getInventoryItem(db, args.organizationId, publicId);
     if (!item) throw new HttpError(409, `A required inventory item is missing: ${publicId}`);
     const stockBefore = Number(item.currentStock ?? 0);
@@ -253,6 +285,37 @@ export async function applyCustomerSaleStockImpacts(
       .limit(1);
     if (existing && existing.deletedAt == null) continue;
 
+    let trackingDetail: TrackingDetail | null = null;
+    if (itemTrackingMode(item)) {
+      if (args.reverse) {
+        trackingDetail = mergeTrackingDetails(total.impacts.map((i) => i.trackingDetail));
+        invertTrackedDetail(db, {
+          organizationId: args.organizationId,
+          item,
+          detail: trackingDetail,
+          direction: "restock",
+          refType: "customer_sale",
+          refId: args.salePublicId,
+        });
+      } else {
+        // Chosen units go first, so the oldest-first picks for the other impacts cannot take them.
+        for (const impact of [...total.impacts].sort((a, b) => Number(!chosen(a.trackingDetail)) - Number(!chosen(b.trackingDetail)))) {
+          impact.trackingDetail = applyTrackedDecrease(db, {
+            organizationId: args.organizationId,
+            item,
+            quantity: impact.quantityConsumed,
+            detail: impact.trackingDetail ?? undefined,
+            autoPick: true,
+            consumeStatus: "sold",
+            refType: "customer_sale",
+            refId: args.salePublicId,
+            today: args.today,
+          });
+        }
+        trackingDetail = mergeTrackingDetails(total.impacts.map((i) => i.trackingDetail));
+      }
+    }
+
     await db
       .update(inventoryItems)
       .set({ currentStock: stockAfter, ...buildUpdateSyncFields({ now, currentVersion: item.version }) })
@@ -268,6 +331,7 @@ export async function applyCustomerSaleStockImpacts(
       unitCost: item.costPrice ?? null,
       referenceType: "customer_sale",
       referenceId: args.salePublicId,
+      trackingDetail,
       notes: opt(args.notes) ?? (args.reverse ? "Customer sale reversal" : "Customer sale"),
       createdAt: now,
       ...buildCreateSyncFields({ now }),
@@ -300,6 +364,7 @@ export async function persistCustomerSaleStockImpacts(
       impactSource: impact.impactSource,
       sourceProductServiceId: impact.sourceProductServiceId,
       sourceProductServicePublicId: impact.sourceProductServicePublicId,
+      trackingDetail: impact.trackingDetail ?? null,
       notes: opt(impact.notes),
     };
     if (existing) {
