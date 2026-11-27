@@ -24,6 +24,9 @@ import {
   workspace,
 } from "./app";
 
+/** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
+const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
 let page: Page;
@@ -514,8 +517,9 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
       shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
     });
 
+    expect(quote.documentNumber).toBe("QUO-00001");
     await goTo(page, "/operations/quotes");
-    await page.getByRole("row").filter({ hasText: quote.id }).getByRole("button", { name: "View quote" }).click();
+    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "View quote" }).click();
     const forCustomer = page.getByRole("dialog").getByRole("group", { name: "For the customer" });
 
     // Save PDF: a download, written where the native save dialog says.
@@ -536,9 +540,10 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
     const mailto = new URL(opened[0]);
     expect(mailto.protocol).toBe("mailto:");
     expect(mailto.pathname).toBe("ivan@example.test");
-    expect(mailto.searchParams.get("subject")).toBe(`Quote ${quote.id} · Κήπος Παπαδόπουλος`);
+    // The quote's title is the Greek preset's, in the interface language.
+    expect(mailto.searchParams.get("subject")).toBe("Quote / Pro-forma invoice QUO-00001 · Κήπος Παπαδόπουλος");
     expect(mailto.searchParams.get("body")).toContain("Hello Иван Петров,");
-    expect(mailto.searchParams.get("body")).toContain(`Please find attached our quote ${quote.id} for `);
+    expect(mailto.searchParams.get("body")).toContain("Please find attached our quote QUO-00001 for ");
 
     // Print: Chromium's print path shows the quote sheet alone.
     await page.evaluate(() => {
@@ -548,12 +553,12 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
       };
     });
     await forCustomer.getByRole("button", { name: "Print" }).click();
-    await expect(page.locator("body")).toHaveAttribute("data-printed", new RegExp(`Quote ${quote.id}.*Κήπος Παπαδόπουλος.*Иван Петров.*Κηπουρική εργασία`));
+    await expect(page.locator("body")).toHaveAttribute("data-printed", /Quote \/ Pro-forma invoice QUO-00001.*Κήπος Παπαδόπουλος.*Иван Петров.*Κηπουρική εργασία/);
     await expect(page.locator(".korvin-print-only")).toHaveCount(0);
 
     // The customer said yes: the owner accepts the quote with its own action, which records the sale.
     await page.keyboard.press("Escape");
-    await page.getByRole("row").filter({ hasText: quote.id }).getByRole("button", { name: "Quote actions" }).click();
+    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "Quote actions" }).click();
     const actions = page.getByRole("dialog", { name: /^Quote actions/ });
     await actions.getByRole("radio", { name: /Accept & convert to sale/ }).click();
     await actions.getByRole("button", { name: "Apply" }).click();
@@ -588,6 +593,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     });
     const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
     await mutate("locations.upsertLocation", { name: "Workshop", type: "garage" });
+    await mutate("businessProfile.saveBusinessProfile", PROFILE);
     const customer = await mutate("customers.upsertCustomer", { customerType: "business", fullName: "Иван Петров", email: "ivan@example.test", country: "BGR" });
     const lines = ["Widget repair", "Συντήρηση λέβητα", "Ремонт двигателя"];
     const items = [];
@@ -604,7 +610,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     // Invoice the sale from the Sales page.
     await goTo(page, "/operations/sales");
     await page.getByRole("row").filter({ hasText: "Иван Петров" }).getByRole("button", { name: "Send for invoicing" }).click();
-    await page.getByRole("dialog", { name: "Send for invoicing" }).getByRole("button", { name: "Create Invoice" }).click();
+    await page.getByRole("dialog", { name: "Send for invoicing" }).getByRole("button", { name: "Issue" }).click();
     await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
 
     await goTo(page, "/operations/invoicing");
@@ -620,7 +626,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     const { text, missing } = pdfText(await readFile(saved));
     expect(missing).toBe(0);
     for (const name of names) expect(text).toContain(name);
-    expect(text).toContain("TIM-00001");
+    expect(text).toContain("INV-00001");
 
     // Email draft: the PDF saved where the person chose, a mailto draft to the customer naming the invoice, the file revealed.
     await app.evaluate(({ shell }) => {
@@ -640,9 +646,9 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     const mailto = new URL(opened[0]);
     expect(mailto.protocol).toBe("mailto:");
     expect(mailto.pathname).toBe("ivan@example.test");
-    expect(mailto.searchParams.get("subject")).toMatch(/^\S.* TIM-00001$/);
+    expect(mailto.searchParams.get("subject")).toMatch(/^\S.* INV-00001 — Korvin Workshop$/);
     expect(mailto.searchParams.get("body")).toContain("Иван Петров");
-    expect(mailto.searchParams.get("body")).toContain("TIM-00001");
+    expect(mailto.searchParams.get("body")).toContain("INV-00001");
 
     // Print: Chromium's print path shows the invoice sheet alone.
     await page.evaluate(() => {
@@ -654,7 +660,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
       };
     });
     await row.getByRole("button", { name: "Print" }).click();
-    await expect(page.locator("body")).toHaveAttribute("data-printed", /TIM-00001/);
+    await expect(page.locator("body")).toHaveAttribute("data-printed", /INV-00001/);
     const printed = (await page.locator("body").getAttribute("data-printed"))!;
     for (const name of names) expect(printed).toContain(name);
     await expect(page.locator(".korvin-print-only:not(#printed-copy)")).toHaveCount(0);
@@ -671,8 +677,8 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     await expect(page.getByText("Credit note issued")).toBeVisible();
     const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "invoice");
     expect(history.map((e: { action: string; entityLabel: string; changeSource: string }) => [e.action, e.entityLabel, e.changeSource])).toEqual([
-      ["create", "PT-00001", "desktop"],
-      ["create", "TIM-00001", "desktop"],
+      ["create", "CRN-00001", "desktop"],
+      ["create", "INV-00001", "desktop"],
     ]);
     expect(failures).toEqual([]);
     await page.waitForTimeout(1_000);
@@ -680,3 +686,88 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
 
   expect(seen).toEqual({ network: [], sockets: [] });
 });
+
+test("a receipt, a delivery note and a credit note are each saved as a PDF, printed and drafted as an email, attempting no outbound connection", async () => {
+  const seen = await outboundAttempts(async (app, page) => {
+    await createBusinessFile(app, page, join(space.dir, "Documents Test.korvin"));
+    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
+    await mutate("locations.upsertLocation", { name: "Workshop", type: "garage" });
+    await mutate("businessProfile.saveBusinessProfile", PROFILE);
+    const customer = await mutate("customers.upsertCustomer", { fullName: "Мария Иванова", email: "maria@example.test", country: "GRC" });
+    const item = await mutate("catalog.upsertCatalogItem", { customName: "Επισκευή λέβητα", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Επισκευή λέβητα" } });
+    await mutate("customerSales.upsertCustomerSale", {
+      customerId: customer.publicId,
+      date: "2026-11-02",
+      paymentMethod: "cash",
+      items: [{ catalogItemId: item.id, quantity: 1, unitPrice: 50 }],
+    });
+
+    // The customer is an individual, so the Sales page's dialog pre-selects a receipt.
+    await goTo(page, "/operations/sales");
+    const sale = page.getByRole("row").filter({ hasText: "Мария Иванова" });
+    await sale.getByRole("button", { name: "Send for invoicing" }).click();
+    const invoicing = page.getByRole("dialog", { name: "Send for invoicing" });
+    await expect(invoicing.getByRole("combobox", { name: "Document" })).toHaveText("Receipt");
+    await invoicing.getByRole("button", { name: "Issue" }).click();
+    await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await sale.getByRole("button", { name: "Issue delivery note" }).click();
+    await page.getByRole("dialog", { name: "Issue delivery note" }).getByRole("button", { name: "Issue delivery note" }).click();
+    await expect(page.getByText("Delivery note issued")).toBeVisible();
+
+    await goTo(page, "/operations/invoicing");
+    await page.getByRole("row").filter({ hasText: "RCT-00001" }).getByRole("button", { name: "Issue credit note" }).click();
+    await page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Issue credit note" }).click();
+    await expect(page.getByText("Credit note issued")).toBeVisible();
+
+    await app.evaluate(({ shell }) => {
+      const record: { opened: string[]; revealed: string[] } = { opened: [], revealed: [] };
+      (globalThis as never as { shell: typeof record }).shell = record;
+      shell.openExternal = (async (url: string) => void record.opened.push(url)) as never;
+      shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
+    });
+    await page.evaluate(() => {
+      window.print = () => {
+        const sheet = document.querySelector(".korvin-print-only");
+        document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
+      };
+    });
+
+    // Each kind's title is the Greek preset's, in the document's language: the receipt took the
+    // interface's (English), the delivery note was issued in Greek, the credit note takes its receipt's.
+    for (const [number, title] of [
+      ["RCT-00001", "Sales record"],
+      ["DLN-00001", "Λίστα συσκευασίας"],
+      ["CRN-00001", "Credit statement"],
+    ]) {
+      const row = page.getByRole("row").filter({ hasText: number });
+
+      const saved = join(space.dir, `${number}.pdf`);
+      await answerSaveDialog(app, saved);
+      await row.getByRole("button", { name: "Save PDF" }).click();
+      await expect.poll(async () => (await readFile(saved).catch(() => Buffer.alloc(0))).length).toBeGreaterThan(10_000);
+      const { text, missing } = pdfText(await readFile(saved));
+      expect(missing).toBe(0);
+      for (const shown of [`${title} ${number}`, "Korvin Workshop", "094014201", "Мария Иванова", "Επισκευή λέβητα"]) expect(text).toContain(shown);
+
+      const drafted = join(space.dir, `${number} attachment.pdf`);
+      await answerSaveDialog(app, drafted);
+      await row.getByRole("button", { name: "Email draft" }).click();
+      await expect.poll(async () => (await readFile(drafted).catch(() => Buffer.alloc(0))).subarray(0, 5).toString()).toBe("%PDF-");
+      const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
+      expect(revealed.at(-1)).toBe(drafted);
+      const mailto = new URL(opened.at(-1)!);
+      expect(mailto.protocol).toBe("mailto:");
+      expect(mailto.pathname).toBe("maria@example.test");
+      expect(mailto.searchParams.get("subject")).toContain(number);
+
+      await row.getByRole("button", { name: "Print" }).click();
+      await expect(page.locator("body")).toHaveAttribute("data-printed", new RegExp(`${title} ${number}`));
+      await expect(page.locator(".korvin-print-only")).toHaveCount(0);
+    }
+    await page.waitForTimeout(1_000);
+  });
+
+  expect(seen).toEqual({ network: [], sockets: [] });
+});
+
