@@ -197,11 +197,17 @@ async function filesContaining(dir: string, text: string) {
   return found;
 }
 
-test("after a session that saves customers, the app's browser profile holds no text from the records", async () => {
+test("after a session that saves and searches customers, the app's browser profile holds no text from the records", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Marker Test.korvin"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Plaintextmarker Qx7Vw Customer");
+  // The command palette remembers what was searched (SPE-2): it must keep it in memory only.
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog");
+  await palette.getByRole("searchbox").fill("Plaintextmarker Qx7Vw");
+  await expect(palette.getByText("Plaintextmarker Qx7Vw Customer")).toBeVisible();
+  await page.keyboard.press("Enter");
   // The scan does see what a window keeps in the profile: this control value is written to localStorage.
   await page.evaluate(() => localStorage.setItem("scan-control", "Scancontrol Kd4Rp"));
   await app.close();
