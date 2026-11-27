@@ -29,6 +29,7 @@ import {
   type InventorySupplierPaymentTerms,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { measureAsync } from "@/lib/performanceMarks";
 import {
@@ -116,7 +117,7 @@ const SupplierDialog = ({
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState("GRC");
+  const [country, setCountry] = useState(businessCountryAlpha3);
 
   // Form state - Financial
   const [paymentTerms, setPaymentTerms] =
@@ -171,7 +172,7 @@ const SupplierDialog = ({
         setAddress(supplier.address || "");
         setCity(supplier.city || "");
         setPostalCode(supplier.postalCode || "");
-        setCountry(supplier.country || "GRC");
+        setCountry(supplier.country || businessCountryAlpha3());
         setPaymentTerms(supplier.paymentTerms);
         setPaymentMethod(supplier.paymentMethod);
         setCreditLimit(supplier.creditLimit?.toString() || "");
@@ -195,7 +196,7 @@ const SupplierDialog = ({
         setAddress("");
         setCity("");
         setPostalCode("");
-        setCountry("GRC");
+        setCountry(businessCountryAlpha3());
         setPaymentTerms("net_30");
         setPaymentMethod("bank_transfer");
         setCreditLimit("");

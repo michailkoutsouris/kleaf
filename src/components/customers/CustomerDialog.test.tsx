@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
+import { setBusinessCountry } from "@/lib/business-countries";
 
 const saveCustomerMock = vi.fn();
 const updateCustomerMock = vi.fn();
@@ -42,6 +43,19 @@ beforeAll(() => {
 describe("CustomerDialog local-first submit", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setBusinessCountry("GR");
+  });
+
+  it("starts a new customer in the business country", async () => {
+    const user = userEvent.setup();
+    setBusinessCountry("DE");
+    saveCustomerMock.mockResolvedValue({ id: "CUS-DE0001" });
+
+    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    await user.type(screen.getByLabelText(/full name/i), "Jonas Beispiel");
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+
+    await waitFor(() => expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ country: "DEU" })));
   });
 
   it("closes after the local save promise resolves", async () => {

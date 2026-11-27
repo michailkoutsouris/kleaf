@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
+import { setBusinessCountry } from "@/lib/business-countries";
 
 const saveInventorySupplierMock = vi.fn();
 const businessCurrency = vi.hoisted(() => ({ code: "GBP" as string | null }));
@@ -25,6 +26,20 @@ vi.mock("@/lib/storage", async (importOriginal) => ({
 }));
 
 describe("SupplierDialog", () => {
+  beforeEach(() => setBusinessCountry("GR"));
+
+  it("starts a new supplier in the business country", async () => {
+    const user = userEvent.setup();
+    setBusinessCountry("DE");
+    saveInventorySupplierMock.mockResolvedValue({ id: "SUP-DE0001" });
+
+    render(<SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    await user.type(screen.getByLabelText(/supplier name/i), "Beispiel Großhandel");
+    await user.click(screen.getByRole("button", { name: /add supplier/i }));
+
+    await waitFor(() => expect(saveInventorySupplierMock).toHaveBeenCalledWith(expect.objectContaining({ country: "DEU" })));
+  });
+
   it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));

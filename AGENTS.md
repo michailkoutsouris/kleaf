@@ -1265,6 +1265,10 @@ dialog still saves `vatRate` (the group's tax on a net of 100) for the
 documents #45 moves onto the engine. Tests: `worker/tests/local/taxes.test.ts`,
 `src/lib/taxes-routing.test.ts`, `src/components/settings/TaxSettingsCard.test.tsx`.
 
+New customers and suppliers start in the business country, and a phone typed
+without its country code is read as one of its numbers (`businessCountryAlpha3`
+/ `businessCountryAlpha2` in `src/lib/business-countries.ts`, kept on the
+setting by `useBusinessCountrySync`; none for Other).
 The customer and supplier forms check a tax ID against the preset of the
 record's country (`taxIdWarning`, `src/lib/tax-id-warning.ts`, on this
 computer only). A mismatch shows a warning naming the preset's tax-ID label and

@@ -16,12 +16,12 @@ import {
   upsertRpcPageRow,
 } from "@/lib/query-client";
 import { saveSettingsChange } from "@/lib/settings-storage";
+import { businessCountryAlpha2, businessCountryAlpha3 } from "@/lib/business-countries";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
 import { normalizeCurrencyCode } from "@/shared/currency";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
 import type { LineTax } from "@/shared/tax-engine";
 
-const DEFAULT_COUNTRY_ALPHA3 = "GRC";
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
 function createClientSyncId(prefix: string) {
@@ -710,7 +710,7 @@ const mapInventorySupplierToCoreSupplier = (
   id: supplier.id,
   name: supplier.name,
   taxId: supplier.taxId ?? "",
-  phone: toCompatiblePhone(supplier.phone, { defaultCountryAlpha2: "GR" }),
+  phone: toCompatiblePhone(supplier.phone, { defaultCountryAlpha2: businessCountryAlpha2() }),
   email: supplier.email || undefined,
   createdAt: supplier.createdAt,
   updatedAt: supplier.updatedAt,
@@ -754,7 +754,7 @@ export const saveSupplier = async (supplier: Supplier): Promise<Supplier> => {
     taxId: supplier.taxId || undefined,
     phone:
       toOptionalCanonicalPhone(supplier.phone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) || undefined,
     email: supplier.email || undefined,
     clientMutationId: createClientMutationId(),
@@ -1933,7 +1933,7 @@ export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   address: row.address ?? null,
   city: row.city ?? null,
   postal_code: row.postalCode ?? null,
-  country: toCanonicalCountry(row.country, DEFAULT_COUNTRY_ALPHA3) || DEFAULT_COUNTRY_ALPHA3,
+  country: toCanonicalCountry(row.country) || businessCountryAlpha3(),
   customer_since: row.customerSince ?? new Date(row.createdAt).toISOString(),
   last_purchase_date: row.lastPurchaseDate ?? null,
   total_purchases: Number(row.totalPurchases ?? 0),
@@ -1980,10 +1980,7 @@ function buildLocalCustomer(
     city: customerData.city ?? existing?.city ?? null,
     postal_code: customerData.postal_code ?? existing?.postal_code ?? null,
     country:
-      toCanonicalCountry(
-        customerData.country ?? existing?.country,
-        DEFAULT_COUNTRY_ALPHA3,
-      ) || DEFAULT_COUNTRY_ALPHA3,
+      toCanonicalCountry(customerData.country ?? existing?.country) || businessCountryAlpha3(),
     customer_since:
       customerData.customer_since ?? existing?.customer_since ?? now,
     last_purchase_date:
@@ -2037,8 +2034,7 @@ function buildCustomerMutationArgs(customer: Customer) {
     city: customer.city || undefined,
     postalCode: customer.postal_code || undefined,
     country:
-      toCanonicalCountry(customer.country, DEFAULT_COUNTRY_ALPHA3) ||
-      DEFAULT_COUNTRY_ALPHA3,
+      toCanonicalCountry(customer.country) || businessCountryAlpha3(),
     customerSegment: customer.customer_segment,
     preferredContactMethod: customer.preferred_contact_method,
     marketingConsent: customer.marketing_consent,
@@ -2369,13 +2365,13 @@ export function mapConvexPersonnel(row: ConvexPersonnelRow): Personnel {
     salaryAmount: row.salaryAmount ?? null,
     hourlyRate: row.hourlyRate ?? null,
     email: row.email ?? null,
-    phone: toCompatiblePhone(row.phone, { defaultCountryAlpha2: "GR" }) ?? null,
+    phone: toCompatiblePhone(row.phone, { defaultCountryAlpha2: businessCountryAlpha2() }) ?? null,
     taxId: row.taxId ?? null,
     socialInsuranceNumber: row.socialInsuranceNumber ?? null,
     emergencyContactName: row.emergencyContactName ?? null,
     emergencyContactPhone:
       toCompatiblePhone(row.emergencyContactPhone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) ?? null,
     notes: row.notes ?? null,
     locationId: row.locationId ?? null,
@@ -2441,7 +2437,7 @@ function buildLocalPersonnel(
     email: payload.email ?? existing?.email ?? null,
     phone:
       toCompatiblePhone(payload.phone ?? existing?.phone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) ?? null,
     taxId: payload.taxId ?? existing?.taxId ?? null,
     socialInsuranceNumber:
@@ -2452,7 +2448,7 @@ function buildLocalPersonnel(
       toCompatiblePhone(
         payload.emergencyContactPhone ?? existing?.emergencyContactPhone,
         {
-          defaultCountryAlpha2: "GR",
+          defaultCountryAlpha2: businessCountryAlpha2(),
         },
       ) ?? null,
     notes: payload.notes ?? existing?.notes ?? null,
@@ -2494,14 +2490,14 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
     email: personnel.email || undefined,
     phone:
       toOptionalCanonicalPhone(personnel.phone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) || undefined,
     taxId: personnel.taxId || undefined,
     socialInsuranceNumber: personnel.socialInsuranceNumber || undefined,
     emergencyContactName: personnel.emergencyContactName || undefined,
     emergencyContactPhone:
       toOptionalCanonicalPhone(personnel.emergencyContactPhone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) || undefined,
     notes: personnel.notes || undefined,
     locationId: personnel.locationId ?? undefined,

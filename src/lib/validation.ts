@@ -1,5 +1,6 @@
 import * as z from "zod";
 
+import { businessCountryAlpha2 } from "./business-countries";
 import { t } from "./i18n";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { normalizeCurrencyCode } from "../shared/currency";
@@ -218,7 +219,7 @@ export const supplierSchema = z.object({
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    { defaultCountryAlpha2: "GR" },
+    { defaultCountryAlpha2: businessCountryAlpha2() },
     ctx,
     ["phone"],
   );
@@ -879,7 +880,7 @@ export const supplierEditSchema = z.object({
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    { defaultCountryAlpha2: "GR" },
+    { defaultCountryAlpha2: businessCountryAlpha2() },
     ctx,
     ["phone"],
   );
