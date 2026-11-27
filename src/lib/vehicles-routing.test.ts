@@ -33,7 +33,7 @@ vi.mock("@/lib/query-client", () => ({
   removeRpcPageRow: (...args: unknown[]) => removeRpcPageRowMock(...args),
 }));
 
-const VEHICLES_QUERIES = ["pageData.getVehiclesPageData"];
+const VEHICLES_QUERIES = ["pageData.getVehiclesPageData", "vehicles.listVehicles"];
 const APPOINTMENTS_QUERIES = [
   "pageData.getVehiclesPageData",
   "pageData.getAppointmentsPageData",
@@ -89,7 +89,7 @@ describe("vehicles server-authoritative routing", () => {
       "vehicles",
       "VEH-1",
     );
-    expect(invalidateRpcMock).toHaveBeenCalledWith(VEHICLES_QUERIES);
+    expect(invalidateRpcMock).toHaveBeenCalledWith([...VEHICLES_QUERIES, ...APPOINTMENTS_QUERIES.slice(1)]);
   });
 
   it("updates vehicle mileage with a mutation id", async () => {
@@ -127,7 +127,7 @@ describe("vehicles server-authoritative routing", () => {
       "repairOrders",
       expect.objectContaining({ id: "ROR-1" }),
     );
-    expect(invalidateRpcMock).toHaveBeenCalledWith(VEHICLES_QUERIES);
+    expect(invalidateRpcMock).toHaveBeenCalledWith([...VEHICLES_QUERIES, "checkInLog.listEntries"]);
   });
 
   it("updates repair order status via the status mutation", async () => {
@@ -143,7 +143,7 @@ describe("vehicles server-authoritative routing", () => {
       status: "in_progress",
       clientMutationId: "cmid-test",
     });
-    expect(invalidateRpcMock).toHaveBeenCalledWith(VEHICLES_QUERIES);
+    expect(invalidateRpcMock).toHaveBeenCalledWith([...VEHICLES_QUERIES, "checkInLog.listEntries"]);
   });
 
   it("creates service appointments with a client APT id and mutation id", async () => {

@@ -1,9 +1,9 @@
 // Invoices on the business file (ADR-0002): documents issued from customer
 // sales (invoices, retail receipts and delivery notes) and credit notes against
-// them. Each document is a snapshot of its source, numbered in its series
-// (invoice_sequences) in the same write transaction as its History entry; the
-// series number is unique, and a source has one live document. The repair
-// order, vehicle sale and rental invoices still run on Postgres
+// them, and repair orders' invoices. Each document is a snapshot of its source,
+// numbered in its series (invoice_sequences) in the same write transaction as
+// its History entry; the series number is unique, and a source has one live
+// document. The vehicle sale and rental invoices still run on Postgres
 // (./invoicesPostgres.ts) until those modules move, and share the document
 // plumbing below. Nothing is emailed: the window saves the PDF and opens a
 // mailto draft.
@@ -24,11 +24,14 @@ import {
   customerSales,
   invoices,
   invoiceSequences,
+  repairOrders,
+  vehicles,
   type BusinessProfile,
   type Customer,
   type Invoice,
 } from "../local/schema";
 import { HttpError } from "../session";
+import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
 import { readBusinessCurrency } from "./settings";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
@@ -305,6 +308,8 @@ interface BuildArgs {
   sourceMetadata?: Array<{ label: string; value: string }>;
   notes?: string;
   totalOverride?: number;
+  /** A discount on the whole document (a repair order's), after the lines'. */
+  extraDiscountAmount?: number;
   syncId?: string;
   clientMutationId?: string;
   /** Credit notes: publicId of the credited invoice. */
@@ -343,7 +348,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
   const now = Date.now();
   const language = args.language ?? "el";
   const totals = {
-    ...calculateTotals(args.lineItems, { totalOverride: args.totalOverride }),
+    ...calculateTotals(args.lineItems, { totalOverride: args.totalOverride, extraDiscountAmount: args.extraDiscountAmount }),
     currency: args.currency,
   };
   const publicId = await allocatePublicId("invoices", async (c) => (await getInvoiceByPublicId(db, orgId, c)) != null);
@@ -529,6 +534,128 @@ const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) =>
   });
 };
 
+// ── repair orders ──────────────────────────────────────────────────────────
+
+const vehicleHeadline = (v: { make: string; model: string; year: number | null } | null | undefined) =>
+  v ? [v.make, v.model, v.year ? String(v.year) : ""].filter(Boolean).join(" ") : "Vehicle";
+
+/** A live repair order with its live lines, vehicle and customer, or 404. */
+async function loadRepairOrderSource(db: Db, orgId: string, publicId: string) {
+  const [ro] = await db.select().from(repairOrders)
+    .where(and(eq(repairOrders.organizationId, orgId), eq(repairOrders.publicId, publicId))).limit(1);
+  if (!ro || ro.deletedAt != null || ro.isActive === false) throw new HttpError(404, "Repair order not found");
+  const items = await listLineItems(db, orgId, ro.publicId);
+  const [vehicle] = await db.select().from(vehicles)
+    .where(and(eq(vehicles.organizationId, orgId), eq(vehicles.publicId, ro.vehicleId), isNull(vehicles.deletedAt))).limit(1);
+  let customer: Customer | null = null;
+  if (ro.customerPublicId) {
+    const [row] = await db.select().from(customers)
+      .where(and(eq(customers.organizationId, orgId), eq(customers.publicId, ro.customerPublicId))).limit(1);
+    customer = row && row.deletedAt == null ? row : null;
+  }
+  return { repairOrder: ro, vehicle: vehicle ?? null, customer, items };
+}
+
+const repairLine = (item: RepairOrderItem) => lineFromNet({
+  id: item.publicId, description: item.description ?? item.notes ?? "Repair work",
+  quantity: Number(item.quantity ?? 1), unit: item.lineType === "labor" ? "h" : "pcs",
+  unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
+  vatRate: Number(item.vatRate ?? 0), netAmount: Number(item.lineTotal ?? 0), notes: item.notes,
+});
+
+/**
+ * The repair order's sale, recorded once beside its document: an order not
+ * completed takes its parts out of stock now (a completed one took them
+ * already), the sale records each line at its gross, and the order is invoiced.
+ */
+async function ensureRepairOrderSale(db: Db, session: LocalSession, args: Record<string, any>, a: {
+  repairOrder: RepairOrder; items: RepairOrderItem[]; customer: Customer; paymentMethod: PaymentMethod; issueDate: string;
+}): Promise<RepairOrder> {
+  const ro = a.repairOrder;
+  if (ro.status === "invoiced" && ro.customerSaleId) return ro;
+  const orgId = session.organizationId;
+  if (ro.status !== "completed") {
+    await consumePartStock(db, { organizationId: orgId, ro, now: Date.now(), stockMovements: args.stockMovements ?? undefined });
+  }
+  const lines = a.items.map(repairLine);
+  const totalAmount = roundMoney(Number(ro.totalAmount ?? calculateTotals(lines).grossAmount));
+  const salePublicId = await insertRepairOrderSale(db, {
+    orgId, ro, customerPublicId: a.customer.publicId, saleDate: a.issueDate, paymentMethod: a.paymentMethod, amount: totalAmount,
+    lines: lines.map((line) => ({
+      productServicePublicId: a.items.find((item) => item.publicId === line.id)?.productServicePublicId ?? null,
+      quantity: line.quantity,
+      unitPrice: line.quantity > 0 ? roundMoney(line.grossAmount / line.quantity) : 0,
+      discountAmount: 0,
+      lineTotal: line.grossAmount,
+      vatRate: line.vatRate,
+      notes: line.notes ?? null,
+      name: line.description,
+      unitLabel: line.unit,
+    })),
+  });
+  const rows = await db.update(repairOrders).set({
+    status: "invoiced", closedAt: ro.closedAt ?? a.issueDate,
+    customerSaleId: salePublicId, customerSalePublicId: salePublicId, totalAmount,
+    updatedAt: Date.now(),
+    version: atomicVersionIncrement(repairOrders.version),
+  }).where(and(eq(repairOrders.id, ro.id), eq(repairOrders.version, ro.version), isNull(repairOrders.deletedAt))).returning();
+  const invoiced = await resolveConditionalWrite({
+    updated: rows,
+    expectedVersion: ro.version,
+    loadCurrent: async () => (await db.select().from(repairOrders).where(eq(repairOrders.id, ro.id)).limit(1))[0] ?? null,
+    safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, status: record.status, deletedAt: record.deletedAt }),
+  });
+  await logEntityActivity({ db, session, args }, { action: "update", entityType: "repair_order", before: ro, after: invoiced });
+  return invoiced;
+}
+
+const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => {
+  const roNorm = safeNormalizePublicId(args.id);
+  if (!roNorm) throw new HttpError(404, "Repair order not found");
+  return runOrgMutation({ pool, ...mutation(session, "invoices.createRepairOrderInvoice", args) }, async ({ tx, expectedVersion }) => {
+    const orgId = session.organizationId;
+    const active = await findActiveInvoiceBySource(tx, orgId, "vehicle_repair_order", roNorm);
+    if (active) return issued(buildResponse(active));
+    const source = await loadRepairOrderSource(tx, orgId, roNorm);
+    if (expectedVersion !== undefined && source.repairOrder.version !== expectedVersion) {
+      throw new RpcError({
+        status: 409, code: "VERSION_CONFLICT", message: "The repair order changed since it was loaded.",
+        details: { expectedVersion, currentVersion: source.repairOrder.version, tombstone: false },
+      });
+    }
+    if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
+    const currency = await loadCurrency(tx, orgId);
+    const paymentMethod = (args.paymentMethod ?? "cash") as PaymentMethod;
+    const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, businessToday(session));
+    const repairOrder = await ensureRepairOrderSale(tx, session, args, { ...source, customer: source.customer, paymentMethod, issueDate });
+    const en = args.language === "en";
+    const lines = source.items.map(repairLine);
+    const result = await insertInvoiceSnapshot(tx, {
+      session, org: await loadBusinessProfile(tx, orgId),
+      sourceType: "vehicle_repair_order", sourcePublicId: repairOrder.publicId,
+      sourceSalePublicId: repairOrder.customerSalePublicId ?? undefined,
+      documentKind: serviceKindForCustomer(source.customer, "service_invoice"),
+      language: args.language, issueDate, dueDate: args.dueDate, currency, paymentMethod,
+      customer: source.customer, lineItems: lines,
+      sourceMetadata: [
+        { label: en ? "Repair order ID" : "Αρ. εντολής", value: repairOrder.publicId },
+        { label: en ? "Vehicle" : "Όχημα", value: vehicleHeadline(source.vehicle) },
+        ...(source.vehicle?.vin ? [{ label: "VIN", value: source.vehicle.vin }] : []),
+        ...(source.vehicle?.licensePlate ? [{ label: en ? "Plate" : "Πινακίδα", value: source.vehicle.licensePlate }] : []),
+      ],
+      notes: args.notes ?? repairOrder.notes ?? undefined,
+      totalOverride: Number(repairOrder.totalAmount ?? calculateTotals(lines).grossAmount),
+      extraDiscountAmount: Number(repairOrder.discountAmount ?? 0),
+      syncId: args.syncId, clientMutationId: args.clientMutationId,
+    });
+    return {
+      result,
+      entityKinds: ["invoices", "repairOrders", "customerSales", "customerSaleItems", "inventoryItems", "inventoryStockMovements"],
+      touchedSyncIds: [String(result.syncId ?? result.publicId), String(repairOrder.syncId ?? repairOrder.publicId)],
+    };
+  });
+};
+
 /**
  * Πιστωτικό τιμολόγιο — a credit note that fully credits an issued document.
  * A new numbered document in the ΠΤ series referencing the original
@@ -654,6 +781,7 @@ export const invoiceHandlers: Record<string, RpcHandler> = {
   "invoices.deleteInvoice": deleteInvoice,
   "invoices.updateInvoiceLanguage": updateInvoiceLanguage,
   "invoices.createCustomerSaleInvoice": createCustomerSaleInvoice,
+  "invoices.createRepairOrderInvoice": createRepairOrderInvoice,
   "invoices.createCreditNote": createCreditNote,
   "invoices.createDeliveryNote": createDeliveryNote,
   "invoices.updateDeliveryStatus": updateDeliveryStatus,
@@ -663,6 +791,7 @@ export const invoiceMutations = [
   "invoices.deleteInvoice",
   "invoices.updateInvoiceLanguage",
   "invoices.createCustomerSaleInvoice",
+  "invoices.createRepairOrderInvoice",
   "invoices.createCreditNote",
   "invoices.createDeliveryNote",
   "invoices.updateDeliveryStatus",

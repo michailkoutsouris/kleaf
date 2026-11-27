@@ -26,7 +26,7 @@ custom endpoint has no row in the audits below.
 | `myDATA invoice submission` | `mydata.submitInvoice` | AADE `SendInvoices`, one provider key per organization and invoice; MARK/UID stored | Removed (#35): recorded fiscal documents, entered by the owner and labelled unverified |
 | `myDATA invoice cancellation` | `mydata.cancelInvoice` | AADE `CancelInvoice` per invoice and MARK | Removed (#35) |
 | `myDATA credentials and transmission records` | `mydata.saveCredentials`, `mydata.getSettings`, `mydata.listTransmissions` | Stores the AADE credentials the two effects above use | Removed (#35) |
-| `Client-registry transmission` | `clientRegistry.submitEntry` | AADE digital client registry, through `sendClientRegistryEntry` (`worker/src/lib/mydata.ts`) with the organization's AADE credentials; one provider key per organization and entry (`clientRegistryProviderIdempotencyKey`), ambiguity recorded on the intent | Removed (#32): the vehicle check-in log never transmits |
+| `Client-registry transmission` | `clientRegistry.submitEntry` | AADE digital client registry, through `sendClientRegistryEntry` (`worker/src/lib/mydata.ts`) with the organization's AADE credentials; one provider key per organization and entry (`clientRegistryProviderIdempotencyKey`), ambiguity recorded on the intent | Removed (#32): the registry became the vehicle check-in log (`checkInLog.*`), which never transmits; the submit action, `sendClientRegistryEntry` and its use of the AADE credentials are deleted |
 | `Delivery-client registration (DCL)` | `sendDeliveryClientRegistrationsToAade` (`worker/src/lib/mydata.ts`), no route calls it | AADE DCL endpoint | Removed (#35) with the transmission code |
 | `Superseded customer avatar deletion` | `customers.updateCustomerAvatar` | R2 delete through a durable cleanup intent | Replaced (#10): replacing an avatar deletes the superseded file's row in the business file |
 | `Superseded supplier avatar deletion` | `inventory.updateInventorySupplierAvatar` | R2 delete through a cleanup intent | Replaced (#10), as above |
@@ -74,17 +74,17 @@ writes only the database.
 | `businessProfile` | `getBusinessProfile`, `saveBusinessProfile` | None (local service) |
 | `calendar` | `deleteCalendar`, `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendar`, `upsertCalendarEvent` | None |
 | `catalog` | `deleteCatalogItem`, `getCatalogItem`, `getImportPreview`, `importCatalogItems`, `listCatalogItems`, `listTemplates`, `searchCatalog`, `upsertCatalogItem` | None (local service): the starter templates ship with the app; an import receives rows the window read from a file the person picked |
-| `clientRegistry` | `deleteEntry`, `listEntries`, `recordExit`, `registerEntry`, `submitEntry` | `submitEntry`: client-registry transmission |
+| `checkInLog` | `addEntry`, `closeEntry`, `deleteEntry`, `listEntries` | None (local service): the vehicle check-in log records arrivals and departures and never transmits them |
 | `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listDueFollowUps`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
 | `customerSales` | `deleteCustomerSale`, `listCustomerSales`, `upsertCustomerSale` | None (local service) |
 | `customers` | `deleteCustomer`, `getCreditStatus`, `getCustomer`, `getCustomerStats`, `getImportPreview`, `importCustomers`, `listCustomers`, `updateCustomerAvatar`, `upsertCustomer` | None (local service): a replaced avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
 | `entities` | `deleteAnalyze` | None (local service) |
 | `files` | `getFile` | None (local service): reads an attachment from the business file |
 | `inventory` | `createStockMovement`, `deleteInventoryCategory`, `deleteInventoryItem`, `deleteInventorySupplier`, `getInventoryItem`, `getInventorySupplier`, `getOpeningStockImportPreview`, `getSupplierImportPreview`, `importOpeningStock`, `importSuppliers`, `listCoreSuppliers`, `listCountDueItems`, `listInventoryCategories`, `listInventoryItems`, `listInventorySuppliers`, `listInventorySuppliersPage`, `listLowStockItems`, `listStockCounts`, `listStockLevels`, `listStockMovements`, `reconcileStockCount`, `transferStock`, `updateInventorySupplierAvatar`, `upsertInventoryCategory`, `upsertInventoryItem`, `upsertInventorySupplier` | None. All run on the local service; a replaced supplier avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
-| `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service; `createRepairOrderInvoice`, `createVehicleSaleInvoice` and `createVehicleRentalInvoice` still on Postgres) |
+| `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service; `createVehicleSaleInvoice` and `createVehicleRentalInvoice` still on Postgres) |
 | `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
 | `mydata` | `cancelInvoice`, `getSettings`, `listTransmissions`, `saveCredentials`, `submitInvoice` | myDATA submission, cancellation and credentials |
-| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (`getAppointmentsPageData`, `getCorePageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData` and `getReportsPageData` on the local service) |
+| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (`getAppointmentsPageData`, `getCorePageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData` and `getVehiclesPageData` on the local service) |
 | `personnel` | `deletePersonnel`, `listPersonnel`, `upsertPersonnel` | None |
 | `priceLists` | `deletePriceList`, `getResolvedPrices`, `listPriceLists`, `upsertPriceList` | None (local service) |
 | `productBundles` | `deleteBundleComponent`, `listBundleComponents`, `upsertBundleComponent` | None (local service) |
@@ -97,15 +97,15 @@ writes only the database.
 | `registerClosures` | `deleteRegisterClosure`, `listRegisterClosures`, `upsertRegisterClosure` | None (local service) |
 | `reminders` | `listReminders` | None |
 | `rentalAgreements` | `closeRentalAgreement`, `deleteRentalAgreement`, `getRentalAgreement`, `listRentalAgreements`, `updateRentalAgreementStatus`, `upsertRentalAgreement` | None |
-| `repairOrders` | `completeRepairOrder`, `deleteRepairOrder`, `getRepairOrder`, `invoiceRepairOrder`, `listRepairOrders`, `updateRepairOrderStatus`, `upsertRepairOrder` | None |
+| `repairOrders` | `completeRepairOrder`, `deleteRepairOrder`, `getRepairOrder`, `invoiceRepairOrder`, `listRepairOrders`, `updateRepairOrderStatus`, `upsertRepairOrder` | None (local service) |
 | `reports` | `deleteReport`, `getFilterOptions`, `getReport`, `getReportData`, `getReportSchema`, `listReports`, `saveReport` | None |
 | `schedules` | `deleteSchedule`, `listSchedules`, `runNow`, `saveSchedule` | `runNow`, `saveSchedule`: scheduled report and alert email |
-| `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `getAvailableSlots`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | None (local service; `convertAppointmentToRepairOrder` still on Postgres) |
+| `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `getAvailableSlots`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | None (local service) |
 | `settings` | `getSettings`, `saveTaxCode`, `saveTaxGroup`, `updateCountrySettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateScheduleSettings`, `updateSettings`, `updateTimeZone` | None (local service) |
 | `shifts` | `deleteShift`, `listShifts`, `upsertShift` | None |
 | `tracking` | `listLots`, `listSerials`, `lookupSerial`, `updateSerial` | None |
 | `vehicleSalesListings` | `deleteVehicleSalesListing`, `getVehicleSalesListing`, `listVehicleSalesListings`, `markVehicleSalesListingSold`, `updateVehicleSalesListingStatus`, `upsertVehicleSalesListing` | None |
-| `vehicles` | `deleteVehicle`, `getVehicle`, `listVehicles`, `updateVehicleMileage`, `upsertVehicle` | None |
+| `vehicles` | `deleteVehicle`, `getVehicle`, `listVehicles`, `updateVehicleMileage`, `upsertVehicle` | None (local service) |
 
 ## Endpoint audit
 

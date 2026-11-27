@@ -21,10 +21,6 @@ import {
   serviceAppointmentHandlers,
   serviceAppointmentMutations,
 } from "./serviceAppointments";
-import {
-  serviceAppointmentPostgresHandlers,
-  serviceAppointmentPostgresMutations,
-} from "./serviceAppointmentsPostgres";
 import { vehicleHandlers, vehicleMutations } from "./vehicles";
 import { personnelHandlers, personnelMutations } from "./personnel";
 import {
@@ -34,7 +30,7 @@ import {
 import { pageDataHandlers } from "./pageData";
 import { purchaseOrderHandlers, purchaseOrderMutations } from "./purchaseOrders";
 import { locationHandlers, locationMutations } from "./locations";
-import { clientRegistryHandlers, clientRegistryMutations } from "./clientRegistry";
+import { checkInLogHandlers, checkInLogMutations } from "./checkInLog";
 import { mydataHandlers, mydataMutations } from "./mydata";
 import { receivablesHandlers } from "./receivables";
 import { quoteHandlers, quoteMutations } from "./quotes";
@@ -64,16 +60,12 @@ import type { LocalRpcHandler, RpcHandler } from "./types";
 // convexQuery references. Phase 4 grows this map toward all 173 functions.
 export const rpcHandlers: Record<string, RpcHandler> = {
   ...invoicePostgresHandlers,
-  ...vehicleHandlers,
-  ...serviceAppointmentPostgresHandlers,
-  ...repairOrderHandlers,
   ...vehicleSalesListingHandlers,
   ...rentalAgreementHandlers,
   ...bookingHandlers,
   ...pageDataHandlers,
   ...reminderHandlers,
   ...mydataHandlers,
-  ...clientRegistryHandlers,
   ...reportHandlers,
   ...scheduleHandlers,
   ...accountantHandlers,
@@ -108,6 +100,9 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...quoteHandlers,
   ...invoiceHandlers,
   ...registerClosureHandlers,
+  ...vehicleHandlers,
+  ...repairOrderHandlers,
+  ...checkInLogHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
@@ -146,7 +141,6 @@ export const MUTATION_NAMES = new Set<string>([
   ...invoicePostgresMutations,
   ...vehicleMutations,
   ...serviceAppointmentMutations,
-  ...serviceAppointmentPostgresMutations,
   ...repairOrderMutations,
   ...vehicleSalesListingMutations,
   ...rentalAgreementMutations,
@@ -155,7 +149,7 @@ export const MUTATION_NAMES = new Set<string>([
   ...recurringExpenseMutations,
   ...locationMutations,
   ...mydataMutations,
-  ...clientRegistryMutations,
+  ...checkInLogMutations,
   ...quoteMutations,
   ...reportMutations,
   ...scheduleMutations,

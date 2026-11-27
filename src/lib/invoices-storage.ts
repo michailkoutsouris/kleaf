@@ -4,6 +4,7 @@ import {
   removeRpcListRow,
   upsertRpcListRow,
 } from "@/lib/query-client";
+import { INVENTORY_STOCK_RPC_QUERIES } from "@/lib/storage";
 
 export type InvoiceSourceType =
   | "customer_sale"
@@ -217,13 +218,7 @@ export async function createCustomerSaleInvoice(
 
 export async function createRepairOrderInvoice(
   id: string,
-  options: InvoiceDraftOptions & {
-    paymentMethod?: InvoicePaymentMethod;
-    invoiceId?: string;
-    customerSaleId?: string;
-    customerSaleItemIds?: string[];
-    stockMovementIds?: string[];
-  },
+  options: InvoiceDraftOptions & { paymentMethod?: InvoicePaymentMethod },
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     rpcApi.invoices.createRepairOrderInvoice,
@@ -234,13 +229,12 @@ export async function createRepairOrderInvoice(
       issueDate: options.issueDate,
       dueDate: options.dueDate,
       notes: options.notes,
-      invoiceId: options.invoiceId,
-      customerSaleId: options.customerSaleId,
       clientMutationId: createClientMutationId(),
     }),
   );
   upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
+  // An order invoiced before it was completed takes its parts out of stock now.
+  invalidateRpc([...INVOICE_RPC_QUERIES, ...INVENTORY_STOCK_RPC_QUERIES]);
   return saved;
 }
 

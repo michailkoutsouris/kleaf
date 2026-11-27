@@ -53,6 +53,7 @@ const countrySettings = {
     z.string().max(16),
     z.object({ invoice: documentKind, receipt: documentKind, creditNote: documentKind, deliveryNote: documentKind, quote: documentKind }),
   ),
+  vehicleCheckInLog: z.object({ autoEntries: z.boolean() }),
 };
 
 export const settingsSchemas: Record<string, z.ZodTypeAny> = {

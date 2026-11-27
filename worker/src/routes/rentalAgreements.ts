@@ -12,7 +12,7 @@ import { toOptionalString } from "../lib/normalize";
 import {
   recordVehicleExitForRelated,
   registerVehicleEntryForRelated,
-} from "./clientRegistry";
+} from "./clientRegistryPostgres";
 import {
   buildCreateSyncFields,
 } from "../lib/sync";

@@ -52,6 +52,33 @@ const REPLACED_CHILDREN: Record<string, { table: string; column: string }> = {
   price_list: { table: "price_list_items", column: "price_list_public_id" },
 };
 
+/**
+ * Lines an edit rewrites in place (a repair order's). The entry's snapshots
+ * list them under `items`, in the camelCase of their rows, so undoing the edit
+ * puts their content back. Whether a part was taken out of stock is never
+ * rolled back: that stays as the stock movements say.
+ */
+const SNAPSHOT_LINES: Record<string, { table: string; parentColumn: string; values: (line: Row) => Record<string, unknown> }> = {
+  repair_order: {
+    table: "repair_order_items",
+    parentColumn: "repair_order_id",
+    values: (line) => ({
+      line_type: line.lineType,
+      product_service_id: line.productServiceId ?? null,
+      product_service_public_id: line.productServicePublicId ?? null,
+      inventory_item_id: line.inventoryItemId ?? null,
+      inventory_item_public_id: line.inventoryItemPublicId ?? null,
+      description: line.description ?? null,
+      quantity: line.quantity ?? 0,
+      unit_price: line.unitPrice ?? 0,
+      discount_amount: line.discountAmount ?? null,
+      vat_rate: line.vatRate ?? null,
+      line_total: line.lineTotal ?? null,
+      notes: line.notes ?? null,
+    }),
+  },
+};
+
 /** Whether History offers an undo for this entity type on a business file. */
 export const isReversible = (entityType: string) =>
   isImport(entityType) || Boolean(descriptorFor(entityType)?.reversible);
@@ -248,6 +275,47 @@ function restoreChildren(db: LocalDb, entityType: string, entity: Row, before: R
     WHERE ${ofEntity} AND "deleted_at" IS NOT NULL AND "public_id" IN ${listed}`);
 }
 
+/**
+ * Inserts each snapshot row as a child of `parent` by its public id, or brings
+ * the stored one back with these values.
+ */
+function upsertChildRows(
+  tx: LocalDb,
+  organizationId: string,
+  table: string,
+  parent: Record<string, unknown>,
+  rows: unknown,
+  values: (row: Row) => Record<string, unknown>,
+  now: number,
+) {
+  for (const row of Array.isArray(rows) ? (rows as Row[]) : []) {
+    if (!row.publicId) continue;
+    const fields = { ...parent, ...values(row) };
+    const columns = Object.keys(fields);
+    tx.run(sql`
+      INSERT INTO ${identifier(table)}
+        (id, organization_id, public_id, sync_id, created_at, ${list(columns.map(identifier))})
+      VALUES (${crypto.randomUUID()}, ${organizationId}, ${row.publicId}, ${row.publicId}, ${now},
+        ${list(Object.values(fields).map((value) => sql`${bindable(value)}`))})
+      ON CONFLICT (organization_id, public_id) DO UPDATE SET
+        ${list(columns.map((column) => sql`${identifier(column)} = excluded.${identifier(column)}`))},
+        deleted_at = NULL, deleted_by_user_id = NULL, "version" = COALESCE("version", 1) + 1, updated_at = ${now}`);
+  }
+}
+
+/** Puts an edited record's lines back as the entry's snapshot lists them: listed ones as they were, the rest removed. */
+function restoreSnapshotLines(db: LocalDb, entityType: string, entity: Row, before: Row, now: number) {
+  const lines = SNAPSHOT_LINES[entityType];
+  if (!lines || !Array.isArray(before.items)) return;
+  const listed = sql`(SELECT value FROM json_each(${JSON.stringify(before.items.map((line: Row) => line.publicId))}))`;
+  db.run(sql`
+    UPDATE ${identifier(lines.table)}
+    SET ${list([sql`"deleted_at" = ${now}`, sql`"deleted_by_user_id" = NULL`, ...touched(columnsOf(db, lines.table), now)])}
+    WHERE ${identifier(lines.parentColumn)} = ${entity.public_id} AND "organization_id" = ${entity.organization_id}
+      AND "deleted_at" IS NULL AND "public_id" NOT IN ${listed}`);
+  upsertChildRows(db, entity.organization_id, lines.table, { [lines.parentColumn]: entity.public_id }, before.items, lines.values, now);
+}
+
 function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, before: Row, now: number) {
   const table = desc.table;
   const columns = columnsOf(db, table);
@@ -393,21 +461,8 @@ function returnSaleStock(tx: LocalDb, organizationId: string, entryId: string, s
 
 /** Puts back the snapshot's lines and stock impacts, taking that stock out again. */
 function restoreSaleLines(tx: LocalDb, organizationId: string, entryId: string, salePublicId: string, snapshot: Row, now: number) {
-  const restore = (table: string, rows: unknown, values: (row: Row) => Record<string, unknown>) => {
-    for (const row of Array.isArray(rows) ? (rows as Row[]) : []) {
-      if (!row.publicId) continue;
-      const fields = { customer_sale_id: salePublicId, ...values(row) };
-      const columns = Object.keys(fields);
-      tx.run(sql`
-        INSERT INTO ${identifier(table)}
-          (id, organization_id, public_id, sync_id, created_at, ${list(columns.map(identifier))})
-        VALUES (${crypto.randomUUID()}, ${organizationId}, ${row.publicId}, ${row.publicId}, ${now},
-          ${list(Object.values(fields).map((value) => sql`${bindable(value)}`))})
-        ON CONFLICT (organization_id, public_id) DO UPDATE SET
-          ${list(columns.map((column) => sql`${identifier(column)} = excluded.${identifier(column)}`))},
-          deleted_at = NULL, deleted_by_user_id = NULL, "version" = COALESCE("version", 1) + 1, updated_at = ${now}`);
-    }
-  };
+  const restore = (table: string, rows: unknown, values: (row: Row) => Record<string, unknown>) =>
+    upsertChildRows(tx, organizationId, table, { customer_sale_id: salePublicId }, rows, values, now);
   restore("customer_sale_items", snapshot.items, (i) => ({
     product_service_id: i.productServiceId ?? null,
     product_service_public_id: i.productServicePublicId ?? null,
@@ -558,6 +613,7 @@ export function applyReverse(
           : { before: entry.before, after: entry.after };
       restoreFields(tx, desc.table, entityBefore, before, after, now);
       restoreChildren(tx, entry.entity_type, entityBefore, before, after, now);
+      restoreSnapshotLines(tx, entry.entity_type, entityBefore, before, now);
     }
   } else if (entry.action === "delete") {
     if (entry.before) undelete(tx, desc, entityBefore, entry.before, now);

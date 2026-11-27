@@ -42,6 +42,7 @@ export const PUBLIC_ID_PREFIXES = {
   savedReports: "RPT",
   locations: "LOC",
   clientRegistryEntries: "CRE",
+  vehicleCheckIns: "VCI",
   quotes: "QUO",
   quoteItems: "QUI",
   reportSchedules: "SCH",

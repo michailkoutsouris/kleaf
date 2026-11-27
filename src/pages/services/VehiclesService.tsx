@@ -41,7 +41,7 @@ import type {
 } from "@/lib/vehicles-storage";
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import VehiclesTable from "@/components/vehicles/VehiclesTable";
-import { ClientRegistryTab } from "@/components/vehicles/ClientRegistryTab";
+import { CheckInLogTab } from "@/components/vehicles/CheckInLogTab";
 import RepairOrderDialog from "@/components/vehicles/RepairOrderDialog";
 import RepairOrdersTable from "@/components/vehicles/RepairOrdersTable";
 import AppointmentDialog from "@/components/vehicles/AppointmentDialog";
@@ -359,8 +359,8 @@ const VehiclesService = () => {
               <TabsTrigger value="invoicing">
                 {t("Invoicing")} ({listings.length + rentals.length})
               </TabsTrigger>
-              <TabsTrigger value="client-registry">
-                {t("Client registry")}
+              <TabsTrigger value="check-in-log">
+                {t("Check-in log")}
               </TabsTrigger>
             </TabsList>
 
@@ -503,9 +503,8 @@ const VehiclesService = () => {
                 </div>
               )}
             </TabsContent>
-            <TabsContent value="client-registry" className="space-y-4">
-              <SectionHeader className="pt-1" title={t("Owner records")} />
-              <ClientRegistryTab />
+            <TabsContent value="check-in-log" className="space-y-4">
+              <CheckInLogTab />
             </TabsContent>
           </Tabs>
         </div>

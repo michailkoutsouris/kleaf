@@ -484,9 +484,11 @@ is registered). Each document is numbered in its kind's series by
 `invoice_sequences` in the same write transaction; the business file keeps
 document numbers unique per series and one live document per source, so a
 repeated client mutation id or sale returns the document it issued and uses
-no new number. The repair order, vehicle sale and rental invoices stay on
-Postgres (`routes/invoicesPostgres.ts`) until those modules move. Nothing is
-emailed: the Invoicing page's Save PDF is a download (the native save dialog),
+no new number. A repair order's invoice (`createRepairOrderInvoice`) is
+issued with the order's sale in the same write transaction (see "Vehicles,
+repair orders and the vehicle check-in log" below). The vehicle sale and rental
+invoices stay on Postgres (`routes/invoicesPostgres.ts`) until those modules
+move. Nothing is emailed: the Invoicing page's Save PDF is a download (the native save dialog),
 Print puts the invoice preview on the `korvin-print-only` sheet, and Email
 draft hands the PDF and a draft naming the document (`invoiceEmailDraft` in
 `src/lib/invoice-format.ts`, in the document's language) to
@@ -559,15 +561,46 @@ transaction by every write that leaves an appointment active, History undo
 included (`SLOT_TAKEN`); cancelled, no-show and deleted appointments free their
 time. An appointment inside a staff closure rule is refused (`STAFF_CLOSED`); a
 `source: "closure"` appointment is an ad-hoc block. Appointments create no
-repair order, stock movement, sale or invoice; converting one to a repair order
-stays on Postgres (`routes/serviceAppointmentsPostgres.ts`) until repair orders
-move. The confirmation for the customer is built in the window
+repair order, stock movement, sale or invoice; only
+`serviceAppointments.convertAppointmentToRepairOrder` makes one: a draft order
+for the appointment's vehicle and customer, at its location (else the
+vehicle's), and the appointment moves to in progress. Repeating it returns that
+order. The confirmation for the customer is built in the window
 (`src/lib/appointment-confirmation.ts`): Save PDF (a download, so the native
 save dialog), Email draft (`korvinDesktop.emailDraft`: the shell saves the PDF,
 opens a `mailto:` draft and reveals the file) and Print (the `korvin-print-only`
 sheet, alone on paper). Nothing is emailed. Tests:
 `worker/tests/local/appointments.test.ts`, `src/lib/appointments-routing.test.ts`
 and the confirmation case in `desktop/e2e/offline.spec.ts`.
+
+**Vehicles, repair orders and the vehicle check-in log** (`routes/vehicles.ts`,
+`routes/repairOrders.ts`, `routes/checkInLog.ts`; VEH-, ROR- with lines ROI-,
+VCI-; spec stories 104-106) run on the business file, with the Vehicles page's
+read (`pageData.getVehiclesPageData`; sales listings are none until "Rentals
+and vehicle sales listings on SQLite"). A vehicle change writes the vehicle
+alone. A repair order or converted appointment without a location takes the
+vehicle's. Completing an order (`completeRepairOrder`) takes each part line out
+of stock once, an `out` movement referencing the order (serials FIFO, lots
+FEFO), and marks the line consumed; an edit keeps a consumed line consumed.
+Invoicing (`repairOrders.invoiceRepairOrder`, or
+`invoices.createRepairOrderInvoice`, which issues the document too) records the
+order's sale and takes nothing out again, except the parts of an order invoiced
+before it was completed. A repeated client mutation id, or a second request,
+issues no second sale, invoice or movement. The vehicle check-in log records a
+vehicle's arrival and departure and never transmits anything (it replaced the
+Greek digital client registry, whose submission is deleted): while the
+automatic-entries setting is on (`settings.vehicleCheckInLog.autoEntries`,
+seeded from the country preset's `modules.vehicleCheckInLog`, on for Greece
+only, changed with `settings.updateCountrySettings`), a new repair order,
+converted appointments included, opens one entry, and completing the order
+closes it; walk-ins are added, closed and deleted by hand
+(`checkInLog.addEntry`, `closeEntry`, `deleteEntry`). History undo of a repair
+order's edit puts its lines back (`SNAPSHOT_LINES` in `src/local/reverse.ts`);
+undoing its creation takes its automatic check-in entry with it; a completed
+or invoiced order is not undone. Tests: `worker/tests/local/vehicles.test.ts`,
+`repair-orders.test.ts`, `check-in-log.test.ts`, `vehicle-history.test.ts`,
+`src/lib/workshop-routing.test.ts` and `desktop/e2e/vehicles.spec.ts`.
+
 **Agent access** (spec stories 125-137, ADR-0005). An AI agent the person runs
 reads the open business file through the local connector, never through
 anything in the product itself:
@@ -926,7 +959,7 @@ orders. Do not reintroduce a `/core` page or older labels.
 ## ID & identity conventions
 
 Public ID prefixes: Customers `CUS-`, items `ITM-`, POs `POR-`/`POI-`, vehicles
-`VEH-`, repair orders `ROR-`/`ROI-`, appointments `APT-`, vehicle listings `VSL-`,
+`VEH-`, repair orders `ROR-`/`ROI-`, vehicle check-ins `VCI-`, appointments `APT-`, vehicle listings `VSL-`,
 rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, calendar `CAL-`, calendar
 sources `CLS-`, leads `LED-`, lead activities `LDA-`, agent grants `AGT-`, bookings `BKG-`, platform
 credentials `PLC-`, saved reports `RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.

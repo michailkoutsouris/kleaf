@@ -307,7 +307,9 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     type: "repair_order",
     table: "repair_orders",
     // Reversible until physical/financial side effects: consumed part lines
-    // block, and an invoiced RO blocks (it spawned a customer sale).
+    // block, and so does a completed RO (it took its parts out of stock) or an
+    // invoiced one (it spawned a customer sale). Its automatic check-in entry
+    // goes and comes back with it.
     reversible: true,
     label: (r) => firstOf(r.publicId),
     blockRefs: [
@@ -318,8 +320,20 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         where: '"consumed_from_stock" = true',
       },
     ],
-    cascadeRefs: [{ table: "repair_order_items", column: "repair_order_id" }],
-    selfBlock: { column: "status", blockedValues: ["invoiced"], label: "invoiced repair order" },
+    cascadeRefs: [
+      { table: "repair_order_items", column: "repair_order_id" },
+      { table: "vehicle_check_ins", column: "related_public_id" },
+    ],
+    selfBlock: { column: "status", blockedValues: ["completed", "invoiced"], label: "completed or invoiced repair order" },
+  },
+  vehicle_check_in: {
+    type: "vehicle_check_in",
+    table: "vehicle_check_ins",
+    // A vehicle's arrival and departure: nothing references it.
+    reversible: true,
+    label: (r) => firstOf(r.vehiclePlate, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
   },
   recurring_expense: {
     type: "recurring_expense",
