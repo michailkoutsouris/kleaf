@@ -53,6 +53,9 @@ export const calendarDate = z
     return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
   }, "Expected a date that exists");
 
+/** A tax group from the settings (its id); none follows the defaults. */
+export const taxGroupId = z.string().max(64).optional().nullable();
+
 /** A time of day on the 24-hour clock, HH:MM. */
 export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time");
 
