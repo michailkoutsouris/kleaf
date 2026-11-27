@@ -59,7 +59,6 @@ import type { LocalRpcHandler, RpcHandler } from "./types";
 // convexQuery references. Phase 4 grows this map toward all 173 functions.
 export const rpcHandlers: Record<string, RpcHandler> = {
   ...pageDataHandlers,
-  ...reportHandlers,
 };
 
 // Handlers ported to the encrypted business file (ADR-0002). Only the local
@@ -101,6 +100,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...dashboardHandlers,
   ...reminderHandlers,
   ...accountantHandlers,
+  ...reportHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };

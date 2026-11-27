@@ -1,8 +1,7 @@
 // Currency never mixed (spec, Seam 1). A business file has one business
 // currency, an ISO 4217 code in its settings, and nothing the local service
-// saves invents another one. The accountant export's totals are one per
-// currency; the report builder's case (documents in two currencies get one
-// total each) joins this suite with "Report builder on SQLite".
+// saves invents another one. The accountant export's totals and the report
+// builder's are one per currency: amounts in two currencies are never added.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -62,10 +61,68 @@ describe("the business currency", () => {
   });
 });
 
-// Cases whose module is not on the local service yet (#1, Seam 1): they join this
-// suite with the ticket that ports the module.
 describe("totals never mix currencies", () => {
-  it.todo("report builder: documents stored in two currencies get one total per currency (Report builder on SQLite, #37)");
+  it("report builder: documents stored in two currencies get one total per currency", async () => {
+    const { service, path } = await freshBusinessFile();
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });
+    // Documents kept their own currency when the business currency changed; raw SQL stands in for that history.
+    const db = await inspect(path, { writable: true });
+    const doc = (id: string, currency: string, gross: number) =>
+      db.run(
+        `INSERT INTO invoices (id, organization_id, created_at, public_id, source_type, source_public_id, document_number,
+           document_kind, template, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels)
+         VALUES (?, 'local', 0, ?, 'manual', ?, ?, 'invoice', 'vercel_light', 'en', '2026-06-10', ?, '{}', '{}', '[]', ?, '{}')`,
+        crypto.randomUUID(), id, id, id, currency, JSON.stringify({ netAmount: gross, vatAmount: 0, grossAmount: gross }),
+      );
+    doc("INV-CUR00001", "EUR", 100);
+    doc("INV-CUR00002", "USD", 300);
+    doc("INV-CUR00003", "USD", 60.1);
+    const order = (id: string, currency: string | null, total: number) =>
+      db.run(
+        `INSERT INTO purchase_orders (id, organization_id, created_at, public_id, supplier_id, status, order_date, total_amount, currency)
+         VALUES (?, 'local', 0, ?, 'SUP-CUR00001', 'received', '2026-06-12', ?, ?)`,
+        crypto.randomUUID(), id, total, currency,
+      );
+    order("POR-CUR00001", "EUR", 48);
+    order("POR-CUR00002", null, 84); // names no currency: the business currency's
+
+    const invoices = await call(service, "reports.getReportData", {
+      source: "invoices",
+      metric: { field: "gross", agg: "sum" },
+      groupBy: "month",
+    });
+    expect(invoices.rows).toEqual([
+      { key: "2026-06", label: "2026-06 · EUR", value: 100, count: 1, currency: "EUR" },
+      { key: "2026-06", label: "2026-06 · USD", value: 360.1, count: 2, currency: "USD" },
+    ]);
+    expect(invoices.meta.totals).toEqual([
+      { currency: "EUR", total: 100 },
+      { currency: "USD", total: 360.1 },
+    ]);
+
+    const orders = await call(service, "reports.getReportData", {
+      source: "purchase_orders",
+      metric: { field: "total_amount", agg: "avg" },
+      groupBy: "status",
+    });
+    expect(orders.rows.map((r: any) => [r.key, r.currency, r.value])).toEqual([
+      ["received", "USD", 84],
+      ["received", "EUR", 48],
+    ]);
+    expect(orders.meta.totals).toEqual([
+      { currency: "EUR", total: 48 },
+      { currency: "USD", total: 84 },
+    ]);
+
+    // A count adds records, not amounts: one row and one total, in no currency.
+    const counted = await call(service, "reports.getReportData", {
+      source: "invoices",
+      metric: { field: "__count", agg: "count" },
+      groupBy: "month",
+    });
+    expect(counted.rows).toEqual([{ key: "2026-06", label: "2026-06", value: 3, count: 3, currency: null }]);
+    expect(counted.meta.totals).toEqual([{ currency: null, total: 3 }]);
+  });
 
   it("accountant export: sales, expense and tax-summary totals are one per currency", async () => {
     const { service, path } = await freshBusinessFile();

@@ -1849,6 +1849,32 @@ export const agentGrants = sqliteTable(
   ],
 );
 
+// ── saved reports ───────────────────────────────────────────────────────────
+
+/**
+ * A report builder definition the owner saved (RPT-): disposable config, with
+ * idempotent saves and soft delete but no History entries.
+ */
+export const savedReports = sqliteTable(
+  "saved_reports",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // RPT-XXXXXXXX
+    ...syncState(),
+    name: text().notNull(),
+    // { source, metric: { field, agg }, groupBy, filters: [{ field, value }], dateRange: { from, to }, chartType, sort }
+    config: text({ mode: "json" }).notNull(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("saved_reports_org").on(t.organizationId),
+    uniqueIndex("saved_reports_public").on(t.organizationId, t.publicId),
+  ],
+);
+
+export type SavedReport = typeof savedReports.$inferSelect;
+
 // ── idempotency receipts ────────────────────────────────────────────────────
 
 export const mutationReceipts = sqliteTable(

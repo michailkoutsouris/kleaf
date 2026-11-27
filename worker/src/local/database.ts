@@ -8,6 +8,7 @@ import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 
 import { RpcError } from "../lib/rpc-error";
+import { dateInTimeZone } from "../lib/zonedDateTime";
 import * as schema from "./schema";
 import { businessFileDamaged } from "./upgrade";
 
@@ -55,6 +56,10 @@ export function openConnection(file: string, dataKey: Uint8Array, options: { rea
     raw.pragma("temp_store = MEMORY");
     raw.pragma("foreign_keys = ON");
     if (options.readOnly) raw.pragma("query_only = ON");
+    // SQLite knows no time zone but the process's: an epoch-ms moment's calendar date in an IANA zone.
+    raw.function("business_date", (ms: unknown, zone: unknown) =>
+      ms == null ? null : dateInTimeZone(String(zone), Number(ms)),
+    );
   } catch (error) {
     raw.close();
     throw businessFileDamaged(error);
