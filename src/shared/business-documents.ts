@@ -80,3 +80,15 @@ export function documentNotice(validity: DocumentValidity | null | undefined): D
   if (validity.requiresCertifiedChannel) return { nonFiscal: true, text: notice.text };
   return notice.on ? { nonFiscal: false, text: notice.text } : null;
 }
+
+/**
+ * The notice as a document prints it in `language`: a non-fiscal notice in
+ * every language it has (the preset's own and English), the neutral one in the
+ * document's language, else English, else its first. Empty for no notice.
+ */
+export function noticeText(notice: DocumentNotice | undefined, language: string): string {
+  if (!notice) return "";
+  const texts = Object.values(notice.text).filter(Boolean);
+  if (notice.nonFiscal) return [...new Set(texts)].join(" / ");
+  return notice.text[language] || notice.text.en || texts[0] || "";
+}

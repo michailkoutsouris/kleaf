@@ -1,5 +1,5 @@
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import type { BusinessDocumentKind } from "@/shared/business-documents";
+import type { BusinessDocumentKind, DocumentNotice } from "@/shared/business-documents";
 import {
   invalidateRpc,
   removeRpcListRow,
@@ -155,6 +155,9 @@ export type InvoiceRecord = {
   createdAt: number;
   updatedAt?: number;
   version?: number;
+  // The validity notice it was issued with: non-fiscal with the preset's
+  // notice, Other's neutral notice, or none.
+  notice?: DocumentNotice;
   // Set when a create-reversal cancels the document; the legal numbered row
   // is never deleted, only voided.
   cancelledAt?: number | null;

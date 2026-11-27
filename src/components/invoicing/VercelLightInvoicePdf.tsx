@@ -21,6 +21,7 @@ import {
   getInvoiceTotalInWordsLabel,
 } from "@/lib/invoice-format";
 import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
+import { noticeText } from "@/shared/business-documents";
 
 Font.register({
   family: "Noto Sans",
@@ -70,6 +71,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingVertical: 10,
     transform: "rotate(-24deg)",
+  },
+  notice: {
+    borderBottom: `1 solid ${colors.border}`,
+    color: colors.strong,
+    fontSize: 9,
+    fontWeight: 700,
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    textAlign: "center",
   },
   header: {
     borderBottom: `1 solid ${colors.border}`,
@@ -427,6 +437,7 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
     invoice.sourceSalePublicId || invoice.sourcePublicId || invoice.issuerSnapshot.taxId;
   const hasDiscount = Math.abs(Number(invoice.totals.discountAmount ?? 0)) > 0;
   const isDeliveryNote = invoice.documentKind === "delivery_note";
+  const notice = noticeText(invoice.notice, invoice.language);
 
   return (
     <Document
@@ -434,6 +445,12 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
       author={invoice.issuerSnapshot.name || "LM Korvin"}
     >
       <Page size="A4" style={styles.page}>
+        {/* The validity notice it was issued with, on top of every page. */}
+        {notice ? (
+          <Text style={styles.notice} fixed>
+            {notice}
+          </Text>
+        ) : null}
         <View style={styles.header}>
           <Text style={styles.invoiceTitle}>{title}</Text>
         </View>

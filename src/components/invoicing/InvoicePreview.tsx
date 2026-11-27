@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { QRCodeSVG } from "qrcode.react";
 import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
+import { noticeText } from "@/shared/business-documents";
 
 interface InvoicePreviewProps {
   invoice: InvoiceRecord;
@@ -139,6 +140,7 @@ const InvoicePreview = ({
   const isCancelled = Boolean(invoice.cancelledAt);
   const cancelledLabel = invoice.language === "en" ? "CANCELLED" : "ΑΚΥΡΩΜΕΝΟ";
   const qrs = buildDocumentQrs(invoice, paymentSettings);
+  const notice = noticeText(invoice.notice, invoice.language);
 
   return (
     <article
@@ -159,6 +161,11 @@ const InvoicePreview = ({
             {cancelledLabel}
           </span>
         </div>
+      ) : null}
+      {notice ? (
+        <p className="border-b border-[#e5e7eb] px-6 py-2 text-center text-[12px] font-bold text-[#111827]">
+          {notice}
+        </p>
       ) : null}
       <header className="border-b border-[#e5e7eb] px-6 py-7">
         <h1

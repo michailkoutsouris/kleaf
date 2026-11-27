@@ -16,6 +16,7 @@ Font.register({
 const border = "1 solid #e5e7eb";
 const styles = StyleSheet.create({
   page: { fontFamily: "Noto Sans", fontSize: 9, color: "#111827" },
+  notice: { borderBottom: border, fontWeight: 700, paddingHorizontal: 13, paddingVertical: 6, textAlign: "center" },
   header: { borderBottom: border, paddingHorizontal: 13, paddingVertical: 25 },
   title: { fontSize: 32, lineHeight: 1 },
   facts: { borderBottom: border, flexDirection: "row", paddingHorizontal: 13, paddingVertical: 14, gap: 32 },
@@ -68,6 +69,12 @@ export function QuotePdfDocument({ quote }: { quote: QuoteDocument }) {
   return (
     <Document title={quote.title} author={quote.business?.name || "LM Korvin"}>
       <Page size="A4" style={styles.page}>
+        {/* The validity notice it was issued with, on top of every page. */}
+        {quote.notice ? (
+          <Text style={styles.notice} fixed>
+            {quote.notice}
+          </Text>
+        ) : null}
         <View style={styles.header}>
           <Text style={styles.title}>{quote.title}</Text>
         </View>

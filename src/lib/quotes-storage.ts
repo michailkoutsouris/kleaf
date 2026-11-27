@@ -3,6 +3,7 @@
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { invalidateRpc } from "@/lib/query-client";
 import { CUSTOMER_SALE_RPC_QUERIES } from "@/lib/storage";
+import type { DocumentNotice } from "@/shared/business-documents";
 
 export type QuoteStatus = "draft" | "sent" | "accepted" | "declined";
 
@@ -35,6 +36,8 @@ export type QuoteRecord = {
   total: number;
   notes?: string;
   acceptedSalePublicId?: string;
+  /** The validity notice it was issued with (when first saved), or none. */
+  notice?: DocumentNotice;
   items?: QuoteLine[];
   /** Product names on the quote — returned by listQuotes for the table column. */
   itemNames?: string[];
