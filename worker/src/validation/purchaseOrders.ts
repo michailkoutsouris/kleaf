@@ -39,7 +39,7 @@ const orderLineItem = z
     quantityOrdered: quantity.optional().nullable(),
     unitPrice: money.optional().nullable(),
     discountPercent: money.optional().nullable(),
-    taxRate: money.optional().nullable(),
+    taxGroupId: z.string().max(64).optional().nullable(), // a tax group from settings; none follows the defaults
     notes: mediumText.optional().nullable(),
   })
   .passthrough();

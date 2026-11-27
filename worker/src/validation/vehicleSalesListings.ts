@@ -22,6 +22,7 @@ const upsertVehicleSalesListing = z
     acquisitionDate: dateString.optional().nullable(),
     acquisitionSource: shortText.optional().nullable(),
     askingPrice: money.optional().nullable(),
+    taxGroupId: z.string().max(64).optional().nullable(), // a tax group from settings; none follows the defaults
     minimumPrice: money.optional().nullable(),
     listingStatus: z.string().max(50).optional().nullable(),
     description: longText.optional().nullable(),
@@ -49,6 +50,7 @@ export const vehicleSalesListingsSchemas: Record<string, z.ZodTypeAny> = {
       id: idArg,
       soldToCustomerId: idArg,
       soldPrice: money.optional().nullable(),
+      taxGroupId: z.string().max(64).optional().nullable(), // a tax group from settings; none follows the defaults
       soldAt: dateString.min(1),
       paymentMethod: z.string().min(1).max(100),
     })
