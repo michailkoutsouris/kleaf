@@ -70,7 +70,7 @@ writes only the database.
 | `accountant` | `emailExport`, `getExport` | `emailExport`: accountant export email |
 | `activity` | `list`, `reverse`, `reverseAnalyze` | None (local service) |
 | `agentGrants` | `createGrant`, `listGrants`, `revokeGrant` | None (local service): a grant lets an agent the person runs read through the local connector, a Unix socket on this computer; nothing leaves the computer through LM Korvin |
-| `bookings` | `deleteBooking`, `getBooking`, `listBookings`, `setMyDataStatus`, `upsertBooking` | None: `setMyDataStatus` only records flags the owner sets |
+| `bookings` | `deleteBooking`, `getBooking`, `listBookings`, `upsertBooking` | None (local service): the myDATA submission flags (`setMyDataStatus`) went with the tax-submission tables (#34) |
 | `businessProfile` | `getBusinessProfile`, `saveBusinessProfile` | None (local service) |
 | `calendar` | `deleteCalendar`, `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendar`, `upsertCalendarEvent` | None |
 | `catalog` | `deleteCatalogItem`, `getCatalogItem`, `getImportPreview`, `importCatalogItems`, `listCatalogItems`, `listTemplates`, `searchCatalog`, `upsertCatalogItem` | None (local service): the starter templates ship with the app; an import receives rows the window read from a file the person picked |
@@ -84,7 +84,7 @@ writes only the database.
 | `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service; `createVehicleSaleInvoice` and `createVehicleRentalInvoice` still on Postgres) |
 | `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
 | `mydata` | `cancelInvoice`, `getSettings`, `listTransmissions`, `saveCredentials`, `submitInvoice` | myDATA submission, cancellation and credentials |
-| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (`getAppointmentsPageData`, `getCorePageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData` and `getVehiclesPageData` on the local service) |
+| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getCustomerServicePageData`, `getDashboardPageData`, `getInventoryPageData`, `getPersonnelPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (`getAccommodationPageData`, `getAppointmentsPageData`, `getCorePageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData` and `getVehiclesPageData` on the local service) |
 | `personnel` | `deletePersonnel`, `listPersonnel`, `upsertPersonnel` | None |
 | `priceLists` | `deletePriceList`, `getResolvedPrices`, `listPriceLists`, `upsertPriceList` | None (local service) |
 | `productBundles` | `deleteBundleComponent`, `listBundleComponents`, `upsertBundleComponent` | None (local service) |

@@ -55,7 +55,7 @@ type CountryPreset = {
   taxId: { label: Wording; prefix: string; format: string; checksum: unknown } | null;
   documentValidity: { requiresCertifiedChannel: boolean | null; notice: { text: Wording; canTurnOff: boolean } | null };
   documentTitles: Record<string, Wording>;
-  modules: { vehicleCheckInLog: { autoEntries: boolean } };
+  modules: { vehicleCheckInLog: { autoEntries: boolean }; touristTax: { label: Wording } };
 };
 const COUNTRY_PRESETS: Record<string, CountryPreset> = presetFile.presets;
 
@@ -71,6 +71,7 @@ const COUNTRY_SETTINGS = [
   "documentTitles",
   // Whether a new repair order opens a vehicle check-in log entry on its own.
   "vehicleCheckInLog",
+  "touristTax",
 ] as const;
 
 const readCountrySettings = (row: { data?: unknown } | null) => {
@@ -123,6 +124,8 @@ export function countrySettings({ country, currency }: CountrySetup) {
       documentValidity: { requiresCertifiedChannel, notice: notice && { ...notice, on: true } },
       documentTitles: preset.documentTitles,
       vehicleCheckInLog: { autoEntries: preset.modules.vehicleCheckInLog.autoEntries },
+      // What the per-stay tourist or city tax is called locally (bookings).
+      touristTax: preset.modules.touristTax,
     },
   };
 }

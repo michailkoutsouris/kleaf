@@ -297,31 +297,6 @@ const INVENTORY_STOCK_MOVEMENT_TYPE_VALUES = [
   "sale",
   "initial",
 ] as const;
-const PLATFORM_CREDENTIAL_PLATFORM_VALUES = [
-  "airbnb",
-  "booking_com",
-  "vrbo",
-  "other",
-] as const;
-const PLATFORM_GMAIL_SYNC_INTERVAL_VALUES = [
-  "5min",
-  "1hour",
-  "3hours",
-  "12hours",
-  "daily",
-] as const;
-type PlatformCredentialPlatform =
-  | "airbnb"
-  | "booking_com"
-  | "vrbo"
-  | "other";
-type PlatformGmailSyncInterval =
-  | "5min"
-  | "1hour"
-  | "3hours"
-  | "12hours"
-  | "daily";
-
 const userThemeSchema = z.enum(USER_THEME_VALUES, {
   errorMap: () => ({ message: "Invalid theme" }),
 });
@@ -370,26 +345,6 @@ const inventoryStockMovementTypeSchema = z.enum(
     errorMap: () => ({ message: "Invalid stock movement type" }),
   },
 );
-function isPlatformCredentialPlatform(
-  value: string,
-): value is PlatformCredentialPlatform {
-  return (PLATFORM_CREDENTIAL_PLATFORM_VALUES as readonly string[]).includes(value);
-}
-
-function isPlatformGmailSyncInterval(
-  value: string,
-): value is PlatformGmailSyncInterval {
-  return (PLATFORM_GMAIL_SYNC_INTERVAL_VALUES as readonly string[]).includes(value);
-}
-
-const platformCredentialPlatformSchema = z
-  .string()
-  .refine(isPlatformCredentialPlatform, "Invalid platform");
-
-const platformGmailSyncIntervalSchema = z
-  .string()
-  .refine(isPlatformGmailSyncInterval, "Invalid Gmail sync interval");
-
 // Bill validation schema
 export const billSchema = z
   .object({
@@ -562,7 +517,7 @@ const bookingObjectSchema = z.object({
   num_guests: z.number().int().min(1).max(100),
   total_price: z.number().min(0).max(99999999.99),
   currency: currencyCodeSchema,
-  environment_tax: z.number().min(0).max(99999999.99),
+  tourist_tax: z.number().min(0).max(99999999.99),
   guest_service_fee: z.number().min(0).max(99999999.99).optional(),
   host_service_fee: z.number().min(0).max(99999999.99).optional(),
   gross_revenue: z.number().min(0).max(99999999.99).optional(),
@@ -1198,54 +1153,6 @@ export const validateInput = <S extends z.ZodTypeAny>(
   }
 };
 
-export function validatePlatformCredentialInput(
-  data: unknown,
-): { success: boolean; data?: PlatformCredentialInput; error?: string } {
-  try {
-    const result = platformCredentialSchema.parse(data);
-    return { success: true, data: result as PlatformCredentialInput };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      const firstError = error.errors[0];
-      const errorMessage = firstError.message;
-      return {
-        success: false,
-        error: translateValidationMessage(errorMessage),
-      };
-    }
-    return {
-      success: false,
-      error: translateValidationMessage("Validation failed"),
-    };
-  }
-}
-
-export function validatePlatformGmailSyncInterval(
-  data: unknown,
-): {
-  success: boolean;
-  data?: PlatformGmailSyncInterval;
-  error?: string;
-} {
-  try {
-    const result = platformGmailSyncIntervalSchema.parse(data);
-    return { success: true, data: result };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      const firstError = error.errors[0];
-      const errorMessage = firstError.message;
-      return {
-        success: false,
-        error: translateValidationMessage(errorMessage),
-      };
-    }
-    return {
-      success: false,
-      error: translateValidationMessage("Validation failed"),
-    };
-  }
-}
-
 // Extract the first validation error message from a react-hook-form FieldErrors tree.
 // Used by dialogs that bind useForm({ resolver: zodResolver }) to surface a single toast
 // on submit. Works with arbitrarily nested arrays/objects.
@@ -1495,85 +1402,6 @@ export const organizationBaseAmountSchema = z.object({
 type OrganizationBaseAmountInput = z.infer<
   typeof organizationBaseAmountSchema
 >;
-
-export interface PlatformCredentialInput {
-  platform: PlatformCredentialPlatform;
-  credential_name: string;
-  api_key?: string;
-  api_secret?: string;
-  api_endpoint?: string;
-  property_id?: string;
-  hotel_id?: string;
-  ical_url?: string;
-  sync_enabled?: boolean;
-  sync_frequency_hours?: number;
-  sync_lookback_days?: number;
-  sync_lookahead_days?: number;
-}
-
-const platformCredentialBaseSchema = z.object({
-  platform: platformCredentialPlatformSchema,
-  credential_name: z
-    .string()
-    .min(1, "Integration name is required")
-    .max(200, "Integration name must not exceed 200 characters")
-    .trim(),
-  api_key: z.string().max(500, "API key is too long").trim().optional(),
-  api_secret: z.string().max(500, "API secret is too long").trim().optional(),
-  api_endpoint: z
-    .string()
-    .max(2000, "API endpoint must not exceed 2000 characters")
-    .trim()
-    .url("Invalid API endpoint URL")
-    .optional(),
-  property_id: z
-    .string()
-    .max(100, "Property ID must not exceed 100 characters")
-    .trim()
-    .optional(),
-  hotel_id: z
-    .string()
-    .max(100, "Hotel or property ID must not exceed 100 characters")
-    .trim()
-    .optional(),
-  ical_url: z
-    .string()
-    .max(2000, "iCal URL must not exceed 2000 characters")
-    .trim()
-    .url("Invalid iCal feed URL")
-    .optional(),
-  sync_enabled: z.boolean().optional(),
-  sync_frequency_hours: z
-    .number()
-    .int("Sync frequency must be a whole number")
-    .min(1, "Sync frequency must be at least 1 hour")
-    .max(168, "Sync frequency must not exceed 168 hours")
-    .optional(),
-  sync_lookback_days: z
-    .number()
-    .int("Sync lookback must be a whole number")
-    .min(0, "Sync lookback cannot be negative")
-    .max(3650, "Sync lookback is too large")
-    .optional(),
-  sync_lookahead_days: z
-    .number()
-    .int("Sync lookahead must be a whole number")
-    .min(0, "Sync lookahead cannot be negative")
-    .max(3650, "Sync lookahead is too large")
-    .optional(),
-});
-
-export const platformCredentialSchema = platformCredentialBaseSchema.superRefine(
-  (data, ctx) => {
-    if (data.platform === "booking_com" && !data.ical_url) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["ical_url"],
-        message: "iCal feed URL is required for Booking.com integrations",
-      });
-    }
-  },
-);
 
 // ────────────────────────────────────────────────────────────────────
 // Vehicles operation — schemas for vehicles, repair orders,

@@ -54,6 +54,7 @@ const countrySettings = {
     z.object({ invoice: documentKind, receipt: documentKind, creditNote: documentKind, deliveryNote: documentKind, quote: documentKind }),
   ),
   vehicleCheckInLog: z.object({ autoEntries: z.boolean() }),
+  touristTax: z.object({ label: wording }),
 };
 
 export const settingsSchemas: Record<string, z.ZodTypeAny> = {

@@ -139,6 +139,31 @@ describe("the projection of other modules", () => {
       }),
     ]);
   });
+
+  it("shows a live booking's stay on the Accommodation calendar, from check-in to check-out", async () => {
+    const { service } = await freshBusinessFile();
+    const stay = { guestName: "Ann Guest", propertyName: "Sea View", checkInDate: "2026-08-01", checkOutDate: "2026-08-05", totalPrice: 400, touristTax: 8 };
+    await write(service, "bookings.upsertBooking", { ...stay, id: "BKG-CAL00001" });
+    await write(service, "bookings.upsertBooking", { ...stay, id: "BKG-CAL00002" });
+    await write(service, "bookings.deleteBooking", { id: "BKG-CAL00002" });
+
+    expect((await page(service)).events.filter((e) => e.calendarId === "accommodation")).toEqual([
+      expect.objectContaining({
+        id: "booking:BKG-CAL00001",
+        title: "Booking: Ann Guest",
+        start: "2026-08-01",
+        end: "2026-08-05",
+        allDay: true,
+        source: "operation",
+        editable: false,
+        recordId: "BKG-CAL00001",
+        sourceRoute: "/operations/accommodation",
+        status: "confirmed",
+        description: "Sea View",
+        amount: 400,
+      }),
+    ]);
+  });
 });
 
 describe("local calendars", () => {

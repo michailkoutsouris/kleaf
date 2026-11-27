@@ -64,7 +64,7 @@ test("with pounds as the business currency, no screen shows a euro sign", async 
   for (const screen of SCREENS) {
     await goTo(page, screen);
     await expect(page.getByRole("heading", { level: 1 }).first(), screen).toBeVisible();
-    // A page that polls (Accommodation) never goes idle: check it once its first reads are in.
+    // A page that keeps reading never goes idle: check it once its first reads are in.
     await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
     await expect(page.locator("body"), screen).not.toContainText(/€|\bEUR\b|\beuros?\b/i);
   }

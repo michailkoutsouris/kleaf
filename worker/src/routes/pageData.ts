@@ -10,7 +10,6 @@ import {
 } from "../db/schema";
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../lib/geo";
 import { normalizeCurrencyCode } from "../lib/normalize";
-import { bookingHandlers } from "./bookings";
 import { buildRegisterClosureViews } from "./registerClosures";
 import type { RpcCtx, RpcHandler } from "./types";
 import { addDays, addMonths, businessToday, dateInTimeZone, sessionTimeZone, startOfDayInTimeZone } from "../lib/zonedDateTime";
@@ -25,10 +24,9 @@ const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 // page's and the Expenses tab's with purchase orders (routes/purchaseOrders.ts),
 // the Sales page's with customer sales (routes/customerSales.ts), the Register
 // Closure page's with register closures (routes/registerClosures.ts), the
-// Vehicles page's with vehicles (routes/vehicles.ts).
-const HANDLERS: Record<string, RpcHandler> = {
-  ...bookingHandlers,
-};
+// Vehicles page's with vehicles (routes/vehicles.ts), the accommodation page's
+// with bookings (routes/bookings.ts).
+const HANDLERS: Record<string, RpcHandler> = {};
 
 const run = <T>(ctx: RpcCtx, name: string, args: Record<string, unknown> = {}): Promise<T> =>
   HANDLERS[name]({ ...ctx, args }) as Promise<T>;
@@ -147,11 +145,6 @@ const calculateCustomerServiceMetrics = (stats: any) => ({
   totalCustomers: numberOrZero(stats?.total_customers), newThisMonth: numberOrZero(stats?.new_this_month),
   vipCustomers: numberOrZero(stats?.vip_customers), avgPurchaseValue: roundMoney(numberOrZero(stats?.avg_purchase_value)),
 });
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const calculateAccommodationMetrics = (bookings: any[]) => ({
-  totalBookings: bookings.length,
-  confirmedBookings: bookings.filter((b) => (b.bookingStatus ?? "confirmed") === "confirmed").length,
-});
 // ── core/dashboard direct rows ───────────────────────────────────────────────
 async function getCorePageRows(db: Db, orgId: string, timeZone: string) {
   const [supplierRows, orderRows, orderItemRows, closureRows, saleRows, settingsRows] = await Promise.all([
@@ -242,15 +235,9 @@ const getInventoryPageData: RpcHandler = async () => ({
   metrics: { totalItems: 0, activeItems: 0, lowStockItems: 0, outOfStockItems: 0, inventoryValue: 0 },
 });
 
-const getAccommodationPageData: RpcHandler = async (ctx) => {
-  const bookings = await run<unknown[]>(ctx, "bookings.listBookings");
-  return { bookings, metrics: calculateAccommodationMetrics(bookings) };
-};
-
 export const pageDataHandlers: Record<string, RpcHandler> = {
   "pageData.getDashboardPageData": getDashboardPageData,
   "pageData.getCustomerServicePageData": getCustomerServicePageData,
   "pageData.getPersonnelPageData": getPersonnelPageData,
   "pageData.getInventoryPageData": getInventoryPageData,
-  "pageData.getAccommodationPageData": getAccommodationPageData,
 };

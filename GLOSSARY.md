@@ -61,6 +61,16 @@ _Avoid_: automatic bill, scheduled payment
 A location's end-of-day record of its cash and card takings and the cash counted in the drawer, reconciled against the sales recorded that day. One per location per day.  
 _Avoid_: Z report, daily sales (when meaning the record); closure alone (a staff closure is something else)
 
+### Accommodation
+
+**Booking**  
+A guest's stay recorded by an accommodation business: the guest, the check-in and check-out dates, the nights, what the guest paid, the fees and the tourist tax. The owner enters it; nothing imports it from a booking platform.  
+_Avoid_: reservation sync, platform booking
+
+**Tourist tax**  
+The per-stay tax or fee a local authority charges guests, one amount per booking. Its name comes from the business country's preset (Greece's climate resilience fee), else it is called a tourist or city tax.  
+_Avoid_: environment tax, climate fee (except as Greece's own name for it)
+
 ### Documents
 
 **Business profile**  
