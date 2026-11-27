@@ -55,6 +55,7 @@ type CountryPreset = {
   taxId: { label: Wording; prefix: string; format: string; checksum: unknown } | null;
   documentValidity: { requiresCertifiedChannel: boolean | null; notice: { text: Wording; canTurnOff: boolean } | null };
   documentTitles: Record<string, Wording>;
+  modules: { vehicleCheckInLog: { autoEntries: boolean } };
 };
 const COUNTRY_PRESETS: Record<string, CountryPreset> = presetFile.presets;
 
@@ -68,6 +69,8 @@ const COUNTRY_SETTINGS = [
   "taxId",
   "documentValidity",
   "documentTitles",
+  // Whether a new repair order opens a vehicle check-in log entry on its own.
+  "vehicleCheckInLog",
 ] as const;
 
 const readCountrySettings = (row: { data?: unknown } | null) => {
@@ -119,6 +122,7 @@ export function countrySettings({ country, currency }: CountrySetup) {
       taxId: taxId && { label: taxId.label, prefix: taxId.prefix, format: taxId.format, checksum: taxId.checksum },
       documentValidity: { requiresCertifiedChannel, notice: notice && { ...notice, on: true } },
       documentTitles: preset.documentTitles,
+      vehicleCheckInLog: { autoEntries: preset.modules.vehicleCheckInLog.autoEntries },
     },
   };
 }
