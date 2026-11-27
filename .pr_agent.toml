@@ -1,0 +1,21 @@
+# PR-Agent (qodo-ai/pr-agent) settings for this repository. The model and keys
+# come from the runner (the local `pr-agent` wrapper), never from this file.
+
+[pr_reviewer]
+extra_instructions = """
+LM Korvin is an offline, encrypted Electron desktop ERP. Judge changes against AGENTS.md
+(local service, data-access, idempotency, business semantics, shared UI primitives, network
+policy: the update host is the only allowed destination) and use GLOSSARY.md terms.
+Flag: missing fresh clientMutationId or invalidateRpc coverage, writes that bypass the local
+service's dispatch, plaintext business data written outside the business file, new outbound
+network requests, and UI text missing from any of the six translation files.
+"""
+
+[pr_description]
+# Keep human-written PR bodies (they carry the "Closes #n" lists).
+publish_description_as_comment = true
+
+[pr_code_suggestions]
+extra_instructions = """
+Prefer the existing helpers and shared primitives named in AGENTS.md over new ones.
+"""
