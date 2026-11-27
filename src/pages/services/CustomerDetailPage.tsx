@@ -29,11 +29,7 @@ import {
   getCustomerAddress,
   getCustomerTypeMeta,
 } from "@/components/customers/customer-ui";
-import {
-  OPERATION_PAGE_ACCENTS,
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,7 +40,8 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState, LoadingState } from "@/components/ui/state";
+import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
@@ -265,27 +262,12 @@ const CustomerDetailPage = () => {
   }, [chartData]);
 
   const breadcrumb = (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      <Link
-        to="/operations"
-        className="transition-colors hover:text-foreground"
-      >
-        {t("Operations")}
-      </Link>
-      <ChevronRight className="h-4 w-4" />
-      <Link
-        to="/operations/customers"
-        className="transition-colors hover:text-foreground"
-      >
-        {t("Customers")}
-      </Link>
-      {customer ? (
-        <>
-          <ChevronRight className="h-4 w-4" />
-          <span className="text-foreground">{customer.full_name}</span>
-        </>
-      ) : null}
-    </div>
+    <Breadcrumbs
+      items={[
+        { label: t("Customers"), to: "/operations/customers" },
+        ...(customer ? [{ label: customer.full_name }] : []),
+      ]}
+    />
   );
 
   const handleEdit = () => {
@@ -297,7 +279,7 @@ const CustomerDetailPage = () => {
     setDialogOpen(false);
   };
 
-  // Only Purchase History + Edit in the navbar; return button lives in page header
+  // The page-level action sits in the top bar.
   useSetPageActions(
     customer ? (
       <>
@@ -312,7 +294,6 @@ const CustomerDetailPage = () => {
   if (!hasValidCustomerId) {
     return (
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.customers}
         title={t("Customers")}
         breadcrumbs={breadcrumb}
         showFatalError
@@ -328,83 +309,85 @@ const CustomerDetailPage = () => {
     );
   }
 
-  // Build subheading: account type + note on a single line
-  const subheading = customer ? (
-    <span className="inline-flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      {customerTypeMeta ? <span>{customerTypeMeta.label}</span> : null}
-      {customer.notes ? (
-        <>
-          <span className="text-border">·</span>
-          <span className="line-clamp-1">{customer.notes}</span>
-        </>
-      ) : null}
-    </span>
+  const notRecorded = <span className="font-normal text-muted-foreground">{t("Not recorded")}</span>;
+  const consentBadge = customer ? (
+    <Badge variant={customer.marketing_consent ? "default" : "outline"} icon={null}>
+      {customer.marketing_consent ? t("Granted") : t("Not granted")}
+    </Badge>
   ) : null;
 
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.customers}
         breadcrumbs={breadcrumb}
+        media={
+          customer ? (
+            <ProfileAvatarButton
+              imageUrl={displayedAvatarUrl}
+              name={customer.full_name}
+              fallback={
+                displayedAvatarUrl ? (
+                  customerInitials
+                ) : customerTypeMeta ? (
+                  <customerTypeMeta.icon className="h-6 w-6" />
+                ) : (
+                  customerInitials
+                )
+              }
+              localImage={{ kind: "customer", id: customer.id }}
+              onUpdate={() => setAvatarDialogOpen(true)}
+              onRemove={handleRemoveAvatar}
+              ariaLabel={t("Change profile photo")}
+            />
+          ) : undefined
+        }
         title={
           customer ? (
-            <span className="inline-flex items-center gap-4">
-              <span className="shrink-0">
-                <ProfileAvatarButton
-                  imageUrl={displayedAvatarUrl}
-                  name={customer.full_name}
-                  fallback={
-                    displayedAvatarUrl ? (
-                      customerInitials
-                    ) : customerTypeMeta ? (
-                      <customerTypeMeta.icon className="h-6 w-6" />
-                    ) : (
-                      customerInitials
-                    )
-                  }
-                  localImage={{ kind: "customer", id: customer.id }}
-                  onUpdate={() => setAvatarDialogOpen(true)}
-                  onRemove={handleRemoveAvatar}
-                  ariaLabel={t("Change profile photo")}
-                />
-              </span>
-              <span className="flex flex-col gap-0.5">
-                <span className="inline-flex items-center gap-2.5">
-                  <span>{customer.full_name}</span>
-                  <CustomerSegmentBadge
-                    segment={customer.customer_segment}
-                    className="h-8 px-3.5 text-sm font-medium"
-                  />
-                </span>
-                <span className="inline-flex flex-wrap items-center gap-2 text-sm font-normal text-muted-foreground">
-                  <span className="font-mono tabular-nums text-[0.78rem] uppercase tracking-[0.04em]">
-                    {customer.id}
-                  </span>
-                  <span className="text-border">·</span>
-                  {customerTypeMeta ? (
-                    <span>{customerTypeMeta.label}</span>
-                  ) : null}
-                  {customer.notes ? (
-                    <>
-                      <span className="text-border">·</span>
-                      <span className="line-clamp-1">{customer.notes}</span>
-                    </>
-                  ) : null}
-                </span>
-              </span>
+            <span className="inline-flex flex-wrap items-center gap-2.5">
+              <span>{customer.full_name}</span>
+              <CustomerSegmentBadge segment={customer.customer_segment} />
             </span>
           ) : (
             t("Customers")
           )
         }
-        description={customer ? undefined : subheading}
+        description={
+          customer ? (
+            <DetailFacts
+              items={[
+                { label: t("Code"), value: <span className="font-mono tabular-nums">{customer.id}</span> },
+                ...(customerTypeMeta ? [{ label: t("Type"), value: customerTypeMeta.label }] : []),
+                ...(customer.notes ? [{ label: t("Notes"), value: customer.notes }] : []),
+              ]}
+            />
+          ) : undefined
+        }
         showInitialSkeleton={isLoading}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
-            contentHeightClassName="h-[540px]"
-          />
+        metrics={
+          customer ? (
+            <div className="korvin-metric-grid">
+              <MetricTile
+                title={t("Total Spent")}
+                value={<span className="font-mono tabular-nums">{formatAmount(customer.total_purchases)}</span>}
+                icon={ShoppingCart}
+              />
+              <MetricTile
+                title={t("Avg. Purchase")}
+                value={<span className="font-mono tabular-nums">{formatAmount(customer.average_purchase_value)}</span>}
+                icon={Sparkles}
+              />
+              <MetricTile
+                title={t("Customer since")}
+                value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.customer_since)}</span>}
+                icon={CalendarDays}
+              />
+              <MetricTile
+                title={t("Last Purchase")}
+                value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.last_purchase_date)}</span>}
+                icon={ShoppingCart}
+              />
+            </div>
+          ) : undefined
         }
         showFatalError={!isLoading && hasResolvedCustomerDetail && !customer}
         fatalErrorTitle={t("No customer found")}
@@ -418,50 +401,9 @@ const CustomerDetailPage = () => {
       >
         {customer ? (
           <div className="flex flex-col gap-[var(--section-gap)]">
-            {/* ── Metrics + chart ──────────────────────────────── */}
-            <section className="grid gap-4 xl:grid-cols-4">
-              {/* Left: 4 metric tiles stacked vertically (1/4 width) */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1">
-                <MetricTile
-                  title={t("Total Spent")}
-                  value={
-                    <span className="font-mono tabular-nums">
-                      {formatAmount(customer.total_purchases)}
-                    </span>
-                  }
-                  icon={ShoppingCart}
-                />
-                <MetricTile
-                  title={t("Avg. Purchase")}
-                  value={
-                    <span className="font-mono tabular-nums">
-                      {formatAmount(customer.average_purchase_value)}
-                    </span>
-                  }
-                  icon={Sparkles}
-                />
-                <MetricTile
-                  title={t("Customer since")}
-                  value={
-                    <span className="font-mono tabular-nums">
-                      {formatCustomerDate(customer.customer_since)}
-                    </span>
-                  }
-                  icon={CalendarDays}
-                />
-                <MetricTile
-                  title={t("Last Purchase")}
-                  value={
-                    <span className="font-mono tabular-nums">
-                      {formatCustomerDate(customer.last_purchase_date)}
-                    </span>
-                  }
-                  icon={ShoppingCart}
-                />
-              </div>
-
-              {/* Right: Sales chart — 3/4 width, full height */}
-              <ChartCardSurface className="min-w-0 xl:col-span-3">
+            {/* ── Sales over time ──────────────────────────────── */}
+            <section>
+              <ChartCardSurface className="min-w-0">
                 {chartData.length > 0 ? (
                   <ValueLineBarChart
                     title={t("Customer sales")}
@@ -505,95 +447,51 @@ const CustomerDetailPage = () => {
               </ChartCardSurface>
             </section>
 
-            {/* ── 3-column info row ───────────────────────────── */}
+            {/* ── The record's facts ───────────────────────────── */}
             <section className="grid gap-4 lg:grid-cols-3">
-              {/* A. Business details */}
               <Card>
                 <CardHeader>
                   <CardTitle>{t("Business details")}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <DetailRow
-                    label={t("Company")}
-                    value={customer.company_name || t("Independent account")}
-                    icon={Building2}
-                  />
-                  <DetailRow
-                    label={t("Tax ID")}
-                    value={customer.tax_id || t("Not recorded")}
-                    icon={NotebookPen}
-                  />
-                  <DetailRow
-                    label={t("Tax Office")}
-                    value={customer.tax_office || t("Not recorded")}
-                    icon={Landmark}
+                <CardContent>
+                  <FactList
+                    items={[
+                      { label: t("Company"), value: customer.company_name || t("Independent account") },
+                      { label: t("Tax ID"), value: customer.tax_id || notRecorded },
+                      { label: t("Tax Office"), value: customer.tax_office || notRecorded },
+                    ]}
                   />
                 </CardContent>
               </Card>
 
-              {/* B. Contact details — marketing badge on preferred method */}
+              {/* The marketing-consent badge sits on the preferred contact method. */}
               <Card>
                 <CardHeader>
                   <CardTitle>{t("Contact details")}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <DetailRow
-                    label={t("Email")}
-                    value={customer.email || t("Not recorded")}
-                    icon={Mail}
-                    suffix={
-                      customer.preferred_contact_method === "email" ? (
-                        <Badge
-                          variant={
-                            customer.marketing_consent ? "default" : "outline"
-                          }
-                          className={cn(
-                            "self-center shrink-0 text-[0.65rem]",
-                            customer.marketing_consent
-                              ? "bg-primary/15 text-primary border-primary/25"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {customer.marketing_consent
-                            ? t("Granted")
-                            : t("Not granted")}
-                        </Badge>
-                      ) : undefined
-                    }
-                  />
-                  <DetailRow
-                    label={t("Phone")}
-                    value={
-                      customer.phone
-                        ? formatPhoneDisplayValue(customer.phone) ||
-                          customer.phone
-                        : t("Not recorded")
-                    }
-                    icon={Phone}
-                    suffix={
-                      customer.preferred_contact_method === "phone" ? (
-                        <Badge
-                          variant={
-                            customer.marketing_consent ? "default" : "outline"
-                          }
-                          className={cn(
-                            "self-center shrink-0 text-[0.65rem]",
-                            customer.marketing_consent
-                              ? "bg-primary/15 text-primary border-primary/25"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {customer.marketing_consent
-                            ? t("Granted")
-                            : t("Not granted")}
-                        </Badge>
-                      ) : undefined
-                    }
-                  />
-                  <DetailRow
-                    label={t("Customer since")}
-                    value={formatCustomerDate(customer.customer_since)}
-                    icon={CalendarDays}
+                <CardContent>
+                  <FactList
+                    items={[
+                      {
+                        label: t("Email"),
+                        value: (
+                          <>
+                            <span className="min-w-0 truncate">{customer.email || notRecorded}</span>
+                            {customer.preferred_contact_method === "email" ? consentBadge : null}
+                          </>
+                        ),
+                      },
+                      {
+                        label: t("Phone"),
+                        value: (
+                          <>
+                            <span>{customer.phone ? formatPhoneDisplayValue(customer.phone) || customer.phone : notRecorded}</span>
+                            {customer.preferred_contact_method === "phone" ? consentBadge : null}
+                          </>
+                        ),
+                      },
+                      { label: t("Customer since"), value: formatCustomerDate(customer.customer_since) },
+                    ]}
                   />
                 </CardContent>
               </Card>
@@ -613,12 +511,7 @@ const CustomerDetailPage = () => {
               </Card>
             </section>
           </div>
-        ) : (
-          <LoadingState
-            className="rounded-[1.5rem] py-12"
-            label={t("Loading customer workspace...")}
-          />
-        )}
+        ) : null}
       </ServicePageShell>
 
       {customer ? (
@@ -665,55 +558,5 @@ const CustomerDetailPage = () => {
     </>
   );
 };
-
-function DetailRow({
-  label,
-  value,
-  icon: Icon,
-  suffix,
-}: {
-  label: string;
-  value: string;
-  icon: LucideIcon;
-  suffix?: ReactNode;
-}) {
-  return (
-    <div className="relative isolate flex items-start gap-3 overflow-hidden rounded-md border border-border bg-secondary/25 px-3 py-3">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-2 -bottom-1 z-0 text-foreground/[0.04]"
-        style={{ perspective: "400px" }}
-      >
-        <Icon
-          className="h-24 w-24"
-          strokeWidth={0.8}
-          style={{
-            transform: "rotateX(12deg) rotateY(-20deg) rotateZ(8deg)",
-            maskImage: "linear-gradient(135deg, transparent 5%, black 55%)",
-            WebkitMaskImage:
-              "linear-gradient(135deg, transparent 5%, black 55%)",
-          }}
-        />
-      </div>
-      <div className="relative z-10 rounded-md border border-border bg-card p-1.5 text-muted-foreground">
-        <Icon className="h-4 w-4" />
-      </div>
-      <div className="relative z-10 min-w-0 flex-1">
-        <p className="korvin-eyebrow">
-          {label}
-        </p>
-        <p
-          className={cn(
-            "mt-1 text-sm font-medium text-foreground",
-            value === t("Not recorded") && "text-muted-foreground",
-          )}
-        >
-          {value}
-        </p>
-      </div>
-      {suffix && <div className="relative z-10">{suffix}</div>}
-    </div>
-  );
-}
 
 export default CustomerDetailPage;

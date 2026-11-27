@@ -159,7 +159,6 @@ export function PriceListsDialog({
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) { setEditor(null); onClose(); } }}>
       <FormDialogShell
-        module="customers"
         title={editor ? (editor.id ? t("Edit price list") : t("New price list")) : t("Price lists")}
         description={t("Customer-specific prices: per-item quantity tiers plus a % adjustment for everything else.")}
         contentClassName="sm:max-w-2xl"

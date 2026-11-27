@@ -253,7 +253,6 @@ const CustomerDialog = ({
       onOpenChange={onClose}
     >
       <FormDialogShell
-        module="customers"
         contentClassName="max-w-3xl"
         title={customer ? t("Edit Customer") : t("Add Customer")}
       >
