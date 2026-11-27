@@ -151,13 +151,16 @@ export async function passphraseSlot(
   return { kdf: "argon2id", ...argon2, ...(await wrap(kek, dataKey, aad(fileId, "passphrase"), salt)) };
 }
 
-/** A recovery slot over a new printed secret, and that secret's text. */
+/**
+ * A recovery slot over a new printed secret, and that secret's text. Only the
+ * sample business file passes its own (public) `secret`; it is zeroed after.
+ */
 export async function newRecoverySlot(
   fileId: string,
   dataKey: Uint8Array,
+  secret: Uint8Array = crypto.getRandomValues(new Uint8Array(32)),
 ): Promise<{ slot: RecoverySlot; recoveryKey: string }> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const secret = crypto.getRandomValues(new Uint8Array(32));
   const kek = await deriveHkdf(secret, salt, "recovery");
   const slot: RecoverySlot = { kdf: "hkdf-sha256", ...(await wrap(kek, dataKey, aad(fileId, "recovery"), salt)) };
   const recoveryKey = await formatRecoveryKey(secret);

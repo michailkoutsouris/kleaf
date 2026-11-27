@@ -29,6 +29,7 @@ git clone https://github.com/michailkoutsouris/lm-korvin.git
 cd lm-korvin
 bun install                       # the app and the desktop shell
 bun install --cwd worker          # the local service
+bun run sample                    # a made-up sample business file; passphrase: sample business only
 bun run desktop                   # builds and starts the app; quit it to go on
 bun run test:frontend             # frontend tests
 bun run --cwd worker test:local   # local service tests on encrypted business files
@@ -36,7 +37,24 @@ bun run --cwd worker test:local   # local service tests on encrypted business fi
 <!-- /quickstart -->
 
 On first start the app asks for your business country, then for a folder and a
-passphrase for the new business file. Use made-up records. The app makes no outbound requests (run
+passphrase for the new business file. Use made-up records.
+
+`bun run sample` writes the **sample business file**, `worker/sample-business.korvin`:
+a Greek garage, shop, rental fleet and guest flat with made-up records in every
+module (names, addresses, `example.com` emails, `+30 690000…` phone numbers and
+checksum-valid tax IDs that are invented, not looked up). Open it in the app with
+File > Open Business File… and these sample-only secrets, which open every sample
+file and must never protect real records:
+
+- passphrase: `sample business only`
+- recovery key: `O6BA-MULP-KIAE-NU2E-7DY4-KYBP-FLAD-7V2P-OG4O-63FR-SFJY-CSV5-STN6-ZXBM`
+
+It is encrypted like any other business file, and every record goes through the
+local service's dispatch, so it shows in History. `bun run sample <folder> --seed 2
+--date 2026-11-02` writes another one: the same seed and date always give the
+same records (ids the service draws at random aside), and the dates sit around
+today in Athens unless `--date` pins them. To serve it to the web dev server:
+`KORVIN_BUSINESS_FILE=sample-business.korvin KORVIN_PASSPHRASE="sample business only" bun run dev:local`. The app makes no outbound requests (run
 from source, it does not even check for updates), so it works with the network off.
 
 CI follows this quickstart as written on a clean runner with no secrets
@@ -47,6 +65,7 @@ open an issue.
 
 ```sh
 bun run dev:local            # local service on a development business file, 127.0.0.1:8787
+bun run sample [folder]      # the sample business file (--seed <n>, --date <YYYY-MM-DD>)
 bun run dev                  # web dev server with hot reload, using dev:local
 bun run test:desktop         # Playwright drives the desktop app
 bun run lint

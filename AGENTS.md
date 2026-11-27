@@ -855,6 +855,24 @@ folder marked system, so Explorer reads it, or a `.directory` file for KDE.
 A failure there is logged, never thrown. The packaged app ships
 `worker/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
 
+**The sample business file** (`src/local/sample-business.ts`, spec story 145):
+`bun run sample [folder] [--seed <n>] [--date <YYYY-MM-DD>]` (`scripts/sample-business.ts`,
+default `worker/sample-business.korvin`) creates a Greek business file with
+made-up records in every module, each written through `dispatch` with change
+source `"desktop"`, never inserted directly, so it follows the schema and shows
+in History. Its passphrase and recovery key are the published sample-only
+`SAMPLE_PASSPHRASE` and `SAMPLE_RECOVERY_KEY` (CONTRIBUTING.md): the generator
+swaps the random recovery slot for one over a fixed public secret
+(`newRecoverySlot`'s `secret`), which nothing else passes. A seeded PRNG draws
+every value, so the same seed and date give the same records (ids the service
+draws aside); tax IDs are invented with the Greek mod-11 check digit, emails
+are `example.com`. Tracked-item sales stay out until they are ported (#74).
+When a module gains a record kind, add it there. Tests:
+`worker/tests/local/sample-business.test.ts` (Seam 1: integrity and foreign-key
+checks, every module's list call has rows with History, the recovery key,
+determinism) and `desktop/e2e/sample-business.spec.ts` (it opens and unlocks in
+the app, and the dashboard and module pages show it).
+
 **Adding a table or a module:**
 1. Add its tables to `src/local/schema.ts`: money, rates and quantities use
    `money()`, `rate()` and `quantity()` (REAL rounded to 2, 4 and 3 decimals on

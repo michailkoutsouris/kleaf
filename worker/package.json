@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev:local": "tsx scripts/dev-local.ts",
+    "sample": "tsx scripts/sample-business.ts",
     "test": "bun x vitest run --config vitest.config.ts",
     "typecheck": "tsc --noEmit",
     "check:mutation-executors": "bun run scripts/check-mutation-executors.ts",

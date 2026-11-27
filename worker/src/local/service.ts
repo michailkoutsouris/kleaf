@@ -155,7 +155,7 @@ const requirePassphrase = (passphrase: string) => {
  * beside it, then renamed over it, so an interruption leaves the old envelope
  * or the new one, never neither.
  */
-async function writeEnvelope(folder: string, envelope: KeyEnvelope) {
+export async function writeEnvelope(folder: string, envelope: KeyEnvelope) {
   const target = join(folder, BUSINESS_FILE.envelope);
   const next = `${target}.next`;
   await writeFile(next, JSON.stringify(envelope, null, 2), { mode: 0o600, flush: true });
