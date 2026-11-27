@@ -99,10 +99,12 @@ const InvoiceDraftDialog = ({
     setKind(documentKind);
   }, [defaultPaymentMethod, documentKind, open]);
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    // The submitter says which: Save draft or Issue.
-    const draft = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "draft";
+    void submit(false);
+  };
+
+  const submit = async (draft: boolean) => {
     if (!issueDate) {
       toast({
         title: t("Couldn't create invoice"),
@@ -287,12 +289,12 @@ const InvoiceDraftDialog = ({
                 {t("Cancel")}
               </Button>
               {allowDraft ? (
-                <Button type="submit" value="draft" variant="outline" disabled={submitting}>
+                <Button type="button" variant="outline" disabled={submitting} onClick={() => void submit(true)}>
                   <Save />
                   {t("Save draft")}
                 </Button>
               ) : null}
-              <Button type="submit" value="issue" disabled={submitting}>
+              <Button type="submit" disabled={submitting}>
                 <Check />
                 {submitting ? t("Creating...") : allowDraft ? t("Issue") : t("Create Invoice")}
               </Button>
