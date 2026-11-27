@@ -97,8 +97,29 @@ describe("converting a lead", () => {
         public_id: converted.customerId,
         full_name: "Kostas P.",
         company_name: "TransHellas",
-        notes: "CRM lead: Fleet service contract",
+        notes: null,
       },
+    ]);
+  });
+
+  it("gives the new customer the business country, not a fixed one (STA-17)", async () => {
+    const { service } = await freshBusinessFile({}, { country: "DE" });
+    const lead = await write(service, "crm.upsertLead", FLEET);
+
+    const converted = await write(service, "crm.convertLead", { id: lead.id });
+
+    expect(await read(service, "customers.getCustomer", { id: converted.customerId })).toMatchObject({ country: "DEU" });
+  });
+
+  it("leaves the country empty when the business has none, and pages show it empty too", async () => {
+    const { service } = await freshBusinessFile();
+    const lead = await write(service, "crm.upsertLead", FLEET);
+
+    const converted = await write(service, "crm.convertLead", { id: lead.id });
+
+    expect(await read(service, "customers.getCustomer", { id: converted.customerId })).toMatchObject({ country: null });
+    expect((await read(service, "pageData.getReportsPageData")).customers).toEqual([
+      expect.objectContaining({ id: converted.customerId, country: null }),
     ]);
   });
 });

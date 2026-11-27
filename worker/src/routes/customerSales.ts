@@ -37,7 +37,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
-import { mapCustomer } from "./pageData";
+import { mapCustomer } from "./customers";
 import { resolveCustomerPrices } from "./priceLists";
 import { readTaxSettings, taxLine } from "./settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";

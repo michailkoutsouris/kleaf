@@ -35,7 +35,7 @@ import { HttpError } from "../session";
 import { openCheckInFor } from "./checkInLog";
 import { customerHandlers } from "./customers";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import { mapCustomer } from "./pageData";
+import { mapCustomer } from "./customers";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
 type Appointment = typeof serviceAppointments.$inferSelect;

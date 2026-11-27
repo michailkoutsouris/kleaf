@@ -18,7 +18,7 @@ import { catalogHandlers } from "./catalog";
 import { customerHandlers } from "./customers";
 import { inventoryHandlers } from "./inventory";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import { mapCustomer } from "./pageData";
+import { mapCustomer } from "./customers";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
