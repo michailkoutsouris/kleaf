@@ -86,10 +86,18 @@ jobs:
         run: bun run test
 
   local-service:
-    name: Local service (Node)
-    runs-on: ubuntu-latest
+    name: Local service (Node ${{ matrix.node }}), ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+        # The Node major the shipped Electron bundles (Electron 45: Node 24);
+        # tools/repo-hygiene.test.ts keeps the two in step.
+        node: [24]
     defaults:
       run:
+        shell: bash
         working-directory: worker
     steps:
       - uses: actions/checkout@v4
@@ -100,7 +108,7 @@ jobs:
       # Ciphers prebuilds need Node-API 10 (Node 22.14 or later).
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
       - name: Install
         run: bun install --frozen-lockfile
       - name: Seam 1 tests on encrypted business files, under Node

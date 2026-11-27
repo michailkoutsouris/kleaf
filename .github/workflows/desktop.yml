@@ -104,8 +104,7 @@ jobs:
             "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> $env:GITHUB_ENV
           } catch { Write-Warning "No test printer: $_" }
 
-      # No install scripts: workerd (a web-era dependency) has no Windows arm64
-      # build, and nothing here needs one (Electron is fetched by desktop:package).
+      # No install scripts: nothing here needs one (Electron is fetched by desktop:package).
       - name: Install
         run: |
           bun install --frozen-lockfile --ignore-scripts
@@ -214,8 +213,7 @@ jobs:
           sudo rm -f /var/lib/man-db/auto-update
           sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump \
             libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
-      # No install scripts: workerd (a web-era dependency) has no Windows arm64
-      # build, and nothing here needs one (Electron is fetched by desktop:package).
+      # No install scripts: nothing here needs one (Electron is fetched by desktop:package).
       - name: Install
         run: |
           bun install --frozen-lockfile --ignore-scripts
