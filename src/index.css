@@ -1732,7 +1732,8 @@ tr[data-row-pending="true"] {
    interactive element's hover. Colour follows currentColor; the global
    prefers-reduced-motion rule below disables the motion. */
 .korvin-animated-plus {
-  animation: korvin-plus-in 380ms var(--ease) both;
+  /* The one overshoot in the system: the add mark lands with a small bounce. */
+  animation: korvin-plus-in var(--dur-slow) var(--ease-spring) both;
 }
 
 .korvin-animated-plus-mark {

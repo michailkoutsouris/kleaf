@@ -110,7 +110,8 @@ const TableHead = React.forwardRef<
       // resting on the thead's strong rule.
       "select-none whitespace-nowrap px-[var(--table-cell-px)] pb-2.5 pt-1.5 text-left align-bottom font-body text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-fast [&:has([role=checkbox])]:pr-0",
       onClick &&
-        "cursor-pointer hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset",
+        // The cell sits in a clipped frame, so its focus outline is drawn inside it.
+        "cursor-pointer hover:text-foreground/80 focus-visible:-outline-offset-2",
       className,
     )}
     onClick={onClick}

@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 
+import { setOpenedFrom } from "@/lib/opened-from";
 import { cn } from "@/lib/utils";
 
 const SCROLL_FADE_THRESHOLD = 1;
@@ -50,6 +51,8 @@ const assignRef = <T,>(ref: React.ForwardedRef<T>, value: T | null): void => {
 
 const useDialogScrollFades = (
   forwardedRef: React.ForwardedRef<HTMLDivElement>,
+  /** Called once with the element when it mounts. */
+  onMount?: (node: HTMLDivElement) => void,
 ) => {
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   const [fadeState, setFadeState] = React.useState<DialogScrollFadeState>(
@@ -58,10 +61,11 @@ const useDialogScrollFades = (
 
   const setScrollRef = React.useCallback(
     (node: HTMLDivElement | null) => {
+      if (node && !scrollRef.current) onMount?.(node);
       scrollRef.current = node;
       assignRef(forwardedRef, node);
     },
-    [forwardedRef],
+    [forwardedRef, onMount],
   );
 
   const updateFadeState = React.useCallback(() => {
@@ -203,7 +207,8 @@ const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => {
-  const { fadeState, setScrollRef } = useDialogScrollFades(ref);
+  // The dialog arrives from the direction of what opened it (lib/opened-from.ts).
+  const { fadeState, setScrollRef } = useDialogScrollFades(ref, setOpenedFrom);
 
   return (
     <DialogPortal>

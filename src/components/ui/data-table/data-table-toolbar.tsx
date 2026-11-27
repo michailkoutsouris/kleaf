@@ -536,7 +536,7 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
               aria-label={`${t("Clear")} ${title}`}
               tabIndex={0}
               onClick={clear}
-              className="rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="rounded-sm opacity-70 transition-opacity hover:opacity-100"
             >
               <X className="h-4 w-4" />
             </span>
@@ -651,7 +651,7 @@ function FacetedFilterControl({
               aria-label={`${t("Clear")} ${title}`}
               tabIndex={0}
               onClick={handleReset}
-              className="rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="rounded-sm opacity-70 transition-opacity hover:opacity-100"
             >
               <X className="h-4 w-4" />
             </span>
