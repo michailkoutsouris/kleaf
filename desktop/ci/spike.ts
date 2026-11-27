@@ -37,9 +37,9 @@ import { basename, dirname, join } from "node:path";
 
 import { fuseProblems, makeTestBuild } from "../fuses";
 import { updateHostAddresses, updateHostAttempts } from "./egress";
+import { MEASUREMENTS, recordMeasurements as record } from "./measurements";
 
 const RELEASE = "desktop/build/release";
-const MEASUREMENTS = "test-results/measurements";
 const platform = process.platform;
 const target = `${platform}-${process.arch}`;
 const KEPT = join(MEASUREMENTS, `installed-${target}.txt`);
@@ -52,12 +52,6 @@ const run = (command: string, args: string[], options: SpawnSyncOptions = {}) =>
 const sudo = (args: string[]) => run("sudo", args);
 const ps = (script: string) => execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" });
 
-async function record(values: Record<string, unknown>) {
-  await mkdir(MEASUREMENTS, { recursive: true });
-  const file = join(MEASUREMENTS, `${target}.json`);
-  const current = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
-  await writeFile(file, JSON.stringify({ ...current, ...values }, null, 2));
-}
 
 // ── offline: blocked and monitored ──────────────────────────────────────────
 

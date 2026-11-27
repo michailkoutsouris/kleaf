@@ -284,17 +284,7 @@ export async function storedAvatar(page: Page, publicId: string): Promise<string
   }, publicId);
 }
 
-/**
- * Adds `values` to this computer's measurements file (test-results/measurements/
- * <platform>-<arch>.json), which CI keeps for docs/packaging-spike.md.
- */
-export async function recordMeasurements(values: Record<string, unknown>) {
-  const dir = fileURLToPath(new URL("../../test-results/measurements/", import.meta.url));
-  const file = join(dir, `${process.platform}-${process.arch}.json`);
-  await mkdir(dir, { recursive: true });
-  const current = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
-  await writeFile(file, JSON.stringify({ ...current, ...values }, null, 2));
-}
+export { recordMeasurements } from "../ci/measurements";
 
 /**
  * Opens the database of a closed business file in the test process with its
