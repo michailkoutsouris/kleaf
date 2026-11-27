@@ -234,7 +234,22 @@ later browser view are thin adapters over it. Its interface is
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
   renders), `HTTP_ERROR` (a handler's own `HttpError`), `INTERNAL_ERROR` (also
-  for an unmapped unique or foreign-key violation).
+  for an unmapped unique or foreign-key violation). Business files and backups:
+  `BUSINESS_FILE_EXISTS` (creating one in a folder that is not new or empty),
+  `NO_BUSINESS_FILE` (none open), `PASSPHRASE_REQUIRED`, `NO_BACKUP_FOLDER`,
+  `BACKUP_FOLDER_UNAVAILABLE` (the chosen folder doesn't exist),
+  `BACKUP_FAILED`, `BACKUP_NOT_FOUND` (the backup file can't be read).
+  Dispatch and the mutation contract: `INVALID_CHANGE_SOURCE`,
+  `READ_CANNOT_WRITE` (a read tried to write), `MUTATION_SCOPE_REQUIRED`,
+  `INVALID_MUTATION_POLICY`, `UNEXPECTED_VERSION_PRECONDITION` (an
+  `expectedVersion` sent to an RPC that takes none), `PRECONDITION_REQUIRED`
+  (one that needs it got none), `INVALID_EXPECTED_VERSION`,
+  `MUTATION_IN_PROGRESS`, `RECEIPT_CLAIM_FAILED`, `RECEIPT_STATE_CONFLICT`.
+  Adapters and agents: `NOT_FOUND` (an adapter route or operation that doesn't
+  exist), `TOOL_NOT_FOUND` (an unknown agent tool), `CONNECTOR_UNSUPPORTED`
+  (no local connector on this platform), `CONNECTOR_FOLDER_UNSAFE` (its folder
+  belongs to another account). `worker/tests/error-codes-documented.test.ts`
+  fails when a code raised in `worker/src` is missing here.
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
   takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
   `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule
