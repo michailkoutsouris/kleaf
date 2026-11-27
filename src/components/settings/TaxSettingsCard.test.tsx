@@ -6,6 +6,7 @@ import { TaxSettingsCard } from "@/components/settings/TaxSettingsCard";
 
 const saveTaxCodeMock = vi.hoisted(() => vi.fn());
 const saveTaxGroupMock = vi.hoisted(() => vi.fn());
+const savePricesIncludeTaxMock = vi.hoisted(() => vi.fn());
 const settings = vi.hoisted(() => ({
   taxCodes: [
     { id: "gst", label: { en: "GST" }, rate: 5, kind: "standard", note: {}, applyOnTop: false },
@@ -17,6 +18,7 @@ const settings = vi.hoisted(() => ({
     { id: "exempt", label: { en: "Exempt" }, codes: ["exempt"] },
   ],
   defaultTaxGroup: "gst",
+  pricesIncludeTax: true,
 }));
 
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: settings }) }));
@@ -24,6 +26,7 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/lib/taxes-storage", () => ({
   saveTaxCode: (...args: unknown[]) => saveTaxCodeMock(...args),
   saveTaxGroup: (...args: unknown[]) => saveTaxGroupMock(...args),
+  savePricesIncludeTax: (...args: unknown[]) => savePricesIncludeTaxMock(...args),
 }));
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
@@ -39,6 +42,20 @@ beforeAll(() => {
 beforeEach(() => {
   saveTaxCodeMock.mockReset().mockResolvedValue(undefined);
   saveTaxGroupMock.mockReset().mockResolvedValue(undefined);
+  savePricesIncludeTaxMock.mockReset().mockResolvedValue(undefined);
+});
+
+describe("Whether catalog prices include tax", () => {
+  it("shows the business default and saves a change", async () => {
+    const user = userEvent.setup();
+    render(<TaxSettingsCard />);
+
+    const prices = screen.getByRole("switch", { name: "Catalog prices include tax" });
+    expect(prices).toBeChecked();
+    await user.click(prices);
+
+    expect(savePricesIncludeTaxMock).toHaveBeenCalledWith(false);
+  });
 });
 
 describe("Tax codes and groups settings", () => {

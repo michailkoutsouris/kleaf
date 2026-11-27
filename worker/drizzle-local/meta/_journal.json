@@ -183,6 +183,13 @@
       "when": 1795766890110,
       "tag": "0025_fiscal_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1795767280668,
+      "tag": "0026_price_lists_prices_include_tax",
+      "breakpoints": true
     }
   ]
 }

@@ -31,9 +31,21 @@ The first of these that names a group:
   holds, and the line keeps its printed note.
 - When a price includes tax, it stays the line's total: the tax is taken out of
   it and the net is the total minus that tax. When a price excludes tax, it is
-  the net and the tax is added to it. Customer sales treat prices as including
-  tax for now; each price list and the base catalog prices get their own
-  setting later in v1.
+  the net and the tax is added to it.
+
+## Prices with or without tax
+
+Each price list says whether its prices include tax (the "Prices include tax"
+switch in the price-list dialog), so a retail list and a wholesale list can
+sit side by side. Base catalog prices follow the business default, "Catalog
+prices include tax" in Settings, which setup fills in from the business
+country's preset; a new price list starts from it too.
+
+A customer sale's line takes its basis from where its price comes from: a
+price the customer's list sets (a quantity tier or the list's adjustment)
+follows the list, and the plain catalog price follows the business default.
+The price oracle (`priceLists.getResolvedPrices`) says this for each price,
+and the sale dialog and the save both use it.
 
 ## Rounding
 
@@ -48,5 +60,6 @@ as one amount would carry 0.14.
 
 A saved line keeps the group it used and a copy of each code as it was then:
 its name, rate, kind, note and amount. Changing a code's rate later changes new
-lines only; a saved sale keeps its taxes and totals. Editing a saved sale
-computes its lines again with the codes as they are at that time.
+lines only; a saved sale keeps its taxes and totals. The same goes for a price list's setting and the business default: changing
+them changes new sales only. Editing a saved sale computes its lines again with
+the codes and settings as they are at that time.

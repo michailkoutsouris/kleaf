@@ -5,12 +5,12 @@ import { pickWording, type TaxSettings, type Wording } from "@/shared/tax-engine
 
 /**
  * The business file's tax codes, tax groups and default group (from
- * settings.getSettings), with `wording` showing a code's or group's label in
- * the interface language.
+ * settings.getSettings), whether its catalog prices include tax, and `wording`
+ * showing a code's or group's label in the interface language.
  */
 export function useTaxSettings() {
   const language = useLanguage();
-  const { data } = useRpcQuery<TaxSettings>(api.settings.getSettings, {});
+  const { data } = useRpcQuery<TaxSettings & { pricesIncludeTax?: boolean | null }>(api.settings.getSettings, {});
   const settings: TaxSettings = {
     taxCodes: data?.taxCodes ?? [],
     taxGroups: data?.taxGroups ?? [],
@@ -18,6 +18,8 @@ export function useTaxSettings() {
   };
   return {
     settings,
+    // A business file from before setup asked keeps them tax-included, as the local service does.
+    pricesIncludeTax: data?.pricesIncludeTax !== false,
     loaded: data !== undefined,
     language,
     wording: (text: Wording | null | undefined) => pickWording(text, language),

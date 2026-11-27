@@ -4701,4 +4701,11 @@ export const es: Record<string, string> = {
   "Recorded fiscal document": "Documento fiscal anotado",
   "Expiring lot": "Lote a punto de caducar",
   "Follow-up due": "Seguimiento pendiente",
+  "Catalog prices": "Precios del catálogo",
+  "Catalog prices include tax": "Los precios del catálogo incluyen impuestos",
+  "Filled in from the business country. Price lists say this for their own prices. Sales already saved keep their totals.": "Se rellena según el país de la empresa. Las listas de precios lo indican para sus propios precios. Las ventas ya guardadas conservan sus totales.",
+  "Prices include tax": "Los precios incluyen impuestos",
+  "Turn off for a list whose prices are before tax, such as a wholesale list.": "Desactívelo para una lista con precios antes de impuestos, como una lista mayorista.",
+  "Tax included": "Impuestos incluidos",
+  "Tax excluded": "Sin impuestos",
 };

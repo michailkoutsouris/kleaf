@@ -36,11 +36,6 @@ export type LineTax = {
 };
 export type LineTaxes = { taxGroupId: string | null; net: number; tax: number; gross: number; taxes: LineTax[] };
 
-// shortcut: a customer sale's prices count as tax-included, as they always
-// have; "Price lists and base prices say whether they include tax" (#44)
-// takes the basis from the price list or the business default.
-export const SALE_PRICES_INCLUDE_TAX = true;
-
 /** Round half away from zero to 2 decimals, on the decimal digits a number prints as (1.005 → 1.01). */
 export function roundMoney(value: number): number {
   const [mantissa, exponent = "0"] = String(Math.abs(value)).split("e");

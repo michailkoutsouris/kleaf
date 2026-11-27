@@ -1,6 +1,7 @@
 // Setup's business country in the desktop window (spec stories 7-9): first
 // run with a country preset and with Other both reach the app, and Settings
-// then show the chosen business country and currency. With KORVIN_APP set this
+// then show the chosen business country, currency and whether catalog prices
+// include tax. With KORVIN_APP set this
 // runs on the packaged test build (Seam 3).
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
@@ -20,10 +21,12 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-async function settingsShow(country: string, currency: string) {
+async function settingsShow(country: string, currency: string, pricesIncludeTax: boolean) {
   await goTo(page, "/settings/organization");
   await expect(page.getByRole("textbox", { name: "Business country" })).toHaveValue(country);
   await expect(page.locator("#organizationCurrency")).toContainText(currency);
+  const prices = page.getByRole("switch", { name: "Catalog prices include tax" });
+  await (pricesIncludeTax ? expect(prices).toBeChecked() : expect(prices).not.toBeChecked());
 }
 
 test("first run in Greece completes in the computer's time zone, and Settings show Greece and the euro in any language", async () => {
@@ -32,7 +35,7 @@ test("first run in Greece completes in the computer's time zone, and Settings sh
   await createBusinessFile(app, page, join(space.dir, "Greek Shop.korvin"));
   await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
 
-  await settingsShow("Greece", "EUR");
+  await settingsShow("Greece", "EUR", true);
   expect(await rpc(page, "settings.getSettings")).toMatchObject({
     country: "GR",
     currency: "EUR",
@@ -55,7 +58,7 @@ test("first run with Other completes with the currency the owner picked, kept ac
   await createBusinessFile(app, page, join(space.dir, "Elsewhere.korvin"), undefined, { country: "Other", currency: "CHF" });
   await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
 
-  await settingsShow("Other", "CHF");
+  await settingsShow("Other", "CHF", false);
   expect(await rpc(page, "settings.getSettings")).toMatchObject({
     country: "OTHER",
     currency: "CHF",
@@ -64,7 +67,12 @@ test("first run with Other completes with the currency the owner picked, kept ac
     documentValidity: { requiresCertifiedChannel: null, notice: { canTurnOff: true, on: true } },
   });
 
+  // The owner changes the prices-include-tax default the preset filled in.
+  await page.getByRole("switch", { name: "Catalog prices include tax" }).click();
+  await expect(page.getByRole("switch", { name: "Catalog prices include tax" })).toBeChecked();
+
   await clickMenu(app, "lock");
   await unlock(page);
-  await settingsShow("Other", "CHF");
+  await settingsShow("Other", "CHF", true);
+  expect(await rpc(page, "settings.getSettings")).toMatchObject({ pricesIncludeTax: true });
 });

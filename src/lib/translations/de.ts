@@ -4701,4 +4701,11 @@ export const de: Record<string, string> = {
   "Recorded fiscal document": "Erfasster Steuerbeleg",
   "Expiring lot": "Ablaufende Charge",
   "Follow-up due": "Wiedervorlage fällig",
+  "Catalog prices": "Katalogpreise",
+  "Catalog prices include tax": "Katalogpreise enthalten Steuern",
+  "Filled in from the business country. Price lists say this for their own prices. Sales already saved keep their totals.": "Aus dem Land des Unternehmens übernommen. Preislisten legen das für ihre eigenen Preise fest. Bereits gespeicherte Verkäufe behalten ihre Summen.",
+  "Prices include tax": "Preise enthalten Steuern",
+  "Turn off for a list whose prices are before tax, such as a wholesale list.": "Deaktivieren Sie diese Option für eine Liste mit Preisen vor Steuern, etwa eine Großhandelsliste.",
+  "Tax included": "Inkl. Steuern",
+  "Tax excluded": "Ohne Steuern",
 };

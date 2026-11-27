@@ -202,6 +202,88 @@ describe("tax-included and tax-excluded prices", () => {
   });
 });
 
+describe("a sale's prices from a price list or the catalog", () => {
+  /** Widget (12.00, GST 5%) with a 10.00 tier on a tax-included Retail list and a tax-excluded Wholesale list, each with a customer. */
+  async function listedFile() {
+    const file = await taxedFile();
+    const { service, item } = file;
+    const widget = await item("Widget", 12, "gst");
+    const gadget = await item("Gadget", 10, "gst");
+    const customerOn = async (name: string, pricesIncludeTax: boolean) => {
+      const list = await mutate(service, "priceLists.upsertPriceList", {
+        name,
+        pricesIncludeTax,
+        items: [{ catalogItemId: widget.id, minQuantity: 1, unitPrice: 10 }],
+      });
+      return (await mutate(service, "customers.upsertCustomer", { fullName: `${name} buyer`, country: "GRC", priceListId: list.id })).publicId as string;
+    };
+    return { ...file, widget, gadget, retailBuyer: await customerOn("Retail", true), tradeBuyer: await customerOn("Wholesale", false) };
+  }
+
+  it("back the tax out of a tax-included list's price and add it to a tax-excluded list's", async () => {
+    const { service, widget, retailBuyer, tradeBuyer } = await listedFile();
+
+    const retail = await sell(service, [{ catalogItemId: widget.id, unitPrice: 10 }], retailBuyer);
+    const trade = await sell(service, [{ catalogItemId: widget.id, unitPrice: 10 }], tradeBuyer);
+
+    expect(retail).toMatchObject({ amount: 10, netAmount: 9.52, taxAmount: 0.48 });
+    expect(retail.items[0]).toMatchObject({ unitPrice: 10, lineTotal: 10, netAmount: 9.52, taxAmount: 0.48 });
+    expect(trade).toMatchObject({ amount: 10.5, netAmount: 10, taxAmount: 0.5 });
+    expect(trade.items[0]).toMatchObject({ unitPrice: 10, lineTotal: 10.5, netAmount: 10, taxAmount: 0.5 });
+  });
+
+  it("take a price the list leaves to the catalog on the business default, as the price oracle says", async () => {
+    const { service, widget, gadget, tradeBuyer } = await listedFile();
+
+    const resolved = await call(service, "priceLists.getResolvedPrices", {
+      customerId: tradeBuyer,
+      lines: [
+        { catalogItemId: widget.id, quantity: 1 },
+        { catalogItemId: gadget.id, quantity: 1 },
+      ],
+    });
+    expect(resolved.prices).toEqual([
+      { catalogItemId: widget.id, quantity: 1, unitPrice: 10, source: "tier", minQuantity: 1, pricesIncludeTax: false },
+      { catalogItemId: gadget.id, quantity: 1, unitPrice: 10, source: "default", pricesIncludeTax: true },
+    ]);
+
+    const sale = await sell(service, [{ catalogItemId: gadget.id, unitPrice: 10 }], tradeBuyer);
+    expect(sale).toMatchObject({ amount: 10, netAmount: 9.52, taxAmount: 0.48 });
+  });
+
+  it("with no price list, take the catalog price on the business default, which a change switches for new sales", async () => {
+    const { service, gadget } = await listedFile();
+    const walkIn = await mutate(service, "customers.upsertCustomer", { fullName: "Walk-in", country: "GRC" });
+
+    expect(await sell(service, [{ catalogItemId: gadget.id, unitPrice: 10 }])).toMatchObject({ amount: 10, netAmount: 9.52, taxAmount: 0.48 });
+
+    await mutate(service, "settings.updateCountrySettings", { pricesIncludeTax: false });
+
+    expect(await sell(service, [{ catalogItemId: gadget.id, unitPrice: 10 }])).toMatchObject({ amount: 10.5, netAmount: 10, taxAmount: 0.5 });
+    expect(await sell(service, [{ catalogItemId: gadget.id, unitPrice: 10 }], walkIn.publicId)).toMatchObject({ amount: 10.5, netAmount: 10 });
+  });
+
+  it("stay as saved when a price list's setting or the business default changes", async () => {
+    const { service, widget, gadget, retailBuyer, tradeBuyer } = await listedFile();
+    const saved = [
+      await sell(service, [{ catalogItemId: widget.id, unitPrice: 10 }], retailBuyer),
+      await sell(service, [{ catalogItemId: widget.id, unitPrice: 10 }], tradeBuyer),
+      await sell(service, [{ catalogItemId: gadget.id, unitPrice: 10 }]),
+    ];
+
+    for (const list of await call(service, "priceLists.listPriceLists")) {
+      await mutate(service, "priceLists.upsertPriceList", { ...list, pricesIncludeTax: !list.pricesIncludeTax });
+    }
+    await mutate(service, "settings.updateCountrySettings", { pricesIncludeTax: false });
+
+    const sales = await call(service, "customerSales.listCustomerSales");
+    expect(saved.map((sale) => sales.find((s: any) => s.id === sale.id))).toEqual(saved);
+    // New sales take the new settings.
+    expect(await sell(service, [{ catalogItemId: widget.id, unitPrice: 10 }], retailBuyer)).toMatchObject({ amount: 10.5 });
+    expect(await sell(service, [{ catalogItemId: widget.id, unitPrice: 10 }], tradeBuyer)).toMatchObject({ amount: 10 });
+  });
+});
+
 describe("rounding", () => {
   it("rounds tax per line, and the sale's totals are the sums of its rounded lines", async () => {
     const { service, item } = await taxedFile();

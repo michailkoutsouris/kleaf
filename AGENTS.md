@@ -334,7 +334,13 @@ the business file, with customers' list assignment and credit limits.
 `priceLists.getResolvedPrices` is the one price oracle the sale and quote
 dialogs ask: the highest quantity tier the quantity reaches, else the list's
 percentage adjustment on the item's default price, else the default price,
-rounded to 2 decimals. Tiers refer to their list and catalog item, and
+rounded to 2 decimals. Each list keeps `pricesIncludeTax` (a new list takes the
+business default, an edit that leaves it out keeps the list's), and each
+resolved price says whether it includes tax: a tier or adjustment price as its
+list says, a plain catalog price as the business default (`pricesIncludeTax`
+in settings; `readPricesIncludeTax`, true in a file from before setup asked).
+The customer sale save takes each line's basis from the same oracle
+(`resolveCustomerPrices`). Tiers refer to their list and catalog item, and
 customers to their list, by public id under foreign keys. A list customers
 use refuses deletion, saying how many. A save replaces the list's tiers, and
 its History entry carries them (`items`), so undoing an edit puts them back
@@ -427,8 +433,9 @@ item. Saving, editing (the old lines' stock comes back, the new lines' goes
 out) and deleting a sale move stock and the customer's totals in one write
 transaction; a sale short of stock is refused (409). Prices come from the sale
 dialog, which asks `priceLists.getResolvedPrices`. Each line runs through the
-tax engine (see "Tax engine" below) with prices treated as tax-included until
-#44: `lineTotal` is the gross, and the line keeps `taxGroupId`, `netAmount`,
+tax engine (see "Tax engine" below) on the basis the price oracle gives it
+(the customer's list for a price the list sets, else the business default):
+`lineTotal` is the gross, and the line keeps `taxGroupId`, `netAmount`,
 `taxAmount` and the `taxes` snapshot, which History undo restores; the sale's
 `netAmount` and `taxAmount` are the sums of its lines. Lines no longer copy the
 catalog item's `vatRate`. A payment is the sale's
@@ -1108,6 +1115,9 @@ settings the country preset seeded (`taxCodes`, `taxGroups`,
 or replace the one with its id (`isDefault: true` makes a group the default),
 and Settings > Tax codes / Tax groups (`TaxSettingsCard`) edits them through
 `src/lib/taxes-storage.ts`. A rename keeps the label's other languages.
+Settings > Catalog prices (the same card) changes the business default
+`pricesIncludeTax` through `settings.updateCountrySettings`
+(`savePricesIncludeTax`); the price-list dialog has the per-list switch.
 Catalog items carry a default `taxGroupId`, customers an overriding one (an
 exempt group marks a customer exempt), and a sale line may name its own; a
 line's group is the first of line, customer, item, business default

@@ -56,4 +56,20 @@ describe("tax codes and groups storage routing", () => {
     });
     expect(invalidateRpcMock.mock.calls[0][0].map(String)).toContain("settings.getSettings");
   });
+
+  it("saves whether catalog prices include tax with a fresh client mutation id, refreshing the settings and resolved prices", async () => {
+    const { savePricesIncludeTax } = await import("./taxes-storage");
+
+    await savePricesIncludeTax(false);
+    await savePricesIncludeTax(true);
+
+    const [[ref, first], [, second]] = rpcMutationMock.mock.calls;
+    expect(String(ref)).toBe("settings.updateCountrySettings");
+    expect(first).toEqual({ pricesIncludeTax: false, clientMutationId: expect.stringMatching(/^cmid-/) });
+    expect(second).toEqual({ pricesIncludeTax: true, clientMutationId: expect.stringMatching(/^cmid-/) });
+    expect(second.clientMutationId).not.toBe(first.clientMutationId);
+    expect(invalidateRpcMock.mock.calls[0][0].map(String)).toEqual(
+      expect.arrayContaining(["settings.getSettings", "priceLists.getResolvedPrices"]),
+    );
+  });
 });

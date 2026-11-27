@@ -5968,4 +5968,11 @@ export const el: Record<string, string> = {
   "Recorded fiscal document": "Καταγεγραμμένο φορολογικό παραστατικό",
   "Expiring lot": "Παρτίδα που λήγει",
   "Follow-up due": "Εκκρεμές follow-up",
+  "Catalog prices": "Τιμές καταλόγου",
+  "Catalog prices include tax": "Οι τιμές καταλόγου περιλαμβάνουν φόρο",
+  "Filled in from the business country. Price lists say this for their own prices. Sales already saved keep their totals.": "Συμπληρώθηκε από τη χώρα της επιχείρησης. Οι τιμοκατάλογοι το ορίζουν για τις δικές τους τιμές. Οι πωλήσεις που έχουν ήδη αποθηκευτεί κρατούν τα σύνολά τους.",
+  "Prices include tax": "Οι τιμές περιλαμβάνουν φόρο",
+  "Turn off for a list whose prices are before tax, such as a wholesale list.": "Απενεργοποιήστε το για τιμοκατάλογο με τιμές προ φόρων, όπως έναν τιμοκατάλογο χονδρικής.",
+  "Tax included": "Με φόρο",
+  "Tax excluded": "Χωρίς φόρο",
 };
