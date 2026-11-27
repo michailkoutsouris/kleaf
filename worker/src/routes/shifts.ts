@@ -5,6 +5,7 @@
 import { and, eq, gte, isNull, lte } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { DATE_RE, TIME_RE } from "../lib/schedule";
 import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
@@ -14,8 +15,6 @@ import { personnel, workShifts, type WorkShift } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Worked hours from HH:MM..HH:MM minus break; overnight shifts roll over. */
 export function computeShiftHours(startTime: string, endTime: string, breakMinutes: number): number {

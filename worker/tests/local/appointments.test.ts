@@ -218,6 +218,17 @@ describe("staff closure rules on the internal schedule", () => {
     ...extra,
   });
 
+  it("refuses a closure, a closed day or special hours on a date that doesn't exist (STA-8)", async () => {
+    const { service, staffId } = await scheduleFile();
+    for (const args of [
+      { staffClosures: [rule(staffId, { dateFrom: "2030-02-30", dateTo: "2030-03-01" })] },
+      { closures: ["2030-02-30"] },
+      { specialHours: { "2030-02-30": { open: true, from: "09:00", to: "12:00" } } },
+    ]) {
+      await expect(saveSchedule(service, args)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    }
+  });
+
   it.each([
     { name: "a one-off day off", extra: { dateFrom: MONDAY, dateTo: MONDAY }, free: [] as string[] },
     { name: "a weekly morning off", extra: { recurrence: "weekly", weekdays: [1], allDay: false, start: "09:00", end: "10:00" }, free: ["10:00", "11:00"] },

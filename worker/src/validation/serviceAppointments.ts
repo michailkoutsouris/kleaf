@@ -3,6 +3,7 @@
 // its own errors (vehicle/customer lookup, scheduled-start required, RO
 // conversion linking) and status/appointment-type semantics.
 import {
+  calendarDate,
   idArg,
   longText,
   mutationBase,
@@ -50,8 +51,8 @@ export const serviceAppointmentsSchemas: Record<string, z.ZodTypeAny> = {
       staffId: idArg,
       serviceId: optionalIdArg,
       durationMinutes: z.number().int().min(5).max(1440).optional().nullable(),
-      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
-      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+      from: calendarDate.optional().nullable(),
+      to: calendarDate.optional().nullable(),
       excludeAppointmentId: optionalIdArg,
     })
     .passthrough(),

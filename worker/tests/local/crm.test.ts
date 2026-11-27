@@ -138,9 +138,9 @@ describe("due follow-ups", () => {
 
     const due = await read(service, "crm.listDueFollowUps", { onOrBefore: "2026-07-12" });
     expect(due.map((l: { id: string }) => l.id)).toEqual([sooner.id, later.id]);
-    await expect(read(service, "crm.listDueFollowUps", { onOrBefore: "12/07/2026" })).rejects.toMatchObject({
-      code: "VALIDATION_ERROR",
-    });
+    for (const onOrBefore of ["12/07/2026", "2026-02-30"]) {
+      await expect(read(service, "crm.listDueFollowUps", { onOrBefore })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    }
   });
 });
 
