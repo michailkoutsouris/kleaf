@@ -111,7 +111,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   recurring_expense: "Recurring expense",
   calendar_event: "Calendar event",
   calendar_source: "Calendar",
-  client_registry_entry: "Client registry entry",
+  vehicle_check_in: "Check-in entry",
   product_component: "Product component",
   bundle_component: "Bundle component",
   product_supplier: "Supplier link",

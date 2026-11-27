@@ -29,6 +29,7 @@ import {
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { SectionHeader } from "@/components/ui/section-header";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -42,11 +43,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Loader2,
   LogOut,
-  PaperPlaneRight,
   Plus,
   Trash2,
   X,
@@ -54,29 +55,31 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import {
+  addCheckInEntry,
+  closeCheckInEntry,
+  deleteCheckInEntry,
+  setCheckInAutoEntries,
+  type CheckInEntryType,
+} from "@/lib/vehicles-storage";
 
-export type ClientRegistryEntry = {
+export type CheckInEntry = {
   id: string;
   publicId: string;
   vehiclePlate: string;
   vehiclePublicId?: string | null;
   customerPublicId?: string | null;
-  entryType: "service" | "rental" | "wash" | "parking" | "other";
-  enteredAt: number;
-  exitedAt?: number | null;
+  entryType: CheckInEntryType;
+  checkedInAt: number;
+  checkedOutAt?: number | null;
   relatedEntityType?: string | null;
   relatedPublicId?: string | null;
   notes?: string | null;
-  dclStatus?: "submitted" | "failed" | null;
-  dclId?: string | null;
-  dclError?: string | null;
 };
 
-const ENTRY_TYPE_LABELS: Record<ClientRegistryEntry["entryType"], string> = {
+const ENTRY_TYPE_LABELS: Record<CheckInEntryType, string> = {
   service: "Service",
   rental: "Rental",
   wash: "Wash",
@@ -84,48 +87,55 @@ const ENTRY_TYPE_LABELS: Record<ClientRegistryEntry["entryType"], string> = {
   other: "Other",
 };
 
-const REGISTRY_QUERIES = ["clientRegistry.listEntries"];
-
 const formatWhen = (ms?: number | null) =>
   ms ? formatDate(ms, { dateStyle: "short", timeStyle: "short" }) : null;
 
 /**
- * Ψηφιακό πελατολόγιο tab (Vehicles page): the real-time vehicle entry/exit
- * log AADE requires from garages, rentals, washes and parking businesses.
- * Entries auto-append from repair orders and rentals; this tab covers
- * walk-ins, exits, transmission and corrections.
+ * The vehicle check-in log (Vehicles page): each vehicle's arrival and
+ * departure. A new repair order opens its entry while automatic entries are on
+ * (the switch here); walk-ins are checked in by hand. Nothing is transmitted.
  */
-export function ClientRegistryTab() {
+export function CheckInLogTab() {
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [plate, setPlate] = useState("");
   const [entryType, setEntryType] =
-    useState<ClientRegistryEntry["entryType"]>("service");
+    useState<CheckInEntryType>("service");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pendingDelete, setPendingDelete] =
-    useState<ClientRegistryEntry | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<CheckInEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [savingAutoEntries, setSavingAutoEntries] = useState(false);
 
-  const { data } = useRpcQuery<ClientRegistryEntry[]>(
-    api.clientRegistry.listEntries,
+  const { data } = useRpcQuery<CheckInEntry[]>(api.checkInLog.listEntries, {});
+  const allEntries = useMemo(() => data ?? [], [data]);
+  const { data: settings } = useRpcQuery<{ vehicleCheckInLog?: { autoEntries?: boolean } | null }>(
+    api.settings.getSettings,
     {},
   );
-  const allEntries = useMemo(() => data ?? [], [data]);
+  const autoEntries = settings?.vehicleCheckInLog?.autoEntries === true;
 
-  const runAction = useCallback(
-    async (
-      name: string,
-      args: Record<string, unknown>,
-      successTitle: string,
-    ) => {
+  const turnAutoEntries = async (on: boolean) => {
+    setSavingAutoEntries(true);
+    try {
+      await setCheckInAutoEntries(on);
+      toast({ title: on ? t("Automatic entries turned on") : t("Automatic entries turned off") });
+    } catch (error) {
+      toast({
+        title: t("Couldn't change the setting"),
+        description: error instanceof Error ? error.message : t("Please try again."),
+        variant: "destructive",
+      });
+    } finally {
+      setSavingAutoEntries(false);
+    }
+  };
+
+  const checkOut = useCallback(
+    async (entry: CheckInEntry) => {
       try {
-        await rpcMutation(name, {
-          ...args,
-          clientMutationId: createClientMutationId(),
-        });
-        invalidateRpc(REGISTRY_QUERIES);
-        toast({ title: successTitle });
+        await closeCheckInEntry(entry.publicId);
+        toast({ title: t("Vehicle checked out") });
       } catch (error) {
         toast({
           title: t("Something went wrong"),
@@ -143,21 +153,19 @@ export function ClientRegistryTab() {
     if (!plate.trim()) return;
     setBusy(true);
     try {
-      await rpcMutation(rpcApi.clientRegistry.registerEntry, {
+      await addCheckInEntry({
         vehiclePlate: plate.trim(),
         entryType,
         notes: notes.trim() || undefined,
-        clientMutationId: createClientMutationId(),
       });
-      invalidateRpc(REGISTRY_QUERIES);
-      toast({ title: t("Entry recorded") });
+      toast({ title: t("Vehicle checked in") });
       setDialogOpen(false);
       setPlate("");
       setNotes("");
       setEntryType("service");
     } catch (error) {
       toast({
-        title: t("Couldn't record the entry"),
+        title: t("Couldn't check the vehicle in"),
         description:
           error instanceof Error ? error.message : t("Please try again."),
         variant: "destructive",
@@ -171,11 +179,7 @@ export function ClientRegistryTab() {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      await rpcMutation(rpcApi.clientRegistry.deleteEntry, {
-        id: pendingDelete.publicId,
-        clientMutationId: createClientMutationId(),
-      });
-      invalidateRpc(REGISTRY_QUERIES);
+      await deleteCheckInEntry(pendingDelete.publicId);
       toast({ title: t("Entry deleted") });
       setPendingDelete(null);
     } catch (error) {
@@ -190,8 +194,8 @@ export function ClientRegistryTab() {
     }
   };
 
-  const columns = useMemo<ColumnDef<ClientRegistryEntry>[]>(() => {
-    const defs: ColumnDef<ClientRegistryEntry>[] = [
+  const columns = useMemo<ColumnDef<CheckInEntry>[]>(() => {
+    const defs: ColumnDef<CheckInEntry>[] = [
       {
         id: "plate",
         accessorKey: "vehiclePlate",
@@ -245,35 +249,35 @@ export function ClientRegistryTab() {
         meta: { label: t("Type") },
       },
       {
-        id: "enteredAt",
-        accessorKey: "enteredAt",
+        id: "checkedInAt",
+        accessorKey: "checkedInAt",
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Entered")} />
+          <DataTableColumnHeader column={column} label={t("Checked in")} />
         ),
         cell: ({ row }) => (
           <DataTableSecondaryText>
-            {formatWhen(row.original.enteredAt)}
+            {formatWhen(row.original.checkedInAt)}
           </DataTableSecondaryText>
         ),
         enableSorting: false,
-        meta: { label: t("Entered") },
+        meta: { label: t("Checked in") },
       },
       {
-        id: "exitedAt",
-        accessorKey: "exitedAt",
+        id: "checkedOutAt",
+        accessorKey: "checkedOutAt",
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Exited")} />
+          <DataTableColumnHeader column={column} label={t("Checked out")} />
         ),
         cell: ({ row }) =>
-          row.original.exitedAt ? (
+          row.original.checkedOutAt ? (
             <DataTableSecondaryText>
-              {formatWhen(row.original.exitedAt)}
+              {formatWhen(row.original.checkedOutAt)}
             </DataTableSecondaryText>
           ) : (
             <Badge variant="secondary">{t("On premises")}</Badge>
           ),
         enableSorting: false,
-        meta: { label: t("Exited") },
+        meta: { label: t("Checked out") },
       },
       {
         id: "source",
@@ -290,30 +294,6 @@ export function ClientRegistryTab() {
         enableSorting: false,
         meta: { label: t("Source") },
       },
-      {
-        id: "aade",
-        accessorKey: "dclStatus",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("AADE")} />
-        ),
-        cell: ({ row }) =>
-          row.original.dclStatus === "submitted" ? (
-            <Badge variant="secondary" title={row.original.dclId ?? undefined}>
-              ✓
-            </Badge>
-          ) : row.original.dclStatus === "failed" ? (
-            <Badge
-              variant="destructive"
-              title={row.original.dclError ?? undefined}
-            >
-              ✗
-            </Badge>
-          ) : (
-            <DataTablePlaceholder />
-          ),
-        enableSorting: false,
-        meta: { label: t("AADE") },
-      },
     ];
 
     defs.push({
@@ -325,37 +305,16 @@ export function ClientRegistryTab() {
           // Always-visible action buttons — never a dots menu.
           <div className="flex items-center justify-end gap-1">
             <DataTableIconActionButton
-              aria-label={t("Record exit")}
-              title={t("Record exit")}
-              disabled={entry.exitedAt != null}
-              onClick={() =>
-                void runAction(
-                  rpcApi.clientRegistry.recordExit,
-                  { id: entry.publicId },
-                  t("Exit recorded"),
-                )
-              }
+              aria-label={t("Check out")}
+              title={t("Check out")}
+              disabled={entry.checkedOutAt != null}
+              onClick={() => void checkOut(entry)}
             >
               <LogOut className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
-              aria-label={t("Transmit to AADE")}
-              title={t("Transmit to AADE")}
-              disabled={entry.dclStatus === "submitted"}
-              onClick={() =>
-                void runAction(
-                  rpcApi.clientRegistry.submitEntry,
-                  { id: entry.publicId },
-                  t("Transmitted to AADE"),
-                )
-              }
-            >
-              <PaperPlaneRight className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
               tone="danger"
               aria-label={t("Delete entry")}
-              disabled={entry.dclStatus === "submitted"}
               onClick={() => setPendingDelete(entry)}
             >
               <Trash2 className="h-4 w-4" />
@@ -365,11 +324,11 @@ export function ClientRegistryTab() {
       },
       enableSorting: false,
       enableHiding: false,
-      size: 124,
+      size: 88,
     });
 
     return defs;
-  }, [runAction]);
+  }, [checkOut]);
 
   const table = useReactTable({
     data: allEntries,
@@ -393,17 +352,34 @@ export function ClientRegistryTab() {
 
   return (
     <>
+      <SectionHeader
+        className="pt-1"
+        title={t("Arrivals and departures")}
+        actions={
+          <Field className="flex items-center gap-2">
+            <Switch
+              id="check-in-auto-entries"
+              checked={autoEntries}
+              disabled={!settings || savingAutoEntries}
+              onCheckedChange={(on) => void turnAutoEntries(on)}
+            />
+            <FieldLabel htmlFor="check-in-auto-entries" className="cursor-pointer">
+              {t("Open an entry for each new repair order")}
+            </FieldLabel>
+          </Field>
+        }
+      />
       {allEntries.length === 0 ? (
         <DataTableZeroState
           icon={<StaticModuleIcon module="vehicles" className="h-10 w-10" />}
-          title={t("No registry entries yet")}
+          title={t("No check-ins yet")}
           description={t(
-            "Vehicle entries appear here automatically from repair orders and rentals — walk-ins can be added manually.",
+            "Vehicles appear here when they arrive: on their own for each new repair order while automatic entries are on, or added by hand for walk-ins.",
           )}
           action={
             <Button onClick={() => setDialogOpen(true)}>
               <Plus className="h-4 w-4" />
-              {t("Record entry")}
+              {t("Check in a vehicle")}
             </Button>
           }
         />
@@ -412,7 +388,7 @@ export function ClientRegistryTab() {
           <DataTableToolbar table={table}>
             <Button variant="outline" onClick={() => setDialogOpen(true)}>
               <Plus className="h-4 w-4" />
-              {t("Record entry")}
+              {t("Check in a vehicle")}
             </Button>
           </DataTableToolbar>
         </DataTable>
@@ -424,21 +400,21 @@ export function ClientRegistryTab() {
       >
         <FormDialogShell
           module="vehicles"
-          title={t("Record entry")}
+          title={t("Check in a vehicle")}
           description={t(
-            "Log a vehicle entering the premises (walk-in wash, parking, or a missed automatic entry).",
+            "Record a vehicle arriving: a walk-in wash, parking, or an arrival a repair order did not record.",
           )}
           contentClassName="sm:max-w-lg"
         >
           <form className="space-y-4" onSubmit={submitManualEntry}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="cre-plate">
+                <FieldLabel htmlFor="check-in-plate">
                   {t("Vehicle plate")}{" "}
                   <span className="korvin-dialog-required">*</span>
                 </FieldLabel>
                 <Input
-                  id="cre-plate"
+                  id="check-in-plate"
                   value={plate}
                   placeholder={t("e.g. ΑΒΧ-1234")}
                   onChange={(e) => setPlate(e.target.value)}
@@ -447,21 +423,19 @@ export function ClientRegistryTab() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="cre-type">{t("Type")}</FieldLabel>
+                <FieldLabel htmlFor="check-in-type">{t("Type")}</FieldLabel>
                 <Select
                   value={entryType}
                   onValueChange={(v) =>
-                    setEntryType(v as ClientRegistryEntry["entryType"])
+                    setEntryType(v as CheckInEntryType)
                   }
                 >
-                  <SelectTrigger id="cre-type">
+                  <SelectTrigger id="check-in-type">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {(
-                      Object.keys(ENTRY_TYPE_LABELS) as Array<
-                        ClientRegistryEntry["entryType"]
-                      >
+                      Object.keys(ENTRY_TYPE_LABELS) as CheckInEntryType[]
                     ).map((value) => (
                       <SelectItem key={value} value={value}>
                         {t(ENTRY_TYPE_LABELS[value])}
@@ -472,9 +446,9 @@ export function ClientRegistryTab() {
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="cre-notes">{t("Notes")}</FieldLabel>
+              <FieldLabel htmlFor="check-in-notes">{t("Notes")}</FieldLabel>
               <Textarea
-                id="cre-notes"
+                id="check-in-notes"
                 value={notes}
                 placeholder={t("Optional")}
                 onChange={(e) => setNotes(e.target.value)}
@@ -494,7 +468,7 @@ export function ClientRegistryTab() {
               </Button>
               <Button type="submit" disabled={busy || !plate.trim()}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus />}
-                {busy ? t("Saving…") : t("Record entry")}
+                {busy ? t("Saving…") : t("Check in a vehicle")}
               </Button>
             </FormDialogFooter>
           </form>
@@ -507,9 +481,7 @@ export function ClientRegistryTab() {
         onConfirm={confirmDelete}
         isLoading={deleting}
         title={t("Delete entry?")}
-        description={t(
-          "Only untransmitted entries can be deleted. Corrections to transmitted entries happen at AADE.",
-        )}
+        description={t("The entry leaves the check-in log. You can undo this from History.")}
         itemName={pendingDelete?.vehiclePlate}
       />
     </>

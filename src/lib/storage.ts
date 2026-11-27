@@ -3027,7 +3027,8 @@ const getLowStockItems = async (): Promise<InventoryItem[]> =>
 
 // ============ STOCK MOVEMENTS ============
 
-const INVENTORY_STOCK_RPC_QUERIES = [
+/** What a stock change can alter: movements, counts, serials and lots, items and the pages listing them. */
+export const INVENTORY_STOCK_RPC_QUERIES = [
   "inventory.listStockMovements",
   "inventory.listStockCounts",
   "inventory.listCountDueItems",

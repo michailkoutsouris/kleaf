@@ -1,14 +1,14 @@
 // Vehicles operation client-side storage helpers.
 //
-// Every mutation is a direct, awaited RPC to the Worker with a fresh
-// `clientMutationId` (server-side receipt dedupe) followed by TanStack
-// Query invalidation of the vehicles page-data query. Repair orders,
-// appointments, sales listings and rentals all live in the single
-// `pageData.getVehiclesPageData` payload, so invalidating it refreshes
-// every collection on the page.
+// Every mutation is a direct, awaited RPC with a fresh `clientMutationId`
+// (receipt dedupe) followed by TanStack Query invalidation of what it changed.
+// Repair orders, appointments, sales listings and rentals all live in the
+// single `pageData.getVehiclesPageData` payload; the vehicle check-in log has
+// its own `checkInLog.listEntries`.
 
 import {
   createClientPublicId,
+  INVENTORY_STOCK_RPC_QUERIES,
   type InventoryItem,
 } from "@/lib/storage";
 import {
@@ -18,7 +18,11 @@ import {
 } from "@/lib/rpc-client";
 import { invalidateRpc, removeRpcPageRow, upsertRpcPageRow } from "@/lib/query-client";
 
-const VEHICLES_RPC_QUERIES = ["pageData.getVehiclesPageData"] as const;
+// The command palette searches vehicles.listVehicles.
+const VEHICLES_RPC_QUERIES = ["pageData.getVehiclesPageData", "vehicles.listVehicles"] as const;
+export const CHECK_IN_LOG_RPC_QUERIES = ["checkInLog.listEntries"] as const;
+/** A repair order's write: the vehicles page, and the check-in entry a new order opens. */
+const REPAIR_ORDER_RPC_QUERIES = [...VEHICLES_RPC_QUERIES, ...CHECK_IN_LOG_RPC_QUERIES];
 /** What an appointment change can alter: the pages that list appointments, a staff member's free slots and the calendar. */
 export const APPOINTMENTS_RPC_QUERIES = [
   "pageData.getVehiclesPageData",
@@ -364,7 +368,8 @@ export async function deleteVehicle(id: string, cascade = false) {
     },
   );
   removeRpcPageRow("pageData.getVehiclesPageData", "vehicles", id);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  // A cascade takes its open repair orders and upcoming appointments with it.
+  invalidateRpc([...new Set([...VEHICLES_RPC_QUERIES, ...APPOINTMENTS_RPC_QUERIES])]);
   return saved;
 }
 
@@ -497,7 +502,7 @@ export async function saveRepairOrder(
     { ...args, clientMutationId: createClientMutationId() },
   );
   upsertRpcPageRow("pageData.getVehiclesPageData", "repairOrders", saved);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(REPAIR_ORDER_RPC_QUERIES);
   return saved;
 }
 
@@ -510,7 +515,7 @@ export async function deleteRepairOrder(
     { id, clientMutationId: createClientMutationId() },
   );
   removeRpcPageRow("pageData.getVehiclesPageData", "repairOrders", id);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(REPAIR_ORDER_RPC_QUERIES);
   return saved;
 }
 
@@ -523,43 +528,54 @@ export async function updateRepairOrderStatus(
     rpcApi.repairOrders.updateRepairOrderStatus,
     { id, status, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(REPAIR_ORDER_RPC_QUERIES);
   return saved;
 }
 
-export async function completeRepairOrder(
-  id: string,
-  options?: { stockMovementIds?: string[]; clientMutationId?: string },
-) {
-  const args = stripUndefined({
-    id,
-    stockMovements: options?.stockMovementIds
-      ? options.stockMovementIds.map((movementId) => ({ movementId }))
-      : undefined,
-  });
+export async function completeRepairOrder(id: string) {
   const saved = await rpcMutation<RepairOrderRecord>(
     rpcApi.repairOrders.completeRepairOrder,
-    { ...args, clientMutationId: createClientMutationId() },
+    { id, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  // Completion takes the parts out of stock and closes the order's check-in entry.
+  invalidateRpc([...REPAIR_ORDER_RPC_QUERIES, ...INVENTORY_STOCK_RPC_QUERIES]);
   return saved;
 }
 
-async function invoiceRepairOrder(args: {
-  id: string;
-  paymentMethod: CustomerSalePaymentMethod;
-  saleDate?: string;
-}) {
-  const saved = await rpcMutation<RepairOrderRecord>(
-    rpcApi.repairOrders.invoiceRepairOrder,
-    {
-      id: args.id,
-      paymentMethod: args.paymentMethod,
-      saleDate: args.saleDate,
-      clientMutationId: createClientMutationId(),
-    },
-  );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+// ── Vehicle check-in log ────────────────────────────────────────────
+
+export type CheckInEntryType = "service" | "rental" | "wash" | "parking" | "other";
+
+/** A walk-in, or an entry a repair order did not open on its own. */
+export async function addCheckInEntry(entry: { vehiclePlate: string; entryType: CheckInEntryType; notes?: string }) {
+  const saved = await rpcMutation(rpcApi.checkInLog.addEntry, {
+    ...stripUndefined(entry),
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(CHECK_IN_LOG_RPC_QUERIES);
+  return saved;
+}
+
+/** Records the vehicle's departure. */
+export async function closeCheckInEntry(id: string) {
+  const saved = await rpcMutation(rpcApi.checkInLog.closeEntry, { id, clientMutationId: createClientMutationId() });
+  invalidateRpc(CHECK_IN_LOG_RPC_QUERIES);
+  return saved;
+}
+
+export async function deleteCheckInEntry(id: string) {
+  const saved = await rpcMutation(rpcApi.checkInLog.deleteEntry, { id, clientMutationId: createClientMutationId() });
+  invalidateRpc(CHECK_IN_LOG_RPC_QUERIES);
+  return saved;
+}
+
+/** Whether a new repair order opens its check-in entry on its own (a setting the country preset seeded). */
+export async function setCheckInAutoEntries(autoEntries: boolean) {
+  const saved = await rpcMutation(rpcApi.settings.updateCountrySettings, {
+    vehicleCheckInLog: { autoEntries },
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(["settings.getSettings"]);
   return saved;
 }
 
@@ -682,7 +698,8 @@ export async function convertAppointmentToRepairOrder(
       clientMutationId: createClientMutationId(),
     },
   );
-  invalidateRpc(APPOINTMENTS_RPC_QUERIES);
+  // The new order opens its check-in entry as any new order does.
+  invalidateRpc([...APPOINTMENTS_RPC_QUERIES, ...CHECK_IN_LOG_RPC_QUERIES]);
   return saved;
 }
 
