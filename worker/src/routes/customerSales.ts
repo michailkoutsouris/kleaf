@@ -22,9 +22,11 @@ import {
 } from "../local/customerSaleStock";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runOrgMutation } from "../local/mutations";
+import { businessToday } from "../lib/zonedDateTime";
 import {
   customers,
   customerSaleItems,
+  customerSaleItemStockImpacts,
   customerSales,
   productsServices,
   roundTo,
@@ -38,6 +40,7 @@ import { customerHandlers } from "./customers";
 import { mapCustomer } from "./pageData";
 import { resolveCustomerPrices } from "./priceLists";
 import { readTaxSettings, taxLine } from "./settings";
+import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
@@ -136,6 +139,8 @@ interface PreparedItem {
   taxAmount: number;
   taxes: LineTax[];
   notes?: string;
+  /** The serials or lots the line chose for the tracked item it takes. */
+  detail?: TrackingDetail;
 }
 
 /**
@@ -183,6 +188,7 @@ async function prepareSaleItems(
       taxAmount: taxed.taxAmount,
       taxes: taxed.taxes,
       notes: toOptionalString(raw.notes),
+      detail: raw.serials?.length || raw.lots?.length ? { serials: cleanSerials(raw.serials), lots: cleanLots(raw.lots) } : undefined,
     });
   }
   const total = money(items.reduce((sum, item) => sum + item.lineTotal, 0));
@@ -289,6 +295,22 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
   });
 }
 
+/** A detail's units in a comparable form: its serials, or its lots with their quantities. */
+const pickKey = (detail: TrackingDetail) =>
+  JSON.stringify([[...(detail.serials ?? [])].sort(), (detail.lots ?? []).map((l) => `${l.lotNumber}:${l.quantity}`).sort()]);
+
+/** Whether every line that chose serials or lots already holds exactly those. */
+async function samePicks(db: Db, orgId: string, salePublicId: string, items: PreparedItem[]) {
+  const picking = items.filter((item) => item.detail);
+  if (picking.length === 0) return true;
+  const impacts = await loadCustomerSaleStockImpacts(db, orgId, salePublicId);
+  return picking.every((item) => {
+    const lineId = item.requestedItemId ? normalizePublicId(item.requestedItemId) : undefined;
+    const held = mergeTrackingDetails(impacts.filter((i) => i.customerSaleItemId === lineId).map((i) => i.trackingDetail));
+    return pickKey(held) === pickKey(mergeTrackingDetails([item.detail]));
+  });
+}
+
 // What a History snapshot carries besides the sale row, so an undo can restore
 // the lines and the stock without the rows still being as they were.
 const snapshotItem = (i: SaleItem) => ({
@@ -319,6 +341,7 @@ const snapshotImpact = (i: CustomerSaleItemStockImpact) => ({
   impactSource: i.impactSource,
   sourceProductServiceId: i.sourceProductServiceId,
   sourceProductServicePublicId: i.sourceProductServicePublicId,
+  trackingDetail: i.trackingDetail,
   notes: i.notes,
 });
 const snapshot = async (db: Db, orgId: string, sale: Sale) => ({
@@ -328,7 +351,7 @@ const snapshot = async (db: Db, orgId: string, sale: Sale) => ({
 });
 
 /** Resolves, checks and applies the stock the lines take, and records each impact. */
-async function takeStock(db: Db, orgId: string, salePublicId: string, lines: Array<SaleItem & { prepared: PreparedItem }>) {
+async function takeStock(db: Db, orgId: string, salePublicId: string, lines: Array<SaleItem & { prepared: PreparedItem }>, today: string) {
   const impacts = await resolveCustomerSaleStockImpacts(
     db,
     orgId,
@@ -337,6 +360,7 @@ async function takeStock(db: Db, orgId: string, salePublicId: string, lines: Arr
       quantity: Number(line.quantity ?? 0),
       product: line.prepared.catalog,
       notes: line.notes ?? undefined,
+      detail: line.prepared.detail,
       stockImpactId: line.prepared.requestedStockImpactId,
       stockMovementId: line.prepared.requestedStockMovementId,
       stockReversalMovementId: line.prepared.requestedStockReversalMovementId,
@@ -344,7 +368,7 @@ async function takeStock(db: Db, orgId: string, salePublicId: string, lines: Arr
   );
   await assertCustomerSaleStockAvailability(db, orgId, impacts);
   if (impacts.length === 0) return;
-  await applyCustomerSaleStockImpacts(db, { organizationId: orgId, salePublicId, impacts });
+  await applyCustomerSaleStockImpacts(db, { organizationId: orgId, salePublicId, impacts, today });
   await persistCustomerSaleStockImpacts(db, { organizationId: orgId, customerSalePublicId: salePublicId, impacts });
 }
 
@@ -406,7 +430,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
   // The same sale id sent again with a fresh client mutation id: the same sale is fine, a different one is refused.
   const existing = await getSaleRow(tx, orgId, publicId);
   if (existing) {
-    if (!isEquivalent(existing, await loadActiveSaleItems(tx, orgId, publicId), fields)) {
+    if (!isEquivalent(existing, await loadActiveSaleItems(tx, orgId, publicId), fields) || !(await samePicks(tx, orgId, publicId, fields.items))) {
       throw new HttpError(409, "Sale ID already exists with different details");
     }
     return { result: { success: true }, touchedSyncIds: touchedSyncIds(existing, args) };
@@ -430,7 +454,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
       ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }),
     })
     .returning();
-  await takeStock(tx, orgId, publicId, await createSaleItems(tx, orgId, publicId, fields.items));
+  await takeStock(tx, orgId, publicId, await createSaleItems(tx, orgId, publicId, fields.items), businessToday(session));
   await applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
   await logEntityActivity(
     { db: tx, session, args },
@@ -446,7 +470,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   }
   const { customer, fields } = await readSaleFields(tx, orgId, args);
   const currentItems = await loadActiveSaleItems(tx, orgId, current.publicId);
-  if (isEquivalent(current, currentItems, fields)) {
+  if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, orgId, current.publicId, fields.items))) {
     return { result: { success: true, id: current.publicId }, touchedSyncIds: touchedSyncIds(current, args) };
   }
   const before = await snapshot(tx, orgId, current);
@@ -495,7 +519,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
     });
   }
   await retireSaleItems(tx, currentItems);
-  await takeStock(tx, orgId, current.publicId, await createSaleItems(tx, orgId, current.publicId, fields.items));
+  await takeStock(tx, orgId, current.publicId, await createSaleItems(tx, orgId, current.publicId, fields.items), businessToday(session));
   await logEntityActivity(
     { db: tx, session, args },
     { action: "update", entityType: "customer_sale", before, after: await snapshot(tx, orgId, updated[0]) },
@@ -507,12 +531,19 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
 
 const listCustomerSales: RpcHandler = async ({ db, session }) => {
   const orgId = session.organizationId;
-  const [sales, allItems, allCustomers] = await Promise.all([
+  const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
     db.select().from(customerSaleItems).where(eq(customerSaleItems.organizationId, orgId)),
     db.select().from(customers).where(eq(customers.organizationId, orgId)),
+    db.select().from(customerSaleItemStockImpacts).where(eq(customerSaleItemStockImpacts.organizationId, orgId)),
   ]);
   const customersByPublicId = new Map(allCustomers.map((c) => [c.publicId, c]));
+  // The serials or lots each line took, for the sale dialog to show and keep on an edit.
+  const picksByLine = new Map<string, TrackingDetail[]>();
+  for (const impact of allImpacts) {
+    if (impact.deletedAt != null || !impact.trackingDetail) continue;
+    picksByLine.set(impact.customerSaleItemId, [...(picksByLine.get(impact.customerSaleItemId) ?? []), impact.trackingDetail]);
+  }
   const itemsBySale = new Map<string, SaleItem[]>();
   for (const item of allItems) {
     if (item.deletedAt != null) continue;
@@ -561,6 +592,7 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
             unitLabel: i.unitLabel ?? null,
             categoryCode: i.categoryCode ?? null,
             categoryLabel: i.categoryLabel ?? null,
+            ...mergeTrackingDetails(picksByLine.get(i.publicId) ?? []),
           })),
       };
     });

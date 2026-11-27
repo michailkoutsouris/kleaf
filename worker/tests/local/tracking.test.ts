@@ -1,7 +1,7 @@
 // Parity fixture ported from scripts/tracking-test.ts, on a fresh business
-// file: serial and lot registers with their strict rules. The cases that need
-// purchase-order receiving, customer sales or repair orders stay in that script
-// until those modules are on the business file.
+// file: serial and lot registers with their strict rules, and customer sales
+// of tracked items (the script's last cases). Purchase-order receiving is in
+// purchase-orders.test.ts, repair-order consumption in repair-orders.test.ts.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -340,5 +340,172 @@ describe("a movement on a tracked item", () => {
       expect.objectContaining({ lotNumber: "L-3", quantityRemaining: 5 }),
     ]);
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 14 });
+  });
+});
+
+describe("a customer sale of tracked items", () => {
+  /**
+   * The serial file's Camera (A1-A3) and an Oil holding lots L-SEP (10, expiring
+   * 2026-09-15) and L-AUG (5, 2026-08-01), each sold through a made-in-house
+   * catalog product that takes one unit per unit sold.
+   */
+  async function shopFile() {
+    const file = await serialFile();
+    const { service, item: camera } = file;
+    const oil = await mutate(service, "inventory.upsertInventoryItem", { sku: "LOT-1", name: "Oil 5W30", currentStock: 0, trackingMode: "lot" });
+    await mutate(service, "inventory.createStockMovement", {
+      itemId: oil.id,
+      movementType: "in",
+      quantity: 15,
+      lots: [
+        { lotNumber: "L-SEP", quantity: 10, expiryDate: "2026-09-15" },
+        { lotNumber: "L-AUG", quantity: 5, expiryDate: "2026-08-01" },
+      ],
+    });
+    const product = async (name: string, inventoryItemId: string) => {
+      const created = await mutate(service, "catalog.upsertCatalogItem", {
+        customName: name,
+        defaultPrice: 50,
+        itemType: "product",
+        isMadeInHouse: true,
+        manualTemplate: { templateName: name },
+      });
+      await mutate(service, "productComponents.upsertProductComponent", { productId: created.id, inventoryItemId, quantityRequired: 1 });
+      return created.id as string;
+    };
+    const cameraProduct = await product("Camera (retail)", camera.id);
+    const oilProduct = await product("Oil (retail)", oil.id);
+    const db = await inspect(file.path);
+    const serials = () =>
+      Object.fromEntries(db.all("SELECT serial_number, status FROM inventory_serials ORDER BY serial_number").map((s) => [s.serial_number, s.status]));
+    const lots = () => Object.fromEntries(db.all("SELECT lot_number, quantity_remaining FROM inventory_lots ORDER BY lot_number").map((l) => [l.lot_number, l.quantity_remaining]));
+    const stock = () => Object.fromEntries(db.all("SELECT sku, current_stock FROM inventory_items ORDER BY sku").map((i) => [i.sku, i.current_stock]));
+    const sale = (items: Array<Record<string, unknown>>) => ({
+      id: "SAL-TRKT0001",
+      syncId: "SAL-TRKT0001",
+      date: "2026-07-12",
+      paymentMethod: "cash",
+      items: items.map((line, index) => ({ id: `SLI-TRKT000${index + 1}`, quantity: 1, unitPrice: 50, ...line })),
+    });
+    return { ...file, db, cameraProduct, oilProduct, serials, lots, stock, sale };
+  }
+  const saleEntries = async (service: LocalService) =>
+    ((await call(service, "activity.list")).entries as Array<{ id: string; entityType: string; action: string }>).filter(
+      (e) => e.entityType === "customer_sale",
+    );
+
+  it("takes out exactly the chosen serials and lots, and lists them on the sale's lines", async () => {
+    const { service, cameraProduct, oilProduct, serials, lots, stock, sale } = await shopFile();
+    await mutate(
+      service,
+      "customerSales.upsertCustomerSale",
+      sale([
+        { catalogItemId: cameraProduct, quantity: 2, serials: ["A3", "A2"] },
+        { catalogItemId: oilProduct, quantity: 7, lots: [{ lotNumber: "L-SEP", quantity: 7 }] },
+      ]),
+    );
+
+    expect(serials()).toEqual({ A1: "in_stock", A2: "sold", A3: "sold" });
+    expect(lots()).toEqual({ "L-AUG": 5, "L-SEP": 3 });
+    expect(stock()).toEqual({ "LOT-1": 8, "SER-1": 1 });
+    const [listed] = await call(service, "customerSales.listCustomerSales");
+    expect(listed.items).toEqual([
+      expect.objectContaining({ serials: ["A3", "A2"] }),
+      expect.objectContaining({ lots: [{ lotNumber: "L-SEP", quantity: 7, expiryDate: "2026-09-15" }] }),
+    ]);
+    // The sold serial is found with its sale.
+    expect((await call(service, "tracking.lookupSerial", { serialNumber: "A3" })).matches).toEqual([
+      expect.objectContaining({ status: "sold", soldRefType: "customer_sale", soldRefId: "SAL-TRKT0001" }),
+    ]);
+  });
+
+  it("refuses an unknown serial or a short lot, writing nothing", async () => {
+    const { service, cameraProduct, oilProduct, serials, lots, stock, sale } = await shopFile();
+    const save = (line: Record<string, unknown>) => mutate(service, "customerSales.upsertCustomerSale", sale([line]));
+
+    await expect(save({ catalogItemId: cameraProduct, serials: ["ZZ-9"] })).rejects.toMatchObject(refusal(409, "Serial ZZ-9 is not in stock"));
+    await expect(save({ catalogItemId: oilProduct, quantity: 6, lots: [{ lotNumber: "L-AUG", quantity: 6 }] })).rejects.toMatchObject(
+      refusal(409, "Lot L-AUG has only 5 remaining"),
+    );
+    await expect(save({ catalogItemId: cameraProduct, quantity: 2, serials: ["A1"] })).rejects.toMatchObject(refusal(400, "exactly 2 serial"));
+
+    expect(serials()).toEqual({ A1: "in_stock", A2: "in_stock", A3: "in_stock" });
+    expect(lots()).toEqual({ "L-AUG": 5, "L-SEP": 10 });
+    expect(stock()).toEqual({ "LOT-1": 15, "SER-1": 3 });
+    expect(await call(service, "customerSales.listCustomerSales")).toEqual([]);
+  });
+
+  it("picks the oldest serial and the earliest-expiring lot when none are chosen", async () => {
+    const { service, cameraProduct, oilProduct, serials, lots, sale } = await shopFile();
+    await mutate(service, "customerSales.upsertCustomerSale", sale([{ catalogItemId: cameraProduct }, { catalogItemId: oilProduct, quantity: 7 }]));
+
+    expect(serials()).toEqual({ A1: "sold", A2: "in_stock", A3: "in_stock" });
+    expect(lots()).toEqual({ "L-AUG": 0, "L-SEP": 8 });
+  });
+
+  it("moves nothing twice for a repeated client mutation id", async () => {
+    const { service, db, cameraProduct, oilProduct, serials, lots, stock, sale } = await shopFile();
+    const args = {
+      ...sale([
+        { catalogItemId: cameraProduct, serials: ["A2"] },
+        { catalogItemId: oilProduct, quantity: 2, lots: [{ lotNumber: "L-AUG", quantity: 2 }] },
+      ]),
+      clientMutationId: crypto.randomUUID(),
+    };
+    await call(service, "customerSales.upsertCustomerSale", args);
+    await call(service, "customerSales.upsertCustomerSale", args);
+
+    expect(serials()).toEqual({ A1: "in_stock", A2: "sold", A3: "in_stock" });
+    expect(lots()).toEqual({ "L-AUG": 3, "L-SEP": 10 });
+    expect(stock()).toEqual({ "LOT-1": 13, "SER-1": 2 });
+    expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements WHERE movement_type = 'sale'")[0].n).toBe(2);
+  });
+
+  it("gives the old units back and takes the new ones when an edit changes the picks, and undoing the edit swaps them back", async () => {
+    const { service, cameraProduct, serials, stock, sale } = await shopFile();
+    await mutate(service, "customerSales.upsertCustomerSale", sale([{ catalogItemId: cameraProduct, serials: ["A1"] }]));
+    await mutate(service, "customerSales.upsertCustomerSale", sale([{ catalogItemId: cameraProduct, serials: ["A3"] }]));
+
+    expect(serials()).toEqual({ A1: "in_stock", A2: "in_stock", A3: "sold" });
+    expect(stock()).toMatchObject({ "SER-1": 2 });
+
+    // Undoing the edit in History gives A3 back and takes A1 again.
+    const edit = (await saleEntries(service)).find((e) => e.action === "update")!;
+    expect(await mutate(service, "activity.reverse", { id: edit.id })).toEqual({ reversed: true });
+    expect(serials().A3).toBe("in_stock");
+    expect(serials().A1).not.toBe("in_stock");
+    expect(stock()).toMatchObject({ "SER-1": 2 });
+  });
+
+  it("is undone in History: undoing its creation restores the units, undoing its deletion takes the same ones again", async () => {
+    const { service, cameraProduct, oilProduct, serials, lots, stock, sale } = await shopFile();
+    const lines = sale([
+      { catalogItemId: cameraProduct, serials: ["A2"] },
+      { catalogItemId: oilProduct, quantity: 7, lots: [{ lotNumber: "L-SEP", quantity: 4 }, { lotNumber: "L-AUG", quantity: 3 }] },
+    ]);
+    await mutate(service, "customerSales.upsertCustomerSale", lines);
+    const [created] = await saleEntries(service);
+
+    expect(await mutate(service, "activity.reverse", { id: created.id })).toEqual({ reversed: true });
+    expect(serials()).toEqual({ A1: "in_stock", A2: "in_stock", A3: "in_stock" });
+    expect(lots()).toEqual({ "L-AUG": 5, "L-SEP": 10 });
+    expect(stock()).toEqual({ "LOT-1": 15, "SER-1": 3 });
+
+    // Sold again (a new sale id), deleted, and the deletion undone.
+    await mutate(service, "customerSales.upsertCustomerSale", {
+      ...lines,
+      id: "SAL-TRKT0002",
+      syncId: "SAL-TRKT0002",
+      items: lines.items.map(({ id, ...line }) => line),
+    });
+    await mutate(service, "customerSales.deleteCustomerSale", { id: "SAL-TRKT0002" });
+    expect(serials()).toEqual({ A1: "in_stock", A2: "in_stock", A3: "in_stock" });
+    const deleted = (await saleEntries(service)).find((e) => e.action === "delete")!;
+
+    expect(await mutate(service, "activity.reverse", { id: deleted.id })).toEqual({ reversed: true });
+    expect(serials()).toMatchObject({ A1: "in_stock", A3: "in_stock" });
+    expect(serials().A2).not.toBe("in_stock");
+    expect(lots()).toEqual({ "L-AUG": 2, "L-SEP": 6 });
+    expect(stock()).toEqual({ "LOT-1": 8, "SER-1": 2 });
   });
 });

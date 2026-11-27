@@ -225,6 +225,13 @@
       "when": 1795783677170,
       "tag": "0031_document_line_taxes",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1795785797967,
+      "tag": "0032_sale_impact_tracking_detail",
+      "breakpoints": true
     }
   ]
 }

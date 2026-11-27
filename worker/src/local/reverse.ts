@@ -11,7 +11,7 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { descriptorFor, type EntityDescriptor } from "../lib/activity";
 import { generatePublicIdCandidate } from "../lib/publicIds";
-import { invertTrackedDetail, itemTrackingMode, type TrackingDetail } from "../routes/tracking";
+import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "../routes/tracking";
 import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../session";
 import type { LocalDb } from "./database";
@@ -520,12 +520,16 @@ function compensateStock(tx: LocalDb, organizationId: string, entry: ActivityEnt
 
 /** Gives back the stock the sale's live impacts took and retires them. */
 function returnSaleStock(tx: LocalDb, organizationId: string, entryId: string, salePublicId: string, now: number) {
-  const taken = tx.all<{ inventory_item_id: string; quantity: number }>(sql`
-    SELECT inventory_item_id, sum(quantity_consumed) AS quantity FROM customer_sale_item_stock_impacts
+  const taken = tx.all<{ inventory_item_id: string; quantity: number; details: string }>(sql`
+    SELECT inventory_item_id, sum(quantity_consumed) AS quantity, json_group_array(json(tracking_detail)) AS details
+    FROM customer_sale_item_stock_impacts
     WHERE organization_id = ${organizationId} AND customer_sale_id = ${salePublicId} AND deleted_at IS NULL
     GROUP BY inventory_item_id`);
-  for (const { inventory_item_id, quantity } of taken) {
-    adjustStock(tx, organizationId, entryId, inventoryItem(tx, organizationId, inventory_item_id), Number(quantity), now);
+  for (const { inventory_item_id, quantity, details } of taken) {
+    const item = inventoryItem(tx, organizationId, inventory_item_id);
+    // A tracked item gets back exactly the serials or lots the sale took.
+    const detail = item && itemTrackingMode(trackedItem(item)) ? mergeTrackingDetails(JSON.parse(details)) : null;
+    adjustStock(tx, organizationId, entryId, item, Number(quantity), now, detail);
   }
   tx.run(sql`
     UPDATE customer_sale_item_stock_impacts SET deleted_at = ${now}, "version" = COALESCE("version", 1) + 1, updated_at = ${now}
@@ -562,7 +566,9 @@ function restoreSaleLines(tx: LocalDb, organizationId: string, entryId: string, 
     (i) => i.inventoryItemId && Number(i.quantityConsumed) > 0,
   );
   for (const impact of impacts) {
-    adjustStock(tx, organizationId, entryId, inventoryItem(tx, organizationId, impact.inventoryItemId), -Number(impact.quantityConsumed), now);
+    const item = inventoryItem(tx, organizationId, impact.inventoryItemId);
+    const detail = item && itemTrackingMode(trackedItem(item)) ? ((impact.trackingDetail as TrackingDetail | null) ?? null) : null;
+    adjustStock(tx, organizationId, entryId, item, -Number(impact.quantityConsumed), now, detail);
   }
   restore("customer_sale_item_stock_impacts", impacts, (i) => ({
     customer_sale_item_id: i.customerSaleItemId,
@@ -571,6 +577,7 @@ function restoreSaleLines(tx: LocalDb, organizationId: string, entryId: string, 
     impact_source: i.impactSource ?? "reversal",
     source_product_service_id: i.sourceProductServiceId ?? null,
     source_product_service_public_id: i.sourceProductServicePublicId ?? null,
+    tracking_detail: i.trackingDetail ?? null,
     notes: i.notes ?? null,
   }));
 }
