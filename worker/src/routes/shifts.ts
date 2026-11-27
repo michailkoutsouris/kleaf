@@ -143,7 +143,7 @@ const upsertShift: RpcHandler = async ({ pool, session, args }) => {
         .where(and(eq(personnel.organizationId, orgId), eq(personnel.publicId, personnelId)))
         .limit(1);
       if (!person || person.deletedAt != null) {
-        throw new HttpError(404, "Person not found");
+        throw new HttpError(404, "Staff member not found");
       }
 
       const now = Date.now();

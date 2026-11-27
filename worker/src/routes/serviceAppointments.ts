@@ -287,7 +287,7 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
       const vehicle = args.vehicleId ? await getVehicle(db, orgId, String(args.vehicleId)) : null;
       if (args.vehicleId && !vehicle) throw new HttpError(404, "Vehicle not found");
       const assignedPerson = args.personnelId ? await getPersonnel(db, orgId, String(args.personnelId)) : null;
-      if (args.personnelId && !assignedPerson) throw new HttpError(404, "Personnel record not found");
+      if (args.personnelId && !assignedPerson) throw new HttpError(404, "Staff member not found");
       const service = args.serviceId ? await getService(db, orgId, String(args.serviceId)) : null;
       if (args.serviceId && !service) throw new HttpError(404, "Appointment topic not found");
       let customerPublicId: string | null = null;
