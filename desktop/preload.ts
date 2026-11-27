@@ -5,6 +5,12 @@ import { contextBridge, ipcRenderer } from "electron";
 contextBridge.exposeInMainWorld("korvinDesktop", {
   // Read once, synchronously, so the first render already formats in it.
   systemLocale: ipcRenderer.sendSync("korvin:system-locale") as string,
+  // The frameless window: who draws its buttons, read once so the first render already leaves their room.
+  windowChrome: ipcRenderer.sendSync("korvin:window-chrome") as { platform: string; controls: "native" | "custom" },
+  windowState: () => ipcRenderer.invoke("korvin:window-state"),
+  windowControl: (command: string) => ipcRenderer.invoke("korvin:window-control", command),
+  menuCommand: (id: string) => ipcRenderer.invoke("korvin:menu-command", id),
+  onWindowState: (callback: (state: unknown) => void) => subscribe("korvin:window-state", callback),
   status: () => ipcRenderer.invoke("korvin:status"),
   setLanguage: (language: string) => ipcRenderer.send("korvin:language", language),
   create: (passphrase: string, setup: { country: string; currency?: string | null }) =>

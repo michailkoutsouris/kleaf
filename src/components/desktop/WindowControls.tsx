@@ -1,0 +1,100 @@
+// The window has no native title bar (desktop/window-chrome.ts). Where the OS
+// draws no window buttons (Windows, Linux), the top bar and the gate's logo
+// bar show these: the application menu, which a frameless window has no menu
+// bar for, then minimise, maximise or restore, and close. On macOS the traffic
+// lights and the system menu bar do the same job and this renders nothing.
+import { Fragment, useEffect, useState } from "react";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { FolderOpen, Lock, LogOut, Menu, PlusIcon } from "@/components/ui/phosphor-icons";
+import { desktop, type KorvinDesktop, type MenuCommand, type WindowState } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
+
+const RESTING: WindowState = { maximized: false, fullScreen: false };
+
+/** This window's state, kept current by the shell. */
+export function useWindowState(api: KorvinDesktop | undefined = desktop): WindowState {
+  const [state, setState] = useState(RESTING);
+  useEffect(() => {
+    if (!api) return;
+    let live = true;
+    void api.windowState().then((now) => live && setState(now));
+    const stop = api.onWindowState(setState);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [api]);
+  return state;
+}
+
+/** Whether macOS's traffic lights sit over the window's top-left corner (they leave in full screen). */
+export const hasTrafficLights = (api: KorvinDesktop | undefined, state: WindowState) =>
+  api?.windowChrome.platform === "darwin" && api.windowChrome.controls === "native" && !state.fullScreen;
+
+// One-pixel glyphs on a 10px grid, as the OS draws them.
+const glyph = { width: 10, height: 10, viewBox: "0 0 10 10", fill: "none", stroke: "currentColor", strokeWidth: 1, "aria-hidden": true } as const;
+
+const MENU_ITEMS: Array<{ id: MenuCommand; label: string; keys: string; icon: typeof Lock; separated?: boolean }> = [
+  { id: "new-window", label: "New Window", keys: "Ctrl+N", icon: PlusIcon },
+  { id: "open-business-file", label: "Open Business File…", keys: "Ctrl+O", icon: FolderOpen },
+  { id: "lock", label: "Lock", keys: "Ctrl+L", icon: Lock, separated: true },
+  { id: "quit", label: "Quit", keys: "Ctrl+Q", icon: LogOut, separated: true },
+];
+
+export function WindowControls({ api = desktop }: { api?: KorvinDesktop }) {
+  const state = useWindowState(api);
+  if (!api || api.windowChrome.controls !== "custom") return null;
+  const restore = state.maximized || state.fullScreen;
+
+  return (
+    <div className="korvin-no-drag ml-1 flex shrink-0 items-center self-stretch" data-window-controls>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="korvin-window-control" data-control="menu" aria-label={t("Application menu")} data-tip={t("Application menu")}>
+            <Menu className="size-4" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" sideOffset={4} className="min-w-[17rem]">
+          {MENU_ITEMS.map(({ id, label, keys, icon: Icon, separated }) => (
+            <Fragment key={id}>
+              {separated ? <DropdownMenuSeparator /> : null}
+              <DropdownMenuItem aria-keyshortcuts={keys.replace("Ctrl", "Control")} onClick={() => void api.menuCommand(id)}>
+                <Icon className="size-4" />
+                {t(label)}
+                <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </Fragment>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <button type="button" className="korvin-window-control" data-control="minimize" aria-label={t("Minimize")} data-tip={t("Minimize")} onClick={() => void api.windowControl("minimize")}>
+        <svg {...glyph}>
+          <path d="M0 5.5h10" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="korvin-window-control"
+        data-control="maximize"
+        aria-label={restore ? t("Restore") : t("Maximize")}
+        data-tip={restore ? t("Restore") : t("Maximize")}
+        onClick={() => void api.windowControl("toggle-maximize")}
+      >
+        <svg {...glyph}>{restore ? <path d="M2.5 2.5v-2h7v7h-2M.5 2.5h7v7h-7z" /> : <path d="M.5.5h9v9h-9z" />}</svg>
+      </button>
+      <button type="button" className="korvin-window-control" data-control="close" aria-label={t("Close window")} data-tip={t("Close window")} onClick={() => void api.windowControl("close")}>
+        <svg {...glyph}>
+          <path d="M0 0l10 10M10 0L0 10" />
+        </svg>
+      </button>
+    </div>
+  );
+}

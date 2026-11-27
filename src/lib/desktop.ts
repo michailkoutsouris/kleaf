@@ -49,9 +49,28 @@ export type LocalConnectorState = { supported: boolean; on: boolean };
 
 export { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "./idle-periods";
 
+/**
+ * The window has no native title bar (desktop/window-chrome.ts). `controls`
+ * says who draws minimise, maximise and close: "native" is macOS and its
+ * traffic lights, "custom" the app's top bar (Windows and Linux).
+ */
+export type WindowChrome = { platform: string; controls: "native" | "custom" };
+export type WindowCommand = "minimize" | "toggle-maximize" | "close";
+export type WindowState = { maximized: boolean; fullScreen: boolean };
+/** The application menu's commands the top bar offers where the OS shows no menu bar. */
+export type MenuCommand = "new-window" | "open-business-file" | "lock" | "quit";
+
 export type KorvinDesktop = {
   /** The computer's locale for formats (Electron's app.getSystemLocale()), e.g. "de-DE". */
   systemLocale: string;
+  windowChrome: WindowChrome;
+  windowState(): Promise<WindowState>;
+  /** Minimises, maximises (or restores) or closes this window. */
+  windowControl(command: WindowCommand): Promise<void>;
+  /** Runs an item of the application menu, as its keyboard shortcut would. */
+  menuCommand(id: MenuCommand): Promise<void>;
+  /** This window was maximised, restored, or entered or left full screen. */
+  onWindowState(callback: (state: WindowState) => void): () => void;
   status(): Promise<DesktopReply<BusinessFileStatus>>;
   /** The interface language, for the shell's own dialogs and notification. */
   setLanguage(language: string): void;
