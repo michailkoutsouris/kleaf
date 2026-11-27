@@ -39,13 +39,10 @@ const CUSTOMER_SEGMENT_STYLES: Record<
     className?: string;
   }
 > = {
-  new: { variant: "secondary", icon: Sparkles },
-  regular: { variant: "default", icon: UserCheck },
-  vip: {
-    variant: "default",
-    icon: Crown,
-    className: "bg-primary text-primary-foreground",
-  },
+  // Only VIP takes the accent; the other segments stay neutral.
+  new: { variant: "outline", icon: Sparkles },
+  regular: { variant: "secondary", icon: UserCheck },
+  vip: { variant: "default", icon: Crown },
   inactive: {
     variant: "outline",
     icon: CircleOff,

@@ -27,6 +27,10 @@ vi.mock("@/lib/query-client", async (importOriginal) => ({
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+// The customer dialog shows every group of fields at once, the tax group among them.
+vi.mock("@/hooks/use-tax-settings", () => ({
+  useTaxSettings: () => ({ settings: { taxCodes: [], taxGroups: [], defaultTaxGroup: null }, loaded: true, language: "en", wording: () => "" }),
+}));
 
 // Fabricated Greek ΑΦΜ numbers: 123456783 passes the checksum, 123456784 does not.
 const WARNING = /doesn't look like a valid Tax ID \(AFM\)/;

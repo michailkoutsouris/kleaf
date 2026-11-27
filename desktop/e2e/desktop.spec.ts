@@ -405,7 +405,8 @@ test("customers are imported from a CSV file in the window, shown in History and
   await createBusinessFile(app, page, join(space.dir, "Import Test.korvin"));
   await goTo(page, "/operations/customers");
 
-  await page.getByRole("button", { name: "Import" }).click();
+  // With no customers yet, the empty list offers Import too: the first is the top bar's.
+  await page.getByRole("button", { name: "Import" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Import customers" });
   await dialog.getByLabel("File").setInputFiles({
     name: "clients.csv",

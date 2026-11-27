@@ -125,6 +125,7 @@ describe("CustomersTable card display", () => {
     const user = userEvent.setup();
 
     renderCustomersTable();
+    await user.click(screen.getByRole("button", { name: /show as cards/i }));
 
     const customerCard = screen
       .getByText("Petros Example")
@@ -161,12 +162,13 @@ describe("CustomersTable card display", () => {
     );
   });
 
-  it("filters customer type from the table toolbar when table view is active", async () => {
+  it("opens as a table and filters customer type from its toolbar, with the type column hidden", async () => {
     const user = userEvent.setup();
 
     renderCustomersTable();
 
-    await user.click(screen.getByRole("button", { name: /show as table/i }));
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Type" })).not.toBeInTheDocument();
 
     const toolbar = screen.getByRole("toolbar");
     await user.click(within(toolbar).getByRole("button", { name: "Type" }));

@@ -55,7 +55,63 @@ describe("CustomerDialog local-first submit", () => {
     await user.type(screen.getByLabelText(/full name/i), "Jonas Beispiel");
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
-    await waitFor(() => expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ country: "DEU" })));
+    // The phone field's calling-code prefill alone is not a phone number.
+    await waitFor(() => expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ country: "DEU", phone: null })));
+  });
+
+  it("opens an existing customer with their own phone number and keeps it on save", async () => {
+    const user = userEvent.setup();
+    updateCustomerMock.mockResolvedValue(undefined);
+    const customer = {
+      id: "CUS-PHONE1",
+      store_id: 0,
+      customer_type: "individual" as const,
+      full_name: "Has A Phone",
+      phone: "+306900005281",
+      country: "GRC",
+      customer_since: "2026-01-01T00:00:00.000Z",
+      total_purchases: 0,
+      total_visits: 0,
+      average_purchase_value: 0,
+      customer_segment: "new" as const,
+      preferred_contact_method: "email" as const,
+      marketing_consent: false,
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z",
+      version: 1,
+    };
+
+    // As on the customers page: the dialog is there closed, then opens on a customer.
+    const { rerender } = render(<CustomerDialog open={false} onClose={vi.fn()} onUpdate={vi.fn()} />);
+    rerender(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} customer={customer} />);
+
+    expect(await screen.findByLabelText("Phone")).toHaveValue("+306900005281");
+    await user.click(screen.getByRole("button", { name: /update customer/i }));
+    await waitFor(() =>
+      expect(updateCustomerMock).toHaveBeenCalledWith("CUS-PHONE1", expect.objectContaining({ phone: "+306900005281" })),
+    );
+  });
+
+  it("refuses an empty name and a malformed email under their own fields, and saves once they are corrected", async () => {
+    const user = userEvent.setup();
+    saveCustomerMock.mockResolvedValue({ id: "CUS-000001" });
+
+    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    await user.type(screen.getByLabelText("Email"), "not-an-address");
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+
+    const name = screen.getByLabelText(/full name/i);
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveAccessibleDescription("Customer name is required");
+    expect(name).toHaveFocus();
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription("Invalid email format");
+    expect(saveCustomerMock).not.toHaveBeenCalled();
+
+    await user.type(name, "Maria Example");
+    expect(name).not.toHaveAttribute("aria-invalid");
+    await user.clear(screen.getByLabelText("Email"));
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+    await waitFor(() => expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ full_name: "Maria Example" })));
   });
 
   it("closes after the local save promise resolves", async () => {
@@ -103,7 +159,6 @@ describe("CustomerDialog local-first submit", () => {
     render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
 
     await user.type(screen.getByLabelText(/full name/i), "Exporter");
-    await user.click(screen.getByRole("tab", { name: "Preferences" }));
     const taxGroup = screen.getByRole("combobox", { name: "Tax group" });
     expect(taxGroup).toHaveTextContent("Each item's own tax group");
     await user.click(taxGroup);
@@ -165,7 +220,6 @@ describe("CustomerDialog local-first submit", () => {
     render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
 
     await user.type(screen.getByLabelText(/full name/i), "Maria Example");
-    await user.click(screen.getByRole("tab", { name: /contact details/i }));
     await user.type(screen.getByRole("textbox", { name: "Address" }), "Odos Ermou 42, 2nd floor");
     await user.type(screen.getByRole("textbox", { name: "City" }), "Athens");
     await user.type(screen.getByRole("textbox", { name: "Postal Code" }), "105 63");

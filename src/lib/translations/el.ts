@@ -1791,8 +1791,6 @@ export const el: Record<string, string> = {
     "Επιλέξτε πρότυπο καταλόγου για το πωλήσιμο είδος",
   "Use this when the linked catalog item is produced internally.":
     "Χρησιμοποιήστε το όταν το συνδεδεμένο στοιχείο καταλόγου παράγεται εσωτερικά.",
-  "Profiles, order history and sales contribution remain unchanged with clearer visual hierarchy.":
-    "Τα προφίλ, το ιστορικό παραγγελιών και η συμβολή πωλήσεων παραμένουν ίδια, με καθαρότερη οπτική ιεράρχηση.",
   "Profit per unit": "Κέρδος ανά μονάδα",
   Quantity: "Ποσότητα",
   "Quantity must be greater than zero":

@@ -1413,8 +1413,6 @@ export const en: Record<string, string> = {
     "Select a catalog template for the sellable item",
   "Use this when the linked catalog item is produced internally.":
     "Use this when the linked catalog item is produced internally.",
-  "Profiles, order history and sales contribution remain unchanged with clearer visual hierarchy.":
-    "Profiles, order history and sales contribution remain unchanged with clearer visual hierarchy.",
   "Profit per unit": "Profit per unit",
   Quantity: "Quantity",
   "Quantity must be greater than zero": "Quantity must be greater than zero",

@@ -1111,7 +1111,6 @@ export const fr: Record<string, string> = {
   "Selling price is required when the item is sellable": "Le prix de vente est obligatoire lorsque l'article est vendable",
   "Select a catalog template for the sellable item": "Sélectionnez un modèle de catalogue pour l'article vendable",
   "Use this when the linked catalog item is produced internally.": "Utilisez cette option lorsque l'article du catalogue associé est produit en interne.",
-  "Profiles, order history and sales contribution remain unchanged with clearer visual hierarchy.": "Les profils, l'historique des commandes et la contribution aux ventes restent inchangés, avec une hiérarchie visuelle plus claire.",
   "Profit per unit": "Bénéfice par unité",
   "Quantity": "Quantité",
   "Quantity must be greater than zero": "La quantité doit être supérieure à zéro",

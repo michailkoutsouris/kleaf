@@ -12,6 +12,7 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowUpDown,
+  Building2,
   CalendarDays,
   ChevronDown,
   ChevronUp,
@@ -77,7 +78,6 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
   DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import {
   Dialog,
@@ -151,7 +151,8 @@ const CustomersTable = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("full_name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
-  const [viewMode, setViewMode] = useState<ViewMode>("cards");
+  // The list opens as a table: the compact, sortable view. Cards stay one click away.
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
   const [cardDisplayMode, setCardDisplayMode] = useState<CardDisplayMode>(
     getInitialCardDisplayMode,
   );
@@ -366,10 +367,12 @@ const CustomersTable = ({
         ),
         cell: ({ row }) => {
           const customer = row.original;
-          const typeMeta = getCustomerTypeMeta(customer.customer_type);
+          // A business is listed under its contact; its company name follows when it differs.
+          const company =
+            customer.company_name && customer.company_name !== customer.full_name ? customer.company_name : null;
           return (
-            <div className="flex min-w-0 items-center gap-3">
-              <Avatar className="h-8 w-8 rounded-md border border-border bg-secondary text-muted-foreground">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Avatar className="h-6 w-6 rounded-sm border border-border bg-secondary text-secondary-foreground">
                 <LocalAvatarImage
                   kind="customer"
                   id={customer.id}
@@ -377,22 +380,19 @@ const CustomersTable = ({
                   alt={customer.full_name}
                   className="object-cover"
                 />
-                <AvatarFallback className="rounded-md bg-secondary text-[0.68rem] font-semibold">
-                  {customer.avatar_url ? (
-                    getCustomerInitials(customer)
+                {/* A person shows their initials, a business the building glyph: the type at a glance. */}
+                <AvatarFallback className="rounded-sm bg-secondary text-[0.625rem] font-semibold">
+                  {customer.customer_type === "business" ? (
+                    <Building2 className="h-3.5 w-3.5" />
                   ) : (
-                    <typeMeta.icon className="h-4 w-4" />
+                    getCustomerInitials(customer)
                   )}
                 </AvatarFallback>
               </Avatar>
-              <DataTableTextStack className="min-w-0">
-                <DataTablePrimaryText>
-                  {customer.full_name}
-                </DataTablePrimaryText>
-                {customer.company_name ? (
-                  <DataTableSecondaryText>{customer.company_name}</DataTableSecondaryText>
-                ) : null}
-              </DataTableTextStack>
+              <span className="flex min-w-0 items-baseline gap-2">
+                <DataTablePrimaryText data-row-primary>{customer.full_name}</DataTablePrimaryText>
+                {company ? <DataTableSecondaryText>{company}</DataTableSecondaryText> : null}
+              </span>
             </div>
           );
         },
@@ -408,8 +408,8 @@ const CustomersTable = ({
         cell: ({ row }) => {
           const typeMeta = getCustomerTypeMeta(row.original.customer_type);
           return (
-            <div className="flex items-center gap-1 text-sm">
-              <typeMeta.icon className="h-4 w-4" />
+            <div className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
+              <typeMeta.icon className="h-3.5 w-3.5" />
               {typeMeta.label}
             </div>
           );
@@ -422,30 +422,34 @@ const CustomersTable = ({
         },
       },
       {
-        id: "contact",
-        accessorFn: (customer) => `${customer.email ?? ""} ${customer.phone ?? ""}`,
+        id: "email",
+        accessorFn: (customer) => customer.email ?? "",
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Contact")} />
+          <DataTableColumnHeader column={column} label={t("Email")} />
         ),
-        cell: ({ row }) => {
-          const customer = row.original;
-          return (
-            <DataTableTextStack className="text-sm">
-              {customer.email ? (
-                <DataTableSecondaryText>{customer.email}</DataTableSecondaryText>
-              ) : null}
-              {customer.phone ? (
-                <DataTableSecondaryText>
-                  {formatPhoneDisplayValue(customer.phone) || customer.phone}
-                </DataTableSecondaryText>
-              ) : null}
-              {!customer.email && !customer.phone ? (
-                <DataTablePlaceholder>-</DataTablePlaceholder>
-              ) : null}
-            </DataTableTextStack>
-          );
-        },
-        meta: { label: t("Contact") },
+        cell: ({ row }) =>
+          row.original.email ? (
+            <span className="block max-w-[16rem] truncate">{row.original.email}</span>
+          ) : (
+            <DataTablePlaceholder>-</DataTablePlaceholder>
+          ),
+        meta: { label: t("Email") },
+      },
+      {
+        id: "phone",
+        accessorFn: (customer) => customer.phone ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Phone")} />
+        ),
+        cell: ({ row }) =>
+          row.original.phone ? (
+            <span className="whitespace-nowrap">
+              {formatPhoneDisplayValue(row.original.phone) || row.original.phone}
+            </span>
+          ) : (
+            <DataTablePlaceholder>-</DataTablePlaceholder>
+          ),
+        meta: { label: t("Phone") },
       },
       {
         id: "lastPurchase",
@@ -502,7 +506,7 @@ const CustomersTable = ({
         const customer = row.original;
         return (
           <div
-            className="flex items-center justify-end gap-1"
+            className="flex items-center justify-end gap-0.5"
             onClick={(event) => event.stopPropagation()}
           >
             <DataTableIconActionButton
@@ -532,7 +536,7 @@ const CustomersTable = ({
       },
       enableSorting: false,
       enableHiding: false,
-      size: 132,
+      size: 112,
     });
     return defs;
   }, [onEdit, segmentFilterOptions, typeFilterOptions, currencyCode]);
@@ -545,6 +549,8 @@ const CustomersTable = ({
       pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
       // Actions stay visible while the table scrolls horizontally.
       columnPinning: { right: ["actions"] },
+      // The avatar already tells a person from a business; the column is one click away in Columns.
+      columnVisibility: { type: false },
     },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),

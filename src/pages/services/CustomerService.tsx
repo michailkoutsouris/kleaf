@@ -21,7 +21,6 @@ import { PriceListsDialog } from "@/components/customers/PriceListsDialog";
 import { CUSTOMER_IMPORT, ImportDialog } from "@/components/import/ImportDialog";
 import { Tag, Upload } from "@/components/ui/phosphor-icons";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -133,12 +132,9 @@ const CustomerService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.customers}
+        // No per-module page accent: this page is on the single cobalt accent (DESIGN.md).
         kicker={t("Build and maintain strong customer relationships")}
         title={t("Customers")}
-        description={t(
-          "Profiles, order history and sales contribution remain unchanged with clearer visual hierarchy."
-        )}
         showInitialSkeleton={showInitialSkeleton}
         initialSkeleton={
           <ServicePageInitialSkeleton
@@ -171,25 +167,31 @@ const CustomerService = () => {
           </div>
         }
       >
-        <div className="space-y-4 section-change">
+        <div className="space-y-3 section-change">
           <SectionHeader title={t("Client book")} />
           {customerServerError && customers.length > 0 ? (
             <StaleDataNotice />
           ) : null}
           {hasResolvedCustomerPage && customers.length === 0 ? (
             <Card>
-              <CardContent className="py-10">
+              <CardContent className="py-6">
                 <EmptyState
-                  icon={<StaticModuleIcon module="customers" className="h-10 w-10" />}
+                  icon={<StaticModuleIcon module="customers" />}
                   title={t("No customers yet")}
                   description={t(
                     "Add your first customer to start tracking relationships and sales history."
                   )}
                   action={
-                    <Button onClick={handleAddCustomer}>
-                      <Plus className="h-4 w-4" />
-                      {t("Add Customer")}
-                    </Button>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button variant="outline" onClick={() => setImportOpen(true)}>
+                        <Upload className="h-4 w-4" />
+                        {t("Import")}
+                      </Button>
+                      <Button onClick={handleAddCustomer}>
+                        <Plus className="h-4 w-4" />
+                        {t("Add Customer")}
+                      </Button>
+                    </div>
                   }
                 />
               </CardContent>
