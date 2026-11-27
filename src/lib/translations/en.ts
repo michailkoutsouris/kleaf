@@ -5222,6 +5222,8 @@ export const en: Record<string, string> = {
   "received stock": "received stock",
   "consumed part": "consumed part",
   "invoiced repair order": "invoiced repair order",
+  "completed rental agreement": "completed rental agreement",
+  "sold vehicle sales listing": "sold vehicle sales listing",
   "Scan barcode": "Scan barcode",
   "Point the camera at the barcode.": "Point the camera at the barcode.",
   "Starting camera…": "Starting camera…",

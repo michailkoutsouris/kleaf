@@ -4904,6 +4904,8 @@ export const el: Record<string, string> = {
   "received stock": "παραληφθέν απόθεμα",
   "consumed part": "αναλωμένο ανταλλακτικό",
   "invoiced repair order": "τιμολογημένη εντολή επισκευής",
+  "completed rental agreement": "ολοκληρωμένη συμφωνία ενοικίασης",
+  "sold vehicle sales listing": "αγγελία πώλησης οχήματος που πουλήθηκε",
   // Barcode camera scanner (inventory dialogs)
   "Scan barcode": "Σάρωση barcode",
   "Point the camera at the barcode.": "Στρέψτε την κάμερα στο barcode.",

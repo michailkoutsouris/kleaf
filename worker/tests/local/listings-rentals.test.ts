@@ -333,3 +333,87 @@ describe("what listing and rental changes leave alone", () => {
     expect(await mutate(service, "vehicles.deleteVehicle", { id: dealerId })).toEqual({ success: true });
   });
 });
+
+describe("listings and rentals in History", () => {
+  type Entry = { id: string; action: string; entityType: string; entityPublicId: string; changeSource: string; reversible: boolean };
+  /** The History entries about one record, oldest first. */
+  const history = async (service: LocalService, publicId: string) =>
+    ((await call(service, "activity.list")).entries as Entry[]).filter((entry) => entry.entityPublicId === publicId).reverse();
+  const undo = (service: LocalService, entry: Entry) => mutate(service, "activity.reverse", { id: entry.id });
+
+  it("records a listing's create, edit, status change and delete from the desktop app, and undoes each", async () => {
+    const { service, dealerId } = await dealership();
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "draft", askingPrice: 9000 });
+    await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { id: listing.id, vehicleId: dealerId, listingStatus: "draft", askingPrice: 9500 });
+    await mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, listingStatus: "available" });
+    await mutate(service, "vehicleSalesListings.deleteVehicleSalesListing", { id: listing.id });
+
+    const [created, edited, listed, deleted] = await history(service, listing.id);
+    for (const [entry, action] of [[created, "create"], [edited, "update"], [listed, "update"], [deleted, "delete"]] as const) {
+      expect(entry).toMatchObject({ action, entityType: "vehicle_sales_listing", changeSource: "desktop", reversible: true });
+    }
+    const get = () => call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id });
+    expect(await undo(service, deleted)).toEqual({ reversed: true });
+    expect(await get()).toMatchObject({ listingStatus: "available", askingPrice: 9500 });
+    expect(await undo(service, listed)).toEqual({ reversed: true });
+    expect((await get()).listingStatus).toBe("draft");
+    expect(await undo(service, edited)).toEqual({ reversed: true });
+    expect((await get()).askingPrice).toBe(9000);
+    expect(await undo(service, created)).toEqual({ reversed: true });
+    expect(await get()).toBeNull();
+  });
+
+  it("records a rental's create, edit, status change and delete, and undoing its creation takes its check-in entry with it", async () => {
+    const { service, customerId, fleetId } = await dealership({ country: "GR" });
+    const rentalArgs = { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 };
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", rentalArgs);
+    await mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, dailyRate: 60 });
+    await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, agreementStatus: "active" });
+    await mutate(service, "rentalAgreements.deleteRentalAgreement", { id: rental.id });
+
+    const [created, edited, activated, deleted] = await history(service, rental.id);
+    for (const [entry, action] of [[created, "create"], [edited, "update"], [activated, "update"], [deleted, "delete"]] as const) {
+      expect(entry).toMatchObject({ action, entityType: "rental_agreement", changeSource: "desktop", reversible: true });
+    }
+    const get = () => call(service, "rentalAgreements.getRentalAgreement", { id: rental.id });
+    expect(await undo(service, deleted)).toEqual({ reversed: true });
+    expect(await get()).toMatchObject({ agreementStatus: "active", dailyRate: 60, totalAmount: 180 });
+    expect(await undo(service, activated)).toEqual({ reversed: true });
+    expect((await get()).agreementStatus).toBe("reserved");
+    expect(await undo(service, edited)).toEqual({ reversed: true });
+    expect(await get()).toMatchObject({ dailyRate: 50, totalAmount: 150 });
+
+    expect(await call(service, "checkInLog.listEntries")).toHaveLength(1);
+    expect(await undo(service, created)).toEqual({ reversed: true });
+    expect(await get()).toBeNull();
+    expect(await call(service, "checkInLog.listEntries")).toEqual([]);
+  });
+
+  it("records closing a rental and selling a listing, which History does not undo once they recorded a sale", async () => {
+    const { service, customerId, dealerId, fleetId } = await dealership();
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", {
+      vehicleId: fleetId,
+      customerId,
+      pickupAt: "2026-06-01",
+      expectedReturnAt: "2026-06-04",
+      dailyRate: 50,
+    });
+    await mutate(service, "rentalAgreements.closeRentalAgreement", { id: rental.id, actualReturnAt: "2026-06-04", paymentMethod: "card" });
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available" });
+    await mutate(service, "vehicleSalesListings.markVehicleSalesListingSold", {
+      id: listing.id,
+      soldToCustomerId: customerId,
+      soldPrice: 9000,
+      soldAt: "2026-06-10",
+      paymentMethod: "transfer",
+    });
+
+    const [rentalCreated, closed] = await history(service, rental.id);
+    const [listingCreated, sold] = await history(service, listing.id);
+    expect(closed).toMatchObject({ action: "update", entityType: "rental_agreement", changeSource: "desktop" });
+    expect(sold).toMatchObject({ action: "update", entityType: "vehicle_sales_listing", changeSource: "desktop" });
+    for (const entry of [rentalCreated, closed, listingCreated, sold]) {
+      expect(await call(service, "activity.reverseAnalyze", { id: entry.id })).toMatchObject({ canReverse: false });
+    }
+  });
+});
