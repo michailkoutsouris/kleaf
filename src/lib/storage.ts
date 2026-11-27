@@ -8,6 +8,7 @@ import {
   rpcQuery,
 } from "@/lib/rpc-client";
 import {
+  invalidateAllRpc,
   invalidateRpc,
   removeRpcListRow,
   removeRpcPageRow,
@@ -2200,13 +2201,16 @@ export interface ReverseActivityResult {
   reason?: string;
 }
 
-/** Undoes one History entry. The caller refreshes every query on success:
+/** Undoes one History entry. Once it is undone, every query refreshes:
  *  an undo can restore or remove records in any module. */
-export const reverseActivity = (id: string) =>
-  rpcMutation<ReverseActivityResult>(rpcApi.activity.reverse, {
+export const reverseActivity = async (id: string) => {
+  const result = await rpcMutation<ReverseActivityResult>(rpcApi.activity.reverse, {
     id,
     clientMutationId: createClientMutationId(),
   });
+  if (result?.reversed || result?.alreadyReversed) invalidateAllRpc();
+  return result;
+};
 
 // ============ PERSONNEL ============
 

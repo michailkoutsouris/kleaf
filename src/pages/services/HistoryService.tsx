@@ -36,7 +36,6 @@ import { EmptyState } from "@/components/ui/state";
 import { toast } from "@/hooks/use-toast";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { queryClient } from "@/lib/query-client";
 import { reverseActivity } from "@/lib/storage";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -368,9 +367,6 @@ const HistoryService = () => {
           description: t("The change has been undone and the record restored."),
         });
         setTarget(null);
-        // A reversal restores/removes real records across domains, so refresh
-        // every cached query, not just the activity list.
-        void queryClient.invalidateQueries({ queryKey: ["rpc"] });
       } else if (result?.blockers && result.blockers.length > 0) {
         setAnalysis((prev) =>
           prev ? { ...prev, canReverse: false, blockers: result.blockers! } : prev,
@@ -381,7 +377,6 @@ const HistoryService = () => {
           description: t("This action has already been reversed, so nothing changed."),
         });
         setTarget(null);
-        void queryClient.invalidateQueries({ queryKey: ["rpc"] });
       } else {
         toast({
           title: t("Couldn't reverse this action"),

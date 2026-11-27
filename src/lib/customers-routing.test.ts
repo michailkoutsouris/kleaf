@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpcMutationMock = vi.hoisted(() => vi.fn());
 const rpcQueryMock = vi.hoisted(() => vi.fn());
 const invalidateRpcMock = vi.hoisted(() => vi.fn());
+const invalidateAllRpcMock = vi.hoisted(() => vi.fn());
 const upsertRpcListRowMock = vi.hoisted(() => vi.fn());
 const removeRpcListRowMock = vi.hoisted(() => vi.fn());
 const createClientMutationIdMock = vi.hoisted(() => vi.fn(() => "cmid-test"));
@@ -28,6 +29,7 @@ vi.mock("@/lib/rpc-client", async () => {
 
 vi.mock("@/lib/query-client", () => ({
   invalidateRpc: (...args: unknown[]) => invalidateRpcMock(...args),
+  invalidateAllRpc: () => invalidateAllRpcMock(),
   upsertRpcListRow: (...args: unknown[]) => upsertRpcListRowMock(...args),
   removeRpcListRow: (...args: unknown[]) => removeRpcListRowMock(...args),
   upsertRpcPageRow: () => {},
@@ -210,6 +212,7 @@ describe("History undo routing", () => {
   beforeEach(() => {
     vi.resetModules();
     rpcMutationMock.mockReset();
+    invalidateAllRpcMock.mockReset();
   });
 
   it("undoes an entry as a mutation with a fresh client mutation id", async () => {
@@ -222,5 +225,25 @@ describe("History undo routing", () => {
       id: "entry-1",
       clientMutationId: "cmid-test",
     });
+  });
+
+  // An undo can restore or remove records in any module, so every query refreshes.
+  it.each([{ reversed: true }, { reversed: false, alreadyReversed: true }])(
+    "refreshes every query once the entry is undone (%o)",
+    async (result) => {
+      rpcMutationMock.mockResolvedValue(result);
+      const { reverseActivity } = await import("./storage");
+
+      await reverseActivity("entry-1");
+      expect(invalidateAllRpcMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("refreshes nothing when a live record blocks the undo", async () => {
+    rpcMutationMock.mockResolvedValue({ reversed: false, blockers: [{ label: "Invoice", count: 1 }] });
+    const { reverseActivity } = await import("./storage");
+
+    await reverseActivity("entry-1");
+    expect(invalidateAllRpcMock).not.toHaveBeenCalled();
   });
 });

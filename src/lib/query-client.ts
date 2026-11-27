@@ -38,7 +38,12 @@ export const queryClient = new QueryClient({
 
 // A change committed in any window (or by an agent) refreshes what this window
 // shows. The local service announces it after the commit; nothing polls.
-desktop?.onChanged(() => void queryClient.invalidateQueries({ queryKey: ["rpc"] }));
+desktop?.onChanged(() => invalidateAllRpc());
+
+/** Refreshes every RPC query, for a change that can touch any module. */
+export function invalidateAllRpc(): void {
+  void queryClient.invalidateQueries({ queryKey: ["rpc"] });
+}
 
 export type ScopeInvalidationOptions = { remove?: boolean };
 
