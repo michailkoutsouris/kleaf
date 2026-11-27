@@ -130,12 +130,15 @@ describe("vehicles on the business file", () => {
     const owned = await mutate(service, "vehicles.upsertVehicle", { ownership: "customer", customerId, make: "VW", model: "Golf" });
     await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4" });
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId: owned.id, status: "in_progress", items: [] });
+    const labor = await mutate(service, "catalog.upsertCatalogItem", { customName: "Labor", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Labor" } });
 
     const page = await call(service, "pageData.getVehiclesPageData");
     expect(page.vehicles.map((vehicle: any) => vehicle.model)).toEqual(["A4", "Golf"]);
     expect(page.repairOrders.map((row: any) => row.id)).toEqual([order.id]);
     expect(page.customers.map((row: any) => row.id)).toEqual([customerId]);
     expect(page.listings).toEqual([]);
+    // The repair order dialog picks catalog items by publicId.
+    expect(page.productsServices).toMatchObject([{ id: labor.id, publicId: labor.id, customName: "Labor" }]);
     expect(page.metrics).toMatchObject({ totalVehicles: 2, customerVehicles: 1, dealerStock: 1, rentalFleet: 0, openRepairOrders: 1 });
   });
 });

@@ -318,7 +318,10 @@ const getVehiclesPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
   const listings: unknown[] = [];
   return {
     vehicles: vehicleRows, repairOrders, appointments, listings, rentals,
-    customers: customerRows.map(mapCustomer), productsServices, inventoryItems,
+    customers: customerRows.map(mapCustomer),
+    // The repair order dialog keys catalog items by publicId.
+    productsServices: productsServices.map((item) => ({ ...item, publicId: item.id })),
+    inventoryItems,
     metrics: calculateVehiclesMetrics(
       { vehicles: vehicleRows, repairOrders, appointments, listings, rentals },
       ctx.session.timeZone,
