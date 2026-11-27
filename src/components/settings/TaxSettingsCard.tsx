@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createClientPublicId } from "@/lib/storage";
-import { saveTaxCode, saveTaxGroup } from "@/lib/taxes-storage";
+import { savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "@/lib/taxes-storage";
 import { pickWording, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
 
 export const TAX_KIND_LABELS: Record<TaxKind, string> = {
@@ -55,18 +55,37 @@ const joined = (parts: ReactNode[], separator = " · ") =>
   ));
 
 /**
- * Settings → tax codes and tax groups, seeded from the country preset at setup.
- * Each save adds or replaces one code or group; sales already saved keep the
- * taxes they were saved with.
+ * Settings → whether catalog prices include tax, tax codes and tax groups, all
+ * seeded from the country preset at setup. Each save adds or replaces one code
+ * or group; sales already saved keep the taxes they were saved with.
  */
 export function TaxSettingsCard() {
-  const { settings, wording } = useTaxSettings();
+  const { settings, pricesIncludeTax, wording } = useTaxSettings();
   const [code, setCode] = useState<Editing<TaxCode>>(null);
   const [group, setGroup] = useState<Editing<TaxGroup>>(null);
   const codes = settings.taxCodes ?? [];
+  const prices = useSaving();
 
   return (
     <>
+      <SettingsSection title={t("Catalog prices")}>
+        <SettingsPanel>
+          <SettingsRow
+            title={t("Catalog prices include tax")}
+            description={t(
+              "Filled in from the business country. Price lists say this for their own prices. Sales already saved keep their totals.",
+            )}
+          >
+            <Switch
+              aria-label={t("Catalog prices include tax")}
+              checked={pricesIncludeTax}
+              disabled={prices.busy}
+              onCheckedChange={(on) => void prices.run(() => savePricesIncludeTax(on))}
+            />
+          </SettingsRow>
+        </SettingsPanel>
+      </SettingsSection>
+
       <SettingsSection
         aria-label={t("Tax codes")}
         title={t("Tax codes")}

@@ -18,6 +18,23 @@ const {
   updateCustomerSale: vi.fn(),
 }));
 
+// The price oracle: the trade buyer's list prices exclude tax; every other price includes it.
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (fnRef: unknown, args: { customerId?: string; lines?: Array<{ catalogItemId?: string; quantity: number }> }) => ({
+    data:
+      String(fnRef) === "priceLists.getResolvedPrices"
+        ? {
+            prices: (args.lines ?? []).map((line) => ({
+              ...line,
+              unitPrice: null,
+              source: args.customerId === "CUS-TRADE001" ? "tier" : "default",
+              pricesIncludeTax: args.customerId !== "CUS-TRADE001",
+            })),
+          }
+        : undefined,
+  }),
+}));
+
 vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({
     currencyCode: "EUR",
@@ -36,7 +53,9 @@ vi.mock("@/hooks/use-tax-settings", () => {
     ],
     defaultTaxGroup: "gst",
   };
-  return { useTaxSettings: () => ({ settings, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }) };
+  return {
+    useTaxSettings: () => ({ settings, pricesIncludeTax: true, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }),
+  };
 });
 
 vi.mock("@/hooks/use-toast", () => ({
@@ -186,5 +205,22 @@ describe("CustomerSaleDialog taxes", () => {
 
     expect(screen.getByRole("combobox", { name: "Tax group" })).toHaveTextContent("Automatic: Exempt");
     expect(amountBeside("Tax")).toHaveTextContent("€0.00");
+  });
+
+  it("adds the tax to a price from a tax-excluded list, as the price oracle says", async () => {
+    const user = userEvent.setup();
+    getCustomers.mockResolvedValue([{ id: "CUS-TRADE001", full_name: "Trade buyer" }]);
+    getCatalogItems.mockResolvedValue([widget]);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
+
+    await screen.findByRole("combobox", { name: "Tax group" });
+    expect(amountBeside("Line total")).toHaveTextContent("€11.20");
+    await user.click(screen.getByRole("combobox", { name: "Customer" }));
+    await user.click(await screen.findByRole("option", { name: "Trade buyer" }));
+
+    // 11.20 before tax, with GST 5% (0.56) and PST 7% (0.78) added.
+    expect(amountBeside("Net")).toHaveTextContent("€11.20");
+    expect(amountBeside("Total tax")).toHaveTextContent("€1.34");
+    expect(amountBeside("Line total")).toHaveTextContent("€12.54");
   });
 });

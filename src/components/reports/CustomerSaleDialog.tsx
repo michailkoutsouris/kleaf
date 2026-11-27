@@ -1,5 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
-import { getCreditStatus, getResolvedPrices, type CreditStatus } from "@/lib/price-lists-storage";
+import { keepPreviousData } from "@tanstack/react-query";
+import {
+  getCreditStatus,
+  getResolvedPrices,
+  type CreditStatus,
+  type ResolvedPricesResult,
+} from "@/lib/price-lists-storage";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
   DialogSidecarHost,
   type SidecarAction,
@@ -40,7 +48,7 @@ import { LineItemSectionShell } from "@/components/ui/line-item-section-shell";
 import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { computeLineTaxes, lineTaxGroupId, roundMoney, SALE_PRICES_INCLUDE_TAX } from "@/shared/tax-engine";
+import { computeLineTaxes, lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
 import { sanitizeText } from "@/lib/sanitize";
 import { customerSaleSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
@@ -72,7 +80,7 @@ const CustomerSaleDialog = ({
 }: CustomerSaleDialogProps) => {
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
-  const { settings: taxSettings, wording } = useTaxSettings();
+  const { settings: taxSettings, pricesIncludeTax: catalogPricesIncludeTax, wording } = useTaxSettings();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerId, setCustomerId] = useState<string>("unknown");
   const [date, setDate] = useState<Date>();
@@ -402,14 +410,26 @@ const CustomerSaleDialog = ({
   const taxGroupLabel = (id: string | null) =>
     wording(taxSettings.taxGroups?.find((group) => group.id === id)?.label) || t("No tax");
 
+  // Whether each line's price includes tax: the price oracle's answer for the
+  // customer's list (a catalog price follows the business default), as the
+  // local service saves the line.
+  const { data: pricing } = useRpcQuery<ResolvedPricesResult>(
+    api.priceLists.getResolvedPrices,
+    {
+      customerId: customerId === "unknown" || customerId === "" ? undefined : customerId,
+      lines: itemRows.map((row) => ({ catalogItemId: row.catalogItemId || undefined, quantity: Number(row.quantity) || 1 })),
+    },
+    { enabled: open, placeholderData: keepPreviousData },
+  );
+
   // The same engine the local service saves the line with.
-  const calculateLineTaxes = (row: DraftSaleItem) => {
+  const calculateLineTaxes = (row: DraftSaleItem, index: number) => {
     const quantity = Number(row.quantity) || 0;
     const unitPrice = Number(row.unitPrice) || 0;
     const discount = Number(row.discountAmount) || 0;
     return computeLineTaxes(taxSettings, {
       amount: Math.max(0, roundMoney(quantity * unitPrice - discount)),
-      pricesIncludeTax: SALE_PRICES_INCLUDE_TAX,
+      pricesIncludeTax: pricing?.prices[index]?.pricesIncludeTax ?? catalogPricesIncludeTax,
       taxGroupId: row.taxGroupId || automaticTaxGroup(row),
     });
   };

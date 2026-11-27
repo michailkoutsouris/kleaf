@@ -5978,4 +5978,11 @@ export const en: Record<string, string> = {
   "Zero-rated": "Zero-rated",
   "Exempt": "Exempt",
   "Reverse charge": "Reverse charge",
+  "Catalog prices": "Catalog prices",
+  "Catalog prices include tax": "Catalog prices include tax",
+  "Filled in from the business country. Price lists say this for their own prices. Sales already saved keep their totals.": "Filled in from the business country. Price lists say this for their own prices. Sales already saved keep their totals.",
+  "Prices include tax": "Prices include tax",
+  "Turn off for a list whose prices are before tax, such as a wholesale list.": "Turn off for a list whose prices are before tax, such as a wholesale list.",
+  "Tax included": "Tax included",
+  "Tax excluded": "Tax excluded",
 };

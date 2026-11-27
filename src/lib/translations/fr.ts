@@ -4803,4 +4803,11 @@ export const fr: Record<string, string> = {
   "Zero-rated": "Taux zéro",
   "Exempt": "Exonéré",
   "Reverse charge": "Autoliquidation",
+  "Catalog prices": "Prix du catalogue",
+  "Catalog prices include tax": "Les prix du catalogue incluent les taxes",
+  "Filled in from the business country. Price lists say this for their own prices. Sales already saved keep their totals.": "Rempli d'après le pays de l'entreprise. Les listes de prix l'indiquent pour leurs propres prix. Les ventes déjà enregistrées gardent leurs totaux.",
+  "Prices include tax": "Les prix incluent les taxes",
+  "Turn off for a list whose prices are before tax, such as a wholesale list.": "Désactivez cette option pour une liste dont les prix sont hors taxes, comme une liste de gros.",
+  "Tax included": "Taxes incluses",
+  "Tax excluded": "Hors taxes",
 };

@@ -3,13 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpcMutationMock = vi.hoisted(() => vi.fn());
 const rpcQueryMock = vi.hoisted(() => vi.fn());
 const invalidateRpcMock = vi.hoisted(() => vi.fn());
+const mutationIds = vi.hoisted(() => ({ next: 0 }));
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
   return {
     rpcApi: api,
     isRpcConfigured: true,
-    createClientMutationId: () => "cmid-test",
+    createClientMutationId: () => `cmid-${++mutationIds.next}`,
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
     rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
   };
@@ -43,9 +44,26 @@ describe("price-lists storage server-authoritative routing", () => {
       name: "Wholesale",
       adjustmentPercent: -10,
       items: [{ catalogItemId: "PSV-AAAA0001", minQuantity: 10, unitPrice: 80 }],
-      clientMutationId: "cmid-test",
+      clientMutationId: expect.stringMatching(/^cmid-/),
     });
     expect(invalidateRpcMock.mock.calls[0][0].map(String)).toContain("priceLists.listPriceLists");
+  });
+
+  it("saves whether a list's prices include tax, with a fresh cmid per save, and refreshes the lists and resolved prices", async () => {
+    rpcMutationMock.mockResolvedValue({ id: "PLS-TEST0001", items: [] });
+    const { savePriceList } = await import("./price-lists-storage");
+
+    await savePriceList({ name: "Wholesale", pricesIncludeTax: false, items: [] });
+    await savePriceList({ id: "PLS-TEST0001", name: "Wholesale", pricesIncludeTax: true, items: [] });
+
+    const [[ref, first], [, second]] = rpcMutationMock.mock.calls;
+    expect(String(ref)).toBe("priceLists.upsertPriceList");
+    expect(first).toEqual({ name: "Wholesale", pricesIncludeTax: false, items: [], clientMutationId: expect.stringMatching(/^cmid-/) });
+    expect(second).toMatchObject({ id: "PLS-TEST0001", pricesIncludeTax: true });
+    expect(second.clientMutationId).not.toBe(first.clientMutationId);
+    expect(invalidateRpcMock.mock.calls[0][0].map(String)).toEqual(
+      expect.arrayContaining(["priceLists.listPriceLists", "priceLists.getResolvedPrices"]),
+    );
   });
 
   it("deletes a price list by id", async () => {
@@ -56,7 +74,7 @@ describe("price-lists storage server-authoritative routing", () => {
 
     const [ref, args] = rpcMutationMock.mock.calls[0];
     expect(String(ref)).toBe("priceLists.deletePriceList");
-    expect(args).toMatchObject({ id: "PLS-TEST0001", clientMutationId: "cmid-test" });
+    expect(args).toMatchObject({ id: "PLS-TEST0001", clientMutationId: expect.stringMatching(/^cmid-/) });
     expect(invalidateRpcMock).toHaveBeenCalled();
   });
 
