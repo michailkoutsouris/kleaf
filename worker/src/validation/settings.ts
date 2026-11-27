@@ -46,10 +46,13 @@ const countrySettings = {
         .nullable(),
     })
     .nullable(),
-  documentValidity: z.object({
-    requiresCertifiedChannel: z.boolean().nullable(),
-    notice: z.object({ text: wording, canTurnOff: z.boolean(), on: z.boolean() }).nullable(),
-  }),
+  documentValidity: z
+    .object({
+      requiresCertifiedChannel: z.boolean().nullable(),
+      notice: z.object({ text: wording, canTurnOff: z.boolean(), on: z.boolean() }).nullable(),
+    })
+    // Documents carry the notice unless self-issued ones are valid, so it needs wording.
+    .refine((v) => v.requiresCertifiedChannel === false || v.notice !== null, { message: "needs notice wording", path: ["notice"] }),
   documentTitles: z.record(
     z.string().max(16),
     z.object({ invoice: documentKind, receipt: documentKind, creditNote: documentKind, deliveryNote: documentKind, quote: documentKind }),

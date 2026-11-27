@@ -271,7 +271,7 @@ const ISSUER_DETAILS = { companyName: "company name", taxId: "tax ID", street: "
  */
 async function requireIssuer(db: Db, organizationId: string) {
   const profile = await loadBusinessProfile(db, organizationId);
-  const { hasTaxId, country } = await readDocumentSettings(db, organizationId);
+  const { hasTaxId, country, notice } = await readDocumentSettings(db, organizationId);
   const missing = (Object.keys(ISSUER_DETAILS) as Array<keyof typeof ISSUER_DETAILS>).filter(
     (field) => (field !== "taxId" || hasTaxId) && !profile[field]?.trim(),
   );
@@ -283,14 +283,17 @@ async function requireIssuer(db: Db, organizationId: string) {
       details: { missing },
     });
   }
-  return { profile, country };
+  return { profile, country, notice };
 }
 
-/** What issuing writes: the next number in the kind's series for the document's date, and the issuer details as they are now. */
+/**
+ * What issuing writes: the next number in the kind's series for the
+ * document's date, and the issuer details and validity notice as they are now.
+ */
 async function issueFields(db: Db, organizationId: string, kind: BusinessDocumentKind, issueDate: string) {
-  const { profile, country } = await requireIssuer(db, organizationId);
+  const { profile, country, notice } = await requireIssuer(db, organizationId);
   const issuer = buildIssuerSnapshot(profile, country);
-  return { ...(await allocateDocumentNumber(db, organizationId, kind, issueDate)), issuerSnapshot: issuer };
+  return { ...(await allocateDocumentNumber(db, organizationId, kind, issueDate)), issuerSnapshot: issuer, notice };
 }
 
 async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
@@ -306,7 +309,10 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
   };
   const publicId = await allocatePublicId("invoices", async (c) => (await getInvoiceByPublicId(db, orgId, c)) != null);
   const issueDate = normalizeDate(args.issueDate, businessToday(args.session));
-  const issue = args.draft ? { issuerSnapshot: {} } : await issueFields(db, orgId, args.documentKind, issueDate);
+  // A draft shows the notice it would be issued with now; issuing takes it again.
+  const issue = args.draft
+    ? { issuerSnapshot: {}, notice: (await readDocumentSettings(db, orgId)).notice }
+    : await issueFields(db, orgId, args.documentKind, issueDate);
   const labels = await buildLabels(db, orgId, language, args.documentKind);
   await db.insert(invoices).values({
     organizationId: orgId,

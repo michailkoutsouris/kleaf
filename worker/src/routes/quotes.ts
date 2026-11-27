@@ -16,7 +16,7 @@ import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from ".
 import { customers, productsServices, quoteItems, quotes, roundTo, type Quote, type QuoteItem } from "../local/schema";
 import { HttpError } from "../session";
 import { createSale } from "./customerSales";
-import { allocateDocumentNumber } from "./documentSeries";
+import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { readBusinessCurrency } from "./settings";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
@@ -125,6 +125,7 @@ async function mapQuote(
     total: Number(quote.total ?? 0),
     notes: quote.notes ?? undefined,
     acceptedSalePublicId: quote.acceptedSalePublicId ?? undefined,
+    notice: quote.notice ?? null,
     items,
   };
 }
@@ -244,8 +245,10 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
           .returning();
         base = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getQuote(tx, orgId, publicId), safeCurrent });
       } else {
+        // Issued when first saved: numbered, with the validity notice it keeps from then on.
         const numbering = await allocateDocumentNumber(tx, orgId, "quote", header.issueDate);
-        await tx.insert(quotes).values({ organizationId: orgId, publicId, createdAt: now, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }), ...header, ...numbering });
+        const { notice } = await readDocumentSettings(tx, orgId);
+        await tx.insert(quotes).values({ organizationId: orgId, publicId, createdAt: now, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }), ...header, ...numbering, notice });
         base = (await getQuote(tx, orgId, publicId))!;
       }
       const totals = await replaceItems(tx, orgId, publicId, args.items as unknown[]);
