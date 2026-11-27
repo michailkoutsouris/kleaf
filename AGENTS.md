@@ -1166,13 +1166,29 @@ Test: `worker/tests/local/locations.test.ts`.
 
 ## Reports (report builder): `/operations/reports`
 
-A report is a whitelisted aggregation, never client SQL. `reports.getReportData`
-validates every selection against `SOURCE_REGISTRY` in
-`worker/src/routes/reports.ts` and only *values* are bound as SQL params: that
-is the injection boundary. **Add a data source or metric/dimension by extending
-`SOURCE_REGISTRY`, never by widening what reaches SQL.** Saved reports (`RPT-`)
-are disposable config: idempotent CRUD with soft-delete but no History wiring.
-Tests: `worker/scripts/reports-test.ts` + `src/pages/services/ReportBuilderService.test.tsx`.
+A report is a whitelisted aggregation on the business file, never client SQL.
+`reports.getReportData` checks every selection (source, metric, aggregation,
+dimension, filter field) against `SOURCE_REGISTRY` in
+`worker/src/routes/reports.ts` before any SQL runs, and only *values* are bound
+as SQL params: that is the injection boundary. **Add a data source or
+metric/dimension by extending `SOURCE_REGISTRY`, never by widening what reaches
+SQL.** Its eight sources are purchase orders, sales, expenses (live purchase
+orders with no lines), invoices (cancelled ones left out), repair orders,
+rentals, stock movements and register closures. Day, month, quarter and year
+buckets use SQLite's date functions; a moment stored as epoch milliseconds
+(stock movements) takes its date from `business_date(ms, zone)`, which
+`openConnection` registers on every connection, in the business time zone.
+Aggregates are rounded after SQL (money to the cent, quantities to 3 decimals).
+A money report also groups by currency (the record's own, else the business
+currency): each row carries its `currency`, `meta.totals` holds one total per
+currency, and in a mixed result each row's label names its currency; the page
+and the exports never add two currencies together. `getReportSchema` and
+`getFilterOptions` return only labels, kinds and values. Saved reports (`RPT-`,
+`saved_reports`) are disposable config: idempotent CRUD with soft delete but no
+History entries. PDF and CSV exports go through the native save dialog. Tests:
+`worker/tests/local/reports.test.ts`, the report case in
+`currency-never-mixed.test.ts`, `src/lib/reports-routing.test.ts`,
+`src/pages/services/ReportBuilderService.test.tsx` and `desktop/e2e/reports.spec.ts`.
 The Sales page's component file is confusingly named `ReportsService.tsx`.
 
 ## Country / phone normalization
