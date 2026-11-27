@@ -134,7 +134,7 @@ export const formatReportValue = (value: number, currency: string | null, money:
 
 /**
  * A report's total and its average per group, each once per currency and
- * joined ("€100.00 · US$360.10"); with no rows, zero in `emptyCurrency`.
+ * joined ("£100.00 · US$360.10"); with no rows, zero in `emptyCurrency`.
  */
 export function reportSummary(result: ReportResult, money: boolean, emptyCurrency: string | null) {
   const totals = result.meta.totals.length ? result.meta.totals : [{ currency: emptyCurrency, total: 0 }];
