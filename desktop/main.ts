@@ -12,6 +12,7 @@ import {
   ipcMain,
   Menu,
   net,
+  Notification,
   powerMonitor,
   protocol,
   safeStorage,
@@ -30,6 +31,7 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
+import { attentionText, createAttentionNotice } from "./attention-notice";
 import { businessFileArgument, isBusinessFile } from "./command-line";
 import { mailtoUrl, parseEmailDraft } from "./email-draft";
 import { createIdleLock, isPersonInput } from "./idle-lock";
@@ -60,6 +62,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 app.setName("LM Korvin");
+// Windows shows a notification only for the AUMID of the app's Start menu shortcut: the installers' appId.
+if (process.platform === "win32") app.setAppUserModelId("com.lmkorvin.desktop");
 // No proxy resolution: on Windows it would look up "wpad" (proxy auto-discovery) at start.
 app.commandLine.appendSwitch("no-proxy-server");
 // KORVIN_USER_DATA_DIR keeps test runs apart from the person's own settings.
@@ -398,10 +402,23 @@ function fromApp(event: IpcMainInvokeEvent) {
   return BrowserWindow.fromWebContents(event.sender)!;
 }
 
+/** The one notification of this run: how many records Needs attention lists at the first unlock. */
+const attentionNotice = createAttentionNotice({
+  count: async () => {
+    const reply = await call({ op: "api", method: "POST", path: "/api/rpc/reminders.listReminders", body: "{}" });
+    if (reply.status !== 200) throw new Error("Needs attention could not be read");
+    return (reply.body as { counts: { total: number } }).counts.total;
+  },
+  show: (count) => {
+    if (Notification.isSupported()) new Notification({ title: "LM Korvin", body: attentionText(count) }).show();
+  },
+});
+
 function unlocked() {
   idleLock.arm();
   // Every window, the sender too: it may have reloaded while Argon2 ran.
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:state-changed");
+  void attentionNotice.afterUnlock();
 }
 
 const invalid = (message: string): Reply => ({ status: 400, body: { status: 400, code: "VALIDATION_ERROR", message } });
