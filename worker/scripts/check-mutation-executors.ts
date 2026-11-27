@@ -8,7 +8,6 @@ import {
 // transactions. Their implementations are covered by the external-intent
 // tests/registry; sending a provider request inside runOrgMutation is forbidden.
 const EXTERNAL_INTENT_MUTATIONS = new Set([
-  "accountant.emailExport",
   "receivables.sendReminder",
   "schedules.runNow",
 ]);

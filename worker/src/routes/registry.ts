@@ -37,7 +37,7 @@ import { receivablesHandlers } from "./receivables";
 import { quoteHandlers, quoteMutations } from "./quotes";
 import { reportHandlers, reportMutations } from "./reports";
 import { priceListHandlers, priceListMutations } from "./priceLists";
-import { accountantHandlers, accountantMutations } from "./accountant";
+import { accountantHandlers } from "./accountant";
 import { trackingHandlers, trackingMutations } from "./tracking";
 import { shiftHandlers, shiftMutations } from "./shifts";
 import { crmHandlers, crmMutations } from "./crm";
@@ -64,7 +64,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...rentalAgreementHandlers,
   ...pageDataHandlers,
   ...reportHandlers,
-  ...accountantHandlers,
 };
 
 // Handlers ported to the encrypted business file (ADR-0002). Only the local
@@ -103,6 +102,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...bookingHandlers,
   ...dashboardHandlers,
   ...reminderHandlers,
+  ...accountantHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
@@ -153,7 +153,6 @@ export const MUTATION_NAMES = new Set<string>([
   ...quoteMutations,
   ...reportMutations,
   ...priceListMutations,
-  ...accountantMutations,
   ...trackingMutations,
   ...shiftMutations,
   ...crmMutations,
