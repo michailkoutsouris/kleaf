@@ -12,8 +12,7 @@
 //    purchase orders, inventory items, repair orders) are LOGGED but undone
 //    through their own dedicated modules, never auto-reversed here.
 //  - `blockRefs`   — other rows that, while live, must BLOCK reverse-of-create
-//    (they would be orphaned — e.g. a sale that needs its customer; a booking
-//    with a submitted tax record).
+//    (they would be orphaned — e.g. a sale that needs its customer).
 //  - `cascadeRefs` — owned child rows soft-deleted together with the entity.
 import { and, eq } from "drizzle-orm";
 import type { Db } from "../db/client";
@@ -240,11 +239,8 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     table: "bookings",
     reversible: true,
     label: (r) => firstOf(r.guestName, r.platformBookingId, r.publicId),
-    blockRefs: [
-      { table: "tax_submissions", column: "booking_id", label: "tax submission" },
-      { table: "mydata_submissions", column: "booking_id", label: "myDATA submission" },
-    ],
-    cascadeRefs: [{ table: "booking_documents", column: "booking_id" }],
+    blockRefs: [],
+    cascadeRefs: [],
   },
 
   // ── logged, but NOT auto-reversible (undo via their own modules) ───────────

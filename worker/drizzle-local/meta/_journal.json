@@ -162,6 +162,13 @@
       "when": 1795628204277,
       "tag": "0022_tax_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1795763192024,
+      "tag": "0023_bookings",
+      "breakpoints": true
     }
   ]
 }

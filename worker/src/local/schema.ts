@@ -1057,6 +1057,56 @@ export const registerClosures = sqliteTable(
 
 export type RegisterClosure = typeof registerClosures.$inferSelect;
 
+// ── accommodation bookings ──────────────────────────────────────────────────
+
+/**
+ * An accommodation booking (BKG-): the guest, the stay and its amounts, with
+ * one per-stay tourist or city tax (`touristTax`, the Greek climate fee before).
+ * The retired platform integrations' tables (accommodation config, tax
+ * submissions, platform credentials, sync logs, webhooks, webhook events,
+ * processed emails, booking documents) are not carried into the business file.
+ */
+export const bookings = sqliteTable(
+  "bookings",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    platform: text(),
+    platformBookingId: text(),
+    platformConfirmationCode: text(),
+    propertyName: text(),
+    guestName: text(),
+    guestEmail: text(),
+    guestPhone: text(),
+    guestTaxId: text(),
+    guestCountry: text(),
+    checkInDate: text(),
+    checkOutDate: text(),
+    numGuests: quantity(),
+    numNights: quantity(),
+    totalPrice: money(),
+    currency: text(),
+    netAmount: money(),
+    touristTax: money(),
+    guestServiceFee: money(),
+    hostServiceFee: money(),
+    grossRevenue: money(),
+    bookingStatus: text(),
+    bookingDate: text(),
+  },
+  (t) => [
+    index("bookings_org").on(t.organizationId),
+    uniqueIndex("bookings_public").on(t.organizationId, t.publicId),
+    index("bookings_platform_booking").on(t.organizationId, t.platformBookingId),
+    index("bookings_confirmation").on(t.organizationId, t.platformConfirmationCode),
+    index("bookings_checkin").on(t.organizationId, t.checkInDate),
+  ],
+);
+
+export type Booking = typeof bookings.$inferSelect;
+
 /** One unit of a serial-tracked item (SER-), with its warranty once sold. */
 export const inventorySerials = sqliteTable(
   "inventory_serials",

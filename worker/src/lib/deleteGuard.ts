@@ -239,20 +239,6 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
     ],
   },
 
-  booking: {
-    table: "bookings",
-    blockers: [
-      // Submitted to the tax authority — deleting would desync the books.
-      {
-        key: "mydata_submitted",
-        label: "myDATA-submitted booking",
-        kind: "manual",
-        table: "bookings",
-        where: "organization_id = $2 AND public_id = $1 AND deleted_at IS NULL AND (mydata_income_submitted = true OR mydata_tax_submitted = true)",
-      },
-    ],
-  },
-
   // Every reference to a location is MANUAL: locationId is a mandatory field on
   // its dependents, so auto-unlinking on delete would silently violate that
   // invariant — the user reassigns dependents to another location first.

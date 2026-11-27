@@ -10,7 +10,6 @@ import {
 } from "../db/schema";
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../lib/geo";
 import { normalizeCurrencyCode } from "../lib/normalize";
-import { bookingHandlers } from "./bookings";
 import { buildRegisterClosureViews } from "./registerClosures";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
@@ -34,7 +33,6 @@ const HANDLERS: Record<string, RpcHandler> = {
   ...repairOrderHandlers,
   ...vehicleSalesListingHandlers,
   ...rentalAgreementHandlers,
-  ...bookingHandlers,
 };
 
 const run = <T>(ctx: RpcCtx, name: string, args: Record<string, unknown> = {}): Promise<T> =>
@@ -153,11 +151,6 @@ function calculateDashboardMetrics(bills: CoreBill[], sales: CoreSale[], today: 
 const calculateCustomerServiceMetrics = (stats: any) => ({
   totalCustomers: numberOrZero(stats?.total_customers), newThisMonth: numberOrZero(stats?.new_this_month),
   vipCustomers: numberOrZero(stats?.vip_customers), avgPurchaseValue: roundMoney(numberOrZero(stats?.avg_purchase_value)),
-});
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const calculateAccommodationMetrics = (bookings: any[]) => ({
-  totalBookings: bookings.length,
-  confirmedBookings: bookings.filter((b) => (b.bookingStatus ?? "confirmed") === "confirmed").length,
 });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; appointments: any[]; listings: any[]; rentals: any[] }, timeZone: string) {
@@ -292,16 +285,10 @@ const getVehiclesPageData: RpcHandler = async (ctx) => {
   };
 };
 
-const getAccommodationPageData: RpcHandler = async (ctx) => {
-  const bookings = await run<unknown[]>(ctx, "bookings.listBookings");
-  return { bookings, metrics: calculateAccommodationMetrics(bookings) };
-};
-
 export const pageDataHandlers: Record<string, RpcHandler> = {
   "pageData.getDashboardPageData": getDashboardPageData,
   "pageData.getCustomerServicePageData": getCustomerServicePageData,
   "pageData.getPersonnelPageData": getPersonnelPageData,
   "pageData.getInventoryPageData": getInventoryPageData,
   "pageData.getVehiclesPageData": getVehiclesPageData,
-  "pageData.getAccommodationPageData": getAccommodationPageData,
 };
