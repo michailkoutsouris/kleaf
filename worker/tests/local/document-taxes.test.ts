@@ -209,6 +209,38 @@ describe("a document raised from another", () => {
     expect(await saleTotals(service, recorded.customerSalePublicId)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
   });
 
+  it.each([false, true])(
+    "a repair order's own discount is taxed like the same discount on a sale's line, on the order, its document and its sale (prices include tax: %s) (SPE-13)",
+    async (pricesIncludeTax) => {
+      const { service, customerId, catalogId, dealerId } = await taxedBusiness(pricesIncludeTax);
+      const saleId = `SAL-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+      await mutate(service, "customerSales.upsertCustomerSale", {
+        id: saleId,
+        customerId,
+        date: "2026-06-01",
+        paymentMethod: "cash",
+        items: [{ catalogItemId: catalogId, quantity: 1, unitPrice: 124, discountAmount: 24 }],
+      });
+      const expected = await saleTotals(service, saleId);
+      expect(expected).toEqual(pricesIncludeTax ? { net: 80.65, tax: 19.35, gross: 100 } : { net: 100, tax: 24, gross: 124 });
+
+      const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+        vehicleId: dealerId,
+        customerId,
+        status: "in_progress",
+        discountAmount: 24,
+        items: [{ lineType: "labor", productServiceId: catalogId, quantity: 1, unitPrice: 124 }],
+      });
+      expect({ net: order.subtotalAmount, tax: order.vatAmount, gross: order.totalAmount }).toEqual(expected);
+
+      const invoice = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, draft: true });
+      const invoiced = await call(service, "repairOrders.getRepairOrder", { id: order.id });
+      expect(invoiceTotals(invoice)).toEqual(expected);
+      expect(invoice.totals.discountAmount).toBe(24);
+      expect(await saleTotals(service, invoiced.customerSalePublicId)).toEqual(expected);
+    },
+  );
+
   it("a rental's or a vehicle sale's invoice applies the record's tax group, not 0%", async () => {
     const { service, customerId, fleetId, dealerId } = await taxedBusiness(true);
     const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", {

@@ -98,6 +98,24 @@ export function computeLineTaxes(
   return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax), tax, gross, taxes };
 }
 
+/**
+ * A discount on a whole document (a repair order's own), spread over its
+ * lines' amounts in proportion to them, so each line is taxed on what is left
+ * of it as a discount on the line itself is: tax is never charged on money the
+ * customer doesn't pay. Returns each line's share, in the lines' price basis;
+ * the largest line takes the rounding remainder.
+ */
+export function spreadDiscount(amounts: number[], discount: number): number[] {
+  const base = amounts.map((amount) => Math.max(0, amount));
+  const total = roundMoney(base.reduce((sum, amount) => sum + amount, 0));
+  const off = Math.min(Math.max(0, roundMoney(discount)), total);
+  if (!off) return base.map(() => 0);
+  const shares = base.map((amount) => roundMoney((off * amount) / total));
+  const largest = base.indexOf(Math.max(...base));
+  shares[largest] = roundMoney(shares[largest]! + off - shares.reduce((sum, share) => sum + share, 0));
+  return shares;
+}
+
 /** The language `pickWording` shows: `language`, else English, else the first one with text. */
 export const wordingLanguage = (wording: Wording | null | undefined, language: string) =>
   [language, "en", ...Object.keys(wording ?? {})].find((key) => wording?.[key]) ?? language;

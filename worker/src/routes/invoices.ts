@@ -154,15 +154,21 @@ function translateSourceMetadataLabels(metadata: Array<{ label: string; value: s
   return metadata.map((i) => ({ ...i, label: m[i.label]?.[language] ?? i.label }));
 }
 
+/**
+ * A document's totals: the sums of its lines. `extraDiscountAmount` is a
+ * discount on the whole source (a repair order's own) that its lines already
+ * carry, spread over them before tax (spreadDiscount): it only adds to the
+ * discount shown.
+ */
 export function calculateTotals(lines: LineSnapshot[], a: { totalOverride?: number; extraDiscountAmount?: number } = {}) {
   const lineNet = roundMoney(lines.reduce((s, l) => s + l.netAmount, 0));
   const lineVat = roundMoney(lines.reduce((s, l) => s + l.vatAmount, 0));
   const lineGross = roundMoney(lines.reduce((s, l) => s + l.grossAmount, 0));
   const lineDiscount = roundMoney(lines.reduce((s, l) => s + l.discountAmount, 0));
   const extraDiscount = roundMoney(a.extraDiscountAmount ?? 0);
-  const grossTotal = roundMoney(typeof a.totalOverride === "number" ? a.totalOverride : Math.max(0, lineGross - extraDiscount));
+  const grossTotal = roundMoney(typeof a.totalOverride === "number" ? a.totalOverride : lineGross);
   return {
-    netAmount: roundMoney(Math.max(0, lineNet - extraDiscount)),
+    netAmount: lineNet,
     vatAmount: lineVat,
     discountAmount: roundMoney(lineDiscount + extraDiscount),
     grossAmount: grossTotal,

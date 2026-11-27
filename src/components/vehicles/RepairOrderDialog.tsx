@@ -65,7 +65,7 @@ import {
   formatVehicleHeadline,
 } from "./vehicle-ui";
 import { businessToday } from "@/lib/formats";
-import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
+import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
 
 type ProductServiceOption = {
   publicId: string;
@@ -408,20 +408,19 @@ const RepairOrderDialog = ({
     line.lineType === "labor" ? allProducts.find((ps) => ps.publicId === line.productServiceId)?.taxGroupId : undefined;
   const automaticTaxGroup = (line: LineFormShape) => lineTaxGroupId(taxSettings, customerTaxGroup, productTaxGroup(line));
   const totals = (() => {
-    const taxed = lines.map((line) =>
-      lineTaxes(
-        toNumber(line.quantity) * toNumber(line.unitPrice) - toNumber(line.discountAmount),
-        pricesIncludeTax,
-        line.taxGroupId,
-        customerTaxGroup,
-        productTaxGroup(line),
-      ),
+    const amounts = lines.map((line) =>
+      Math.max(0, roundMoney(toNumber(line.quantity) * toNumber(line.unitPrice) - toNumber(line.discountAmount))),
     );
-    // Totals are the sums of the rounded lines; the order's own discount comes off the gross.
+    // The order's own discount is spread over the lines before tax, as the server does.
+    const shares = spreadDiscount(amounts, toNumber(discountAmount));
+    const taxed = lines.map((line, index) =>
+      lineTaxes(roundMoney(amounts[index]! - shares[index]!), pricesIncludeTax, line.taxGroupId, customerTaxGroup, productTaxGroup(line)),
+    );
+    // Totals are the sums of the rounded lines.
     return {
       subtotal: roundMoney(taxed.reduce((sum, l) => sum + l.net, 0)),
       vat: roundMoney(taxed.reduce((sum, l) => sum + l.tax, 0)),
-      total: Math.max(0, roundMoney(taxed.reduce((sum, l) => sum + l.gross, 0) - toNumber(discountAmount))),
+      total: roundMoney(taxed.reduce((sum, l) => sum + l.gross, 0)),
     };
   })();
 
@@ -917,6 +916,14 @@ const RepairOrderDialog = ({
                   <div className="flex flex-col gap-1 text-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">
+                        {t("Discount")}
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        -{formatVehicleCurrency(toNumber(discountAmount), currencyCode)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">
                         {t("Subtotal")}
                       </span>
                       <span className="font-mono tabular-nums">
@@ -929,14 +936,6 @@ const RepairOrderDialog = ({
                       </span>
                       <span className="font-mono tabular-nums">
                         {formatVehicleCurrency(totals.vat, currencyCode)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">
-                        {t("Discount")}
-                      </span>
-                      <span className="font-mono tabular-nums">
-                        -{formatVehicleCurrency(toNumber(discountAmount), currencyCode)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between border-t border-border pt-2 text-base font-semibold">
