@@ -379,8 +379,6 @@ export const el: Record<string, string> = {
   // Register Closure
   "Register Closure": "Κλείσιμο Ταμείου",
   "Daily register reconciliation": "Ημερήσια συμφωνία ταμείου",
-  "Record and reconcile daily register closings against recorded sales.":
-    "Καταγραφή και συμφωνία ημερήσιου κλεισίματος ταμείου με τις καταγεγραμμένες πωλήσεις.",
   "Add Closure": "Νέο Κλείσιμο",
   "Edit Closure": "Επεξεργασία Κλεισίματος",
   "New Register Closure": "Νέο Κλείσιμο Ταμείου",
@@ -606,22 +604,11 @@ export const el: Record<string, string> = {
   // Services
   Services: "Υπηρεσίες",
   Operations: "Λειτουργίες",
-  "Coming Soon": "Σύντομα",
-  "More features are being developed": "Περισσότερες λειτουργίες αναπτύσσονται",
-  "Pin operation to sidebar": "Καρφίτσωμα λειτουργίας στην πλαϊνή μπάρα",
-  "Unpin operation from sidebar":
-    "Ξεκαρφίτσωμα λειτουργίας από την πλαϊνή μπάρα",
-  "Star operations to pin them here.":
-    "Προσθέστε αστέρι στις λειτουργίες για να καρφιτσωθούν εδώ.",
 
   // Accommodation
   Accommodation: "Καταλύματα",
-  "Manage Airbnb/Booking.com bookings and tax submissions":
-    "Διαχείριση κρατήσεων Airbnb/Booking.com και υποβολής φόρων",
   "Total Bookings": "Σύνολο Κρατήσεων",
   "Tourist or city tax": "Τουριστικός ή δημοτικός φόρος",
-  "View and manage your accommodation bookings":
-    "Δείτε και διαχειριστείτε τις κρατήσεις καταλύματός σας",
   Platform: "Πλατφόρμα",
   Airbnb: "Airbnb",
   "Booking.com": "Booking.com",
@@ -685,15 +672,7 @@ export const el: Record<string, string> = {
 
   // Customer Management - Greek Translations
   Customers: "Πελάτες",
-  "Track and manage customer information":
-    "Παρακολούθηση και διαχείριση πληροφοριών πελατών",
   "Working Personnel": "Εργαζόμενο Προσωπικό",
-  "Manage workforce records, official titles and compliance":
-    "Διαχείριση μητρώου προσωπικού, επίσημων τίτλων και συμμόρφωσης",
-  "Manage active personnel and workforce compliance":
-    "Διαχείριση ενεργού προσωπικού και εργασιακής συμμόρφωσης",
-  "Personnel directory, official ESCO titles, employment details, and compliance-ready records.":
-    "Κατάλογος προσωπικού, επίσημοι τίτλοι ESCO, στοιχεία απασχόλησης και έτοιμες εγγραφές συμμόρφωσης.",
   Personnel: "Προσωπικό",
   "Add Personnel": "Προσθήκη Προσωπικού",
   "Edit Personnel": "Επεξεργασία Προσωπικού",
@@ -790,8 +769,6 @@ export const el: Record<string, string> = {
   salary: "Μισθός",
   hourly: "Ωριαία",
   contract: "Σύμβαση",
-  "Build and maintain strong customer relationships":
-    "Δημιουργήστε και διατηρήστε ισχυρές σχέσεις με τους πελάτες",
   "Add Customer": "Προσθήκη Πελάτη",
   "Edit Customer": "Επεξεργασία Πελάτη",
   "Delete Customer": "Διαγραφή Πελάτη",
@@ -896,7 +873,6 @@ export const el: Record<string, string> = {
   "Independent account": "Ανεξάρτητος λογαριασμός",
   "No contact details yet": "Δεν υπάρχουν ακόμη στοιχεία επικοινωνίας",
   "Customer since": "Πελάτης από",
-  "Loading customer workspace...": "Φόρτωση χώρου εργασίας πελάτη...",
   "No customer found": "Δεν βρέθηκε πελάτης",
   "This customer record could not be located.":
     "Δεν ήταν δυνατός ο εντοπισμός αυτής της εγγραφής πελάτη.",
@@ -934,8 +910,6 @@ export const el: Record<string, string> = {
   Unrated: "Χωρίς αξιολόγηση",
 
   // Inventory Management
-  "Manage your product inventory and stock levels":
-    "Διαχειριστείτε το απόθεμα και τα επίπεδα αποθέματος των προϊόντων σας",
   "Purchase Orders": "Παραγγελίες",
   "Quarter 1": "1ο Τρίμηνο",
   "Quarter 2": "2ο Τρίμηνο",
@@ -966,10 +940,6 @@ export const el: Record<string, string> = {
   "Update recurring expense": "Ενημέρωση επαναλαμβανόμενου εξόδου",
   "The recurring expense was saved.": "Το επαναλαμβανόμενο έξοδο αποθηκεύτηκε.",
   "The recurring expense was removed.": "Το επαναλαμβανόμενο έξοδο αφαιρέθηκε.",
-  "Suppliers, purchase orders, and expenses":
-    "Προμηθευτές, παραγγελίες αγοράς και έξοδα",
-  "Manage your suppliers and purchase orders, and track the expenses, payments, and recurring bills that pay them — all from this page.":
-    "Διαχειριστείτε τους προμηθευτές και τις παραγγελίες αγοράς σας, και παρακολουθήστε τα έξοδα, τις πληρωμές και τους επαναλαμβανόμενους λογαριασμούς που τα πληρώνουν — όλα από αυτήν τη σελίδα.",
   "Edit recurring expense": "Επεξεργασία επαναλαμβανόμενου εξόδου",
   "No recurring expenses yet.": "Δεν υπάρχουν ακόμη επαναλαμβανόμενα έξοδα.",
   Cadence: "Συχνότητα",
@@ -991,9 +961,6 @@ export const el: Record<string, string> = {
 
   // Advanced Reports
   Sales: "Πωλήσεις",
-  "Revenue and customer transactions": "Έσοδα και συναλλαγές πελατών",
-  "Monitor revenue, transaction volume, and customer purchase history in one place.":
-    "Παρακολουθήστε έσοδα, όγκο συναλλαγών και ιστορικό αγορών πελατών σε ένα σημείο.",
   "Track and analyze customer sales transactions":
     "Παρακολούθηση και ανάλυση συναλλαγών πωλήσεων πελατών",
   "No customers match your filters":
@@ -1170,15 +1137,12 @@ export const el: Record<string, string> = {
   "Report name is required": "Απαιτείται όνομα αναφοράς.",
   "Saving…": "Αποθήκευση…",
   // Locations module
-  "Warehouse & site management": "Διαχείριση αποθηκών & εγκαταστάσεων",
   "Create your first location with the New location button.":
     "Δημιουργήστε την πρώτη σας τοποθεσία με το κουμπί Νέα τοποθεσία.",
   Locations: "Τοποθεσίες",
   locations: "τοποθεσίες",
   "Warehouses, stores and business sites":
     "Αποθήκες, καταστήματα και εγκαταστάσεις",
-  "Warehouses, stores and business sites. Every product, service, person and order belongs to one.":
-    "Αποθήκες, καταστήματα και εγκαταστάσεις. Κάθε προϊόν, υπηρεσία, εργαζόμενος και παραγγελία ανήκει σε μία.",
   "Warehouses, stores, offices and other business sites.":
     "Αποθήκες, καταστήματα, γραφεία και άλλες εγκαταστάσεις της επιχείρησης.",
   "New location": "Νέα τοποθεσία",
@@ -1301,9 +1265,7 @@ export const el: Record<string, string> = {
   "Invalid line item data": "Μη έγκυρα δεδομένα γραμμής",
 
   // Coming Soon Features
-  "Shipping Management": "Διαχείριση Αποστολών",
   Appointments: "Ραντεβού",
-  "Payment Processing": "Επεξεργασία Πληρωμών",
 
   // Gmail Integration
   Refresh: "Ανανέωση",
@@ -1509,7 +1471,6 @@ export const el: Record<string, string> = {
   // removed duplicate: Items
   // removed duplicate: Status
   // removed duplicate: Actions
-  "Open menu": "Άνοιγμα μενού",
   // removed duplicate: "View Details"
   // removed duplicate: Edit
   // removed duplicate: Delete
@@ -1643,14 +1604,9 @@ export const el: Record<string, string> = {
   Back: "Πίσω",
   "Batch/Lot": "Παρτίδα/Lot",
   "Batch/Lot Number": "Αριθμός Παρτίδας/Lot",
-  "Browse official template references, then curate your own catalog for fast POS entry.":
-    "Δείτε επίσημες αναφορές προτύπων και έπειτα διαμορφώστε τον δικό σας κατάλογο για γρήγορη καταχώριση POS.",
-  "Build your catalog and standard pricing":
-    "Δημιουργήστε τον κατάλογο και τις βασικές τιμές σας",
   CRM: "CRM",
   "Cannot delete category with items":
     "Δεν μπορεί να διαγραφεί κατηγορία με είδη",
-  "Catalog and template management": "Διαχείριση καταλόγου και προτύπων",
   "Category added successfully": "Η κατηγορία προστέθηκε επιτυχώς",
   "Category deleted successfully": "Η κατηγορία διαγράφηκε επιτυχώς",
   "Category name": "Όνομα κατηγορίας",
@@ -1722,8 +1678,6 @@ export const el: Record<string, string> = {
   "Low Stock": "Χαμηλό Απόθεμα",
   "Manage customer information": "Διαχείριση πληροφοριών πελατών",
   "Manage inventory items": "Διαχείριση ειδών αποθέματος",
-  "Manage your inventory items and stock levels":
-    "Διαχειριστείτε τα είδη αποθέματος και τα επίπεδα στοκ",
   "Min Order Qty": "Ελάχιστη Ποσότητα Παραγγελίας",
   "Name is required": "Το όνομα είναι υποχρεωτικό",
   Navigation: "Πλοήγηση",
@@ -1752,7 +1706,6 @@ export const el: Record<string, string> = {
   "Failed to remove supplier link.": "Αποτυχία αφαίρεσης σύνδεσης προμηθευτή.",
   "No suppliers linked yet": "Δεν έχουν συνδεθεί ακόμη προμηθευτές",
   "Number of Guests": "Αριθμός Επισκεπτών",
-  "Operational modules": "Λειτουργικές ενότητες",
   "Out of Stock": "Εκτός Αποθέματος",
   "Please complete the security check":
     "Παρακαλώ ολοκληρώστε τον έλεγχο ασφαλείας",
@@ -1820,8 +1773,6 @@ export const el: Record<string, string> = {
   "Stock Settings": "Ρυθμίσεις Αποθέματος",
   "Stock Status": "Κατάσταση Αποθέματος",
   "Stock adjusted successfully": "Το απόθεμα προσαρμόστηκε επιτυχώς",
-  "Stock visibility, movement history and replenishment actions are preserved with clearer card grouping.":
-    "Η ορατότητα αποθέματος, το ιστορικό κινήσεων και οι ενέργειες αναπλήρωσης διατηρούνται με καθαρότερη ομαδοποίηση καρτών.",
   "Supplier SKU": "SKU Προμηθευτή",
   "Supplier balances will appear once bills are added.":
     "Τα υπόλοιπα προμηθευτών θα εμφανιστούν μόλις προστεθούν λογαριασμοί.",
@@ -1848,7 +1799,6 @@ export const el: Record<string, string> = {
     "Χρησιμοποιήστε προσαρμογή αποθέματος για να αλλάξετε τα τρέχοντα επίπεδα",
   "e.g., ITEM-001": "π.χ., ITEM-001",
   "https://example.com": "https://example.com",
-  "Close menu": "Κλείσιμο μενού",
   movements: "κινήσεις",
   reserved: "δεσμευμένο",
   suppliers: "προμηθευτές",
@@ -1893,8 +1843,6 @@ export const el: Record<string, string> = {
   "Reapply my changes": "Επανεφαρμογή των αλλαγών μου",
   // ── Vehicles operation ─────────────────────────────────────────────
   Vehicles: "Οχήματα",
-  "Manage vehicles, repair orders, appointments, sales listings and rentals":
-    "Διαχείριση οχημάτων, εντολών επισκευής, ραντεβού, αγγελιών πώλησης και ενοικιάσεων",
   "Schedule service appointments and configure appointment sale prompts":
     "Προγραμματισμός ραντεβού σέρβις και ρύθμιση προτεινόμενων πωλήσεων",
   "Choose a service before saving the appointment.":
@@ -1968,17 +1916,12 @@ export const el: Record<string, string> = {
   "Optional bay or lift": "Προαιρετική θέση ή ανυψωτήρας",
   "Vehicle (optional)": "Όχημα (προαιρετικά)",
   "Link a vehicle if relevant": "Συνδέστε όχημα, αν είναι σχετικό",
-  "Service shop, garage, dealership and rentals — in one operation":
-    "Συνεργείο, αντιπροσωπεία και ενοικιάσεις — σε μία λειτουργία",
   "Repair Orders": "Εντολές Επισκευής",
   "Sales Listings": "Αγγελίες Πώλησης",
   "Rental Fleet": "Στόλος Ενοικιάσεων",
   Invoicing: "Τιμολόγηση",
-  "Generated invoice documents": "Παραστατικά τιμολόγησης",
   "Preview and download generated invoice documents":
     "Προεπισκόπηση και λήψη παραστατικών τιμολόγησης",
-  "Preview, download and remove generated invoice snapshots.":
-    "Προεπισκόπηση, λήψη και αφαίρεση αποθηκευμένων παραστατικών.",
   "Generated invoices": "Παραστατικά",
   "Total invoiced": "Σύνολο τιμολογημένο",
   "Invoiced sources": "Τιμολογημένες πηγές",
@@ -2032,9 +1975,6 @@ export const el: Record<string, string> = {
   "Quote updated": "Η προσφορά ενημερώθηκε",
   "Couldn't save the quote": "Δεν ήταν δυνατή η αποθήκευση της προσφοράς",
   "Create quote": "Δημιουργία προσφοράς",
-  "Sales offers": "Προσφορές πώλησης",
-  "Prepare price offers for customers and convert accepted ones into sales.":
-    "Ετοιμάστε προσφορές τιμών για πελάτες και μετατρέψτε τις αποδεκτές σε πωλήσεις.",
   "Prepare price offers and convert them into sales":
     "Ετοιμάστε προσφορές τιμών και μετατρέψτε τις σε πωλήσεις",
   "A sales offer you can convert into a sale once accepted.":
@@ -2150,8 +2090,6 @@ export const el: Record<string, string> = {
   Removed: "Αφαιρέθηκε",
   "Track sales leads through the pipeline":
     "Παρακολουθήστε ευκαιρίες πώλησης στη διοχέτευση",
-  "Leads, follow-ups and an activity log — from first contact to customer.":
-    "Ευκαιρίες, follow-ups και ημερολόγιο ενεργειών — από την πρώτη επαφή μέχρι τον πελάτη.",
   "Open leads": "Ανοιχτές ευκαιρίες",
   "Pipeline value": "Αξία διοχέτευσης",
   Won: "Κερδισμένη",
@@ -2704,10 +2642,6 @@ export const el: Record<string, string> = {
   Checking: "Έλεγχος",
   // Operations → History (activity log + reversal)
   History: "Ιστορικό",
-  "Review every action taken and reverse changes":
-    "Δείτε κάθε ενέργεια και αναιρέστε αλλαγές",
-  "Every action taken in your organization. Owners and admins can reverse a change when nothing depends on it.":
-    "Κάθε ενέργεια στον οργανισμό σας. Οι ιδιοκτήτες και διαχειριστές μπορούν να αναιρέσουν μια αλλαγή όταν τίποτα δεν εξαρτάται από αυτήν.",
   action: "ενέργεια",
   actions: "ενέργειες",
   "All actions": "Όλες οι ενέργειες",
@@ -2897,7 +2831,6 @@ export const el: Record<string, string> = {
   "Workshop jobs": "Εργασίες συνεργείου",
   "Service bookings": "Ραντεβού service",
   "Issued documents": "Εκδοθέντα παραστατικά",
-  "Client book": "Βιβλίο πελατών",
   "Team roster": "Κατάσταση προσωπικού",
   "Quote log": "Ημερολόγιο προσφορών",
   "Sales ledger": "Καθολικό πωλήσεων",
@@ -2917,9 +2850,6 @@ export const el: Record<string, string> = {
   Calendar: "Ημερολόγιο",
   "Plan and review operational dates across every module":
     "Προγραμματίστε και ελέγξτε ημερομηνίες λειτουργιών σε κάθε ενότητα",
-  "Plan and review operational dates across every module.":
-    "Προγραμματίστε και ελέγξτε ημερομηνίες λειτουργιών σε κάθε ενότητα.",
-  "Operations schedule": "Πρόγραμμα λειτουργιών",
   "Visible Events": "Ορατά Γεγονότα",
   "All Events": "Όλα τα Γεγονότα",
   "Upcoming Events": "Επερχόμενα Γεγονότα",
@@ -3010,8 +2940,6 @@ export const el: Record<string, string> = {
     "Επιλέξτε τουλάχιστον ένα ημερολόγιο για εξαγωγή.",
   // ── Reports (report builder) — only keys not already translated above ──────
   Reports: "Αναφορές",
-  "Build charts and export from your business data":
-    "Δημιουργήστε γραφήματα και εξαγωγές από τα δεδομένα της επιχείρησής σας",
   "Saved reports": "Αποθηκευμένες αναφορές",
   "No saved reports yet": "Δεν υπάρχουν ακόμη αποθηκευμένες αναφορές",
   "Save report": "Αποθήκευση αναφοράς",
@@ -3378,8 +3306,6 @@ export const el: Record<string, string> = {
   "Time zone": "Ζώνη ώρας",
   "Today in this time zone:": "Σήμερα σε αυτή τη ζώνη ώρας:",
   "Schedule settings": "Ρυθμίσεις προγράμματος",
-  "Staff scheduling": "Προγραμματισμός προσωπικού",
-  "Manage staff availability, services and appointments": "Διαχειριστείτε τη διαθεσιμότητα του προσωπικού, τις υπηρεσίες και τα ραντεβού",
   "Save schedule settings": "Αποθήκευση ρυθμίσεων προγράμματος",
   "The schedule rules were updated.": "Οι κανόνες του προγράμματος ενημερώθηκαν.",
   "Schedules, today and reporting periods follow the business time zone.": "Τα προγράμματα, η σημερινή ημέρα και οι περίοδοι αναφορών ακολουθούν τη ζώνη ώρας της επιχείρησης.",
@@ -3644,4 +3570,19 @@ export const el: Record<string, string> = {
   "Bank account": "Τραπεζικός λογαριασμός",
   "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.": "Τα τιμολόγια και οι αποδείξεις τυπώνουν αυτόν τον λογαριασμό και τον κωδικό πληρωμής RF του παραστατικού, για πελάτες που πληρώνουν με τραπεζική μεταφορά.",
   "The account customers pay into.": "Ο λογαριασμός στον οποίο πληρώνουν οι πελάτες.",
+
+  // The shell: sidebar groups, the top bar and the window's own title bar.
+  "Purchasing": "Αγορές",
+  "Workshop": "Συνεργείο",
+  "Stays": "Διαμονές",
+  "Main navigation": "Κύρια πλοήγηση",
+  "Skip to content": "Μετάβαση στο περιεχόμενο",
+  "Breadcrumb": "Διαδρομή πλοήγησης",
+  "Application menu": "Μενού εφαρμογής",
+  "Minimize": "Ελαχιστοποίηση",
+  "Maximize": "Μεγιστοποίηση",
+  "Close window": "Κλείσιμο παραθύρου",
+  "New Window": "Νέο παράθυρο",
+  "Open Business File…": "Άνοιγμα αρχείου επιχείρησης…",
+  "Quit": "Έξοδος",
 };

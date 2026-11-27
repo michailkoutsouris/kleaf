@@ -6,15 +6,10 @@ import Layout from "@/components/Layout";
 import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const PINNED_OPERATIONS_STORAGE_KEY = "korvin_pinned_operations";
-
 vi.mock("@/components/BrandLogo", () => ({ default: () => <div>Brand</div> }));
 vi.mock("@/components/CommandPalette", () => ({ default: () => null }));
 vi.mock("@/components/SidebarUserPopup", () => ({
   default: () => <div>Sidebar user</div>,
-}));
-vi.mock("@/context/PageActionsContext", () => ({
-  usePageActions: () => null,
 }));
 
 const LocationProbe = () => {
@@ -29,7 +24,7 @@ const fire = (type: "keydown" | "keyup", init: KeyboardEventInit) =>
 
 const holdAlt = () => fire("keydown", { key: "Alt", code: "AltLeft", altKey: true });
 
-const renderLayout = (path = "/operations", children?: React.ReactNode) =>
+const renderLayout = (path = "/operations/history", children?: React.ReactNode) =>
   render(
     <KeyboardMacroProvider>
       <MemoryRouter initialEntries={[path]}>
@@ -51,11 +46,6 @@ const renderLayout = (path = "/operations", children?: React.ReactNode) =>
 describe("Layout keyboard macro (master modifier)", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    // Pin one module so the operations list has a numbered page (1).
-    window.localStorage.setItem(
-      PINNED_OPERATIONS_STORAGE_KEY,
-      JSON.stringify(["customers"]),
-    );
   });
 
   afterEach(() => {
@@ -69,17 +59,17 @@ describe("Layout keyboard macro (master modifier)", () => {
 
     holdAlt();
 
-    // Dashboard = D, and the pinned Customers module = 1.
+    // Dashboard = D, and the modules count from 1 in sidebar order: Sales is first, Customers fourth.
     expect(within(dashboard).getByText("D")).toBeInTheDocument();
-    const customers = screen.getByRole("link", { name: /customers/i });
-    expect(within(customers).getByText("1")).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: /^1?Sales$/ })).getByText("1")).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: /customers/i })).getByText("4")).toBeInTheDocument();
   });
 
   it("jumps to an operations page on master + a number", () => {
-    renderLayout("/operations");
-    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations");
+    renderLayout();
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations/history");
 
-    fire("keydown", { key: "1", code: "Digit1", altKey: true });
+    fire("keydown", { key: "4", code: "Digit4", altKey: true });
 
     expect(screen.getByTestId("pathname")).toHaveTextContent(
       "/operations/customers",
@@ -87,48 +77,48 @@ describe("Layout keyboard macro (master modifier)", () => {
   });
 
   it("opens the Dashboard on master + D", () => {
-    renderLayout("/operations");
+    renderLayout();
     fire("keydown", { key: "d", code: "KeyD", altKey: true });
     expect(screen.getByTestId("pathname")).toHaveTextContent("/dashboard");
   });
 
   it("has no assistant: no sidebar entry, and master + B opens nothing", () => {
-    renderLayout("/operations");
+    renderLayout();
     holdAlt();
     expect(screen.queryByRole("link", { name: /agent|B\.R\.O/i })).toBeNull();
     expect(screen.queryByText("B")).toBeNull();
 
     fire("keydown", { key: "b", code: "KeyB", altKey: true });
-    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations");
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations/history");
   });
 
   it("ignores mapped keys without the master modifier", () => {
-    renderLayout("/operations");
+    renderLayout();
     fire("keydown", { key: "1", code: "Digit1" });
-    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations");
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations/history");
   });
 
   it("toggles to the previous page on a quick master + Backspace tap", () => {
-    renderLayout("/operations");
+    renderLayout();
     fire("keydown", { key: "d", code: "KeyD", altKey: true });
     expect(screen.getByTestId("pathname")).toHaveTextContent("/dashboard");
 
     // Tap (keydown + immediate keyup): stays on the previous page.
     fire("keydown", { key: "Backspace", code: "Backspace", altKey: true });
-    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations");
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations/history");
     fire("keyup", { key: "Backspace", code: "Backspace", altKey: true });
-    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations");
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations/history");
   });
 
   it("peeks the previous page on a held master + Backspace and snaps back", () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
-    renderLayout("/operations");
+    renderLayout();
     fire("keydown", { key: "d", code: "KeyD", altKey: true });
     expect(screen.getByTestId("pathname")).toHaveTextContent("/dashboard");
 
     fire("keydown", { key: "Backspace", code: "Backspace", altKey: true });
-    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations");
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations/history");
 
     // Held past the peek threshold → release snaps back to the origin page.
     vi.setSystemTime(600);

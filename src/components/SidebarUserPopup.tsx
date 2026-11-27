@@ -267,21 +267,22 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
             <Button
               type="button"
               variant="ghost"
+              size="icon"
               data-icon-target="true"
-              className="h-10 w-10 rounded-md px-0 text-muted-foreground transition-[color,box-shadow] duration-300 ease-out hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-9 text-muted-foreground hover:text-foreground"
               aria-label={t("Settings")}
             >
-              <AnimatedIcon icon={Settings} className="h-5 w-5" />
+              <AnimatedIcon icon={Settings} className="size-4" />
             </Button>
           ) : (
             <Button
               type="button"
               variant="ghost"
               data-icon-target="true"
-              className="korvin-user-menu-trigger w-full min-w-0 justify-start gap-2.5 px-2 text-left"
+              className="min-w-0 flex-1 justify-start gap-2.5 px-2 text-left text-muted-foreground hover:text-foreground"
             >
-              <AnimatedIcon icon={Settings} className="h-5 w-5 shrink-0" />
-              <span className="truncate text-sm font-medium">{t("Settings")}</span>
+              <AnimatedIcon icon={Settings} className="size-4 shrink-0" />
+              <span className="truncate">{t("Settings")}</span>
             </Button>
           )}
         </DropdownMenuTrigger>

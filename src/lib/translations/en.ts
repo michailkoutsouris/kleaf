@@ -126,8 +126,6 @@ export const en: Record<string, string> = {
   // Register Closure
   "Register Closure": "Register Closure",
   "Daily register reconciliation": "Daily register reconciliation",
-  "Record and reconcile daily register closings against recorded sales.":
-    "Record and reconcile daily register closings against recorded sales.",
   "Add Closure": "Add Closure",
   "Edit Closure": "Edit Closure",
   "New Register Closure": "New Register Closure",
@@ -348,20 +346,11 @@ export const en: Record<string, string> = {
   // Services
   Services: "Services",
   Operations: "Operations",
-  "Coming Soon": "Coming Soon",
-  "More features are being developed": "More features are being developed",
-  "Pin operation to sidebar": "Pin operation to sidebar",
-  "Unpin operation from sidebar": "Unpin operation from sidebar",
-  "Star operations to pin them here.": "Star operations to pin them here.",
 
   // Accommodation
   Accommodation: "Accommodation",
-  "Manage Airbnb/Booking.com bookings and tax submissions":
-    "Manage Airbnb/Booking.com bookings and tax submissions",
   "Total Bookings": "Total Bookings",
   "Tourist or city tax": "Tourist or city tax",
-  "View and manage your accommodation bookings":
-    "View and manage your accommodation bookings",
   Platform: "Platform",
   Airbnb: "Airbnb",
   "Booking.com": "Booking.com",
@@ -427,21 +416,11 @@ export const en: Record<string, string> = {
 
   // Inventory Management
   // removed duplicate: "Inventory Management"
-  "Manage your product inventory and stock levels":
-    "Manage your product inventory and stock levels",
   "Purchase Orders": "Purchase Orders",
 
   // Customer Management
   Customers: "Customers",
-  "Track and manage customer information":
-    "Track and manage customer information",
   "Working Personnel": "Working Personnel",
-  "Manage workforce records, official titles and compliance":
-    "Manage workforce records, official titles and compliance",
-  "Manage active personnel and workforce compliance":
-    "Manage active personnel and workforce compliance",
-  "Personnel directory, official ESCO titles, employment details, and compliance-ready records.":
-    "Personnel directory, official ESCO titles, employment details, and compliance-ready records.",
   Personnel: "Personnel",
   "Add Personnel": "Add Personnel",
   "Edit Personnel": "Edit Personnel",
@@ -533,8 +512,6 @@ export const en: Record<string, string> = {
   salary: "Salary",
   hourly: "Hourly",
   contract: "Contract",
-  "Build and maintain strong customer relationships":
-    "Build and maintain strong customer relationships",
 
   // Customer Management - New Fields
   "Add Customer": "Add Customer",
@@ -638,7 +615,6 @@ export const en: Record<string, string> = {
   "Independent account": "Independent account",
   "No contact details yet": "No contact details yet",
   "Customer since": "Customer since",
-  "Loading customer workspace...": "Loading customer workspace...",
   "No customer found": "No customer found",
   "This customer record could not be located.":
     "This customer record could not be located.",
@@ -684,9 +660,6 @@ export const en: Record<string, string> = {
 
   // Advanced Reports
   Sales: "Sales",
-  "Revenue and customer transactions": "Revenue and customer transactions",
-  "Monitor revenue, transaction volume, and customer purchase history in one place.":
-    "Monitor revenue, transaction volume, and customer purchase history in one place.",
   "Track and analyze customer sales transactions":
     "Track and analyze customer sales transactions",
   "No customers match your filters": "No customers match your filters",
@@ -934,9 +907,7 @@ export const en: Record<string, string> = {
   "Invalid line item data": "Invalid line item data",
 
   // Coming Soon Features
-  "Shipping Management": "Shipping Management",
   Appointments: "Appointments",
-  "Payment Processing": "Payment Processing",
 
   // Gmail Integration
   Refresh: "Refresh",
@@ -1141,7 +1112,6 @@ export const en: Record<string, string> = {
   // removed duplicate: Items
   // removed duplicate: Status
   // removed duplicate: Actions
-  "Open menu": "Open menu",
   // removed duplicate: "View Details"
   // removed duplicate: Edit
   // removed duplicate: Delete
@@ -1271,13 +1241,8 @@ export const en: Record<string, string> = {
   Back: "Back",
   "Batch/Lot": "Batch/Lot",
   "Batch/Lot Number": "Batch/Lot Number",
-  "Browse official template references, then curate your own catalog for fast POS entry.":
-    "Browse official template references, then curate your own catalog for fast POS entry.",
-  "Build your catalog and standard pricing":
-    "Build your catalog and standard pricing",
   CRM: "CRM",
   "Cannot delete category with items": "Cannot delete category with items",
-  "Catalog and template management": "Catalog and template management",
   "Category added successfully": "Category added successfully",
   "Category deleted successfully": "Category deleted successfully",
   "Category name": "Category name",
@@ -1347,8 +1312,6 @@ export const en: Record<string, string> = {
   "Low Stock": "Low Stock",
   "Manage customer information": "Manage customer information",
   "Manage inventory items": "Manage inventory items",
-  "Manage your inventory items and stock levels":
-    "Manage your inventory items and stock levels",
   "Min Order Qty": "Min Order Qty",
   "Name is required": "Name is required",
   Navigation: "Navigation",
@@ -1376,7 +1339,6 @@ export const en: Record<string, string> = {
   "Failed to remove supplier link.": "Failed to remove supplier link.",
   "No suppliers linked yet": "No suppliers linked yet",
   "Number of Guests": "Number of Guests",
-  "Operational modules": "Operational modules",
   "Out of Stock": "Out of Stock",
   "Please complete the security check": "Please complete the security check",
   "Please enter a valid quantity": "Please enter a valid quantity",
@@ -1440,8 +1402,6 @@ export const en: Record<string, string> = {
   "Stock Settings": "Stock Settings",
   "Stock Status": "Stock Status",
   "Stock adjusted successfully": "Stock adjusted successfully",
-  "Stock visibility, movement history and replenishment actions are preserved with clearer card grouping.":
-    "Stock visibility, movement history and replenishment actions are preserved with clearer card grouping.",
   "Supplier SKU": "Supplier SKU",
   "Supplier balances will appear once bills are added.":
     "Supplier balances will appear once bills are added.",
@@ -1468,7 +1428,6 @@ export const en: Record<string, string> = {
     "Use stock adjustment to modify current stock levels",
   "e.g., ITEM-001": "e.g., ITEM-001",
   "https://example.com": "https://example.com",
-  "Close menu": "Close menu",
   movements: "movements",
   reserved: "reserved",
   suppliers: "suppliers",
@@ -1511,8 +1470,6 @@ export const en: Record<string, string> = {
   "Reapply my changes": "Reapply my changes",
   // ── Vehicles operation ─────────────────────────────────────────────
   Vehicles: "Vehicles",
-  "Manage vehicles, repair orders, appointments, sales listings and rentals":
-    "Manage vehicles, repair orders, appointments, sales listings and rentals",
   "Schedule service appointments and configure appointment sale prompts":
     "Schedule service appointments and configure appointment sale prompts",
   "Choose a service before saving the appointment.":
@@ -1586,17 +1543,12 @@ export const en: Record<string, string> = {
   "Optional bay or lift": "Optional bay or lift",
   "Vehicle (optional)": "Vehicle (optional)",
   "Link a vehicle if relevant": "Link a vehicle if relevant",
-  "Service shop, garage, dealership and rentals — in one operation":
-    "Service shop, garage, dealership and rentals — in one operation",
   "Repair Orders": "Repair Orders",
   "Sales Listings": "Sales Listings",
   "Rental Fleet": "Rental Fleet",
   Invoicing: "Invoicing",
-  "Generated invoice documents": "Generated invoice documents",
   "Preview and download generated invoice documents":
     "Preview and download generated invoice documents",
-  "Preview, download and remove generated invoice snapshots.":
-    "Preview, download and remove generated invoice snapshots.",
   "Generated invoices": "Generated invoices",
   "Total invoiced": "Total invoiced",
   "Invoiced sources": "Invoiced sources",
@@ -1975,7 +1927,6 @@ export const en: Record<string, string> = {
   "Workshop jobs": "Workshop jobs",
   "Service bookings": "Service bookings",
   "Issued documents": "Issued documents",
-  "Client book": "Client book",
   "Team roster": "Team roster",
   "Quote log": "Quote log",
   "Sales ledger": "Sales ledger",
@@ -1994,9 +1945,6 @@ export const en: Record<string, string> = {
   Calendar: "Calendar",
   "Plan and review operational dates across every module":
     "Plan and review operational dates across every module",
-  "Plan and review operational dates across every module.":
-    "Plan and review operational dates across every module.",
-  "Operations schedule": "Operations schedule",
   "Visible Events": "Visible Events",
   "All Events": "All Events",
   "Upcoming Events": "Upcoming Events",
@@ -2379,10 +2327,6 @@ export const en: Record<string, string> = {
   "Update recurring expense": "Update recurring expense",
   "The recurring expense was saved.": "The recurring expense was saved.",
   "The recurring expense was removed.": "The recurring expense was removed.",
-  "Suppliers, purchase orders, and expenses":
-    "Suppliers, purchase orders, and expenses",
-  "Manage your suppliers and purchase orders, and track the expenses, payments, and recurring bills that pay them — all from this page.":
-    "Manage your suppliers and purchase orders, and track the expenses, payments, and recurring bills that pay them — all from this page.",
   "Edit recurring expense": "Edit recurring expense",
   "No recurring expenses yet.": "No recurring expenses yet.",
   Cadence: "Cadence",
@@ -2401,15 +2345,12 @@ export const en: Record<string, string> = {
   "VAT collected": "VAT collected",
   Gross: "Gross",
   "Saving…": "Saving…",
-  "Warehouse & site management": "Warehouse & site management",
   "Create your first location with the New location button.":
     "Create your first location with the New location button.",
   Locations: "Locations",
   locations: "locations",
   "Warehouses, stores and business sites":
     "Warehouses, stores and business sites",
-  "Warehouses, stores and business sites. Every product, service, person and order belongs to one.":
-    "Warehouses, stores and business sites. Every product, service, person and order belongs to one.",
   "Warehouses, stores, offices and other business sites.":
     "Warehouses, stores, offices and other business sites.",
   "New location": "New location",
@@ -2477,9 +2418,6 @@ export const en: Record<string, string> = {
   "Quote updated": "Quote updated",
   "Couldn't save the quote": "Couldn't save the quote",
   "Create quote": "Create quote",
-  "Sales offers": "Sales offers",
-  "Prepare price offers for customers and convert accepted ones into sales.":
-    "Prepare price offers for customers and convert accepted ones into sales.",
   "Prepare price offers and convert them into sales":
     "Prepare price offers and convert them into sales",
   "A sales offer you can convert into a sale once accepted.":
@@ -2591,8 +2529,6 @@ export const en: Record<string, string> = {
   Removed: "Removed",
   "Track sales leads through the pipeline":
     "Track sales leads through the pipeline",
-  "Leads, follow-ups and an activity log — from first contact to customer.":
-    "Leads, follow-ups and an activity log — from first contact to customer.",
   "Open leads": "Open leads",
   "Pipeline value": "Pipeline value",
   Won: "Won",
@@ -2862,10 +2798,6 @@ export const en: Record<string, string> = {
   "Credit note": "Credit note",
   "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.":
     "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.",
-  "Review every action taken and reverse changes":
-    "Review every action taken and reverse changes",
-  "Every action taken in your organization. Owners and admins can reverse a change when nothing depends on it.":
-    "Every action taken in your organization. Owners and admins can reverse a change when nothing depends on it.",
   action: "action",
   actions: "actions",
   "All actions": "All actions",
@@ -2951,8 +2883,6 @@ export const en: Record<string, string> = {
   unpaid: "unpaid",
   partial: "partial",
   Reports: "Reports",
-  "Build charts and export from your business data":
-    "Build charts and export from your business data",
   "Saved reports": "Saved reports",
   "No saved reports yet": "No saved reports yet",
   "Save report": "Save report",
@@ -3304,8 +3234,6 @@ export const en: Record<string, string> = {
   "Time zone": "Time zone",
   "Today in this time zone:": "Today in this time zone:",
   "Schedule settings": "Schedule settings",
-  "Staff scheduling": "Staff scheduling",
-  "Manage staff availability, services and appointments": "Manage staff availability, services and appointments",
   "Save schedule settings": "Save schedule settings",
   "The schedule rules were updated.": "The schedule rules were updated.",
   "Schedules, today and reporting periods follow the business time zone.": "Schedules, today and reporting periods follow the business time zone.",
@@ -3570,4 +3498,19 @@ export const en: Record<string, string> = {
   "Bank account": "Bank account",
   "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.": "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.",
   "The account customers pay into.": "The account customers pay into.",
+
+  // The shell: sidebar groups, the top bar and the window's own title bar.
+  "Purchasing": "Purchasing",
+  "Workshop": "Workshop",
+  "Stays": "Stays",
+  "Main navigation": "Main navigation",
+  "Skip to content": "Skip to content",
+  "Breadcrumb": "Breadcrumb",
+  "Application menu": "Application menu",
+  "Minimize": "Minimize",
+  "Maximize": "Maximize",
+  "Close window": "Close window",
+  "New Window": "New Window",
+  "Open Business File…": "Open Business File…",
+  "Quit": "Quit",
 };

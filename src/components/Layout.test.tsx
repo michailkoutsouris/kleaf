@@ -1,11 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import Layout from "@/components/Layout";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageActionsProvider } from "@/context/PageActionsContext";
+import { NAV_MODULES } from "@/lib/navigation";
 
-const PINNED_OPERATIONS_STORAGE_KEY = "korvin_pinned_operations";
 const SIDEBAR_COLLAPSED_KEY = "korvin_sidebar_collapsed";
+const CLOSED_GROUPS_KEY = "korvin_nav_closed_groups";
 
 vi.mock("@/components/BrandLogo", () => ({
   default: ({ compact }: { compact?: boolean }) => (
@@ -21,163 +24,95 @@ vi.mock("@/components/SidebarUserPopup", () => ({
   default: () => <div>Sidebar user</div>,
 }));
 
-vi.mock("@/context/PageActionsContext", () => ({
-  usePageActions: () => null,
-}));
+const renderShell = (path: string, page: React.ReactNode = <div>Page</div>) =>
+  render(
+    <PageActionsProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="*" element={<Layout>{page}</Layout>} />
+        </Routes>
+      </MemoryRouter>
+    </PageActionsProvider>,
+  );
 
-describe("Layout sidebar navigation", () => {
+describe("the shell's sidebar", () => {
   beforeEach(() => {
-    window.localStorage.removeItem(PINNED_OPERATIONS_STORAGE_KEY);
     window.localStorage.removeItem(SIDEBAR_COLLAPSED_KEY);
+    window.localStorage.removeItem(CLOSED_GROUPS_KEY);
   });
 
-  it("does not keep the Operations landing item active on nested operations pages", () => {
-    window.localStorage.setItem(
-      PINNED_OPERATIONS_STORAGE_KEY,
-      JSON.stringify(["customers"]),
-    );
+  it("lists every module, grouped, one click away", () => {
+    renderShell("/dashboard");
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
 
-    render(
-      <MemoryRouter initialEntries={["/operations/customers/customer/42"]}>
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <Layout>
-                <div>Customers page</div>
-              </Layout>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    const operationsLink = screen.getByRole("link", { name: /operations/i });
-    const customersLink = screen.getByRole("link", { name: /customers/i });
-
-    expect(operationsLink).not.toHaveClass("bg-secondary");
-    expect(customersLink).toHaveClass("bg-secondary");
+    expect(within(nav).getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/dashboard");
+    for (const item of NAV_MODULES) {
+      expect(within(nav).getByRole("link", { name: item.label })).toHaveAttribute("href", item.path);
+    }
+    for (const group of ["Sales", "Stock", "Purchasing", "Schedule", "Workshop", "Stays", "Business"]) {
+      expect(within(nav).getByRole("button", { name: group })).toHaveAttribute("aria-expanded", "true");
+    }
   });
 
-  it("keeps the Operations landing item active on the Operations index page", () => {
-    window.localStorage.setItem(
-      PINNED_OPERATIONS_STORAGE_KEY,
-      JSON.stringify(["customers"]),
-    );
+  it("marks the module of the page you are on, on pages under it too", () => {
+    renderShell("/operations/customers/customer/42");
 
-    render(
-      <MemoryRouter initialEntries={["/operations"]}>
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <Layout>
-                <div>Operations page</div>
-              </Layout>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    const operationsLink = screen.getByRole("link", { name: /operations/i });
-    const customersLink = screen.getByRole("link", { name: /customers/i });
-
-    expect(operationsLink).toHaveClass("bg-secondary");
-    expect(customersLink).not.toHaveClass("bg-secondary");
+    expect(screen.getByRole("link", { name: "Customers" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Sales" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
   });
 
-  it("shows an operations pinning prompt when no operation modules are pinned", () => {
-    render(
-      <MemoryRouter initialEntries={["/operations"]}>
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <Layout>
-                <div>Operations page</div>
-              </Layout>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(
-      screen.queryByRole("link", { name: /customers/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Star operations to pin them here."),
-    ).toBeInTheDocument();
+  it("marks Suppliers & Orders on the page's older addresses", () => {
+    renderShell("/operations/purchase-orders");
+    expect(screen.getByRole("link", { name: "Suppliers & Orders" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("uses one larger inset for the rail and separates its three main groups", () => {
+  it("folds a group to its heading, keeps the current page in view and remembers the choice", () => {
+    const { unmount } = renderShell("/operations/customers");
+
+    fireEvent.click(screen.getByRole("button", { name: "Sales" }));
+
+    expect(screen.getByRole("button", { name: "Sales" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Quotes" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Customers" })).toBeInTheDocument();
+
+    unmount();
+    renderShell("/dashboard");
+    expect(screen.getByRole("button", { name: "Sales" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Customers" })).not.toBeInTheDocument();
+  });
+
+  it("folds to an icon rail whose links keep their names", () => {
     window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
-    window.localStorage.setItem(
-      PINNED_OPERATIONS_STORAGE_KEY,
-      JSON.stringify(["crm"]),
-    );
+    const { container } = renderShell("/operations/crm");
 
-    const { container } = render(
-      <MemoryRouter initialEntries={["/operations"]}>
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <Layout>
-                <div>Operations page</div>
-              </Layout>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
+    expect(container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "rail");
+    expect(screen.getByRole("link", { name: "CRM" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "CRM" })).toHaveAttribute("data-tip", "CRM");
+    // No group headings in the rail, so nothing is folded away there.
+    expect(screen.queryByRole("button", { name: "Sales" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
 
-    const sidebar = container.querySelector("[data-desktop-sidebar]");
-    const brandSection = container.querySelector(
-      '[data-sidebar-section="brand"]',
-    );
-    const coreSection = container.querySelector(
-      '[data-sidebar-section="core"]',
-    );
-    const operationsSection = container.querySelector(
-      '[data-sidebar-section="operations"]',
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    expect(container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "open");
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
+  });
 
-    // The collapsed rail insets 12px vertically but only 11px horizontally:
-    // w-16 is a BORDER box (it includes the 1px border-r), so a 12px side
-    // inset would leave 39px for the 40px icon buttons and the nav would
-    // overflow sideways by 1px. 11px keeps the outer width at 64px so the
-    // content offset (lg:pl-16) still lines up.
-    expect(sidebar).toHaveClass("py-3", "px-[11px]", "gap-3", "w-16");
-    expect(brandSection).toHaveClass("gap-3");
-    expect(coreSection).toHaveClass("gap-2");
-    expect(coreSection).toContainElement(
-      screen.getByRole("button", { name: /search/i }),
-    );
-    expect(coreSection).toContainElement(
-      screen.getByRole("link", { name: /dashboard/i }),
-    );
-    expect(operationsSection).toContainElement(
-      screen.getByRole("link", { name: /crm/i }),
-    );
+  it("moves between links with the arrow keys", () => {
+    renderShell("/dashboard");
+    const dashboard = screen.getByRole("link", { name: "Dashboard" });
+    dashboard.focus();
+
+    fireEvent.keyDown(dashboard, { key: "ArrowDown" });
+    expect(screen.getByRole("button", { name: "Sales" })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(screen.getByRole("link", { name: "Sales" })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: "End" });
+    expect(screen.getByRole("link", { name: "Locations" })).toHaveFocus();
   });
 
   it("names the sidebar search by its visible label, and announces its shortcut as a key shortcut", () => {
-    render(
-      <MemoryRouter initialEntries={["/operations"]}>
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <Layout>
-                <div>Operations page</div>
-              </Layout>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
+    renderShell("/dashboard");
 
     // Label in name (WCAG 2.5.3): with its label on screen, the button is named by
     // that label alone, not by an aria-label that leaves out the visible "Ctrl+K".
@@ -185,5 +120,34 @@ describe("Layout sidebar navigation", () => {
     expect(search).toHaveTextContent("Ctrl+K");
     expect(search).not.toHaveAttribute("aria-label");
     expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
+  });
+});
+
+describe("the shell's top bar", () => {
+  it("shows a list page's title as the page's one h1", () => {
+    renderShell("/operations/customers", <PageHeader title="Customers" />);
+
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("Customers");
+    expect(screen.getByRole("banner")).toContainElement(headings[0]);
+  });
+
+  it("shows a detail page's breadcrumbs and leaves the record's heading in the page", () => {
+    renderShell(
+      "/operations/customers/customer/42",
+      <PageHeader title="Maria Example" breadcrumbs={<nav aria-label="Breadcrumb">Customers / Maria Example</nav>} />,
+    );
+
+    expect(screen.getByRole("banner")).toContainElement(screen.getByRole("navigation", { name: "Breadcrumb" }));
+    const heading = screen.getByRole("heading", { level: 1, name: "Maria Example" });
+    expect(screen.getByRole("main")).toContainElement(heading);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("has no window buttons of its own outside the desktop shell", () => {
+    renderShell("/dashboard");
+    expect(screen.queryByRole("button", { name: "Close window" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Lock" })).not.toBeInTheDocument();
   });
 });
