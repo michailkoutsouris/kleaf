@@ -104,6 +104,20 @@ describe("the vehicle check-in log", () => {
     expect(await entries(service)).toHaveLength(1);
   });
 
+  it("opens an entry for the repair order an appointment converts into", async () => {
+    const { service, vehicleId } = await garage("GR");
+    const appointment = await mutate(service, "serviceAppointments.upsertServiceAppointment", {
+      vehicleId,
+      scheduledStart: "2030-05-01T09:00",
+      status: "scheduled",
+      appointmentType: "service",
+    });
+    expect(await entries(service)).toEqual([]);
+
+    const { repairOrderPublicId } = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id });
+    expect(await entries(service)).toMatchObject([{ relatedEntityType: "repair_order", relatedPublicId: repairOrderPublicId, checkedOutAt: null }]);
+  });
+
   it("adds, closes and deletes a walk-in by hand, replaying a repeated client mutation id", async () => {
     const { service } = await garage("GR");
 

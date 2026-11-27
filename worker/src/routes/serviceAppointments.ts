@@ -32,6 +32,7 @@ import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from ".
 import { assertStaffSlotFree, FREEING_STATUSES } from "../local/staffSlots";
 import { customers, personnel, productsServices, repairOrders, serviceAppointments, settings, vehicles } from "../local/schema";
 import { HttpError } from "../session";
+import { openCheckInFor } from "./checkInLog";
 import { customerHandlers } from "./customers";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { mapCustomer } from "./pageData";
@@ -550,8 +551,9 @@ const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args 
 /**
  * The one way an appointment becomes a repair order: a draft order for its
  * vehicle and customer, at the appointment's location (else the vehicle's),
- * with the appointment's notes as the complaint, and the appointment moves to
- * in progress. Repeating it returns that same order.
+ * with the appointment's notes as the complaint, opening its check-in entry as
+ * any new order does, and the appointment moves to in progress. Repeating it
+ * returns that same order.
  */
 const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId } = session;
@@ -573,7 +575,7 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
         throw new HttpError(404, "Appointment not found");
       }
       if (expectedVersion != null && existing.version !== expectedVersion) versionConflict(expectedVersion, existing);
-      const kinds = ["serviceAppointments", "repairOrders"];
+      const kinds = ["serviceAppointments", "repairOrders", "vehicleCheckIns"];
       if (existing.repairOrderId) {
         return {
           result: { repairOrderPublicId: existing.repairOrderId },
@@ -622,6 +624,16 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
         isNull(serviceAppointments.deletedAt),
       )).returning({ id: serviceAppointments.id });
       if (updated.length === 0) versionConflict(existing.version, await getRow(tx, orgId, existing.publicId));
+      if (vehicle) {
+        await openCheckInFor(tx, session, {
+          vehiclePlate: vehicle.licensePlate,
+          vehiclePublicId: vehicle.publicId,
+          customerPublicId: existing.customerPublicId,
+          entryType: "service",
+          relatedEntityType: "repair_order",
+          relatedPublicId: repairOrderPublicId,
+        });
+      }
       const repairOrder = (await tx.select().from(repairOrders)
         .where(and(eq(repairOrders.organizationId, orgId), eq(repairOrders.publicId, repairOrderPublicId))).limit(1))[0]!;
       await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "repair_order", before: null, after: { ...repairOrder, items: [] } });
