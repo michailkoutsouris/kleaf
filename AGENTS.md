@@ -80,7 +80,9 @@ Read before you change anything:
   UI text adds its key to all six language files in the same change**, with a real
   translation and the English text's `{{name}}`/`{name}` placeholders unchanged.
   `src/lib/i18n.test.ts` fails when a language lacks an English key, has one English
-  doesn't, or drops or renames a placeholder. It also pins every Greek and English
+  doesn't, or drops or renames a placeholder, and for a key no string literal in
+  the code uses: a change that removes UI text removes its key from all six files
+  (and from `i18n.before-split.json`). It also pins every Greek and English
   string to its pre-split text. A new language is a new file there, registered in
   `translationTable`, in `LANGUAGES` (its own name and its native-speaker review)
   and in the boot script's `shipped` list in `index.html`. The language picker marks
