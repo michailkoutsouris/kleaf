@@ -686,7 +686,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
                         setSearch(recent);
                         setIsKeyboardNavigation(false);
                       }}
-                      className="inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-semibold transition-all duration-fast ease-korvin focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 cursor-pointer"
+                      className="inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-semibold transition-all duration-fast ease-korvin border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 cursor-pointer"
                     >
                       {recent}
                     </button>
@@ -717,7 +717,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
                           key={cmd.id}
                           ref={(el) => (commandRefs.current[globalIndex] = el)}
                           onClick={() => handleCommandClick(cmd)}
-                          className={`w-full flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-fast ease-korvin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                          className={`w-full flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-fast ease-korvin ${
                             isSelected && isKeyboardNavigation
                               ? "bg-muted text-foreground"
                               : !isKeyboardNavigation &&

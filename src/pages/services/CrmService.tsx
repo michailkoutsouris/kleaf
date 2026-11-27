@@ -101,11 +101,11 @@ import { cn } from "@/lib/utils";
 import { formatMoney } from "@/shared/currency";
 
 const PIPELINE: Array<{ stage: LeadStage; label: string; dotClassName: string }> = [
-  { stage: "new", label: "New", dotClassName: "bg-slate-400" },
-  { stage: "contacted", label: "Contacted", dotClassName: "bg-sky-500" },
-  { stage: "offer", label: "Offer", dotClassName: "bg-amber-500" },
-  { stage: "won", label: "Won", dotClassName: "bg-emerald-500" },
-  { stage: "lost", label: "Lost", dotClassName: "bg-rose-500" },
+  { stage: "new", label: "New", dotClassName: "bg-muted-foreground/60" },
+  { stage: "contacted", label: "Contacted", dotClassName: "bg-primary" },
+  { stage: "offer", label: "Offer", dotClassName: "bg-warning" },
+  { stage: "won", label: "Won", dotClassName: "bg-success" },
+  { stage: "lost", label: "Lost", dotClassName: "bg-destructive" },
 ];
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -849,7 +849,7 @@ export default function CrmService() {
                                               role="img"
                                               tabIndex={0}
                                               aria-label={t("Customer linked")}
-                                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/5 text-primary outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/5 text-primary"
                                             >
                                               <UserCheck className="h-3.5 w-3.5" />
                                             </span>
@@ -962,7 +962,7 @@ export default function CrmService() {
                                           tabIndex={0}
                                           aria-label={`${t("Next follow-up")}: ${followUpLabel}`}
                                           className={cn(
-                                            "inline-flex max-w-28 items-center gap-1.5 rounded-full border border-border/70 bg-background px-2 py-1 text-[0.68rem] font-medium tabular-nums text-muted-foreground outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                                            "inline-flex max-w-28 items-center gap-1.5 rounded-full border border-border/70 bg-background px-2 py-1 text-[0.68rem] font-medium tabular-nums text-muted-foreground",
                                             overdue &&
                                               "border-destructive/25 bg-destructive/5 text-destructive",
                                           )}

@@ -389,7 +389,7 @@ const CustomerSalesReport = ({
               </DataTableAmountText>
               {sale.paymentStatus === "unpaid" ||
               sale.paymentStatus === "partial" ? (
-                <div className="mt-0.5 text-xs font-medium text-amber-600 dark:text-amber-500">
+                <div className="mt-0.5 text-xs font-medium text-[hsl(var(--warning-foreground))]">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
                     : `${t("Outstanding")}: ${formatAmount(Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0)))}`}

@@ -58,7 +58,6 @@ import VehicleSalesListingDialog from "@/components/vehicles/VehicleSalesListing
 import MarkSoldDialog from "@/components/vehicles/MarkSoldDialog";
 import {
   VEHICLE_FUEL_LABELS,
-  VEHICLE_OWNERSHIP_LABELS,
   VEHICLE_TRANSMISSION_LABELS,
   formatVehicleDate,
   formatVehicleHeadline,

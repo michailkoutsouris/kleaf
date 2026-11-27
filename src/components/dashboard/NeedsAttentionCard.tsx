@@ -102,7 +102,7 @@ export function NeedsAttentionCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-500" />
+          <AlertTriangle className="h-4 w-4 text-warning" />
           {t("Needs attention")}
           {reminders.length > 0 ? (
             <Badge
@@ -117,7 +117,7 @@ export function NeedsAttentionCard() {
       <CardContent>
         {reminders.length === 0 ? (
           <div className="flex items-center gap-2 rounded-md border border-border bg-secondary/30 px-3 py-4 text-sm text-muted-foreground">
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            <CheckCircle2 className="h-4 w-4 text-success" />
             {t("All clear — nothing needs your attention.")}
           </div>
         ) : (

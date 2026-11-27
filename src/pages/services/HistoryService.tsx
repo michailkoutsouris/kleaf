@@ -126,22 +126,22 @@ const ACTION_META: Record<
   create: {
     label: "Created",
     Icon: PlusCircle,
-    pill: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    pill: "border-success/25 bg-success/10 text-success",
   },
   update: {
     label: "Updated",
     Icon: Pencil,
-    pill: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    pill: "border-primary/20 bg-accent-soft text-primary-hover",
   },
   delete: {
     label: "Deleted",
     Icon: Trash2,
-    pill: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    pill: "border-destructive/25 bg-destructive/10 text-destructive",
   },
   reverse: {
     label: "Reversed",
     Icon: RotateCcw,
-    pill: "border-slate-500/25 bg-slate-500/10 text-slate-700 dark:text-slate-300",
+    pill: "border-border bg-secondary text-muted-foreground",
   },
 };
 
@@ -429,7 +429,7 @@ const HistoryService = () => {
                   </span>
                 ) : null}
                 {isReversed ? (
-                  <span className="rounded-full border border-slate-500/25 bg-slate-500/10 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                  <span className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                     {t("Reversed")}
                   </span>
                 ) : null}
@@ -584,8 +584,8 @@ const HistoryService = () => {
               {t("Checking dependencies…")}
             </p>
           ) : blocked ? (
-            <div className="space-y-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-300">
+            <div className="space-y-2 rounded-md border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] p-3">
+              <div className="flex items-center gap-2 text-sm font-medium text-[hsl(var(--warning-foreground))]">
                 <AlertTriangle className="h-4 w-4" />
                 {t("Can't reverse — other records depend on it")}
               </div>

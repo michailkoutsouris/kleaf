@@ -726,7 +726,7 @@ const CustomerSaleDialog = ({
                     />
                   </SummaryStack>
                   {creditExceeded && creditStatus ? (
-                    <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                    <p className="text-sm font-medium text-[hsl(var(--warning-foreground))]">
                       {t("Credit limit warning")}: {formatMoney(creditStatus.outstanding, organizationCurrency)} {t("outstanding of")} {formatMoney(creditStatus.creditLimit ?? 0, organizationCurrency)} {t("limit — this sale exceeds it.")}
                     </p>
                   ) : null}

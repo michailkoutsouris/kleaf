@@ -145,8 +145,8 @@ const DeleteConfirmDialog = ({
               ) : null}
 
               {hasManual ? (
-                <div className="mt-3 space-y-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
-                  <div className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-300">
+                <div className="mt-3 space-y-2 rounded-md border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] p-3">
+                  <div className="flex items-center gap-2 text-sm font-medium text-[hsl(var(--warning-foreground))]">
                     <AlertTriangle className="h-4 w-4 flex-shrink-0" />
                     {t(
                       "Resolve these first — they can't be removed automatically",
