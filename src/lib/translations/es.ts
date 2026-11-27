@@ -4774,4 +4774,6 @@ export const es: Record<string, string> = {
   "Zero-rated": "Tipo cero",
   "Exempt": "Exento",
   "Reverse charge": "Inversión del sujeto pasivo",
+  "Expiring lot": "Lote a punto de caducar",
+  "Follow-up due": "Seguimiento pendiente",
 };

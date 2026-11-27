@@ -6064,4 +6064,6 @@ export const el: Record<string, string> = {
   "Zero-rated": "Μηδενικός συντελεστής",
   "Exempt": "Απαλλαγή",
   "Reverse charge": "Αντίστροφη επιβάρυνση",
+  "Expiring lot": "Παρτίδα που λήγει",
+  "Follow-up due": "Εκκρεμές follow-up",
 };

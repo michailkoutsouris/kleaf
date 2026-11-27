@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -216,6 +216,16 @@ const InventoryService = () => {
 
   const [trackingItem, setTrackingItem] = useState<InventoryItem | null>(null);
   const handleViewTracking = (item: InventoryItem) => setTrackingItem(item);
+
+  // A link to one item's lots (Needs attention's expiring lots) opens them.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedLotsItemId = searchParams.get("lots");
+  useEffect(() => {
+    const linked = linkedLotsItemId ? items.find((item) => item.id === linkedLotsItemId) : undefined;
+    if (!linked) return;
+    setTrackingItem(linked);
+    setSearchParams({}, { replace: true });
+  }, [linkedLotsItemId, items, setSearchParams]);
 
   const handleCloseTransfer = () => {
     setTransferDialogOpen(false);

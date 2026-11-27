@@ -5946,4 +5946,6 @@ export const en: Record<string, string> = {
   "Zero-rated": "Zero-rated",
   "Exempt": "Exempt",
   "Reverse charge": "Reverse charge",
+  "Expiring lot": "Expiring lot",
+  "Follow-up due": "Follow-up due",
 };

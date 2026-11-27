@@ -4774,4 +4774,6 @@ export const de: Record<string, string> = {
   "Zero-rated": "Nullsatz",
   "Exempt": "Steuerfrei",
   "Reverse charge": "Umkehr der Steuerschuld",
+  "Expiring lot": "Ablaufende Charge",
+  "Follow-up due": "Wiedervorlage fällig",
 };

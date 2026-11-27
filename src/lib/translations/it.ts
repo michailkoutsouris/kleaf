@@ -4774,4 +4774,6 @@ export const it: Record<string, string> = {
   "Zero-rated": "Aliquota zero",
   "Exempt": "Esente",
   "Reverse charge": "Inversione contabile",
+  "Expiring lot": "Lotto in scadenza",
+  "Follow-up due": "Follow-up in scadenza",
 };
