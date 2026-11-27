@@ -120,7 +120,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
       >
         <form onSubmit={submit}>
           <div className="space-y-4">
-            {listed.length === 0 ? (
+            {records === undefined ? null : listed.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("No fiscal documents recorded yet.")}</p>
             ) : (
               <Table>
