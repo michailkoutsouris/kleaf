@@ -136,17 +136,11 @@ export type InvoiceRecord = {
   sourcePublicId: string;
   sourceSalePublicId?: string;
   documentKind: InvoiceDocumentKind;
-  // myDATA document-type code (Α.1138/2020, e.g. "1.1", "2.1", "5.1", "11.x").
+  // The kind's tax-authority document-type code (e.g. "11.4" for a retail
+  // credit note). Never printed on the document.
   mydataDocType?: string | null;
   // Credit notes: publicId of the credited document.
   relatedInvoicePublicId?: string | null;
-  // Transmission state (set by mydata.submitInvoice / cancelInvoice).
-  mydataStatus?: "submitted" | "cancelled" | "failed" | null;
-  mydataMark?: string | null;
-  mydataUid?: string | null;
-  mydataQrUrl?: string | null;
-  mydataSubmittedAt?: number | null;
-  mydataError?: string | null;
   // Delivery notes: transport data + issued/in_transit/delivered lifecycle.
   deliveryDetails?: DeliveryDetails | null;
   template: InvoiceTemplate;
@@ -401,60 +395,6 @@ export async function updateInvoiceLanguage(
   return saved;
 }
 
-
-export type MydataSubmitResult = {
-  status: string;
-  mark?: string;
-  uid?: string;
-  qrUrl?: string;
-};
-
-/** Transmit an issued document to ΑΑΔΕ (explicit action; editor+). */
-export async function submitInvoiceToMydata(id: string) {
-  const result = await rpcMutation<MydataSubmitResult>(
-    rpcApi.mydata.submitInvoice,
-    { id, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc([...INVOICE_RPC_QUERIES]);
-  return result;
-}
-
-/** Cancel a registered document at ΑΑΔΕ (owner/admin). */
-export async function cancelInvoiceMydata(id: string) {
-  const result = await rpcMutation<MydataSubmitResult>(
-    rpcApi.mydata.cancelInvoice,
-    { id, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc([...INVOICE_RPC_QUERIES]);
-  return result;
-}
-
-export type MydataSettings = {
-  enabled: boolean;
-  configured: boolean;
-  aadeUserId: string | null;
-  subscriptionKeyMasked: string | null;
-  environment: "sandbox" | "production" | null;
-};
-
-/** Save the org's AADE ERP-channel credentials (owner/admin). */
-export async function saveMydataCredentials(payload: {
-  aadeUserId: string;
-  subscriptionKey: string;
-  environment: "sandbox" | "production";
-}) {
-  const result = await rpcMutation<{
-    configured: boolean;
-    aadeUserId: string;
-    subscriptionKeyMasked: string;
-    environment: string;
-  }>(rpcApi.mydata.saveCredentials, {
-    ...payload,
-    clientMutationId: createClientMutationId(),
-  });
-  invalidateRpc(["mydata.getSettings"]);
-  return result;
-}
 
 /** The human/legal document number: sequential when present, publicId fallback. */
 export function invoiceDisplayNumber(invoice: Pick<InvoiceRecord, "documentNumber" | "publicId">): string {

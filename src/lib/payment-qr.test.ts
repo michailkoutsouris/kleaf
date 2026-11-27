@@ -86,25 +86,4 @@ describe("buildDocumentQrs", () => {
       ).payment,
     ).toBeUndefined();
   });
-
-  it("adds the myDATA verification URL only when submitted", () => {
-    const submitted = buildDocumentQrs(
-      {
-        ...baseInvoice,
-        mydataStatus: "submitted",
-        mydataQrUrl: "https://mydata.aade.gr/qr/x",
-      } as InvoiceRecord,
-      null,
-    );
-    expect(submitted.mydataUrl).toBe("https://mydata.aade.gr/qr/x");
-    const cancelled = buildDocumentQrs(
-      {
-        ...baseInvoice,
-        mydataStatus: "cancelled",
-        mydataQrUrl: "https://mydata.aade.gr/qr/x",
-      } as InvoiceRecord,
-      null,
-    );
-    expect(cancelled.mydataUrl).toBeUndefined();
-  });
 });

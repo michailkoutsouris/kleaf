@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-table";
 import { useSearchParams } from "react-router-dom";
 import {
+  ClipboardList,
   Download,
   Coins,
   Eye,
@@ -20,13 +21,11 @@ import {
   Link2,
   Loader2,
   Mail,
-  PaperPlaneRight,
   Printer,
   Receipt,
   Trash2,
   Truck,
   Undo2,
-  Upload,
   X,
 } from "@/components/ui/phosphor-icons";
 import {
@@ -42,6 +41,7 @@ import {
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
+import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { Badge } from "@/components/ui/badge";
 import {
   OPERATION_PAGE_ACCENTS,
@@ -99,11 +99,9 @@ import type {
 import {
   createCreditNote,
   deleteInvoice,
-  submitInvoiceToMydata,
   updateDeliveryStatus,
   updateInvoiceLanguage,
   type DeliveryStatus,
-  type MydataSettings,
 } from "@/lib/invoices-storage";
 
 const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
@@ -118,7 +116,7 @@ const NEXT_DELIVERY_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
   delivered: null,
 };
 import { api } from "@/lib/rpc-api";
-import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
+import type { PaymentSettings } from "@/lib/payment-qr";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
@@ -325,10 +323,8 @@ const InvoicingService = () => {
     null,
   );
   const [crediting, setCrediting] = useState(false);
-  const [pendingSubmit, setPendingSubmit] = useState<InvoiceRecord | null>(
-    null,
-  );
-  const [submitting, setSubmitting] = useState(false);
+  // The document whose recorded fiscal documents are open.
+  const [fiscalFor, setFiscalFor] = useState<InvoiceRecord | null>(null);
   // The document on the print sheet: Chromium's print path shows it alone.
   const [printing, setPrinting] = useState<InvoiceRecord | null>(null);
 
@@ -345,16 +341,6 @@ const InvoicingService = () => {
   const { data: invoicesData, isPending: isInitialLoading } = useRpcQuery<
     InvoiceRecord[]
   >(api.invoices.listInvoices, {});
-
-  // myDATA availability: the submit action only lights up when the worker flag
-  // is on AND the org has saved its AADE credentials.
-  const { data: mydataSettings } = useRpcQuery<MydataSettings>(
-    api.mydata.getSettings,
-    {},
-  );
-  const mydataReady = Boolean(
-    mydataSettings?.enabled && mydataSettings?.configured,
-  );
 
   // Org payment identifiers (IRIS/SEPA QR + RF reference on documents).
   const { data: orgSettings } = useRpcQuery<{
@@ -427,7 +413,7 @@ const InvoicingService = () => {
     setPreviewInvoice(displayInvoice);
   };
 
-  /** Renders the document's PDF (with its payment and tax-authority QR codes) and hands it to `work`. */
+  /** Renders the document's PDF (with its payment QR when one applies) and hands it to `work`. */
   const withPdf = async (
     invoice: InvoiceRecord,
     failure: string,
@@ -436,21 +422,8 @@ const InvoicingService = () => {
     const displayInvoice = getDisplayInvoice(invoice);
     setDownloadingId(invoice.publicId);
     try {
-      const [{ renderInvoicePdf }, { toDataURL }] = await Promise.all([
-        import("@/components/invoicing/VercelLightInvoicePdf"),
-        import("qrcode"),
-      ]);
-      const qrs = buildDocumentQrs(displayInvoice, paymentSettings);
-      const [paymentDataUrl, mydataDataUrl] = await Promise.all([
-        qrs.payment ? toDataURL(qrs.payment.payload, { margin: 1 }) : undefined,
-        qrs.mydataUrl ? toDataURL(qrs.mydataUrl, { margin: 1 }) : undefined,
-      ]);
-      const pdf = await renderInvoicePdf(displayInvoice, {
-        paymentDataUrl,
-        paymentRf: qrs.payment?.rf,
-        mydataDataUrl,
-      });
-      await work(pdf, displayInvoice);
+      const { renderDocumentPdf } = await import("@/components/invoicing/VercelLightInvoicePdf");
+      await work(await renderDocumentPdf(displayInvoice, paymentSettings), displayInvoice);
     } catch (error) {
       toast({
         title: failure,
@@ -533,28 +506,6 @@ const InvoicingService = () => {
       });
     } finally {
       setLanguageUpdatingId(null);
-    }
-  };
-
-  const handleMydataSubmit = async () => {
-    if (!pendingSubmit) return;
-    setSubmitting(true);
-    try {
-      const result = await submitInvoiceToMydata(pendingSubmit.publicId);
-      toast({
-        title: t("Transmitted to myDATA"),
-        description: `MARK ${result.mark ?? ""}`.trim(),
-      });
-      setPendingSubmit(null);
-    } catch (error) {
-      toast({
-        title: t("myDATA transmission failed"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -650,17 +601,6 @@ const InvoicingService = () => {
                 </DataTableCodeText>
                 {invoice.cancelledAt ? (
                   <Badge variant="destructive">{t("Cancelled")}</Badge>
-                ) : null}
-                {invoice.mydataStatus === "submitted" ? (
-                  <Badge variant="secondary" title={invoice.mydataMark ?? undefined}>
-                    myDATA ✓
-                  </Badge>
-                ) : invoice.mydataStatus === "cancelled" ? (
-                  <Badge variant="outline">myDATA — {t("Cancelled")}</Badge>
-                ) : invoice.mydataStatus === "failed" ? (
-                  <Badge variant="destructive" title={invoice.mydataError ?? undefined}>
-                    myDATA ✗
-                  </Badge>
                 ) : null}
                 {invoice.documentKind === "delivery_note" ? (
                   <Badge variant="outline">
@@ -863,12 +803,11 @@ const InvoicingService = () => {
                 </DataTableIconActionButton>
               ) : null}
               <DataTableIconActionButton
-                aria-label={t("Transmit to myDATA")}
-                title={mydataReady ? t("Transmit to myDATA") : t("Configure myDATA credentials in Organization Settings first")}
-                onClick={() => setPendingSubmit(invoice)}
-                disabled={!mydataReady || invoice.cancelledAt != null || invoice.mydataStatus === "submitted" || invoice.mydataStatus === "cancelled"}
+                aria-label={t("Recorded fiscal documents")}
+                title={t("Recorded fiscal documents")}
+                onClick={() => setFiscalFor(invoice)}
               >
-                <PaperPlaneRight className="h-4 w-4" />
+                <ClipboardList className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton aria-label={t("Email draft")} title={t("Email draft")} onClick={() => void handleEmailDraft(invoice)} disabled={downloadingId === invoice.publicId}>
                 <Mail className="h-4 w-4" />
@@ -892,7 +831,7 @@ const InvoicingService = () => {
         size: 384,
       },
     ],
-    [creditedPublicIds, downloadingId, languageOverrides, languageUpdatingId, mydataReady],
+    [creditedPublicIds, downloadingId, languageOverrides, languageUpdatingId],
   );
 
   const invoiceTable = useReactTable({
@@ -1004,6 +943,14 @@ const InvoicingService = () => {
         </section>
       </ServicePageShell>
       <AccountantExportDialog open={accountantOpen} onClose={() => setAccountantOpen(false)} />
+      {fiscalFor ? (
+        <FiscalDocumentsDialog
+          open
+          onClose={() => setFiscalFor(null)}
+          target={{ invoiceId: fiscalFor.publicId }}
+          subject={fiscalFor.documentNumber ?? fiscalFor.publicId}
+        />
+      ) : null}
 
       <Dialog
         open={Boolean(previewInvoice)}
@@ -1067,52 +1014,6 @@ const InvoicingService = () => {
             document.body,
           )
         : null}
-
-      <AlertDialog
-        open={Boolean(pendingSubmit)}
-        onOpenChange={(next) => {
-          if (!next) setPendingSubmit(null);
-        }}
-      >
-        <AlertDialogContent className="sm:max-w-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("Transmit to myDATA?")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(
-                "The document will be registered with ΑΑΔΕ and receive a MARK. A registered document cannot be deleted — only cancelled at myDATA.",
-              )}
-              {pendingSubmit ? (
-                <span className="mt-2 block font-medium text-foreground">
-                  {pendingSubmit.documentNumber ?? pendingSubmit.publicId}
-                  {mydataSettings?.environment === "sandbox"
-                    ? ` · ${t("sandbox environment")}`
-                    : ""}
-                </span>
-              ) : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={submitting}>
-              <X className="h-4 w-4" />
-              {t("Cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={submitting}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleMydataSubmit();
-              }}
-            >
-              {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Upload className="h-4 w-4" />
-              )}
-              {submitting ? t("Transmitting…") : t("Transmit to myDATA")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AlertDialog
         open={Boolean(pendingCredit)}

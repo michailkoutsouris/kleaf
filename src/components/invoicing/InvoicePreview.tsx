@@ -293,29 +293,19 @@ const InvoicePreview = ({
                 ))}
               </dl>
             ) : null}
-            {qrs.payment || qrs.mydataUrl ? (
+            {qrs.payment ? (
               <div className="flex gap-5 pt-1">
-                {qrs.payment ? (
-                  <figure className="flex flex-col items-center gap-1">
-                    <QRCodeSVG value={qrs.payment.payload} size={72} />
-                    <figcaption className="text-[9px] text-[#6b7280]">
-                      {invoice.language === "en"
-                        ? "Pay (IRIS/SEPA)"
-                        : "Πληρωμή (IRIS/SEPA)"}
-                    </figcaption>
-                    <span className="text-[9px] tabular-nums text-[#6b7280]">
-                      {qrs.payment.rf}
-                    </span>
-                  </figure>
-                ) : null}
-                {qrs.mydataUrl ? (
-                  <figure className="flex flex-col items-center gap-1">
-                    <QRCodeSVG value={qrs.mydataUrl} size={72} />
-                    <figcaption className="text-[9px] text-[#6b7280]">
-                      myDATA
-                    </figcaption>
-                  </figure>
-                ) : null}
+                <figure className="flex flex-col items-center gap-1">
+                  <QRCodeSVG value={qrs.payment.payload} size={72} />
+                  <figcaption className="text-[9px] text-[#6b7280]">
+                    {invoice.language === "en"
+                      ? "Pay (IRIS/SEPA)"
+                      : "Πληρωμή (IRIS/SEPA)"}
+                  </figcaption>
+                  <span className="text-[9px] tabular-nums text-[#6b7280]">
+                    {qrs.payment.rf}
+                  </span>
+                </figure>
               </div>
             ) : null}
             {invoice.notes ? (

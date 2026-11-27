@@ -9,6 +9,7 @@ import {
   View,
   pdf,
 } from "@react-pdf/renderer";
+import { toDataURL } from "qrcode";
 
 import type { InvoicePartySnapshot, InvoiceRecord } from "@/lib/invoices-storage";
 import {
@@ -19,6 +20,7 @@ import {
   getInvoiceSerialNumber,
   getInvoiceTotalInWordsLabel,
 } from "@/lib/invoice-format";
+import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
 
 Font.register({
   family: "Noto Sans",
@@ -383,13 +385,11 @@ export interface DocumentQrImages {
   /** EPC/IRIS payment QR as a PNG data URL + its RF creditor reference. */
   paymentDataUrl?: string;
   paymentRf?: string;
-  /** ΑΑΔΕ myDATA verification QR as a PNG data URL. */
-  mydataDataUrl?: string;
 }
 
 interface VercelLightInvoicePdfProps {
   invoice: InvoiceRecord;
-  /** Optional QR block (payment / myDATA), pre-rendered as data URLs. */
+  /** Optional payment QR, pre-rendered as a data URL. The app prints no tax-authority QR, mark or type code. */
   qrs?: DocumentQrImages;
 }
 
@@ -549,39 +549,18 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
             {invoice.notes ? (
               <Text style={styles.detailsText}>{invoice.notes}</Text>
             ) : null}
-            {qrs?.paymentDataUrl || qrs?.mydataDataUrl ? (
+            {qrs?.paymentDataUrl ? (
               <View style={styles.qrRow}>
-                {qrs.paymentDataUrl ? (
-                  <View style={styles.qrItem}>
-                    <Image src={qrs.paymentDataUrl} style={styles.qrImage} />
-                    <Text style={styles.qrCaption}>
-                      {invoice.language === "en" ? "Pay (IRIS/SEPA)" : "Πληρωμή (IRIS/SEPA)"}
-                    </Text>
-                    {qrs.paymentRf ? (
-                      <Text style={styles.qrCaption}>{qrs.paymentRf}</Text>
-                    ) : null}
-                  </View>
-                ) : null}
-                {qrs.mydataDataUrl ? (
-                  <View style={styles.qrItem}>
-                    <Image src={qrs.mydataDataUrl} style={styles.qrImage} />
-                    <Text style={styles.qrCaption}>myDATA</Text>
-                  </View>
-                ) : null}
+                <View style={styles.qrItem}>
+                  <Image src={qrs.paymentDataUrl} style={styles.qrImage} />
+                  <Text style={styles.qrCaption}>
+                    {invoice.language === "en" ? "Pay (IRIS/SEPA)" : "Πληρωμή (IRIS/SEPA)"}
+                  </Text>
+                  {qrs.paymentRf ? (
+                    <Text style={styles.qrCaption}>{qrs.paymentRf}</Text>
+                  ) : null}
+                </View>
               </View>
-            ) : null}
-            {/* myDATA registration notation (ERP channel): MARK + doc type. */}
-            {invoice.mydataMark ? (
-              <Text style={styles.detailsText}>
-                myDATA MARK{" "}
-                <Text style={styles.detailValue}>{invoice.mydataMark}</Text>
-                {invoice.mydataDocType ? ` · ${invoice.mydataDocType}` : ""}
-                {invoice.mydataStatus === "cancelled"
-                  ? invoice.language === "en"
-                    ? " · CANCELLED"
-                    : " · ΑΚΥΡΩΜΕΝΟ"
-                  : ""}
-              </Text>
             ) : null}
           </View>
 
@@ -665,4 +644,11 @@ export async function renderInvoicePdf(
   qrs?: DocumentQrImages,
 ): Promise<Blob> {
   return pdf(<VercelLightInvoicePdf invoice={invoice} qrs={qrs} />).toBlob();
+}
+
+/** The PDF the Invoicing page saves, emails and prints from: the document with its payment QR when one applies. */
+export async function renderDocumentPdf(invoice: InvoiceRecord, payment: PaymentSettings | null | undefined): Promise<Blob> {
+  const qrs = buildDocumentQrs(invoice, payment);
+  const paymentDataUrl = qrs.payment ? await toDataURL(qrs.payment.payload, { margin: 1 }) : undefined;
+  return renderInvoicePdf(invoice, { paymentDataUrl, paymentRf: qrs.payment?.rf });
 }

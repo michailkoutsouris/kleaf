@@ -89,8 +89,6 @@ export interface DocumentQrs {
   /** EPC payload + RF reference when the document is payable and the org
    *  configured its IBAN. */
   payment?: { payload: string; rf: string };
-  /** ΑΑΔΕ verification URL when the document has been transmitted. */
-  mydataUrl?: string;
 }
 
 /** The QR set for one document, derived from the invoice + org settings. */
@@ -99,9 +97,6 @@ export function buildDocumentQrs(
   payment: PaymentSettings | null | undefined,
 ): DocumentQrs {
   const result: DocumentQrs = {};
-  if (invoice.mydataQrUrl && invoice.mydataStatus === "submitted") {
-    result.mydataUrl = invoice.mydataQrUrl;
-  }
   const amount = Number(invoice.totals?.payableAmount ?? 0);
   if (
     payment?.iban &&

@@ -45,6 +45,7 @@ import {
   Invoice,
   Truck,
   User,
+  ClipboardList,
   Pencil,
   Trash2,
   ShoppingCart,
@@ -120,6 +121,7 @@ interface CustomerSalesReportProps {
   onDeleteSale?: (sale: CustomerSaleRecord, customerName: string) => void;
   onSendForInvoicing?: (sale: CustomerSaleRecord) => void;
   onIssueDeliveryNote?: (sale: CustomerSaleRecord) => void;
+  onFiscalDocuments?: (sale: CustomerSaleRecord) => void;
 }
 
 const CustomerSalesReport = ({
@@ -130,6 +132,7 @@ const CustomerSalesReport = ({
   onDeleteSale,
   onSendForInvoicing,
   onIssueDeliveryNote,
+  onFiscalDocuments,
 }: CustomerSalesReportProps) => {
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const language = useLanguage();
@@ -157,7 +160,7 @@ const CustomerSalesReport = ({
   );
 
   const canManageRows = Boolean(
-    onEditSale || onDeleteSale || onSendForInvoicing || onIssueDeliveryNote,
+    onEditSale || onDeleteSale || onSendForInvoicing || onIssueDeliveryNote || onFiscalDocuments,
   );
 
   const columns = useMemo<ColumnDef<CustomerSaleRecord>[]>(() => {
@@ -478,6 +481,15 @@ const CustomerSalesReport = ({
                   <Truck className="h-4 w-4" />
                 </DataTableIconActionButton>
               ) : null}
+              {onFiscalDocuments ? (
+                <DataTableIconActionButton
+                  onClick={() => onFiscalDocuments(sale)}
+                  aria-label={t("Recorded fiscal documents")}
+                  title={t("Recorded fiscal documents")}
+                >
+                  <ClipboardList className="h-4 w-4" />
+                </DataTableIconActionButton>
+              ) : null}
               {onEditSale ? (
                 <DataTableIconActionButton
                   onClick={() => onEditSale(sale)}
@@ -512,6 +524,7 @@ const CustomerSalesReport = ({
     onDeleteSale,
     onEditSale,
     onIssueDeliveryNote,
+    onFiscalDocuments,
     onSendForInvoicing,
   ]);
 

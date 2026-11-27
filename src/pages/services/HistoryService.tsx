@@ -93,6 +93,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   product_service: "Product / service",
   customer_sale: "Sale",
   invoice: "Invoice",
+  fiscal_document: "Recorded fiscal document",
   purchase_order: "Purchase order",
   service_appointment: "Appointment",
   repair_order: "Repair order",

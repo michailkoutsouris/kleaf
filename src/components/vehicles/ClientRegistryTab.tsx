@@ -46,7 +46,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Loader2,
   LogOut,
-  PaperPlaneRight,
   Plus,
   Trash2,
   X,
@@ -339,20 +338,6 @@ export function ClientRegistryTab() {
               <LogOut className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
-              aria-label={t("Transmit to AADE")}
-              title={t("Transmit to AADE")}
-              disabled={entry.dclStatus === "submitted"}
-              onClick={() =>
-                void runAction(
-                  rpcApi.clientRegistry.submitEntry,
-                  { id: entry.publicId },
-                  t("Transmitted to AADE"),
-                )
-              }
-            >
-              <PaperPlaneRight className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
               tone="danger"
               aria-label={t("Delete entry")}
               disabled={entry.dclStatus === "submitted"}
@@ -365,7 +350,7 @@ export function ClientRegistryTab() {
       },
       enableSorting: false,
       enableHiding: false,
-      size: 124,
+      size: 88,
     });
 
     return defs;
