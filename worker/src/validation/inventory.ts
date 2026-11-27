@@ -121,6 +121,7 @@ const upsertInventoryItem = z
     allowNegativeStock: z.boolean().optional(),
     trackingMode: z.enum(["serial", "lot"]).optional().nullable(),
     warrantyMonths: z.number().int().min(0).max(240).optional().nullable(),
+    taxGroupId: z.string().max(64).optional().nullable(), // the item's default tax group; left out keeps it
     notes: longText.optional().nullable(),
     status: boundedStatus,
     // Catalog linking is deferred server-side; only `.enabled` is read today.

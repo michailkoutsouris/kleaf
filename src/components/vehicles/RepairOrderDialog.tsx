@@ -83,6 +83,7 @@ type InventoryItemOption = {
   sellingPrice?: number;
   costPrice?: number;
   currentStock?: number;
+  taxGroupId?: string | null;
 };
 
 const NO_TECHNICIAN_VALUE = "__none__";
@@ -405,7 +406,9 @@ const RepairOrderDialog = ({
   // business default; its price follows the business default basis.
   const customerTaxGroup = allCustomers.find((c) => c.id === customerId)?.tax_group_id;
   const productTaxGroup = (line: LineFormShape) =>
-    line.lineType === "labor" ? allProducts.find((ps) => ps.publicId === line.productServiceId)?.taxGroupId : undefined;
+    line.lineType === "labor"
+      ? allProducts.find((ps) => ps.publicId === line.productServiceId)?.taxGroupId
+      : inventoryItems.find((item) => (item.publicId ?? item.id) === line.inventoryItemId)?.taxGroupId;
   const automaticTaxGroup = (line: LineFormShape) => lineTaxGroupId(taxSettings, customerTaxGroup, productTaxGroup(line));
   const totals = (() => {
     const amounts = lines.map((line) =>

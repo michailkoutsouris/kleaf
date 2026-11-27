@@ -278,12 +278,14 @@ const PurchaseOrderDialog = ({
   };
 
   // Each line through the tax engine as the local service saves it: its own
-  // group, else the business default; its price follows the business default basis.
+  // group, else the stock item's, else the business default; its price follows the business default basis.
+  const itemTaxGroup = (itemId: string | undefined) => allInventoryItems.find((i) => i.id === itemId)?.taxGroupId ?? null;
   const taxedLines = items.map((item) =>
     lineTaxes(
       (Number(item.quantityOrdered) || 0) * (Number(item.unitPrice) || 0) * (1 - (Number(item.discountPercent) || 0) / 100),
       pricesIncludeTax,
       item.taxGroupId,
+      itemTaxGroup(item.itemId),
     ),
   );
   // Totals are the sums of the rounded lines.
@@ -833,7 +835,7 @@ const PurchaseOrderDialog = ({
                                 id={`po-line-tax-group-${item.tempId}`}
                                 value={item.taxGroupId ?? ""}
                                 onChange={(taxGroupId) => handleItemChange(item.tempId!, "taxGroupId", taxGroupId)}
-                                inheritLabel={`${t("Automatic")}: ${groupLabel(taxSettings.defaultTaxGroup ?? null)}`}
+                                inheritLabel={`${t("Automatic")}: ${groupLabel(itemTaxGroup(item.itemId) ?? taxSettings.defaultTaxGroup ?? null)}`}
                                 disabled={isReadOnly}
                               />
                             </TableCell>

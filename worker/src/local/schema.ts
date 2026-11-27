@@ -806,6 +806,8 @@ export const inventoryItems = sqliteTable(
     trackingMode: text(), // null | serial | lot
     warrantyMonths: integer(),
     isActive: bool(),
+    // The item's default tax group (settings), as a catalog item has; null follows the business default.
+    taxGroupId: text(),
   },
   (t) => [
     index("inv_items_org").on(t.organizationId),
@@ -1851,8 +1853,8 @@ export const activityLog = sqliteTable(
 /**
  * Permissions for named AI agents to read through the local connector. The
  * token is shown once and only its SHA-256 is kept, so a grant works only on
- * this business file. `clientLabel` is what the agent's client last reported:
- * a display label, never its identity. A revoked grant keeps its row.
+ * this business file. What the agent's client reports about itself is a
+ * display label the service keeps in memory, never stored. A revoked grant keeps its row.
  */
 export const agentGrants = sqliteTable(
   "agent_grants",
@@ -1862,7 +1864,6 @@ export const agentGrants = sqliteTable(
     publicId: text().notNull(), // AGT-XXXXXXXX
     agentName: text().notNull(),
     tokenHash: text().notNull(),
-    clientLabel: text(),
     revokedAt: integer(),
   },
   (t) => [

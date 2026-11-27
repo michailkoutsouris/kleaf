@@ -510,6 +510,8 @@ export interface InventoryItem {
   allowNegativeStock: boolean;
   trackingMode?: "serial" | "lot" | null;
   warrantyMonths?: number | null;
+  /** The item's default tax group (settings); null follows the business default. */
+  taxGroupId?: string | null;
   notes?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -2909,6 +2911,7 @@ export const saveInventoryItem = async (
       allowNegativeStock: item.allowNegativeStock,
       trackingMode: item.trackingMode ?? null,
       warrantyMonths: item.warrantyMonths ?? null,
+      taxGroupId: item.taxGroupId,
       notes: item.notes,
       sellable: item.sellableConfig
         ? {

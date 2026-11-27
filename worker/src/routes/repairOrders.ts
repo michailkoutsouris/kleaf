@@ -80,8 +80,8 @@ const withItems = async (db: Db, ro: RepairOrder) => ({ ...ro, items: await list
 
 /**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
- * the line's, else the customer's, else the catalog item's (an inventory part
- * carries none), else the business default; its price follows the business
+ * the line's, else the customer's, else the catalog item's or inventory
+ * part's, else the business default; its price follows the business
  * default for whether catalog prices include tax. The order's own discount is
  * spread over the lines before they are taxed (spreadDiscount), so a line
  * stores what is left of it and its tax on that.
@@ -121,7 +121,7 @@ async function replaceLineItems(db: Db, args: {
 
     const description = toOptionalString(item.description) || product?.customName || inv?.itemName || "Line item";
     const amount = roundMoney(lineAmount(item) - shares[index]!);
-    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId);
+    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId);
 
     const publicId = item.id ? normalizePublicId(String(item.id)) : await alloc(db, repairOrderItems, "repairOrderItems", args.organizationId);
     const found = existingByPublic.get(publicId);
