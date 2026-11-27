@@ -73,16 +73,15 @@ export const PageHeader = ({
       level={1}
       padding="none"
       className={cn(
-        "flex flex-col gap-4 section-change section-bottom-header bg-transparent border-transparent lg:flex-row lg:items-start lg:justify-between shadow-none",
+        "flex flex-col gap-3 section-bottom-header bg-transparent border-transparent lg:flex-row lg:items-end lg:justify-between shadow-none",
         className,
       )}
       {...props}
     >
-      <div className="space-y-2">
-        {/* {kicker ? <p className="korvin-kicker">{kicker}</p> : null} */}
+      <div className="space-y-1">
         <h1 className="korvin-header-title">{title}</h1>
         {description ? (
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <p className="max-w-[70ch] text-sm text-muted-foreground">{description}</p>
         ) : null}
       </div>
       {actions ? (

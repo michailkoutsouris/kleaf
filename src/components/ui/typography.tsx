@@ -7,8 +7,8 @@ const textVariants = cva("font-body text-foreground", {
   variants: {
     variant: {
       kicker: "korvin-kicker",
-      sectionTitle: "font-heading text-2xl font-semibold tracking-[-0.015em] text-foreground",
-      cardTitle: "font-heading text-base font-semibold tracking-[-0.01em] text-foreground",
+      sectionTitle: "font-heading text-[0.9375rem] font-semibold tracking-[-0.01em] text-foreground",
+      cardTitle: "font-heading text-[0.9375rem] font-semibold tracking-[-0.01em] text-foreground",
       body: "text-sm text-foreground",
       muted: "text-sm text-muted-foreground",
       caption: "text-xs text-muted-foreground",

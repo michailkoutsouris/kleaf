@@ -19,24 +19,25 @@ import { cn } from "@/lib/utils";
    `className` (e.g. the ACTION_ACCENTS tints). */
 
 const badgeVariants = cva(
-  "inline-flex select-none items-center gap-1 whitespace-nowrap rounded-md border font-medium tracking-[0.01em] transition-colors duration-fast [&_svg]:shrink-0",
+  "inline-flex select-none items-center gap-1 whitespace-nowrap rounded-sm border font-medium transition-colors duration-fast [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "border-primary/30 bg-primary/12 text-primary",
+        // The wash under cobalt text needs the deeper cobalt to keep AA at this size.
+        default: "border-transparent bg-accent-soft text-primary-hover",
         secondary: "border-border bg-secondary text-secondary-foreground",
-        destructive: "border-destructive/30 bg-destructive/12 text-destructive",
-        outline: "border-border bg-background text-foreground",
-        success: "border-success/30 bg-success/12 text-success",
+        destructive: "border-destructive/25 bg-destructive/[0.08] text-destructive",
+        outline: "border-border bg-card text-foreground",
+        success: "border-success/25 bg-success/10 text-success",
         warning: "border-warning/35 bg-warning/12 text-foreground",
       },
       size: {
-        default: "px-2 py-0.5 text-[0.7rem] [&_svg]:size-3",
+        default: "px-1.5 py-0.5 text-[0.71875rem] leading-[1.15rem] [&_svg]:size-3",
         /** For a badge sitting INSIDE a heading. Same type as default; the
          *  point is the explicit line-height, because a badge in an <h2>
          *  otherwise inherits the heading's line box and renders ~38px tall.
          *  py-1 gives it a little more body than the bare line box would. */
-        sm: "px-2 py-1 text-[0.7rem] leading-[1.3] [&_svg]:size-3",
+        sm: "px-1.5 py-1 text-[0.71875rem] leading-[1.3] [&_svg]:size-3",
       },
     },
     defaultVariants: {

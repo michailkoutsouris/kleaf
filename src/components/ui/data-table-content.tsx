@@ -6,7 +6,7 @@ const DataTableTextStack = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("min-w-0 space-y-1", className)} {...props} />
+  <div ref={ref} className={cn("min-w-0 space-y-0.5", className)} {...props} />
 ));
 DataTableTextStack.displayName = "DataTableTextStack";
 
@@ -17,7 +17,7 @@ const DataTablePrimaryText = React.forwardRef<
   <span
     ref={ref}
     className={cn(
-      "block truncate text-[0.9rem] font-medium leading-5 text-foreground",
+      "block truncate text-[0.8125rem] font-medium leading-5 text-foreground",
       className,
     )}
     {...props}
@@ -32,7 +32,7 @@ const DataTableSecondaryText = React.forwardRef<
   <span
     ref={ref}
     className={cn(
-      "block truncate text-[0.72rem] leading-5 text-muted-foreground",
+      "block truncate text-xs leading-4 text-muted-foreground",
       className,
     )}
     {...props}
@@ -47,7 +47,7 @@ const DataTableCodeText = React.forwardRef<
   <span
     ref={ref}
     className={cn(
-      "whitespace-nowrap font-mono text-[0.9rem] font-medium tracking-[0.02em] text-muted-foreground tabular-nums",
+      "whitespace-nowrap font-mono text-[0.78rem] tracking-normal text-muted-foreground tabular-nums",
       className,
     )}
     {...props}
@@ -62,7 +62,7 @@ const DataTableDateText = React.forwardRef<
   <span
     ref={ref}
     className={cn(
-      "font-mono text-[0.9rem] font-medium tracking-[0.01em] text-foreground/82 tabular-nums",
+      "whitespace-nowrap text-[0.8125rem] text-muted-foreground tabular-nums",
       className,
     )}
     {...props}
@@ -77,7 +77,7 @@ const DataTableNumericText = React.forwardRef<
   <span
     ref={ref}
     className={cn(
-      "font-mono text-[0.9rem] font-medium tracking-[0.01em] text-foreground tabular-nums",
+      "font-mono text-[0.78rem] tracking-normal text-foreground tabular-nums",
       className,
     )}
     {...props}
@@ -92,7 +92,7 @@ const DataTableAmountText = React.forwardRef<
   <span
     ref={ref}
     className={cn(
-      "font-mono text-[0.9rem] font-semibold tracking-[0.01em] text-foreground tabular-nums",
+      "font-mono text-[0.78rem] font-medium tracking-normal text-foreground tabular-nums",
       className,
     )}
     {...props}
@@ -106,7 +106,7 @@ const DataTablePlaceholder = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <span
     ref={ref}
-    className={cn("text-[0.9rem] text-muted-foreground", className)}
+    className={cn("text-[0.8125rem] text-muted-foreground/70", className)}
     {...props}
   />
 ));

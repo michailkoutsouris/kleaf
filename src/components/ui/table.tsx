@@ -90,7 +90,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "group border-b border-border/80 transition-colors duration-fast ease-korvin data-[state=selected]:bg-primary/10 hover:bg-secondary/40",
+      "group border-b border-border transition-colors duration-fast ease-korvin data-[state=selected]:bg-accent-soft hover:bg-secondary/50",
       className,
     )}
     {...props}
@@ -135,7 +135,7 @@ const TableCell = React.forwardRef<
     ref={ref}
     data-korvin-select="text"
     className={cn(
-      "select-text px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-body text-[0.84rem] leading-5 text-foreground [&:has([role=checkbox])]:pr-0 tabular-nums",
+      "select-text px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-body text-[0.8125rem] leading-5 text-foreground [&:has([role=checkbox])]:pr-0 tabular-nums",
       className,
     )}
     {...props}

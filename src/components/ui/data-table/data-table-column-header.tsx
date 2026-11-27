@@ -46,7 +46,8 @@ export function DataTableColumnHeader<TData, TValue>({
       className={cn(
         // Inherits the th's bold sentence-case foreground type; the chevron
         // alone signals sort state (idle chevrons sit dimmed).
-        "-ml-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 transition-colors duration-fast hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&_svg]:size-3.5 [&_svg]:shrink-0",
+        "-ml-1.5 inline-flex items-center gap-1 rounded-sm px-1.5 py-1 transition-colors duration-fast hover:bg-secondary hover:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0",
+        sorted && "text-foreground",
         className,
       )}
       {...props}

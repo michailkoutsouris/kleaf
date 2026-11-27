@@ -26,9 +26,13 @@ const ACTION_TONE_CLASSES: Record<
   NonNullable<DataTableIconActionButtonProps["tone"]>,
   string
 > = {
-  default: "korvin-icon-action",
-  danger: "korvin-icon-action-danger",
-  accent: "korvin-icon-action-accent",
+  // Row actions rest quiet and take their colour under the pointer or on focus,
+  // so a table of them does not shout. (Utilities, so they win over the ghost
+  // button's own text colour.)
+  default: "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
+  danger:
+    "text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive",
+  accent: "text-primary hover:bg-primary/10 hover:text-primary",
 };
 
 const DataTableActionsHead = ({ className }: DataTableActionsHeadProps) => {

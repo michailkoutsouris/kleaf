@@ -348,8 +348,8 @@ const FormDialogShell = ({
     <>
       {title ? (
         <>
-          <DialogHeader className={cn("text-center", headerClassName)}>
-            <DialogTitle className="text-xl font-semibold tracking-[-0.01em]">
+          <DialogHeader className={headerClassName}>
+            <DialogTitle>
               {title}
             </DialogTitle>
             {description ? (
@@ -399,7 +399,7 @@ const FormDialogShell = ({
           // behaviour) — the `-2rem`/`-3rem` accounts for the host overlay's
           // p-4/sm:p-6 padding (which gives the shadow room) so the card + its
           // padding still fit the screen without a second, page-level scrollbar.
-          "korvin-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden overscroll-contain rounded-lg border border-border-strong/80 bg-card p-4 text-foreground shadow-xl w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)]",
+          "korvin-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden overscroll-contain rounded-xl border border-border bg-card p-5 text-foreground shadow-xl w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)]",
           // Each dialog keeps its ORIGINAL size (its own contentClassName) even
           // as a sidecar pane. When a second pane opens beside it and the two
           // don't fit, the host overlay scrolls horizontally (desktop); on
@@ -455,10 +455,15 @@ const FormDialogFooter = ({
   ...props
 }: HTMLAttributes<HTMLDivElement>) => {
   return (
-    // !mt-8: the universal gap above dialog actions must survive being nested
+    // !mt-6: the universal gap above dialog actions must survive being nested
     // inside a `space-y-*` wrapper (whose `> * + *` margin rule otherwise wins
     // on specificity and silently squashes it — happened in DataManagement).
-    <DialogFooter className={cn("!mt-8 flex-shrink-0", className)} {...props}>
+    // Sticky over a hairline, so a long form's actions stay in reach while it
+    // scrolls (z above the scroll body's edge fades).
+    <DialogFooter
+      className={cn("sticky bottom-0 z-[2] !mt-6 flex-shrink-0 border-t border-border bg-card pt-4", className)}
+      {...props}
+    >
       {enhanceFooterChildren(children)}
     </DialogFooter>
   );

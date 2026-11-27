@@ -802,7 +802,7 @@ const Layout = ({ children }: LayoutProps) => {
       >
         {/* ── Navbar ────────────────────────────────────────────────── */}
         <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
-          <div className="flex w-full items-center justify-between gap-2 px-[var(--layout-pad)] py-3 sm:gap-3 lg:pl-3">
+          <div className="flex w-full items-center justify-between gap-2 px-[var(--layout-pad)] py-2.5 sm:gap-3 lg:pl-3">
             {/* Left: mobile menu */}
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -896,7 +896,7 @@ const Layout = ({ children }: LayoutProps) => {
                   className={cn(
                     "flex shrink-0 items-center gap-2",
                     "[&_button]:shrink-0 [&_button_svg]:shrink-0",
-                    "[&_button]:h-10",
+                    "[&_button]:h-10 lg:[&_button]:h-[var(--control-h)]",
                     "[&>div]:shrink-0 max-sm:[&>div]:flex-nowrap",
                     "max-sm:[&_button]:w-10 max-sm:[&_button]:min-w-10",
                     "max-sm:[&_button]:gap-0 max-sm:[&_button]:overflow-hidden max-sm:[&_button]:px-0 max-sm:[&_button]:text-[0]",

@@ -220,7 +220,7 @@ const TabsList = React.forwardRef<
     <TabsPrimitive.List
       ref={setListRef}
       className={cn(
-        "relative flex min-h-[var(--control-h)] w-full items-stretch gap-0 rounded-none border-b border-border/80 bg-transparent p-0",
+        "relative flex min-h-[var(--control-h)] w-full items-stretch gap-0 rounded-none border-b border-border bg-transparent p-0",
         className,
       )}
       data-macro-tabs={macroKeys ? "" : undefined}
@@ -239,7 +239,7 @@ const TabsList = React.forwardRef<
           "pointer-events-none absolute left-0 top-0 z-0",
           indicatorStyle.wrapped
             ? "rounded-md bg-secondary"
-            : "rounded-none bg-primary",
+            : "rounded-none bg-foreground",
         )}
         initial={false}
         animate={animateTarget}
@@ -261,7 +261,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "relative z-10 inline-flex h-[var(--control-h)] min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-none border-0 bg-transparent px-3 py-2 text-[0.74rem] font-medium leading-none tracking-[0.01em] text-muted-foreground shadow-none ring-offset-background transition-[color,background-color] duration-fast ease-korvin hover:bg-transparent hover:text-foreground/90 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+      "relative z-10 inline-flex h-[calc(var(--control-h)+0.25rem)] min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-none border-0 bg-transparent px-3 py-2 text-[0.8125rem] font-medium leading-none text-muted-foreground shadow-none ring-offset-background transition-[color,background-color] duration-fast ease-korvin hover:bg-transparent hover:text-foreground/90 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
       className,
     )}
     {...props}

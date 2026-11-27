@@ -7,11 +7,12 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const stateSurfaceVariants = cva(
-  "flex flex-col items-center justify-center rounded-md border border-dashed border-border bg-secondary/30 text-center",
+  // No frame of its own: an empty state sits inside the card or table it explains.
+  "flex flex-col items-center justify-center text-center",
   {
     variants: {
       density: {
-        default: "gap-3 px-6 py-10",
+        default: "gap-2 px-6 py-10",
         compact: "gap-2 px-4 py-6",
       },
     },
@@ -39,10 +40,14 @@ const EmptyState = ({
   ...props
 }: EmptyStateProps) => (
   <div className={cn(stateSurfaceVariants({ density }), className)} {...props}>
-    {icon ? <div className="text-muted-foreground">{icon}</div> : null}
-    <Text className="font-medium">{title}</Text>
-    {description ? <Text variant="muted" className="max-w-md">{description}</Text> : null}
-    {action ? <div className="pt-1">{action}</div> : null}
+    {icon ? (
+      <div className="mb-1 flex size-11 items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground [&_svg]:size-5">
+        {icon}
+      </div>
+    ) : null}
+    <Text className="font-semibold">{title}</Text>
+    {description ? <Text variant="muted" className="max-w-sm text-[0.8125rem]">{description}</Text> : null}
+    {action ? <div className="pt-3">{action}</div> : null}
   </div>
 );
 
