@@ -15,6 +15,7 @@ import type { InvoicePartySnapshot, InvoiceRecord } from "@/lib/invoices-storage
 import {
   formatInvoiceDate,
   formatInvoiceMoney,
+  formatInvoicePercent,
   formatInvoiceTotalInWords,
   getInvoicePaymentLabel,
   getInvoiceSerialNumber,
@@ -525,7 +526,7 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
                 {!isDeliveryNote ? (
                   <Text style={styles.lineNote}>
                     {/* A document from before the tax engine keeps its single rate. */}
-                    {taxes.label || `${labels.vatRate} ${item.vatRate.toFixed(2)}%`}
+                    {taxes.label || `${labels.vatRate} ${formatInvoicePercent(item.vatRate, invoice.language)}`}
                   </Text>
                 ) : null}
                 {!isDeliveryNote
