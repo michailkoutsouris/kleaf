@@ -28,6 +28,9 @@ const OPEN_IN_LM_KORVIN_MSI = `
     `;
 
 const [owner, repo] = new URL(PROJECT_URL).pathname.slice(1).split("/");
+// The app's description and author, here alone: the packaged package.json gets them through extraMetadata.
+const DESCRIPTION = "An offline desktop ERP for small businesses";
+const AUTHOR = "LM Korvin contributors";
 
 // The MCP bridge an agent's client starts (docs/adr/0005-mcp-bridge-native-relay.md), built by
 // desktop/build.mjs. Windows packages get it with the named pipe and its peer checks (#60).
@@ -36,7 +39,8 @@ const BRIDGE = { from: "worker/build/native/${platform}-${arch}/lmk-mcp", to: "l
 const config: Configuration = {
   appId: "com.lmkorvin.desktop",
   productName: "LM Korvin",
-  copyright: "LM Korvin contributors, AGPL-3.0-or-later",
+  copyright: `${AUTHOR}, AGPL-3.0-or-later`,
+  extraMetadata: { productName: "LM Korvin", description: DESCRIPTION, author: AUTHOR, homepage: PROJECT_URL },
   electronVersion: devDependencies.electron,
   // icon.png is public/favicon.svg (the project's own mark) rendered at 1024 px.
   directories: { app: "desktop/build/app", output: "desktop/build/release", buildResources: "desktop/resources" },
@@ -124,8 +128,8 @@ const config: Configuration = {
     extraResources: [BRIDGE],
     target: ["AppImage", "deb", "rpm"],
     category: "Office",
-    maintainer: "LM Korvin contributors",
-    synopsis: "An offline desktop ERP for small businesses",
+    maintainer: AUTHOR,
+    synopsis: DESCRIPTION,
     // Story 18: a business file is a folder, and GIO and KIO give folders no type of their own, so the
     // desktop entry offers the app for folders ("Open With LM Korvin"); the app refuses one that is
     // not a business file. The deb and rpm install the entry and remove it on uninstall.

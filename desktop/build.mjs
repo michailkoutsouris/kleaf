@@ -75,11 +75,8 @@ if (app) {
     JSON.stringify(
       {
         name: "lm-korvin",
-        productName: "LM Korvin",
         version: process.env.APP_VERSION || "0.1.0",
-        description: "An offline desktop ERP for small businesses",
-        author: "LM Korvin contributors",
-        homepage: "https://github.com/michailkoutsouris/lm-korvin",
+        // Product name, description, author and homepage: electron-builder.config.ts (extraMetadata).
         license: appLicense,
         main: "desktop/build/main.cjs",
         dependencies: { "better-sqlite3": `npm:${name}@${version}` },
