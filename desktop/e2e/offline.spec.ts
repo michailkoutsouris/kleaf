@@ -581,6 +581,9 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
   expect(seen).toEqual({ network: [], sockets: [] });
 });
 
+/** The Greek preset's notice as a non-fiscal document prints it. */
+const NOT_A_TAX_DOCUMENT = "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ / NOT A TAX DOCUMENT";
+
 test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, Greek and Cyrillic names drawn in the PDF, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Invoice Test.korvin"));
@@ -627,6 +630,8 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     expect(missing).toBe(0);
     for (const name of names) expect(text).toContain(name);
     expect(text).toContain("INV-00001");
+    // A Greek-preset document is non-fiscal: the bilingual notice is on the saved file.
+    expect(text).toContain(NOT_A_TAX_DOCUMENT);
 
     // Email draft: the PDF saved where the person chose, a mailto draft to the customer naming the invoice, the file revealed.
     await app.evaluate(({ shell }) => {
@@ -662,13 +667,13 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     await row.getByRole("button", { name: "Print" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-printed", /INV-00001/);
     const printed = (await page.locator("body").getAttribute("data-printed"))!;
-    for (const name of names) expect(printed).toContain(name);
+    for (const name of [...names, NOT_A_TAX_DOCUMENT]) expect(printed).toContain(name);
     await expect(page.locator(".korvin-print-only:not(#printed-copy)")).toHaveCount(0);
     const paper = await app.evaluate(async ({ BrowserWindow }) =>
       (await BrowserWindow.getAllWindows()[0].webContents.printToPDF({})).toString("base64"),
     );
     const onPaper = pdfText(Buffer.from(paper, "base64")).text;
-    for (const name of names) expect(onPaper).toContain(name);
+    for (const name of [...names, NOT_A_TAX_DOCUMENT]) expect(onPaper).toContain(name);
     await page.evaluate(() => document.getElementById("printed-copy")?.remove());
 
     // A credit note against it, and both documents in History from the desktop app.
