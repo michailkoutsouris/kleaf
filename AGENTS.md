@@ -449,7 +449,8 @@ sales again. Tests:
 `desktop/e2e/offline.spec.ts`.
 
 **Quotes** (`routes/quotes.ts`; quotes/pro-formas QUO-, lines QUI-) run on the
-business file: draft, sent, then accepted or declined. There are no share
+business file: draft, sent, then accepted or declined. A quote takes its
+number in the quote series (`documentNumber`) when it is first saved. There are no share
 links: the owner sends the quote themselves and records the customer's answer
 with the quote's own actions. `updateQuoteStatus` takes sent and declined;
 `convertToSale` accepts, saving an unpaid sale from the catalog-linked lines
@@ -458,8 +459,9 @@ the same write transaction, so stock, the customer's totals and the quote's
 link commit together. An accepted quote returns its sale for any client
 mutation id and can't be edited or deleted. The quote view's "For the
 customer" group (`QuoteDocumentActions`) builds one `quoteDocument`
-(`src/lib/quote-document.ts`: business profile, customer, lines, totals,
-validity, the draft's subject and body) and hands it to `DocumentActions`
+(`src/lib/quote-document.ts`: the business file's quote title in the
+interface language with the quote's number, business profile, customer,
+lines, totals, validity, the draft's subject and body) and hands it to `DocumentActions`
 (`src/components/documents/`), which the appointment confirmation shares:
 Save PDF (`QuotePdf`, the invoice template's style with Noto Sans embedded;
 a download, so the native save dialog), Email draft
@@ -472,16 +474,47 @@ missing-glyph boxes) for tests. Tests: `worker/tests/local/quotes.test.ts`,
 `src/components/quotes/QuotePdf.test.tsx` and the quote case in
 `desktop/e2e/offline.spec.ts`.
 
+**Business documents and document series** (spec stories 13, 14, 66-69, 75
+and 80). A business document is one of five kinds (`DOCUMENT_KINDS` in
+`src/shared/business-documents.ts`): invoice, receipt, credit note, delivery
+note and quote/pro-forma; the web era's eight Greek kinds and fixed series
+(`TIM`, `ALP`, …) live on only in `routes/invoicesPostgres.ts`. Each kind
+numbers from its own document series: the owner's prefix and an optional
+yearly restart, kept in settings `documentSeries` (`settings.getSettings`
+returns all five, defaults `INV`, `RCT`, `CRN`, `DLN`, `QUO`;
+`settings.saveDocumentSeries({ kind, prefix, yearlyReset })` changes one,
+from the next number on; Settings > Document series). `allocateDocumentNumber`
+(`routes/documentSeries.ts`) takes the next number in the caller's write
+transaction from `invoice_sequences`, one row per series key (`invoice`, or
+`invoice/2026` while it restarts yearly, the year of the document's business
+date): `INV-00042`, or `INV-2026-00042`. Titles are the business file's
+`documentTitles` (the country preset's, edited with
+`updateCountrySettings`; a file from before setup asked takes Other's) in
+the document's language, else English: no handler or template carries a
+title. Tests: `worker/tests/local/document-series.test.ts`,
+`business-documents.test.ts`, `src/lib/document-series-routing.test.ts`,
+`src/components/settings/DocumentSeriesSettingsCard.test.tsx`.
+
 **Invoices and credit notes** (`routes/invoices.ts`, INV-, spec stories 76-79,
-83 and 94) run on the business file: a customer sale's invoice or retail
-receipt (`createCustomerSaleInvoice`; the customer decides the kind), a credit
-note against one (`createCreditNote`: it copies the original's lines, totals
-and customer and references it by `relatedInvoicePublicId`; one per document,
-never for a credit note, a delivery note or a cancelled document), a delivery
-note with its status (`createDeliveryNote`, `updateDeliveryStatus`), the
-document language and removal (refused while the tax-authority fields say it
-is registered). Each document is numbered in its kind's series by
-`invoice_sequences` in the same write transaction; the business file keeps
+83 and 94) run on the business file: a customer sale's invoice or receipt
+(`createCustomerSaleInvoice`: the customer's type picks it, a business
+customer's an invoice, unless the owner passes `kind`; the Sales page's
+dialog pre-selects it and lets the owner switch), a credit note against an
+issued one (`createCreditNote`: it copies the original's lines, totals and
+customer and references it by `relatedInvoicePublicId`; one per document,
+never for a credit note, a delivery note, a draft or a cancelled document), a
+delivery note with its status (`createDeliveryNote`, `updateDeliveryStatus`),
+the document language and removal (refused while the tax-authority fields say
+it is registered). Each create takes `draft: true` to save the document
+unnumbered with no issuer details, whatever the business profile holds;
+`invoices.issueInvoice` issues a draft. Issuing (a create without `draft`, or
+`issueInvoice`) needs the business profile's company name, street, city,
+postal code and, where the business country has a tax-ID format, tax ID, and
+is refused otherwise with `BUSINESS_PROFILE_INCOMPLETE` (`details.missing`,
+named in the window's toast with a way to the business profile); it numbers
+the document in its kind's series and copies the issuer details onto it
+(`issuerSnapshot`), which later profile changes never touch. Undoing an issue
+in History cancels the document, keeping its number. The business file keeps
 document numbers unique per series and one live document per source, so a
 repeated client mutation id or sale returns the document it issued and uses
 no new number. The repair order, vehicle sale and rental invoices stay on
