@@ -667,9 +667,12 @@ and `desktop/e2e/bookings.spec.ts`.
 
 **The dashboard and Needs attention** (`routes/dashboard.ts`,
 `routes/reminders.ts`, spec stories 110-111) run on the business file.
-`pageData.getDashboardPageData` reads the Expenses tab's suppliers and bills,
+`pageData.getDashboardPageData` reads the Expenses tab's suppliers and
+expenses (each with its currency, the business currency when it names none),
 the register closures as each day's takings and the settings, and totals
-today, this month and all time on the business date.
+today, this month and all time on the business date. What is unpaid is never
+added across currencies: `unpaidAmount` is the business currency's and
+`unpaidByCurrency` has one total per currency.
 `reminders.listReminders` computes Needs attention when it is read, by
 category: low stock (`low_stock`), sales unpaid after 30 days (`receivable`),
 unpaid bills (`bill_due`), appointments within 2 days (`appointment`),
@@ -708,8 +711,8 @@ deletion (`DELETE_BLOCKED`). The projection shows records only from modules
 on the business file (customers, sales, register closures, appointments,
 bookings, rentals and sales listings so far). Leads (`LED-`) move through new,
 contacted, offer, won and lost, each stage change logged as a lead activity
-(`LDA-`); `crm.convertLead` creates one customer (a repeated conversion
-returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
+(`LDA-`); `crm.convertLead` creates one customer in the business country
+(none for Other; a repeated conversion returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
 by that day, soonest first. Events, local calendars, leads and lead
 activities are in History and undo there. The calendar file export
 (`src/lib/calendar-export.ts`) is a browser-style download, so it goes
