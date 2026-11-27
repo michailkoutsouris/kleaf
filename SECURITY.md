@@ -46,9 +46,11 @@ There is no release yet. Until the first release, fixes go to the development
 branch only.
 
 From the first release on, security fixes go to the latest release only. LM
-Korvin has no automatic updates: you install a new release yourself. A release
-ships for every new Electron major version, so the bundled Chromium keeps
-receiving security fixes; update when one comes out.
+Korvin checks the project's GitHub Releases at launch and once a day, downloads
+a newer version in the background and installs it when you choose Restart to
+update ([docs/updates.md](docs/updates.md)). If you turn that check off, install
+new releases yourself. A release ships for every new Electron major version, so
+the bundled Chromium keeps receiving security fixes.
 
 | Version | Security fixes |
 | --- | --- |

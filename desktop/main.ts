@@ -261,7 +261,10 @@ const UPDATE_FEED = !app.isPackaged || inspectorUrl() ? testFeed(process.env.KOR
 DebUpdater.installWithCommandRunner = (_manager, file, run) => run(["dpkg", "-i", file]);
 RpmUpdater.installWithCommandRunner = (_manager, file, run) => run(["rpm", "-U", file]);
 
-/** Before an update installs: backs up the open business file, then locks it once any running write commits. */
+/**
+ * Before an update installs: backs up the open business file, then locks it once any running write commits.
+ * Every other business file gets its backup from the new version, before that version upgrades it (service.ts openDatabase).
+ */
 async function prepareForUpdate(): Promise<UpdateError | null> {
   const { path, locked } = (await call({ op: "status" })).body as { path: string | null; locked: boolean };
   if (path && locked) {

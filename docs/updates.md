@@ -18,8 +18,10 @@ This page says what that check does, what it reveals and how to turn it off.
   business file into its backup folder, then locks the business file once any
   save under way has finished, and only then installs the update and starts the
   new version. If that backup can't be written (no backup folder chosen, or its
-  drive is missing), the update waits and the app says why. A business file
-  that was closed during the update was backed up when it was last closed.
+  drive is missing), the update waits and the app says why. Any business file
+  the new version has to upgrade, the last one opened or any other, it first
+  backs up into that file's backup folder ("before upgrade", never pruned),
+  whether or not it was open when the update installed.
 - Nothing installs on its own: quitting without choosing Restart to update
   keeps the current version, and the next launch offers the update again.
 - A copy installed from the MSI package does not check: a newer MSI package

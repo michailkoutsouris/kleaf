@@ -110,6 +110,13 @@ describe("project policies", () => {
     expect(model).toMatch(/^### Device unlock/m);
   });
 
+  it("no policy or comment denies the automatic update check (ADR-0004)", () => {
+    const denials = /no automatic update|never contacts/i;
+    const files = ["SECURITY.md", "docs/encryption-threat-model.md", "src/lib/project-links.ts", "README.md", "CONTRIBUTING.md"];
+    expect(files.filter((file) => denials.test(read(file)))).toEqual([]);
+    for (const file of ["SECURITY.md", "docs/encryption-threat-model.md"]) expect(read(file), file).toContain("docs/updates.md");
+  });
+
   it("REUSE metadata gives the fonts the copyright lines their OFL notice ships with", () => {
     const reuse = read("REUSE.toml");
     const fontCopyrights = read("public/fonts/OFL.txt").match(/^Copyright .+$/gm) ?? [];

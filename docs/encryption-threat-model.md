@@ -146,7 +146,9 @@ backups, and this page will describe what each one protects.
   and the backups.
 - Turn on full-disk encryption and lock the computer when you leave it.
 - Keep backups in a second place, and test a restore now and then.
-- Install new LM Korvin releases: there is no automatic update.
+- Keep the update check on and choose Restart to update when it offers a new
+  version ([docs/updates.md](updates.md)); with the check off, install new
+  releases yourself.
 
 Found a way around any of this? Report it privately as described in
 [SECURITY.md](../SECURITY.md).
