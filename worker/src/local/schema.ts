@@ -225,10 +225,8 @@ const locationReference = (name: string, t: { organizationId: SQLiteColumn; loca
     foreignColumns: [locations.organizationId, locations.publicId],
   });
 
-// Vehicles, repair orders and appointments run on the business file. The
-// customer delete guard and History undo also read rental agreements (a
-// customer's dependents), whose handlers move here with "Rentals and vehicle
-// sales listings on SQLite".
+// Vehicles, repair orders, appointments, rental agreements and vehicle sales
+// listings run on the business file.
 
 export const vehicles = sqliteTable(
   "vehicles",
@@ -353,8 +351,9 @@ export const repairOrderItems = sqliteTable(
 
 /**
  * The vehicle check-in log: a vehicle's arrival and departure. Entries open
- * on their own when a repair order is created (while the automatic-entries
- * setting is on) and close when it is completed; walk-ins are added by hand.
+ * on their own when a repair order or rental is created (while the
+ * automatic-entries setting is on) and close when it is completed; walk-ins
+ * are added by hand.
  * Nothing in it is ever transmitted.
  */
 export const vehicleCheckIns = sqliteTable(
@@ -371,7 +370,7 @@ export const vehicleCheckIns = sqliteTable(
     checkedInAt: integer().notNull(),
     checkedOutAt: integer(),
     // An automatic entry's business record.
-    relatedEntityType: text(), // repair_order
+    relatedEntityType: text(), // repair_order | rental_agreement
     relatedPublicId: text(),
     notes: text(),
   },
@@ -466,6 +465,42 @@ export const rentalAgreements = sqliteTable(
     index("rental_vehicle").on(t.vehicleId),
     index("rental_customer").on(t.customerId),
     index("rental_status").on(t.organizationId, t.agreementStatus),
+  ],
+);
+
+export const vehicleSalesListings = sqliteTable(
+  "vehicle_sales_listings",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(),
+    ...syncState(),
+    vehicleId: text().notNull(),
+    vehiclePublicId: text(),
+    acquisitionCost: money(),
+    acquisitionDate: text(),
+    acquisitionSource: text(),
+    tradeInVehicleId: text(),
+    askingPrice: money(),
+    minimumPrice: money(),
+    listingStatus: text().notNull(),
+    listedAt: text(),
+    soldAt: text(),
+    soldPrice: money(),
+    soldToCustomerId: text(),
+    soldToCustomerPublicId: text(),
+    customerSaleId: text(),
+    customerSalePublicId: text(),
+    description: text(),
+    featurePoints: text({ mode: "json" }).$type<string[]>(),
+    isActive: bool(),
+    createdByUserId: text(),
+  },
+  (t) => [
+    index("vsl_org").on(t.organizationId),
+    uniqueIndex("vsl_public").on(t.organizationId, t.publicId),
+    index("vsl_vehicle").on(t.vehicleId),
+    index("vsl_status").on(t.organizationId, t.listingStatus),
   ],
 );
 

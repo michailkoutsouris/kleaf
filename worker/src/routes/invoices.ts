@@ -1,12 +1,10 @@
 // Invoices on the business file (ADR-0002): documents issued from customer
 // sales (invoices, retail receipts and delivery notes) and credit notes against
-// them, and repair orders' invoices. Each document is a snapshot of its source,
-// numbered in its series (invoice_sequences) in the same write transaction as
-// its History entry; the series number is unique, and a source has one live
-// document. The vehicle sale and rental invoices still run on Postgres
-// (./invoicesPostgres.ts) until those modules move, and share the document
-// plumbing below. Nothing is emailed: the window saves the PDF and opens a
-// mailto draft.
+// them, and the invoices of repair orders, vehicle sales and rentals. Each
+// document is a snapshot of its source, numbered in its series
+// (invoice_sequences) in the same write transaction as its History entry; the
+// series number is unique, and a source has one live document. Nothing is
+// emailed: the window saves the PDF and opens a mailto draft.
 import { and, eq, isNull } from "drizzle-orm";
 
 import { documentTitle, saleDocumentKind, type BusinessDocumentKind } from "../../../src/shared/business-documents";
@@ -32,9 +30,11 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
+import { dayCount, getRental, returnRental } from "./rentalAgreements";
 import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
 import { readBusinessCurrency } from "./settings";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
+import { getActive, getListing, sellListing, vehicleHeadline } from "./vehicleSalesListings";
 
 export type Language = "el" | "en";
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
@@ -59,8 +59,8 @@ export function buildResponse<T extends { publicId: string }>(row: T) {
 /** The business profile's issuer details; empty when the owner has not saved one. */
 type IssuerDetails = Partial<Pick<BusinessProfile, "companyName" | "taxId" | "taxOffice" | "gemiNumber" | "gemiOffice" | "businessProfession" | "street" | "streetNumber" | "city" | "postalCode" | "region">>;
 
-/** `country`: the business country's two-letter code (the Postgres documents are all Greek). */
-export function buildIssuerSnapshot(org: IssuerDetails, country: string | undefined = "GR") {
+/** `country`: the business country's two-letter code. */
+export function buildIssuerSnapshot(org: IssuerDetails, country: string | undefined) {
   const street = [org.street, org.streetNumber].filter(Boolean).join(" ").trim() || undefined;
   return {
     name: org.companyName || "",
@@ -480,9 +480,6 @@ const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) =>
 
 // ── repair orders ──────────────────────────────────────────────────────────
 
-const vehicleHeadline = (v: { make: string; model: string; year: number | null } | null | undefined) =>
-  v ? [v.make, v.model, v.year ? String(v.year) : ""].filter(Boolean).join(" ") : "Vehicle";
-
 /** A live repair order with its live lines, vehicle and customer, or 404. */
 async function loadRepairOrderSource(db: Db, orgId: string, publicId: string) {
   const [ro] = await db.select().from(repairOrders)
@@ -596,6 +593,132 @@ const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => 
       result,
       entityKinds: ["invoices", "repairOrders", "customerSales", "customerSaleItems", "inventoryItems", "inventoryStockMovements"],
       touchedSyncIds: [String(result.syncId ?? result.publicId), String(repairOrder.syncId ?? repairOrder.publicId)],
+    };
+  });
+};
+
+// ── vehicle sales and rentals ──────────────────────────────────────────────
+
+type Vehicle = typeof vehicles.$inferSelect;
+
+const versionConflict = (what: string, expectedVersion: number, currentVersion: number) =>
+  new RpcError({
+    status: 409, code: "VERSION_CONFLICT", message: `The ${what} changed since it was loaded.`,
+    details: { expectedVersion, currentVersion, tombstone: false },
+  });
+
+/** A listing's invoice: sells the vehicle first when the listing is not sold yet, then issues its document. */
+const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => {
+  const listingNorm = safeNormalizePublicId(args.id);
+  if (!listingNorm) throw new HttpError(404, "Listing not found");
+  return runOrgMutation({ pool, ...mutation(session, "invoices.createVehicleSaleInvoice", args) }, async ({ tx, expectedVersion }) => {
+    const orgId = session.organizationId;
+    const active = await findActiveInvoiceBySource(tx, orgId, "vehicle_sale_listing", listingNorm);
+    if (active) return issued(buildResponse(active));
+    let listing = await getListing(tx, orgId, listingNorm);
+    if (!listing || listing.deletedAt != null || listing.isActive === false) throw new HttpError(404, "Listing not found");
+    if (expectedVersion !== undefined && listing.version !== expectedVersion) throw versionConflict("vehicle listing", expectedVersion, listing.version);
+    const vehicle = await getActive<Vehicle>(tx, vehicles, orgId, listing.vehicleId);
+    if (!vehicle) throw new HttpError(404, "Vehicle not found");
+    const paymentMethod = (args.paymentMethod ?? "transfer") as PaymentMethod;
+    if (!(listing.listingStatus === "sold" && listing.customerSaleId)) {
+      if (!args.soldToCustomerId || typeof args.soldPrice !== "number") throw new HttpError(409, "Customer and sold price are required to invoice this listing");
+      const buyer = await getActive<Customer>(tx, customers, orgId, String(args.soldToCustomerId));
+      if (!buyer) throw new HttpError(404, "Customer not found");
+      listing = await sellListing(tx, session, args, {
+        listing, vehicle, customer: buyer, paymentMethod,
+        soldPrice: roundMoney(args.soldPrice), soldAt: normalizeDate(args.soldAt ?? args.issueDate, businessToday(session)),
+      });
+    }
+    const customer = listing.soldToCustomerPublicId ? await getActive<Customer>(tx, customers, orgId, listing.soldToCustomerPublicId) : null;
+    const currency = await loadCurrency(tx, orgId);
+    const total = Number(listing.soldPrice ?? 0);
+    const en = args.language === "en";
+    const result = await insertInvoiceSnapshot(tx, {
+      session, draft: args.draft === true,
+      sourceType: "vehicle_sale_listing", sourcePublicId: listing.publicId,
+      sourceSalePublicId: listing.customerSalePublicId ?? undefined,
+      documentKind: saleDocumentKind(customer), language: args.language,
+      issueDate: args.issueDate ?? listing.soldAt ?? undefined, dueDate: args.dueDate, currency, paymentMethod,
+      customer,
+      // shortcut: a forced 0% tax, as on Postgres; #45 moves these documents onto the tax engine.
+      lineItems: [lineFromGross({
+        id: listing.publicId, description: vehicleHeadline(vehicle), quantity: 1, unit: "vehicle",
+        unitPrice: total, grossAmount: total, vatRate: 0, notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined,
+      })],
+      sourceMetadata: [
+        { label: en ? "Listing ID" : "Αρ. καταχώρισης", value: listing.publicId },
+        { label: en ? "Vehicle" : "Όχημα", value: vehicleHeadline(vehicle) },
+        ...(vehicle.vin ? [{ label: "VIN", value: vehicle.vin }] : []),
+        ...(vehicle.licensePlate ? [{ label: en ? "Plate" : "Πινακίδα", value: vehicle.licensePlate }] : []),
+      ],
+      notes: args.notes ?? listing.description ?? undefined, totalOverride: total,
+      syncId: args.syncId, clientMutationId: args.clientMutationId,
+    });
+    return {
+      result,
+      entityKinds: ["invoices", "vehicleSalesListings", "vehicles", "customerSales", "customerSaleItems"],
+      touchedSyncIds: [String(result.syncId ?? result.publicId), String(listing.syncId ?? listing.publicId)],
+    };
+  });
+};
+
+/** A rental's invoice: closes the rental first when it is not completed yet, then issues its document by the days rented. */
+const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) => {
+  const rentalNorm = safeNormalizePublicId(args.id);
+  if (!rentalNorm) throw new HttpError(404, "Rental agreement not found");
+  return runOrgMutation({ pool, ...mutation(session, "invoices.createVehicleRentalInvoice", args) }, async ({ tx, expectedVersion }) => {
+    const orgId = session.organizationId;
+    const active = await findActiveInvoiceBySource(tx, orgId, "vehicle_rental", rentalNorm);
+    if (active) return issued(buildResponse(active));
+    let rental = await getRental(tx, orgId, rentalNorm);
+    if (!rental || rental.deletedAt != null || rental.isActive === false) throw new HttpError(404, "Rental agreement not found");
+    if (expectedVersion !== undefined && rental.version !== expectedVersion) throw versionConflict("rental agreement", expectedVersion, rental.version);
+    const vehicle = await getActive<Vehicle>(tx, vehicles, orgId, rental.vehicleId);
+    if (!vehicle) throw new HttpError(404, "Vehicle not found");
+    const customer = rental.customerPublicId ? await getActive<Customer>(tx, customers, orgId, rental.customerPublicId) : null;
+    if (!customer) throw new HttpError(409, "Rental agreement must have a customer");
+    const paymentMethod = (args.paymentMethod ?? "card") as PaymentMethod;
+    if (!(rental.agreementStatus === "completed" && rental.customerSaleId)) {
+      if (!opt(args.actualReturnAt)) throw new HttpError(409, "Actual return date is required to invoice this rental");
+      rental = await returnRental(tx, session, args, {
+        rental, vehicle, customer, paymentMethod,
+        actualReturnAt: String(args.actualReturnAt), returnMileage: args.returnMileage ?? undefined,
+        finalAmount: args.finalAmount ?? undefined, damageNotes: args.damageNotes ?? undefined,
+      });
+    }
+    const rentalDays = dayCount(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
+    const total = Number(rental.totalAmount ?? 0);
+    const currency = await loadCurrency(tx, orgId);
+    const en = args.language === "en";
+    const result = await insertInvoiceSnapshot(tx, {
+      session, draft: args.draft === true,
+      sourceType: "vehicle_rental", sourcePublicId: rental.publicId,
+      sourceSalePublicId: rental.customerSalePublicId ?? undefined,
+      documentKind: saleDocumentKind(customer), language: args.language,
+      issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, businessToday(session)), dueDate: args.dueDate,
+      currency, paymentMethod, customer,
+      // shortcut: a forced 0% tax, as on Postgres; #45 moves these documents onto the tax engine.
+      lineItems: [lineFromGross({
+        id: rental.publicId, description: `${vehicleHeadline(vehicle)} rental`, quantity: rentalDays,
+        unit: en ? "days" : "ημ.",
+        unitPrice: roundMoney(total / rentalDays),
+        grossAmount: total, vatRate: 0, notes: rental.damageNotes ?? undefined,
+      })],
+      sourceMetadata: [
+        { label: en ? "Rental ID" : "Αρ. μίσθωσης", value: rental.publicId },
+        { label: en ? "Vehicle" : "Όχημα", value: vehicleHeadline(vehicle) },
+        { label: en ? "Rental period" : "Περίοδος μίσθωσης", value: `${rental.pickupAt} - ${rental.actualReturnAt ?? rental.expectedReturnAt}` },
+        ...(typeof rental.pickupMileage === "number" ? [{ label: en ? "Pickup mileage" : "Χλμ. παραλαβής", value: String(rental.pickupMileage) }] : []),
+        ...(typeof rental.returnMileage === "number" ? [{ label: en ? "Return mileage" : "Χλμ. επιστροφής", value: String(rental.returnMileage) }] : []),
+      ],
+      notes: args.notes ?? rental.notes ?? undefined, totalOverride: total,
+      syncId: args.syncId, clientMutationId: args.clientMutationId,
+    });
+    return {
+      result,
+      entityKinds: ["invoices", "rentalAgreements", "vehicles", "customerSales", "customerSaleItems", "vehicleCheckIns"],
+      touchedSyncIds: [String(result.syncId ?? result.publicId), String(rental.syncId ?? rental.publicId)],
     };
   });
 };
@@ -735,6 +858,8 @@ export const invoiceHandlers: Record<string, RpcHandler> = {
   "invoices.updateInvoiceLanguage": updateInvoiceLanguage,
   "invoices.createCustomerSaleInvoice": createCustomerSaleInvoice,
   "invoices.createRepairOrderInvoice": createRepairOrderInvoice,
+  "invoices.createVehicleSaleInvoice": createVehicleSaleInvoice,
+  "invoices.createVehicleRentalInvoice": createVehicleRentalInvoice,
   "invoices.createCreditNote": createCreditNote,
   "invoices.createDeliveryNote": createDeliveryNote,
   "invoices.issueInvoice": issueInvoice,
@@ -746,6 +871,8 @@ export const invoiceMutations = [
   "invoices.updateInvoiceLanguage",
   "invoices.createCustomerSaleInvoice",
   "invoices.createRepairOrderInvoice",
+  "invoices.createVehicleSaleInvoice",
+  "invoices.createVehicleRentalInvoice",
   "invoices.createCreditNote",
   "invoices.createDeliveryNote",
   "invoices.issueInvoice",
