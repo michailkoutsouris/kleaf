@@ -626,3 +626,10 @@ export const customerHandlers: Record<string, RpcHandler> = {
   "customers.updateCustomerAvatar": updateCustomerAvatar,
 };
 
+
+export const customerMutations = [
+  "customers.upsertCustomer",
+  "customers.deleteCustomer",
+  "customers.updateCustomerAvatar",
+  "customers.importCustomers",
+];

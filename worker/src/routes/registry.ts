@@ -7,7 +7,7 @@ import { bookingHandlers, bookingMutations } from "./bookings";
 import { businessProfileHandlers, businessProfileMutations } from "./businessProfile";
 import { calendarHandlers, calendarMutations } from "./calendar";
 import { catalogHandlers, catalogMutations } from "./catalog";
-import { customerHandlers } from "./customers";
+import { customerHandlers, customerMutations } from "./customers";
 import { customerSaleHandlers, customerSaleMutations } from "./customerSales";
 import { fileHandlers } from "./files";
 import { inventoryHandlers, inventoryMutations } from "./inventory";
@@ -113,10 +113,7 @@ const READ_EXCEPTIONS = new Set<string>([
 
 // Names that write data: they need a clientMutationId and get the write pool.
 export const MUTATION_NAMES = new Set<string>([
-  "customers.upsertCustomer",
-  "customers.deleteCustomer",
-  "customers.updateCustomerAvatar",
-  "customers.importCustomers",
+  ...customerMutations,
   "activity.reverse",
   ...supplierMutations,
   ...businessProfileMutations,
