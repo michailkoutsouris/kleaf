@@ -6115,4 +6115,5 @@ export const el: Record<string, string> = {
   "Fill in your business profile to issue documents: {{details}}. You can save this one as a draft meanwhile.": "Συμπληρώστε το επιχειρηματικό προφίλ για να εκδίδετε παραστατικά: {{details}}. Στο μεταξύ μπορείτε να το αποθηκεύσετε ως πρόχειρο.",
   "Document issued": "Το παραστατικό εκδόθηκε",
   "Couldn't issue the document": "Δεν ήταν δυνατή η έκδοση του παραστατικού",
+  "Save series": "Αποθήκευση σειρών",
 };

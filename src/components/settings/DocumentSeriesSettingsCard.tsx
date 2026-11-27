@@ -68,7 +68,7 @@ export function DocumentSeriesSettingsCard() {
         <Button type="submit" form={FORM_ID} size="settings-action" disabled={saving}>
           <SettingsButtonContent
             icon={saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            label={saving ? t("Saving...") : t("Save")}
+            label={saving ? t("Saving...") : t("Save series")}
           />
         </Button>
       }

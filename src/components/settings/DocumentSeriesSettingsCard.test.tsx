@@ -48,7 +48,7 @@ describe("Document series settings", () => {
     await user.clear(prefix);
     await user.type(prefix, "A/26");
     await user.click(screen.getByRole("switch", { name: "Quote / pro-forma: restart numbering each year" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save series" }));
 
     expect(saveDocumentSeriesMock.mock.calls).toEqual([
       [{ kind: "invoice", prefix: "A/26", yearlyReset: false }],

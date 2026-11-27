@@ -4819,4 +4819,5 @@ export const it: Record<string, string> = {
   "Fill in your business profile to issue documents: {{details}}. You can save this one as a draft meanwhile.": "Completa il profilo aziendale per emettere documenti: {{details}}. Nel frattempo puoi salvarlo come bozza.",
   "Document issued": "Documento emesso",
   "Couldn't issue the document": "Impossibile emettere il documento",
+  "Save series": "Salva serie",
 };

@@ -4819,4 +4819,5 @@ export const de: Record<string, string> = {
   "Fill in your business profile to issue documents: {{details}}. You can save this one as a draft meanwhile.": "Füllen Sie Ihr Unternehmensprofil aus, um Belege auszustellen: {{details}}. Bis dahin können Sie diesen als Entwurf speichern.",
   "Document issued": "Beleg ausgestellt",
   "Couldn't issue the document": "Der Beleg konnte nicht ausgestellt werden",
+  "Save series": "Nummernkreise speichern",
 };

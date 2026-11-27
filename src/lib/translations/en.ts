@@ -5994,4 +5994,5 @@ export const en: Record<string, string> = {
   "Fill in your business profile to issue documents: {{details}}. You can save this one as a draft meanwhile.": "Fill in your business profile to issue documents: {{details}}. You can save this one as a draft meanwhile.",
   "Document issued": "Document issued",
   "Couldn't issue the document": "Couldn't issue the document",
+  "Save series": "Save series",
 };
