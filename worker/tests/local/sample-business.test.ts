@@ -3,7 +3,7 @@
 // way the desktop app does and reads every module back through its list call.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import presets from "../../../data/country-presets.json";
 import { addDays, dateInTimeZone } from "../../src/lib/zonedDateTime";
@@ -14,6 +14,7 @@ import {
   SAMPLE_PASSPHRASE,
   SAMPLE_RECOVERY_KEY,
   SAMPLE_TIME_ZONE,
+  SAMPLE_TODAY,
 } from "../../src/local/sample-business";
 import { BUSINESS_FILE, createLocalService, type LocalService } from "../../src/local/service";
 import { tempFolder } from "./helpers";
@@ -33,10 +34,11 @@ const TODAY = dateInTimeZone(SAMPLE_TIME_ZONE);
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
 
-async function generated(seed: number) {
+/** `today` undefined: the generator's own default date. */
+async function generated(seed: number, today: string | undefined = TODAY) {
   const path = join(await tempFolder(), `Sample ${seed}.korvin`);
   const service = createLocalService({ argon2: ARGON2_FLOOR });
-  await generateSampleBusiness(service, path, { seed, today: TODAY });
+  await generateSampleBusiness(service, path, { seed, today });
   await service.lock();
   return path;
 }
@@ -54,7 +56,8 @@ async function moduleRows(service: LocalService) {
   const items = await call(service, "inventory.listInventoryItems");
   const lotItem = items.find((item: any) => item.trackingMode === "lot");
   const invoices = await call(service, "invoices.listInvoices");
-  const calendar = await call(service, "calendar.listCalendarPageData", { from: addDays(TODAY, -60), to: addDays(TODAY, 60) });
+  // Wide enough for files placed around the generator's default date and around today.
+  const calendar = await call(service, "calendar.listCalendarPageData", { from: addDays(SAMPLE_TODAY, -60), to: addDays(TODAY, 60) });
   const customers = await call(service, "customers.listCustomers");
   const suppliers = await call(service, "inventory.listInventorySuppliers");
   return {
@@ -166,8 +169,8 @@ describe("the sample business file", () => {
     await service.lock();
   });
 
-  it("holds the same records for the same seed, and others for another seed", async () => {
-    // Ids the service draws at random and the moments things were written differ; everything else is the seed's.
+  it("holds the same records, public ids included, for the same seed on any day, and others for another seed (SPE-29)", async () => {
+    // The moments things were written differ (a receipt is dated the day it is recorded); everything else is the seed's.
     const comparable = async (path: string) => {
       const service = await opened(path, { passphrase: SAMPLE_PASSPHRASE });
       const rows = await moduleRows(service);
@@ -178,17 +181,23 @@ describe("the sample business file", () => {
           : value && typeof value === "object"
             ? Object.fromEntries(
                 Object.entries(value)
-                  .filter(([key]) => !/(At|Time|Url|Key)$|^(version|createdBy|updatedBy)$/.test(key) || /^(scheduled|pickup|expectedReturn|actualReturn|startAt|endAt|nextFollowUpAt)/.test(key))
+                  .filter(([key]) => !/(At|Time|Url|Key)$|^(version|createdBy|updatedBy|receivedDate|receiptDate)$/.test(key) || /^(scheduled|pickup|expectedReturn|actualReturn|startAt|endAt|nextFollowUpAt)/.test(key))
                   .map(([key, v]) => [key, strip(v)]),
               )
             : typeof value === "string"
-              ? value.replace(/\b[A-Z]{3}-[A-Z0-9]{8}\b/g, "<id>").replace(/custom:<id>/g, "<id>")
-                  .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g, "<uuid>")
+              ? value.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g, "<uuid>")
               : value;
       return strip(rows);
     };
-    const first = await comparable(await generated(1));
-    expect(await comparable(await generated(1))).toEqual(first);
-    expect(await comparable(await generated(2))).not.toEqual(first);
+    const first = await comparable(await generated(1, undefined));
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2031-02-03T10:00:00Z") }); // generated on another day
+    let again: string;
+    try {
+      again = await generated(1, undefined);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await comparable(again)).toEqual(first);
+    expect(await comparable(await generated(2, undefined))).not.toEqual(first);
   }, 120_000);
 });

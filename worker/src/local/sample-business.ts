@@ -8,7 +8,8 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { addDays, dateInTimeZone } from "../lib/zonedDateTime";
+import { drawPublicIdsFrom } from "../lib/publicIds";
+import { addDays } from "../lib/zonedDateTime";
 import { newRecoverySlot, parseEnvelope, unwrapWithPassphrase } from "./envelope";
 import { BUSINESS_FILE, writeEnvelope, type LocalService } from "./service";
 
@@ -18,6 +19,8 @@ export const SAMPLE_RECOVERY_KEY = "O6BA-MULP-KIAE-NU2E-7DY4-KYBP-FLAD-7V2P-OG4O
 const SAMPLE_RECOVERY_SECRET = createHash("sha256").update("LM Korvin sample business file").digest();
 
 export const SAMPLE_TIME_ZONE = "Europe/Athens";
+/** The business date the records are placed around unless one is given: fixed, so a seed always gives the same file. */
+export const SAMPLE_TODAY = "2026-11-02";
 
 /** Seeded PRNG (mulberry32): the same seed draws the same records. */
 function random(seed: number) {
@@ -74,9 +77,9 @@ const PNG = (rgb: string) => {
 };
 
 export type SampleOptions = {
-  /** Draws every made-up value: the same seed (and day) gives the same records. */
+  /** Draws every made-up value and public id: the same seed (and date) gives the same records. */
   seed?: number;
-  /** The business date the records are placed around (YYYY-MM-DD); today in Athens by default. */
+  /** The business date the records are placed around (YYYY-MM-DD); SAMPLE_TODAY by default. */
   today?: string;
 };
 
@@ -87,8 +90,18 @@ export type SampleOptions = {
  */
 export async function generateSampleBusiness(service: LocalService, path: string, options: SampleOptions = {}) {
   const seed = options.seed ?? 1;
-  const today = options.today ?? dateInTimeZone(SAMPLE_TIME_ZONE);
+  const today = options.today ?? SAMPLE_TODAY;
   const rng = random(seed);
+  // The public ids the service draws come from the seed too (their own stream, so they never shift the records).
+  const restoreIds = drawPublicIdsFrom(random(seed ^ 0x5eed).next);
+  try {
+    return await writeSampleRecords(service, path, seed, today, rng);
+  } finally {
+    restoreIds();
+  }
+}
+
+async function writeSampleRecords(service: LocalService, path: string, seed: number, today: string, rng: ReturnType<typeof random>) {
   const day = (offset: number) => addDays(today, offset);
   const counts: Record<string, number> = {};
   let mutations = 0;
@@ -290,12 +303,14 @@ export async function generateSampleBusiness(service: LocalService, path: string
     sales.push({ id, customer });
   }
   const withCustomer = sales.filter((sale) => sale.customer);
-  const invoice = await write("invoices.createCustomerSaleInvoice", { id: withCustomer[4].id, kind: "invoice" });
-  await write("invoices.createCustomerSaleInvoice", { id: withCustomer[5].id, kind: "receipt" });
-  const second = await write("invoices.createCustomerSaleInvoice", { id: withCustomer[6].id, kind: "invoice" });
-  await write("invoices.createCreditNote", { id: second.id });
-  await write("invoices.createDeliveryNote", { id: withCustomer[7].id });
-  await write("invoices.createCustomerSaleInvoice", { id: withCustomer[8].id, draft: true });
+  // Documents are dated on the sample's day, not the day it is generated.
+  const issueDate = day(0);
+  const invoice = await write("invoices.createCustomerSaleInvoice", { id: withCustomer[4].id, kind: "invoice", issueDate });
+  await write("invoices.createCustomerSaleInvoice", { id: withCustomer[5].id, kind: "receipt", issueDate });
+  const second = await write("invoices.createCustomerSaleInvoice", { id: withCustomer[6].id, kind: "invoice", issueDate });
+  await write("invoices.createCreditNote", { id: second.id, issueDate });
+  await write("invoices.createDeliveryNote", { id: withCustomer[7].id, issueDate });
+  await write("invoices.createCustomerSaleInvoice", { id: withCustomer[8].id, draft: true, issueDate });
   await write("fiscalDocuments.upsertFiscalDocument", { channel: "authority_app", documentNumber: `ΑΠΥ-${rng.int(100, 999)}`, authorityMark: `40000${rng.int(1e9, 9e9)}`, invoiceId: invoice.id });
   await write("fiscalDocuments.upsertFiscalDocument", { channel: "fiscal_device", documentNumber: `Z-0001/${rng.int(10, 99)}`, authorityMark: `40000${rng.int(1e9, 9e9)}`, saleId: sales[sales.length - 1].id });
 
@@ -389,7 +404,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   ];
   const done = await write("repairOrders.upsertRepairOrder", { vehicleId: owned[0].id, customerId: customers[0].publicId, status: "in_progress", items: repairLines() });
   await write("repairOrders.completeRepairOrder", { id: done.id });
-  await write("invoices.createRepairOrderInvoice", { id: done.id, paymentMethod: "card" });
+  await write("invoices.createRepairOrderInvoice", { id: done.id, paymentMethod: "card", issueDate: day(0) });
   await write("repairOrders.upsertRepairOrder", { vehicleId: owned[1].id, customerId: customers[1].publicId, status: "in_progress", items: repairLines() });
   await write("repairOrders.upsertRepairOrder", { id: converted.repairOrderPublicId, vehicleId: owned[1].id, customerId: customers[1].publicId, status: "draft", items: repairLines() });
   await write("checkInLog.addEntry", { vehiclePlate: plate(), entryType: "wash", notes: "Πελάτης χωρίς ραντεβού" });

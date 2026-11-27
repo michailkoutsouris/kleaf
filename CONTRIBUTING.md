@@ -52,8 +52,9 @@ file and must never protect real records:
 It is encrypted like any other business file, and every record goes through the
 local service's dispatch, so it shows in History. `bun run sample <folder> --seed 2
 --date 2026-11-02` writes another one: the same seed and date always give the
-same records (ids the service draws at random aside), and the dates sit around
-today in Athens unless `--date` pins them. To serve it to the web dev server:
+same records, public ids included: the records sit around 2 November 2026
+unless `--date` places them around another day (`--date "$(date +%F)"` for
+today). To serve it to the web dev server:
 `KORVIN_BUSINESS_FILE=sample-business.korvin KORVIN_PASSPHRASE="sample business only" bun run dev:local`. The app makes no outbound requests (run
 from source, it does not even check for updates), so it works with the network off.
 
