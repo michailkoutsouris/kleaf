@@ -76,7 +76,6 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     blockRefs: [
       { table: "customer_sales", column: "customer_id", label: "sale" },
       { table: "customer_sales", column: "customer_public_id", label: "sale" },
-      { table: "sales", column: "customer_id", label: "POS sale" },
       { table: "invoices", column: "source_public_id", label: "invoice" },
       { table: "vehicles", column: "customer_id", label: "vehicle" },
       { table: "vehicles", column: "customer_public_id", label: "vehicle" },
@@ -89,6 +88,8 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "rental_agreements", column: "customer_id", label: "rental" },
       { table: "rental_agreements", column: "customer_public_id", label: "rental" },
       { table: "leads", column: "customer_public_id", label: "lead" },
+      { table: "quotes", column: "customer_public_id", label: "quote" },
+      { table: "vehicle_check_ins", column: "customer_public_id", label: "check-in entry" },
     ],
     cascadeRefs: [],
   },
