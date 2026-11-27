@@ -62,6 +62,8 @@ jobs:
         run: bun run lint
       - name: Typecheck (the esbuild build does not typecheck)
         run: bunx tsc -p tsconfig.app.json --noEmit
+      - name: Typecheck the desktop shell (desktop/build.mjs bundles it with esbuild, which does not typecheck)
+        run: bun run typecheck:desktop
       - name: Tests
         run: bun run test:frontend
       - name: Build
