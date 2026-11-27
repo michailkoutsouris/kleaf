@@ -216,7 +216,7 @@ function isValidIban(raw: string): boolean {
   return remainder === 1;
 }
 
-const getSettings: RpcHandler = async ({ db, session }) => {
+export const getSettings: RpcHandler = async ({ db, session }) => {
   const row = await findForOrg(db, session.organizationId);
   if (!row || typeof row.deletedAt === "number") {
     return {
