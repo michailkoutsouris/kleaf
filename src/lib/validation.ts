@@ -687,7 +687,7 @@ export const purchaseOrderSchema = z.object({
         quantityOrdered: z.number().min(0.0001).max(99999999.99),
         unitPrice: z.number().min(0).max(99999999.99),
         discountPercent: z.number().min(0).max(100),
-        taxRate: z.number().min(0).max(100),
+        taxGroupId: z.string().max(64).optional(),
         notes: z.string().max(500).trim().optional(),
       })
     )
@@ -1618,11 +1618,7 @@ const repairOrderItemSchema = z
       .min(0, "Discount cannot be negative")
       .max(99999999.99, "Discount is too large")
       .optional(),
-    vatRate: z
-      .number()
-      .min(0, "VAT rate cannot be negative")
-      .max(100, "VAT rate cannot exceed 100%")
-      .optional(),
+    taxGroupId: z.string().max(64).optional(),
     notes: z.string().max(500).trim().optional(),
   })
   .refine(
@@ -1768,6 +1764,7 @@ export const vehicleSalesListingSchema = z.object({
   }),
   description: z.string().max(4000).trim().optional(),
   featurePoints: z.array(z.string().min(1).max(200).trim()).max(50).optional(),
+  taxGroupId: z.string().max(64).nullable().optional(),
 });
 
 type VehicleSalesListingInput = z.infer<typeof vehicleSalesListingSchema>;
@@ -1781,6 +1778,7 @@ export const vehicleSalesListingMarkSoldSchema = z.object({
   soldAt: z
     .string()
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
+  taxGroupId: z.string().max(64).nullable().optional(),
 });
 
 type VehicleSalesListingMarkSoldInput = z.infer<
@@ -1829,6 +1827,7 @@ export const rentalAgreementSchema = z
     returnLocation: z.string().max(255).trim().optional(),
     damageNotes: z.string().max(2000).trim().optional(),
     notes: z.string().max(2000).trim().optional(),
+    taxGroupId: z.string().max(64).nullable().optional(),
   })
   .refine(
     (data) =>

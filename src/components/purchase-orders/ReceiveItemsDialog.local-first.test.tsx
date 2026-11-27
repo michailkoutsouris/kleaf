@@ -50,7 +50,6 @@ const purchaseOrderFixture: PurchaseOrder = {
       quantityOrdered: 2,
       quantityReceived: 0,
       unitPrice: 10,
-      taxRate: 0,
       discountPercent: 0,
       lineTotal: 20,
     },

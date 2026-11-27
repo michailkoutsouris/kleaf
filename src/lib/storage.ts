@@ -22,13 +22,6 @@ import type { LineTax } from "@/shared/tax-engine";
 const DEFAULT_COUNTRY_ALPHA3 = "GRC";
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
-function createOptimisticId(prefix = "tmp") {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 function createClientSyncId(prefix: string) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `${prefix}-${crypto.randomUUID()}`;
@@ -53,77 +46,6 @@ export function createClientPublicId(prefix: string) {
 }
 
 const ORGANIZATION_SETTINGS_RECORD_ID = "organization";
-
-function calculatePurchaseOrderLineTotal(item: PurchaseOrderItem) {
-  const quantityOrdered = Number(item.quantityOrdered ?? 0);
-  const unitPrice = Number(item.unitPrice ?? 0);
-  const discountPercent = Number(item.discountPercent ?? 0);
-  const taxableAmount = quantityOrdered * unitPrice * (1 - discountPercent / 100);
-  return Math.round(taxableAmount * 100) / 100;
-}
-
-function buildOptimisticPurchaseOrder(
-  order: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] },
-  fallbackId: string,
-): PurchaseOrder {
-  const normalizedItems = order.items.map((item, index) => {
-    const lineTotal = calculatePurchaseOrderLineTotal(item);
-    return {
-      ...item,
-      id: item.id ?? createOptimisticId(`tmp-order-item-${index + 1}`),
-      quantityReceived: Number(item.quantityReceived ?? 0),
-      discountPercent: Number(item.discountPercent ?? 0),
-      taxRate: Number(item.taxRate ?? 0),
-      lineTotal,
-    };
-  });
-  const lineSubtotal = normalizedItems.reduce(
-    (sum, item) => sum + Number(item.lineTotal ?? 0),
-    0,
-  );
-  // Header-only Core bills (no line items) carry the flat invoice total in
-  // order.subtotal so the optimistic local-first PO mirrors what the server
-  // will store.
-  const subtotal =
-    normalizedItems.length === 0 && Number(order.subtotal ?? 0) > 0
-      ? Number(order.subtotal)
-      : lineSubtotal;
-  const shippingCost = Number(order.shippingCost ?? 0);
-  const discountAmount = Number(order.discountAmount ?? 0);
-  const total = Math.round((subtotal + shippingCost - discountAmount) * 100) / 100;
-  return {
-    id: order.id ?? fallbackId,
-    supplierId: String(order.supplierId ?? ""),
-    supplierName: order.supplierName,
-    supplierEmail: order.supplierEmail,
-    supplierPhone: order.supplierPhone,
-    status: order.status || "draft",
-    orderDate: order.orderDate || businessToday(),
-    expectedDate: order.expectedDate,
-    receivedDate: order.receivedDate,
-    subtotal,
-    taxAmount: 0,
-    shippingCost,
-    discountAmount,
-    total,
-    paidAmount: Number(order.paidAmount ?? 0),
-    currency: order.currency,
-    paymentStatus: order.paymentStatus || "unpaid",
-    paymentMethod: order.paymentMethod,
-    paymentReference: order.paymentReference,
-    shippingAddress: order.shippingAddress,
-    notes: order.notes,
-    internalNotes: order.internalNotes,
-    createdBy: order.createdBy,
-    approvedBy: order.approvedBy,
-    approvedAt: order.approvedAt,
-    createdAt: order.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    itemCount: normalizedItems.length,
-    items: normalizedItems,
-    receipts: order.receipts ?? [],
-  };
-}
 
 function toCanonicalCountry(
   value: string | null | undefined,
@@ -658,8 +580,12 @@ export interface PurchaseOrderItem {
   quantityReceived?: number;
   unitPrice: number;
   discountPercent?: number;
-  taxRate?: number;
+  /** The line's own tax group; none takes the business default. */
+  taxGroupId?: string | null;
+  /** The gross, through the tax engine. */
   lineTotal?: number;
+  netAmount?: number;
+  taxAmount?: number;
   notes?: string;
 }
 
@@ -3275,7 +3201,7 @@ export const savePurchaseOrder = async (
             quantityOrdered: item.quantityOrdered,
             unitPrice: item.unitPrice,
             discountPercent: item.discountPercent,
-            taxRate: item.taxRate,
+            taxGroupId: item.taxGroupId ?? undefined,
             notes: item.notes,
           }))
         : isUpdate

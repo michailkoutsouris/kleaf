@@ -1,9 +1,9 @@
 # How LM Korvin computes tax
 
 This page explains how a business file's taxes turn into the tax on a line and
-on a document. Customer sales use it now; quotes, invoices, repair orders,
-purchase orders, rental agreements and vehicle sales listings move onto the same
-rules later in v1.
+on a document. Customer sales, quotes, invoices, repair orders, purchase orders,
+rental agreements and vehicle sales listings all use the same rules, so the same
+item on the same terms gets the same totals on every document.
 
 ## Tax codes and tax groups
 
@@ -18,9 +18,11 @@ Tax codes and Tax groups, and choose the business default group there.
 
 The first of these that names a group:
 
-1. the line itself (the Tax group field on a sale line);
-2. the customer (their Tax group, for example an exempt one);
-3. the catalog item (its Tax group);
+1. the line itself (the Tax group field on a document line, or on a rental
+   agreement or vehicle sales listing);
+2. the customer (their Tax group, for example an exempt one; a purchase order
+   has no customer, so it skips this step);
+3. the catalog item (its Tax group; an inventory part carries none);
 4. the business default group.
 
 ## How the tax is computed
@@ -45,7 +47,20 @@ A customer sale's line takes its basis from where its price comes from: a
 price the customer's list sets (a quantity tier or the list's adjustment)
 follows the list, and the plain catalog price follows the business default.
 The price oracle (`priceLists.getResolvedPrices`) says this for each price,
-and the sale dialog and the save both use it.
+and the sale dialog and the save both use it. Quotes take their basis the same
+way. Repair orders, purchase orders, rental agreements and vehicle sales
+listings take the business default.
+
+An invoice copies each line's taxes from the document it is raised from, so
+invoicing a quote, a repair order, a rental agreement or a vehicle sale gives
+exactly that document's totals. Rental and vehicle-sale invoices apply the
+record's tax group; they are no longer forced to 0%.
+
+## What documents print
+
+Invoice and quote PDFs print each line's tax label and rate (the rate is added
+when the label does not already show it), and under the line the printed note
+of any exempt or reverse-charge code.
 
 ## Rounding
 

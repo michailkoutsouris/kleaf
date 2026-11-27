@@ -4,6 +4,7 @@ import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { invalidateRpc } from "@/lib/query-client";
 import { CUSTOMER_SALE_RPC_QUERIES } from "@/lib/storage";
 import type { DocumentNotice } from "@/shared/business-documents";
+import type { LineTax } from "@/shared/tax-engine";
 
 export type QuoteStatus = "draft" | "sent" | "accepted" | "declined";
 
@@ -14,8 +15,13 @@ export type QuoteLine = {
   quantity: number;
   unitPrice: number;
   discountAmount: number;
-  vatRate: number;
+  /** The gross: the line's price through the tax engine. */
   lineTotal: number;
+  taxGroupId: string | null;
+  netAmount: number;
+  taxAmount: number;
+  /** Each tax code as it was when the line was saved. */
+  taxes: LineTax[];
   notes?: string;
 };
 
@@ -55,7 +61,8 @@ export type QuoteSavePayload = {
     quantity: number;
     unitPrice: number;
     discountAmount?: number;
-    vatRate?: number;
+    /** The line's own tax group; none takes the customer's, the item's or the business default. */
+    taxGroupId?: string;
     notes?: string;
   }>;
 };

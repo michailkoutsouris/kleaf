@@ -67,14 +67,14 @@ import {
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { roundMoney } from "@/shared/tax-engine";
 import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
 import { businessToday } from "@/lib/formats";
 
-// The VAT rates in use in Greece: mainland (24/13/6), reduced Aegean-island
-// rates (17/9/4), and 0% (exempt / intra-community).
-const VAT_RATES = [0, 4, 6, 9, 13, 17, 24];
 
 interface PurchaseOrderDialogProps {
   open: boolean;
@@ -103,6 +103,7 @@ const PurchaseOrderDialog = ({
 }: PurchaseOrderDialogProps) => {
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingOrder, setIsFetchingOrder] = useState(false);
   const [activeTab, setActiveTab] = useState("basic");
@@ -253,8 +254,7 @@ const PurchaseOrderDialog = ({
       quantityReceived: 0,
       unitPrice: inventoryItem.costPrice || 0,
       discountPercent: 0,
-      taxRate: 24,
-      lineTotal: inventoryItem.costPrice || 0,
+      taxGroupId: null,
     };
     setItems([...items, newItem]);
     setItemSearchQuery("");
@@ -272,51 +272,28 @@ const PurchaseOrderDialog = ({
     setItems(
       items.map((item) => {
         if (item.tempId !== tempId) return item;
-
-        const updated = { ...item, [field]: value };
-
-        // Recalculate line total
-        const qty = Number(updated.quantityOrdered) || 0;
-        const price = Number(updated.unitPrice) || 0;
-        const discount = Number(updated.discountPercent) || 0;
-        const taxRate = Number(updated.taxRate) || 0;
-
-        const baseAmount = qty * price * (1 - discount / 100);
-        updated.lineTotal = baseAmount * (1 + taxRate / 100);
-
-        return updated;
+        return { ...item, [field]: value };
       })
     );
   };
 
-  // Calculate totals
-  const subtotal = useMemo(() => {
-    if (isEditingItemlessOrder) {
-      return Number(order?.subtotal ?? 0);
-    }
-
-    return items.reduce((sum, item) => {
-      const qty = Number(item.quantityOrdered) || 0;
-      const price = Number(item.unitPrice) || 0;
-      const discount = Number(item.discountPercent) || 0;
-      return sum + qty * price * (1 - discount / 100);
-    }, 0);
-  }, [isEditingItemlessOrder, items, order?.subtotal]);
-
-  const taxAmount = useMemo(() => {
-    if (isEditingItemlessOrder) {
-      return Number(order?.taxAmount ?? 0);
-    }
-
-    return items.reduce((sum, item) => {
-      const qty = Number(item.quantityOrdered) || 0;
-      const price = Number(item.unitPrice) || 0;
-      const discount = Number(item.discountPercent) || 0;
-      const taxRate = Number(item.taxRate) || 0;
-      const base = qty * price * (1 - discount / 100);
-      return sum + base * (taxRate / 100);
-    }, 0);
-  }, [isEditingItemlessOrder, items, order?.taxAmount]);
+  // Each line through the tax engine as the local service saves it: its own
+  // group, else the business default; its price follows the business default basis.
+  const taxedLines = items.map((item) =>
+    lineTaxes(
+      (Number(item.quantityOrdered) || 0) * (Number(item.unitPrice) || 0) * (1 - (Number(item.discountPercent) || 0) / 100),
+      pricesIncludeTax,
+      item.taxGroupId,
+    ),
+  );
+  // Totals are the sums of the rounded lines.
+  const subtotal = isEditingItemlessOrder
+    ? Number(order?.subtotal ?? 0)
+    : roundMoney(taxedLines.reduce((sum, line) => sum + line.net, 0));
+  const taxAmount = isEditingItemlessOrder
+    ? Number(order?.taxAmount ?? 0)
+    : roundMoney(taxedLines.reduce((sum, line) => sum + line.tax, 0));
+  const linesGross = roundMoney(taxedLines.reduce((sum, line) => sum + line.gross, 0));
 
   const total = useMemo(() => {
     if (isEditingItemlessOrder) {
@@ -325,8 +302,8 @@ const PurchaseOrderDialog = ({
 
     const shipping = Number(shippingCost) || 0;
     const discount = Number(discountAmount) || 0;
-    return subtotal + taxAmount + shipping - discount;
-  }, [discountAmount, isEditingItemlessOrder, order?.total, shippingCost, subtotal, taxAmount]);
+    return roundMoney(linesGross + shipping - discount);
+  }, [discountAmount, isEditingItemlessOrder, order?.total, shippingCost, linesGross]);
 
   const handleSubmit = async () => {
     // Validation
@@ -399,7 +376,7 @@ const PurchaseOrderDialog = ({
           quantityOrdered: Number(item.quantityOrdered) || 0,
           unitPrice: Number(item.unitPrice) || 0,
           discountPercent: Number(item.discountPercent) || 0,
-          taxRate: Number(item.taxRate) || 24,
+          taxGroupId: item.taxGroupId || undefined,
           notes: sanitizeText(item.notes || "", 500) || undefined,
         })),
       });
@@ -434,7 +411,7 @@ const PurchaseOrderDialog = ({
             quantityOrdered: item.quantityOrdered,
             unitPrice: item.unitPrice,
             discountPercent: item.discountPercent,
-            taxRate: item.taxRate,
+            taxGroupId: item.taxGroupId,
             notes: item.notes,
           })),
         };
@@ -777,7 +754,7 @@ const PurchaseOrderDialog = ({
                           <TableHead className="w-24">
                             {t("Discount %")}
                           </TableHead>
-                          <TableHead className="w-20">{t("VAT %")}</TableHead>
+                          <TableHead className="w-40">{t("Tax group")}</TableHead>
                           <TableHead className="w-28 text-right">
                             {t("Total")}
                           </TableHead>
@@ -785,7 +762,7 @@ const PurchaseOrderDialog = ({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {items.map((item) => (
+                        {items.map((item, index) => (
                           <TableRow key={item.tempId}>
                             <TableCell>
                               <div>
@@ -852,31 +829,16 @@ const PurchaseOrderDialog = ({
                               />
                             </TableCell>
                             <TableCell>
-                              <Select
-                                value={String(item.taxRate ?? 24)}
-                                onValueChange={(v) =>
-                                  handleItemChange(
-                                    item.tempId!,
-                                    "taxRate",
-                                    Number(v)
-                                  )
-                                }
+                              <TaxGroupSelect
+                                id={`po-line-tax-group-${item.tempId}`}
+                                value={item.taxGroupId ?? ""}
+                                onChange={(taxGroupId) => handleItemChange(item.tempId!, "taxGroupId", taxGroupId)}
+                                inheritLabel={`${t("Automatic")}: ${groupLabel(taxSettings.defaultTaxGroup ?? null)}`}
                                 disabled={isReadOnly}
-                              >
-                                <SelectTrigger className="w-18">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {VAT_RATES.map((rate) => (
-                                    <SelectItem key={rate} value={String(rate)}>
-                                      {rate}%
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                              />
                             </TableCell>
                             <TableCell className="text-right font-medium">
-                              {formatCurrency(item.lineTotal || 0)}
+                              {formatCurrency(taxedLines[index].gross)}
                             </TableCell>
                             {!isReadOnly && (
                               <TableCell>

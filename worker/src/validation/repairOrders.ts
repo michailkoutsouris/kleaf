@@ -25,7 +25,7 @@ const repairOrderLineItem = z
     quantity: quantity.optional().nullable(),
     unitPrice: money.optional().nullable(),
     discountAmount: money.optional().nullable(),
-    vatRate: money.optional().nullable(),
+    taxGroupId: z.string().max(64).optional().nullable(), // a tax group from settings; none follows the defaults
     notes: mediumText.optional().nullable(),
   })
   .passthrough();

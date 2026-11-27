@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 
 import presetFile from "../../../data/country-presets.json";
 import { readDocumentSeries } from "../../../src/shared/business-documents";
-import { findTaxGroup, type TaxSettings } from "../../../src/shared/tax-engine";
+import { computeLineTaxes, findTaxGroup, lineTaxGroupId, type TaxSettings } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { DEFAULT_OPENING_HOURS, TIME_RE, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../lib/schedule";
 import { RpcError } from "../lib/rpc-error";
@@ -93,6 +93,20 @@ export const readTaxSettings = async (db: Db, organizationId: string): Promise<T
  */
 export const readPricesIncludeTax = async (db: Db, organizationId: string): Promise<boolean> =>
   readCountrySettings(await findForOrg(db, organizationId)).pricesIncludeTax !== false;
+
+/**
+ * One business document line through the tax engine: its group is the first
+ * of `groups` that names one (the line's, the customer's, the item's), else
+ * the business default, and a group the business file lacks is a 400. Returns
+ * what the line stores: the group it used, its net, tax, gross and taxes.
+ */
+export function taxLine(settings: TaxSettings, amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) {
+  const groupId = lineTaxGroupId(settings, ...groups);
+  if (groupId && !findTaxGroup(settings, groupId)) throw new HttpError(400, `The tax group does not exist: ${groupId}`);
+  const { taxGroupId, net, tax, gross, taxes } = computeLineTaxes(settings, { amount, pricesIncludeTax, taxGroupId: groupId });
+  return { taxGroupId, netAmount: net, taxAmount: tax, gross, taxes };
+}
+export type TaxedLine = ReturnType<typeof taxLine>;
 
 /** A record's tax group as saved: null for none (blank), else a group the business file has (400 otherwise). */
 export async function requireTaxGroup(db: Db, organizationId: string, id: unknown): Promise<string | null> {

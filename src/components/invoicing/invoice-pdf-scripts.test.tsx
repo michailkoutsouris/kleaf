@@ -103,6 +103,21 @@ describe("the invoice PDF", () => {
     for (const detail of ["Σημείωμα χρέωσης INV-00001", "Κήπος ΑΕ", "094014201", "Ερμού 1", "Αθήνα"]) expect(text).toContain(detail);
   });
 
+  it("prints each line's tax label and rate, and a reverse-charge code's note", async () => {
+    const reverseCharge = {
+      code: "reverse-charge", label: { en: "Reverse charge" }, rate: 0, kind: "reverse-charge", applyOnTop: false, amount: 0,
+      note: { en: "Reverse charge: customer to account for the VAT to HMRC" },
+    };
+    const vat20 = { code: "vat-20", label: { en: "VAT 20%" }, rate: 20, kind: "standard", note: { en: "" }, applyOnTop: false, amount: 2 };
+    const taxed = {
+      ...invoice("en"),
+      lineItems: [{ ...line("SLI-1", "Widget repair", 12), taxes: [vat20] }, { ...line("SLI-2", "Consulting", 20), taxes: [reverseCharge] }],
+    } as InvoiceRecord;
+    const { text } = pdfText(Buffer.from(await (await renderInvoicePdf(taxed)).arrayBuffer()));
+
+    for (const printed of ["VAT 20%", "Reverse charge 0%", "Reverse charge: customer to account for the VAT to HMRC"]) expect(text).toContain(printed);
+  });
+
   it("would show a name in a script its font lacks as missing glyphs", async () => {
     const lacking = { ...invoice("en"), customerSnapshot: { name: "漢字" } } as InvoiceRecord;
     const { text, missing } = pdfText(Buffer.from(await (await renderInvoicePdf(lacking)).arrayBuffer()));

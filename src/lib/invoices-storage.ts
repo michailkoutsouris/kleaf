@@ -1,5 +1,6 @@
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import type { BusinessDocumentKind, DocumentNotice } from "@/shared/business-documents";
+import type { LineTax } from "@/shared/tax-engine";
 import {
   invalidateRpc,
   removeRpcListRow,
@@ -72,6 +73,9 @@ type InvoiceLineItem = {
   vatAmount: number;
   grossAmount: number;
   notes?: string;
+  /** The tax group and taxes the source line was saved with (none on a document from before the tax engine). */
+  taxGroupId?: string | null;
+  taxes?: LineTax[];
 };
 
 type InvoiceTotals = {
@@ -239,6 +243,8 @@ export async function createVehicleSaleInvoice(
     soldPrice?: number;
     soldAt?: string;
     paymentMethod?: InvoicePaymentMethod;
+    /** The listing's tax group for this sale; none keeps the listing's (else the buyer's, else the business default). */
+    taxGroupId?: string | null;
     invoiceId?: string;
     customerSaleId?: string;
     customerSaleItemId?: string;
@@ -252,6 +258,7 @@ export async function createVehicleSaleInvoice(
       soldPrice: options.soldPrice,
       soldAt: options.soldAt,
       paymentMethod: options.paymentMethod,
+      taxGroupId: options.taxGroupId,
       language: options.language,
       issueDate: options.issueDate,
       dueDate: options.dueDate,

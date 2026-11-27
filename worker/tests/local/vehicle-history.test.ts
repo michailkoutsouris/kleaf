@@ -42,13 +42,17 @@ async function garage() {
   };
 }
 
-const stripLine = ({ lineType, productServiceId, inventoryItemId, description, quantity, unitPrice }: any) => ({
+const stripLine = ({ lineType, productServiceId, inventoryItemId, description, quantity, unitPrice, taxGroupId, netAmount, taxAmount, taxes }: any) => ({
   lineType,
   productServiceId,
   inventoryItemId,
   description,
   quantity,
   unitPrice,
+  taxGroupId,
+  netAmount,
+  taxAmount,
+  taxes,
 });
 
 describe("vehicles in History", () => {
@@ -78,8 +82,8 @@ describe("repair orders in History", () => {
       vehicleId,
       status: "in_progress",
       items: [
-        { lineType: "labor", productServiceId: laborId, quantity: 1, unitPrice: 50, vatRate: 24 },
-        { lineType: "part", inventoryItemId: partId, quantity: 2, unitPrice: 10, vatRate: 24 },
+        { lineType: "labor", productServiceId: laborId, quantity: 1, unitPrice: 50 },
+        { lineType: "part", inventoryItemId: partId, quantity: 2, unitPrice: 10 },
       ],
     });
     const [labor] = order.items;
@@ -96,7 +100,8 @@ describe("repair orders in History", () => {
     expect(await undo(edited)).toEqual({ reversed: true });
     const restored = await call("repairOrders.getRepairOrder", { id: order.id });
     expect(restored.items.map(stripLine)).toEqual(order.items.map(stripLine));
-    expect(restored).toMatchObject({ subtotalAmount: 70, vatAmount: 16.8, totalAmount: 86.8 });
+    // Changed for #45: Greek catalog prices include VAT 24% on repair orders too, as on sales (it was 70 + 16.8).
+    expect(restored).toMatchObject({ subtotalAmount: 56.45, vatAmount: 13.55, totalAmount: 70 });
 
     expect(await call("checkInLog.listEntries")).toHaveLength(1);
     expect(await undo(created)).toEqual({ reversed: true });
@@ -109,7 +114,7 @@ describe("repair orders in History", () => {
     const order = await mutate("repairOrders.upsertRepairOrder", {
       vehicleId,
       status: "in_progress",
-      items: [{ lineType: "part", inventoryItemId: partId, quantity: 2, unitPrice: 10, vatRate: 24 }],
+      items: [{ lineType: "part", inventoryItemId: partId, quantity: 2, unitPrice: 10 }],
     });
     await mutate("repairOrders.completeRepairOrder", { id: order.id });
     const completion = (await history(order.id))[1];

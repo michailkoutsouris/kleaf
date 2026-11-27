@@ -14,6 +14,9 @@ afterEach(() => {
 /** The document titles a Greek-preset business file keeps. */
 const TITLES = presetFile.presets.GR.documentTitles;
 
+/** The GB preset's VAT 20% code as a line saved it. */
+const VAT_20 = (amount: number) => ({ code: "vat-20", label: { en: "VAT 20%" }, rate: 20, kind: "standard" as const, note: { en: "" }, applyOnTop: false, amount });
+
 const QUOTE: QuoteRecord = {
   id: "QUO-AAAA1111",
   documentNumber: "QUO-00007",
@@ -30,8 +33,8 @@ const QUOTE: QuoteRecord = {
   total: 288,
   notes: "Delivery within a week.",
   items: [
-    { id: "QUI-AAAA1111", name: "Consulting", quantity: 2, unitPrice: 100, discountAmount: 0, vatRate: 20, lineTotal: 240 },
-    { id: "QUI-AAAA2222", name: "Setup", quantity: 1, unitPrice: 50, discountAmount: 10, vatRate: 20, lineTotal: 48, notes: "On site" },
+    { id: "QUI-AAAA1111", name: "Consulting", quantity: 2, unitPrice: 100, discountAmount: 0, lineTotal: 240, taxGroupId: "vat-20", netAmount: 200, taxAmount: 40, taxes: [VAT_20(40)] },
+    { id: "QUI-AAAA2222", name: "Setup", quantity: 1, unitPrice: 50, discountAmount: 10, lineTotal: 48, taxGroupId: "vat-20", netAmount: 40, taxAmount: 8, taxes: [VAT_20(8)], notes: "On site" },
   ],
 };
 
@@ -109,5 +112,33 @@ describe("a quote as a document for the customer", () => {
     // A language the titles lack falls back to English; a quote from before numbering shows its id.
     setLanguage("de");
     expect(quoteDocument({ ...QUOTE, documentNumber: undefined }, PROFILE, TITLES).title).toBe("Quote / Pro-forma invoice QUO-AAAA1111");
+  });
+
+  it("prints each line's tax label and rate, and the note of an exempt or reverse-charge code", () => {
+    const reverseCharge = {
+      code: "reverse-charge",
+      label: { en: "Reverse charge" },
+      rate: 0,
+      kind: "reverse-charge" as const,
+      note: { en: "Reverse charge: customer to account for the VAT to HMRC" },
+      applyOnTop: false,
+      amount: 0,
+    };
+    const document = quoteDocument(
+      {
+        ...QUOTE,
+        items: [
+          { ...QUOTE.items![0], taxGroupId: "vat-5", taxes: [{ ...VAT_20(10), code: "vat-5", label: { en: "Reduced VAT" }, rate: 5 }] },
+          { ...QUOTE.items![1], taxGroupId: "reverse-charge", taxAmount: 0, lineTotal: 40, taxes: [reverseCharge] },
+        ],
+      },
+      PROFILE,
+      TITLES,
+    );
+
+    expect(document.lines.map((line) => line.note)).toEqual([
+      "Reduced VAT 5%",
+      "On site · Discount −£10.00 · Reverse charge 0% · Reverse charge: customer to account for the VAT to HMRC",
+    ]);
   });
 });

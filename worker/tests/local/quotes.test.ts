@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
+import { VAT_24_ON_TOP } from "./document-fixture";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -12,10 +13,15 @@ const call = (service: LocalService, name: string, args: Record<string, unknown>
 const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
   call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
 
-/** A business file with a customer Acme and a Consulting service at 100 with 24% VAT. */
+/**
+ * A business file with a customer Acme and a Consulting service at 100 with
+ * 24% VAT on top: since #45 its tax group, the business default, on catalog
+ * prices that exclude tax, where a quote line used to carry its own rate.
+ */
 async function quotesFile() {
   const file = await freshBusinessFile();
   const { service } = file;
+  await mutate(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
   await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",
@@ -27,7 +33,6 @@ async function quotesFile() {
   const consulting = await mutate(service, "catalog.upsertCatalogItem", {
     customName: "Consulting",
     defaultPrice: 100,
-    vatRate: 24,
     unitLabel: "hour",
     itemType: "service",
     manualTemplate: { categoryCode: "62", categoryLabel: "IT", templateName: "Consulting" },
@@ -43,7 +48,7 @@ describe("the quotes parity fixture", () => {
     const quote = await mutate(service, "quotes.upsertQuote", {
       customerId: customer.publicId,
       validUntil: "2026-12-31",
-      items: [{ catalogItemId: consulting.id, quantity: 2, unitPrice: 100, vatRate: 24 }],
+      items: [{ catalogItemId: consulting.id, quantity: 2, unitPrice: 100 }],
       notes: "Q1 proposal",
     });
     expect(quote.id).toMatch(/^QUO-/);
@@ -57,8 +62,8 @@ describe("the quotes parity fixture", () => {
       id: quote.id,
       customerId: customer.publicId,
       items: [
-        { catalogItemId: consulting.id, quantity: 2, unitPrice: 100, vatRate: 24 },
-        { catalogItemId: consulting.id, quantity: 1, unitPrice: 50, vatRate: 24, discountAmount: 10 },
+        { catalogItemId: consulting.id, quantity: 2, unitPrice: 100 },
+        { catalogItemId: consulting.id, quantity: 1, unitPrice: 50, discountAmount: 10 },
       ],
     });
     expect(edited.items).toHaveLength(2);
@@ -74,7 +79,8 @@ describe("the quotes parity fixture", () => {
     expect(conversion).toEqual({ quoteId: quote.id, saleId: expect.stringMatching(/^SAL-/), status: "accepted" });
     const sales = await call(service, "customerSales.listCustomerSales");
     expect(sales).toEqual([
-      expect.objectContaining({ id: conversion.saleId, customerId: customer.publicId, amount: 240, paymentStatus: "unpaid", notes: `From quote ${quote.id}` }),
+      // Changed for #45: the sale has the quote's total. It used to back the 24% out of the quote's prices instead (240).
+      expect.objectContaining({ id: conversion.saleId, customerId: customer.publicId, amount: 297.6, paymentStatus: "unpaid", notes: `From quote ${quote.id}` }),
     ]);
     expect(await call(service, "quotes.getQuote", { id: quote.id })).toMatchObject({
       status: "accepted",
@@ -117,7 +123,7 @@ describe("the quotes parity fixture", () => {
 
     const quote = await mutate(service, "quotes.upsertQuote", {
       customerId: customer.publicId,
-      items: [{ catalogItemId: legacyId, quantity: 1, unitPrice: 30, vatRate: 24 }],
+      items: [{ catalogItemId: legacyId, quantity: 1, unitPrice: 30 }],
     });
     expect(quote.items[0]).toMatchObject({ catalogItemId: legacyId, name: "Legacy Item" });
   });
@@ -131,7 +137,6 @@ async function widgetQuote() {
   const widget = await mutate(service, "catalog.upsertCatalogItem", {
     customName: "Widget",
     defaultPrice: 10,
-    vatRate: 24,
     itemType: "product",
     isMadeInHouse: true,
     manualTemplate: { templateName: "Widget" },

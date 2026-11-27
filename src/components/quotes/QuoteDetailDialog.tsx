@@ -24,6 +24,7 @@ import {
   type QuoteStatus,
 } from "@/lib/quotes-storage";
 import { formatMoney } from "@/shared/currency";
+import { printedTaxes } from "@/shared/tax-engine";
 
 const STATUS_LABELS: Record<QuoteStatus, string> = {
   draft: "Draft",
@@ -227,7 +228,7 @@ export function QuoteDetailDialog({
                         {item.discountAmount
                           ? ` · −${money(item.discountAmount)}`
                           : ""}
-                        {item.vatRate ? ` · ${t("VAT")} ${item.vatRate}%` : ""}
+                        {[printedTaxes(item.taxes, language).label].filter(Boolean).map((label) => ` · ${label}`)}
                       </div>
                     </div>
                     <div className="whitespace-nowrap text-sm font-medium tabular-nums">

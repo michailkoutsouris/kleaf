@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/tabbed-form-shell";
 import { Textarea } from "@/components/ui/textarea";
 import { Car, Receipt, Wallet, X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
@@ -96,6 +97,8 @@ const VehicleSalesListingDialog = ({
     useState<VehicleSalesListingStatus>("draft");
   const [description, setDescription] = useState("");
   const [featurePoints, setFeaturePoints] = useState("");
+  /** The listing's own tax group; "" takes the buyer's, else the business default. */
+  const [taxGroupId, setTaxGroupId] = useState("");
 
   // Vehicles created via the sidecar quick-add, merged into the picker (added
   // unconditionally — the user created them specifically to list for sale).
@@ -152,6 +155,7 @@ const VehicleSalesListingDialog = ({
       setListingStatus(listing.listingStatus);
       setDescription(listing.description ?? "");
       setFeaturePoints((listing.featurePoints ?? []).join("\n"));
+      setTaxGroupId(listing.taxGroupId ?? "");
     } else {
       setVehicleId("");
       setAcquisitionCost("");
@@ -162,6 +166,7 @@ const VehicleSalesListingDialog = ({
       setListingStatus("draft");
       setDescription("");
       setFeaturePoints("");
+      setTaxGroupId("");
     }
   }, [open, listing]);
 
@@ -181,6 +186,7 @@ const VehicleSalesListingDialog = ({
       listingStatus,
       description: description.trim() || undefined,
       featurePoints: features.length > 0 ? features : undefined,
+      taxGroupId: taxGroupId || null,
     });
     if (!validation.success || !validation.data) {
       toast({
@@ -404,6 +410,15 @@ const VehicleSalesListingDialog = ({
                     step="0.01"
                     value={minimumPrice}
                     onChange={(event) => setMinimumPrice(event.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="listing-tax-group">{t("Tax group")}</FieldLabel>
+                  <TaxGroupSelect
+                    id="listing-tax-group"
+                    value={taxGroupId}
+                    onChange={setTaxGroupId}
+                    inheritLabel={t("Automatic")}
                   />
                 </Field>
               </div>

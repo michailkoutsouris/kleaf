@@ -218,6 +218,13 @@
       "when": 1795770819213,
       "tag": "0030_saved_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1795783677170,
+      "tag": "0031_document_line_taxes",
+      "breakpoints": true
     }
   ]
 }

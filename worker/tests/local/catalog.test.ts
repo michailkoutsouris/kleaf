@@ -324,6 +324,23 @@ describe("the item type", () => {
     ]);
   });
 
+  it("stays the owner's choice with an empty or non-numeric classification code (regression: the old classifiers disagreed on these)", async () => {
+    const { service } = await catalogFile();
+    const saved = [];
+    for (const [categoryCode, itemType] of [["", "service"], ["", "product"], ["n/a", "service"], ["ΚΑΔ", "product"]]) {
+      const templateName = `${itemType} ${categoryCode || "blank"}`;
+      saved.push(await saveItem(service, { customName: templateName, itemType, manualTemplate: { categoryCode, templateName } }));
+    }
+
+    expect(saved.map((item: any) => item.itemType)).toEqual(["service", "product", "service", "product"]);
+    expect((await call(service, "catalog.listCatalogItems")).map((i: any) => [i.customName, i.itemType])).toEqual([
+      ["product blank", "product"],
+      ["product ΚΑΔ", "product"],
+      ["service blank", "service"],
+      ["service n/a", "service"],
+    ]);
+  });
+
   it("needs no classification code at all", async () => {
     const { service, path } = await catalogFile();
     const saved = await saveItem(service, {

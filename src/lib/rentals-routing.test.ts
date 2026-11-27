@@ -61,9 +61,11 @@ describe("vehicle sales listing and rental agreement writes", () => {
   it("save, change the status of and delete a sales listing", async () => {
     const { saveVehicleSalesListing, updateVehicleSalesListingStatus, deleteVehicleSalesListing } = await import("./vehicles-storage");
 
-    expect(await twice(() => saveVehicleSalesListing({ vehicleId: "VEH-1", listingStatus: "available", askingPrice: 15000 }, { id: "VSL-1" }))).toEqual({
+    expect(
+      await twice(() => saveVehicleSalesListing({ vehicleId: "VEH-1", listingStatus: "available", askingPrice: 15000, taxGroupId: "vat-24" }, { id: "VSL-1" })),
+    ).toEqual({
       name: "vehicleSalesListings.upsertVehicleSalesListing",
-      args: { id: "VSL-1", syncId: "VSL-1", vehicleId: "VEH-1", listingStatus: "available", askingPrice: 15000, clientMutationId: "cmid-1" },
+      args: { id: "VSL-1", syncId: "VSL-1", vehicleId: "VEH-1", listingStatus: "available", askingPrice: 15000, taxGroupId: "vat-24", clientMutationId: "cmid-1" },
     });
     expect(await twice(() => updateVehicleSalesListingStatus("VSL-1", "reserved"))).toEqual({
       name: "vehicleSalesListings.updateVehicleSalesListingStatus",
@@ -85,6 +87,7 @@ describe("vehicle sales listing and rental agreement writes", () => {
       pickupAt: "2026-07-02",
       expectedReturnAt: "2026-07-05",
       dailyRate: 40,
+      taxGroupId: "vat-13",
       paymentStatus: "unpaid" as const,
       agreementStatus: "reserved" as const,
     };
@@ -106,10 +109,12 @@ describe("vehicle sales listing and rental agreement writes", () => {
   it("invoice a sold vehicle, refreshing its documents, the sale it records and the listing, vehicle and rental views", async () => {
     const { createVehicleSaleInvoice } = await import("./invoices-storage");
     expect(
-      await twice(() => createVehicleSaleInvoice("VSL-1", { soldToCustomerId: "CUS-1", soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer", language: "en" })),
+      await twice(() =>
+        createVehicleSaleInvoice("VSL-1", { soldToCustomerId: "CUS-1", soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer", taxGroupId: "vat-24", language: "en" }),
+      ),
     ).toEqual({
       name: "invoices.createVehicleSaleInvoice",
-      args: { id: "VSL-1", soldToCustomerId: "CUS-1", soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer", language: "en", clientMutationId: "cmid-1" },
+      args: { id: "VSL-1", soldToCustomerId: "CUS-1", soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer", taxGroupId: "vat-24", language: "en", clientMutationId: "cmid-1" },
     });
     const names = invalidated();
     for (const name of [...INVOICES, ...VEHICLES, LISTINGS, RENTALS, CALENDAR]) expect(names).toContain(name);

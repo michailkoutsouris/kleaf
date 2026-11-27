@@ -78,7 +78,7 @@ type VehiclesPageData = {
     publicId: string;
     customName: string;
     defaultPrice?: number;
-    vatRate?: number;
+    taxGroupId?: string | null;
   }>;
   inventoryItems: Array<{
     publicId: string;

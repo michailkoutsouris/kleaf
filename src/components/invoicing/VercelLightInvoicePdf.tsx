@@ -22,6 +22,7 @@ import {
 } from "@/lib/invoice-format";
 import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
 import { noticeText } from "@/shared/business-documents";
+import { printedTaxes } from "@/shared/tax-engine";
 
 Font.register({
   family: "Noto Sans",
@@ -514,16 +515,26 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
               </Text>
             ) : null}
           </View>
-          {invoice.lineItems.map((item) => (
+          {invoice.lineItems.map((item) => {
+            const taxes = printedTaxes(item.taxes, invoice.language);
+            return (
             <View key={item.id} style={styles.lineRow}>
               <View style={styles.itemCell}>
                 <Text style={styles.lineDescription}>{item.description}</Text>
                 {item.notes ? <Text style={styles.lineNote}>{item.notes}</Text> : null}
                 {!isDeliveryNote ? (
                   <Text style={styles.lineNote}>
-                    {labels.vatRate} {item.vatRate.toFixed(2)}%
+                    {/* A document from before the tax engine keeps its single rate. */}
+                    {taxes.label || `${labels.vatRate} ${item.vatRate.toFixed(2)}%`}
                   </Text>
                 ) : null}
+                {!isDeliveryNote
+                  ? taxes.notes.map((note) => (
+                      <Text key={note} style={styles.lineNote}>
+                        {note}
+                      </Text>
+                    ))
+                  : null}
               </View>
               <Text style={[styles.numeric, styles.qtyCell]}>
                 {item.quantity} {item.unit}
@@ -539,7 +550,8 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
                 </Text>
               ) : null}
             </View>
-          ))}
+            );
+          })}
         </View>
 
         <View style={styles.footer}>

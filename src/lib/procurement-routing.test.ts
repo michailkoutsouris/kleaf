@@ -159,7 +159,7 @@ describe("procurement server-authoritative routing", () => {
     );
   });
 
-  it("routes item-bearing PO upserts with client POI item ids", async () => {
+  it("routes item-bearing PO upserts with client POI item ids and each line's tax group", async () => {
     rpcMutationMock.mockResolvedValue({ id: "POR-1", items: [] });
     const { savePurchaseOrder } = await import("./storage");
 
@@ -167,14 +167,18 @@ describe("procurement server-authoritative routing", () => {
       supplierId: "SUP-1",
       status: "draft",
       items: [
-        { itemId: "ITM-1", quantityOrdered: 3, unitPrice: 5 } as never,
+        { itemId: "ITM-1", quantityOrdered: 3, unitPrice: 5, taxGroupId: "vat-13" } as never,
+        { itemId: "ITM-2", quantityOrdered: 1, unitPrice: 5 } as never,
       ],
     });
     const [ref, args] = rpcMutationMock.mock.calls[0];
     expect(ref).toBe("purchaseOrders.upsertPurchaseOrder");
     expect(String(args.id)).toMatch(/^POR-/);
-    expect(args.items).toHaveLength(1);
+    expect(args.items).toHaveLength(2);
     expect(String(args.items[0].id)).toMatch(/^POI-/);
+    // A line without one takes the business default on the local service.
+    expect(args.items.map((item: { taxGroupId?: string }) => item.taxGroupId)).toEqual(["vat-13", undefined]);
+    expect(args.items.some((item: object) => "taxRate" in item)).toBe(false);
     expect(upsertRpcPageRowMock).toHaveBeenCalledWith(
       "pageData.getProcurementPageData",
       "orders",

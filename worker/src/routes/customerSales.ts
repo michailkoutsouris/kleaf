@@ -6,13 +6,7 @@
 // undo can restore both (../local/reverse.ts).
 import { and, eq } from "drizzle-orm";
 
-import {
-  computeLineTaxes,
-  findTaxGroup,
-  lineTaxGroupId,
-  roundMoney,
-  type LineTax,
-} from "../../../src/shared/tax-engine";
+import { roundMoney, type LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -43,7 +37,7 @@ import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
 import { mapCustomer } from "./pageData";
 import { resolveCustomerPrices } from "./priceLists";
-import { readTaxSettings } from "./settings";
+import { readTaxSettings, taxLine } from "./settings";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
@@ -173,9 +167,7 @@ async function prepareSaleItems(
     if (discountAmount < 0) throw new HttpError(400, `Discount must be zero or positive for item #${index + 1}`);
     const amount = Math.max(0, money(quantity * unitPrice - discountAmount));
     if (amount <= 0) throw new HttpError(400, `Line total must be positive for item #${index + 1}`);
-    const groupId = lineTaxGroupId(taxSettings, raw.taxGroupId, customer?.taxGroupId, catalog.taxGroupId);
-    if (groupId && !findTaxGroup(taxSettings, groupId)) throw new HttpError(400, `The tax group does not exist: ${groupId}`);
-    const taxed = computeLineTaxes(taxSettings, { amount, pricesIncludeTax: prices[index].pricesIncludeTax, taxGroupId: groupId });
+    const taxed = taxLine(taxSettings, amount, prices[index].pricesIncludeTax, raw.taxGroupId, customer?.taxGroupId, catalog.taxGroupId);
     items.push({
       requestedItemId: raw.id,
       requestedStockImpactId: raw.stockImpactId,
@@ -187,8 +179,8 @@ async function prepareSaleItems(
       discountAmount,
       lineTotal: taxed.gross,
       taxGroupId: taxed.taxGroupId,
-      netAmount: taxed.net,
-      taxAmount: taxed.tax,
+      netAmount: taxed.netAmount,
+      taxAmount: taxed.taxAmount,
       taxes: taxed.taxes,
       notes: toOptionalString(raw.notes),
     });

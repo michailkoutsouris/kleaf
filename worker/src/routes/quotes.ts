@@ -5,6 +5,7 @@
 // transaction and links the two.
 import { and, eq, isNull } from "drizzle-orm";
 
+import type { LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -13,11 +14,12 @@ import { businessToday } from "../lib/zonedDateTime";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
-import { customers, productsServices, quoteItems, quotes, roundTo, type Quote, type QuoteItem } from "../local/schema";
+import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem } from "../local/schema";
 import { HttpError } from "../session";
 import { createSale } from "./customerSales";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
-import { readBusinessCurrency } from "./settings";
+import { resolveCustomerPrices } from "./priceLists";
+import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 const money = (v: unknown, f = 0) => {
@@ -103,8 +105,11 @@ async function mapQuote(
         quantity: Number(i.quantity ?? 0),
         unitPrice: Number(i.unitPrice ?? 0),
         discountAmount: Number(i.discountAmount ?? 0),
-        vatRate: Number(i.vatRate ?? 0),
         lineTotal: Number(i.lineTotal ?? 0),
+        taxGroupId: i.taxGroupId ?? null,
+        netAmount: Number(i.netAmount ?? i.lineTotal ?? 0),
+        taxAmount: Number(i.taxAmount ?? 0),
+        taxes: (i.taxes as LineTax[] | null) ?? [],
         notes: i.notes ?? undefined,
       }))
     : undefined;
@@ -130,8 +135,13 @@ async function mapQuote(
   };
 }
 
-/** Replace the quote's line items from a catalog-referenced list; returns totals. */
-async function replaceItems(db: Db, orgId: string, quotePublicId: string, rawItems: any[]) {
+/**
+ * Replace the quote's line items from a catalog-referenced list; returns totals.
+ * Each line runs through the tax engine as a customer sale's would: its group
+ * is the line's, else the customer's, else the catalog item's, else the
+ * business default, and its price includes tax or not as the price oracle says.
+ */
+async function replaceItems(db: Db, orgId: string, quotePublicId: string, rawItems: any[], customer: Customer | null) {
   const now = Date.now();
   for (const it of await itemsForQuote(db, orgId, quotePublicId)) {
     await db
@@ -139,10 +149,14 @@ async function replaceItems(db: Db, orgId: string, quotePublicId: string, rawIte
       .set(buildDeleteSyncFields({ now, currentVersion: it.version }))
       .where(eq(quoteItems.id, it.id));
   }
+  const lines = Array.isArray(rawItems) ? rawItems : [];
+  const taxSettings = await readTaxSettings(db, orgId);
+  const { prices } = await resolveCustomerPrices(db, orgId, customer?.publicId, lines);
   let subtotal = 0;
   let vatAmount = 0;
   let discountTotal = 0;
-  for (const raw of Array.isArray(rawItems) ? rawItems : []) {
+  let total = 0;
+  for (const [index, raw] of lines.entries()) {
     const catId = lookupId(raw.catalogItemId);
     const [catRow] = catId
       ? await db
@@ -155,11 +169,11 @@ async function replaceItems(db: Db, orgId: string, quotePublicId: string, rawIte
     const quantity = qty(raw.quantity, 1);
     const unitPrice = money(raw.unitPrice, Number(cat?.defaultPrice ?? 0));
     const discountAmount = money(raw.discountAmount ?? 0, 0);
-    const vatRate = money(raw.vatRate ?? cat?.vatRate ?? 0, 0);
-    const lineNet = Math.max(0, quantity * unitPrice - discountAmount);
-    const lineVat = money((lineNet * vatRate) / 100, 0);
-    subtotal += lineNet;
-    vatAmount += lineVat;
+    const amount = Math.max(0, money(quantity * unitPrice - discountAmount));
+    const { gross, ...taxed } = taxLine(taxSettings, amount, prices[index].pricesIncludeTax, raw.taxGroupId, customer?.taxGroupId, cat?.taxGroupId);
+    subtotal += taxed.netAmount;
+    vatAmount += taxed.taxAmount;
+    total += gross;
     discountTotal += discountAmount;
     const publicId = await alloc(db, quoteItems, "quoteItems", orgId);
     await db.insert(quoteItems).values({
@@ -173,16 +187,17 @@ async function replaceItems(db: Db, orgId: string, quotePublicId: string, rawIte
       quantity,
       unitPrice,
       discountAmount,
-      vatRate,
-      lineTotal: money(lineNet + lineVat, 0),
+      lineTotal: gross,
+      ...taxed,
       notes: toOptionalString(raw.notes),
     });
   }
+  // A document's totals are the sums of its rounded lines.
   return {
     subtotal: money(subtotal, 0),
     vatAmount: money(vatAmount, 0),
     discountAmount: money(discountTotal, 0),
-    total: money(subtotal + vatAmount, 0),
+    total: money(total, 0),
   };
 }
 
@@ -217,12 +232,12 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
     { pool, organizationId: orgId, operationName: "quotes.upsertQuote", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: null, policy: { isolation: "serializable", ...POLICY } },
     async ({ tx, expectedVersion }) => {
       await lockMutationResources(tx, [...(requestedId ? [{ table: "quotes", publicId: requestedId }] : []), ...(customerId ? [{ table: "customers", publicId: customerId }] : [])]);
-      let customerPublicId: string | null = null;
+      let customer: Customer | null = null;
       if (customerId) {
-        const [customer] = await tx.select().from(customers).where(and(eq(customers.organizationId, orgId), eq(customers.publicId, customerId), isNull(customers.deletedAt))).limit(1);
+        [customer = null] = await tx.select().from(customers).where(and(eq(customers.organizationId, orgId), eq(customers.publicId, customerId), isNull(customers.deletedAt))).limit(1);
         if (!customer) throw new HttpError(404, "Customer not found");
-        customerPublicId = customer.publicId;
       }
+      const customerPublicId = customer?.publicId ?? null;
       const existing = requestedId ? await getQuote(tx, orgId, requestedId) : null;
       if (existing?.deletedAt != null) throw new HttpError(404, "Quote not found");
       if (existing?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be edited");
@@ -251,7 +266,7 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
         await tx.insert(quotes).values({ organizationId: orgId, publicId, createdAt: now, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }), ...header, ...numbering, notice });
         base = (await getQuote(tx, orgId, publicId))!;
       }
-      const totals = await replaceItems(tx, orgId, publicId, args.items as unknown[]);
+      const totals = await replaceItems(tx, orgId, publicId, args.items as unknown[], customer);
       const parentRows = await tx
         .update(quotes)
         .set({ ...totals, updatedAt: now, version: atomicVersionIncrement(quotes.version) })
@@ -361,6 +376,7 @@ const convertToSale: RpcHandler = async ({ pool, session, args }) => {
           quantity: Number(item.quantity ?? 1),
           unitPrice: Number(item.unitPrice ?? 0),
           discountAmount: Number(item.discountAmount ?? 0),
+          taxGroupId: item.taxGroupId ?? undefined,
           notes: item.notes ?? undefined,
         })),
         notes: `From quote ${quote.publicId}`,

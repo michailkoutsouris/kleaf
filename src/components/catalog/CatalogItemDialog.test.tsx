@@ -226,6 +226,29 @@ describe("CatalogItemDialog", () => {
     expect(screen.getByRole("combobox", { name: "Tax group" })).toHaveTextContent("VAT 13%");
   });
 
+  it.each([
+    ["an empty", "", "service"],
+    ["a non-numeric", "n/a", "product"],
+  ])("keeps the owner's item type with %s classification code (regression: the old classifiers disagreed on these)", async (_, code, itemType) => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <CatalogItemDialog
+        open
+        mode="create"
+        template={{ ...templateFixture, categoryCode: code, itemType: itemType === "service" ? "product" : "service" }}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Item type" }));
+    await user.click(screen.getByRole("option", { name: itemType === "service" ? "Service" : "Product" }));
+    await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ itemType })));
+  });
+
   it("saves a manual item with no classification code", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);

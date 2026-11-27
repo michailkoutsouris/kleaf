@@ -59,7 +59,7 @@ describe("quote writes", () => {
       issueDate: "2026-11-25",
       validUntil: "2026-12-25",
       notes: "Spring offer",
-      items: [{ catalogItemId: "PSV-AAAA1111", name: "Consulting", quantity: 2, unitPrice: 100, discountAmount: 10, vatRate: 24 }],
+      items: [{ catalogItemId: "PSV-AAAA1111", name: "Consulting", quantity: 2, unitPrice: 100, discountAmount: 10, taxGroupId: "vat-13" }],
     };
 
     await saveQuote(quote);

@@ -5,6 +5,7 @@
 // check-in entry and completing it closes it (./checkInLog.ts).
 import { and, eq, isNull } from "drizzle-orm";
 
+import { roundMoney } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId, type PublicIdTableName } from "../lib/publicIds";
@@ -27,13 +28,14 @@ import {
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { requireLocation, resolveRequiredLocation } from "./locations";
+import { readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
+type Customer = typeof customers.$inferSelect;
 
-const roundMoney = (v: number) => Math.round(v * 100) / 100;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
   db.select({ id: table.id }).from(table)
@@ -41,12 +43,6 @@ const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const alloc = (db: Db, table: any, name: PublicIdTableName, orgId: string) =>
   allocatePublicId(name, (c) => existsPublicId(db, table, orgId, c));
-
-function calculateLineTotals(item: { quantity: number; unitPrice: number; discountAmount?: number; vatRate?: number }) {
-  const gross = item.quantity * item.unitPrice;
-  const subtotal = Math.max(0, gross - (item.discountAmount ?? 0));
-  return { lineTotal: roundMoney(subtotal), vat: roundMoney(subtotal * ((item.vatRate ?? 0) / 100)) };
-}
 
 async function getRO(db: Db, orgId: string, pid: string): Promise<RepairOrder | null> {
   const norm = safeNormalizePublicId(pid);
@@ -82,9 +78,17 @@ async function buildResponse(db: Db, ro: RepairOrder) {
 /** The order with its lines, as History keeps it so undoing an edit puts the lines back. */
 const withItems = async (db: Db, ro: RepairOrder) => ({ ...ro, items: await listLineItems(db, ro.organizationId, ro.publicId) });
 
+/**
+ * Rewrites the order's lines. Each runs through the tax engine: its group is
+ * the line's, else the customer's, else the catalog item's (an inventory part
+ * carries none), else the business default; its price follows the business
+ * default for whether catalog prices include tax.
+ */
 async function replaceLineItems(db: Db, args: {
-  organizationId: string; roPublicId: string; items: Array<Record<string, any>>; now: number;
+  organizationId: string; roPublicId: string; items: Array<Record<string, any>>; now: number; customer: Customer | null;
 }) {
+  const taxSettings = await readTaxSettings(db, args.organizationId);
+  const pricesIncludeTax = await readPricesIncludeTax(db, args.organizationId);
   const existing = await db.select().from(repairOrderItems).where(and(
     eq(repairOrderItems.organizationId, args.organizationId),
     eq(repairOrderItems.repairOrderId, args.roPublicId),
@@ -110,7 +114,8 @@ async function replaceLineItems(db: Db, args: {
     if (item.lineType === "part" && item.inventoryItemId && !inv) throw new HttpError(404, "Inventory item not found");
 
     const description = toOptionalString(item.description) || product?.customName || inv?.itemName || "Line item";
-    const totals = calculateLineTotals({ quantity: Number(item.quantity ?? 0), unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0), vatRate: Number(item.vatRate ?? 0) });
+    const amount = Math.max(0, roundMoney(Number(item.quantity ?? 0) * Number(item.unitPrice ?? 0) - Number(item.discountAmount ?? 0)));
+    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId);
 
     const publicId = item.id ? normalizePublicId(String(item.id)) : await alloc(db, repairOrderItems, "repairOrderItems", args.organizationId);
     const found = existingByPublic.get(publicId);
@@ -124,8 +129,9 @@ async function replaceLineItems(db: Db, args: {
       quantity: Number(item.quantity ?? 0),
       unitPrice: Number(item.unitPrice ?? 0),
       discountAmount: Number(item.discountAmount ?? 0),
-      vatRate: Number(item.vatRate ?? 0),
-      lineTotal: totals.lineTotal,
+      vatRate: null,
+      lineTotal: gross,
+      ...taxed,
       // A part already taken out of stock stays taken: completing again must not take it twice.
       consumedFromStock: found?.consumedFromStock === true && found.inventoryItemId === (inv?.publicId ?? null),
       notes: toOptionalString(item.notes),
@@ -147,16 +153,13 @@ async function replaceLineItems(db: Db, args: {
   }
 }
 
+/** The order's totals are the sums of its rounded lines; its own discount comes off the gross. */
 async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number, now: number) {
   const items = await listLineItems(db, ro.organizationId, ro.publicId);
-  let subtotal = 0;
-  let vat = 0;
-  for (const item of items) {
-    const t = calculateLineTotals({ quantity: Number(item.quantity ?? 0), unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0), vatRate: Number(item.vatRate ?? 0) });
-    subtotal += t.lineTotal;
-    vat += t.vat;
-  }
-  const total = Math.max(0, roundMoney(subtotal + vat - discountAmount));
+  const sum = (pick: (item: RepairOrderItem) => number | null) => items.reduce((total, item) => total + Number(pick(item) ?? 0), 0);
+  const subtotal = sum((item) => item.netAmount);
+  const vat = sum((item) => item.taxAmount);
+  const total = Math.max(0, roundMoney(sum((item) => item.lineTotal) - discountAmount));
   const rows = await db.update(repairOrders).set({
     subtotalAmount: roundMoney(subtotal),
     vatAmount: roundMoney(vat),
@@ -283,12 +286,11 @@ async function updateHeader(db: Db, ro: RepairOrder, expectedVersion: number | u
 
 /**
  * The customer sale an invoiced repair order records: one line per order line
- * at its net, the order's total as the amount. Shared with
+ * with its taxes, the order's total as the amount. Shared with
  * invoices.createRepairOrderInvoice, which issues the document beside it.
  */
 export async function insertRepairOrderSale(db: Db, a: {
-  orgId: string; ro: RepairOrder; customerPublicId: string; saleDate: string; paymentMethod: string; amount: number;
-  lines: Array<{ productServicePublicId: string | null; quantity: number; unitPrice: number; discountAmount: number; lineTotal: number; vatRate: number; notes: string | null; name: string; unitLabel?: string }>;
+  orgId: string; ro: RepairOrder; customerPublicId: string; saleDate: string; paymentMethod: string; items: RepairOrderItem[];
 }) {
   const now = Date.now();
   const salePublicId = await alloc(db, customerSales, "customerSales", a.orgId);
@@ -296,25 +298,29 @@ export async function insertRepairOrderSale(db: Db, a: {
     organizationId: a.orgId, publicId: salePublicId, createdAt: now,
     ...buildCreateSyncFields({ now }),
     customerId: a.customerPublicId, customerPublicId: a.customerPublicId,
-    saleDate: a.saleDate, amount: a.amount, paymentMethod: a.paymentMethod,
+    saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), paymentMethod: a.paymentMethod,
     notes: `Repair order ${a.ro.publicId}`,
   });
-  for (const line of a.lines) {
+  for (const item of a.items) {
     const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems", a.orgId);
     await db.insert(customerSaleItems).values({
       organizationId: a.orgId, publicId: linePublicId, createdAt: now,
       ...buildCreateSyncFields({ now }),
       customerSaleId: salePublicId,
-      productServiceId: line.productServicePublicId,
-      productServicePublicId: line.productServicePublicId,
-      quantity: line.quantity,
-      unitPrice: line.unitPrice,
-      discountAmount: line.discountAmount,
-      lineTotal: line.lineTotal,
-      vatRate: line.vatRate,
-      notes: line.notes,
-      name: line.name,
-      unitLabel: line.unitLabel,
+      productServiceId: item.productServicePublicId,
+      productServicePublicId: item.productServicePublicId,
+      quantity: Number(item.quantity ?? 0),
+      unitPrice: Number(item.unitPrice ?? 0),
+      discountAmount: Number(item.discountAmount ?? 0),
+      lineTotal: Number(item.lineTotal ?? 0),
+      vatRate: item.vatRate,
+      taxGroupId: item.taxGroupId,
+      netAmount: item.netAmount,
+      taxAmount: item.taxAmount,
+      taxes: item.taxes,
+      notes: item.notes,
+      name: item.description ?? "Line item",
+      unitLabel: item.lineType === "labor" ? "hour" : "pcs",
     });
   }
   return salePublicId;
@@ -359,14 +365,13 @@ const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
     ]);
     const vehicle = await getActive<typeof vehicles.$inferSelect>(tx, vehicles, orgId, String(args.vehicleId));
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
-    let customerPublicId: string | null = null;
+    let customer: Customer | null = null;
     if (args.customerId) {
-      const customer = await getActive<typeof customers.$inferSelect>(tx, customers, orgId, String(args.customerId));
+      customer = await getActive<Customer>(tx, customers, orgId, String(args.customerId));
       if (!customer) throw new HttpError(404, "Customer not found");
-      customerPublicId = customer.publicId;
-    } else if (vehicle.customerPublicId) {
-      customerPublicId = vehicle.customerPublicId;
     }
+    const customerPublicId = customer?.publicId ?? vehicle.customerPublicId ?? null;
+    customer ??= customerPublicId ? await getActive<Customer>(tx, customers, orgId, customerPublicId) : null;
 
     const now = Date.now();
     const providedLocationId =
@@ -411,7 +416,7 @@ const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
       });
       ro = (await getRO(tx, orgId, publicId))!;
     }
-    await replaceLineItems(tx, { organizationId: orgId, roPublicId: publicId, items, now });
+    await replaceLineItems(tx, { organizationId: orgId, roPublicId: publicId, items, now, customer });
     const savedRo = await recalculateTotals(tx, ro, Number(args.discountAmount ?? 0), now);
     if (!existing) {
       await openCheckInFor(tx, session, {
@@ -500,25 +505,13 @@ const invoiceRepairOrder: RpcHandler = async ({ session, args, pool }) => {
     if (existing.status !== "completed") {
       await consumePartStock(tx, { organizationId: orgId, ro: existing, now: Date.now() });
     }
-    const items = await listLineItems(tx, orgId, existing.publicId);
-    const total = items.reduce((sum, item) => sum + Number(item.lineTotal ?? 0), 0);
-    const totalAmount = roundMoney(Math.max(0, total - Number(existing.discountAmount ?? 0)));
     const salePublicId = await insertRepairOrderSale(tx, {
-      orgId, ro: existing, customerPublicId: customer.publicId, saleDate, paymentMethod: String(args.paymentMethod), amount: totalAmount,
-      lines: items.map((item) => ({
-        productServicePublicId: item.productServicePublicId,
-        quantity: Number(item.quantity ?? 0),
-        unitPrice: Number(item.unitPrice ?? 0),
-        discountAmount: Number(item.discountAmount ?? 0),
-        lineTotal: Number(item.lineTotal ?? 0),
-        vatRate: Number(item.vatRate ?? 0),
-        notes: item.notes,
-        name: item.description ?? "Line item",
-      })),
+      orgId, ro: existing, customerPublicId: customer.publicId, saleDate, paymentMethod: String(args.paymentMethod),
+      items: await listLineItems(tx, orgId, existing.publicId),
     });
     const invoiced = await updateHeader(tx, existing, expectedVersion, {
       status: "invoiced", closedAt: existing.closedAt ?? saleDate,
-      customerSaleId: salePublicId, customerSalePublicId: salePublicId, totalAmount,
+      customerSaleId: salePublicId, customerSalePublicId: salePublicId,
     });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: invoiced });
     return { result: await buildResponse(tx, invoiced), entityKinds: kinds, touchedSyncIds: [String(existing.syncId ?? existing.publicId), salePublicId] };

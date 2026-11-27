@@ -7,6 +7,7 @@ import { getLanguage, t } from "@/lib/i18n";
 import type { QuoteRecord } from "@/lib/quotes-storage";
 import { documentTitle, noticeText, type DocumentTitles } from "@/shared/business-documents";
 import { formatMoney } from "@/shared/currency";
+import { printedTaxes } from "@/shared/tax-engine";
 
 /** The business profile's issuer details (businessProfile.getBusinessProfile); any may be blank. */
 export type IssuerProfile = Partial<
@@ -82,20 +83,24 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
       ] as Array<[string, string | null]>
     ).filter((fact): fact is [string, string] => Boolean(fact[1])),
     labels: { from: t("From"), to: t("Customer"), item: t("Item"), quantity: t("Qty"), unitPrice: t("Unit price"), total: t("Total") },
-    lines: (quote.items ?? []).map((item) => ({
+    lines: (quote.items ?? []).map((item) => {
+      const taxes = printedTaxes(item.taxes, getLanguage());
+      return {
       name: item.name,
       note: joined(
         [
           item.notes,
           item.discountAmount ? `${t("Discount")} −${money(item.discountAmount)}` : null,
-          `${t("VAT")} ${formatNumber(item.vatRate)}%`,
+          taxes.label,
+          ...taxes.notes,
         ],
         " · ",
       ),
       quantity: formatNumber(item.quantity),
       unitPrice: money(item.unitPrice),
       total: money(item.lineTotal),
-    })),
+      };
+    }),
     totals: (
       [
         [t("Subtotal"), money(quote.subtotal)],

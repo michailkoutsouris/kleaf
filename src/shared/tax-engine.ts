@@ -105,3 +105,22 @@ export const wordingLanguage = (wording: Wording | null | undefined, language: s
 /** Wording in `language`, else English, else the first language it has. */
 export const pickWording = (wording: Wording | null | undefined, language: string) =>
   wording?.[wordingLanguage(wording, language)] ?? "";
+
+/**
+ * A line's taxes as a document prints them, in `language`: each code's label
+ * with its rate (added when the label lacks it), and the notes of its exempt
+ * and reverse-charge codes.
+ */
+export function printedTaxes(taxes: LineTax[] | null | undefined, language: string): { label: string; notes: string[] } {
+  const label = (taxes ?? [])
+    .map((tax) => {
+      const name = pickWording(tax.label, language);
+      return name.includes(`${tax.rate}%`) ? name : `${name} ${tax.rate}%`.trim();
+    })
+    .join(" + ");
+  const notes = (taxes ?? [])
+    .filter((tax) => tax.kind === "exempt" || tax.kind === "reverse-charge")
+    .map((tax) => pickWording(tax.note, language))
+    .filter(Boolean);
+  return { label, notes };
+}
