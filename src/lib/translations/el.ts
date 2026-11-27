@@ -6033,4 +6033,7 @@ export const el: Record<string, string> = {
   "VAT rate cannot exceed 100%": "Ο συντελεστής ΦΠΑ δεν μπορεί να υπερβαίνει το 100%",
   "Unit label is required": "Η μονάδα μέτρησης είναι υποχρεωτική",
   "Unit label must not exceed 50 characters": "Η μονάδα μέτρησης δεν πρέπει να υπερβαίνει τους 50 χαρακτήρες",
+
+  // A list whose refresh failed (StaleDataNotice)
+  "This list couldn't be refreshed. It shows what was loaded last.": "Η λίστα δεν μπόρεσε να ανανεωθεί. Δείχνει ό,τι φορτώθηκε τελευταία.",
 };

@@ -14,7 +14,7 @@ import CustomersTable from "@/components/customers/CustomersTable";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { PriceListsDialog } from "@/components/customers/PriceListsDialog";
@@ -174,9 +174,7 @@ const CustomerService = () => {
         <div className="space-y-4 section-change">
           <SectionHeader title={t("Client book")} />
           {customerServerError && customers.length > 0 ? (
-            <p className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground">
-              {t("Showing local customer data while sync retries.")}
-            </p>
+            <StaleDataNotice />
           ) : null}
           {hasResolvedCustomerPage && customers.length === 0 ? (
             <Card>

@@ -4768,4 +4768,7 @@ export const de: Record<string, string> = {
   "VAT rate cannot exceed 100%": "MwSt.-Satz darf 100 % nicht überschreiten",
   "Unit label is required": "Einheitenbezeichnung ist erforderlich",
   "Unit label must not exceed 50 characters": "Einheitenbezeichnung darf 50 Zeichen nicht überschreiten",
+
+  // A list whose refresh failed (StaleDataNotice)
+  "This list couldn't be refreshed. It shows what was loaded last.": "Diese Liste konnte nicht aktualisiert werden. Sie zeigt den zuletzt geladenen Stand.",
 };

@@ -4768,4 +4768,7 @@ export const fr: Record<string, string> = {
   "VAT rate cannot exceed 100%": "Le taux de TVA ne peut pas dépasser 100 %",
   "Unit label is required": "Le libellé de l'unité est obligatoire",
   "Unit label must not exceed 50 characters": "Le libellé de l'unité ne doit pas dépasser 50 caractères",
+
+  // A list whose refresh failed (StaleDataNotice)
+  "This list couldn't be refreshed. It shows what was loaded last.": "Cette liste n'a pas pu être actualisée. Elle affiche ce qui a été chargé en dernier.",
 };
