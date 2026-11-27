@@ -171,6 +171,9 @@ describe("repair orders on the business file", () => {
     expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).status).toBe("invoiced");
     expect(stock()).toBe(18);
 
+    // The order's sale counts in the customer's purchases like any other (STA-20).
+    expect(await call(service, "customers.getCustomer", { id: customerId })).toMatchObject({ totalPurchases: 86.8, totalVisits: 1 });
+
     expect(await call(service, "invoices.createRepairOrderInvoice", args)).toEqual(invoice);
     const again = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
     expect(again.id).toBe(invoice.id);
@@ -178,6 +181,7 @@ describe("repair orders on the business file", () => {
     expect(count("customer_sales")).toBe(1);
     expect(partsTaken()).toBe(1);
     expect(stock()).toBe(18);
+    expect(await call(service, "customers.getCustomer", { id: customerId })).toMatchObject({ totalPurchases: 86.8, totalVisits: 1 });
   });
 
   it("invoicing a completed order through its document takes nothing out again", async () => {

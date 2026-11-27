@@ -30,6 +30,7 @@ import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
+import { addSaleToCustomer } from "./customerSales";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
@@ -323,6 +324,7 @@ export async function insertRepairOrderSale(db: Db, a: {
       unitLabel: item.lineType === "labor" ? "hour" : "pcs",
     });
   }
+  await addSaleToCustomer(db, a.orgId, a.customerPublicId, Number(a.ro.totalAmount ?? 0), a.saleDate);
   return salePublicId;
 }
 

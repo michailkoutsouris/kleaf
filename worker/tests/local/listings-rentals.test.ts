@@ -146,6 +146,27 @@ describe("rental agreements on the business file", () => {
   });
 });
 
+describe("the buyer's purchases (STA-20)", () => {
+  it("count a vehicle sale and a closed rental, as any other sale does", async () => {
+    const { service, customerId, dealerId, fleetId } = await dealership();
+    const buyer = async () => {
+      const c = await call(service, "customers.getCustomer", { id: customerId });
+      return { purchases: c.totalPurchases, visits: c.totalVisits, last: c.lastPurchaseDate };
+    };
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available" });
+    await mutate(service, "vehicleSalesListings.markVehicleSalesListingSold", {
+      id: listing.id, soldToCustomerId: customerId, soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer",
+    });
+    expect(await buyer()).toEqual({ purchases: 14000, visits: 1, last: "2026-06-10" });
+
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", {
+      vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50, agreementStatus: "active",
+    });
+    await mutate(service, "rentalAgreements.closeRentalAgreement", { id: rental.id, actualReturnAt: "2026-06-12", finalAmount: 200, paymentMethod: "card" });
+    expect(await buyer()).toEqual({ purchases: 14200, visits: 2, last: "2026-06-12" });
+  });
+});
+
 describe("a rental's vehicle check-in log entry", () => {
   const rent = (service: LocalService, a: { customerId: string; fleetId: string }) =>
     mutate(service, "rentalAgreements.upsertRentalAgreement", {

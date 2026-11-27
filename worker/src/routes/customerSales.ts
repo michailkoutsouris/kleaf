@@ -117,6 +117,17 @@ async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta
     .where(eq(customers.id, customer.id));
 }
 
+/**
+ * A sale another module records by itself (a vehicle sale, a closed rental,
+ * an invoiced repair order) counts in its customer's purchases and visits,
+ * as a sale saved here does, so deleting it later takes off what was added.
+ */
+export async function addSaleToCustomer(db: Db, organizationId: string, customerPublicId: string, amount: number, saleDate: string) {
+  const [customer] = await db.select().from(customers)
+    .where(and(eq(customers.organizationId, organizationId), eq(customers.publicId, customerPublicId))).limit(1);
+  await applyCustomerDelta(db, customer && customer.deletedAt == null ? customer : null, amount, 1, saleDate);
+}
+
 interface PreparedItem {
   requestedItemId?: string;
   requestedStockImpactId?: string;
