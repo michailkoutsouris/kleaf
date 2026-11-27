@@ -227,16 +227,17 @@ describe("every source in the catalog", () => {
         expect(values(await report(service, { source, metric, groupBy: "quarter" })), `${field} ${agg} by quarter`).toEqual(BY_QUARTER[agg]);
         expect(values(await report(service, { source, metric, groupBy: "year" })), `${field} ${agg} by year`).toEqual(BY_YEAR(money)[agg]);
       }
-      const sum = { source, metric: { field, agg: aggs[0] } };
-      expect(values(await report(service, { ...sum, groupBy: "day" }))).toEqual(Object.fromEntries(RECORDS));
-      expect(values(await report(service, { ...sum, groupBy: "month" }))).toEqual({
+      // One record per day and month, so every aggregation gives the record's own amount.
+      const single = { source, metric: { field, agg: aggs[0] } };
+      expect(values(await report(service, { ...single, groupBy: "day" }))).toEqual(Object.fromEntries(RECORDS));
+      expect(values(await report(service, { ...single, groupBy: "month" }))).toEqual({
         "2026-02": 10,
         "2026-03": 20.5,
         "2026-05": 30,
         "2027-01": 5,
       });
       // The date range takes whole business days, from the first to the last.
-      expect(values(await report(service, { ...sum, groupBy: "day", dateRange: { from: "2026-02-03", to: "2026-03-31" } }))).toEqual({
+      expect(values(await report(service, { ...single, groupBy: "day", dateRange: { from: "2026-02-03", to: "2026-03-31" } }))).toEqual({
         "2026-02-03": 10,
         "2026-03-31": 20.5,
       });
