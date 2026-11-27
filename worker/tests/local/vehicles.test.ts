@@ -118,6 +118,25 @@ describe("vehicles on the business file", () => {
     expect(error.code).toBe("DELETE_BLOCKED");
     expect(error.details.blockers).toEqual([{ key: "open_ros", label: "open repair order", kind: "cascade", count: 1 }]);
     expect(await call(service, "vehicles.getVehicle", { id: vehicle.id })).not.toBeNull();
+
+    // With cascade, the open order goes with the vehicle.
+    expect(await mutate(service, "vehicles.deleteVehicle", { id: vehicle.id, cascade: true })).toEqual({ success: true });
+    expect(await call(service, "vehicles.getVehicle", { id: vehicle.id })).toBeNull();
+    expect(await call(service, "repairOrders.listRepairOrders")).toEqual([]);
+  });
+
+  it("the Vehicles page reads its vehicles, repair orders and appointments with their counts", async () => {
+    const { service, customerId } = await garage();
+    const owned = await mutate(service, "vehicles.upsertVehicle", { ownership: "customer", customerId, make: "VW", model: "Golf" });
+    await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4" });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId: owned.id, status: "in_progress", items: [] });
+
+    const page = await call(service, "pageData.getVehiclesPageData");
+    expect(page.vehicles.map((vehicle: any) => vehicle.model)).toEqual(["A4", "Golf"]);
+    expect(page.repairOrders.map((row: any) => row.id)).toEqual([order.id]);
+    expect(page.customers.map((row: any) => row.id)).toEqual([customerId]);
+    expect(page.listings).toEqual([]);
+    expect(page.metrics).toMatchObject({ totalVehicles: 2, customerVehicles: 1, dealerStock: 1, rentalFleet: 0, openRepairOrders: 1 });
   });
 });
 

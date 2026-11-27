@@ -1,5 +1,6 @@
 // Direct handler test for pageData projections (Dashboard/Reports/etc.). The
-// Expenses tab's (getCorePageData) runs on the business file: tests/local/expenses.test.ts.
+// Expenses tab's (getCorePageData) runs on the business file: tests/local/expenses.test.ts,
+// and so does the Vehicles page's (getVehiclesPageData): tests/local/vehicles.test.ts.
 //   DATABASE_URL=... bun scripts/pagedata-test.ts
 import { getDb } from "../src/db/client";
 import { bookingHandlers } from "../src/routes/bookings";
@@ -10,7 +11,6 @@ import { inventoryHandlers } from "../src/routes/inventory";
 import { pageDataHandlers } from "../src/routes/pageData";
 import { purchaseOrderHandlers } from "../src/routes/purchaseOrders";
 import { registerClosureHandlers } from "../src/routes/registerClosures";
-import { vehicleHandlers } from "../src/routes/vehicles";
 import type { Env } from "../src/types";
 
 const env = { DATABASE_URL: process.env.DATABASE_URL } as Env;
@@ -21,7 +21,7 @@ const session = {
 };
 const all = {
   ...pageDataHandlers, ...inventoryHandlers, ...purchaseOrderHandlers, ...registerClosureHandlers,
-  ...customerHandlers, ...customerSaleHandlers, ...catalogHandlers, ...vehicleHandlers, ...bookingHandlers,
+  ...customerHandlers, ...customerSaleHandlers, ...catalogHandlers, ...bookingHandlers,
 };
 const call = (name: string, args: Record<string, unknown> = {}): Promise<any> =>
   all[name]({ db, env, auth: null as never, headers: new Headers(), session, args });
@@ -40,7 +40,6 @@ await call("registerClosures.upsertRegisterClosure", { id: "RCL-PD000001", date:
 const cust = await call("customers.upsertCustomer", { customerType: "individual", fullName: "Jane", country: "GRC", customerSegment: "new", preferredContactMethod: "email", marketingConsent: false, clientMutationId: "c1" });
 const svc = await call("catalog.upsertCatalogItem", { customName: "Consulting", defaultPrice: 200, vatRate: 24, manualTemplate: { categoryCode: "62", categoryLabel: "Service", templateName: "Consulting" }, clientMutationId: "p1" });
 await call("customerSales.upsertCustomerSale", { customerId: cust.publicId, date: "2026-07-15", paymentMethod: "cash", items: [{ catalogItemId: svc.id, quantity: 1, unitPrice: 200 }], clientMutationId: "s1" });
-await call("vehicles.upsertVehicle", { ownership: "dealer_stock", make: "VW", model: "Golf", clientMutationId: "v1" });
 await call("bookings.upsertBooking", { platform: "airbnb", guestName: "Guest", guestEmail: "g@x.com", checkInDate: "2026-08-01", checkOutDate: "2026-08-03", numNights: 2, numGuests: 1, totalPrice: 200, environmentTax: 4, bookingDate: "2026-07-01", clientMutationId: "bk1" });
 
 // ── Dashboard ─────────────────────────────────────────────────────────────
@@ -73,11 +72,6 @@ check("procurement orders >= 1", proc.orders.length >= 1);
 check("procurement no inventory by default", proc.inventoryItems.length === 0);
 const proc2 = await call("pageData.getProcurementPageData", { includeInventoryItems: true });
 check("procurement with inventory", proc2.inventoryItems.length >= 1);
-
-// ── Vehicles ──────────────────────────────────────────────────────────────
-const veh = await call("pageData.getVehiclesPageData");
-check("vehicles total 1", veh.metrics.totalVehicles === 1);
-check("vehicles dealerStock 1", veh.metrics.dealerStock === 1);
 
 // ── Accommodation ─────────────────────────────────────────────────────────
 const acc = await call("pageData.getAccommodationPageData");
