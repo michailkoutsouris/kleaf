@@ -28,6 +28,7 @@ import {
   productCatalogLinkMutations,
 } from "./productCatalogLinks";
 import { pageDataHandlers } from "./pageData";
+import { dashboardHandlers } from "./dashboard";
 import { purchaseOrderHandlers, purchaseOrderMutations } from "./purchaseOrders";
 import { locationHandlers, locationMutations } from "./locations";
 import { checkInLogHandlers, checkInLogMutations } from "./checkInLog";
@@ -35,7 +36,6 @@ import { fiscalDocumentHandlers, fiscalDocumentMutations } from "./fiscalDocumen
 import { receivablesHandlers } from "./receivables";
 import { quoteHandlers, quoteMutations } from "./quotes";
 import { reportHandlers, reportMutations } from "./reports";
-import { scheduleHandlers, scheduleMutations } from "./schedules";
 import { priceListHandlers, priceListMutations } from "./priceLists";
 import { accountantHandlers, accountantMutations } from "./accountant";
 import { trackingHandlers, trackingMutations } from "./tracking";
@@ -63,9 +63,7 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...vehicleSalesListingHandlers,
   ...rentalAgreementHandlers,
   ...pageDataHandlers,
-  ...reminderHandlers,
   ...reportHandlers,
-  ...scheduleHandlers,
   ...accountantHandlers,
 };
 
@@ -103,6 +101,8 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...repairOrderHandlers,
   ...checkInLogHandlers,
   ...bookingHandlers,
+  ...dashboardHandlers,
+  ...reminderHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };
@@ -152,7 +152,6 @@ export const MUTATION_NAMES = new Set<string>([
   ...checkInLogMutations,
   ...quoteMutations,
   ...reportMutations,
-  ...scheduleMutations,
   ...priceListMutations,
   ...accountantMutations,
   ...trackingMutations,

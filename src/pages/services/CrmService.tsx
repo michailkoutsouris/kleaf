@@ -5,6 +5,7 @@ import {
   type DragEvent,
   type FormEvent,
 } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -386,6 +387,16 @@ export default function CrmService() {
   useEffect(() => {
     document.title = `LM Korvin - ${t("CRM")}`;
   }, []);
+
+  // A link to one lead (Needs attention's due follow-ups) opens it to edit.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedLeadId = searchParams.get("lead");
+  useEffect(() => {
+    const linked = linkedLeadId ? serverLeads.find((lead) => lead.id === linkedLeadId) : undefined;
+    if (!linked) return;
+    setForm(formFromLead(linked));
+    setSearchParams({}, { replace: true });
+  }, [linkedLeadId, serverLeads, setSearchParams]);
 
   useEffect(() => {
     setStageOverrides((current) => {

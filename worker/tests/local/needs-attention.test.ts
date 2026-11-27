@@ -1,0 +1,128 @@
+// Seam 1: the dashboard's Needs attention list (reminders.listReminders) on a
+// fresh business file, through the local service's dispatch (spec story 110).
+// One record per category; each leaves the list once it is resolved.
+import { describe, expect, it } from "vitest";
+
+import { addDays, dateInTimeZone } from "../../src/lib/zonedDateTime";
+import type { LocalService } from "../../src/local/service";
+import { freshBusinessFile } from "./helpers";
+
+const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  service.dispatch(name, args, "desktop") as Promise<any>;
+
+const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
+  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+
+/** The business date `days` from today, in the business time zone (UTC here). */
+const day = (days: number) => addDays(dateInTimeZone("UTC"), days);
+
+const attention = async (service: LocalService) =>
+  ((await call(service, "reminders.listReminders")).reminders as Array<{ category: string; entityId: string }>)
+    .map((r) => `${r.category} ${r.entityId}`)
+    .sort();
+
+/** A business file on UTC with a location, a lot-tracked item and a customer's service. */
+async function attentionFile() {
+  const file = await freshBusinessFile();
+  const { service } = file;
+  await mutate(service, "settings.updateTimeZone", { timeZone: "UTC" });
+  await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+  const oil = await mutate(service, "inventory.upsertInventoryItem", { sku: "OIL", name: "Oil 5W30", currentStock: 0, trackingMode: "lot" });
+  const lots = (args: Record<string, unknown>) => mutate(service, "inventory.createStockMovement", { itemId: oil.id, ...args });
+  return { ...file, oil, lots };
+}
+
+describe("Needs attention", () => {
+  it("lists each record needing action once, under its category, and drops it once it is resolved", async () => {
+    const { service, oil, lots } = await attentionFile();
+
+    const pads = await mutate(service, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
+    const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane", country: "GBR" });
+    const work = await mutate(service, "catalog.upsertCatalogItem", {
+      customName: "Work",
+      defaultPrice: 100,
+      itemType: "service",
+      manualTemplate: { templateName: "Work" },
+    });
+    const sale = (args: Record<string, unknown>) =>
+      mutate(service, "customerSales.upsertCustomerSale", {
+        id: "SAL-ATTN0001",
+        customerId: customer.publicId,
+        date: day(-45),
+        paymentMethod: "transfer",
+        items: [{ catalogItemId: work.id, quantity: 1, unitPrice: 100 }],
+        ...args,
+      });
+    await sale({ paymentStatus: "unpaid", paidAmount: 0 });
+    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Power Co" });
+    const bill = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      items: [],
+      subtotal: 120,
+      notes: "Electricity",
+    });
+    const rent = await mutate(service, "recurringExpenses.upsertRecurringExpense", {
+      name: "Office rent",
+      amount: 800,
+      cadence: "monthly",
+      nextDueDate: day(0),
+    });
+    const appointment = await mutate(service, "serviceAppointments.upsertServiceAppointment", {
+      customerName: "Maria",
+      scheduledStart: `${day(1)}T10:00`,
+      scheduledEnd: `${day(1)}T11:00`,
+      status: "scheduled",
+      appointmentType: "service",
+    });
+    await lots({ movementType: "in", quantity: 4, lots: [{ lotNumber: "L-SOON", quantity: 4, expiryDate: day(10) }] });
+    const lead = await mutate(service, "crm.upsertLead", { title: "Fleet contract", nextFollowUpAt: day(0) });
+
+    expect(await attention(service)).toEqual([
+      `appointment ${appointment.publicId}`,
+      `bill_due ${bill.id}`,
+      `expiring_lot ${oil.id}`,
+      `follow_up ${lead.id}`,
+      `low_stock ${pads.id}`,
+      "receivable SAL-ATTN0001",
+      `recurring_due ${rent.id}`,
+    ]);
+    const { reminders } = await call(service, "reminders.listReminders");
+    expect(reminders.find((r: any) => r.category === "expiring_lot")).toMatchObject({
+      title: "Oil 5W30",
+      date: day(10),
+      meta: { lotNumber: "L-SOON", quantity: 4 },
+    });
+    expect(reminders.find((r: any) => r.category === "follow_up")).toMatchObject({ title: "Fleet contract", date: day(0) });
+
+    // Resolve each: restock, pay the sale and the bill, post the expense,
+    // use up the lot, move the follow-up and complete the appointment.
+    await mutate(service, "inventory.createStockMovement", { itemId: pads.id, movementType: "in", quantity: 10 });
+    await sale({ paymentStatus: "paid", paidAmount: 100 });
+    await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: bill.id, paymentStatus: "paid", paidAmount: 120 });
+    const posted = await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: rent.id });
+    await lots({ movementType: "out", quantity: 4, lots: [{ lotNumber: "L-SOON", quantity: 4 }] });
+    await mutate(service, "crm.upsertLead", { id: lead.id, title: "Fleet contract", nextFollowUpAt: day(7) });
+    await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: appointment.publicId, status: "completed" });
+
+    // Posting the rent made its own unpaid bill, which is due now.
+    expect(await attention(service)).toEqual([`bill_due ${posted.billId}`]);
+  });
+
+  it("leaves out lots with no stock left, lots past the horizon, and follow-ups dated after today", async () => {
+    const { service, oil, lots } = await attentionFile();
+    await lots({ movementType: "in", quantity: 3, lots: [{ lotNumber: "L-OLD", quantity: 3, expiryDate: day(-5) }] });
+    await lots({ movementType: "in", quantity: 2, lots: [{ lotNumber: "L-SOON", quantity: 2, expiryDate: day(3) }] });
+    await lots({ movementType: "out", quantity: 5, lots: [{ lotNumber: "L-OLD", quantity: 3 }, { lotNumber: "L-SOON", quantity: 2 }] });
+    await lots({ movementType: "in", quantity: 6, lots: [{ lotNumber: "L-NEXT-YEAR", quantity: 6, expiryDate: day(365) }] });
+    await mutate(service, "crm.upsertLead", { title: "Tomorrow's call", nextFollowUpAt: day(1) });
+
+    expect(await attention(service)).toEqual([]);
+
+    // An expired lot with stock left is listed, as a warning.
+    await lots({ movementType: "in", quantity: 1, lots: [{ lotNumber: "L-EXPIRED", quantity: 1, expiryDate: day(-1) }] });
+    const { reminders } = await call(service, "reminders.listReminders");
+    expect(reminders).toEqual([
+      expect.objectContaining({ category: "expiring_lot", entityId: oil.id, severity: "warning", meta: expect.objectContaining({ lotNumber: "L-EXPIRED", expired: true }) }),
+    ]);
+  });
+});

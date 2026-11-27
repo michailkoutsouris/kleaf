@@ -1,12 +1,11 @@
 // shortcut: the web-era serial and lot register helpers on Postgres, kept for
-// the modules still there (purchase-order receiving, customer sales, repair
-// orders and the schedules' expiring-lots digest). The registers and their
-// RPCs run on the business file (./tracking.ts); each caller moves to that
-// module's helpers when it is ported, and the last one deletes this file.
+// repair orders, still there, and the tracking script's customer-sale cases.
+// The registers and their RPCs run on the business file (./tracking.ts); each
+// caller moves to that module's helpers when it is ported, and the last one
+// deletes this file.
 import { and, eq, isNull } from "drizzle-orm";
 import { type Db } from "../db/client";
 import {
-  inventoryItems,
   inventoryLots,
   inventorySerials,
   type InventoryLot,
@@ -15,7 +14,7 @@ import {
 import { allocatePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
 import { HttpError } from "../session";
-import { addDays, addMonths, businessToday } from "../lib/zonedDateTime";
+import { addMonths, businessToday } from "../lib/zonedDateTime";
 import { cleanLots, cleanSerials, fefoSort, itemTrackingMode, qty3, type TrackingDetail } from "./tracking";
 
 export { itemTrackingMode, type TrackingDetail };
@@ -337,37 +336,4 @@ export async function invertTrackedDetail(
       refId: args.refId ?? null,
     });
   }
-}
-
-// ── expiring-lots digest (schedules 'expiring_lots' kind) ───────────────────
-
-export async function listExpiringLots(
-  db: Db,
-  orgId: string,
-  withinDays: number,
-  today: string,
-): Promise<Array<{ itemName: string; sku: string; lotNumber: string; expiryDate: string; quantityRemaining: number; daysLeft: number }>> {
-  const [lots, items] = await Promise.all([
-    db
-      .select()
-      .from(inventoryLots)
-      .where(and(eq(inventoryLots.organizationId, orgId), isNull(inventoryLots.deletedAt))),
-    db
-      .select({ publicId: inventoryItems.publicId, itemName: inventoryItems.itemName, sku: inventoryItems.sku })
-      .from(inventoryItems)
-      .where(eq(inventoryItems.organizationId, orgId)),
-  ]);
-  const itemById = new Map(items.map((i) => [i.publicId, i]));
-  const cutoffDate = addDays(today, withinDays);
-  return lots
-    .filter((l) => l.expiryDate && Number(l.quantityRemaining) > 0 && l.expiryDate <= cutoffDate)
-    .map((l) => ({
-      itemName: itemById.get(l.inventoryItemId)?.itemName ?? l.inventoryItemId,
-      sku: itemById.get(l.inventoryItemId)?.sku ?? "",
-      lotNumber: l.lotNumber,
-      expiryDate: l.expiryDate!,
-      quantityRemaining: Number(l.quantityRemaining),
-      daysLeft: Math.floor((new Date(l.expiryDate!).getTime() - new Date(today).getTime()) / 86400000),
-    }))
-    .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
 }

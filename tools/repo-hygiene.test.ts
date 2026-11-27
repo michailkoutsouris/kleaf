@@ -139,6 +139,17 @@ describe("repository hygiene", () => {
     expect(code.filter((path) => share.test(read(path)))).toEqual([]);
   });
 
+  it("has no scheduled report emails or alert digests: no schedule settings, RPCs, table or cron entry point", () => {
+    // Tests may name what they check is gone. The Postgres schema is the retired database's record (#38 deletes it).
+    const code = tracked.filter(
+      (path) =>
+        /^(src|worker\/src|desktop)\/.*\.(tsx?|json)$/.test(path) && !/\.(test|spec)\.tsx?$|^worker\/src\/db\//.test(path),
+    );
+    const schedules = /SchedulesSection|schedules-storage|\bschedules\.(listSchedules|saveSchedule|deleteSchedule|runNow)\b|runDueSchedules|reportSchedules|report_schedules|\bscheduled\s*[:(]\s*async/;
+    expect(code.filter((path) => schedules.test(read(path)))).toEqual([]);
+    expect(read("worker/wrangler.jsonc")).not.toMatch(/"triggers"|"crons"/);
+  });
+
   it("keeps hosted-era operational details out of the agent instructions", () => {
     expect(read("AGENTS.md")).not.toMatch(
       /lmkorvin\.com|workers\.dev|neon\.tech|neonctl|royal-fog|jolly-cherry|sentry\.io|wrangler secret|-R michailkoutsouris/i,

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -62,11 +63,13 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 
 import CrmService from "@/pages/services/CrmService";
 
-const renderCrmService = () =>
+const renderCrmService = (path = "/operations/crm") =>
   render(
-    <TooltipProvider delayDuration={0}>
-      <CrmService />
-    </TooltipProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <TooltipProvider delayDuration={0}>
+        <CrmService />
+      </TooltipProvider>
+    </MemoryRouter>,
   );
 
 const lead: LeadRecord = {
@@ -116,6 +119,12 @@ describe("/operations/crm", () => {
       if (String(reference) === "customers.listCustomers") return { data: [customerRow] };
       return { data: [] };
     });
+  });
+
+  it("opens the lead a link names, as Needs attention's due follow-ups do", async () => {
+    renderCrmService("/operations/crm?lead=LED-1");
+    const dialog = await screen.findByRole("dialog", { name: "Edit lead" });
+    expect(within(dialog).getByDisplayValue("Fleet service contract")).toBeInTheDocument();
   });
 
   it("moves a draggable lead to another pipeline column", async () => {

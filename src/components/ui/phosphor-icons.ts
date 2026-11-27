@@ -86,6 +86,7 @@ export { GlobeIcon as Globe, GlobeIcon } from "@phosphor-icons/react/dist/csr/Gl
 export { GridFourIcon as LayoutGrid } from "@phosphor-icons/react/dist/csr/GridFour";
 export { HandshakeIcon as Handshake } from "@phosphor-icons/react/dist/csr/Handshake";
 export { HashIcon as Hash } from "@phosphor-icons/react/dist/csr/Hash";
+export { HourglassIcon as Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
 export { HouseIcon as Home } from "@phosphor-icons/react/dist/csr/House";
 export { IdentificationCardIcon as IdCard } from "@phosphor-icons/react/dist/csr/IdentificationCard";
 export { InvoiceIcon as Invoice } from "@phosphor-icons/react/dist/csr/Invoice";

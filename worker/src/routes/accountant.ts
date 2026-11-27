@@ -32,7 +32,6 @@ import {
 } from "../lib/external-effect";
 import { getMutationReceipt, writeMutationReceipt } from "../lib/sync";
 import { HttpError } from "../session";
-import { toCsv } from "./schedules";
 import { listShiftsInRange } from "./shiftsPostgres";
 import type { RpcHandler } from "./types";
 
@@ -239,6 +238,15 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
 
 // ── CSV rendering (exported for tests + the email path; the client renders
 //    its own download from the row data with the same column set) ───────────
+
+const csvCell = (v: unknown) => {
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+function toCsv(headers: string[], rows: Array<Array<unknown>>): string {
+  return [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
+}
 
 export function salesCsv(rows: SalesJournalRow[]): string {
   const rates = [...new Set(rows.flatMap((r) => Object.keys(r.vatBreakdown)))].sort((a, b) => Number(b) - Number(a));

@@ -48,8 +48,7 @@ function outstandingOf(sale: SaleRow): number {
 
 /**
  * Aging of the sales' open balances on `today`, one row per customer (walk-in
- * sales together), largest first. Takes rows so the Postgres schedules digest
- * (routes/schedules.ts) can share it until it is removed.
+ * sales together), largest first.
  */
 export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: string) {
   const byPublicId = new Map(customerRows.filter((c) => c.deletedAt == null).map((c) => [c.publicId, c] as const));

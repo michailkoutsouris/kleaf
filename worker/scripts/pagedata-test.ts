@@ -1,7 +1,8 @@
-// Direct handler test for pageData projections (Dashboard/Reports/etc.). The
-// Expenses tab's (getCorePageData) runs on the business file: tests/local/expenses.test.ts,
-// the Vehicles page's (getVehiclesPageData): tests/local/vehicles.test.ts, and the
-// accommodation page's: tests/local/bookings.test.ts.
+// Direct handler test for pageData projections (Reports etc.). The Expenses
+// tab's (getCorePageData) runs on the business file: tests/local/expenses.test.ts,
+// the Vehicles page's (getVehiclesPageData): tests/local/vehicles.test.ts, the
+// accommodation page's: tests/local/bookings.test.ts, and the dashboard's:
+// tests/local/dashboard.test.ts.
 //   DATABASE_URL=... bun scripts/pagedata-test.ts
 import { getDb } from "../src/db/client";
 import { catalogHandlers } from "../src/routes/catalog";
@@ -40,12 +41,6 @@ await call("registerClosures.upsertRegisterClosure", { id: "RCL-PD000001", date:
 const cust = await call("customers.upsertCustomer", { customerType: "individual", fullName: "Jane", country: "GRC", customerSegment: "new", preferredContactMethod: "email", marketingConsent: false, clientMutationId: "c1" });
 const svc = await call("catalog.upsertCatalogItem", { customName: "Consulting", defaultPrice: 200, vatRate: 24, manualTemplate: { categoryCode: "62", categoryLabel: "Service", templateName: "Consulting" }, clientMutationId: "p1" });
 await call("customerSales.upsertCustomerSale", { customerId: cust.publicId, date: "2026-07-15", paymentMethod: "cash", items: [{ catalogItemId: svc.id, quantity: 1, unitPrice: 200 }], clientMutationId: "s1" });
-
-// ── Dashboard ─────────────────────────────────────────────────────────────
-const dash = await call("pageData.getDashboardPageData");
-check("dashboard totalBills 1", dash.metrics.totalBills === 1);
-check("dashboard allTimeIncome 80", dash.metrics.allTimeIncome === 80, String(dash.metrics.allTimeIncome));
-check("dashboard unpaidAmount > 0", dash.metrics.unpaidAmount > 0);
 
 // ── Reports ───────────────────────────────────────────────────────────────
 const reports = await call("pageData.getReportsPageData");

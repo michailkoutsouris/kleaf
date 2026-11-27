@@ -70,6 +70,18 @@ describe("dispatch", () => {
     }
   });
 
+  it("has no scheduled report or alert email: no schedule operation and no schedule table", async () => {
+    const { service, path } = await freshBusinessFile();
+    for (const name of ["schedules.listSchedules", "schedules.saveSchedule", "schedules.deleteSchedule", "schedules.runNow"]) {
+      await expect(service.dispatch(name, { clientMutationId: "c1" }, "desktop"), name).rejects.toMatchObject({
+        status: 404,
+        code: "RPC_NOT_FOUND",
+      });
+    }
+    const db = await inspect(path);
+    expect(db.all("SELECT name FROM sqlite_master WHERE name LIKE '%schedule%'")).toEqual([]);
+  });
+
   it("refuses registered RPCs that do not run on the business file yet", async () => {
     const { service } = await freshBusinessFile();
     await expect(service.dispatch("rentalAgreements.listRentalAgreements", {}, "desktop")).rejects.toMatchObject({

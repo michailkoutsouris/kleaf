@@ -46,7 +46,6 @@ export const PUBLIC_ID_PREFIXES = {
   vehicleCheckIns: "VCI",
   quotes: "QUO",
   quoteItems: "QUI",
-  reportSchedules: "SCH",
   priceLists: "PLS",
   priceListItems: "PLI",
   inventorySerials: "SER",
