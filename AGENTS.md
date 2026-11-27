@@ -121,7 +121,10 @@ Read before you change anything:
   record's own currency for a document; `formatMoney(amount, null)` shows a
   plain number, never a made-up currency. A total over records that carry
   their own currency is one total per currency (`formatTotalsByCurrency`), never
-  a sum across currencies. The euro lives only in the country preset data:
+  a sum across currencies. Changing it relabels nothing: customer sales, repair
+  orders, rental agreements and register closures keep the business currency
+  they were made in (`currency`), as purchase orders, bookings and documents do,
+  and a document takes its source's. The euro lives only in the country preset data:
   `tools/currency-literals.test.ts` fails on a euro sign, an `EUR` literal, a
   euro icon or the word euro in UI, handler or desktop code (the EPC payment
   QR's one standard line aside).
@@ -605,7 +608,7 @@ business documents (drafts, cancelled documents and delivery notes stay out;
 credit notes count negative), each with the recorded fiscal documents
 covering it or its sale, under headings saying the owner entered them and
 nothing verified them; a sale with a recorded fiscal document and no
-business document is a row of its own, in the business currency. Nothing the
+business document is a row of its own, in the sale's currency. Nothing the
 web era's transmission stored (the document-type code, its mark) is read.
 Expenses take the business currency when they name none, and the tax summary
 is one block per currency: no total adds two currencies together. Every CSV

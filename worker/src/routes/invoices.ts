@@ -209,9 +209,12 @@ async function loadBusinessProfile(db: Db, orgId: string): Promise<IssuerDetails
   return row ?? {};
 }
 
-/** An invoice is issued in the business currency, so one must be chosen first. */
-async function loadCurrency(db: Db, orgId: string) {
-  const currency = await readBusinessCurrency(db, orgId);
+/**
+ * A document is issued in its source's currency (the business currency the
+ * record was made in), else the business currency, so one must be chosen first.
+ */
+async function loadCurrency(db: Db, orgId: string, recorded?: string | null) {
+  const currency = recorded ?? (await readBusinessCurrency(db, orgId));
   if (!currency) throw new HttpError(400, "Choose the business currency in Settings before issuing documents");
   return currency;
 }
@@ -500,7 +503,7 @@ const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) =>
     const existing = await findActiveInvoiceBySource(tx, orgId, "customer_sale", saleNorm);
     if (existing) return issued(buildResponse(existing));
     const { sale, items, customer } = await loadSale(tx, orgId, saleNorm, expectedVersion);
-    const currency = await loadCurrency(tx, orgId);
+    const currency = await loadCurrency(tx, orgId, sale.currency);
     const lines = saleDocumentLines(sale, items);
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
@@ -597,7 +600,7 @@ const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => 
       });
     }
     if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
-    const currency = await loadCurrency(tx, orgId);
+    const currency = await loadCurrency(tx, orgId, source.repairOrder.currency);
     const paymentMethod = (args.paymentMethod ?? "cash") as PaymentMethod;
     const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, businessToday(session));
     const repairOrder = await ensureRepairOrderSale(tx, session, args, { ...source, customer: source.customer, paymentMethod, issueDate });
@@ -721,7 +724,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
     }
     const rentalDays = dayCount(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
     const rented = await recordedSaleLine(tx, orgId, rental.customerSalePublicId);
-    const currency = await loadCurrency(tx, orgId);
+    const currency = await loadCurrency(tx, orgId, rental.currency);
     const en = args.language === "en";
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
@@ -818,7 +821,7 @@ const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
     const existing = await findActiveInvoiceBySource(tx, orgId, "customer_sale_delivery", saleNorm);
     if (existing) return issued(buildResponse(existing));
     const { sale, items, customer } = await loadSale(tx, orgId, saleNorm, expectedVersion);
-    const currency = await loadCurrency(tx, orgId);
+    const currency = await loadCurrency(tx, orgId, sale.currency);
     const org = await loadBusinessProfile(tx, orgId);
     const lines: LineSnapshot[] = (items.length > 0
       ? items.map((item) => ({

@@ -104,6 +104,7 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     table: "customer_sales",
     dateColumn: "sale_date",
     dateFormat: "text",
+    currencyColumn: "currency",
     metrics: {
       amount: money("Sale total"),
       paid_amount: money("Amount paid"),
@@ -156,6 +157,7 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     table: "repair_orders",
     dateColumn: "opened_at",
     dateFormat: "text",
+    currencyColumn: "currency",
     metrics: {
       total_amount: money("Order total"),
       subtotal_amount: money("Subtotal"),
@@ -172,6 +174,7 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     table: "rental_agreements",
     dateColumn: "pickup_at",
     dateFormat: "text",
+    currencyColumn: "currency",
     metrics: {
       total_amount: money("Rental total"),
       daily_rate: money("Daily rate"),
@@ -202,6 +205,7 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     table: "register_closures",
     dateColumn: "date",
     dateFormat: "text",
+    currencyColumn: "currency",
     metrics: {
       total_sales: money("Total sales"),
       cash_sales: money("Cash sales"),

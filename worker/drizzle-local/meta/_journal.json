@@ -239,6 +239,13 @@
       "when": 1795789048308,
       "tag": "0033_item_tax_group",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1795789357353,
+      "tag": "0034_record_currency",
+      "breakpoints": true
     }
   ]
 }

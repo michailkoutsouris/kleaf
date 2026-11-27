@@ -126,7 +126,7 @@ async function loadRecordedFiscalDocuments(db: Db, orgId: string) {
 /**
  * The period's sales that a recorded fiscal document covers but no issued
  * business document does: their lines as a document would show them, in the
- * business currency (a sale has no currency of its own).
+ * sale's own currency (the business currency it was made in).
  */
 async function undocumentedSales(
   db: Db,
@@ -173,7 +173,7 @@ async function undocumentedSales(
       customer: buildCustomerSnapshot(customerById.get(sale.customerPublicId ?? "") ?? null, "Walk-in customer"),
       lines,
       totals: calculateTotals(lines, { totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount) }),
-      currency,
+      currency: sale.currency ?? currency,
       fiscalDocuments: bySale.get(sale.publicId) ?? [],
     };
   });

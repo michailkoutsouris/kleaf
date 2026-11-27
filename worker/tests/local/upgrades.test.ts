@@ -324,6 +324,34 @@ describe("a business file LM Korvin can't use", () => {
   });
 });
 
+describe("upgrading to records that keep their currency", () => {
+  it("gives the sales and register closures made before it the business currency they were made in (SPE-12)", async () => {
+    const before = LATEST - 1; // the chain before 0034_record_currency
+    const path = join(await tempFolder(), "Pounds.korvin");
+    const older = service(await migrationChain(before));
+    await older.create(path, PASSPHRASE);
+    await older.lock();
+    const db = await inspect(path, { writable: true });
+    db.run("UPDATE settings SET currency = 'GBP'");
+    db.run(
+      `INSERT INTO register_closures (id, organization_id, created_at, public_id, date, cash_sales, card_sales, total_sales, closing_cash)
+       VALUES ('c1', 'local', 0, 'RCL-POUNDS01', '2026-06-01', 10, 0, 10, 10)`,
+    );
+    db.run("INSERT INTO customer_sales (id, organization_id, created_at, public_id, sale_date, amount) VALUES ('s1', 'local', 0, 'SAL-POUNDS01', '2026-06-01', 10)");
+    db.close();
+
+    const svc = service();
+    await svc.open(path);
+    await svc.unlock({ passphrase: PASSPHRASE });
+    await svc.lock();
+    const upgraded = await inspect(path);
+    expect(upgraded.all("SELECT currency FROM register_closures UNION ALL SELECT currency FROM customer_sales")).toEqual([
+      { currency: "GBP" },
+      { currency: "GBP" },
+    ]);
+  });
+});
+
 describe("restoring a backup from another version", () => {
   /** A backup the service `svc` writes of the unlocked business file at `path`. */
   async function backUp(svc: LocalService) {

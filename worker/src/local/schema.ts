@@ -170,6 +170,8 @@ export const customerSales = sqliteTable(
     paymentStatus: text(),
     paidAmount: money(),
     notes: text(),
+    // The business currency when the record was made (ISO 4217): a later change never relabels it.
+    currency: text(),
   },
   (t) => [
     index("cust_sales_org").on(t.organizationId),
@@ -305,6 +307,8 @@ export const repairOrders = sqliteTable(
     notes: text(),
     isActive: bool(),
     createdByUserId: text(),
+    // The business currency when the record was made (ISO 4217): a later change never relabels it.
+    currency: text(),
   },
   (t) => [
     index("ro_org").on(t.organizationId),
@@ -464,6 +468,8 @@ export const rentalAgreements = sqliteTable(
     notes: text(),
     isActive: bool(),
     createdByUserId: text(),
+    // The business currency when the record was made (ISO 4217): a later change never relabels it.
+    currency: text(),
   },
   (t) => [
     index("rental_org").on(t.organizationId),
@@ -1207,6 +1213,8 @@ export const registerClosures = sqliteTable(
     totalSales: money().notNull(),
     closingCash: money().notNull(),
     notes: text(),
+    // The business currency when the record was made (ISO 4217): a later change never relabels it.
+    currency: text(),
   },
   (t) => [
     index("reg_closures_org").on(t.organizationId),
