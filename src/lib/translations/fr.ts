@@ -3659,6 +3659,7 @@ export const fr: Record<string, string> = {
   "Offer": "Offre",
   "Loading…": "Chargement…",
   "Unit tracking": "Suivi des unités",
+  "Serial number": "Numéro de série",
   "Serial numbers": "Numéros de série",
   "Lots / batches (expiry)": "Lots (péremption)",
   "Changeable only while stock is 0. Movements then require serial/lot detail.": "Modifiable uniquement lorsque le stock est à 0. Les mouvements exigent ensuite le détail des numéros de série/lots.",

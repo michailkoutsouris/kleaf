@@ -24,6 +24,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { generatePublicIdCandidate, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
 import { addMonths, businessToday } from "../lib/zonedDateTime";
+import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runOrgMutation } from "../local/mutations";
 import {
@@ -595,6 +596,7 @@ const updateSerial: RpcHandler = async ({ pool, session, args }) => {
         });
       }
       const current = (await loadCurrent())!;
+      await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "inventory_serial", before: existing, after: current });
       return {
         result: serialResponse(current, today),
         entityKinds: ["inventorySerials"],

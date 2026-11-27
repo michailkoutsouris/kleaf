@@ -239,6 +239,16 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     cascadeRefs: [],
   },
 
+  // A serial's warranty and notes; its status moves only with stock movements.
+  inventory_serial: {
+    type: "inventory_serial",
+    table: "inventory_serials",
+    reversible: true,
+    label: (r) => firstOf(r.serialNumber, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
+  },
+
   // ── stock and money entities (undone by their own strategies), then the rest ──
   inventory_item: {
     type: "inventory_item",
