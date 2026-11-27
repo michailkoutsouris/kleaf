@@ -83,7 +83,8 @@ Read before you change anything:
   doesn't, or drops or renames a placeholder. It also pins every Greek and English
   string to its pre-split text. A new language is a new file there, registered in
   `translationTable`, in `LANGUAGES` (its own name and its native-speaker review)
-  and in the boot script's `shipped` list in `index.html`. The language picker marks
+  and in the boot script's `shipped` list in `public/boot.js` (`src/lib/i18n.test.ts`
+  fails while that list and `LANGUAGES` differ). The language picker marks
   a language beta while its `LANGUAGES` review is `pending`. When a native speaker's
   corrections are merged, replace that entry with `reviewed`, naming the reviewer
   and the date. Until the person picks one (in the sidebar's Settings menu, kept

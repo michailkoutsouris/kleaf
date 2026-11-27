@@ -164,3 +164,11 @@ describe("translation placeholders", () => {
     });
   });
 });
+
+describe("the boot script", () => {
+  it("knows exactly the shipped languages, so a remembered choice applies before the first paint", () => {
+    const boot = readFileSync("public/boot.js", "utf8");
+    const shipped = JSON.parse(boot.match(/var shipped = (\[[^\]]*\]);/)?.[1].replace(/'/g, '"') ?? "[]");
+    expect(shipped).toEqual(Object.keys(LANGUAGES));
+  });
+});
