@@ -3,7 +3,7 @@
 import * as React from "react";
 import { countries } from "country-data-list";
 import { CheckIcon, ChevronDown, Globe } from "@/components/ui/phosphor-icons";
-import { CircleFlag } from "react-circle-flags";
+import { CountryFlag } from "@/components/ui/country-flag";
 
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { SearchableCommandPopover } from "@/components/ui/searchable-command-popover";
@@ -162,7 +162,7 @@ const CountryDropdownComponent = (
           role="combobox"
           aria-expanded={open}
           className={cn(
-            "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-border-strong/70 focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between rounded-md border border-input bg-input px-[var(--control-px)] py-1.5 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-muted-foreground/50 focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
             slim && "h-8 w-20 px-3 text-xs",
             className,
           )}
@@ -170,12 +170,7 @@ const CountryDropdownComponent = (
         >
           {selectedCountry ? (
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <div className="inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full">
-                <CircleFlag
-                  countryCode={selectedCountry.alpha2.toLowerCase()}
-                  height={20}
-                />
-              </div>
+              <CountryFlag code={selectedCountry.alpha2} />
               {!slim ? (
                 <span className="truncate">
                   {formatCountryDisplayName(selectedCountry.alpha3) ||
@@ -229,12 +224,7 @@ const CountryDropdownComponent = (
             onSelect={() => handleSelect(option)}
           >
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <div className="inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full">
-                <CircleFlag
-                  countryCode={option.alpha2.toLowerCase()}
-                  height={20}
-                />
-              </div>
+              <CountryFlag code={option.alpha2} />
               <span className="truncate">{option.displayLabel}</span>
             </div>
             <CheckIcon

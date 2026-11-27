@@ -29,12 +29,6 @@ vi.mock("@/lib/i18n", () => ({
     (translations as Record<string, Record<string, string>>)[i18nState.language]?.[key] || key,
 }));
 
-vi.mock("react-circle-flags", () => ({
-  CircleFlag: ({ countryCode }: { countryCode: string }) => (
-    <div data-testid={`flag-${countryCode}`} />
-  ),
-}));
-
 describe("CountryDropdown", () => {
   beforeEach(() => {
     i18nState.language = "en";
