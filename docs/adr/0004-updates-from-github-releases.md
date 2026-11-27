@@ -4,6 +4,8 @@ LM Korvin is otherwise fully offline, but it updates itself. At launch and once 
 
 We chose this over "no network at all" because an offline-only app depends on its users to install security fixes by hand. Electron needs a new Chromium release roughly every 8 weeks, and people rarely reinstall that often. The cost is a small, documented network surface: no business data is sent, and the request reveals the app version and the user's IP address to GitHub.
 
+Every package the project ships updates itself, so Windows gets the NSIS installer only. An MSI copy cannot use electron-updater, and its users would have been left on manual reinstalls.
+
 ## Considered options
 
 - **No update check (the original round 2 decision):** fully offline, but Chromium fixes reach only people who reinstall by hand.

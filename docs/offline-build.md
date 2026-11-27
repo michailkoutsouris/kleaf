@@ -14,7 +14,7 @@ then installs from the cache with `--offline` and runs `bun run build`,
 | --- | --- | --- |
 | The app's interface (a single-page app) | `bun run build` | `dist/` |
 | The desktop app from source: the interface, the Electron shell and the local service | `bun run desktop:build` | `dist/`, `desktop/build/` and `worker/build/desktop/` |
-| The unsigned installers for this operating system: dmg (and the zip macOS updates from) on macOS, NSIS and MSI on Windows, AppImage, deb and rpm on Linux | `bun run desktop:package` (add `--x64` or `--arm64`) | `desktop/build/release/` |
+| The unsigned installers for this operating system: dmg (and the zip macOS updates from) on macOS, NSIS on Windows, AppImage, deb and rpm on Linux | `bun run desktop:package` (add `--x64` or `--arm64`) | `desktop/build/release/` |
 
 `bun run desktop` builds the desktop app the same way and starts it with
 Electron. Signed checksums, the SBOM and build attestations arrive with ticket
@@ -68,7 +68,7 @@ bun run desktop:package --x64      # or another one
 
 electron-builder then keeps the Electron zip of each architecture in
 Electron's download cache, and its packaging tools (dmg-builder on macOS, NSIS
-and WiX on Windows, the AppImage tools and fpm on Linux) in its own cache:
+on Windows, the AppImage tools and fpm on Linux) in its own cache:
 `~/Library/Caches/electron-builder` on macOS, `~/.cache/electron-builder` on
 Linux, `%LOCALAPPDATA%\electron-builder\Cache` on Windows (or the folder in
 `ELECTRON_BUILDER_CACHE`). The Electron zips are checked against the SHA-256

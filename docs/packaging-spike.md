@@ -11,6 +11,10 @@ of the `Desktop packages` workflow on branch `ticket/11`; its
 `measurements-*` artifacts hold the raw numbers. Earlier runs on the branch
 found the failed items below.
 
+Since that run, Windows ships the NSIS installer only. An MSI install could
+never update itself (`docs/updates.md`), so the MSI target is gone; the MSI
+figures below are what that run measured.
+
 ## How it is checked
 
 `.github/workflows/desktop.yml` runs one job per target on GitHub-hosted
@@ -237,7 +241,7 @@ amended for Windows and Linux; macOS keeps its document package.
   folder marked system, which is what makes Explorer read it (read-only would
   too, but stops programs deleting the folder); on Linux a `.directory` file
   with `Icon=lm-korvin` and the type name for KDE. Neither holds records.
-- The NSIS installer and the MSI register an Explorer verb, "Open in LM
+- The NSIS installer registers an Explorer verb, "Open in LM
   Korvin", for folders whose name matches `*.korvin`
   (`HKCU\Software\Classes\Directory\shell\LMKorvin.Open`, `AppliesTo`
   `System.FileName:"*.korvin"`), and remove it on uninstall. The Linux desktop
@@ -405,8 +409,8 @@ while it derived the key drops the key and answers `LOCKED`
   true`). Ubuntu 22.04 allows unprivileged user namespaces; Ubuntu 24.04
   restricts them through AppArmor, where the deb installs the AppArmor profile
   electron-builder ships and the AppImage needs one from the person.
-- **Windows file type.** The NSIS and MSI installers register no `.korvin`
-  file type; they add the "Open in LM Korvin" folder verb instead (item 1).
+- **Windows file type.** The NSIS installer registers no `.korvin`
+  file type; it adds the "Open in LM Korvin" folder verb instead (item 1).
 - **Unsigned.** Nothing is signed yet. macOS arm64 runs only because the
   packaging signs the bundle ad hoc again after flipping its fuses; Gatekeeper
   still blocks a downloaded copy until the person allows it.

@@ -24,8 +24,8 @@ This page says what that check does, what it reveals and how to turn it off.
   whether or not it was open when the update installed.
 - Nothing installs on its own: quitting without choosing Restart to update
   keeps the current version, and the next launch offers the update again.
-- A copy installed from the MSI package does not check: a newer MSI package
-  updates it.
+- Every copy can update itself: on Windows LM Korvin ships only the NSIS
+  installer, never an MSI, so no Windows copy is left without updates.
 
 ## What the check reveals
 

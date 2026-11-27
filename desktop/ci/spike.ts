@@ -308,7 +308,7 @@ const installOffline = (label: string, command: string[], { blocked }: { blocked
   offlineChecked(command, `install ${label}`, { app: blocked ?? command[0] });
 
 function releasePackages() {
-  const packages = readdirSync(RELEASE).filter((name) => /\.(dmg|exe|msi|AppImage|deb|rpm)$/.test(name));
+  const packages = readdirSync(RELEASE).filter((name) => /\.(dmg|exe|AppImage|deb|rpm)$/.test(name));
   if (packages.length === 0) throw new Error(`No packages in ${RELEASE}`);
   return packages;
 }
@@ -320,7 +320,7 @@ const find = (ext: string) => {
   return join(process.cwd(), RELEASE, name);
 };
 
-/** Where the Windows installers put the app's executable, once it is there. */
+/** Where the NSIS installer puts the app's executable, once it is there. */
 const windowsExe = () => {
   const local = process.env.LOCALAPPDATA!;
   return [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
@@ -374,19 +374,8 @@ async function install() {
     await smoke(kept, "dmg", { updates: false });
   } else if (platform === "win32") {
     const where = windowsExe;
-    const msiexec = "C:\\Windows\\System32\\msiexec.exe";
-    const msi = find(".msi");
-    // cmd's start /wait: the installers are GUI programs, which cmd would not wait for.
-    const msiLog = join(process.cwd(), MEASUREMENTS, `msi-install-${target}.log`);
-    await installOffline("msi", ["start", "/wait", '""', msiexec, "/i", `"${msi}"`, "/qn", "/norestart", "/l*v", `"${msiLog}"`], { blocked: msiexec });
-    installed.msi = where() ?? "";
-    if (!installed.msi) throw new Error("The MSI installed no LM Korvin.exe");
-    openActions.msi = expectOpenAction("msi", true);
-    await checkInstalledFuses(installed.msi, "msi");
-    await smoke(installed.msi, "msi");
-    run(msiexec, ["/x", msi, "/qn", "/norestart"]);
-    expectOpenAction("msi uninstall", false);
     const nsis = find(".exe");
+    // cmd's start /wait: the installer is a GUI program, which cmd would not wait for.
     await installOffline("nsis", ["start", "/wait", '""', `"${nsis}"`, "/S"], { blocked: nsis });
     // The NSIS installer may return before its files are all in place.
     for (let i = 0; i < 60 && !where(); i++) await new Promise((resolve) => setTimeout(resolve, 1_000));
