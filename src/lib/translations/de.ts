@@ -4725,4 +4725,9 @@ export const de: Record<string, string> = {
   "Document issued": "Beleg ausgestellt",
   "Couldn't issue the document": "Der Beleg konnte nicht ausgestellt werden",
   "Save series": "Nummernkreise speichern",
+  "Notice on documents": "Hinweis auf Belegen",
+  "Documents you issue carry this notice. Documents already issued keep the one they were issued with.": "Belege, die Sie ausstellen, tragen diesen Hinweis. Bereits ausgestellte Belege behalten den, mit dem sie ausgestellt wurden.",
+  "Your business country requires certified software or an online channel for tax documents, so every document carries it.": "Das Land Ihres Unternehmens verlangt für Steuerbelege zertifizierte Software oder einen Online-Kanal, daher trägt jeder Beleg den Hinweis.",
+  "Your business country has no preset, so the notice makes no claim either way. Turn it off if documents you issue yourself are valid where you work.": "Für das Land Ihres Unternehmens gibt es keine Vorgabe, daher behauptet der Hinweis weder das eine noch das andere. Schalten Sie ihn aus, wenn selbst ausgestellte Belege dort gelten, wo Sie arbeiten.",
+  "Print the notice on documents": "Hinweis auf Belegen drucken",
 };

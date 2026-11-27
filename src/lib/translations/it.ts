@@ -4725,4 +4725,9 @@ export const it: Record<string, string> = {
   "Document issued": "Documento emesso",
   "Couldn't issue the document": "Impossibile emettere il documento",
   "Save series": "Salva serie",
+  "Notice on documents": "Avviso sui documenti",
+  "Documents you issue carry this notice. Documents already issued keep the one they were issued with.": "I documenti che emetti riportano questo avviso. Quelli già emessi mantengono quello con cui sono stati emessi.",
+  "Your business country requires certified software or an online channel for tax documents, so every document carries it.": "Il paese della tua attività richiede un software certificato o un canale online per i documenti fiscali, quindi ogni documento lo riporta.",
+  "Your business country has no preset, so the notice makes no claim either way. Turn it off if documents you issue yourself are valid where you work.": "Il paese della tua attività non ha un'impostazione predefinita, quindi l'avviso non afferma nulla in un senso o nell'altro. Disattivalo se i documenti che emetti tu sono validi dove lavori.",
+  "Print the notice on documents": "Stampa l'avviso sui documenti",
 };

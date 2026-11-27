@@ -5992,4 +5992,9 @@ export const el: Record<string, string> = {
   "Document issued": "Το παραστατικό εκδόθηκε",
   "Couldn't issue the document": "Δεν ήταν δυνατή η έκδοση του παραστατικού",
   "Save series": "Αποθήκευση σειρών",
+  "Notice on documents": "Σημείωση στα παραστατικά",
+  "Documents you issue carry this notice. Documents already issued keep the one they were issued with.": "Τα παραστατικά που εκδίδετε φέρουν αυτή τη σημείωση. Όσα έχουν ήδη εκδοθεί κρατούν εκείνη με την οποία εκδόθηκαν.",
+  "Your business country requires certified software or an online channel for tax documents, so every document carries it.": "Η χώρα της επιχείρησής σας απαιτεί πιστοποιημένο λογισμικό ή ηλεκτρονικό κανάλι για τα φορολογικά στοιχεία, γι' αυτό κάθε παραστατικό τη φέρει.",
+  "Your business country has no preset, so the notice makes no claim either way. Turn it off if documents you issue yourself are valid where you work.": "Η χώρα της επιχείρησής σας δεν έχει προεπιλογή, οπότε η σημείωση δεν ισχυρίζεται τίποτα. Απενεργοποιήστε την αν τα παραστατικά που εκδίδετε μόνοι σας ισχύουν εκεί που εργάζεστε.",
+  "Print the notice on documents": "Εκτύπωση της σημείωσης στα παραστατικά",
 };

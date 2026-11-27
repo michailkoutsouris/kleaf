@@ -5866,4 +5866,9 @@ export const en: Record<string, string> = {
   "Document issued": "Document issued",
   "Couldn't issue the document": "Couldn't issue the document",
   "Save series": "Save series",
+  "Notice on documents": "Notice on documents",
+  "Documents you issue carry this notice. Documents already issued keep the one they were issued with.": "Documents you issue carry this notice. Documents already issued keep the one they were issued with.",
+  "Your business country requires certified software or an online channel for tax documents, so every document carries it.": "Your business country requires certified software or an online channel for tax documents, so every document carries it.",
+  "Your business country has no preset, so the notice makes no claim either way. Turn it off if documents you issue yourself are valid where you work.": "Your business country has no preset, so the notice makes no claim either way. Turn it off if documents you issue yourself are valid where you work.",
+  "Print the notice on documents": "Print the notice on documents",
 };
