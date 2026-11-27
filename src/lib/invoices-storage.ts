@@ -220,15 +220,7 @@ export async function createRepairOrderInvoice(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     rpcApi.invoices.createRepairOrderInvoice,
-    stripUndefined({
-      id,
-      paymentMethod: options.paymentMethod,
-      language: options.language,
-      issueDate: options.issueDate,
-      dueDate: options.dueDate,
-      notes: options.notes,
-      clientMutationId: createClientMutationId(),
-    }),
+    stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
   );
   upsertRpcListRow("invoices.listInvoices", saved);
   // An order invoiced before it was completed takes its parts out of stock now.
@@ -252,22 +244,7 @@ export async function createVehicleSaleInvoice(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     rpcApi.invoices.createVehicleSaleInvoice,
-    stripUndefined({
-      id,
-      soldToCustomerId: options.soldToCustomerId,
-      soldPrice: options.soldPrice,
-      soldAt: options.soldAt,
-      paymentMethod: options.paymentMethod,
-      taxGroupId: options.taxGroupId,
-      language: options.language,
-      issueDate: options.issueDate,
-      dueDate: options.dueDate,
-      notes: options.notes,
-      invoiceId: options.invoiceId,
-      customerSaleId: options.customerSaleId,
-      customerSaleItemId: options.customerSaleItemId,
-      clientMutationId: createClientMutationId(),
-    }),
+    stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
   );
   upsertRpcListRow("invoices.listInvoices", saved);
   // It sells the listing's vehicle first when the listing is not sold yet.
@@ -290,22 +267,7 @@ export async function createVehicleRentalInvoice(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     rpcApi.invoices.createVehicleRentalInvoice,
-    stripUndefined({
-      id,
-      actualReturnAt: options.actualReturnAt,
-      returnMileage: options.returnMileage,
-      finalAmount: options.finalAmount,
-      damageNotes: options.damageNotes,
-      paymentMethod: options.paymentMethod,
-      language: options.language,
-      issueDate: options.issueDate,
-      dueDate: options.dueDate,
-      notes: options.notes,
-      invoiceId: options.invoiceId,
-      customerSaleId: options.customerSaleId,
-      customerSaleItemId: options.customerSaleItemId,
-      clientMutationId: createClientMutationId(),
-    }),
+    stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
   );
   upsertRpcListRow("invoices.listInvoices", saved);
   // It closes the rental first when it is not completed yet, checking the vehicle out.

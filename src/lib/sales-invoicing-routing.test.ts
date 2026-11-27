@@ -317,6 +317,19 @@ describe("invoice creators server-authoritative routing", () => {
     );
   });
 
+  // A new draft option reaches every creator without editing each one.
+  it.each(["createRepairOrderInvoice", "createVehicleSaleInvoice", "createVehicleRentalInvoice"] as const)(
+    "%s forwards every draft option",
+    async (creator) => {
+      rpcMutationMock.mockResolvedValue({ publicId: "INV-3" });
+      const storage = await import("./invoices-storage");
+      const options = { draft: true, language: "en" as const, issueDate: "2026-11-02", dueDate: "2026-12-02", notes: "Thanks" };
+
+      await storage[creator]("SRC-1", options);
+      expect(rpcMutationMock.mock.calls[0][1]).toEqual({ id: "SRC-1", ...options, clientMutationId: "cmid-test" });
+    },
+  );
+
   it("routes deleteInvoice with id and mutation id only", async () => {
     rpcMutationMock.mockResolvedValue({ success: true });
     const { deleteInvoice } = await import("./invoices-storage");
