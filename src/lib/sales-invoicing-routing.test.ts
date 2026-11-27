@@ -9,17 +9,9 @@ const createClientMutationIdMock = vi.hoisted(() => vi.fn(() => "cmid-test"));
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
-  class RpcAuthUnavailableError extends Error {
-    sessionExpired: boolean;
-    constructor(message = "Authentication is unavailable", sessionExpired = false) {
-      super(message);
-      this.sessionExpired = sessionExpired;
-    }
-  }
   return {
     rpcApi: api,
     isRpcConfigured: true,
-    RpcAuthUnavailableError,
     createClientMutationId: () => createClientMutationIdMock(),
     rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
@@ -316,6 +308,19 @@ describe("invoice creators server-authoritative routing", () => {
       ]),
     );
   });
+
+  // A new draft option reaches every creator without editing each one.
+  it.each(["createRepairOrderInvoice", "createVehicleSaleInvoice", "createVehicleRentalInvoice"] as const)(
+    "%s forwards every draft option",
+    async (creator) => {
+      rpcMutationMock.mockResolvedValue({ publicId: "INV-3" });
+      const storage = await import("./invoices-storage");
+      const options = { draft: true, language: "en" as const, issueDate: "2026-11-02", dueDate: "2026-12-02", notes: "Thanks" };
+
+      await storage[creator]("SRC-1", options);
+      expect(rpcMutationMock.mock.calls[0][1]).toEqual({ id: "SRC-1", ...options, clientMutationId: "cmid-test" });
+    },
+  );
 
   it("routes deleteInvoice with id and mutation id only", async () => {
     rpcMutationMock.mockResolvedValue({ success: true });

@@ -80,7 +80,9 @@ Read before you change anything:
   UI text adds its key to all six language files in the same change**, with a real
   translation and the English text's `{{name}}`/`{name}` placeholders unchanged.
   `src/lib/i18n.test.ts` fails when a language lacks an English key, has one English
-  doesn't, or drops or renames a placeholder. It also pins every Greek and English
+  doesn't, or drops or renames a placeholder, and for a key no string literal in
+  the code uses: a change that removes UI text removes its key from all six files
+  (and from `i18n.before-split.json`). It also pins every Greek and English
   string to its pre-split text. A new language is a new file there, registered in
   `translationTable`, in `LANGUAGES` (its own name and its native-speaker review)
   and in the boot script's `shipped` list in `public/boot.js` (`src/lib/i18n.test.ts`
@@ -122,10 +124,12 @@ Read before you change anything:
   record's own currency for a document; `formatMoney(amount, null)` shows a
   plain number, never a made-up currency. A total over records that carry
   their own currency is one total per currency (`formatTotalsByCurrency`), never
-  a sum across currencies. The euro lives only in the country preset data:
+  a sum across currencies. Changing it relabels nothing: customer sales, repair
+  orders, rental agreements and register closures keep the business currency
+  they were made in (`currency`), as purchase orders, bookings and documents do,
+  and a document takes its source's. The euro lives only in the country preset data:
   `tools/currency-literals.test.ts` fails on a euro sign, an `EUR` literal, a
-  euro icon or the word euro in UI, handler or desktop code (the EPC payment
-  QR's one standard line aside).
+  euro icon or the word euro in UI, handler or desktop code.
 
 ### Source of truth
 
@@ -175,10 +179,12 @@ later browser view are thin adapters over it. Its interface is
   followed by `foreign_key_check` and `integrity_check`; any failure rolls it
   all back (`BUSINESS_FILE_UPGRADE_FAILED`, details `{ schemaVersion,
   appSchemaVersion }`), so the file stays at its old version and the version
-  that wrote it still opens it. When a backup folder is chosen, a
-  "before upgrade" backup of the file as it was is written first (never
-  pruned; a failed one doesn't stop the upgrade) and `unlock` returns that
-  attempt. This is the one backup-before-migrate step: the update flow uses
+  that wrote it still opens it. A "before upgrade" backup of the file as it
+  was is written first (never pruned): into the backup folder, or beside the
+  business file when none is chosen or it can't be reached; when neither can
+  be written the upgrade is refused (`BUSINESS_FILE_UPGRADE_FAILED`, nothing
+  changed), so every business file a new version opens is backed up first,
+  not only the one open at Restart to update. `unlock` returns that attempt. This is the one backup-before-migrate step: the update flow uses
   it, not its own. Restore upgrades the staged copy before it becomes a
   business file, so a newer backup is refused before anything is created.
   `createLocalService({ migrationsFolder })` runs another chain (tests make
@@ -189,8 +195,12 @@ later browser view are thin adapters over it. Its interface is
   recovery slots (never a device slot), a `VACUUM INTO` snapshot taken on the
   read connection (still encrypted with the data key, integrity-checked,
   written under a temporary name, flushed, renamed) and a SHA-256. Closing a
-  business file (`lock()`, so also quit and idle lock) writes the day's
-  automatic backup when a folder is chosen and returns that attempt; only the
+  business file (`lock()`, so also quit and idle lock: the last moment the
+  data key is held) writes the day's automatic backup when a folder is chosen
+  and the day has none, the last attempt failed or a call committed a change
+  since this unlock's last one, and returns that attempt (null when none was
+  due). A later automatic backup the same day replaces the earlier one, so the
+  folder keeps one a day holding everything entered before the close; only the
   14 newest automatic backups this file wrote are kept. Restore refuses
   `NOT_A_BACKUP`, `BACKUP_VERSION_UNSUPPORTED`, `BACKUP_DAMAGED` (checksum or
   integrity check) and wrong secrets before creating anything, and always
@@ -235,7 +245,22 @@ later browser view are thin adapters over it. Its interface is
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
   renders), `HTTP_ERROR` (a handler's own `HttpError`), `INTERNAL_ERROR` (also
-  for an unmapped unique or foreign-key violation).
+  for an unmapped unique or foreign-key violation). Business files and backups:
+  `BUSINESS_FILE_EXISTS` (creating one in a folder that is not new or empty),
+  `NO_BUSINESS_FILE` (none open), `PASSPHRASE_REQUIRED`, `NO_BACKUP_FOLDER`,
+  `BACKUP_FOLDER_UNAVAILABLE` (the chosen folder doesn't exist),
+  `BACKUP_FAILED`, `BACKUP_NOT_FOUND` (the backup file can't be read).
+  Dispatch and the mutation contract: `INVALID_CHANGE_SOURCE`,
+  `READ_CANNOT_WRITE` (a read tried to write), `MUTATION_SCOPE_REQUIRED`,
+  `INVALID_MUTATION_POLICY`, `UNEXPECTED_VERSION_PRECONDITION` (an
+  `expectedVersion` sent to an RPC that takes none), `PRECONDITION_REQUIRED`
+  (one that needs it got none), `INVALID_EXPECTED_VERSION`,
+  `MUTATION_IN_PROGRESS`, `RECEIPT_CLAIM_FAILED`, `RECEIPT_STATE_CONFLICT`.
+  Adapters and agents: `NOT_FOUND` (an adapter route or operation that doesn't
+  exist), `TOOL_NOT_FOUND` (an unknown agent tool), `CONNECTOR_UNSUPPORTED`
+  (no local connector on this platform), `CONNECTOR_FOLDER_UNSAFE` (its folder
+  belongs to another account). `worker/tests/error-codes-documented.test.ts`
+  fails when a code raised in `worker/src` is missing here.
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
   takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
   `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule
@@ -447,8 +472,8 @@ catalog item's `vatRate`. A payment is the sale's
 `receivables.getAging` groups what is open by customer and age bucket on the
 business date. `receivables.getReminder({ customerId, language })` is a read
 that prepares a payment reminder (the address on file, a subject and a body
-naming the customer and what they owe, in the document language, `el` or
-`en`) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
+naming the customer and what they owe, in the document language, one of the
+interface's six) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
 email draft (`korvinDesktop.emailDraft` with no document: a `mailto:` draft)
 or prints it as a letter (the `korvin-print-only` sheet). Nothing is sent. The
 Sales page's read is `pageData.getReportsPageData`, and the calendar shows
@@ -538,7 +563,12 @@ issued one (`createCreditNote`: it copies the original's lines, totals and
 customer and references it by `relatedInvoicePublicId`; one per document,
 never for a credit note, a delivery note, a draft or a cancelled document), a
 delivery note with its status (`createDeliveryNote`, `updateDeliveryStatus`),
-the document language and removal. Each create takes `draft: true` to save the document
+the document language and removal. A document (and a quote, by its
+`language`) is in any of the interface's six languages; its fixed wording,
+from the labels it snapshots to the PDF, print, email-draft and reminder
+templates, is `src/shared/document-wording.ts`, one block per language, and
+nothing else hard-codes a language (the amount in words prints only for Greek
+and English, which have number words). Each create takes `draft: true` to save the document
 unnumbered with no issuer details, whatever the business profile holds;
 `invoices.issueInvoice` issues a draft. Issuing (a create without `draft`, or
 `issueInvoice`) needs the business profile's company name, street, city,
@@ -578,8 +608,10 @@ undoing a sale's recording waits while one covers it. The window
 (`FiscalDocumentsDialog`, from the Sales and Invoicing rows) labels every
 record "Entered by you, not verified", and no wording says a tax authority
 confirmed it. The app's own business documents never print an authority mark,
-a tax-authority QR code or a fiscal document-type code (`mydataDocType`, which
-new documents no longer store, is never printed): `renderDocumentPdf` makes the PDF the
+a QR code of any kind or a fiscal document-type code (`mydataDocType`, which
+new documents no longer store, is never printed); a payable document prints
+the business's bank account (Settings > Bank account) and its RF payment
+reference as text (`documentPayment`, `src/lib/payment-details.ts`): `renderDocumentPdf` makes the PDF the
 Invoicing page saves and emails, and Print shows the same document on the
 print sheet (`InvoicePreview`). Tests:
 `worker/tests/local/fiscal-documents.test.ts`,
@@ -600,7 +632,7 @@ business documents (drafts, cancelled documents and delivery notes stay out;
 credit notes count negative), each with the recorded fiscal documents
 covering it or its sale, under headings saying the owner entered them and
 nothing verified them; a sale with a recorded fiscal document and no
-business document is a row of its own, in the business currency. Nothing the
+business document is a row of its own, in the sale's currency. Nothing the
 web era's transmission stored (the document-type code, its mark) is read.
 Expenses take the business currency when they name none, and the tax summary
 is one block per currency: no total adds two currencies together. Every CSV
@@ -653,9 +685,11 @@ and `desktop/e2e/bookings.spec.ts`.
 
 **The dashboard and Needs attention** (`routes/dashboard.ts`,
 `routes/reminders.ts`, spec stories 110-111) run on the business file.
-`pageData.getDashboardPageData` reads the Expenses tab's suppliers and bills,
+`pageData.getDashboardPageData` reads the Expenses tab's suppliers and
+expenses (each with its currency, the business currency when it names none),
 the register closures as each day's takings and the settings, and totals
-today, this month and all time on the business date.
+today, this month and all time on the business date. What is unpaid is never
+added across currencies: `unpaidAmounts` has one total per currency.
 `reminders.listReminders` computes Needs attention when it is read, by
 category: low stock (`low_stock`), sales unpaid after 30 days (`receivable`),
 unpaid bills (`bill_due`), appointments within 2 days (`appointment`),
@@ -694,8 +728,8 @@ deletion (`DELETE_BLOCKED`). The projection shows records only from modules
 on the business file (customers, sales, register closures, appointments,
 bookings, rentals and sales listings so far). Leads (`LED-`) move through new,
 contacted, offer, won and lost, each stage change logged as a lead activity
-(`LDA-`); `crm.convertLead` creates one customer (a repeated conversion
-returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
+(`LDA-`); `crm.convertLead` creates one customer in the business country
+(none for Other; a repeated conversion returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
 by that day, soonest first. Events, local calendars, leads and lead
 activities are in History and undo there. The calendar file export
 (`src/lib/calendar-export.ts`) is a browser-style download, so it goes
@@ -794,7 +828,9 @@ anything in the product itself:
   and a replayed client mutation id returns the grant without it.
   `revokeGrant` cuts the agent off at its next call; `listGrants` lists the
   live ones with `clientLabel`, what the agent's client last reported about
-  itself, a display label only. Grants are access settings, not in History.
+  itself this run, a display label only, held in the service's memory (an
+  agent's read writes nothing to the business file). Grants are access
+  settings, not in History.
 - *Tools* (`src/local/agent-tools.ts`) keep the old assistant's registry
   shape (`name`, `description`, `input_schema`, `annotations`, `rpc`,
   `buildArgs`). `runAgentTool` checks the token on every call and runs the RPC
@@ -820,7 +856,8 @@ anything in the product itself:
 - *The bridge* `lmk-mcp` (`worker/native/lmk-mcp.c`) is what an agent's
   client starts, with the token as `LMK_GRANT`. It relays to the connector and
   never starts the app. With no app to reach, it lists the tools and answers
-  every call with the locked error itself. `worker/native/build.ts` builds it
+  every call with the locked error itself, and when the app goes away it
+  answers the requests it had relayed and not yet seen answered the same way. `worker/native/build.ts` builds it
   and the addon with `cc` (the test setup and `desktop/build.mjs` run it), and
   the packages ship the bridge as a resource, a second binary to sign (#66).
 - Tests: `worker/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
@@ -836,10 +873,13 @@ anything in the product itself:
 files as `GET /api/files/<id>`, so the SPA
 runs on the local service with the RPC client unchanged. `bun run dev:local`
 (root or `worker/`) opens or creates `worker/dev-business.korvin` (git-ignored;
-`KORVIN_BUSINESS_FILE` and `KORVIN_PASSPHRASE` override it, the default
-passphrase is "development only"; a new one's business country is
+`KORVIN_BUSINESS_FILE` overrides it; a new one's business country is
 `KORVIN_COUNTRY`, Greece by default) and listens on `127.0.0.1:8787`, where
-`bun run dev` proxies `/api`. It runs on Node through `tsx`.
+`bun run dev` proxies `/api`. It runs on Node through `tsx`. It has no
+sign-in or pairing (it is not the deferred browser view), so it serves only a
+business file whose passphrase is public, the development one ("development
+only") or the sample's (`src/local/dev-unlock.ts`), and answers only JSON
+bodies sent to a loopback host name, which a web page elsewhere can't forge.
 
 A business file is a folder: `business.db` (SQLCipher v4 format through
 SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
@@ -1123,6 +1163,11 @@ The client trusts the server. A correct flow:
   one (deterministic ids replay stale server receipts). Await the result; surface
   errors via toast. Client-generated publicIds (e.g. `createClientPublicId("CUS")`)
   are fine; the server treats them as idempotency hints.
+- **Edits carry their version:** a record the window edits comes with its
+  `version`, and the save sends it as `expectedVersion`, so an edit made on a
+  version another window already changed is refused (`VERSION_CONFLICT`, which
+  `RpcConflictDialog` shows) instead of overwriting it. Tests:
+  `src/lib/version-routing.test.ts`, `worker/tests/local/concurrency.test.ts`.
 - **Optimistic UI** is opt-in per latency-sensitive interaction via TanStack
   `onMutate`/rollback, not a global default. Most dialog saves just await + spinner.
 
@@ -1271,6 +1316,10 @@ dialog still saves `vatRate` (the group's tax on a net of 100) for the
 documents #45 moves onto the engine. Tests: `worker/tests/local/taxes.test.ts`,
 `src/lib/taxes-routing.test.ts`, `src/components/settings/TaxSettingsCard.test.tsx`.
 
+New customers and suppliers start in the business country, and a phone typed
+without its country code is read as one of its numbers (`businessCountryAlpha3`
+/ `businessCountryAlpha2` in `src/lib/business-countries.ts`, kept on the
+setting by `useBusinessCountrySync`; none for Other).
 The customer and supplier forms check a tax ID against the preset of the
 record's country (`taxIdWarning`, `src/lib/tax-id-warning.ts`, on this
 computer only). A mismatch shows a warning naming the preset's tax-ID label and

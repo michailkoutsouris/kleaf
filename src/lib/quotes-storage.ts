@@ -5,6 +5,7 @@ import { invalidateRpc } from "@/lib/query-client";
 import { CUSTOMER_SALE_RPC_QUERIES } from "@/lib/storage";
 import type { DocumentNotice } from "@/shared/business-documents";
 import type { LineTax } from "@/shared/tax-engine";
+import type { DocumentLanguage } from "@/shared/document-wording";
 
 export type QuoteStatus = "draft" | "sent" | "accepted" | "declined";
 
@@ -26,6 +27,8 @@ export type QuoteLine = {
 };
 
 export type QuoteRecord = {
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   id: string;
   /** Its number in the quote series, given when it was first saved. */
   documentNumber?: string;
@@ -44,16 +47,21 @@ export type QuoteRecord = {
   acceptedSalePublicId?: string;
   /** The validity notice it was issued with (when first saved), or none. */
   notice?: DocumentNotice;
+  /** The language the quote is written in. */
+  language?: DocumentLanguage;
   items?: QuoteLine[];
   /** Product names on the quote — returned by listQuotes for the table column. */
   itemNames?: string[];
 };
 
 export type QuoteSavePayload = {
+  /** An edit: the version the record was opened at. */
+  version?: number;
   id?: string;
   customerId?: string;
   issueDate?: string;
   validUntil?: string;
+  language?: DocumentLanguage;
   notes?: string;
   items: Array<{
     catalogItemId: string;
@@ -75,8 +83,10 @@ export async function saveQuote(payload: QuoteSavePayload): Promise<QuoteRecord>
     customerId: payload.customerId,
     issueDate: payload.issueDate,
     validUntil: payload.validUntil,
+    language: payload.language,
     notes: payload.notes,
     items: payload.items,
+    ...(payload.version != null ? { expectedVersion: payload.version } : {}),
     clientMutationId: createClientMutationId(),
   });
   invalidateRpc(QUOTE_QUERIES);

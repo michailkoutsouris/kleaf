@@ -22,7 +22,8 @@ The first of these that names a group:
    agreement or vehicle sales listing);
 2. the customer (their Tax group, for example an exempt one; a purchase order
    has no customer, so it skips this step);
-3. the catalog item (its Tax group; an inventory part carries none);
+3. the item: a catalog item's Tax group, or an inventory item's (on a purchase
+   order line or a repair order's part line);
 4. the business default group.
 
 ## How the tax is computed

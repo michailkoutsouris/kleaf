@@ -4,10 +4,12 @@
 // by the owner and not verified), the expenses journal, the tax summary (one
 // block per currency, never a total across two) and, when there are any, the
 // staff hours. The dialog saves each one through a native save dialog.
-import type { AccountantExport } from "./accountant-storage";
+import { pickWording, TAX_KIND_LABELS } from "@/shared/tax-engine";
+
+import type { AccountantExport, TaxColumn } from "./accountant-storage";
 import { buildCsvContent, type CsvCell, type CsvFormat } from "./csv-export";
 import { FISCAL_DOCUMENT_CHANNELS } from "./fiscal-documents-storage";
-import { t } from "./i18n";
+import { getLanguage, t } from "./i18n";
 
 export interface CsvFile {
   filename: string;
@@ -16,6 +18,21 @@ export interface CsvFile {
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const joined = (values: string[]) => values.join(" | ");
+
+/**
+ * A tax column's name: the tax code's label in the interface language (a
+ * line from before the tax engine has only its rate), with the rate when the
+ * label lacks it, and the kind when no tax is charged, so exempt,
+ * reverse-charge and zero-rated sales read apart.
+ */
+function taxColumnName({ label, rate, kind }: TaxColumn): string {
+  const name = (label && pickWording(label, getLanguage())) || `${rate}%`;
+  if (kind === "zero" || kind === "exempt" || kind === "reverse-charge") {
+    const kindName = t(TAX_KIND_LABELS[kind]);
+    return name === kindName ? name : `${name} (${kindName})`;
+  }
+  return name.includes(`${rate}%`) ? name : `${name} ${rate}%`;
+}
 
 export function accountantCsvFiles(
   data: AccountantExport,
@@ -26,14 +43,18 @@ export function accountantCsvFiles(
     filename: `${name}-${period.from}_${period.to}.csv`,
     content: buildCsvContent(headers, rows, format),
   });
-  const rates = [...new Set(data.salesRows.flatMap((r) => Object.keys(r.vatBreakdown)))].sort((a, b) => Number(b) - Number(a));
+  // One column per tax code (described in the tax summary), never one per summed rate.
+  const described = new Map(data.taxSummary.flatMap((summary) => summary.sales).map((column) => [column.key, column]));
+  const columns = [...new Set(data.salesRows.flatMap((r) => Object.keys(r.vatBreakdown)))]
+    .map((key): TaxColumn => described.get(key) ?? { key, label: null, rate: Number(key) || 0, kind: null })
+    .sort((a, b) => b.rate - a.rate || a.key.localeCompare(b.key));
 
   const files = [
     file(
       "sales",
       [
         t("Date"), t("Document"), t("Kind"), t("Customer"), t("Tax ID"),
-        ...rates.flatMap((r) => [`${t("Net")} ${r}%`, `${t("VAT")} ${r}%`]),
+        ...columns.flatMap((column) => [`${t("Net")} ${taxColumnName(column)}`, `${t("VAT")} ${taxColumnName(column)}`]),
         t("Net total"), t("VAT total"), t("Gross total"), t("Currency"),
         t("Fiscal document channel (entered by you, not verified)"),
         t("Fiscal document number (entered by you, not verified)"),
@@ -41,7 +62,7 @@ export function accountantCsvFiles(
       ],
       data.salesRows.map((r) => [
         r.issueDate, r.documentNumber, r.kind, r.customerName, r.customerTaxId,
-        ...rates.flatMap((rate) => [r.vatBreakdown[rate]?.net ?? 0, r.vatBreakdown[rate]?.vat ?? 0]),
+        ...columns.flatMap(({ key }) => [r.vatBreakdown[key]?.net ?? 0, r.vatBreakdown[key]?.vat ?? 0]),
         r.netAmount, r.vatAmount, r.grossAmount, r.currency,
         joined(r.fiscalDocuments.map((d) => t(FISCAL_DOCUMENT_CHANNELS[d.channel] ?? d.channel))),
         joined(r.fiscalDocuments.map((d) => d.documentNumber)),
@@ -59,9 +80,9 @@ export function accountantCsvFiles(
     ),
     file(
       "tax-summary",
-      [t("Currency"), t("Section"), t("Rate"), t("Net"), t("VAT")],
+      [t("Currency"), t("Section"), t("Tax"), t("Net"), t("VAT")],
       data.taxSummary.flatMap((s) => [
-        ...s.sales.map((rate) => [s.currency, t("Sales (output)"), `${rate.rate}%`, rate.net, rate.vat]),
+        ...s.sales.map((column) => [s.currency, t("Sales (output)"), taxColumnName(column), column.net, column.vat]),
         [s.currency, t("Sales total"), "", s.salesTotals.net, s.salesTotals.vat],
         [s.currency, t("Purchases (input)"), "", s.purchases.net, s.purchases.vat],
         [s.currency, t("VAT balance"), "", r2(s.salesTotals.net - s.purchases.net), r2(s.salesTotals.vat - s.purchases.vat)],

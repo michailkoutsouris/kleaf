@@ -9,6 +9,7 @@
 // bookkeeping commit or roll back together.
 import { sql, type SQL } from "drizzle-orm";
 
+import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { descriptorFor, type EntityDescriptor } from "../lib/activity";
 import { generatePublicIdCandidate } from "../lib/publicIds";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "../routes/tracking";
@@ -592,12 +593,14 @@ function addToCustomerTotals(tx: LocalDb, organizationId: string, customerPublic
       total_purchases = ${purchases},
       total_visits = ${totalVisits},
       average_purchase_value = CASE WHEN ${totalVisits} > 0 THEN ${purchases} * 1.0 / ${totalVisits} ELSE 0 END,
-      customer_segment = CASE
-        WHEN ${totalVisits} <= 0 THEN 'new'
-        WHEN ${purchases} > 1000 THEN 'vip'
-        WHEN ${totalVisits} >= 5 THEN 'regular'
-        ELSE 'new' END,
       "version" = COALESCE("version", 1) + 1, updated_at = ${now}
+    WHERE organization_id = ${organizationId} AND public_id = ${customerPublicId}`);
+  const totals = tx.get<{ purchases: number; visits: number }>(sql`
+    SELECT total_purchases AS purchases, total_visits AS visits FROM customers
+    WHERE organization_id = ${organizationId} AND public_id = ${customerPublicId}`);
+  if (!totals) return;
+  tx.run(sql`
+    UPDATE customers SET customer_segment = ${deriveCustomerSegment(Number(totals.purchases), Number(totals.visits))}
     WHERE organization_id = ${organizationId} AND public_id = ${customerPublicId}`);
 }
 

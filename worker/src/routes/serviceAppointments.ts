@@ -17,7 +17,7 @@ import {
   isoWeekday,
   readScheduleSettings,
   roundedServiceDuration,
-  serviceForStaff,
+  staffServiceDuration,
   staffClosureApplies,
   staffDayHours,
   toMin,
@@ -35,7 +35,8 @@ import { HttpError } from "../session";
 import { openCheckInFor } from "./checkInLog";
 import { customerHandlers } from "./customers";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import { mapCustomer } from "./pageData";
+import { mapCustomer } from "./customers";
+import { readBusinessCurrency } from "./settings";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
 type Appointment = typeof serviceAppointments.$inferSelect;
@@ -202,10 +203,11 @@ const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
     ) {
       return { durationMinutes: null, days: [] };
     }
-    duration ??= serviceForStaff(
-      { id: topic.publicId, durationMinutes: Math.max(5, topic.appointmentDurationMinutes ?? 30), price: 0 },
-      { serviceOverrides: staff.bookableServiceOverrides ?? {} },
-    ).durationMinutes;
+    duration ??= staffServiceDuration(
+      topic.publicId,
+      Math.max(5, topic.appointmentDurationMinutes ?? 30),
+      staff.bookableServiceOverrides ?? undefined,
+    );
   }
   const durationMinutes = roundedServiceDuration(duration ?? schedule.slotMinutes, schedule);
   const from = typeof args.from === "string" ? args.from : businessToday(session);
@@ -286,7 +288,7 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
       const vehicle = args.vehicleId ? await getVehicle(db, orgId, String(args.vehicleId)) : null;
       if (args.vehicleId && !vehicle) throw new HttpError(404, "Vehicle not found");
       const assignedPerson = args.personnelId ? await getPersonnel(db, orgId, String(args.personnelId)) : null;
-      if (args.personnelId && !assignedPerson) throw new HttpError(404, "Personnel record not found");
+      if (args.personnelId && !assignedPerson) throw new HttpError(404, "Staff member not found");
       const service = args.serviceId ? await getService(db, orgId, String(args.serviceId)) : null;
       if (args.serviceId && !service) throw new HttpError(404, "Appointment topic not found");
       let customerPublicId: string | null = null;
@@ -594,6 +596,7 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
       await tx.insert(repairOrders).values({
         organizationId: orgId,
         publicId: repairOrderPublicId,
+        currency: await readBusinessCurrency(tx, orgId),
         createdAt: now,
         ...buildCreateSyncFields({ now, syncId: args.syncId ?? repairOrderPublicId }),
         vehicleId: existing.vehicleId,

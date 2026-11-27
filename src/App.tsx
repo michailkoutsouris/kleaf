@@ -18,6 +18,7 @@ import { ScrollToTop } from "./components/ScrollToTop";
 import { RouteInteractionGuard } from "@/components/RouteInteractionGuard";
 import Layout from "@/components/Layout";
 import { useFormatLocale } from "@/lib/formats";
+import { useBusinessCountrySync } from "@/hooks/use-business-country-sync";
 import { useBusinessTimeZoneSync } from "@/hooks/use-business-time-zone-sync";
 import { useLanguage } from "@/lib/i18n";
 import { PageActionsProvider } from "@/context/PageActionsContext";
@@ -41,7 +42,6 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const OrganizationSettings = lazy(
   () => import("./pages/settings/OrganizationSettings"),
 );
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const Operations = lazy(() => import("./pages/Operations"));
 const AccommodationService = lazy(
   () => import("./pages/services/AccommodationService"),
@@ -306,10 +306,6 @@ const AppRoutes = () => {
         path="/services/appointments"
         element={<LegacyPathRedirect to="/operations/appointments" />}
       />
-      <Route
-        path="/privacy-policy"
-        element={<PrivacyPolicy />}
-      />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
@@ -321,6 +317,7 @@ const PreferenceAwareAppShell = () => {
   useLanguage(); // re-render the app tree on language change so `t()` updates live
   useFormatLocale(); // and on a format change, so every date and number re-formats
   useBusinessTimeZoneSync(); // and on a business time zone change, so every "today" is that zone's
+  useBusinessCountrySync();
 
   return (
     <KeyboardMacroProvider>

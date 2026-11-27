@@ -10,17 +10,9 @@ const removeRpcPageRowMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
-  class RpcAuthUnavailableError extends Error {
-    sessionExpired: boolean;
-    constructor(message = "Authentication is unavailable", sessionExpired = false) {
-      super(message);
-      this.sessionExpired = sessionExpired;
-    }
-  }
   return {
     rpcApi: api,
     isRpcConfigured: true,
-    RpcAuthUnavailableError,
     createClientMutationId: () => "cmid-test",
     rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
@@ -93,11 +85,12 @@ describe("procurement server-authoritative routing", () => {
     rpcMutationMock.mockResolvedValue({ id: "ITM-1", name: "Widget" });
     const { deleteInventoryItem, saveInventoryItem } = await import("./storage");
 
-    await saveInventoryItem({ name: "Widget", sku: "W-1", items: [] } as never);
+    await saveInventoryItem({ name: "Widget", sku: "W-1", taxGroupId: "reduced", items: [] } as never);
     expect(rpcMutationMock.mock.calls[0][0]).toBe(
       "inventory.upsertInventoryItem",
     );
     expect(String(rpcMutationMock.mock.calls[0][1].id)).toMatch(/^ITM-/);
+    expect(rpcMutationMock.mock.calls[0][1].taxGroupId).toBe("reduced"); // the item's own tax group (SPE-14)
     expect(upsertRpcListRowMock).toHaveBeenCalledWith(
       "inventory.listInventoryItems",
       expect.objectContaining({ id: "ITM-1" }),

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Download, Loader2, Mail, Printer } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/csv-export";
-import { desktop, desktopErrorText, mailtoHref } from "@/lib/desktop";
+import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
 /** The PDF's file name and the email draft that goes with it. */
@@ -68,8 +68,8 @@ export function DocumentActions({
       }
       const { fileName, to, subject, body } = draft;
       const reply = await desktop.emailDraft({ fileName, to, subject, body, data: new Uint8Array(await pdf.arrayBuffer()) });
-      if (reply.status !== 200) throw new Error(desktopErrorText(reply.body));
-      if ((reply.body as { saved: boolean }).saved) toast({ title: savedMessage });
+      if (!succeeded(reply)) throw new Error(desktopErrorText(reply.body));
+      if (reply.body.saved) toast({ title: savedMessage });
     });
 
   return (

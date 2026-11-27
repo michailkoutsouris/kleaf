@@ -203,7 +203,7 @@ const deletePersonnel: RpcHandler = async ({ pool, session, args }) => {
     const publicId = normalizePublicId(String(args.id));
     await lockMutationResources(tx, [{ table: "personnel", publicId }]);
     const existing = await findByPublicId(tx, organizationId, publicId);
-    if (!existing) throw new HttpError(404, "Personnel record not found");
+    if (!existing) throw new HttpError(404, "Staff member not found");
     if (existing.deletedAt != null) {
       if (expectedVersion != null) {
         await resolveConditionalWrite({

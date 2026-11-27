@@ -10,6 +10,7 @@ import {
   noArgs,
   optionalIdArg,
   shortText,
+  taxGroupId,
   z,
 } from "./common";
 import { avatarUpload } from "./files";
@@ -37,7 +38,7 @@ const upsertCustomer = z
     priceListId: optionalIdArg,
     creditLimit: z.number().min(0).max(999_999_999).optional().nullable(),
     // A tax group from settings that overrides the items' groups (an exempt one marks the customer exempt).
-    taxGroupId: z.string().max(64).optional().nullable(),
+    taxGroupId,
   })
   .passthrough();
 

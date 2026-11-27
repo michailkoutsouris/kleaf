@@ -3,23 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpcMutationMock = vi.hoisted(() => vi.fn());
 const rpcQueryMock = vi.hoisted(() => vi.fn());
 const invalidateRpcMock = vi.hoisted(() => vi.fn());
+const invalidateAllRpcMock = vi.hoisted(() => vi.fn());
 const upsertRpcListRowMock = vi.hoisted(() => vi.fn());
 const removeRpcListRowMock = vi.hoisted(() => vi.fn());
 const createClientMutationIdMock = vi.hoisted(() => vi.fn(() => "cmid-test"));
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
-  class RpcAuthUnavailableError extends Error {
-    sessionExpired: boolean;
-    constructor(message = "Authentication is unavailable", sessionExpired = false) {
-      super(message);
-      this.sessionExpired = sessionExpired;
-    }
-  }
   return {
     rpcApi: api,
     isRpcConfigured: true,
-    RpcAuthUnavailableError,
     createClientMutationId: () => createClientMutationIdMock(),
     rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
@@ -28,6 +21,7 @@ vi.mock("@/lib/rpc-client", async () => {
 
 vi.mock("@/lib/query-client", () => ({
   invalidateRpc: (...args: unknown[]) => invalidateRpcMock(...args),
+  invalidateAllRpc: () => invalidateAllRpcMock(),
   upsertRpcListRow: (...args: unknown[]) => upsertRpcListRowMock(...args),
   removeRpcListRow: (...args: unknown[]) => removeRpcListRowMock(...args),
   upsertRpcPageRow: () => {},
@@ -210,6 +204,7 @@ describe("History undo routing", () => {
   beforeEach(() => {
     vi.resetModules();
     rpcMutationMock.mockReset();
+    invalidateAllRpcMock.mockReset();
   });
 
   it("undoes an entry as a mutation with a fresh client mutation id", async () => {
@@ -223,45 +218,24 @@ describe("History undo routing", () => {
       clientMutationId: "cmid-test",
     });
   });
-});
 
-describe("customer import routing", () => {
-  beforeEach(() => {
-    vi.resetModules();
-    rpcMutationMock.mockReset();
-    rpcQueryMock.mockReset();
-    invalidateRpcMock.mockReset();
-  });
+  // An undo can restore or remove records in any module, so every query refreshes.
+  it.each([{ reversed: true }, { reversed: false, alreadyReversed: true }])(
+    "refreshes every query once the entry is undone (%o)",
+    async (result) => {
+      rpcMutationMock.mockResolvedValue(result);
+      const { reverseActivity } = await import("./storage");
 
-  const request = {
-    rows: [["Maria Papadopoulou", "GR"]],
-    mapping: { fullName: 0, country: 1 },
-    fileName: "clients.csv",
-  };
+      await reverseActivity("entry-1");
+      expect(invalidateAllRpcMock).toHaveBeenCalledTimes(1);
+    },
+  );
 
-  it("previews as a read, with no client mutation id", async () => {
-    rpcQueryMock.mockResolvedValue({ customers: [], errors: [] });
-    const { previewCustomerImport } = await import("./storage");
+  it("refreshes nothing when a live record blocks the undo", async () => {
+    rpcMutationMock.mockResolvedValue({ reversed: false, blockers: [{ label: "Invoice", count: 1 }] });
+    const { reverseActivity } = await import("./storage");
 
-    await previewCustomerImport(request);
-    expect(rpcQueryMock).toHaveBeenCalledWith("customers.getImportPreview", request);
-    expect(rpcMutationMock).not.toHaveBeenCalled();
-  });
-
-  it("imports with a fresh client mutation id per submit and refreshes the customer queries and History", async () => {
-    rpcMutationMock.mockResolvedValue({ imported: 1, publicIds: ["CUS-1"] });
-    createClientMutationIdMock.mockReturnValueOnce("cmid-first").mockReturnValueOnce("cmid-second");
-    const { importCustomers } = await import("./storage");
-
-    expect(await importCustomers(request)).toEqual({ imported: 1, publicIds: ["CUS-1"] });
-    await importCustomers(request);
-
-    expect(rpcMutationMock.mock.calls).toEqual([
-      ["customers.importCustomers", { ...request, clientMutationId: "cmid-first" }],
-      ["customers.importCustomers", { ...request, clientMutationId: "cmid-second" }],
-    ]);
-    expect(invalidateRpcMock).toHaveBeenCalledWith(
-      expect.arrayContaining(["customers.listCustomers", "customers.getCustomerStats", "activity.list"]),
-    );
+    await reverseActivity("entry-1");
+    expect(invalidateAllRpcMock).not.toHaveBeenCalled();
   });
 });

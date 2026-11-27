@@ -156,13 +156,13 @@ describe("totals never mix currencies", () => {
     expect(exp.taxSummary).toEqual([
       {
         currency: "EUR",
-        sales: [{ rate: 20, net: 100, vat: 20 }],
+        sales: [{ key: "20", label: null, rate: 20, kind: null, net: 100, vat: 20 }],
         salesTotals: { net: 100, vat: 20, gross: 120 },
         purchases: { net: 40, vat: 8, total: 48, count: 1 },
       },
       {
         currency: "USD",
-        sales: [{ rate: 20, net: 250, vat: 50 }],
+        sales: [{ key: "20", label: null, rate: 20, kind: null, net: 250, vat: 50 }],
         salesTotals: { net: 250, vat: 50, gross: 300 },
         purchases: { net: 70, vat: 14, total: 84, count: 1 },
       },
@@ -176,5 +176,74 @@ describe("totals never mix currencies", () => {
       ["POR-CUR00001", "EUR", 48],
       ["POR-CUR00002", "USD", 84],
     ]);
+  });
+});
+
+describe("a record of a sale, repair, rental or register closure", () => {
+  it("keeps the business currency it was made in, so a later currency change never relabels or adds it up (SPE-12)", async () => {
+    const { service } = await freshBusinessFile({}, { country: "GB" });
+    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "store" });
+    const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane", country: "GBR" });
+    const consulting = await mutate(service, "catalog.upsertCatalogItem", {
+      customName: "Consulting",
+      itemType: "service",
+      manualTemplate: { templateName: "Consulting" },
+    });
+    const fleet = await mutate(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500" });
+    const owned = await mutate(service, "vehicles.upsertVehicle", { ownership: "customer", customerId: customer.publicId, make: "VW", model: "Golf" });
+    const record = async (date: string, amount: number) => {
+      const id = `SAL-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+      await mutate(service, "customerSales.upsertCustomerSale", {
+        id,
+        customerId: customer.publicId,
+        date,
+        paymentMethod: "cash",
+        items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: amount, taxGroupId: "" }],
+      });
+      await mutate(service, "repairOrders.upsertRepairOrder", {
+        vehicleId: owned.id,
+        customerId: customer.publicId,
+        openedAt: date,
+        status: "in_progress",
+        items: [{ lineType: "labor", productServiceId: consulting.id, quantity: 1, unitPrice: amount }],
+      });
+      await mutate(service, "rentalAgreements.upsertRentalAgreement", {
+        vehicleId: fleet.id,
+        customerId: customer.publicId,
+        pickupAt: date,
+        expectedReturnAt: date,
+        dailyRate: amount,
+        agreementStatus: "reserved",
+      });
+      await mutate(service, "registerClosures.upsertRegisterClosure", {
+        date,
+        openingCash: 0,
+        cashSales: amount,
+        cardSales: 0,
+        totalSales: amount,
+        closingCash: amount,
+      });
+      return id;
+    };
+    const pounds = await record("2026-06-01", 100);
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+    await record("2026-06-02", 50);
+
+    const currencies = async (source: string, field: string) =>
+      (await call(service, "reports.getReportData", { source, metric: { field, agg: "sum" }, groupBy: "month" })).meta
+        .totals;
+    for (const [source, field] of [
+      ["customer_sales", "amount"],
+      ["repair_orders", "total_amount"],
+      ["rental_agreements", "total_amount"],
+      ["register_closures", "total_sales"],
+    ]) {
+      const totals = await currencies(source, field);
+      expect(totals.map((t: { currency: string }) => t.currency), source).toEqual(["EUR", "GBP"]);
+    }
+
+    // A document for the pound sale, issued after the change, is in pounds.
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: pounds, draft: true });
+    expect(invoice.currency).toBe("GBP");
   });
 });

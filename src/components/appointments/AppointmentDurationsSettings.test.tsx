@@ -1,0 +1,38 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { AppointmentDurationsSettings } from "@/components/appointments/AppointmentDurationsSettings";
+import type { StoreCatalogItem } from "@/lib/storage";
+
+const toast = vi.fn();
+const updateCatalogItem = vi.fn();
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/lib/storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/storage")>()),
+  updateCatalogItem: (...args: unknown[]) => updateCatalogItem(...args),
+}));
+
+const oilChange = {
+  id: "PSV-1",
+  customName: "Oil change",
+  categoryLabel: "Service",
+  isActive: true,
+  appointmentDurationMinutes: 45,
+} as StoreCatalogItem;
+
+describe("appointment durations", () => {
+  it("saves each appointment topic's default duration", async () => {
+    const user = userEvent.setup();
+    updateCatalogItem.mockResolvedValue({});
+    render(<AppointmentDurationsSettings services={[oilChange]} />);
+
+    expect(screen.getByRole("heading", { name: "Appointment durations" })).toBeInTheDocument();
+    const minutes = screen.getByRole("spinbutton", { name: "Oil change duration in minutes" });
+    fireEvent.change(minutes, { target: { value: "60" } });
+    await user.click(screen.getByRole("button", { name: "Save durations" }));
+
+    await waitFor(() => expect(updateCatalogItem).toHaveBeenCalledWith("PSV-1", { appointmentDurationMinutes: 60 }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Appointment durations saved" }));
+  });
+});

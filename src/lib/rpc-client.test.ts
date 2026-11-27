@@ -1,25 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  configureRpcScope,
-  RpcError,
-  RpcAuthUnavailableError,
-  rpcApi,
-  rpcMutation,
-  rpcQuery,
-} from "@/lib/rpc-client";
-import {
-  clearDatabaseCapacityOutage,
-  isDatabaseCapacityOutageActive,
-  resetDatabaseCapacityOutageForTests,
-} from "@/lib/database-capacity";
+import { RpcError, rpcApi, rpcMutation, rpcQuery } from "@/lib/rpc-client";
 
 const fetchMock = vi.fn();
 
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
-  configureRpcScope({ organizationId: null, userId: null });
-  resetDatabaseCapacityOutageForTests();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -70,16 +56,6 @@ describe("rpc-client transport", () => {
     );
   });
 
-  it("maps 401 to a session-expired RpcAuthUnavailableError", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ error: "Unauthorized" }, 401));
-    await expect(
-      rpcQuery(rpcApi.customers.listCustomers, {}),
-    ).rejects.toMatchObject({
-      name: "RpcAuthUnavailableError",
-      sessionExpired: true,
-    });
-  });
-
   it("surfaces server error messages on non-OK responses", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ error: "Boom" }, 500));
     await expect(
@@ -87,55 +63,18 @@ describe("rpc-client transport", () => {
     ).rejects.toThrow("Boom");
   });
 
-  it("opens the client circuit on capacity exhaustion and fails fast afterward", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({
-      code: "DATABASE_CAPACITY_EXHAUSTED",
-      message: "The service is temporarily unavailable.",
-      retryable: false,
-    }, 503));
-
-    await expect(
-      rpcQuery(rpcApi.customers.listCustomers, {}),
-    ).rejects.toMatchObject({
-      code: "DATABASE_CAPACITY_EXHAUSTED",
-      retryable: false,
-    });
-    expect(isDatabaseCapacityOutageActive()).toBe(true);
-
-    await expect(
-      rpcQuery(rpcApi.customers.listCustomers, {}),
-    ).rejects.toMatchObject({ code: "DATABASE_CAPACITY_EXHAUSTED" });
-    expect(fetchMock).toHaveBeenCalledOnce();
-    clearDatabaseCapacityOutage();
-  });
-
-  it("treats network failures as transient (not session-expired)", async () => {
+  it("reports a failed connection as a retryable error", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    await expect(
-      rpcQuery(rpcApi.customers.listCustomers, {}),
-    ).rejects.toMatchObject({
-      name: "RpcAuthUnavailableError",
-      sessionExpired: false,
+    await expect(rpcQuery(rpcApi.customers.listCustomers, {})).rejects.toMatchObject({
+      code: "NETWORK_UNAVAILABLE",
+      retryable: true,
     });
-    expect(RpcAuthUnavailableError).toBeDefined();
   });
 
-  it("binds requests to an organization and rejects a mismatched echo", async () => {
-    configureRpcScope({ organizationId: "org-1", userId: "user-1" });
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: { "X-Korvin-Organization-Id": "org-2" },
-      }),
-    );
-
-    await expect(rpcQuery(rpcApi.customers.listCustomers, {})).rejects.toMatchObject({
-      code: "ORG_CONTEXT_CHANGED",
-      status: 409,
-    });
-    const headers = fetchMock.mock.calls[0][1].headers as Record<string, string>;
-    expect(headers["X-Korvin-Organization-Id"]).toBe("org-1");
-    expect(headers["X-Korvin-Request-Id"]).toBeTruthy();
+  it("sends no organization or session header: there is no sign-in", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+    await rpcQuery(rpcApi.customers.listCustomers, {});
+    expect(Object.keys(fetchMock.mock.calls[0][1].headers)).toEqual(["Content-Type", "X-Korvin-Request-Id"]);
   });
 
   it("maps structured conflict responses to RpcError", async () => {
@@ -165,7 +104,6 @@ describe("rpc-client transport", () => {
   });
 
   it("preserves the rejected mutation draft in the shared conflict event", async () => {
-    configureRpcScope({ organizationId: "org-1", userId: "user-1" });
     const draft = {
       id: "CUS-1",
       fullName: "Locally edited name",
@@ -185,10 +123,7 @@ describe("rpc-client transport", () => {
         }),
         {
           status: 409,
-          headers: {
-            "Content-Type": "application/json",
-            "X-Korvin-Organization-Id": "org-1",
-          },
+          headers: { "Content-Type": "application/json" },
         },
       ),
     );
@@ -204,7 +139,6 @@ describe("rpc-client transport", () => {
 
     expect(conflict?.detail).toMatchObject({
       rpcName: "customers.upsertCustomer",
-      organizationId: "org-1",
       draft,
       error: {
         code: "VERSION_CONFLICT",
@@ -212,19 +146,5 @@ describe("rpc-client transport", () => {
       },
     });
     window.removeEventListener("korvin:version-conflict", listener);
-  });
-
-  it("suppresses a response from a request whose scope changed", async () => {
-    configureRpcScope({ organizationId: "org-before", userId: "user-1" });
-    let resolveResponse!: (response: Response) => void;
-    fetchMock.mockReturnValueOnce(
-      new Promise<Response>((resolve) => {
-        resolveResponse = resolve;
-      }),
-    );
-    const request = rpcQuery(rpcApi.customers.listCustomers, {});
-    configureRpcScope({ organizationId: "org-after", userId: "user-1" });
-    resolveResponse(new Response(JSON.stringify([]), { status: 200 }));
-    await expect(request).rejects.toMatchObject({ code: "ORG_CONTEXT_CHANGED" });
   });
 });

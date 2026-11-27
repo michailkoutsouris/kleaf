@@ -1,8 +1,9 @@
 // Argument schemas for worker/src/routes/invoices.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; handlers keep their own
-// source lookups (sale/RO/listing/rental), payment-method defaults, and
-// language fallback (anything non-"en" renders Greek labels), so language and
-// paymentMethod stay bounded strings rather than enums.
+// source lookups (sale/RO/listing/rental) and payment-method defaults, so
+// paymentMethod stays a bounded string; language is one the document wording
+// has (src/shared/document-wording.ts), and none means Greek, as before.
+import { DOCUMENT_LANGUAGES } from "../../../src/shared/document-wording";
 import {
   dateString,
   idArg,
@@ -12,10 +13,11 @@ import {
   noArgs,
   optionalIdArg,
   quantity,
+  taxGroupId,
   z,
 } from "./common";
 
-const language = z.string().max(16).optional().nullable();
+const language = z.enum(DOCUMENT_LANGUAGES).optional().nullable();
 const paymentMethod = z.string().max(50).optional().nullable();
 
 /** Saved as an unnumbered draft for invoices.issueInvoice to issue later. */
@@ -59,7 +61,7 @@ const createVehicleSaleInvoice = z
     paymentMethod,
     soldToCustomerId: optionalIdArg,
     soldPrice: money.optional().nullable(),
-    taxGroupId: z.string().max(64).optional().nullable(), // a tax group from settings; none follows the defaults
+    taxGroupId,
     soldAt: dateString.optional().nullable(),
     customerSaleId: optionalIdArg,
     customerSaleItemId: optionalIdArg,
@@ -88,7 +90,7 @@ export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
   "invoices.updateInvoiceLanguage": z
-    .object({ ...mutationBase, id: idArg, language: z.string().min(1).max(16) })
+    .object({ ...mutationBase, id: idArg, language: z.enum(DOCUMENT_LANGUAGES) })
     .passthrough(),
   // kind: the owner's choice of invoice or receipt; left out, the customer's type picks it.
   "invoices.createCustomerSaleInvoice": z

@@ -8,6 +8,7 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Plus, Save, X } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
+import { businessCountryAlpha2 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
 import { saveSupplier, type Supplier } from "@/lib/storage";
@@ -208,7 +209,7 @@ const CoreSupplierDialog = ({
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               placeholder={t("Phone number")}
-              defaultCountry="GR"
+              defaultCountry={businessCountryAlpha2()}
             />
           </Field>
 

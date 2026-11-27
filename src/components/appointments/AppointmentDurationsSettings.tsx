@@ -9,7 +9,7 @@ import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 
 type Props = { services: StoreCatalogItem[] };
 
-export function BookableServicesSettings({ services }: Props) {
+export function AppointmentDurationsSettings({ services }: Props) {
   const { toast } = useToast();
   const eligible = services.filter(
     (service) =>
@@ -43,7 +43,7 @@ export function BookableServicesSettings({ services }: Props) {
         ),
       );
       toast({
-        title: t("Bookable services saved"),
+        title: t("Appointment durations saved"),
         description: t("Appointment topic durations were updated."),
       });
     } catch (error) {
@@ -60,7 +60,7 @@ export function BookableServicesSettings({ services }: Props) {
   return (
     <section className="space-y-3">
       <SectionHeader
-        title={t("Bookable appointment topics")}
+        title={t("Appointment durations")}
         description={t("Appointment topics come from Products & Services. Set their default duration here; staff overrides take precedence.")}
       />
       <div className="overflow-hidden rounded-lg border border-border bg-card">
@@ -105,7 +105,7 @@ export function BookableServicesSettings({ services }: Props) {
       {eligible.length > 0 ? (
         <div className="flex justify-end">
           <Button onClick={() => void save()} disabled={saving}>
-            {saving ? t("Saving...") : t("Save bookable services")}
+            {saving ? t("Saving...") : t("Save durations")}
           </Button>
         </div>
       ) : null}

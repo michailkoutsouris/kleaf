@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -12,6 +13,7 @@ import {
 } from "@/lib/i18n";
 
 import beforeSplitJson from "./i18n.before-split.json";
+import { en } from "./translations/en";
 
 // What t() returned for every key, in each language, from the single
 // translation module, just before it was split into one file per language.
@@ -42,6 +44,36 @@ describe("translations", () => {
   it.each(["el", "en"] as const)("falls back to the key itself in %s", (lang) => {
     setLanguage(lang);
     expect(t("A key nobody has translated")).toBe("A key nobody has translated");
+  });
+});
+
+// Translators keep every key in step in six files, so a key no code can show
+// (left behind by a removed feature) goes with that feature. A key is in use
+// when its text appears as a string literal in the app, the local service, the
+// desktop shell or the preset data; keys the code builds go in BUILT_KEYS.
+const BUILT_KEYS = new Set(["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"]); // t(`Quarter ${quarter}`)
+
+describe("translation keys", () => {
+  it("are all used by the code", () => {
+    const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "src", "desktop", "worker/src", "data", "public", "index.html"], { encoding: "utf8" })
+      .split("\0")
+      .filter((path) => /\.(tsx?|m?js|html|json)$/.test(path) && !/^src\/lib\/(translations\/|i18n\.before-split\.json)|\.(test|spec)\.tsx?$|^desktop\/e2e\//.test(path));
+    const literals = new Set<string>();
+    for (const path of sources) {
+      const text = readFileSync(path, "utf8");
+      for (const [, double] of text.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) {
+        try {
+          literals.add(JSON.parse(`"${double}"`));
+        } catch {
+          // Not a string literal (a regex or a stray quote): nothing to match.
+        }
+      }
+      for (const [, single] of text.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) literals.add(single.replace(/\\(['\\])/g, "$1"));
+      for (const [, template] of text.matchAll(/`([^`$]*)`/g)) literals.add(template);
+    }
+
+    const unused = Object.keys(en).filter((key) => !BUILT_KEYS.has(key) && !literals.has(key));
+    expect(unused).toEqual([]);
   });
 });
 

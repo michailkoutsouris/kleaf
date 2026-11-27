@@ -8,18 +8,20 @@ import {
   rpcQuery,
 } from "@/lib/rpc-client";
 import {
+  invalidateAllRpc,
   invalidateRpc,
   removeRpcListRow,
   removeRpcPageRow,
   upsertRpcListRow,
   upsertRpcPageRow,
 } from "@/lib/query-client";
+import { saveSettingsChange } from "@/lib/settings-storage";
+import { businessCountryAlpha2, businessCountryAlpha3 } from "@/lib/business-countries";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
 import { normalizeCurrencyCode } from "@/shared/currency";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
 import type { LineTax } from "@/shared/tax-engine";
 
-const DEFAULT_COUNTRY_ALPHA3 = "GRC";
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
 function createClientSyncId(prefix: string) {
@@ -141,6 +143,8 @@ export interface Bill {
    *  use their free-text title (stored in the PO notes), else the id. */
   name?: string;
   amount: number;
+  /** The bill's own currency (ISO 4217); null means the business currency. */
+  currency?: string | null;
   status: "unpaid" | "partially_paid" | "paid";
   paidAmount: number;
   date: string;
@@ -378,6 +382,8 @@ export interface InventorySupplierContact {
 
 export interface InventorySupplier {
   id: string;
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   name: string;
   legalName?: string;
   avatarUrl?: string | null;
@@ -483,6 +489,8 @@ export interface InventoryStockCount {
 
 export interface InventoryItem {
   id: string;
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   sku: string;
   barcode?: string;
   name: string;
@@ -508,6 +516,8 @@ export interface InventoryItem {
   allowNegativeStock: boolean;
   trackingMode?: "serial" | "lot" | null;
   warrantyMonths?: number | null;
+  /** The item's default tax group (settings); null follows the business default. */
+  taxGroupId?: string | null;
   notes?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -708,7 +718,7 @@ const mapInventorySupplierToCoreSupplier = (
   id: supplier.id,
   name: supplier.name,
   taxId: supplier.taxId ?? "",
-  phone: toCompatiblePhone(supplier.phone, { defaultCountryAlpha2: "GR" }),
+  phone: toCompatiblePhone(supplier.phone, { defaultCountryAlpha2: businessCountryAlpha2() }),
   email: supplier.email || undefined,
   createdAt: supplier.createdAt,
   updatedAt: supplier.updatedAt,
@@ -752,7 +762,7 @@ export const saveSupplier = async (supplier: Supplier): Promise<Supplier> => {
     taxId: supplier.taxId || undefined,
     phone:
       toOptionalCanonicalPhone(supplier.phone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) || undefined,
     email: supplier.email || undefined,
     clientMutationId: createClientMutationId(),
@@ -1452,24 +1462,16 @@ export const deleteCatalogItem = async (
 // Read the settings with useRpcQuery(api.settings.getSettings): they live only in
 // the query cache, which the desktop app keeps in memory.
 
-const SETTINGS_RPC_QUERIES = [
-  "settings.getSettings",
-  "pageData.getCorePageData",
-  "pageData.getDashboardPageData",
-  "pageData.getRegisterClosurePageData",
-] as const;
 
 /** Saves the base register amount and the business currency (none chosen leaves it unchanged). */
 export const saveSettings = async (settings: Settings): Promise<Settings> => {
   const normalizedSettings = normalizeSettingsRecord(settings);
-  const result = await rpcMutation<Settings>(rpcApi.settings.updateSettings, {
+  const result = await saveSettingsChange<Settings>(rpcApi.settings.updateSettings, {
     baseRegisterAmount: normalizedSettings.baseRegisterAmount,
     ...(normalizedSettings.currency ? { currency: normalizedSettings.currency } : {}),
     expectedVersion: normalizedSettings.version,
     syncId: ORGANIZATION_SETTINGS_RECORD_ID,
-    clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(SETTINGS_RPC_QUERIES);
   return normalizeSettingsRecord(result ?? normalizedSettings);
 };
 
@@ -1511,26 +1513,16 @@ export const savePaymentSettings = async (payment: {
   beneficiary: string;
   bic?: string;
 }): Promise<{ payment: { iban: string | null; beneficiary: string | null; bic: string | null } }> => {
-  const result = await rpcMutation<{
-    payment: { iban: string | null; beneficiary: string | null; bic: string | null };
-  }>(rpcApi.settings.updatePaymentSettings, {
+  return saveSettingsChange(rpcApi.settings.updatePaymentSettings, {
     iban: payment.iban,
     beneficiary: payment.beneficiary,
     bic: payment.bic,
-    clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(SETTINGS_RPC_QUERIES);
-  return result;
 };
 
 /** The business time zone (an IANA zone): what today, this month and a business date are for this business file. */
 export const saveBusinessTimeZone = async (timeZone: string): Promise<{ timeZone: string }> => {
-  const result = await rpcMutation<{ timeZone: string }>(rpcApi.settings.updateTimeZone, {
-    timeZone,
-    clientMutationId: createClientMutationId(),
-  });
-  invalidateRpc(SETTINGS_RPC_QUERIES);
-  return result;
+  return saveSettingsChange(rpcApi.settings.updateTimeZone, { timeZone });
 };
 
 // ============ BOOKINGS ============
@@ -1949,7 +1941,7 @@ export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   address: row.address ?? null,
   city: row.city ?? null,
   postal_code: row.postalCode ?? null,
-  country: toCanonicalCountry(row.country, DEFAULT_COUNTRY_ALPHA3) || DEFAULT_COUNTRY_ALPHA3,
+  country: toCanonicalCountry(row.country) || businessCountryAlpha3(),
   customer_since: row.customerSince ?? new Date(row.createdAt).toISOString(),
   last_purchase_date: row.lastPurchaseDate ?? null,
   total_purchases: Number(row.totalPurchases ?? 0),
@@ -1996,10 +1988,7 @@ function buildLocalCustomer(
     city: customerData.city ?? existing?.city ?? null,
     postal_code: customerData.postal_code ?? existing?.postal_code ?? null,
     country:
-      toCanonicalCountry(
-        customerData.country ?? existing?.country,
-        DEFAULT_COUNTRY_ALPHA3,
-      ) || DEFAULT_COUNTRY_ALPHA3,
+      toCanonicalCountry(customerData.country ?? existing?.country) || businessCountryAlpha3(),
     customer_since:
       customerData.customer_since ?? existing?.customer_since ?? now,
     last_purchase_date:
@@ -2053,8 +2042,7 @@ function buildCustomerMutationArgs(customer: Customer) {
     city: customer.city || undefined,
     postalCode: customer.postal_code || undefined,
     country:
-      toCanonicalCountry(customer.country, DEFAULT_COUNTRY_ALPHA3) ||
-      DEFAULT_COUNTRY_ALPHA3,
+      toCanonicalCountry(customer.country) || businessCountryAlpha3(),
     customerSegment: customer.customer_segment,
     preferredContactMethod: customer.preferred_contact_method,
     marketingConsent: customer.marketing_consent,
@@ -2166,41 +2154,6 @@ export const CUSTOMER_IMPORT_FIELDS = [
 
 export type CustomerImportField = (typeof CUSTOMER_IMPORT_FIELDS)[number]["field"];
 
-/** A file's rows below its header, and the column (by position) each mapped field takes. */
-export type CustomerImportRequest = {
-  rows: string[][];
-  mapping: Partial<Record<CustomerImportField, number>>;
-  fileName?: string;
-};
-
-/** A row the import can't take: its row number in the file (the header is row 1), the field and why. */
-export interface CustomerImportRowError {
-  row: number;
-  field: string | null;
-  message: string;
-}
-
-export interface CustomerImportPreview {
-  customers: Array<{ row: number } & Partial<Record<CustomerImportField, string | null>>>;
-  errors: CustomerImportRowError[];
-}
-
-/** The rows as they would be imported, and why any can't be. Writes nothing. */
-export const previewCustomerImport = (request: CustomerImportRequest) =>
-  rpcQuery<CustomerImportPreview>(rpcApi.customers.getImportPreview, request);
-
-/** Imports every row or none; on refusal the RpcError's details carry the failing rows. */
-export const importCustomers = async (
-  request: CustomerImportRequest,
-): Promise<{ imported: number; publicIds: string[] }> => {
-  const result = await rpcMutation<{ imported: number; publicIds: string[] }>(
-    rpcApi.customers.importCustomers,
-    { ...request, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc([...CUSTOMER_RPC_QUERIES, "activity.list"]);
-  return result;
-};
-
 /** A file's bytes as base64: uploads travel inside the RPC's JSON to the business file. */
 const blobToBase64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -2235,13 +2188,16 @@ export interface ReverseActivityResult {
   reason?: string;
 }
 
-/** Undoes one History entry. The caller refreshes every query on success:
+/** Undoes one History entry. Once it is undone, every query refreshes:
  *  an undo can restore or remove records in any module. */
-export const reverseActivity = (id: string) =>
-  rpcMutation<ReverseActivityResult>(rpcApi.activity.reverse, {
+export const reverseActivity = async (id: string) => {
+  const result = await rpcMutation<ReverseActivityResult>(rpcApi.activity.reverse, {
     id,
     clientMutationId: createClientMutationId(),
   });
+  if (result?.reversed || result?.alreadyReversed) invalidateAllRpc();
+  return result;
+};
 
 // ============ PERSONNEL ============
 
@@ -2417,13 +2373,13 @@ export function mapConvexPersonnel(row: ConvexPersonnelRow): Personnel {
     salaryAmount: row.salaryAmount ?? null,
     hourlyRate: row.hourlyRate ?? null,
     email: row.email ?? null,
-    phone: toCompatiblePhone(row.phone, { defaultCountryAlpha2: "GR" }) ?? null,
+    phone: toCompatiblePhone(row.phone, { defaultCountryAlpha2: businessCountryAlpha2() }) ?? null,
     taxId: row.taxId ?? null,
     socialInsuranceNumber: row.socialInsuranceNumber ?? null,
     emergencyContactName: row.emergencyContactName ?? null,
     emergencyContactPhone:
       toCompatiblePhone(row.emergencyContactPhone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) ?? null,
     notes: row.notes ?? null,
     locationId: row.locationId ?? null,
@@ -2489,7 +2445,7 @@ function buildLocalPersonnel(
     email: payload.email ?? existing?.email ?? null,
     phone:
       toCompatiblePhone(payload.phone ?? existing?.phone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) ?? null,
     taxId: payload.taxId ?? existing?.taxId ?? null,
     socialInsuranceNumber:
@@ -2500,7 +2456,7 @@ function buildLocalPersonnel(
       toCompatiblePhone(
         payload.emergencyContactPhone ?? existing?.emergencyContactPhone,
         {
-          defaultCountryAlpha2: "GR",
+          defaultCountryAlpha2: businessCountryAlpha2(),
         },
       ) ?? null,
     notes: payload.notes ?? existing?.notes ?? null,
@@ -2542,14 +2498,14 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
     email: personnel.email || undefined,
     phone:
       toOptionalCanonicalPhone(personnel.phone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) || undefined,
     taxId: personnel.taxId || undefined,
     socialInsuranceNumber: personnel.socialInsuranceNumber || undefined,
     emergencyContactName: personnel.emergencyContactName || undefined,
     emergencyContactPhone:
       toOptionalCanonicalPhone(personnel.emergencyContactPhone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) || undefined,
     notes: personnel.notes || undefined,
     locationId: personnel.locationId ?? undefined,
@@ -2748,6 +2704,7 @@ export const saveInventorySupplier = async (
         isPrimary: contact.isPrimary,
         notes: contact.notes,
       })),
+      ...(supplier.version != null ? { expectedVersion: supplier.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );
@@ -2907,6 +2864,7 @@ export const saveInventoryItem = async (
       allowNegativeStock: item.allowNegativeStock,
       trackingMode: item.trackingMode ?? null,
       warrantyMonths: item.warrantyMonths ?? null,
+      taxGroupId: item.taxGroupId,
       notes: item.notes,
       sellable: item.sellableConfig
         ? {
@@ -2935,6 +2893,7 @@ export const saveInventoryItem = async (
         minimumOrderQty: supplier.minimumOrderQty,
         isPreferred: supplier.isPreferred,
       })),
+      ...(item.version != null ? { expectedVersion: item.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );
@@ -3604,10 +3563,17 @@ export type ImportRequest = {
   itemType?: "product" | "service";
 };
 
+/** A row the import can't take: its row number in the file (the header is row 1), the field and why. */
+export interface ImportRowError {
+  row: number;
+  field: string | null;
+  message: string;
+}
+
 /** The rows as they would be imported, and why any can't be. */
 export interface ImportPreview {
   records: Array<{ row: number } & Record<string, unknown>>;
-  errors: CustomerImportRowError[];
+  errors: ImportRowError[];
 }
 
 export type ImportResult = { imported: number; publicIds: string[] };
@@ -3626,6 +3592,11 @@ const importCalls = (preview: string, run: string, refreshed: readonly string[])
   },
 });
 
+export const { preview: previewCustomerImport, run: importCustomers } = importCalls(
+  rpcApi.customers.getImportPreview,
+  rpcApi.customers.importCustomers,
+  CUSTOMER_RPC_QUERIES,
+);
 export const { preview: previewSupplierImport, run: importSuppliers } = importCalls(
   rpcApi.inventory.getSupplierImportPreview,
   rpcApi.inventory.importSuppliers,

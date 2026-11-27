@@ -12,6 +12,8 @@ export interface PriceListTier {
 }
 
 export interface PriceListRecord {
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   id: string; // PLS-
   name: string;
   adjustmentPercent: number;
@@ -24,6 +26,8 @@ export interface PriceListRecord {
 }
 
 export interface PriceListSavePayload {
+  /** An edit: the version the record was opened at. */
+  version?: number;
   id?: string;
   name: string;
   adjustmentPercent?: number;
@@ -60,9 +64,10 @@ export interface CreditStatus {
 // A list's tax setting decides what its resolved prices include.
 const PRICE_LIST_QUERIES = [rpcApi.priceLists.listPriceLists, rpcApi.priceLists.getResolvedPrices];
 
-export async function savePriceList(input: PriceListSavePayload): Promise<PriceListRecord> {
+export async function savePriceList({ version, ...input }: PriceListSavePayload): Promise<PriceListRecord> {
   const saved = await rpcMutation<PriceListRecord>(rpcApi.priceLists.upsertPriceList, {
     ...input,
+    ...(version != null ? { expectedVersion: version } : {}),
     clientMutationId: createClientMutationId(),
   });
   invalidateRpc(PRICE_LIST_QUERIES);

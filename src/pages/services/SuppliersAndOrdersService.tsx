@@ -33,7 +33,7 @@ import RecurringExpensesPanel from "@/components/bills/RecurringExpensesPanel";
 import ReceiveItemsDialog from "@/components/purchase-orders/ReceiveItemsDialog";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
   OPERATION_PAGE_ACCENTS,
@@ -370,9 +370,7 @@ const SuppliersAndOrdersService = () => {
           </TabsList>
 
           {supplierServerError ? (
-            <p className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground">
-              {t("Showing local supplier data while sync retries.")}
-            </p>
+            <StaleDataNotice />
           ) : null}
 
           <TabsContent value="suppliers" className="space-y-4">

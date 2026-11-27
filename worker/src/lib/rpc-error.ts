@@ -40,3 +40,14 @@ export class RpcError extends Error {
 export function isRpcError(value: unknown): value is RpcError {
   return value instanceof RpcError;
 }
+
+/**
+ * Any failure as an RpcError: an RpcError as it is, anything else as
+ * INTERNAL_ERROR with the one user-facing wording (the window translates it),
+ * its cause logged as "<where> failed".
+ */
+export function toRpcError(error: unknown, where: string): RpcError {
+  if (isRpcError(error)) return error;
+  console.error(`${where} failed:`, error);
+  return new RpcError({ status: 500, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again.", cause: error });
+}

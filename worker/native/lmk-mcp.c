@@ -10,7 +10,9 @@
  * app can't be reached (closed, or its local connector off) or refuses the
  * connection, it answers by itself: the client can start and list the tools,
  * and every call gets the locked error (or the refusal). Each message tries
- * the app again, so a client started before the app needs no restart.
+ * the app again, so a client started before the app needs no restart. When
+ * the app goes away, the requests it had not answered get the same answers,
+ * so a client never waits on a call that can't come back.
  */
 #include <errno.h>
 #include <poll.h>
@@ -35,6 +37,13 @@ static char hello[512];
 static int app = -1;           /* the connection to the app, or -1 */
 static char last_out = '\n';   /* the last byte written to stdout */
 static char refusal[1024];     /* the app's refusal, as a JSON string, or empty */
+
+/* The requests relayed to the app and not yet answered, each a copy of its line. */
+static struct pending { char *line; long length; } *pending;
+static size_t pending_count, pending_capacity;
+/* The app's output since its last newline: each whole line is checked for the request it answers. */
+static char *app_line;
+static size_t app_line_used, app_line_capacity;
 
 static int write_all(int fd, const char *data, size_t length) {
   while (length > 0) {
@@ -171,10 +180,71 @@ static void answer_offline(const char *line, long n) {
 
 /* ── the app ────────────────────────────────────────────────────────────── */
 
+/* A relayed request (it has an id and a method) waits for the app's answer. */
+static void remember_request(const char *line, long n) {
+  const char *value;
+  long length;
+  if (!member(line, n, "id", &value, &length) || !member(line, n, "method", &value, &length)) return;
+  if (pending_count == pending_capacity) {
+    size_t capacity = pending_capacity ? pending_capacity * 2 : 16;
+    struct pending *grown = realloc(pending, capacity * sizeof *pending);
+    if (!grown) exit(1);
+    pending = grown;
+    pending_capacity = capacity;
+  }
+  char *copy = malloc((size_t)n);
+  if (!copy) exit(1);
+  memcpy(copy, line, (size_t)n);
+  pending[pending_count++] = (struct pending){copy, n};
+}
+
+/* A line from the app that answers a request (an id and no method) settles it. */
+static void settle(const char *line, long n) {
+  const char *id, *method, *other;
+  long id_length, method_length, other_length;
+  if (!member(line, n, "id", &id, &id_length) || member(line, n, "method", &method, &method_length)) return;
+  for (size_t i = 0; i < pending_count; i++) {
+    if (!member(pending[i].line, pending[i].length, "id", &other, &other_length) || other_length != id_length ||
+        memcmp(other, id, (size_t)id_length) != 0)
+      continue;
+    free(pending[i].line);
+    pending[i] = pending[--pending_count];
+    return;
+  }
+}
+
+/* Relays the app's output as it comes, and settles each request a whole line answers. */
+static void from_app(const char *data, size_t length) {
+  to_client(data, length);
+  for (size_t i = 0; i < length; i++) {
+    if (data[i] == '\n') {
+      settle(app_line, (long)app_line_used);
+      app_line_used = 0;
+      continue;
+    }
+    if (app_line_used == app_line_capacity) {
+      if (app_line_capacity >= MAX_LINE) continue; /* too long to be an answer worth settling */
+      size_t capacity = app_line_capacity ? app_line_capacity * 2 : 64 * 1024;
+      char *grown = realloc(app_line, capacity);
+      if (!grown) exit(1);
+      app_line = grown;
+      app_line_capacity = capacity;
+    }
+    app_line[app_line_used++] = data[i];
+  }
+}
+
 static void drop_app(void) {
   if (app >= 0) close(app);
   app = -1;
+  app_line_used = 0;
   if (last_out != '\n') to_client("\n", 1); /* never leave half a message */
+  /* What the app never answered is answered as if it had not been reached. */
+  for (size_t i = 0; i < pending_count; i++) {
+    answer_offline(pending[i].line, pending[i].length);
+    free(pending[i].line);
+  }
+  pending_count = 0;
 }
 
 /*
@@ -221,7 +291,10 @@ static void connect_app(void) {
 static void handle_line(const char *line, long n) {
   if (app < 0) connect_app();
   if (app >= 0) {
-    if (write_all(app, line, (size_t)n) && write_all(app, "\n", 1)) return;
+    if (write_all(app, line, (size_t)n) && write_all(app, "\n", 1)) {
+      remember_request(line, n);
+      return;
+    }
     drop_app();
   }
   answer_offline(line, n);
@@ -266,7 +339,7 @@ int main(void) {
     }
     if (app >= 0 && fds[1].revents) {
       ssize_t got = read(app, buffer, sizeof buffer);
-      if (got > 0) to_client(buffer, (size_t)got);
+      if (got > 0) from_app(buffer, (size_t)got);
       else if (got == 0 || errno != EINTR) drop_app();
     }
     if (!fds[0].revents) continue;

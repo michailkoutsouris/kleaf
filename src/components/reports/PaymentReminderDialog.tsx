@@ -16,6 +16,7 @@ import { getLanguage, t } from "@/lib/i18n";
 import type { InvoiceLanguage } from "@/lib/invoices-storage";
 import { api as rpc } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
 export type PaymentReminder = {
   customerId: string;
@@ -38,7 +39,7 @@ export function PaymentReminderDialog({
   api?: KorvinDesktop;
 }) {
   const { toast } = useToast();
-  const [language, setLanguage] = useState<InvoiceLanguage>(getLanguage() === "el" ? "el" : "en");
+  const [language, setLanguage] = useState<InvoiceLanguage>(getLanguage());
   const [printing, setPrinting] = useState(false);
   const { data: reminder } = useRpcQuery<PaymentReminder>(rpc.receivables.getReminder, { customerId: customer.id, language });
 
@@ -71,8 +72,11 @@ export function PaymentReminderDialog({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="el">{t("Greek")}</SelectItem>
-              <SelectItem value="en">{t("English")}</SelectItem>
+              {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>

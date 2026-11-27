@@ -15,7 +15,8 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { customers, customerSaleItems, customerSales, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
-import { readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine } from "./settings";
+import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine } from "./settings";
+import { addSaleToCustomer } from "./customerSales";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
@@ -84,6 +85,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   await db.insert(customerSales).values({
     organizationId: orgId, publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
     customerId: customer.publicId, customerPublicId: customer.publicId, saleDate: a.soldAt, amount: gross,
+    currency: await readBusinessCurrency(db, orgId),
     paymentMethod: a.paymentMethod, notes: `Vehicle sale ${vehicle.publicId} (${vehicleHeadline(vehicle)})`,
   });
   const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems", orgId);
@@ -93,6 +95,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
     name: vehicleHeadline(vehicle),
     notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined,
   });
+  await addSaleToCustomer(db, orgId, customer.publicId, gross, a.soldAt);
   const listingRows = await db.update(vehicleSalesListings).set({
     listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice, taxGroupId,
     soldToCustomerId: customer.publicId, soldToCustomerPublicId: customer.publicId,

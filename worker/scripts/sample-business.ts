@@ -2,8 +2,8 @@
 // written through the local service's dispatch (src/local/sample-business.ts).
 //   bun run sample [folder] [--seed <n>] [--date <YYYY-MM-DD>]
 // folder  where to create it, a new or empty folder (default: ./sample-business.korvin)
-// --seed  draws the made-up values (default 1); the same seed and date give the same records
-// --date  the business date the records are placed around (default: today in Athens)
+// --seed  draws the made-up values and public ids (default 1); the same seed and date give the same records
+// --date  the business date the records are placed around (default: 2026-11-02, SAMPLE_TODAY)
 // Its passphrase and recovery key are the sample-only ones in CONTRIBUTING.md.
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -30,4 +30,4 @@ console.log(`Created the sample business file at ${path}
   Passphrase:   ${sample.passphrase}
   Recovery key: ${sample.recoveryKey}
 Every record in it is made up. Open it in the app (File > Open Business File…), or serve it with
-  KORVIN_BUSINESS_FILE="${path}" KORVIN_PASSPHRASE="${sample.passphrase}" bun run dev:local`);
+  KORVIN_BUSINESS_FILE="${path}" bun run dev:local`);

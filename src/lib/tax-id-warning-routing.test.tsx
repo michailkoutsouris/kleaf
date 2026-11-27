@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
+import { setBusinessCountry } from "@/lib/business-countries";
 import { setLanguage } from "@/lib/i18n";
 
 const rpcMutationMock = vi.hoisted(() => vi.fn());
@@ -36,6 +37,7 @@ const mutationCalls = (rpc: string) =>
 describe("tax-ID warnings in the customer and supplier dialogs", () => {
   beforeEach(() => {
     setLanguage("en");
+    setBusinessCountry("GR"); // new records start in the business country
     rpcQueryMock.mockResolvedValue([]);
     rpcMutationMock.mockImplementation(async (_rpc: string, args: Record<string, unknown>) => ({
       ...args,

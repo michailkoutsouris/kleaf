@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-
-import { readyText, useRestartToUpdate } from "@/components/desktop/UpdateReadyNotice";
+import { readyText, useRestartToUpdate, useUpdateState } from "@/components/desktop/UpdateReadyNotice";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -19,13 +17,8 @@ function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
 
 /** The desktop app's update check: the last check, and Restart to update once an update is downloaded. */
 function UpdateStatus({ api }: { api: KorvinDesktop }) {
-  const [state, setState] = useState<UpdateState>();
+  const [state] = useUpdateState(api);
   const restart = useRestartToUpdate(api);
-
-  useEffect(() => {
-    void api.updates().then(setState);
-    return api.onUpdateState(setState);
-  }, [api]);
 
   return (
     <div>

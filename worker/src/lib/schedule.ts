@@ -188,21 +188,14 @@ export function roundedServiceDuration(duration: number, schedule: ScheduleSetti
   return schedule.durationMode === "round" ? Math.ceil(safe / schedule.slotMinutes) * schedule.slotMinutes : safe;
 }
 
-export function serviceForStaff<
-  T extends { id: string; durationMinutes: number; price: number },
-  S extends {
-    serviceOverrides?: Record<string, { durationMinutes?: number | null; price?: number | null }>;
-  },
->(service: T, staff: S): T {
-  const override = staff.serviceOverrides?.[service.id];
-  return {
-    ...service,
-    durationMinutes:
-      Number(override?.durationMinutes) >= 5
-        ? Math.min(1440, Math.trunc(Number(override?.durationMinutes)))
-        : service.durationMinutes,
-    price: Number(override?.price) >= 0 && override?.price != null ? Number(override.price) : service.price,
-  };
+/** A service's duration for one staff member: their own override (5 minutes to a day) when they have one. */
+export function staffServiceDuration(
+  serviceId: string,
+  durationMinutes: number,
+  overrides: Record<string, { durationMinutes?: number | null }> | undefined,
+): number {
+  const override = Number(overrides?.[serviceId]?.durationMinutes);
+  return override >= 5 ? Math.min(1440, Math.trunc(override)) : durationMinutes;
 }
 
 export function staffClosureApplies(rule: StaffClosureRule, date: string, staffId: string): boolean {

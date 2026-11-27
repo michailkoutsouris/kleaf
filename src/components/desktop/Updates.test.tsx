@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -108,8 +108,8 @@ describe("an update that finished downloading", () => {
     await waitFor(() => expect(mocks.onUpdateState).toHaveBeenCalled());
     expect(toast).not.toHaveBeenCalled();
 
-    announce({ ready: "2.0.0" });
-    announce({ ready: "2.0.0", lastCheck: { at: "2026-11-26T09:00:00.000Z", ok: true } });
+    act(() => announce({ ready: "2.0.0" }));
+    act(() => announce({ ready: "2.0.0", lastCheck: { at: "2026-11-26T09:00:00.000Z", ok: true } }));
 
     expect(toast).toHaveBeenCalledTimes(1);
     const shown = toast.mock.calls[0][0];

@@ -255,3 +255,41 @@ describe("two windows selling from the same stock", () => {
     expect(db.all("SELECT current_stock FROM inventory_items")).toEqual([{ current_stock: 10 - won.items[0].quantity }]);
   });
 });
+
+// Story 114 beyond customers: each record the window edits reports its version,
+// and a save on the version another window already moved past is refused.
+describe.each([
+  { record: "a quote", rpc: "quotes.upsertQuote", create: (ctx: Ctx) => ({ customerId: ctx.customerId, items: [{ catalogItemId: ctx.serviceId, quantity: 1, unitPrice: 100 }] }) },
+  { record: "a location", rpc: "locations.upsertLocation", create: () => ({ name: "Annex", type: "store" }) },
+  { record: "a price list", rpc: "priceLists.upsertPriceList", create: () => ({ name: "Trade", adjustmentPercent: -5, items: [] }) },
+  { record: "a lead", rpc: "crm.upsertLead", create: () => ({ title: "Fleet contract", source: "referral" }) },
+  { record: "a shift", rpc: "shifts.upsertShift", create: (ctx: Ctx) => ({ personnelId: ctx.personId, date: "2026-07-06", startTime: "09:00", endTime: "17:00" }) },
+  { record: "a supplier", rpc: "inventory.upsertInventorySupplier", create: () => ({ name: "Acme Parts" }) },
+  { record: "an inventory item", rpc: "inventory.upsertInventoryItem", create: () => ({ sku: "BOLT-1", name: "Bolt" }) },
+])("two windows editing $record", ({ rpc, create }) => {
+  it("refuse the edit made on the version the other window already changed", async () => {
+    const { service } = await freshBusinessFile();
+    const call = (name: string, args: Record<string, unknown>) =>
+      service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
+    await call("locations.upsertLocation", { name: "Shop", type: "store" });
+    const customer = await call("customers.upsertCustomer", { fullName: "Acme", country: "GR" });
+    const service1 = await call("catalog.upsertCatalogItem", {
+      customName: "Consulting", defaultPrice: 100, unitLabel: "hour", itemType: "service",
+      manualTemplate: { categoryCode: "62", categoryLabel: "IT", templateName: "Consulting" },
+    });
+    const person = await call("personnel.upsertPersonnel", { firstName: "Nikos", lastName: "Mastoras", employmentType: "full_time", employmentStatus: "active" });
+    const fields = create({ customerId: customer.publicId, serviceId: service1.id, personId: person.publicId });
+
+    const created = await call(rpc, fields);
+    const id = created.publicId ?? created.id;
+    expect(created.version).toEqual(expect.any(Number));
+    const windowA = await call(rpc, { ...fields, id, notes: "Window A", expectedVersion: created.version });
+    expect(windowA.version).toBeGreaterThan(created.version);
+
+    await expect(call(rpc, { ...fields, id, notes: "Window B", expectedVersion: created.version })).rejects.toMatchObject({
+      code: "VERSION_CONFLICT",
+    });
+  });
+});
+
+type Ctx = { customerId: string; serviceId: string; personId: string };

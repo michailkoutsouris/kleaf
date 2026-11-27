@@ -78,7 +78,7 @@ describe("shifts", () => {
     });
     await expect(
       call(service, "shifts.upsertShift", { ...shift, personnelId: "PER-NOPE0000", clientMutationId: "s-bad2" }),
-    ).rejects.toMatchObject({ status: 404, message: "Person not found" });
+    ).rejects.toMatchObject({ status: 404, message: "Staff member not found" });
 
     const created = await call(service, "shifts.upsertShift", { ...shift, clientMutationId: "s3" });
     await call(service, "shifts.upsertShift", { ...shift, id: created.id, endTime: "18:00", expectedVersion: 1, clientMutationId: "s3-edit" });

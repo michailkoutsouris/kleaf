@@ -5,7 +5,7 @@
 // `open`, `setBackupFolder` and `restore` take what the person picked in a
 // native dialog. The local connector (connector.ts) is off until the main
 // process turns it on from the person's setting.
-import { isRpcError, RpcError } from "../lib/rpc-error";
+import { RpcError, toRpcError } from "../lib/rpc-error";
 import type { CountrySetup } from "../routes/settings";
 import type { Connector } from "./connector";
 import { handleApiRequest, type ApiResponse } from "./http-adapter";
@@ -72,12 +72,8 @@ export function createProcessAdapter(service: LocalService, connector?: Connecto
     try {
       return { status: 200, body: (await run(request as never)) ?? null };
     } catch (error) {
-      if (isRpcError(error)) return { status: error.status, body: error.toJSON() };
-      console.error(`[desktop] ${request.op} failed:`, error);
-      return {
-        status: 500,
-        body: { status: 500, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again." },
-      };
+      const failure = toRpcError(error, `[desktop] ${request.op}`);
+      return { status: failure.status, body: failure.toJSON() };
     }
   };
 }

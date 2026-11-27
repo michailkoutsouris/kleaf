@@ -23,6 +23,7 @@ import {
   desktopErrorText,
   MIN_PASSPHRASE_LENGTH,
   onShowRestoreScreen,
+  succeeded,
   type BusinessFileStatus,
   type DesktopError,
   type KorvinDesktop,
@@ -154,7 +155,7 @@ function CreateScreen({
     try {
       const reply = await api.create(passphrase, asksCurrency ? { country, currency } : { country });
       if (!reply) return; // the person cancelled the save dialog
-      if (reply.status === 200) onCreated((reply.body as { recoveryKey: string }).recoveryKey);
+      if (succeeded(reply)) onCreated(reply.body.recoveryKey);
       else setError(desktopErrorText(reply.body));
     } finally {
       setBusy(false);

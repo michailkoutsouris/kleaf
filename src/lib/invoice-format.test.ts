@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { invoiceEmailDraft } from "@/lib/invoice-format";
+import { formatInvoicePercent, invoiceEmailDraft } from "@/lib/invoice-format";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 
-const invoice = (language: "el" | "en", title: string) =>
+const invoice = (language: InvoiceRecord["language"], title: string) =>
   ({
     publicId: "INV-AAAABBBB",
     documentNumber: "TIM-00007",
@@ -27,8 +27,22 @@ describe("an invoice's email draft", () => {
     });
   });
 
+  it("is written in any document language (SPE-9)", () => {
+    expect(invoiceEmailDraft(invoice("it", "Fattura")).body).toBe(
+      "Gentile Иван Петров,\n\nin allegato trova Fattura TIM-00007.\n\nExample Workshop Ltd",
+    );
+    expect(invoiceEmailDraft(invoice("fr", "Facture")).body).toMatch(/^Bonjour Иван Петров,\n\nVeuillez trouver ci-joint Facture TIM-00007\./);
+  });
+
   it("leaves the address for the owner to fill in when the customer has none", () => {
     const draft = invoiceEmailDraft({ ...invoice("en", "Retail Receipt"), customerSnapshot: { name: "" }, issuerSnapshot: { name: "" } });
     expect(draft).toEqual({ to: "", subject: "Retail Receipt TIM-00007", body: "Dear customer,\n\nPlease find attached Retail Receipt TIM-00007.\n\n" });
+  });
+});
+
+describe("a tax rate on a document", () => {
+  it("formats in the document's language, never the code's", () => {
+    expect(formatInvoicePercent(24, "el")).toBe("24,00%");
+    expect(formatInvoicePercent(13.5, "en")).toBe("13.50%");
   });
 });

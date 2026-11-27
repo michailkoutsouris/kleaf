@@ -29,6 +29,7 @@ describe("repository hygiene", () => {
       /^public\/maps\//,
       /lordicon/i,
       /^public\/(_headers|robots\.txt)$/, // web hosting: static-asset headers, crawler rules
+      /^src\/pages\/PrivacyPolicy\.tsx$/, // the hosted service's policy: accounts, Gmail, "our servers"
     ];
     expect(tracked.filter((path) => excluded.some((rule) => rule.test(path)))).toEqual([]);
   });

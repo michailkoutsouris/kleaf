@@ -7,6 +7,8 @@ export type LeadStage = "new" | "contacted" | "offer" | "won" | "lost";
 export type LeadActivityKind = "note" | "call" | "email" | "meeting" | "stage_change";
 
 export interface LeadRecord {
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   id: string; // LED-
   title: string;
   contactName: string | null;
@@ -38,6 +40,8 @@ export interface LeadActivityRecord {
 }
 
 export interface LeadSavePayload {
+  /** An edit: the version the record was opened at. */
+  version?: number;
   id?: string;
   title: string;
   customerId?: string | null;
@@ -54,9 +58,10 @@ export interface LeadSavePayload {
 // Every CRM write can change a lead's place in the list, its timeline and the due follow-ups.
 const CRM_QUERIES = [rpcApi.crm.listLeads, rpcApi.crm.listActivities, rpcApi.crm.listDueFollowUps, rpcApi.activity.list];
 
-export async function saveLead(input: LeadSavePayload): Promise<LeadRecord> {
+export async function saveLead({ version, ...input }: LeadSavePayload): Promise<LeadRecord> {
   const saved = await rpcMutation<LeadRecord>(rpcApi.crm.upsertLead, {
     ...input,
+    ...(version != null ? { expectedVersion: version } : {}),
     clientMutationId: createClientMutationId(),
   });
   invalidateRpc(CRM_QUERIES);

@@ -11,11 +11,6 @@ import { describe, expect, it } from "vitest";
 const EURO_CODE = /€|\\u20ac|&euro;|\bEUR\b|CurrencyEur/i;
 const EURO_WORD = /\beuros?\b|ευρώ/i;
 
-// The EPC QR code (EPC069-12, a SEPA credit transfer) carries euro amounts only:
-// this one line names the euro because the payment standard does, and the QR is
-// offered only for documents already in that currency.
-const STANDARD_REQUIRES_EURO = new Set(['src/lib/payment-qr.ts: const EPC_CURRENCY = "EUR";']);
-
 const isCode = (path: string) =>
   /^((src|worker\/src|desktop|public)\/.*\.(tsx?|m?js|cjs|css|html)|index\.html)$/.test(path) &&
   !/\.test\.tsx?$|^desktop\/e2e\/|^worker\/tests\//.test(path);
@@ -30,7 +25,7 @@ describe("the business currency", () => {
       readFileSync(path, "utf8")
         .split("\n")
         .map((line, index) => ({ at: `${path}:${index + 1}`, line: line.trim() }))
-        .filter(({ line }) => (EURO_CODE.test(line) || EURO_WORD.test(line)) && !STANDARD_REQUIRES_EURO.has(`${path}: ${line}`))
+        .filter(({ line }) => EURO_CODE.test(line) || EURO_WORD.test(line))
         .map(({ at, line }) => `${at}  ${line}`),
     );
 

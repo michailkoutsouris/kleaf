@@ -31,6 +31,7 @@ import {
 import { HttpError } from "../session";
 import { openingStockCells } from "../validation/inventory";
 import { importLocationMatcher, requireLocation, resolveRequiredLocation } from "./locations";
+import { requireTaxGroup } from "./settings";
 import {
   applyTrackedDecrease,
   applyTrackedIncrease,
@@ -378,9 +379,11 @@ function itemBase(
     allowNegativeStock: Boolean(item.allowNegativeStock),
     trackingMode: item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : null,
     warrantyMonths: item.warrantyMonths ?? null,
+    taxGroupId: item.taxGroupId ?? null,
     notes: item.storageNotes ?? undefined,
     createdAt: iso(item.createdAt),
     updatedAt: iso(item.updatedAt ?? item.createdAt),
+    version: item.version,
     lowStock: item.trackStock === false ? false : currentStock <= reorderPoint,
     isSellable: Boolean(lc && lc.isActive !== false),
     linkedCatalogItemId: lc?.publicId ?? undefined,
@@ -676,6 +679,8 @@ const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
         ...itemFields(args, existing),
         categoryId: category?.publicId ?? null,
         primarySupplierId: primarySupplier?.publicId ?? null,
+        taxGroupId:
+          args.taxGroupId === undefined ? (existing?.taxGroupId ?? null) : await requireTaxGroup(tx, organizationId, args.taxGroupId),
       };
       // Tracked stock enters only through movements carrying serial or lot detail.
       if (!existing && payload.trackingMode && payload.currentStock !== 0) {

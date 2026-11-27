@@ -42,6 +42,7 @@ interface TierRow {
 
 interface EditorState {
   id?: string;
+  version?: number;
   name: string;
   adjustmentPercent: string;
   pricesIncludeTax: boolean;
@@ -92,6 +93,7 @@ export function PriceListsDialog({
       list
         ? {
             id: list.id,
+            version: list.version,
             name: list.name,
             adjustmentPercent: String(list.adjustmentPercent ?? 0),
             pricesIncludeTax: list.pricesIncludeTax,
@@ -117,6 +119,7 @@ export function PriceListsDialog({
     try {
       await savePriceList({
         id: editor.id,
+        version: editor.version,
         name: editor.name.trim(),
         adjustmentPercent: Number(editor.adjustmentPercent) || 0,
         pricesIncludeTax: editor.pricesIncludeTax,

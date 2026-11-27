@@ -168,9 +168,16 @@ export function addDays(date: string, days: number): string {
   return dateInTimeZone("UTC", at);
 }
 
-/** A calendar date moved by whole months (31 January + 1 month runs on into March, as Date does). */
+/**
+ * A calendar date moved by whole months, kept in the target month: 31 January
+ * + 1 month is 28 (or 29) February, never a day in March.
+ */
 export function addMonths(date: string, months: number): string {
   const at = new Date(`${date}T00:00:00Z`);
+  const day = at.getUTCDate();
+  at.setUTCDate(1);
   at.setUTCMonth(at.getUTCMonth() + months);
+  const lastDay = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 0)).getUTCDate();
+  at.setUTCDate(Math.min(day, lastDay));
   return dateInTimeZone("UTC", at);
 }

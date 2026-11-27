@@ -36,6 +36,15 @@ const KINDS: Array<{
   refreshed: string[];
 }> = [
   {
+    kind: "customers",
+    preview: "previewCustomerImport",
+    run: "importCustomers",
+    previewRpc: "customers.getImportPreview",
+    importRpc: "customers.importCustomers",
+    request: { rows: [["Maria Papadopoulou", "GR"]], mapping: { fullName: 0, country: 1 }, fileName: "clients.csv" },
+    refreshed: ["customers.listCustomers", "customers.getCustomerStats"],
+  },
+  {
     kind: "suppliers",
     preview: "previewSupplierImport",
     run: "importSuppliers",

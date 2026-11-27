@@ -59,6 +59,24 @@ function toOptionalE164Phone(
   return normalizePhoneToE164(next, context) ?? next;
 }
 
+/** A customer row in the snake_case shape the pages read, shared by the handlers that embed a customer. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function mapCustomer(row: any) {
+  return {
+    id: row.publicId, store_id: 0, customer_type: row.customerType ?? "individual", full_name: row.fullName,
+    avatar_url: row.avatarUrl ?? null, company_name: row.companyName ?? null, tax_id: row.taxId ?? null,
+    tax_office: row.taxOffice ?? null, tax_group_id: row.taxGroupId ?? null, email: row.email ?? null,
+    phone: toOptionalE164Phone(row.phone == null ? undefined : String(row.phone), { country: row.country, countryCode: row.countryCode }, "") ?? null,
+    address: row.address ?? null, city: row.city ?? null, postal_code: row.postalCode ?? null, country: row.country ?? null,
+    customer_since: row.customerSince ?? new Date(row.createdAt).toISOString(), last_purchase_date: row.lastPurchaseDate ?? null,
+    total_purchases: Number(row.totalPurchases ?? 0), total_visits: Number(row.totalVisits ?? 0),
+    average_purchase_value: Number(row.averagePurchaseValue ?? 0), customer_segment: row.customerSegment ?? "new",
+    preferred_contact_method: row.preferredContactMethod ?? "email", marketing_consent: Boolean(row.marketingConsent),
+    notes: row.notes ?? null, is_active: row.isActive !== false, created_at: new Date(row.createdAt).toISOString(),
+    updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(), created_by: 0, version: 1,
+  };
+}
+
 /**
  * The fields a customer save stores, checked and normalized as the customer
  * form's save does it (name and country required, country as ISO alpha-3,
@@ -554,7 +572,7 @@ const checkImportRows = (args: Record<string, any>) =>
 /** customers.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
 const getImportPreview: RpcHandler = async ({ args }) => {
   const { records, errors } = await checkImportRows(args);
-  return { customers: records.map(({ row, record }) => ({ row, ...record })), errors };
+  return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 };
 
 /**
@@ -608,3 +626,10 @@ export const customerHandlers: Record<string, RpcHandler> = {
   "customers.updateCustomerAvatar": updateCustomerAvatar,
 };
 
+
+export const customerMutations = [
+  "customers.upsertCustomer",
+  "customers.deleteCustomer",
+  "customers.updateCustomerAvatar",
+  "customers.importCustomers",
+];

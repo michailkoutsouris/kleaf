@@ -5,6 +5,9 @@ import { t } from "@/lib/i18n";
 
 export type DesktopReply<T = unknown> = { status: number; body: T };
 export type DesktopError = { code?: string; message?: string };
+
+/** Whether the shell answered with success: the body is then the result, not an error. */
+export const succeeded = <T>(reply: DesktopReply<T | DesktopError>): reply is DesktopReply<T> => reply.status === 200;
 /**
  * `keyringUnlock`: the unlock screen tries "Remember on this computer" before asking for the passphrase.
  * `problem`: why the last business file could not be opened at start (it is `path`, and stays unchanged).
@@ -60,7 +63,7 @@ export type KorvinDesktop = {
   unlock(secret: UnlockSecret): Promise<DesktopReply<null | DesktopError>>;
   /** Unlocks with the desktop keyring's entry; an error says why the passphrase is needed instead. */
   unlockWithKeyring(): Promise<DesktopReply<null | DesktopError>>;
-  keyringSettings(): Promise<DesktopReply<KeyringSettings>>;
+  keyringSettings(): Promise<DesktopReply<KeyringSettings | DesktopError>>;
   /** Adds the keyring slot, proven by the passphrase, and keeps its secret in the desktop keyring. */
   rememberOnThisComputer(passphrase: string): Promise<DesktopReply<null | DesktopError>>;
   /** Removes the keyring slot and deletes the keyring entry. */

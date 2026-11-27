@@ -36,6 +36,12 @@ describe("business days", () => {
     expect(dateInTimeZone("Pacific/Auckland", lateEvening)).toBe("2026-12-01");
     expect(addDays("2026-02-28", 1)).toBe("2026-03-01");
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
-    expect(addMonths("2026-11-30", 3)).toBe("2027-03-02");
+    // A month-end date stays in its target month (STA-2): it never runs on into the next one.
+    expect(addMonths("2026-11-30", 3)).toBe("2027-02-28");
+    expect(addMonths("2027-01-31", 1)).toBe("2027-02-28");
+    expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+    expect(addMonths("2027-03-31", 1)).toBe("2027-04-30");
+    expect(addMonths("2027-01-15", 12)).toBe("2028-01-15");
+    expect(addMonths("2027-03-31", -1)).toBe("2027-02-28");
   });
 });

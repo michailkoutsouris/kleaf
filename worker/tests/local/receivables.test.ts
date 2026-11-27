@@ -117,6 +117,20 @@ describe("receivables aging", () => {
 });
 
 describe("the payment reminder", () => {
+  it.each([
+    ["de", /^Zahlungserinnerung/],
+    ["fr", /^Rappel de paiement/],
+    ["es", /^Recordatorio de pago/],
+    ["it", /^Sollecito di pagamento/],
+  ] as const)("is prepared in %s too (SPE-9)", async (language, subject) => {
+    const { service, acme } = await receivablesFile();
+    expect(await call(service, "receivables.getReminder", { customerId: acme.publicId, language })).toMatchObject({
+      language,
+      subject: expect.stringMatching(subject),
+      body: expect.stringContaining("Acme"),
+    });
+  });
+
   it("is prepared in the chosen document language, naming the customer and the outstanding amount", async () => {
     const { service, acme } = await receivablesFile();
     const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
@@ -131,6 +145,13 @@ describe("the payment reminder", () => {
     expect(spaced(greek.subject)).toBe("Υπενθύμιση πληρωμής: υπόλοιπο 550,00 £");
     expect(greek.body).toContain("Αγαπητέ/ή Acme,");
     expect(spaced(greek.body)).toContain("ανεξόφλητο υπόλοιπο 550,00 £");
+  });
+
+  it("writes the amount with its currency's own decimals, as the app's money format does (STA-19)", async () => {
+    const { service, acme } = await receivablesFile();
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "JPY" });
+    const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
+    expect(english.subject).toBe("Payment reminder: ¥550 outstanding");
   });
 
   it("is prepared for a customer with no email too, for a printed letter", async () => {

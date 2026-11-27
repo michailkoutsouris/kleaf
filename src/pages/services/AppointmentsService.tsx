@@ -10,7 +10,7 @@ import PotentialSalesManager from "@/components/appointments/PotentialSalesManag
 import AppointmentDialog from "@/components/appointments/AppointmentDialog";
 import ClosureDialog from "@/components/appointments/ClosureDialog";
 import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedule";
-import { BookableServicesSettings } from "@/components/appointments/BookableServicesSettings";
+import { AppointmentDurationsSettings } from "@/components/appointments/AppointmentDurationsSettings";
 import { StaffClosuresSettings } from "@/components/appointments/StaffClosuresSettings";
 import { PersonnelAvailabilitySection } from "@/components/personnel/PersonnelAvailabilitySection";
 import { ScheduleSettingsCard } from "@/components/appointments/ScheduleSettingsCard";
@@ -353,7 +353,7 @@ const AppointmentsService = () => {
               <ScheduleSettingsCard />
               <PersonnelAvailabilitySection personnel={personnel} />
               <StaffClosuresSettings personnel={personnel} />
-              <BookableServicesSettings services={catalog} />
+              <AppointmentDurationsSettings services={catalog} />
             </TabsContent>
           </Tabs>
         </div>

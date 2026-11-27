@@ -35,7 +35,7 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import {
@@ -995,9 +995,7 @@ const ProductsServices = () => {
             </h2>
           </div>
           {catalogServerError && catalog.length > 0 ? (
-            <p className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground">
-              {t("Showing local catalog data while sync retries.")}
-            </p>
+            <StaleDataNotice />
           ) : null}
           {catalogTable()}
         </section>

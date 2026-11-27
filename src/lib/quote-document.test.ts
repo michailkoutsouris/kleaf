@@ -24,6 +24,7 @@ const QUOTE: QuoteRecord = {
   customerName: "Acme Ltd",
   customerEmail: "buy@acme.example",
   status: "sent",
+  language: "en",
   issueDate: "2026-11-25",
   validUntil: "2026-12-24",
   currency: "GBP",
@@ -58,7 +59,7 @@ describe("a quote as a document for the customer", () => {
     expect(document).toMatchObject({
       title: "Quote / Pro-forma invoice QUO-00007",
       fileName: "Quote Pro-forma invoice QUO-00007.pdf",
-      business: { name: "Korvin Workshop", details: ["High Street 1, SW1A 1AA London", "Repairs", "Tax ID GB123456789"] },
+      business: { name: "Korvin Workshop", details: ["High Street 1, SW1A 1AA London", "Repairs", "VAT / Tax ID GB123456789"] },
       customer: { name: "Acme Ltd", details: ["buy@acme.example"] },
       facts: [
         ["Issue date", "25/11/2026"],
@@ -69,11 +70,11 @@ describe("a quote as a document for the customer", () => {
         { name: "Setup", note: "On site · Discount −£10.00 · VAT 20%", quantity: "1", unitPrice: "£50.00", total: "£48.00" },
       ],
       totals: [
-        ["Subtotal", "£240.00"],
+        ["Net subtotal", "£240.00"],
         ["Discount", "−£10.00"],
-        ["VAT", "£48.00"],
+        ["VAT total", "£48.00"],
       ],
-      total: ["Total", "£288.00"],
+      total: ["Amount due", "£288.00"],
       notes: "Delivery within a week.",
       to: "buy@acme.example",
       subject: "Quote / Pro-forma invoice QUO-00007 · Korvin Workshop",
@@ -100,18 +101,30 @@ describe("a quote as a document for the customer", () => {
     expect(document.business).toBeNull();
     expect(document.customer).toBeNull();
     expect(document.facts).toEqual([["Issue date", "25/11/2026"]]);
-    expect(document.totals.map(([label]) => label)).toEqual(["Subtotal", "VAT"]);
+    expect(document.totals.map(([label]) => label)).toEqual(["Net subtotal", "VAT total"]);
     expect(document.to).toBe("");
     expect(document.subject).toBe("Quote / Pro-forma invoice QUO-00007");
     expect(document.body).toBe("Please find attached our quote QUO-00007 for £288.00.");
   });
 
   it("takes its title from the business file's document titles in the document's language", () => {
-    setLanguage("el");
-    expect(quoteDocument(QUOTE, PROFILE, TITLES).title).toBe("Προσφορά / Προτιμολόγιο QUO-00007");
+    expect(quoteDocument({ ...QUOTE, language: "el" }, PROFILE, TITLES).title).toBe("Προσφορά / Προτιμολόγιο QUO-00007");
     // A language the titles lack falls back to English; a quote from before numbering shows its id.
-    setLanguage("de");
-    expect(quoteDocument({ ...QUOTE, documentNumber: undefined }, PROFILE, TITLES).title).toBe("Quote / Pro-forma invoice QUO-AAAA1111");
+    expect(quoteDocument({ ...QUOTE, language: "de", documentNumber: undefined }, PROFILE, TITLES).title).toBe(
+      "Quote / Pro-forma invoice QUO-AAAA1111",
+    );
+  });
+
+  it("is written in the quote's own language, whatever the interface's (SPE-9)", () => {
+    setLanguage("en");
+    setFormatOverride("en-GB");
+    const document = quoteDocument({ ...QUOTE, language: "de" }, PROFILE, TITLES);
+
+    expect(document.facts.map(([label]) => label)).toEqual(["Ausstellungsdatum", "Gültig bis"]);
+    expect(document.labels).toMatchObject({ item: "Position", unitPrice: "Einzelpreis" });
+    expect(document.total[0]).toBe("Zu zahlen");
+    expect(document.body.split("\n")[0]).toBe("Guten Tag Acme Ltd,");
+    expect(document.body).toContain("Anbei erhalten Sie unser Angebot QUO-00007");
   });
 
   it("prints each line's tax label and rate, and the note of an exempt or reverse-charge code", () => {

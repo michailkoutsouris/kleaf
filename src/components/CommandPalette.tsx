@@ -107,31 +107,21 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
     { enabled: entitySearchEnabled },
   );
 
-  // Load recent searches from localStorage
+  // Recent searches live in memory only: they can name customers, and browser
+  // storage is unencrypted on disk and shared by every business file. Locking
+  // or switching the file unmounts the app, which forgets them.
   useEffect(() => {
-    const saved = localStorage.getItem("commandPaletteRecent");
-    if (saved) {
-      try {
-        setRecentSearches(JSON.parse(saved));
-      } catch (e) {
-        console.error("Failed to load recent searches", e);
-      }
+    try {
+      localStorage.removeItem("commandPaletteRecent"); // what earlier versions kept
+    } catch {
+      // Storage can be unavailable; then nothing was kept there either.
     }
   }, []);
 
-  // Save recent search
-  const saveRecentSearch = useCallback(
-    (searchTerm: string) => {
-      if (!searchTerm.trim()) return;
-      const updated = [
-        searchTerm,
-        ...recentSearches.filter((s) => s !== searchTerm),
-      ].slice(0, 5);
-      setRecentSearches(updated);
-      localStorage.setItem("commandPaletteRecent", JSON.stringify(updated));
-    },
-    [recentSearches],
-  );
+  const saveRecentSearch = useCallback((searchTerm: string) => {
+    if (!searchTerm.trim()) return;
+    setRecentSearches((current) => [searchTerm, ...current.filter((s) => s !== searchTerm)].slice(0, 5));
+  }, []);
 
   // Define all available commands
   const commands: CommandAction[] = useMemo(

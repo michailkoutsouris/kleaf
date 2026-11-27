@@ -97,9 +97,45 @@ describe("converting a lead", () => {
         public_id: converted.customerId,
         full_name: "Kostas P.",
         company_name: "TransHellas",
-        notes: "CRM lead: Fleet service contract",
+        notes: null,
       },
     ]);
+  });
+
+  it("gives the new customer the business country, not a fixed one (STA-17)", async () => {
+    const { service } = await freshBusinessFile({}, { country: "DE" });
+    const lead = await write(service, "crm.upsertLead", FLEET);
+
+    const converted = await write(service, "crm.convertLead", { id: lead.id });
+
+    expect(await read(service, "customers.getCustomer", { id: converted.customerId })).toMatchObject({ country: "DEU" });
+  });
+
+  it("leaves the country empty when the business has none, and pages show it empty too", async () => {
+    const { service } = await freshBusinessFile();
+    const lead = await write(service, "crm.upsertLead", FLEET);
+
+    const converted = await write(service, "crm.convertLead", { id: lead.id });
+
+    expect(await read(service, "customers.getCustomer", { id: converted.customerId })).toMatchObject({ country: null });
+    expect((await read(service, "pageData.getReportsPageData")).customers).toEqual([
+      expect.objectContaining({ id: converted.customerId, country: null }),
+    ]);
+  });
+});
+
+describe("a customer converted from a lead", () => {
+  it.each([
+    ["DE", "DEU"],
+    ["GB", "GBR"],
+    ["OTHER", null],
+  ])("is in the business country (%s), not Greece (SPE-18)", async (country, expected) => {
+    const { service, path } = await freshBusinessFile({}, { country, currency: "EUR" });
+    const lead = await write(service, "crm.upsertLead", FLEET);
+    const converted = await write(service, "crm.convertLead", { id: lead.id });
+
+    const db = await inspect(path);
+    expect(db.all("SELECT country FROM customers WHERE public_id = ?", converted.customerId)).toEqual([{ country: expected }]);
   });
 });
 
@@ -117,9 +153,9 @@ describe("due follow-ups", () => {
 
     const due = await read(service, "crm.listDueFollowUps", { onOrBefore: "2026-07-12" });
     expect(due.map((l: { id: string }) => l.id)).toEqual([sooner.id, later.id]);
-    await expect(read(service, "crm.listDueFollowUps", { onOrBefore: "12/07/2026" })).rejects.toMatchObject({
-      code: "VALIDATION_ERROR",
-    });
+    for (const onOrBefore of ["12/07/2026", "2026-02-30"]) {
+      await expect(read(service, "crm.listDueFollowUps", { onOrBefore })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    }
   });
 });
 

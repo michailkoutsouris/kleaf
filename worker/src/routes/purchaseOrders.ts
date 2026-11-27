@@ -87,10 +87,10 @@ async function getReceipt(db: Db, orgId: string, publicId?: string | null) {
   return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
 }
 
-function paymentStatusToCoreBill(s: string | null | undefined) {
+function expenseStatus(s: string | null | undefined) {
   return s === "paid" ? "paid" : s === "partial" ? "partially_paid" : "unpaid";
 }
-function coreBillToPaymentStatus(s: "unpaid" | "partially_paid" | "paid") {
+function paymentStatusOfExpense(s: "unpaid" | "partially_paid" | "paid") {
   return s === "paid" ? "paid" : s === "partially_paid" ? "partial" : "unpaid";
 }
 function computePaidAmount(
@@ -216,8 +216,8 @@ async function mapPurchaseOrder(
 
 /**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
- * the line's, else the business default (an inventory item carries none); its
- * price follows the business default for whether catalog prices include tax.
+ * the line's, else the inventory item's, else the business default; its price
+ * follows the business default for whether catalog prices include tax.
  */
 async function replaceOrderItems(
   db: Db,
@@ -263,7 +263,7 @@ async function replaceOrderItems(
     const unitPrice = money(it.unitPrice, 0);
     const discountPercent = money(it.discountPercent ?? 0, 0);
     const amount = money(quantityOrdered * unitPrice * (1 - discountPercent / 100), 0);
-    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, it.taxGroupId);
+    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, it.taxGroupId, inv.taxGroupId);
     subtotal += taxed.netAmount;
     taxAmount += taxed.taxAmount;
     total += gross;
@@ -364,11 +364,12 @@ const getPurchaseOrder: RpcHandler = async ({ db, session, args }) => {
   });
 };
 
-const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
+export const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
   const orgId = session.organizationId;
-  const [orders, suppliers] = await Promise.all([
+  const [orders, suppliers, defaultCurrency] = await Promise.all([
     db.select().from(purchaseOrders).where(eq(purchaseOrders.organizationId, orgId)),
     db.select().from(inventorySuppliers).where(eq(inventorySuppliers.organizationId, orgId)),
+    businessCurrency(db, orgId),
   ]);
   const supById = new Map(suppliers.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s]));
   const visible = orders.filter((o) => o.deletedAt == null && o.status !== "cancelled");
@@ -392,8 +393,10 @@ const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
           // An order with lines is named by its id; an expense by its title (the notes).
           name: itemCount > 0 ? o.publicId : o.notes || o.publicId,
           amount,
+          // An expense that names no currency is in the business currency (as in the accountant export).
+          currency: normalizeCurrencyCode(o.currency) ?? defaultCurrency,
           paidAmount: computePaidAmount(ps, amount, o.paidAmount ?? undefined, ps === "paid" ? amount : 0),
-          status: paymentStatusToCoreBill(ps),
+          status: expenseStatus(ps),
           date: o.orderDate ?? isoDate(o.createdAt),
           createdAt: o.createdAt,
           updatedAt: o.updatedAt ?? o.createdAt,
@@ -1309,7 +1312,7 @@ const upsertCoreSupplierOrder: RpcHandler = async ({ pool, session, args }) => {
       if (!supplier) throw new HttpError(404, "Supplier not found");
       const now = Date.now();
       const amount = money(args.amount, 0);
-      const paymentStatus = coreBillToPaymentStatus(args.status) as "unpaid" | "partial" | "paid";
+      const paymentStatus = paymentStatusOfExpense(args.status) as "unpaid" | "partial" | "paid";
       const date = String(args.date);
 
       if (orderId) {

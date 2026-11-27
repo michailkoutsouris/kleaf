@@ -66,7 +66,7 @@ describe("customer import wizard", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     previewCustomerImport.mockResolvedValue({
-      customers: [{ row: 2, fullName: "Anna Konstantinou", email: "anna@example.com", country: "GRC" }],
+      records: [{ row: 2, fullName: "Anna Konstantinou", email: "anna@example.com", country: "GRC" }],
       errors: [],
     });
     importCustomers.mockResolvedValue({ imported: 1, publicIds: ["CUS-1"] });
@@ -97,7 +97,7 @@ describe("customer import wizard", () => {
   it("lists the rows that fail the customer form's checks with row, field and reason, and offers no import", async () => {
     const user = userEvent.setup();
     previewCustomerImport.mockResolvedValue({
-      customers: [{ row: 2, fullName: "Anna Konstantinou", email: "not-an-email", country: "GRC" }],
+      records: [{ row: 2, fullName: "Anna Konstantinou", email: "not-an-email", country: "GRC" }],
       errors: [{ row: 3, field: "country", message: "Customer country is invalid" }],
     });
     render(<ImportDialog kind={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
@@ -119,7 +119,7 @@ describe("customer import wizard", () => {
   it("reports the rows that failed while the import was written", async () => {
     const user = userEvent.setup();
     previewCustomerImport.mockResolvedValue({
-      customers: [{ row: 2, fullName: "Anna Konstantinou", email: "anna@example.com", country: "GRC" }],
+      records: [{ row: 2, fullName: "Anna Konstantinou", email: "anna@example.com", country: "GRC" }],
       errors: [],
     });
     importCustomers.mockRejectedValue(

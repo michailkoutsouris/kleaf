@@ -18,15 +18,7 @@ import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createClientPublicId } from "@/lib/storage";
 import { savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "@/lib/taxes-storage";
-import { pickWording, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
-
-export const TAX_KIND_LABELS: Record<TaxKind, string> = {
-  standard: "Standard",
-  reduced: "Reduced",
-  zero: "Zero-rated",
-  exempt: "Exempt",
-  "reverse-charge": "Reverse charge",
-};
+import { pickWording, TAX_KIND_LABELS, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
 
 export const formatTaxRate = (rate: number) => formatNumber(rate / 100, { style: "percent", maximumFractionDigits: 4 });
 

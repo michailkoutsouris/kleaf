@@ -4,8 +4,9 @@
 // the customer's running totals in the same write transaction as the sale and
 // its History entry, whose snapshots carry the lines and stock impacts so an
 // undo can restore both (../local/reverse.ts).
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
+import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { roundMoney, type LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
@@ -37,23 +38,15 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
-import { mapCustomer } from "./pageData";
+import { mapCustomer } from "./customers";
 import { resolveCustomerPrices } from "./priceLists";
-import { readTaxSettings, taxLine } from "./settings";
+import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
 type PaymentStatus = "paid" | "partial" | "unpaid";
 
-const REGULAR_VISITS = 5;
-const VIP_PURCHASES = 1000;
-function deriveCustomerSegment(totalPurchases: number, totalVisits: number) {
-  if (totalVisits <= 0) return "new";
-  if (totalPurchases > VIP_PURCHASES) return "vip";
-  if (totalVisits >= REGULAR_VISITS) return "regular";
-  return "new";
-}
 
 const money = (v: unknown, fallback = 0) => {
   const n = Number(v);
@@ -122,6 +115,17 @@ async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta
       ...buildUpdateSyncFields({ now: Date.now(), currentVersion: customer.version }),
     })
     .where(eq(customers.id, customer.id));
+}
+
+/**
+ * A sale another module records by itself (a vehicle sale, a closed rental,
+ * an invoiced repair order) counts in its customer's purchases and visits,
+ * as a sale saved here does, so deleting it later takes off what was added.
+ */
+export async function addSaleToCustomer(db: Db, organizationId: string, customerPublicId: string, amount: number, saleDate: string) {
+  const [customer] = await db.select().from(customers)
+    .where(and(eq(customers.organizationId, organizationId), eq(customers.publicId, customerPublicId))).limit(1);
+  await applyCustomerDelta(db, customer && customer.deletedAt == null ? customer : null, amount, 1, saleDate);
 }
 
 interface PreparedItem {
@@ -446,6 +450,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
       customerPublicId: fields.customerPublicId,
       saleDate: fields.saleDate,
       amount: fields.amount,
+      currency: await readBusinessCurrency(tx, orgId),
       paymentMethod: fields.paymentMethod,
       paymentStatus: fields.paymentStatus,
       paidAmount: fields.paidAmount,
@@ -533,7 +538,8 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
   const orgId = session.organizationId;
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
-    db.select().from(customerSaleItems).where(eq(customerSaleItems.organizationId, orgId)),
+    // In the order the lines were written (rowid), which is the order they were entered.
+    db.select().from(customerSaleItems).where(eq(customerSaleItems.organizationId, orgId)).orderBy(sql`rowid`),
     db.select().from(customers).where(eq(customers.organizationId, orgId)),
     db.select().from(customerSaleItemStockImpacts).where(eq(customerSaleItemStockImpacts.organizationId, orgId)),
   ]);
@@ -574,7 +580,6 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
         paidAmount: Number(sale.paidAmount ?? sale.amount ?? 0),
         notes: sale.notes ?? undefined,
         items: lines
-          .sort((l, r) => l.publicId.localeCompare(r.publicId))
           .map((i) => ({
             id: i.publicId,
             catalogItemId: i.productServicePublicId ?? "",

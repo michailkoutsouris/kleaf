@@ -1,7 +1,12 @@
 import { formatDate, formatNumber, NUMERIC_DATE, numberFormat } from "@/lib/formats";
 import { formatMoney } from "@/shared/currency";
 import type { InvoiceLanguage, InvoiceRecord } from "@/lib/invoices-storage";
+import { LANGUAGES } from "@/lib/i18n";
 import type { BusinessDocumentKind } from "@/shared/business-documents";
+import { DOCUMENT_LANGUAGES, documentWording } from "@/shared/document-wording";
+
+/** The languages a document can be issued in, each by its own name, for a language picker. */
+export const DOCUMENT_LANGUAGE_OPTIONS = DOCUMENT_LANGUAGES.map((value) => ({ value, label: LANGUAGES[value].name }));
 
 /** Each kind of business document's name in the interface (English keys for t()). */
 export const DOCUMENT_KIND_LABELS: Record<BusinessDocumentKind, string> = {
@@ -21,6 +26,11 @@ export function formatInvoiceMoney(
   language: InvoiceLanguage = "el",
 ) {
   return formatMoney(value, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2, locale: language });
+}
+
+/** A tax rate (24 for 24%) in the document's language. */
+export function formatInvoicePercent(rate: number, language: InvoiceLanguage = "el") {
+  return formatNumber(rate / 100, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }, language);
 }
 
 export function formatInvoiceDate(
@@ -55,10 +65,7 @@ export function invoiceEmailDraft(invoice: InvoiceRecord) {
   return {
     to: invoice.customerSnapshot?.email ?? "",
     subject: issuer ? `${document} — ${issuer}` : document,
-    body:
-      invoice.language === "en"
-        ? `Dear ${customer || "customer"},\n\nPlease find attached ${document}.\n\n${issuer}`
-        : `Αγαπητέ/ή ${customer || "πελάτη"},\n\nΕπισυνάπτεται ${document}.\n\n${issuer}`,
+    body: documentWording(invoice.language).email.body(customer, document, issuer),
   };
 }
 
@@ -210,8 +217,13 @@ function currencyWord(currency: string, language: InvoiceLanguage, amount: numbe
   }
 }
 
-export function formatInvoiceTotalInWords(invoice: InvoiceRecord) {
+/**
+ * The payable amount in words, for a Greek or English document (a Greek
+ * invoice's ολογράφως line); null in a language with no number words here.
+ */
+export function formatInvoiceTotalInWords(invoice: InvoiceRecord): string | null {
   const language = invoice.language;
+  if (language !== "el" && language !== "en") return null;
   const currency = invoice.totals.currency || invoice.currency || "";
   const amount = Math.max(0, Number(invoice.totals.payableAmount ?? 0));
   const whole = Math.floor(amount);
@@ -234,5 +246,5 @@ export function getInvoiceSerialNumber(invoice: InvoiceRecord) {
 }
 
 export function getInvoiceTotalInWordsLabel(language: InvoiceLanguage) {
-  return language === "en" ? "Invoice Total (in words)" : "Σύνολο παραστατικού (ολογράφως)";
+  return documentWording(language).template.totalInWords;
 }

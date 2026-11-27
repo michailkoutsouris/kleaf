@@ -72,6 +72,8 @@ import CatalogManualTemplateFields, {
 } from "@/components/catalog/CatalogManualTemplateFields";
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import { LocationDialog } from "@/components/locations/LocationDialog";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
 
 interface InventoryItemDialogProps {
   open: boolean;
@@ -150,6 +152,8 @@ const InventoryItemDialog = ({
   const [allowNegativeStock, setAllowNegativeStock] = useState(false);
   const [trackingMode, setTrackingMode] = useState<"" | "serial" | "lot">("");
   const [warrantyMonths, setWarrantyMonths] = useState("");
+  const [taxGroupId, setTaxGroupId] = useState("");
+  const { settings: taxSettings, groupLabel } = useTaxSettings();
 
   // Form state - Suppliers
   const [suppliers, setSuppliers] = useState<InventoryItemSupplier[]>([]);
@@ -233,6 +237,7 @@ const InventoryItemDialog = ({
         setAllowNegativeStock(item.allowNegativeStock);
         setTrackingMode(item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : "");
         setWarrantyMonths(item.warrantyMonths == null ? "" : String(item.warrantyMonths));
+        setTaxGroupId(item.taxGroupId ?? "");
         setPrimarySupplierId(item.primarySupplierId || "");
         setIsSellable(Boolean(item.isSellable));
         setIsMadeInHouse(Boolean(item.linkedCatalogSummary?.isMadeInHouse));
@@ -267,6 +272,7 @@ const InventoryItemDialog = ({
         setAllowNegativeStock(false);
         setTrackingMode("");
         setWarrantyMonths("");
+        setTaxGroupId("");
         setPrimarySupplierId("");
         setSuppliers([]);
         setIsSellable(false);
@@ -390,6 +396,7 @@ const InventoryItemDialog = ({
         allowNegativeStock,
         trackingMode: trackingMode || null,
         warrantyMonths: warrantyMonths.trim() === "" ? null : Number(warrantyMonths),
+        taxGroupId: taxGroupId || null,
         primarySupplierId: primarySupplierId || undefined,
         suppliers: suppliers
           .filter((s) => Boolean(s.supplierId))
@@ -481,6 +488,7 @@ const InventoryItemDialog = ({
 
       const itemData = {
         id: item?.id,
+        version: item?.version,
         sku: validation.data.sku,
         barcode: validation.data.barcode,
         name: validation.data.name,
@@ -503,6 +511,7 @@ const InventoryItemDialog = ({
         allowNegativeStock: validation.data.allowNegativeStock,
         trackingMode: trackingMode || null,
         warrantyMonths: warrantyMonths.trim() === "" ? null : Number(warrantyMonths),
+        taxGroupId: taxGroupId || null,
         primarySupplierId: validation.data.primarySupplierId,
         suppliers: validation.data.suppliers?.map((supplierLink) => ({
           supplierId: supplierLink.supplierId,
@@ -876,6 +885,17 @@ const InventoryItemDialog = ({
                     step="0.01"
                     value={wholesalePrice}
                     onChange={(e) => setWholesalePrice(e.target.value)}
+                  />
+                </Field>
+
+                {/* The item's default tax group: its purchase and repair-order lines start from it. */}
+                <Field>
+                  <FieldLabel htmlFor="taxGroupId">{t("Tax group")}</FieldLabel>
+                  <TaxGroupSelect
+                    id="taxGroupId"
+                    value={taxGroupId}
+                    onChange={setTaxGroupId}
+                    inheritLabel={`${t("Automatic")}: ${groupLabel(taxSettings.defaultTaxGroup ?? null)}`}
                   />
                 </Field>
               </div>

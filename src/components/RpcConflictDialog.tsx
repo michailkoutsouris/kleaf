@@ -13,7 +13,7 @@ import {
 import { Check, Loader2, RefreshCw } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
-import { invalidateOrganizationScope, queryClient } from "@/lib/query-client";
+import { invalidateAllRpc } from "@/lib/query-client";
 import {
   createClientMutationId,
   rpcMutation,
@@ -46,12 +46,8 @@ export function RpcConflictDialog() {
     [details],
   );
 
-  // Queries made without an organization (there is no sign-in) are keyed "none".
-  const invalidateConflictScope = () =>
-    invalidateOrganizationScope(queryClient, conflict?.organizationId ?? "none");
-
   const reload = async () => {
-    await invalidateConflictScope();
+    invalidateAllRpc();
     setConflict(null);
   };
 
@@ -64,7 +60,7 @@ export function RpcConflictDialog() {
         expectedVersion: currentVersion,
         clientMutationId: createClientMutationId(),
       });
-      await invalidateConflictScope();
+      invalidateAllRpc();
       setConflict(null);
     } catch (error) {
       toast({

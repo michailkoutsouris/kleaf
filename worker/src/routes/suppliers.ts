@@ -217,7 +217,7 @@ const listInventorySuppliersPage: LocalRpcHandler = async ({ db, session, args }
   return { page, isDone, continueCursor: isDone ? "" : String(nextOffset) };
 };
 
-const listCoreSuppliers: LocalRpcHandler = async ({ db, session }) =>
+export const listCoreSuppliers: LocalRpcHandler = async ({ db, session }) =>
   (await liveSuppliers(db, session.organizationId))
     .sort((l, r) => l.companyName.localeCompare(r.companyName))
     .map((s) => ({

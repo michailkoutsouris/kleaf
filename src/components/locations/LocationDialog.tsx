@@ -117,6 +117,7 @@ export function LocationDialog({
     try {
       const saved = await saveLocation({
         id: location?.publicId ?? undefined,
+        version: location?.version,
         name: form.name.trim(),
         code: form.code.trim() || null,
         type: form.type,

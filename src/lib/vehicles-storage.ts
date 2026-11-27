@@ -17,6 +17,7 @@ import {
   rpcMutation,
 } from "@/lib/rpc-client";
 import { invalidateRpc, removeRpcPageRow, upsertRpcPageRow } from "@/lib/query-client";
+import { saveSettingsChange } from "@/lib/settings-storage";
 
 // The command palette searches vehicles.listVehicles.
 const VEHICLES_RPC_QUERIES = ["pageData.getVehiclesPageData", "vehicles.listVehicles"] as const;
@@ -573,12 +574,7 @@ export async function deleteCheckInEntry(id: string) {
 
 /** Whether a new repair order opens its check-in entry on its own (a setting the country preset seeded). */
 export async function setCheckInAutoEntries(autoEntries: boolean) {
-  const saved = await rpcMutation(rpcApi.settings.updateCountrySettings, {
-    vehicleCheckInLog: { autoEntries },
-    clientMutationId: createClientMutationId(),
-  });
-  invalidateRpc(["settings.getSettings"]);
-  return saved;
+  return saveSettingsChange(rpcApi.settings.updateCountrySettings, { vehicleCheckInLog: { autoEntries } });
 }
 
 // ── Service Appointments ────────────────────────────────────────────

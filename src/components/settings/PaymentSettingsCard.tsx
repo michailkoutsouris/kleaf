@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
-import type { PaymentSettings } from "@/lib/payment-qr";
+import type { PaymentSettings } from "@/lib/payment-details";
 import { savePaymentSettings } from "@/lib/storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -21,9 +21,8 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 const FORM_ID = "payment-settings-form";
 
 /**
- * Organization Settings → Payments (IRIS/SEPA) card (owner/admin). The IBAN +
- * beneficiary drive the payment QR and RF reference printed on payable
- * documents. Clearing the IBAN removes the QR from documents.
+ * Settings → Bank account. Payable documents print the IBAN and beneficiary,
+ * as text, with their RF payment reference. Clearing the IBAN removes them.
  */
 export function PaymentSettingsCard() {
   const { toast } = useToast();
@@ -57,8 +56,8 @@ export function PaymentSettingsCard() {
       toast({
         title: t("Payment settings saved"),
         description: iban.trim()
-          ? t("Payable documents now print an IRIS/SEPA payment QR.")
-          : t("The payment QR has been removed from documents."),
+          ? t("Payable documents now print your bank account and their payment reference.")
+          : t("Documents no longer print your bank account."),
       });
     } catch (error) {
       toast({
@@ -76,7 +75,7 @@ export function PaymentSettingsCard() {
     <SettingsSection
       title={
         <span className="flex items-center gap-2">
-          {t("Payments (IRIS/SEPA)")}
+          {t("Bank account")}
           {configured ? (
             <Badge variant="secondary" size="sm">
               {t("Active")}
@@ -89,7 +88,7 @@ export function PaymentSettingsCard() {
         </span>
       }
       description={t(
-        "Business account details for the payment QR printed on invoices and receipts. Customers scan it with their banking app to pay by IRIS/SEPA transfer with the document's RF reference.",
+        "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.",
       )}
       actions={
         // Outside the <form>; `form` still submits it.
@@ -117,13 +116,13 @@ export function PaymentSettingsCard() {
           <SettingsRow
             wideControl
             title="IBAN"
-            description={t("The account the payment QR points at.")}
+            description={t("The account customers pay into.")}
           >
             <Input
               id="pay-iban"
               value={iban}
               onChange={(e) => setIban(e.target.value)}
-              placeholder="GR00 0000 0000 0000 0000 0000 000"
+              placeholder="IBAN"
               maxLength={40}
               autoComplete="off"
               aria-label="IBAN"

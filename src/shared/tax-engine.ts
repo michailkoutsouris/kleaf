@@ -14,6 +14,14 @@
 // its tax is backed out and the net is the gross minus that tax.
 
 export type TaxKind = "standard" | "reduced" | "zero" | "exempt" | "reverse-charge";
+/** Each tax kind's name, a translation key for t(). */
+export const TAX_KIND_LABELS: Record<TaxKind, string> = {
+  standard: "Standard",
+  reduced: "Reduced",
+  zero: "Zero-rated",
+  exempt: "Exempt",
+  "reverse-charge": "Reverse charge",
+};
 /** Text keyed by language code, as the country presets carry it. */
 export type Wording = Record<string, string>;
 export type TaxCode = { id: string; label: Wording; rate: number; kind: TaxKind; note: Wording; applyOnTop: boolean };
@@ -96,6 +104,24 @@ export function computeLineTaxes(
   const tax = roundMoney(taxes.reduce((sum, entry) => sum + entry.amount, 0));
   const gross = pricesIncludeTax ? roundMoney(amount) : roundMoney(amount + tax);
   return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax), tax, gross, taxes };
+}
+
+/**
+ * A discount on a whole document (a repair order's own), spread over its
+ * lines' amounts in proportion to them, so each line is taxed on what is left
+ * of it as a discount on the line itself is: tax is never charged on money the
+ * customer doesn't pay. Returns each line's share, in the lines' price basis;
+ * the largest line takes the rounding remainder.
+ */
+export function spreadDiscount(amounts: number[], discount: number): number[] {
+  const base = amounts.map((amount) => Math.max(0, amount));
+  const total = roundMoney(base.reduce((sum, amount) => sum + amount, 0));
+  const off = Math.min(Math.max(0, roundMoney(discount)), total);
+  if (!off) return base.map(() => 0);
+  const shares = base.map((amount) => roundMoney((off * amount) / total));
+  const largest = base.indexOf(Math.max(...base));
+  shares[largest] = roundMoney(shares[largest]! + off - shares.reduce((sum, share) => sum + share, 0));
+  return shares;
 }
 
 /** The language `pickWording` shows: `language`, else English, else the first one with text. */
