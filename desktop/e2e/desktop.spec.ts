@@ -309,6 +309,19 @@ test("a business file named on the command line opens locked, at launch and in t
   await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
 });
 
+test("the shell's own dialogs speak the interface language", async () => {
+  let page;
+  ({ app, page } = await launch(space.userData));
+  await page.evaluate(() => localStorage.setItem("language", "el"));
+  await page.reload(); // the window reports its language to the shell as it loads
+
+  const errorBoxes = await recordErrorBoxes(app);
+  const photos = join(space.dir, "Holiday photos");
+  mkdirSync(photos);
+  startAgain(space.userData, [photos]);
+  await expect.poll(errorBoxes).toEqual([{ title: "Αυτό δεν είναι αρχείο επιχείρησης", content: expect.stringContaining(photos) }]);
+});
+
 test("renderers are isolated and sandboxed, and API calls reach the service only through the app protocol", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
