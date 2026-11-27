@@ -8,6 +8,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { documentTitle, saleDocumentKind, type BusinessDocumentKind } from "../../../src/shared/business-documents";
+import type { LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { RpcError } from "../lib/rpc-error";
@@ -47,6 +48,22 @@ export interface LineSnapshot {
   id: string; description: string; quantity: number; unit: string;
   unitPrice: number; discountAmount: number; vatRate: number;
   netAmount: number; vatAmount: number; grossAmount: number; notes?: string;
+  /** The tax group and the taxes the source line was saved with (none on a document from before the tax engine). */
+  taxGroupId?: string | null; taxes?: LineTax[];
+}
+
+/** The taxes a source line stored: the tax engine's (see src/shared/tax-engine.ts). */
+type StoredTaxes = { taxGroupId: string | null; netAmount: number | null; taxAmount: number | null; lineTotal: number | null; taxes: unknown };
+
+/** A document line carrying the taxes its source line was saved with. */
+function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount" | "grossAmount">, stored: StoredTaxes): LineSnapshot {
+  const taxes = (stored.taxes as LineTax[] | null) ?? [];
+  // shortcut: vatRate adds up the taxed codes' rates (approximate for an applyOnTop group) for the accountant export's breakdown by rate; key that breakdown by tax code when a compound-tax country needs it.
+  const vatRate = taxes.reduce((sum, tax) => sum + (tax.amount ? tax.rate : 0), 0);
+  return {
+    ...line, vatRate, taxGroupId: stored.taxGroupId, taxes,
+    netAmount: Number(stored.netAmount), vatAmount: Number(stored.taxAmount ?? 0), grossAmount: Number(stored.lineTotal ?? 0),
+  };
 }
 
 export const roundMoney = (v: number) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : 0);
@@ -228,6 +245,13 @@ async function loadSale(db: Db, orgId: string, salePublicId: string, expectedVer
     customer = row && row.deletedAt == null ? row : null;
   }
   return { sale, items, customer };
+}
+
+/** The one line of the sale a vehicle sale or a rental recorded, with its taxes, and the sale's amount. */
+async function recordedSaleLine(db: Db, orgId: string, salePublicId: string | null) {
+  const { sale, items } = await loadSale(db, orgId, String(salePublicId), undefined);
+  const [line] = saleDocumentLines(sale, items);
+  return { line, amount: Number(sale.amount ?? line.grossAmount) };
 }
 
 // ── issuing a document ─────────────────────────────────────────────────────
@@ -457,12 +481,8 @@ export function saleDocumentLines(sale: CustomerSale, items: CustomerSaleItem[])
       unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
       vatRate: Number(item.vatRate ?? 0), grossAmount: Number(item.lineTotal ?? 0), notes: item.notes ?? undefined,
     });
-    // Tax-group lines (#43) save their net and tax instead of a vatRate.
-    if (item.netAmount == null) return line;
-    const taxes = (item.taxes as Array<{ rate: number; amount: number }> | null) ?? [];
-    // shortcut: the shown rate adds up the taxed codes' rates, approximate for applyOnTop groups; #45 moves invoices onto the engine.
-    const vatRate = taxes.reduce((sum, tax) => sum + (tax.amount ? tax.rate : 0), 0);
-    return { ...line, vatRate, netAmount: Number(item.netAmount), vatAmount: Number(item.taxAmount ?? 0) };
+    // Lines saved before the tax engine keep a single rate instead of their taxes.
+    return item.netAmount == null ? line : taxedLine(line, item);
   });
 }
 
@@ -511,12 +531,17 @@ async function loadRepairOrderSource(db: Db, orgId: string, publicId: string) {
   return { repairOrder: ro, vehicle: vehicle ?? null, customer, items };
 }
 
-const repairLine = (item: RepairOrderItem) => lineFromNet({
-  id: item.publicId, description: item.description ?? item.notes ?? "Repair work",
-  quantity: Number(item.quantity ?? 1), unit: item.lineType === "labor" ? "h" : "pcs",
-  unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
-  vatRate: Number(item.vatRate ?? 0), netAmount: Number(item.lineTotal ?? 0), notes: item.notes,
-});
+function repairLine(item: RepairOrderItem): LineSnapshot {
+  const line = {
+    id: item.publicId, description: item.description ?? item.notes ?? "Repair work",
+    quantity: Number(item.quantity ?? 1), unit: item.lineType === "labor" ? "h" : "pcs",
+    unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0), notes: item.notes ?? undefined,
+  };
+  // A line saved before the tax engine stored its net as its total, with a single rate on top.
+  return item.netAmount == null
+    ? lineFromNet({ ...line, vatRate: Number(item.vatRate ?? 0), netAmount: Number(item.lineTotal ?? 0) })
+    : taxedLine(line, item);
+}
 
 /**
  * The repair order's sale, recorded once beside its document: an order not
@@ -532,25 +557,12 @@ async function ensureRepairOrderSale(db: Db, session: LocalSession, args: Record
   if (ro.status !== "completed") {
     await consumePartStock(db, { organizationId: orgId, ro, now: Date.now(), stockMovements: args.stockMovements ?? undefined });
   }
-  const lines = a.items.map(repairLine);
-  const totalAmount = roundMoney(Number(ro.totalAmount ?? calculateTotals(lines).grossAmount));
   const salePublicId = await insertRepairOrderSale(db, {
-    orgId, ro, customerPublicId: a.customer.publicId, saleDate: a.issueDate, paymentMethod: a.paymentMethod, amount: totalAmount,
-    lines: lines.map((line) => ({
-      productServicePublicId: a.items.find((item) => item.publicId === line.id)?.productServicePublicId ?? null,
-      quantity: line.quantity,
-      unitPrice: line.quantity > 0 ? roundMoney(line.grossAmount / line.quantity) : 0,
-      discountAmount: 0,
-      lineTotal: line.grossAmount,
-      vatRate: line.vatRate,
-      notes: line.notes ?? null,
-      name: line.description,
-      unitLabel: line.unit,
-    })),
+    orgId, ro, customerPublicId: a.customer.publicId, saleDate: a.issueDate, paymentMethod: a.paymentMethod, items: a.items,
   });
   const rows = await db.update(repairOrders).set({
     status: "invoiced", closedAt: ro.closedAt ?? a.issueDate,
-    customerSaleId: salePublicId, customerSalePublicId: salePublicId, totalAmount,
+    customerSaleId: salePublicId, customerSalePublicId: salePublicId,
     updatedAt: Date.now(),
     version: atomicVersionIncrement(repairOrders.version),
   }).where(and(eq(repairOrders.id, ro.id), eq(repairOrders.version, ro.version), isNull(repairOrders.deletedAt))).returning();
@@ -646,7 +658,8 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
     }
     const customer = listing.soldToCustomerPublicId ? await getActive<Customer>(tx, customers, orgId, listing.soldToCustomerPublicId) : null;
     const currency = await loadCurrency(tx, orgId);
-    const total = Number(listing.soldPrice ?? 0);
+    const soldPrice = Number(listing.soldPrice ?? 0);
+    const sold = await recordedSaleLine(tx, orgId, listing.customerSalePublicId);
     const en = args.language === "en";
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
@@ -655,18 +668,17 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
       documentKind: saleDocumentKind(customer), language: args.language,
       issueDate: args.issueDate ?? listing.soldAt ?? undefined, dueDate: args.dueDate, currency, paymentMethod,
       customer,
-      // shortcut: a forced 0% tax, as on Postgres; #45 moves these documents onto the tax engine.
-      lineItems: [lineFromGross({
-        id: listing.publicId, description: vehicleHeadline(vehicle), quantity: 1, unit: "vehicle",
-        unitPrice: total, grossAmount: total, vatRate: 0, notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined,
-      })],
+      lineItems: [{
+        ...sold.line, id: listing.publicId, description: vehicleHeadline(vehicle), quantity: 1, unit: "vehicle",
+        unitPrice: soldPrice, notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined,
+      }],
       sourceMetadata: [
         { label: en ? "Listing ID" : "Αρ. καταχώρισης", value: listing.publicId },
         { label: en ? "Vehicle" : "Όχημα", value: vehicleHeadline(vehicle) },
         ...(vehicle.vin ? [{ label: "VIN", value: vehicle.vin }] : []),
         ...(vehicle.licensePlate ? [{ label: en ? "Plate" : "Πινακίδα", value: vehicle.licensePlate }] : []),
       ],
-      notes: args.notes ?? listing.description ?? undefined, totalOverride: total,
+      notes: args.notes ?? listing.description ?? undefined, totalOverride: sold.amount,
       syncId: args.syncId, clientMutationId: args.clientMutationId,
     });
     return {
@@ -702,7 +714,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
       });
     }
     const rentalDays = dayCount(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
-    const total = Number(rental.totalAmount ?? 0);
+    const rented = await recordedSaleLine(tx, orgId, rental.customerSalePublicId);
     const currency = await loadCurrency(tx, orgId);
     const en = args.language === "en";
     const result = await insertInvoiceSnapshot(tx, {
@@ -712,13 +724,11 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
       documentKind: saleDocumentKind(customer), language: args.language,
       issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, businessToday(session)), dueDate: args.dueDate,
       currency, paymentMethod, customer,
-      // shortcut: a forced 0% tax, as on Postgres; #45 moves these documents onto the tax engine.
-      lineItems: [lineFromGross({
-        id: rental.publicId, description: `${vehicleHeadline(vehicle)} rental`, quantity: rentalDays,
+      lineItems: [{
+        ...rented.line, id: rental.publicId, description: `${vehicleHeadline(vehicle)} rental`, quantity: rentalDays,
         unit: en ? "days" : "ημ.",
-        unitPrice: roundMoney(total / rentalDays),
-        grossAmount: total, vatRate: 0, notes: rental.damageNotes ?? undefined,
-      })],
+        unitPrice: roundMoney(rented.line.unitPrice / rentalDays), notes: rental.damageNotes ?? undefined,
+      }],
       sourceMetadata: [
         { label: en ? "Rental ID" : "Αρ. μίσθωσης", value: rental.publicId },
         { label: en ? "Vehicle" : "Όχημα", value: vehicleHeadline(vehicle) },
@@ -726,7 +736,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
         ...(typeof rental.pickupMileage === "number" ? [{ label: en ? "Pickup mileage" : "Χλμ. παραλαβής", value: String(rental.pickupMileage) }] : []),
         ...(typeof rental.returnMileage === "number" ? [{ label: en ? "Return mileage" : "Χλμ. επιστροφής", value: String(rental.returnMileage) }] : []),
       ],
-      notes: args.notes ?? rental.notes ?? undefined, totalOverride: total,
+      notes: args.notes ?? rental.notes ?? undefined, totalOverride: rented.amount,
       syncId: args.syncId, clientMutationId: args.clientMutationId,
     });
     return {

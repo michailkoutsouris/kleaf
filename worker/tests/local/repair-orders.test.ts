@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { PROFILE } from "./document-fixture";
+import { PROFILE, VAT_24_ON_TOP } from "./document-fixture";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -24,11 +24,16 @@ const refused = (promise: Promise<unknown>) =>
     (error: any) => error,
   );
 
-/** A garage with a business customer, a vehicle, 20 brake pads in stock and a labour service. */
+/**
+ * A garage with a business customer, a vehicle, 20 brake pads in stock and a
+ * labour service, with 24% VAT on top: since #45 the business default tax
+ * group on catalog prices that exclude tax, where a line used to carry its rate.
+ */
 async function workshop() {
   const file = await freshBusinessFile();
   const { service } = file;
   await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
+  await mutate(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
   await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
   await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
   const customer = await mutate(service, "customers.upsertCustomer", {
@@ -53,7 +58,6 @@ async function workshop() {
   const labor = await mutate(service, "catalog.upsertCatalogItem", {
     customName: "Labor",
     defaultPrice: 50,
-    vatRate: 24,
     itemType: "service",
     unitLabel: "hour",
     manualTemplate: { categoryCode: "45.20", categoryLabel: "Service", templateName: "Labor" },
@@ -66,10 +70,10 @@ async function workshop() {
   return { ...file, db, stock, count, partsTaken, customerId: customer.publicId as string, vehicleId: vehicle.id as string, partId: part.id as string, laborId: labor.id as string };
 }
 
-/** Labour 1 x 50 and two pads at 10, both at 24% VAT. */
+/** Labour 1 x 50 and two pads at 10, both at the default 24% VAT. */
 const lines = (laborId: string, partId: string, parts = 2) => [
-  { lineType: "labor", productServiceId: laborId, quantity: 1, unitPrice: 50, vatRate: 24 },
-  { lineType: "part", inventoryItemId: partId, quantity: parts, unitPrice: 10, vatRate: 24 },
+  { lineType: "labor", productServiceId: laborId, quantity: 1, unitPrice: 50 },
+  { lineType: "part", inventoryItemId: partId, quantity: parts, unitPrice: 10 },
 ];
 
 describe("repair orders on the business file", () => {
@@ -107,7 +111,8 @@ describe("repair orders on the business file", () => {
     expect(stock()).toBe(18);
     expect(partsTaken()).toBe(1);
     const [sale] = await call(service, "customerSales.listCustomerSales");
-    expect(sale).toMatchObject({ id: invoiced.customerSalePublicId, amount: 70 });
+    // Changed for #45: the sale has the order's total with its VAT. It used to record the net (70).
+    expect(sale).toMatchObject({ id: invoiced.customerSalePublicId, amount: 86.8, netAmount: 70, taxAmount: 16.8 });
 
     await mutate(service, "repairOrders.invoiceRepairOrder", { id: order.id, paymentMethod: "cash" });
     expect(count("customer_sales")).toBe(1);
@@ -122,7 +127,7 @@ describe("repair orders on the business file", () => {
       vehicleId,
       customerId,
       status: "in_progress",
-      items: [{ lineType: "part", inventoryItemId: partId, quantity: 3, unitPrice: 10, vatRate: 24 }],
+      items: [{ lineType: "part", inventoryItemId: partId, quantity: 3, unitPrice: 10 }],
     });
     await mutate(service, "repairOrders.invoiceRepairOrder", { id: order.id, paymentMethod: "card" });
     expect(stock()).toBe(17);

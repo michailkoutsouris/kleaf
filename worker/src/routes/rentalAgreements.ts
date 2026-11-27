@@ -17,6 +17,7 @@ import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from ".
 import { customers, customerSaleItems, customerSales, rentalAgreements, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
+import { readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine, type TaxedLine } from "./settings";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 import { getActive, vehicleHeadline } from "./vehicleSalesListings";
 
@@ -62,8 +63,19 @@ const mutation = (session: LocalSession, operationName: string, args: Record<str
 });
 
 /**
+ * A rental's taxes on `amount` (its days times the daily rate, or its final
+ * amount): its own tax group, else the customer's, else the business default,
+ * on the business default for whether prices include tax.
+ */
+const rentalTaxes = async (db: Db, orgId: string, amount: number, taxGroupId: string | null, customer: Customer) =>
+  taxLine(await readTaxSettings(db, orgId), round(amount), await readPricesIncludeTax(db, orgId), taxGroupId, customer.taxGroupId);
+
+/** What the rental keeps: its own tax group (null follows the customer), the gross as its total, and the taxes. */
+const rentalTotals = ({ gross, taxGroupId: _used, ...taxed }: TaxedLine, taxGroupId: string | null) => ({ ...taxed, taxGroupId, totalAmount: gross });
+
+/**
  * Closes a rental on its return: records its customer sale (one line, the
- * final amount; tax as before #45: none), the vehicle's return mileage, the
+ * final amount with the rental's taxes), the vehicle's return mileage, the
  * rental completed and paid, and checks the vehicle out of the check-in log,
  * logged to History. Runs in the caller's write transaction.
  */
@@ -76,22 +88,21 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const { rental: existing, vehicle, customer } = a;
   const now = Date.now();
   const returnDate = a.actualReturnAt.split("T")[0] || a.actualReturnAt;
-  const totalAmount = round(
-    typeof a.finalAmount === "number" ? a.finalAmount
-      : existing.totalAmount ?? dayCount(existing.pickupAt, a.actualReturnAt) * Number(existing.dailyRate ?? 0),
-  );
+  const amount = typeof a.finalAmount === "number" ? a.finalAmount
+    : dayCount(existing.pickupAt, existing.expectedReturnAt) * Number(existing.dailyRate ?? 0);
+  const { gross, ...line } = await rentalTaxes(db, orgId, amount, existing.taxGroupId, customer);
 
   const salePublicId = await alloc(db, customerSales, "customerSales", orgId);
   await db.insert(customerSales).values({
     organizationId: orgId, publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
     customerId: customer.publicId, customerPublicId: customer.publicId,
-    saleDate: returnDate, amount: totalAmount,
+    saleDate: returnDate, amount: gross,
     paymentMethod: a.paymentMethod, notes: `Rental ${existing.publicId} (${vehicleHeadline(vehicle)})`,
   });
   const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems", orgId);
   await db.insert(customerSaleItems).values({
     organizationId: orgId, publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
-    customerSaleId: salePublicId, quantity: 1, unitPrice: totalAmount, discountAmount: 0, lineTotal: totalAmount, vatRate: 0,
+    customerSaleId: salePublicId, quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line,
     name: `${vehicleHeadline(vehicle)} rental`, notes: existing.publicId,
   });
   if (typeof a.returnMileage === "number") {
@@ -115,7 +126,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   }
   const rentalRows = await db.update(rentalAgreements).set({
     agreementStatus: "completed", paymentStatus: "paid", actualReturnAt: a.actualReturnAt,
-    returnMileage: a.returnMileage ?? null, totalAmount,
+    returnMileage: a.returnMileage ?? null, ...rentalTotals({ gross, ...line }, existing.taxGroupId),
     damageNotes: toOptionalString(a.damageNotes) ?? existing.damageNotes,
     customerSaleId: salePublicId, customerSalePublicId: salePublicId,
     updatedAt: now,
@@ -171,7 +182,10 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
     const pickupAt = String(args.pickupAt ?? "");
     const expectedReturnAt = String(args.expectedReturnAt ?? "");
     const dailyRate = Number(args.dailyRate ?? 0);
-    const totalAmount = round(dayCount(pickupAt, expectedReturnAt) * dailyRate);
+    const existing = requestedPublicId ? await getRental(tx, orgId, requestedPublicId) : null;
+    // An edit that leaves the tax group out keeps the rental's.
+    const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(tx, orgId, args.taxGroupId) : existing?.taxGroupId ?? null;
+    const taxes = rentalTotals(await rentalTaxes(tx, orgId, dayCount(pickupAt, expectedReturnAt) * dailyRate, taxGroupId, customer), taxGroupId);
     const now = Date.now();
     const payload = {
       vehicleId: vehicle.publicId,
@@ -183,7 +197,7 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
       pickupMileage: args.pickupMileage ?? null,
       dailyRate,
       depositAmount: args.depositAmount ?? null,
-      totalAmount,
+      ...taxes,
       paymentStatus: String(args.paymentStatus ?? "unpaid"),
       agreementStatus: String(args.agreementStatus ?? "reserved"),
       pickupLocation: toOptionalString(args.pickupLocation),
@@ -192,7 +206,6 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
       notes: toOptionalString(args.notes),
       isActive: true as const,
     };
-    const existing = requestedPublicId ? await getRental(tx, orgId, requestedPublicId) : null;
     const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, rentalAgreements, "rentalAgreements", orgId);
     let after: Rental;
     if (existing) {

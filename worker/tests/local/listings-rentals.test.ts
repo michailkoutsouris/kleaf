@@ -225,7 +225,8 @@ describe("vehicle sale and rental invoices", () => {
     const invoice = await call(service, "invoices.createVehicleSaleInvoice", args);
     expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_sale_listing", sourcePublicId: listing.id, documentNumber: "INV-00001" });
     expect(invoice.totals.grossAmount).toBe(14000);
-    expect(invoice.lineItems).toMatchObject([{ quantity: 1, grossAmount: 14000, vatRate: 0 }]);
+    // Changed for #45: the listing's tax group (here the Greek default, VAT 24% included) instead of a forced 0%.
+    expect(invoice.lineItems).toMatchObject([{ quantity: 1, grossAmount: 14000, netAmount: 11290.32, vatAmount: 2709.68, vatRate: 24, taxGroupId: "vat-24" }]);
     expect((await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).listingStatus).toBe("sold");
     expect((await call(service, "vehicles.getVehicle", { id: dealerId })).ownership).toBe("customer");
 
@@ -253,7 +254,8 @@ describe("vehicle sale and rental invoices", () => {
     const invoice = await call(service, "invoices.createVehicleRentalInvoice", args);
     expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_rental", sourcePublicId: rental.id, documentNumber: "INV-00001" });
     expect(invoice.totals.grossAmount).toBe(300);
-    expect(invoice.lineItems).toMatchObject([{ quantity: 4, grossAmount: 300, vatRate: 0 }]);
+    // Changed for #45: the rental's tax group (here the Greek default, VAT 24% included) instead of a forced 0%.
+    expect(invoice.lineItems).toMatchObject([{ quantity: 4, grossAmount: 300, netAmount: 241.94, vatAmount: 58.06, vatRate: 24, taxGroupId: "vat-24" }]);
     expect((await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("completed");
     expect((await call(service, "vehicles.getVehicle", { id: fleetId })).mileage).toBe(9000);
 

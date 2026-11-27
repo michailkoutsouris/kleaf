@@ -15,6 +15,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { customers, customerSaleItems, customerSales, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
+import { readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine } from "./settings";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
@@ -64,7 +65,9 @@ const mutation = (session: LocalSession, operationName: string, args: Record<str
 
 /**
  * Sells a listing's vehicle: records the customer sale (one line, the sold
- * price; tax as before #45: none), marks the listing sold to the customer and
+ * price through the tax engine: the listing's tax group, which `args.taxGroupId`
+ * sets, else the buyer's, else the business default, on the business default
+ * for whether prices include tax), marks the listing sold to the customer and
  * makes the vehicle theirs, logged to History. Runs in the caller's write
  * transaction.
  */
@@ -75,21 +78,23 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const userId = session.userId;
   const now = Date.now();
   const { listing: existing, vehicle, customer } = a;
+  const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, orgId, args.taxGroupId) : existing.taxGroupId;
+  const { gross, ...line } = taxLine(await readTaxSettings(db, orgId), a.soldPrice, await readPricesIncludeTax(db, orgId), taxGroupId, customer.taxGroupId);
   const salePublicId = await alloc(db, customerSales, "customerSales", orgId);
   await db.insert(customerSales).values({
     organizationId: orgId, publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
-    customerId: customer.publicId, customerPublicId: customer.publicId, saleDate: a.soldAt, amount: a.soldPrice,
+    customerId: customer.publicId, customerPublicId: customer.publicId, saleDate: a.soldAt, amount: gross,
     paymentMethod: a.paymentMethod, notes: `Vehicle sale ${vehicle.publicId} (${vehicleHeadline(vehicle)})`,
   });
   const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems", orgId);
   await db.insert(customerSaleItems).values({
     organizationId: orgId, publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
-    customerSaleId: salePublicId, quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: a.soldPrice, vatRate: 0,
+    customerSaleId: salePublicId, quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line,
     name: vehicleHeadline(vehicle),
     notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined,
   });
   const listingRows = await db.update(vehicleSalesListings).set({
-    listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice,
+    listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice, taxGroupId,
     soldToCustomerId: customer.publicId, soldToCustomerPublicId: customer.publicId,
     customerSaleId: salePublicId, customerSalePublicId: salePublicId,
     updatedAt: now,
@@ -160,6 +165,8 @@ const upsertVehicleSalesListing: RpcHandler = async ({ pool, session, args }) =>
     const existing = requestedPublicId ? await getListing(tx, orgId, requestedPublicId) : null;
     const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, vehicleSalesListings, "vehicleSalesListings", orgId);
     const payload = {
+      // An edit that leaves the tax group out keeps the listing's.
+      taxGroupId: args.taxGroupId !== undefined ? await requireTaxGroup(tx, orgId, args.taxGroupId) : existing?.taxGroupId ?? null,
       vehicleId: vehicle.publicId,
       vehiclePublicId: vehicle.publicId,
       acquisitionCost: args.acquisitionCost ?? null,

@@ -4,6 +4,7 @@
 // gate: a business file has none, and its owner approves.
 import { and, eq, isNull } from "drizzle-orm";
 
+import type { LineTax } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -25,7 +26,7 @@ import {
 import { HttpError } from "../session";
 import { inventoryHandlers } from "./inventory";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import { readApprovalThreshold, readBusinessCurrency as businessCurrency } from "./settings";
+import { readApprovalThreshold, readBusinessCurrency as businessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { supplierHandlers } from "./suppliers";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
 import type { LocalRpcHandler as RpcHandler } from "./types";
@@ -118,8 +119,11 @@ async function mapOrderItem(db: Db, orgId: string, item: OrderItem) {
     quantityReceived: Number(item.quantityReceived ?? 0),
     unitPrice: Number(item.unitPrice ?? 0),
     discountPercent: Number(item.discountPercent ?? 0),
-    taxRate: Number(item.taxRate ?? 24),
     lineTotal: Number(item.lineTotal ?? 0),
+    taxGroupId: item.taxGroupId ?? null,
+    netAmount: Number(item.netAmount ?? item.lineTotal ?? 0),
+    taxAmount: Number(item.taxAmount ?? 0),
+    taxes: (item.taxes as LineTax[] | null) ?? [],
     notes: item.notes ?? undefined,
   };
 }
@@ -208,8 +212,13 @@ async function mapPurchaseOrder(
   };
 }
 
-// ── line-item replace (returns subtotal/tax) ────────────────────────────────
+// ── line-item replace (returns the net, tax and gross sums) ─────────────────
 
+/**
+ * Rewrites the order's lines. Each runs through the tax engine: its group is
+ * the line's, else the business default (an inventory item carries none); its
+ * price follows the business default for whether catalog prices include tax.
+ */
 async function replaceOrderItems(
   db: Db,
   orgId: string,
@@ -242,19 +251,22 @@ async function replaceOrderItems(
       .where(eq(purchaseOrderItems.id, it.id));
   }
 
+  const taxSettings = await readTaxSettings(db, orgId);
+  const pricesIncludeTax = await readPricesIncludeTax(db, orgId);
   let subtotal = 0;
   let taxAmount = 0;
+  let total = 0;
   for (const it of items) {
     const inv = await getItem(db, orgId, String(it.itemId));
     if (!inv) throw new HttpError(404, `Inventory item ${it.itemId} not found`);
     const quantityOrdered = qty(it.quantityOrdered, 0);
     const unitPrice = money(it.unitPrice, 0);
     const discountPercent = money(it.discountPercent ?? 0, 0);
-    const taxRate = money(it.taxRate ?? 24, 24);
-    const lineBase = quantityOrdered * unitPrice * (1 - discountPercent / 100);
-    const lineTax = lineBase * (taxRate / 100);
-    subtotal += lineBase;
-    taxAmount += lineTax;
+    const amount = money(quantityOrdered * unitPrice * (1 - discountPercent / 100), 0);
+    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, it.taxGroupId);
+    subtotal += taxed.netAmount;
+    taxAmount += taxed.taxAmount;
+    total += gross;
 
     const publicId = it.id
       ? normalizePublicId(String(it.id))
@@ -264,8 +276,9 @@ async function replaceOrderItems(
       quantityOrdered,
       unitPrice,
       discountPercent,
-      taxRate,
-      lineTotal: money(lineBase + lineTax, 0),
+      taxRate: null,
+      lineTotal: gross,
+      ...taxed,
       notes: toOptionalString(it.notes),
     };
     const found = existingByPublic.get(publicId);
@@ -296,7 +309,8 @@ async function replaceOrderItems(
       });
     }
   }
-  return { subtotal: money(subtotal, 0), taxAmount: money(taxAmount, 0) };
+  // A document's totals are the sums of its rounded lines.
+  return { subtotal: money(subtotal, 0), taxAmount: money(taxAmount, 0), total: money(total, 0) };
 }
 
 // ── queries ─────────────────────────────────────────────────────────────────
@@ -504,11 +518,10 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         });
         const order = (await getOrder(tx, orgId, publicId))!;
         const totals = isHeaderOnlyBill
-          ? { subtotal: headerOnlySubtotal, taxAmount: 0 }
+          ? { subtotal: headerOnlySubtotal, taxAmount: 0, total: headerOnlySubtotal }
           : await replaceOrderItems(tx, orgId, order, userId, args.items);
         const total = money(
-          totals.subtotal + totals.taxAmount + money(args.shippingCost, 0) -
-            money(args.discountAmount, 0),
+          totals.total + money(args.shippingCost, 0) - money(args.discountAmount, 0),
           0,
         );
         await tx.update(purchaseOrders).set({
@@ -599,10 +612,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         );
         set.subtotal = totals.subtotal;
         set.taxAmount = totals.taxAmount;
-        set.totalAmount = money(
-          totals.subtotal + totals.taxAmount + shippingCost - discountAmount,
-          0,
-        );
+        set.totalAmount = money(totals.total + shippingCost - discountAmount, 0);
       }
       const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), 0);
       set.paidAmount = computePaidAmount(
@@ -1516,7 +1526,6 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
               Number(item.reorderQuantity ?? 0) || shortfall,
             ),
             unitPrice: Number(item.costPrice ?? 0),
-            taxRate: 24,
             description: item.itemName,
           };
         });
@@ -1524,7 +1533,7 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
         await tx.update(purchaseOrders).set({
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
-          totalAmount: money(totals.subtotal + totals.taxAmount, 0),
+          totalAmount: totals.total,
           version: atomicVersionIncrement(purchaseOrders.version),
           updatedByUserId: userId,
           updatedAt: now,

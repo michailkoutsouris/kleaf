@@ -9,6 +9,18 @@ export const call = (service: LocalService, name: string, args: Record<string, u
 export const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
   call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
 
+/**
+ * The country settings the web-era fixtures assumed: one VAT 24% group, the
+ * business default, added on top of tax-excluded catalog prices. Their totals
+ * keep their numbers through the tax engine (`settings.updateCountrySettings`).
+ */
+export const VAT_24_ON_TOP = {
+  pricesIncludeTax: false,
+  taxCodes: [{ id: "vat-24", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
+  taxGroups: [{ id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] }],
+  defaultTaxGroup: "vat-24",
+};
+
 export const PROFILE = { companyName: "Κήπος ΑΕ", taxId: "094014201", street: "Ερμού", streetNumber: "1", city: "Αθήνα", postalCode: "10563" };
 
 /**

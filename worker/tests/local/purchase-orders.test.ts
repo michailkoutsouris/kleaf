@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
+import { VAT_24_ON_TOP } from "./document-fixture";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -27,12 +28,14 @@ const stockOf = async (service: LocalService, id: string) =>
 describe("purchase orders (scripts/po-test.ts)", () => {
   it("create, receive in part and in full, cancel, delete a draft, and keep header-only bills", async () => {
     const { service, location, supplier, item } = await procurementFile();
+    // A line's tax comes from its tax group (#45), here the business default, no longer a rate it carries.
+    await mutate(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
 
     // One line: 5 at 10 with 24% tax -> base 50, tax 12, total 62.
     const created = {
       supplierId: supplier.id,
       status: "draft",
-      items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 10, taxRate: 24 }],
+      items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 10 }],
       clientMutationId: "po1",
       syncId: "POR-AAAA1111",
     };
@@ -145,7 +148,7 @@ async function placedOrder() {
   const { service, supplier, item } = file;
   const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
     supplierId: supplier.id,
-    items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 10, taxRate: 0 }],
+    items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 10 }],
   });
   await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: order.id, status: "ordered" });
   return { ...file, order, line: order.items[0].id as string };
@@ -165,7 +168,7 @@ describe("receiving", () => {
       id: order.id,
       supplierId: supplier.id,
       notes: "Call before delivery",
-      items: [{ id: line, itemId: item.id, quantityOrdered: 5, unitPrice: 10, taxRate: 0 }],
+      items: [{ id: line, itemId: item.id, quantityOrdered: 5, unitPrice: 10 }],
     });
     expect(edited.items).toMatchObject([{ id: line, quantityOrdered: 5, quantityReceived: 3 }]);
     await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: order.id, status: "partial" });
@@ -368,7 +371,7 @@ describe("stored values", () => {
     const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
       shippingCost: 2.675,
-      items: [{ itemId: item.id, quantityOrdered: 2.0005, unitPrice: 1.005, taxRate: 0 }],
+      items: [{ itemId: item.id, quantityOrdered: 2.0005, unitPrice: 1.005 }],
     });
     // 2.001 x 1.01 = 2.02101 -> 2.02; plus 2.68 shipping.
     expect(po).toMatchObject({ subtotal: 2.02, shippingCost: 2.68, total: 4.7 });

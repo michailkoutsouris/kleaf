@@ -335,8 +335,12 @@ export const repairOrderItems = sqliteTable(
     quantity: quantity().notNull(),
     unitPrice: money().notNull(),
     discountAmount: money(),
-    vatRate: rate(),
-    lineTotal: money(),
+    vatRate: rate(), // lines saved before the tax engine; newer ones keep their taxes below
+    lineTotal: money(), // the gross
+    taxGroupId: text(), // the tax group the line used
+    netAmount: money(),
+    taxAmount: money(),
+    taxes: text({ mode: "json" }), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
     consumedFromStock: bool(),
     notes: text(),
   },
@@ -447,7 +451,11 @@ export const rentalAgreements = sqliteTable(
     returnMileage: real(),
     dailyRate: money().notNull(),
     depositAmount: money(),
-    totalAmount: money(),
+    totalAmount: money(), // the gross: the days times the daily rate (or the final amount) through the tax engine
+    taxGroupId: text(), // the rental's own tax group (an id from settings); none means the customer's, else the business default
+    netAmount: money(),
+    taxAmount: money(),
+    taxes: text({ mode: "json" }), // LineTax[]: the codes as they were when last computed
     paymentStatus: text().notNull(),
     agreementStatus: text().notNull(),
     pickupLocation: text(),
@@ -486,7 +494,8 @@ export const vehicleSalesListings = sqliteTable(
     listingStatus: text().notNull(),
     listedAt: text(),
     soldAt: text(),
-    soldPrice: money(),
+    soldPrice: money(), // in the business default's pricing basis, like a catalog price
+    taxGroupId: text(), // the listing's own tax group; none means the buyer's, else the business default (its sale line keeps the taxes)
     soldToCustomerId: text(),
     soldToCustomerPublicId: text(),
     customerSaleId: text(),
@@ -1022,8 +1031,12 @@ export const quoteItems = sqliteTable(
     quantity: quantity().notNull(),
     unitPrice: money().notNull(),
     discountAmount: money(),
-    vatRate: rate(),
-    lineTotal: money(),
+    vatRate: rate(), // lines saved before the tax engine; newer ones keep their taxes below
+    lineTotal: money(), // the gross
+    taxGroupId: text(), // the tax group the line used
+    netAmount: money(),
+    taxAmount: money(),
+    taxes: text({ mode: "json" }), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
     notes: text(),
   },
   (t) => [
@@ -1423,8 +1436,13 @@ export const purchaseOrderItems = sqliteTable(
     quantityReceived: quantity(),
     unitPrice: money(),
     discountPercent: rate(),
-    taxRate: rate(),
-    lineTotal: money(),
+    taxRate: rate(), // lines saved before the tax engine; newer ones keep their taxes below
+    lineTotal: money(), // the gross
+    taxGroupId: text(), // the tax group the line used
+    netAmount: money(),
+    taxAmount: money(),
+    taxes: text({ mode: "json" }), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
+
     status: text(),
     notes: text(),
   },
