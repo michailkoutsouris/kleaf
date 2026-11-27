@@ -78,7 +78,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await editor.getByLabel("Unit price").fill("80");
   await editor.getByRole("button", { name: "Create price list" }).click();
   await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("Wholesale")).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("-5% · 1 tiers (Widget)")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("-5% · Tax included · 1 tiers (Widget)")).toBeVisible();
 
   // Edit it: a new name, adjustment and a second tier.
   await page.getByRole("button", { name: "Edit price list" }).click();
@@ -91,7 +91,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await edit.getByLabel("Unit price").nth(1).fill("40");
   await edit.getByRole("button", { name: "Update price list" }).click();
   const lists = page.getByRole("dialog", { name: "Price lists" });
-  await expect(lists.getByText(/^-10% · 2 tiers \((Widget, Gadget|Gadget, Widget)\)$/)).toBeVisible();
+  await expect(lists.getByText(/^-10% · Tax included · 2 tiers \((Widget, Gadget|Gadget, Widget)\)$/)).toBeVisible();
   await lists.getByRole("button", { name: "Close" }).click();
 
   // Assign it to the customer: their prices now come from the list.
@@ -124,4 +124,64 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Delete price list" }).click();
   await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("No price lists yet.")).toBeVisible();
   expect(failures).toEqual([]);
+});
+
+test("a sale from a tax-included list and one from a tax-excluded list show their totals", async () => {
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Price List Taxes Test.korvin"));
+  expect((await rpc("locations.upsertLocation", { name: "Shop", type: "store" })).status).toBe(200);
+  for (const [customName, defaultPrice] of [["Gadget", 5], ["Widget", 12.4]] as const) {
+    expect((await rpc("catalog.upsertCatalogItem", { customName, defaultPrice, itemType: "product", manualTemplate: { templateName: customName } })).status).toBe(200);
+  }
+
+  // Two lists with a 10.00 Widget tier: Retail includes the Greek preset's 24% VAT, Wholesale does not.
+  await goTo(page, "/operations/customers");
+  await page.getByRole("button", { name: "Price lists" }).click();
+  for (const [name, includesTax] of [["Retail", true], ["Wholesale", false]] as const) {
+    await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "New price list" }).click();
+    const editor = page.getByRole("dialog", { name: "New price list" });
+    await editor.getByLabel("Name").fill(name);
+    const switchControl = editor.getByRole("switch", { name: "Prices include tax" });
+    await expect(switchControl).toBeChecked(); // the business default, from the Greek preset
+    if (!includesTax) await switchControl.click();
+    await editor.getByRole("button", { name: "Add tier" }).click();
+    await choose(editor.getByRole("combobox", { name: "Catalog item" }), "Widget");
+    await editor.getByLabel("Unit price").fill("10");
+    await editor.getByRole("button", { name: "Create price list" }).click();
+    await expect(page.getByRole("dialog", { name: "Price lists" }).getByText(name, { exact: true })).toBeVisible();
+  }
+  const lists = page.getByRole("dialog", { name: "Price lists" });
+  await expect(lists.getByText("No adjustment · Tax excluded · 1 tiers (Widget)")).toBeVisible();
+  await lists.getByRole("button", { name: "Close" }).click();
+  for (const list of (await rpc("priceLists.listPriceLists", {})).body as Array<{ id: string; name: string }>) {
+    expect((await rpc("customers.upsertCustomer", { fullName: `${list.name} buyer`, country: "GRC", priceListId: list.id })).status).toBe(200);
+  }
+
+  // Each buyer's Widget is priced 10.00 from their list.
+  await goTo(page, "/operations/sales");
+  const amountBeside = (dialog: ReturnType<Page["getByRole"]>, label: string) =>
+    dialog.getByText(label, { exact: true }).locator("xpath=following-sibling::*[1]");
+  for (const [buyer, net, tax, total] of [
+    ["Retail buyer", /8[.,]06/, /1[.,]94/, /10[.,]00/],
+    ["Wholesale buyer", /10[.,]00/, /2[.,]40/, /12[.,]40/],
+  ] as const) {
+    await page.getByRole("button", { name: "Record Sale" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
+    await choose(dialog.getByRole("combobox", { name: "Customer" }), buyer);
+    await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), "Gadget");
+    await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), "Widget");
+    await expect(amountBeside(dialog, "Net")).toHaveText(net);
+    await expect(amountBeside(dialog, "Total tax")).toHaveText(tax);
+    await expect(amountBeside(dialog, "Line total")).toHaveText(total);
+    await dialog.getByRole("button", { name: "Add Sale" }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  const sales = (await rpc("customerSales.listCustomerSales", {})).body as Array<Record<string, unknown>>;
+  expect(sales.map(({ customerName, amount, netAmount, taxAmount }) => ({ customerName, amount, netAmount, taxAmount }))).toEqual(
+    expect.arrayContaining([
+      { customerName: "Retail buyer", amount: 10, netAmount: 8.06, taxAmount: 1.94 },
+      { customerName: "Wholesale buyer", amount: 12.4, netAmount: 10, taxAmount: 2.4 },
+    ]),
+  );
 });
