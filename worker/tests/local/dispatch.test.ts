@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { localRpcHandlers, rpcHandlers } from "../../src/routes/registry";
 import { freshBusinessFile, inspect } from "./helpers";
 
 describe("dispatch", () => {
@@ -84,7 +85,10 @@ describe("dispatch", () => {
 
   it("refuses registered RPCs that do not run on the business file yet", async () => {
     const { service } = await freshBusinessFile();
-    await expect(service.dispatch("reports.listReports", {}, "desktop")).rejects.toMatchObject({
+    // Whatever is still registered only for the web-era Worker.
+    const notPorted = Object.keys(rpcHandlers)[0];
+    expect(localRpcHandlers[notPorted]).toBeUndefined();
+    await expect(service.dispatch(notPorted, {}, "desktop")).rejects.toMatchObject({
       status: 501,
       code: "RPC_NOT_AVAILABLE",
     });

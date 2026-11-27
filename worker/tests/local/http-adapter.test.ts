@@ -39,13 +39,13 @@ describe("dev HTTP adapter", () => {
     ]);
   });
 
-  it("answers an RPC that is not on the business file yet with its error, not a sign-in", async () => {
+  it("answers an RPC the business file does not serve with its error, not a sign-in", async () => {
     const { rpc } = await adapter();
 
-    const response = await rpc("reports.listReports", {});
+    const response = await rpc("reports.runAnything", {});
 
-    expect(response.status).toBe(501);
-    expect(await response.json()).toMatchObject({ code: "RPC_NOT_AVAILABLE" });
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({ code: "RPC_NOT_FOUND" });
   });
 
   it("serves a stored file's bytes at GET /api/files/<id>, never to be cached", async () => {

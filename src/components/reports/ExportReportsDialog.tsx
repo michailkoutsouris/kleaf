@@ -8,7 +8,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { downloadCsv } from "@/lib/csv-export";
-import { businessToday, formatDate, formatNumber } from "@/lib/formats";
+import { businessToday, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { rpcApi, rpcQuery } from "@/lib/rpc-client";
 import {
@@ -16,6 +16,8 @@ import {
   type ReportCatalog,
   type ReportResult,
   type SavedReportRecord,
+  formatReportValue,
+  reportSummary,
   resolveReportLabels,
 } from "@/lib/reports-storage";
 import { type ReportPdfSection, downloadReportPdf } from "@/components/reports/ReportPdf";
@@ -34,7 +36,8 @@ interface ExportReportsDialogProps {
   onOpenChange: (open: boolean) => void;
   saved: SavedReportRecord[];
   catalog: ReportCatalog | undefined;
-  formatAmount: (v: number) => string;
+  /** The business currency: a report with no rows totals zero in it. */
+  currencyCode: string | null;
 }
 
 /** Exports one or more SAVED reports to PDF or CSV. Unsaved (live builder)
@@ -44,7 +47,7 @@ export function ExportReportsDialog({
   onOpenChange,
   saved,
   catalog,
-  formatAmount,
+  currencyCode,
 }: ExportReportsDialogProps) {
   const { toast } = useToast();
   const [format, setFormat] = useState<ExportFormat>("pdf");
@@ -71,7 +74,7 @@ export function ExportReportsDialog({
     const l = resolveReportLabels(catalog, report.config);
     const valueHeader = l.isCount ? t("Number of records") : `${t(AGG_LABELS[l.aggKey])} · ${t(l.metricLabel)}`;
     const groupHeader = t(l.groupLabel);
-    const fmt = (v: number) => (l.money ? formatAmount(v) : formatNumber(v));
+    const fmt = (v: number, currency: string | null) => formatReportValue(v, currency, l.money);
     const meta: Array<{ label: string; value: string }> = [
       { label: t("Data source"), value: t(l.sourceLabel) },
       { label: t("Measure"), value: valueHeader },
@@ -101,8 +104,8 @@ export function ExportReportsDialog({
             meta: d.meta,
             groupHeader: d.groupHeader,
             valueHeader: d.valueHeader,
-            rows: rows.map((r) => ({ label: r.label, value: r.value, display: d.fmt(r.value), count: r.count })),
-            totalDisplay: d.fmt(results[i].meta.total),
+            rows: rows.map((r) => ({ label: r.label, value: r.value, display: d.fmt(r.value, r.currency), count: r.count })),
+            totalDisplay: reportSummary(results[i], d.l.money, currencyCode).total,
             recordsLabel: t("Records"),
             totalLabel: t("Total"),
           };

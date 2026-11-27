@@ -99,6 +99,8 @@ import {
   type ReportSourceDef,
   type SavedReportRecord,
   deleteReport,
+  formatReportValue,
+  reportSummary,
   saveReport,
 } from "@/lib/reports-storage";
 
@@ -224,7 +226,7 @@ function ReportChart({
   result: ReportResult;
   valueLabel: string;
   groupLabel: string;
-  fmt: (v: number) => string;
+  fmt: (v: number, currency: string | null) => string;
 }) {
   const data = result.rows.map((r) => ({ label: r.label, value: r.value, count: r.count }));
   const config: ChartConfig = { value: { label: valueLabel, color: ACCENT } };
@@ -242,9 +244,9 @@ function ReportChart({
         </TableHeader>
         <TableBody>
           {result.rows.map((r) => (
-            <TableRow key={r.key}>
+            <TableRow key={`${r.key}:${r.currency ?? ""}`}>
               <TableCell className="font-medium">{r.label}</TableCell>
-              <TableCell className="text-right tabular-nums">{fmt(r.value)}</TableCell>
+              <TableCell className="text-right tabular-nums">{fmt(r.value, r.currency)}</TableCell>
               <TableCell className="text-right tabular-nums text-muted-foreground">{r.count}</TableCell>
             </TableRow>
           ))}
@@ -311,7 +313,7 @@ function ReportChart({
 // ── page ─────────────────────────────────────────────────────────────────────
 export default function ReportBuilderService() {
   const { toast } = useToast();
-  const { formatAmount } = useOrganizationCurrency();
+  const { currencyCode } = useOrganizationCurrency();
 
   const { data: catalog, isPending: catalogLoading } = useRpcQuery<ReportCatalog>(
     api.reports.getReportSchema,
@@ -381,10 +383,7 @@ export default function ReportBuilderService() {
   );
 
   const isMoney = metricDef?.money ?? false;
-  const fmt = useCallback(
-    (v: number) => (isMoney ? formatAmount(v) : formatNumber(v)),
-    [isMoney, formatAmount],
-  );
+  const fmt = useCallback((v: number, currency: string | null) => formatReportValue(v, currency, isMoney), [isMoney]);
   const valueLabel = useMemo(() => {
     if (!metricDef) return t("Value");
     if (metricDef.field === "__count") return t("Number of records");
@@ -393,12 +392,13 @@ export default function ReportBuilderService() {
   const groupLabel = groupDim ? t(groupDim.label) : t("Group");
 
   const summary = useMemo(() => {
-    const rows = result?.rows ?? [];
-    const total = result?.meta.total ?? 0;
-    const groups = result?.meta.count ?? 0;
-    const records = rows.reduce((s, r) => s + r.count, 0);
-    return { total, groups, records, average: groups > 0 ? total / groups : 0 };
-  }, [result]);
+    if (!result) return null;
+    return {
+      ...reportSummary(result, isMoney, currencyCode),
+      groups: result.meta.count,
+      records: result.rows.reduce((s, r) => s + r.count, 0),
+    };
+  }, [result, isMoney, currencyCode]);
 
   // Config summary lines (save dialog + shared shape).
   const configSummary = useMemo(() => {
@@ -497,10 +497,10 @@ export default function ReportBuilderService() {
       initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
       metrics={
         <div className="korvin-metric-grid">
-          <MetricTile title={t("Total")} value={result ? (isMoney ? formatAmount(summary.total) : formatNumber(summary.total)) : "—"} icon={Coins} />
-          <MetricTile title={t("Average")} value={result ? (isMoney ? formatAmount(summary.average) : formatNumber(Math.round(summary.average))) : "—"} icon={Calculator} />
-          <MetricTile title={t("Groups")} value={result ? formatNumber(summary.groups) : "—"} icon={ChartBar} />
-          <MetricTile title={t("Records")} value={result ? formatNumber(summary.records) : "—"} icon={Hash} />
+          <MetricTile title={t("Total")} value={summary?.total ?? "—"} icon={Coins} />
+          <MetricTile title={t("Average")} value={summary?.average ?? "—"} icon={Calculator} />
+          <MetricTile title={t("Groups")} value={summary ? formatNumber(summary.groups) : "—"} icon={ChartBar} />
+          <MetricTile title={t("Records")} value={summary ? formatNumber(summary.records) : "—"} icon={Hash} />
         </div>
       }
     >
@@ -709,7 +709,7 @@ export default function ReportBuilderService() {
         onOpenChange={setExportOpen}
         saved={saved}
         catalog={catalog}
-        formatAmount={formatAmount}
+        currencyCode={currencyCode}
       />
     </ServicePageShell>
   );
