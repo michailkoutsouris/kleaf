@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { useUpdateState } from "@/components/desktop/UpdateReadyNotice";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { desktopErrorText, type KorvinDesktop, type UpdateState } from "@/lib/desktop";
+import { desktopErrorText, type KorvinDesktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
 /**
@@ -12,13 +13,8 @@ import { t } from "@/lib/i18n";
  */
 export function UpdateSettingsCard({ api }: { api: KorvinDesktop }) {
   const { toast } = useToast();
-  const [state, setState] = useState<UpdateState>();
+  const [state, setState] = useUpdateState(api);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    void api.updates().then(setState);
-    return api.onUpdateState(setState);
-  }, [api]);
 
   const save = async (on: boolean) => {
     setSaving(true);

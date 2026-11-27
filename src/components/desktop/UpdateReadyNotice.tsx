@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useToast } from "@/hooks/use-toast";
 import { desktopErrorText, type KorvinDesktop, type UpdateState } from "@/lib/desktop";
@@ -20,27 +20,34 @@ export function useRestartToUpdate(api: KorvinDesktop) {
   }, [api, toast]);
 }
 
+/** The update state, as the main process last announced it. */
+export function useUpdateState(api: KorvinDesktop) {
+  const [state, setState] = useState<UpdateState>();
+  useEffect(() => {
+    void api.updates().then(setState);
+    return api.onUpdateState(setState);
+  }, [api]);
+  return [state, setState] as const;
+}
+
 /** Announces a downloaded update once, with Restart to update (desktop app, unlocked). */
 export function UpdateReadyNotice({ api }: { api: KorvinDesktop }) {
   const { toast } = useToast();
   const restart = useRestartToUpdate(api);
+  const [state] = useUpdateState(api);
+  const announced = useRef<string | null>(null);
+  const ready = state?.ready;
 
   useEffect(() => {
-    let announced: string | null = null;
-    const announce = (state: UpdateState) => {
-      if (!state.ready || state.ready === announced) return;
-      announced = state.ready;
-      toast({
-        id: "korvin-update-ready",
-        title: t("An update is ready"),
-        description: readyText(state.ready),
-        action: { label: t("Restart to update"), onClick: () => void restart() },
-      });
-    };
-    const unsubscribe = api.onUpdateState(announce);
-    void api.updates().then(announce);
-    return unsubscribe;
-  }, [api, restart, toast]);
+    if (!ready || ready === announced.current) return;
+    announced.current = ready;
+    toast({
+      id: "korvin-update-ready",
+      title: t("An update is ready"),
+      description: readyText(ready),
+      action: { label: t("Restart to update"), onClick: () => void restart() },
+    });
+  }, [ready, restart, toast]);
 
   return null;
 }
