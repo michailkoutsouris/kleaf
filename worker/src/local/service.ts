@@ -185,7 +185,8 @@ export function createLocalService(
   const now = options.now ?? (() => new Date());
   const migrations = readMigrations(options.migrationsFolder ?? MIGRATIONS_FOLDER);
   let file: { path: string; envelope: KeyEnvelope; backups: BackupState } | null = null;
-  let open: { writer: Connection; reader: Connection } | null = null;
+  /** The open database; `changed` once a call committed a change since this unlock's last automatic backup. */
+  let open: { writer: Connection; reader: Connection; changed?: boolean } | null = null;
   const changeListeners = new Set<(change: LocalChange) => void>();
   /** A recovery slot shown to the person but not stored until they confirm it. */
   let issued: { path: string; slot: RecoverySlot } | null = null;
@@ -316,6 +317,12 @@ export function createLocalService(
       await writeBackup(connections.reader, selected.envelope, target, at);
       record = { at: at.toISOString(), ok: true, automatic, path: target };
       if (automatic) {
+        // One automatic backup a day: a later one that day replaces it, once it is written.
+        const earlier = state.automatic.at(-1);
+        if (earlier && localDay(new Date(earlier.at)) === localDay(at)) {
+          state.automatic.pop();
+          await rm(earlier.path, { force: true }).catch(() => undefined);
+        }
         state.automatic.push({ path: target, at: record.at });
         while (state.automatic.length > AUTOMATIC_BACKUPS_KEPT) {
           await rm(state.automatic.shift()!.path, { force: true }).catch(() => undefined);
@@ -333,8 +340,12 @@ export function createLocalService(
 
   /**
    * Drops access at once, then closes the database when no write transaction
-   * is running. Closing first writes the day's automatic backup, if a backup
-   * folder is chosen and none was written today; it returns that attempt.
+   * is running. Closing is the last moment the data key is held, so it first
+   * writes the day's automatic backup when a backup folder is chosen and the
+   * day has none yet, the last attempt failed, or something changed since this
+   * unlock's last one (which then replaces the day's backup, so the folder
+   * keeps one a day and it holds everything entered before the close). It
+   * returns that attempt, or null when none was due.
    */
   async function lock(): Promise<BackupRecord | null> {
     const closing = open;
@@ -345,8 +356,14 @@ export function createLocalService(
     if (!closing) return null;
     return exclusive(async () => {
       try {
-        const latest = selected?.backups.automatic.at(-1);
-        const due = selected?.backups.folder && (!latest || localDay(new Date(latest.at)) !== localDay(now()));
+        if (!selected?.backups.folder) return null;
+        const { automatic, last } = selected.backups;
+        const latest = automatic.at(-1);
+        const due =
+          closing.changed ||
+          !latest ||
+          localDay(new Date(latest.at)) !== localDay(now()) ||
+          (last?.automatic && !last.ok);
         return due ? await backUp(closing, selected, "automatic") : null;
       } finally {
         closing.reader.raw.close();
@@ -689,7 +706,10 @@ export function createLocalService(
         });
       } finally {
         // Also after a failure: a handler may have committed before it threw.
-        if (committed) announce({ rpc: name, changeSource });
+        if (committed) {
+          current.changed = true;
+          announce({ rpc: name, changeSource });
+        }
       }
     },
   };

@@ -188,8 +188,12 @@ later browser view are thin adapters over it. Its interface is
   recovery slots (never a device slot), a `VACUUM INTO` snapshot taken on the
   read connection (still encrypted with the data key, integrity-checked,
   written under a temporary name, flushed, renamed) and a SHA-256. Closing a
-  business file (`lock()`, so also quit and idle lock) writes the day's
-  automatic backup when a folder is chosen and returns that attempt; only the
+  business file (`lock()`, so also quit and idle lock: the last moment the
+  data key is held) writes the day's automatic backup when a folder is chosen
+  and the day has none, the last attempt failed or a call committed a change
+  since this unlock's last one, and returns that attempt (null when none was
+  due). A later automatic backup the same day replaces the earlier one, so the
+  folder keeps one a day holding everything entered before the close; only the
   14 newest automatic backups this file wrote are kept. Restore refuses
   `NOT_A_BACKUP`, `BACKUP_VERSION_UNSUPPORTED`, `BACKUP_DAMAGED` (checksum or
   integrity check) and wrong secrets before creating anything, and always
