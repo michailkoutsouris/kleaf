@@ -621,7 +621,7 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
     const vehicle = await getActive<Vehicle>(tx, vehicles, orgId, listing.vehicleId);
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     const paymentMethod = (args.paymentMethod ?? "transfer") as PaymentMethod;
-    if (!(listing.listingStatus === "sold" && listing.customerSaleId)) {
+    if (!listing.customerSaleId) {
       if (!args.soldToCustomerId || typeof args.soldPrice !== "number") throw new HttpError(409, "Customer and sold price are required to invoice this listing");
       const buyer = await getActive<Customer>(tx, customers, orgId, String(args.soldToCustomerId));
       if (!buyer) throw new HttpError(404, "Customer not found");
@@ -679,7 +679,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
     const customer = rental.customerPublicId ? await getActive<Customer>(tx, customers, orgId, rental.customerPublicId) : null;
     if (!customer) throw new HttpError(409, "Rental agreement must have a customer");
     const paymentMethod = (args.paymentMethod ?? "card") as PaymentMethod;
-    if (!(rental.agreementStatus === "completed" && rental.customerSaleId)) {
+    if (!rental.customerSaleId) {
       if (!opt(args.actualReturnAt)) throw new HttpError(409, "Actual return date is required to invoice this rental");
       rental = await returnRental(tx, session, args, {
         rental, vehicle, customer, paymentMethod,
