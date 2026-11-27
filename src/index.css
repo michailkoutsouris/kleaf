@@ -2,100 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: "Geist";
-  src: url("/fonts/GeistVariable.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
-}
-
-@font-face {
-  font-family: "Geist";
-  src: url("/fonts/GeistItalicVariable.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
-}
-
-@font-face {
-  font-family: "Geist Mono";
-  src: url("/fonts/GeistMonoVariable.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
-}
-
-@font-face {
-  font-family: "Geist Mono";
-  src: url("/fonts/GeistMonoItalicVariable.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
-}
-
-/* ── Greek script ─────────────────────────────────────────────────────────
-   Geist ships NO Greek glyphs (verified: 6 codepoints in U+0370–03FF, no α,
-   no Α, no ά), so every Greek string used to fall through to whatever the OS
-   had — Segoe UI on Windows, Helvetica on macOS — and the app silently ran in
-   two different typefaces depending on the language.
-
-   These faces are Greek-RANGE ONLY, declared under the SAME family names as
-   the Latin faces above. The browser resolves @font-face per codepoint, so
-   Latin keeps rendering in Geist and Greek renders in Inter / JetBrains Mono —
-   both near-metric neighbours of Geist (humanist grotesque, similar x-height),
-   so a mixed string like "myDATA παραστατικά" stays visually even.
-
-   Self-hosted on purpose: no runtime request to fonts.gstatic.com, same as
-   Geist. 39 KB for all three, subset to the Greek blocks only. */
-@font-face {
-  font-family: "Geist";
-  src: url("/fonts/InterGreek.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
-}
-
-/* Polytonic / ancient Greek — rarely hit, but a missing-glyph box in a
-   customer name is worse than 11 KB. */
-@font-face {
-  font-family: "Geist";
-  src: url("/fonts/InterGreekExt.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Geist Mono";
-  src: url("/fonts/JetBrainsMonoGreek.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-  unicode-range:
-    U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
-}
-
 @layer base {
   :root {
     --font-sans:
-      "Geist", "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial,
-      sans-serif;
+      "Inter Variable", "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica,
+      Arial, sans-serif;
     --font-heading: var(--font-sans);
     --font-body: var(--font-sans);
     --font-mono:
-      "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas,
+      monospace;
 
     --radius: 0.375rem;
     --radius-sm: 0.25rem;

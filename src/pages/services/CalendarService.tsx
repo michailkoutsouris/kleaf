@@ -321,7 +321,7 @@ function getCalendarMeasureContext(): CanvasRenderingContext2D | null {
     // Match the rendered FullCalendar event font (.fc 0.82rem, weight 600).
     // Mirrors --font-body in src/index.css.
     ctx.font =
-      '600 13.12px Geist, "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif';
+      '600 13.12px "Inter Variable", "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif';
     calendarMeasureContext = ctx;
     return ctx;
   } catch {

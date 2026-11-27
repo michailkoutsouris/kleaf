@@ -183,9 +183,11 @@ notices their authors require to travel with them.
 
 ## Fonts
 
-The interface and PDF fonts in \`public/fonts/\` (Geist, Geist Mono, Greek
-subsets of Inter and JetBrains Mono, and Noto Sans) are under the SIL Open Font
-License 1.1. \`public/fonts/OFL.txt\` ships beside them in every build:
+The interface fonts, Inter and JetBrains Mono, are the npm packages
+\`@fontsource-variable/inter\` and \`@fontsource-variable/jetbrains-mono\`
+(SIL Open Font License 1.1), listed with their licence files under Packages
+below. The PDF font in \`public/fonts/\` (Noto Sans) is under the same licence;
+\`public/fonts/OFL.txt\` ships beside it in every build:
 
 ${fence(readFileSync(join(ROOT, "public/fonts/OFL.txt"), "utf8").trim())}
 
