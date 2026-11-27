@@ -5,7 +5,9 @@
 // the gate is also what a locked window shows.
 //
 // Every gate screen is one layout (GateFrame): a landscape photograph in a
-// dark rounded frame, the screen's title over it and its form in one card.
+// dark rounded frame, the screen's title and intro high on it, and under them
+// one card with the steps and the form. The logo bar is the window's title
+// bar: it drags the window and holds the window buttons where the OS draws none.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 
@@ -18,6 +20,8 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertCircle, ArrowLeft, ArrowRight, FolderOpen, Loader2, Lock, Plus, RotateCcw, Unlock } from "@/components/ui/phosphor-icons";
 import { Spinner } from "@/components/ui/spinner";
+import { StepProgress } from "@/components/ui/steps";
+import { hasTrafficLights, useWindowState, WindowControls } from "./WindowControls";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { businessCountries } from "@/lib/business-countries";
 import {
@@ -44,10 +48,12 @@ const SETUP_STEPS = 4;
 function GateFrame({ backdrop, children }: { backdrop?: Backdrop; children: ReactNode }) {
   // index.html's splash is retired by the app shell, which a gate screen replaces.
   useEffect(() => document.getElementById("boot-loader")?.remove(), []);
+  const trafficLights = hasTrafficLights(desktop, useWindowState());
   return (
     <main className="korvin-gate">
-      <div className="korvin-gate-bar">
+      <div className="korvin-gate-bar korvin-drag" data-traffic-lights={trafficLights || undefined}>
         <img src="/logo-dark.svg" alt="LM Korvin" className="h-5 w-auto select-none" draggable={false} />
+        <WindowControls />
       </div>
       <div className="korvin-gate-frame">
         {/* Decorative: served from the app bundle, like every asset. */}
@@ -75,29 +81,21 @@ function Screen({
   step?: number;
   children: ReactNode;
 }) {
-  const stepLabel = step ? t("Step {{step}} of {{total}}").replace("{{step}}", String(step)).replace("{{total}}", String(SETUP_STEPS)) : null;
   return (
     <GateFrame backdrop={backdrop}>
-      {/* Each gate screen is the whole page, so its title is the page's one level-1 heading. */}
-      <h1 className="korvin-gate-title">{title}</h1>
+      {/* The heading block: each gate screen is the whole page, so its title is the page's one level-1 heading. */}
+      <div className="korvin-gate-heading">
+        <h1 className="korvin-gate-title">{title}</h1>
+        {description ? <p className="korvin-gate-intro">{description}</p> : null}
+      </div>
       <Card className="korvin-gate-card rounded-xl border-white/10 shadow-xl">
-        {stepLabel ? (
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">{stepLabel}</p>
-            <div className="flex gap-1" aria-hidden="true">
-              {Array.from({ length: SETUP_STEPS }, (_, index) => (
-                <span key={index} className={index < step! ? "h-1 flex-1 rounded-full bg-primary" : "h-1 flex-1 rounded-full bg-secondary"} />
-              ))}
-            </div>
-          </div>
-        ) : null}
+        {step ? <StepProgress step={step} total={SETUP_STEPS} /> : null}
         {fileLabel ? (
           <p className="flex items-center gap-2 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm font-medium text-card-foreground">
             <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
             <span className="min-w-0 break-words">{fileLabel}</span>
           </p>
         ) : null}
-        {description ? <p className="text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
         {children}
       </Card>
     </GateFrame>
