@@ -4,7 +4,7 @@ This folder contains the reusable UI primitives used across LM Korvin.
 
 ## Foundation
 
-- Typography: `Geist` for UI text and `Geist Mono` for numeric/tabular content.
+- Typography: `Inter` for UI text and `JetBrains Mono` for numeric/tabular content (see `DESIGN.md`).
 - Tokens: all colors, radii, shadows, and density values come from CSS variables in `src/index.css`.
 - Theming: light/dark themes are handled with the `.dark` class on `html`.
 - Density: the app runs with compact spacing tokens (`html[data-density="compact"]`).
@@ -24,12 +24,12 @@ This folder contains the reusable UI primitives used across LM Korvin.
 - Use `font-mono tabular-nums` for IDs, totals, quantities, and monetary columns.
 - Use `PageHeader` from `glass.tsx` to keep page title/action layouts consistent.
 - For dialog internals, prefer semantic utility classes (`korvin-dialog-surface`, `korvin-dialog-empty`, `korvin-dialog-link`, `korvin-dialog-danger-action`) instead of per-dialog hardcoded color classes.
-- For dialog date inputs, use `korvin-calendar-trigger`, `korvin-calendar-popover`, and `korvin-calendar-selector` so all pickers share the same Geist selector behavior.
+- For dialog date inputs, use `korvin-calendar-trigger`, `korvin-calendar-popover`, and `korvin-calendar-selector` so all pickers share the same selector behavior.
 - Tabs use the shared full-width animated underline rail by default; keep `TabsList` classes for layout only.
-- Labels and controls now pair via `korvin-field-label` + `korvin-field-control` to render Geist-style integrated form fields across pages and dialogs.
+- Labels and controls now pair via `korvin-field-label` + `korvin-field-control` to render integrated form fields across pages and dialogs.
 - Use `korvin-icon-action`, `korvin-icon-action-accent`, and `korvin-icon-action-danger` for small table/list icon buttons instead of repeating ad-hoc color utility strings.
 - Use `korvin-icon-chip` for compact icon containers in cards/toolbars rather than legacy `surface/glass` utility strings.
-- Use `SearchField` for all searchable toolbars/lists; it provides native Geist search styling, `Esc` clear behavior, and integrates with global `/` search focus.
+- Use `SearchField` for all searchable toolbars/lists; it provides the shared search styling, `Esc` clear behavior, and integrates with global `/` search focus.
 
 ## Styling contract (authoritative)
 
@@ -48,7 +48,7 @@ This folder contains the reusable UI primitives used across LM Korvin.
 
 - Prefer `cn()` over template-literal class strings for conditional styles.
 - Avoid inline `style` props in feature code unless a chart/third-party API requires it.
-- Prefer `Button` over native `<button>` in feature code for consistent Geist interactions.
+- Prefer `Button` over native `<button>` in feature code for consistent interactions.
 - New semantic visual patterns should be added as primitives or CVA variants, not page-local class bundles.
 
 ## Migration recipe (incremental, no rewrite)
