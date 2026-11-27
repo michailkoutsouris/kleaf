@@ -10,7 +10,7 @@ const GREEK_INVOICE: InvoiceRecord = {
   sourceType: "customer_sale",
   sourcePublicId: "SAL-AAAABBBB",
   sourceSalePublicId: "SAL-AAAABBBB",
-  documentKind: "sales_invoice",
+  documentKind: "invoice",
   template: "vercel_light",
   language: "el",
   issueDate: "2026-04-29",

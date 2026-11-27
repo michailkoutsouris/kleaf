@@ -32,7 +32,7 @@ const POUNDS_INVOICE = {
   id: "INV-AAAABBBB",
   publicId: "INV-AAAABBBB",
   sourceType: "customer_sale",
-  documentKind: "sales_invoice",
+  documentKind: "invoice",
   template: "vercel_light",
   language: "en",
   issueDate: "2026-11-25",

@@ -50,7 +50,7 @@ describe("buildEpcQrPayload", () => {
 });
 
 const baseInvoice = {
-  documentKind: "sales_invoice",
+  documentKind: "invoice",
   documentNumber: "TIM-00001",
   publicId: "INV-X",
   currency: "EUR",

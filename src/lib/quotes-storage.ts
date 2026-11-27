@@ -20,6 +20,8 @@ export type QuoteLine = {
 
 export type QuoteRecord = {
   id: string;
+  /** Its number in the quote series, given when it was first saved. */
+  documentNumber?: string;
   customerPublicId: string | null;
   customerName?: string;
   customerEmail?: string;

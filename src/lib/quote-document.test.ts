@@ -1,13 +1,22 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import presetFile from "../../data/country-presets.json";
 import { setFormatOverride } from "@/lib/formats";
+import { setLanguage } from "@/lib/i18n";
 import { quoteDocument } from "@/lib/quote-document";
 import type { QuoteRecord } from "@/lib/quotes-storage";
 
-afterEach(() => setFormatOverride(null));
+afterEach(() => {
+  setFormatOverride(null);
+  setLanguage("en");
+});
+
+/** The document titles a Greek-preset business file keeps. */
+const TITLES = presetFile.presets.GR.documentTitles;
 
 const QUOTE: QuoteRecord = {
   id: "QUO-AAAA1111",
+  documentNumber: "QUO-00007",
   customerPublicId: "CUS-AAAA1111",
   customerName: "Acme Ltd",
   customerEmail: "buy@acme.example",
@@ -41,11 +50,11 @@ const PROFILE = {
 describe("a quote as a document for the customer", () => {
   it("carries the business profile, the customer, the lines, the totals and the validity, in the computer's formats", () => {
     setFormatOverride("en-GB");
-    const document = quoteDocument(QUOTE, PROFILE);
+    const document = quoteDocument(QUOTE, PROFILE, TITLES);
 
     expect(document).toMatchObject({
-      title: "Quote QUO-AAAA1111",
-      fileName: "Quote QUO-AAAA1111.pdf",
+      title: "Quote / Pro-forma invoice QUO-00007",
+      fileName: "Quote Pro-forma invoice QUO-00007.pdf",
       business: { name: "Korvin Workshop", details: ["High Street 1, SW1A 1AA London", "Repairs", "Tax ID GB123456789"] },
       customer: { name: "Acme Ltd", details: ["buy@acme.example"] },
       facts: [
@@ -64,13 +73,13 @@ describe("a quote as a document for the customer", () => {
       total: ["Total", "£288.00"],
       notes: "Delivery within a week.",
       to: "buy@acme.example",
-      subject: "Quote QUO-AAAA1111 · Korvin Workshop",
+      subject: "Quote / Pro-forma invoice QUO-00007 · Korvin Workshop",
     });
     expect(document.body).toBe(
       [
         "Hello Acme Ltd,",
         "",
-        "Please find attached our quote QUO-AAAA1111 for £288.00, valid until 24/12/2026.",
+        "Please find attached our quote QUO-00007 for £288.00, valid until 24/12/2026.",
         "",
         "Korvin Workshop",
       ].join("\n"),
@@ -82,6 +91,7 @@ describe("a quote as a document for the customer", () => {
     const document = quoteDocument(
       { ...QUOTE, customerName: undefined, customerEmail: undefined, validUntil: undefined, discountAmount: 0, notes: undefined },
       { companyName: "", taxId: "" },
+      TITLES,
     );
 
     expect(document.business).toBeNull();
@@ -89,7 +99,15 @@ describe("a quote as a document for the customer", () => {
     expect(document.facts).toEqual([["Issue date", "25/11/2026"]]);
     expect(document.totals.map(([label]) => label)).toEqual(["Subtotal", "VAT"]);
     expect(document.to).toBe("");
-    expect(document.subject).toBe("Quote QUO-AAAA1111");
-    expect(document.body).toBe("Please find attached our quote QUO-AAAA1111 for £288.00.");
+    expect(document.subject).toBe("Quote / Pro-forma invoice QUO-00007");
+    expect(document.body).toBe("Please find attached our quote QUO-00007 for £288.00.");
+  });
+
+  it("takes its title from the business file's document titles in the document's language", () => {
+    setLanguage("el");
+    expect(quoteDocument(QUOTE, PROFILE, TITLES).title).toBe("Προσφορά / Προτιμολόγιο QUO-00007");
+    // A language the titles lack falls back to English; a quote from before numbering shows its id.
+    setLanguage("de");
+    expect(quoteDocument({ ...QUOTE, documentNumber: undefined }, PROFILE, TITLES).title).toBe("Quote / Pro-forma invoice QUO-AAAA1111");
   });
 });

@@ -3,8 +3,9 @@
 // nothing. Built once here, so the PDF and the printed sheet show the same
 // business profile, customer, lines, totals and validity.
 import { formatDate, formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { getLanguage, t } from "@/lib/i18n";
 import type { QuoteRecord } from "@/lib/quotes-storage";
+import { documentTitle, type DocumentTitles } from "@/shared/business-documents";
 import { formatMoney } from "@/shared/currency";
 
 /** The business profile's issuer details (businessProfile.getBusinessProfile); any may be blank. */
@@ -34,9 +35,15 @@ const joined = (parts: Array<string | null | undefined>, separator = " ") =>
 /** "2026-12-24" → the computer's date format, for a business date with no time. */
 const businessDay = (day: string) => formatDate(new Date(`${day}T00:00:00`));
 
-export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null): QuoteDocument {
+/**
+ * `titles` are the business file's document titles (settings `documentTitles`,
+ * from its country preset): the quote's title is the one in the interface
+ * language, the quote's language.
+ */
+export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null, titles?: DocumentTitles | null): QuoteDocument {
   const money = (value: number) => formatMoney(value, quote.currency);
-  const title = `${t("Quote")} ${quote.id}`;
+  const number = quote.documentNumber ?? quote.id;
+  const title = joined([documentTitle(titles, "quote", getLanguage()), number]);
   const name = profile?.companyName?.trim();
   const business = name
     ? {
@@ -55,14 +62,14 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
   const total = money(quote.total);
   const message = validUntil
     ? t("Please find attached our quote {{id}} for {{total}}, valid until {{date}}.")
-        .replace("{{id}}", quote.id)
+        .replace("{{id}}", number)
         .replace("{{total}}", total)
         .replace("{{date}}", validUntil)
-    : t("Please find attached our quote {{id}} for {{total}}.").replace("{{id}}", quote.id).replace("{{total}}", total);
+    : t("Please find attached our quote {{id}} for {{total}}.").replace("{{id}}", number).replace("{{total}}", total);
 
   return {
     title,
-    fileName: `${title}.pdf`,
+    fileName: `${joined(title.replace(/[\\/:*?"<>|]/g, " ").split(/\s+/))}.pdf`,
     business,
     customer: customerName ? { name: customerName, details: to ? [to] : [] } : null,
     facts: (

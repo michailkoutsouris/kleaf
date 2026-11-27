@@ -1,4 +1,5 @@
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
+import type { BusinessDocumentKind } from "@/shared/business-documents";
 import {
   invalidateRpc,
   removeRpcListRow,
@@ -13,15 +14,8 @@ export type InvoiceSourceType =
   | "invoice_credit"
   | "customer_sale_delivery";
 
-export type InvoiceDocumentKind =
-  | "sales_invoice"
-  | "retail_receipt"
-  | "service_invoice"
-  | "vehicle_sales_invoice"
-  | "rental_invoice"
-  | "apy"
-  | "credit_note"
-  | "delivery_note";
+/** The business document kinds an invoice record holds (quotes are the fifth, kept apart). */
+export type InvoiceDocumentKind = Exclude<BusinessDocumentKind, "quote">;
 
 export type DeliveryPurpose =
   | "sale"
@@ -127,8 +121,8 @@ type InvoiceSourceMetadataItem = {
 export type InvoiceRecord = {
   id: string;
   publicId: string;
-  // Sequential legal document number (e.g. "A-00042"); publicId is only the
-  // technical id. Optional for rows created before numbering existed.
+  // The number in its document series (e.g. "INV-00042"); publicId is only the
+  // technical id. Null on a draft, until it is issued.
   series?: string | null;
   sequenceNumber?: number | null;
   documentNumber?: string | null;
@@ -173,6 +167,8 @@ export type InvoiceRecord = {
 };
 
 type InvoiceDraftOptions = {
+  /** Saved unnumbered, for issueInvoice to issue later. */
+  draft?: boolean;
   language?: InvoiceLanguage;
   issueDate?: string;
   dueDate?: string;
@@ -198,7 +194,7 @@ const INVOICE_RPC_QUERIES = [
 
 export async function createCustomerSaleInvoice(
   id: string,
-  options: InvoiceDraftOptions,
+  options: InvoiceDraftOptions & { kind?: "invoice" | "receipt" },
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     rpcApi.invoices.createCustomerSaleInvoice,
@@ -316,7 +312,19 @@ export async function createVehicleRentalInvoice(
   return saved;
 }
 
+/** Issue a draft: the local service numbers it and copies the business profile onto it. */
+export async function issueInvoice(id: string) {
+  const saved = await rpcMutation<InvoiceRecord>(rpcApi.invoices.issueInvoice, {
+    id,
+    clientMutationId: createClientMutationId(),
+  });
+  upsertRpcListRow("invoices.listInvoices", saved);
+  invalidateRpc(INVOICE_RPC_QUERIES);
+  return saved;
+}
+
 export type DeliveryNoteOptions = {
+  draft?: boolean;
   vehiclePlate?: string;
   loadingAddress?: string;
   unloadingAddress?: string;

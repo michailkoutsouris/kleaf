@@ -8,6 +8,7 @@ import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
 import { BusinessTimeZoneSettingsCard } from "@/components/settings/BusinessTimeZoneSettingsCard";
+import { DocumentSeriesSettingsCard } from "@/components/settings/DocumentSeriesSettingsCard";
 import { FormatsSettingsCard } from "@/components/settings/FormatsSettingsCard";
 import { IdlePeriodSettingsCard } from "@/components/settings/IdlePeriodSettingsCard";
 import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
@@ -300,6 +301,9 @@ const OrganizationSettings = () => {
 
           {/* ── Tax codes and tax groups (seeded from the country preset) ── */}
           <TaxSettingsCard />
+
+          {/* ── Document series: each kind's prefix and yearly restart ── */}
+          <DocumentSeriesSettingsCard />
 
           {/* ── myDATA (ΑΑΔΕ) credentials ─────────────────────────── */}
           <MydataSettingsCard />
