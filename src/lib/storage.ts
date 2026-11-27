@@ -2166,41 +2166,6 @@ export const CUSTOMER_IMPORT_FIELDS = [
 
 export type CustomerImportField = (typeof CUSTOMER_IMPORT_FIELDS)[number]["field"];
 
-/** A file's rows below its header, and the column (by position) each mapped field takes. */
-export type CustomerImportRequest = {
-  rows: string[][];
-  mapping: Partial<Record<CustomerImportField, number>>;
-  fileName?: string;
-};
-
-/** A row the import can't take: its row number in the file (the header is row 1), the field and why. */
-export interface CustomerImportRowError {
-  row: number;
-  field: string | null;
-  message: string;
-}
-
-export interface CustomerImportPreview {
-  customers: Array<{ row: number } & Partial<Record<CustomerImportField, string | null>>>;
-  errors: CustomerImportRowError[];
-}
-
-/** The rows as they would be imported, and why any can't be. Writes nothing. */
-export const previewCustomerImport = (request: CustomerImportRequest) =>
-  rpcQuery<CustomerImportPreview>(rpcApi.customers.getImportPreview, request);
-
-/** Imports every row or none; on refusal the RpcError's details carry the failing rows. */
-export const importCustomers = async (
-  request: CustomerImportRequest,
-): Promise<{ imported: number; publicIds: string[] }> => {
-  const result = await rpcMutation<{ imported: number; publicIds: string[] }>(
-    rpcApi.customers.importCustomers,
-    { ...request, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc([...CUSTOMER_RPC_QUERIES, "activity.list"]);
-  return result;
-};
-
 /** A file's bytes as base64: uploads travel inside the RPC's JSON to the business file. */
 const blobToBase64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -3604,10 +3569,17 @@ export type ImportRequest = {
   itemType?: "product" | "service";
 };
 
+/** A row the import can't take: its row number in the file (the header is row 1), the field and why. */
+export interface ImportRowError {
+  row: number;
+  field: string | null;
+  message: string;
+}
+
 /** The rows as they would be imported, and why any can't be. */
 export interface ImportPreview {
   records: Array<{ row: number } & Record<string, unknown>>;
-  errors: CustomerImportRowError[];
+  errors: ImportRowError[];
 }
 
 export type ImportResult = { imported: number; publicIds: string[] };
@@ -3626,6 +3598,11 @@ const importCalls = (preview: string, run: string, refreshed: readonly string[])
   },
 });
 
+export const { preview: previewCustomerImport, run: importCustomers } = importCalls(
+  rpcApi.customers.getImportPreview,
+  rpcApi.customers.importCustomers,
+  CUSTOMER_RPC_QUERIES,
+);
 export const { preview: previewSupplierImport, run: importSuppliers } = importCalls(
   rpcApi.inventory.getSupplierImportPreview,
   rpcApi.inventory.importSuppliers,

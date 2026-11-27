@@ -554,7 +554,7 @@ const checkImportRows = (args: Record<string, any>) =>
 /** customers.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
 const getImportPreview: RpcHandler = async ({ args }) => {
   const { records, errors } = await checkImportRows(args);
-  return { customers: records.map(({ row, record }) => ({ row, ...record })), errors };
+  return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 };
 
 /**
