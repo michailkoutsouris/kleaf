@@ -22,7 +22,7 @@ custom endpoint has no row in the audits below.
 | Effect | Entry points | Hosted behaviour | Offline |
 | --- | --- | --- | --- |
 | `Accountant export email` | `accountant.emailExport` | Resend, through an organization-scoped `external_intents` claim (`clientMutationId` sent as `Idempotency-Key`; rejection is `failed`, transport ambiguity `unknown_reconcile`) | Removed (#48): the export is saved through a native save dialog |
-| `Scheduled report and alert email` | `schedules.saveSchedule`, `schedules.runNow`, the hourly cron (`runDueSchedules` in `worker/src/index.ts`) | Resend, one SHA-256 delivery identity per run and recipient | Removed (#36), with the schedule settings and the cron entry point |
+| `Scheduled report and alert email` | `schedules.saveSchedule`, `schedules.runNow`, the hourly cron (`runDueSchedules` in `worker/src/index.ts`) | Resend, one SHA-256 delivery identity per run and recipient | Removed (#36), with the schedule settings, their table and the cron entry point; the dashboard's Needs attention card lists what the digests mailed, and the desktop shell shows one local notification at start |
 | `myDATA invoice submission` | `mydata.submitInvoice` | AADE `SendInvoices`, one provider key per organization and invoice; MARK/UID stored | Removed (#35): recorded fiscal documents, entered by the owner and labelled unverified |
 | `myDATA invoice cancellation` | `mydata.cancelInvoice` | AADE `CancelInvoice` per invoice and MARK | Removed (#35) |
 | `myDATA credentials and transmission records` | `mydata.saveCredentials`, `mydata.getSettings`, `mydata.listTransmissions` | Stores the AADE credentials the two effects above use | Removed (#35) |
@@ -99,7 +99,6 @@ writes only the database.
 | `rentalAgreements` | `closeRentalAgreement`, `deleteRentalAgreement`, `getRentalAgreement`, `listRentalAgreements`, `updateRentalAgreementStatus`, `upsertRentalAgreement` | None |
 | `repairOrders` | `completeRepairOrder`, `deleteRepairOrder`, `getRepairOrder`, `invoiceRepairOrder`, `listRepairOrders`, `updateRepairOrderStatus`, `upsertRepairOrder` | None |
 | `reports` | `deleteReport`, `getFilterOptions`, `getReport`, `getReportData`, `getReportSchema`, `listReports`, `saveReport` | None |
-| `schedules` | `deleteSchedule`, `listSchedules`, `runNow`, `saveSchedule` | `runNow`, `saveSchedule`: scheduled report and alert email |
 | `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `getAvailableSlots`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | None (local service; `convertAppointmentToRepairOrder` still on Postgres) |
 | `settings` | `getSettings`, `saveTaxCode`, `saveTaxGroup`, `updateCountrySettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateScheduleSettings`, `updateSettings`, `updateTimeZone` | None (local service) |
 | `shifts` | `deleteShift`, `listShifts`, `upsertShift` | None |

@@ -389,8 +389,8 @@ export const customers = pgTable(
 
 // CRM-lite (Tier 2 #4): sales leads with a fixed pipeline
 // (new → contacted → offer → won | lost), a value estimate, an optional link
-// to the customer they became, a next-follow-up date (feeds the
-// 'followups_due' alert digest), and a per-lead activity timeline.
+// to the customer they became, a next-follow-up date, and a per-lead
+// activity timeline.
 export const leads = pgTable(
   "leads",
   {
@@ -1428,8 +1428,7 @@ export const inventorySerials = pgTable(
 );
 
 // Lot/batch register (trackingMode='lot'). quantityRemaining is the live
-// balance; FEFO picks the earliest expiry first. Expiring lots feed the
-// 'expiring_lots' alert digest (routes/schedules.ts).
+// balance; FEFO picks the earliest expiry first.
 export const inventoryLots = pgTable(
   "inventory_lots",
   {
@@ -2294,10 +2293,8 @@ export const savedReports = pgTable(
   }),
 );
 
-// Scheduled emails: a saved report on a cadence, or a threshold-alert digest
-// (low stock / receivables). Executed by the Worker's hourly cron trigger —
-// see routes/schedules.ts. Disposable config like saved_reports (receipts +
-// soft-delete, no activity-log/History wiring).
+// Scheduled emails of the hosted web app, removed with their handlers (#36);
+// the business file has no such table, and this Postgres schema goes with #38.
 export const reportSchedules = pgTable(
   "report_schedules",
   {

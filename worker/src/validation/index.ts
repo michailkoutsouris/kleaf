@@ -28,7 +28,6 @@ import { mydataSchemas } from "./mydata";
 import { receivablesSchemas } from "./receivables";
 import { quotesSchemas } from "./quotes";
 import { reportsSchemas } from "./reports";
-import { schedulesSchemas } from "./schedules";
 import { priceListsSchemas } from "./priceLists";
 import { accountantSchemas } from "./accountant";
 import { trackingSchemas } from "./tracking";
@@ -67,7 +66,6 @@ export const rpcSchemas: Record<string, z.ZodTypeAny> = {
   ...receivablesSchemas,
   ...quotesSchemas,
   ...reportsSchemas,
-  ...schedulesSchemas,
   ...priceListsSchemas,
   ...accountantSchemas,
   ...trackingSchemas,

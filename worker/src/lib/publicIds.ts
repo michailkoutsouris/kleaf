@@ -44,7 +44,6 @@ export const PUBLIC_ID_PREFIXES = {
   clientRegistryEntries: "CRE",
   quotes: "QUO",
   quoteItems: "QUI",
-  reportSchedules: "SCH",
   priceLists: "PLS",
   priceListItems: "PLI",
   inventorySerials: "SER",

@@ -355,9 +355,7 @@ const getFilterOptions: RpcHandler = async ({ env, session, args }) => {
   };
 };
 
-/** Run a whitelisted aggregation and return chart-ready rows. Core is split
- *  from the RPC handler so the schedules cron (routes/schedules.ts) can run a
- *  saved report's config without a session — same whitelist boundary. */
+/** Run a whitelisted aggregation and return chart-ready rows. */
 export async function runReportQuery(
   env: Parameters<RpcHandler>[0]["env"],
   organizationId: string,

@@ -3,7 +3,6 @@ import { cors } from "hono/cors";
 import type { Pool } from "@neondatabase/serverless";
 import { createPool, getDb, getSql } from "./db/client";
 import { MUTATION_NAMES, rpcHandlers } from "./routes/registry";
-import { runDueSchedules } from "./routes/schedules";
 import { HttpError, requireOrgSession } from "./session";
 import { isRpcError, RpcError } from "./lib/rpc-error";
 import { requireClientMutationId } from "./lib/mutation-contract";
@@ -50,15 +49,6 @@ function handleDatabaseCapacityError(
     requestId: c.res.headers.get("X-Korvin-Request-Id"),
   });
   return databaseCapacityResponse(c);
-}
-
-function reportScheduledFailure(error: unknown, stage: string): void {
-  if (isNeonComputeQuotaError(error)) {
-    openDatabaseCapacityCircuit();
-    reportDatabaseCapacityExhausted({ error, stage });
-    return;
-  }
-  console.error(`[${stage}] failed:`, error);
 }
 
 // Correlate successful and failed responses with the same client-visible ID.
@@ -325,22 +315,4 @@ app.post("/api/rpc/:name", async (c) => {
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 
-// Cron (wrangler.jsonc `triggers.crons`, hourly): scheduled report emails +
-// threshold-alert digests. Failures are per-schedule (recorded on the row);
-// a thrown error here would only mark the cron invocation failed.
-const worker = {
-  fetch: app.fetch.bind(app),
-  scheduled: async (_event: ScheduledController, env: Env, ctx: ExecutionContext) => {
-    ctx.waitUntil(
-      runDueSchedules(env)
-        .then(({ ran, due }) => {
-          if (due > 0) console.log(`[schedules] cron: ${ran}/${due} due schedules ran`);
-        })
-        .catch((err) => {
-          reportScheduledFailure(err, "schedules");
-        }),
-    );
-  },
-};
-
-export default worker;
+export default { fetch: app.fetch.bind(app) };

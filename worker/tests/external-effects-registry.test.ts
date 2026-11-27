@@ -41,6 +41,11 @@ describe("external-effects registry", () => {
     expect(registry).not.toMatch(/emailInvoice/);
   });
 
+  it("has no scheduled report or alert email left", () => {
+    expect(Object.keys({ ...rpcHandlers, ...localRpcHandlers }).filter((name) => name.startsWith("schedules."))).toEqual([]);
+    expect(section("RPC audit")).not.toMatch(/`schedules`|saveSchedule|runNow/);
+  });
+
   it("audits every custom endpoint", () => {
     const src = join(__dirname, "../src");
     const endpoints = readdirSync(src, { recursive: true, encoding: "utf8" })

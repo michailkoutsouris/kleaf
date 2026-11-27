@@ -1,5 +1,5 @@
 // Direct handler test for serial/lot tracking: the cases that still need
-// modules on Postgres (customer sales and the expiring-lots digest). The
+// modules on Postgres (customer sales of tracked items). The
 // register rules, serial lookup, transfers, stock counts and History undo run
 // on the business file (tests/local/tracking.test.ts), purchase-order receiving
 // in tests/local/purchase-orders.test.ts; these join that run when customer
@@ -8,8 +8,7 @@
 //   DATABASE_URL=... bun scripts/tracking-test.ts
 import { getDb, getSql, createPool } from "../src/db/client";
 import { customerSaleHandlers } from "../src/routes/customerSales";
-import { buildExpiringLotsEmail } from "../src/routes/schedules";
-import { applyTrackedIncrease, listExpiringLots } from "../src/routes/trackingPostgres";
+import { applyTrackedIncrease } from "../src/routes/trackingPostgres";
 import type { Env } from "../src/types";
 
 const env = { DATABASE_URL: process.env.DATABASE_URL } as Env;
@@ -45,11 +44,6 @@ const seedArgs = { organizationId: orgId, userId: "u-trk", sourceType: "manual" 
 await applyTrackedIncrease(db, { ...seedArgs, item: serItem, quantity: 3, detail: { serials: ["A1", "A2", "A3"] } });
 await applyTrackedIncrease(db, { ...seedArgs, item: lotItem, quantity: 10, detail: { lots: [{ lotNumber: "L-SEP", quantity: 10, expiryDate: "2026-09-15" }] } });
 await applyTrackedIncrease(db, { ...seedArgs, item: lotItem, quantity: 5, detail: { lots: [{ lotNumber: "L-AUG", quantity: 5, expiryDate: "2026-08-01" }] } });
-
-// expiring digest (within 30 days of 2026-07-12: only L-AUG)
-const expiring = await listExpiringLots(db, orgId, 30, "2026-07-12");
-check("expiring digest lists L-AUG only", expiring.length === 1 && expiring[0].lotNumber === "L-AUG");
-check("expiring email subject counts lots", buildExpiringLotsEmail("2026-07-12", expiring).subject.includes("1 lot"));
 
 // ── sale auto-pick (FIFO serial + FEFO lot) + warranty + reversal ───────────
 await sql`INSERT INTO customers (id, organization_id, public_id, created_at, full_name)

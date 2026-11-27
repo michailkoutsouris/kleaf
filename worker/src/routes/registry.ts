@@ -40,7 +40,6 @@ import { mydataHandlers, mydataMutations } from "./mydata";
 import { receivablesHandlers } from "./receivables";
 import { quoteHandlers, quoteMutations } from "./quotes";
 import { reportHandlers, reportMutations } from "./reports";
-import { scheduleHandlers, scheduleMutations } from "./schedules";
 import { priceListHandlers, priceListMutations } from "./priceLists";
 import { accountantHandlers, accountantMutations } from "./accountant";
 import { trackingHandlers, trackingMutations } from "./tracking";
@@ -75,7 +74,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...mydataHandlers,
   ...clientRegistryHandlers,
   ...reportHandlers,
-  ...scheduleHandlers,
   ...accountantHandlers,
 };
 
@@ -160,7 +158,6 @@ export const MUTATION_NAMES = new Set<string>([
   ...clientRegistryMutations,
   ...quoteMutations,
   ...reportMutations,
-  ...scheduleMutations,
   ...priceListMutations,
   ...accountantMutations,
   ...trackingMutations,
