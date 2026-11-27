@@ -135,6 +135,64 @@ function FieldWarning({
 FieldWarning.displayName = "FieldWarning";
 
 /* ------------------------------------------------------------------ */
+/*  FieldHint                                                           */
+/* ------------------------------------------------------------------ */
+
+/** Help text under a control: one or two lines in the caption size. */
+function FieldHint({
+  className,
+  ...props
+}: React.ComponentProps<"p">) {
+  return (
+    <p
+      data-slot="field-hint"
+      className={cn("text-xs leading-snug text-muted-foreground", className)}
+      {...props}
+    />
+  );
+}
+FieldHint.displayName = "FieldHint";
+
+/* ------------------------------------------------------------------ */
+/*  FieldToggle                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A switch or checkbox setting in a form: its label and one line of help at
+ * the leading edge, the control (the child) at the trailing edge.
+ */
+function FieldToggle({
+  label,
+  description,
+  htmlFor,
+  className,
+  children,
+}: {
+  label: React.ReactNode;
+  description?: React.ReactNode;
+  /** The id of the switch or checkbox, so the label toggles it. */
+  htmlFor: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      data-slot="field-toggle"
+      className={cn("flex items-center justify-between gap-4", className)}
+    >
+      <div className="min-w-0 space-y-0.5">
+        <FieldLabel htmlFor={htmlFor} className="cursor-pointer">
+          {label}
+        </FieldLabel>
+        {description ? <FieldHint>{description}</FieldHint> : null}
+      </div>
+      <div className="flex shrink-0 items-center">{children}</div>
+    </div>
+  );
+}
+FieldToggle.displayName = "FieldToggle";
+
+/* ------------------------------------------------------------------ */
 /*  FieldSection                                                        */
 /* ------------------------------------------------------------------ */
 
@@ -172,4 +230,4 @@ function FieldSection({
 }
 FieldSection.displayName = "FieldSection";
 
-export { Field, FieldLabel, FieldError, FieldSection, FieldWarning, useFieldLabelId };
+export { Field, FieldLabel, FieldError, FieldHint, FieldSection, FieldToggle, FieldWarning, useFieldLabelId };
