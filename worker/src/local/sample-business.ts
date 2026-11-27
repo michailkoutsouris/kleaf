@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import presetFile from "../../../data/country-presets.json";
 import { drawPublicIdsFrom } from "../lib/publicIds";
 import { addDays } from "../lib/zonedDateTime";
 import { newRecoverySlot, parseEnvelope, unwrapWithPassphrase } from "./envelope";
@@ -18,7 +19,8 @@ export const SAMPLE_PASSPHRASE = "sample business only";
 export const SAMPLE_RECOVERY_KEY = "O6BA-MULP-KIAE-NU2E-7DY4-KYBP-FLAD-7V2P-OG4O-63FR-SFJY-CSV5-STN6-ZXBM";
 const SAMPLE_RECOVERY_SECRET = createHash("sha256").update("LM Korvin sample business file").digest();
 
-export const SAMPLE_TIME_ZONE = "Europe/Athens";
+/** The sample is a Greek business: its time zone is the Greek preset's. */
+export const SAMPLE_TIME_ZONE = presetFile.presets.GR.locale.timeZone;
 /** The business date the records are placed around unless one is given: fixed, so a seed always gives the same file. */
 export const SAMPLE_TODAY = "2026-11-02";
 
