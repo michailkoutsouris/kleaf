@@ -218,6 +218,18 @@ describe("a serial's warranty and notes", () => {
     const db = await inspect(path);
     expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements")).toEqual([{ n: 1 }]);
   });
+
+  it("are recorded in History and undone from it (STA-25)", async () => {
+    const { service, item } = await serialFile();
+    const [a1] = (await call(service, "tracking.listSerials", { itemId: item.id })).filter((s: any) => s.serialNumber === "A1");
+    await mutate(service, "tracking.updateSerial", { id: a1.id, warrantyUntil: "2027-01-31", notes: "Scratched lid" });
+
+    const entry = (await call(service, "activity.list")).entries.find((e: any) => e.entityType === "inventory_serial");
+    expect(entry).toMatchObject({ action: "update", entityPublicId: a1.id, entityLabel: "A1", reversible: true });
+    expect(await mutate(service, "activity.reverse", { id: entry.id })).toEqual({ reversed: true });
+    const [undone] = (await call(service, "tracking.listSerials", { itemId: item.id })).filter((s: any) => s.id === a1.id);
+    expect(undone).toMatchObject({ warrantyUntil: a1.warrantyUntil ?? null, notes: a1.notes ?? null, status: "in_stock" });
+  });
 });
 
 describe("a transfer", () => {

@@ -87,3 +87,16 @@ describe("customer handlers write History (parity)", () => {
     expect(deletes[0].after).toBeNull();
   });
 });
+
+describe("a change History can't record", () => {
+  it("is not saved: a History write that fails rolls the change back (STA-4)", async () => {
+    const { service, path } = await freshBusinessFile();
+    const db = await inspect(path, { writable: true });
+    db.run("CREATE TRIGGER refuse_history BEFORE INSERT ON activity_log BEGIN SELECT RAISE(ABORT, 'no history'); END");
+
+    await expect(
+      service.dispatch("customers.upsertCustomer", { fullName: "Unrecorded", country: "GR", clientMutationId: crypto.randomUUID() }, "desktop"),
+    ).rejects.toBeTruthy();
+    expect(db.all("SELECT public_id FROM customers")).toEqual([]);
+  });
+});

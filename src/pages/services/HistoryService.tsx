@@ -113,6 +113,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   calendar_event: "Calendar event",
   calendar_source: "Calendar",
   vehicle_check_in: "Check-in entry",
+  inventory_serial: "Serial number",
   product_component: "Product component",
   bundle_component: "Bundle component",
   product_supplier: "Supplier link",

@@ -165,8 +165,14 @@ describe("repair orders on the business file", () => {
     expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_repair_order", documentNumber: "INV-00001" });
     expect(invoice.totals.grossAmount).toBe(86.8);
     expect(invoice.lineItems).toHaveLength(2);
+    // The labour line's unit is the same code as on the order's sale (STA-21), and labels are Greek by default.
+    expect(invoice.lineItems.map((line: any) => line.unit)).toEqual(["hour", "pcs"]);
+    expect(invoice.sourceMetadata[0]).toEqual({ label: "Αρ. εντολής", value: order.id });
     expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).status).toBe("invoiced");
     expect(stock()).toBe(18);
+
+    // The order's sale counts in the customer's purchases like any other (STA-20).
+    expect(await call(service, "customers.getCustomer", { id: customerId })).toMatchObject({ totalPurchases: 86.8, totalVisits: 1 });
 
     expect(await call(service, "invoices.createRepairOrderInvoice", args)).toEqual(invoice);
     const again = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
@@ -175,6 +181,7 @@ describe("repair orders on the business file", () => {
     expect(count("customer_sales")).toBe(1);
     expect(partsTaken()).toBe(1);
     expect(stock()).toBe(18);
+    expect(await call(service, "customers.getCustomer", { id: customerId })).toMatchObject({ totalPurchases: 86.8, totalVisits: 1 });
   });
 
   it("invoicing a completed order through its document takes nothing out again", async () => {

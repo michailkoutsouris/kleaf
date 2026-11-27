@@ -17,6 +17,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { customers, leadActivities, leads, type Lead, type LeadActivity } from "../local/schema";
 import { HttpError } from "../session";
+import { readBusinessCountry } from "./settings";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 export const LEAD_STAGES = ["new", "contacted", "offer", "won", "lost"] as const;
@@ -453,11 +454,10 @@ const convertLead: RpcHandler = async ({ pool, session, args }) => {
           companyName: lead.companyName,
           phone: lead.phone,
           email: lead.email,
-          country: "GRC",
+          country: await readBusinessCountry(tx, orgId),
           customerSegment: "new",
           preferredContactMethod: "phone",
           marketingConsent: false,
-          notes: `CRM lead: ${lead.title}`,
           totalPurchases: 0,
           totalVisits: 0,
           averagePurchaseValue: 0,

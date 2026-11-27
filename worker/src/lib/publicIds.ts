@@ -42,7 +42,6 @@ export const PUBLIC_ID_PREFIXES = {
   calendarEvents: "CAL",
   savedReports: "RPT",
   locations: "LOC",
-  clientRegistryEntries: "CRE",
   vehicleCheckIns: "VCI",
   quotes: "QUO",
   quoteItems: "QUI",

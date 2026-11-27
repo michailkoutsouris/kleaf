@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { requireClientMutationId } from "../lib/mutation-contract";
-import { isRpcError, RpcError } from "../lib/rpc-error";
+import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
 import { agentTokenHash } from "../routes/agentGrants";
 import { AGENT_CALLS_PER_MINUTE } from "./agent-tools";
 import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
@@ -685,13 +685,7 @@ export function createLocalService(
         if (error instanceof HttpError) {
           throw new RpcError({ status: error.status, code: "HTTP_ERROR", message: error.message });
         }
-        console.error(`[local service] ${name} failed:`, error);
-        throw new RpcError({
-          status: 500,
-          code: "INTERNAL_ERROR",
-          message: "Something went wrong. Please try again.",
-          cause: error,
-        });
+        throw toRpcError(error, `[local service] ${name}`);
       } finally {
         // Also after a failure: a handler may have committed before it threw.
         if (committed) announce({ rpc: name, changeSource });

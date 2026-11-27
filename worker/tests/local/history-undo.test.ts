@@ -156,9 +156,24 @@ describe("undoing a customer change from History", () => {
       Date.now(),
       id,
     );
+    seed.run(
+      "INSERT INTO quotes (id, organization_id, created_at, public_id, customer_public_id, status) VALUES (?, 'local', ?, 'QUO-AAAA0001', ?, 'draft')",
+      crypto.randomUUID(),
+      Date.now(),
+      id,
+    );
+    seed.run(
+      "INSERT INTO vehicle_check_ins (id, organization_id, created_at, public_id, vehicle_plate, customer_public_id, entry_type, checked_in_at) VALUES (?, 'local', ?, 'VCI-AAAA0001', 'TMP-0001', ?, 'parking', ?)",
+      crypto.randomUUID(),
+      Date.now(),
+      id,
+      Date.now(),
+    );
     const blockers = [
       { label: "sale", count: 1 },
       { label: "vehicle", count: 1 },
+      { label: "quote", count: 1 },
+      { label: "check-in entry", count: 1 },
     ];
 
     expect(await call("activity.reverseAnalyze", { id: created.id })).toMatchObject({ canReverse: false, blockers, reason: "blocked" });
@@ -168,6 +183,8 @@ describe("undoing a customer change from History", () => {
     // A tombstoned sale and an unlinked vehicle no longer block.
     seed.run("UPDATE customer_sales SET deleted_at = ?", Date.now());
     seed.run("UPDATE vehicles SET customer_public_id = NULL");
+    seed.run("UPDATE quotes SET deleted_at = ?", Date.now());
+    seed.run("UPDATE vehicle_check_ins SET customer_public_id = NULL");
     expect(await undo(created.id)).toEqual({ reversed: true });
     expect(await call("customers.getCustomer", { id })).toBeNull();
   });

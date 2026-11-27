@@ -4653,6 +4653,7 @@ export const en: Record<string, string> = {
   Offer: "Offer",
   "Loading…": "Loading…",
   "Unit tracking": "Unit tracking",
+  "Serial number": "Serial number",
   "Serial numbers": "Serial numbers",
   "Lots / batches (expiry)": "Lots / batches (expiry)",
   "Changeable only while stock is 0. Movements then require serial/lot detail.":

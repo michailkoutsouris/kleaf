@@ -3990,6 +3990,7 @@ export const el: Record<string, string> = {
   Offer: "Προσφορά",
   "Loading…": "Φόρτωση…",
   "Unit tracking": "Παρακολούθηση μονάδων",
+  "Serial number": "Σειριακός αριθμός",
   "Serial numbers": "Σειριακοί αριθμοί",
   "Lots / batches (expiry)": "Παρτίδες (λήξη)",
   "Changeable only while stock is 0. Movements then require serial/lot detail.":

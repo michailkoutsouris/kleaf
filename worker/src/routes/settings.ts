@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import presetFile from "../../../data/country-presets.json";
 import { readDocumentSeries } from "../../../src/shared/business-documents";
 import { computeLineTaxes, findTaxGroup, lineTaxGroupId, type TaxSettings } from "../../../src/shared/tax-engine";
+import { normalizeCountryToAlpha3 } from "../lib/geo";
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { DEFAULT_OPENING_HOURS, TIME_RE, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../lib/schedule";
 import { RpcError } from "../lib/rpc-error";
@@ -40,6 +41,10 @@ const readTimeZone = (row: { data?: unknown } | null): string => {
 /** The business time zone: what "today", this month and a business date mean for this business file. */
 export const readBusinessTimeZone = async (db: Db, organizationId: string): Promise<string> =>
   readTimeZone(await findForOrg(db, organizationId));
+
+/** The business country as ISO alpha-3 (a customer's country format), or null for Other or a file from before setup asked. */
+export const readBusinessCountry = async (db: Db, organizationId: string): Promise<string | null> =>
+  normalizeCountryToAlpha3(((await findForOrg(db, organizationId))?.data as { country?: string } | null)?.country) ?? null;
 
 /** The business currency (ISO 4217), or null while none is chosen. */
 export const readBusinessCurrency = async (db: Db, organizationId: string): Promise<string | null> =>
@@ -211,7 +216,7 @@ function isValidIban(raw: string): boolean {
   return remainder === 1;
 }
 
-const getSettings: RpcHandler = async ({ db, session }) => {
+export const getSettings: RpcHandler = async ({ db, session }) => {
   const row = await findForOrg(db, session.organizationId);
   if (!row || typeof row.deletedAt === "number") {
     return {

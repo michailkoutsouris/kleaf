@@ -1,15 +1,15 @@
 // The dashboard's page data on the business file (spec story 110): the
-// Expenses tab's suppliers and bills, the register closures as the days'
+// Expenses tab's suppliers and expenses, the register closures as the days'
 // takings, and the settings, with today's, this month's and all-time totals.
 // The Needs attention list beside it is reminders.listReminders.
 import { addDays, addMonths, businessToday } from "../lib/zonedDateTime";
-import { purchaseOrderHandlers } from "./purchaseOrders";
-import { registerClosureHandlers } from "./registerClosures";
-import { settingsHandlers } from "./settings";
-import { supplierHandlers } from "./suppliers";
+import { listCoreSupplierOrders } from "./purchaseOrders";
+import { listRegisterClosures } from "./registerClosures";
+import { getSettings } from "./settings";
+import { listCoreSuppliers } from "./suppliers";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
-type Bill = { amount: number; paidAmount: number; status: string };
+type Expense = { amount: number; paidAmount: number; status: string; currency: string | null };
 type ClosureView = { id: string; date: string; cardSales: number; totalSales: number; closingCash: number; openingCash: number; createdAt: number; updatedAt: number | null };
 type DaySale = ReturnType<typeof mapSale>;
 
@@ -30,14 +30,30 @@ function mapSale(c: ClosureView) {
   };
 }
 
-/** `today` is the business date: today's, this month's and last month's sales are the business time zone's. */
-function dashboardMetrics(bills: Bill[], sales: DaySale[], today: string) {
+/** What is still unpaid, one total per currency: amounts in two currencies are never added. */
+function unpaidByCurrency(bills: Expense[]) {
+  const totals = new Map<string | null, number>();
+  for (const b of bills) {
+    if (b.status !== "paid") totals.set(b.currency, (totals.get(b.currency) ?? 0) + Math.max(0, b.amount - b.paidAmount));
+  }
+  return [...totals]
+    .map(([currency, amount]) => ({ currency, amount: r2(amount) }))
+    .sort((a, b) => String(a.currency).localeCompare(String(b.currency)));
+}
+
+/**
+ * `today` is the business date: today's, this month's and last month's sales are the business time zone's.
+ * `unpaidAmount` is the business currency's; `unpaidByCurrency` has every currency's.
+ */
+function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, currency: string | null) {
   const month = today.slice(0, 7);
   const lastMonth = addMonths(`${month}-01`, -1).slice(0, 7);
   const sum = (rows: DaySale[]) => r2(rows.reduce((s, x) => s + x.totalAmount, 0));
+  const unpaid = unpaidByCurrency(bills);
   return {
     totalBills: bills.length,
-    unpaidAmount: r2(bills.reduce((s, b) => (b.status === "paid" ? s : s + Math.max(0, b.amount - b.paidAmount)), 0)),
+    unpaidAmount: unpaid.find((u) => u.currency === currency)?.amount ?? 0,
+    unpaidByCurrency: unpaid,
     todaySales: sum(sales.filter((x) => x.date === today)),
     yesterdaySales: sum(sales.filter((x) => x.date === addDays(today, -1))),
     monthSales: sum(sales.filter((x) => x.date.startsWith(month))),
@@ -46,15 +62,15 @@ function dashboardMetrics(bills: Bill[], sales: DaySale[], today: string) {
   };
 }
 
-const read = <T>(handlers: Record<string, RpcHandler>, name: string, ctx: LocalRpcCtx) =>
-  handlers[name]({ ...ctx, args: {} }) as Promise<T>;
+/** Another module's read, called directly (a renamed one fails to compile); the shape is that module's. */
+const read = <T>(handler: RpcHandler, ctx: LocalRpcCtx) => handler({ ...ctx, args: {} }) as Promise<T>;
 
 const getDashboardPageData: RpcHandler = async (ctx) => {
   const [suppliers, bills, closures, settings] = await Promise.all([
-    read<unknown[]>(supplierHandlers, "inventory.listCoreSuppliers", ctx),
-    read<Bill[]>(purchaseOrderHandlers, "purchaseOrders.listCoreSupplierOrders", ctx),
-    read<{ items: ClosureView[] }>(registerClosureHandlers, "registerClosures.listRegisterClosures", ctx),
-    read<{ baseRegisterAmount: number; currency: string | null }>(settingsHandlers, "settings.getSettings", ctx),
+    read<unknown[]>(listCoreSuppliers, ctx),
+    read<Expense[]>(listCoreSupplierOrders, ctx),
+    read<{ items: ClosureView[] }>(listRegisterClosures, ctx),
+    read<{ baseRegisterAmount: number; currency: string | null }>(getSettings, ctx),
   ]);
   const sales = closures.items.map(mapSale);
   return {
@@ -62,7 +78,7 @@ const getDashboardPageData: RpcHandler = async (ctx) => {
     bills,
     sales,
     settings: { baseRegisterAmount: settings.baseRegisterAmount, currency: settings.currency },
-    metrics: dashboardMetrics(bills, sales, businessToday(ctx.session)),
+    metrics: dashboardMetrics(bills, sales, businessToday(ctx.session), settings.currency),
   };
 };
 

@@ -234,7 +234,22 @@ later browser view are thin adapters over it. Its interface is
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
   renders), `HTTP_ERROR` (a handler's own `HttpError`), `INTERNAL_ERROR` (also
-  for an unmapped unique or foreign-key violation).
+  for an unmapped unique or foreign-key violation). Business files and backups:
+  `BUSINESS_FILE_EXISTS` (creating one in a folder that is not new or empty),
+  `NO_BUSINESS_FILE` (none open), `PASSPHRASE_REQUIRED`, `NO_BACKUP_FOLDER`,
+  `BACKUP_FOLDER_UNAVAILABLE` (the chosen folder doesn't exist),
+  `BACKUP_FAILED`, `BACKUP_NOT_FOUND` (the backup file can't be read).
+  Dispatch and the mutation contract: `INVALID_CHANGE_SOURCE`,
+  `READ_CANNOT_WRITE` (a read tried to write), `MUTATION_SCOPE_REQUIRED`,
+  `INVALID_MUTATION_POLICY`, `UNEXPECTED_VERSION_PRECONDITION` (an
+  `expectedVersion` sent to an RPC that takes none), `PRECONDITION_REQUIRED`
+  (one that needs it got none), `INVALID_EXPECTED_VERSION`,
+  `MUTATION_IN_PROGRESS`, `RECEIPT_CLAIM_FAILED`, `RECEIPT_STATE_CONFLICT`.
+  Adapters and agents: `NOT_FOUND` (an adapter route or operation that doesn't
+  exist), `TOOL_NOT_FOUND` (an unknown agent tool), `CONNECTOR_UNSUPPORTED`
+  (no local connector on this platform), `CONNECTOR_FOLDER_UNSAFE` (its folder
+  belongs to another account). `worker/tests/error-codes-documented.test.ts`
+  fails when a code raised in `worker/src` is missing here.
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
   takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
   `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule
@@ -652,9 +667,12 @@ and `desktop/e2e/bookings.spec.ts`.
 
 **The dashboard and Needs attention** (`routes/dashboard.ts`,
 `routes/reminders.ts`, spec stories 110-111) run on the business file.
-`pageData.getDashboardPageData` reads the Expenses tab's suppliers and bills,
+`pageData.getDashboardPageData` reads the Expenses tab's suppliers and
+expenses (each with its currency, the business currency when it names none),
 the register closures as each day's takings and the settings, and totals
-today, this month and all time on the business date.
+today, this month and all time on the business date. What is unpaid is never
+added across currencies: `unpaidAmount` is the business currency's and
+`unpaidByCurrency` has one total per currency.
 `reminders.listReminders` computes Needs attention when it is read, by
 category: low stock (`low_stock`), sales unpaid after 30 days (`receivable`),
 unpaid bills (`bill_due`), appointments within 2 days (`appointment`),
@@ -693,8 +711,8 @@ deletion (`DELETE_BLOCKED`). The projection shows records only from modules
 on the business file (customers, sales, register closures, appointments,
 bookings, rentals and sales listings so far). Leads (`LED-`) move through new,
 contacted, offer, won and lost, each stage change logged as a lead activity
-(`LDA-`); `crm.convertLead` creates one customer (a repeated conversion
-returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
+(`LDA-`); `crm.convertLead` creates one customer in the business country
+(none for Other; a repeated conversion returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
 by that day, soonest first. Events, local calendars, leads and lead
 activities are in History and undo there. The calendar file export
 (`src/lib/calendar-export.ts`) is a browser-style download, so it goes

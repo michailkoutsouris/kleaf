@@ -184,7 +184,7 @@ export function buildRegisterClosureViews(
   return { items, suggestions };
 }
 
-const listRegisterClosures: RpcHandler = async ({ db, session }) => {
+export const listRegisterClosures: RpcHandler = async ({ db, session }) => {
   const orgId = session.organizationId;
   const [closures, sales] = await Promise.all([
     db.select().from(registerClosures).where(eq(registerClosures.organizationId, orgId)),

@@ -153,11 +153,12 @@ const getReminder: RpcHandler = async ({ db, session, args }) => {
 
   const language = args.language === "el" ? "el" : "en";
   const currency = await businessCurrency(db, orgId);
-  const amount = new Intl.NumberFormat(language, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-    ...(currency ? { style: "currency", currency } : {}),
-  }).format(outstanding);
+  // As formatMoney (src/shared/currency.ts) formats a document amount, which the
+  // worker can't import (it reads the UI's locale): the currency's own decimals, two without one.
+  const amount = new Intl.NumberFormat(
+    language,
+    currency ? { style: "currency", currency } : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+  ).format(outstanding);
   const name = customer.companyName || customer.fullName;
   return {
     customerId: customer.publicId,

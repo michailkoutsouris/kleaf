@@ -1,7 +1,7 @@
 // Argument schemas for worker/src/routes/shifts.ts (personnel hours capture).
-import { dateString, idArg, mediumText, mutationBase, optionalIdArg, z } from "./common";
+import { clockTime, dateString, idArg, mediumText, mutationBase, optionalIdArg, z } from "./common";
 
-const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const hhmm = clockTime;
 
 export const shiftsSchemas: Record<string, z.ZodTypeAny> = {
   "shifts.listShifts": z

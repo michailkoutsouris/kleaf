@@ -2,6 +2,7 @@
 // `args.*` read in the handlers. Types/bounds only; buildPayload keeps its own
 // domain-specific "X is required" errors.
 import {
+  clockTime,
   dateString,
   idArg,
   longText,
@@ -41,16 +42,12 @@ const upsertPersonnel = z
         z.string(),
         z.object({
           enabled: z.boolean(),
-          start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-          end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-          breakStart: z
-            .string()
-            .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+          start: clockTime,
+          end: clockTime,
+          breakStart: clockTime
             .optional()
             .nullable(),
-          breakEnd: z
-            .string()
-            .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+          breakEnd: clockTime
             .optional()
             .nullable(),
         }),

@@ -4,7 +4,7 @@
 import { DOCUMENT_KINDS } from "../../../src/shared/business-documents";
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { isTimeZone } from "../lib/zonedDateTime";
-import { idArg, money, mutationBase, noArgs, z } from "./common";
+import { calendarDate, clockTime, idArg, money, mutationBase, noArgs, z } from "./common";
 
 // The settings a country preset seeds (data/country-presets.json), in its shapes.
 const wording = z.record(z.string().max(16), z.string().max(2_000));
@@ -88,26 +88,26 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
       staffClosures: z.array(z.object({
         id: z.string().min(1).max(100),
         staffIds: z.array(idArg).min(1).max(100),
-        dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        dateFrom: calendarDate,
+        dateTo: calendarDate,
         allDay: z.boolean(),
-        start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-        end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+        start: clockTime,
+        end: clockTime,
         recurrence: z.enum(["none", "weekly", "monthly"]),
         weekdays: z.array(z.number().int().min(1).max(7)).max(7).optional(),
         label: z.string().max(200).optional().nullable(),
       })).max(500).optional().nullable(),
-      closures: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(500).optional().nullable(),
+      closures: z.array(calendarDate).max(500).optional().nullable(),
       recurringClosures: z.array(z.object({
         monthDay: z.string().regex(/^\d{2}-\d{2}$/),
         label: z.string().max(200).optional().nullable(),
       })).max(100).optional().nullable(),
       specialHours: z.record(
-        z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        calendarDate,
         z.object({
           open: z.boolean(),
-          from: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-          to: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+          from: clockTime,
+          to: clockTime,
         }),
       ).optional().nullable(),
       hours: z
