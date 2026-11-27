@@ -76,6 +76,8 @@ describe("CustomerDialog local-first submit", () => {
       customer_segment: "new" as const,
       preferred_contact_method: "email" as const,
       marketing_consent: false,
+      is_active: true,
+      created_by: 0,
       created_at: "2026-01-01T00:00:00.000Z",
       updated_at: "2026-01-01T00:00:00.000Z",
       version: 1,
