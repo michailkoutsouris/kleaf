@@ -123,8 +123,7 @@ Read before you change anything:
   their own currency is one total per currency (`formatTotalsByCurrency`), never
   a sum across currencies. The euro lives only in the country preset data:
   `tools/currency-literals.test.ts` fails on a euro sign, an `EUR` literal, a
-  euro icon or the word euro in UI, handler or desktop code (the EPC payment
-  QR's one standard line aside).
+  euro icon or the word euro in UI, handler or desktop code.
 
 ### Source of truth
 
@@ -577,8 +576,10 @@ undoing a sale's recording waits while one covers it. The window
 (`FiscalDocumentsDialog`, from the Sales and Invoicing rows) labels every
 record "Entered by you, not verified", and no wording says a tax authority
 confirmed it. The app's own business documents never print an authority mark,
-a tax-authority QR code or a fiscal document-type code (`mydataDocType`, which
-new documents no longer store, is never printed): `renderDocumentPdf` makes the PDF the
+a QR code of any kind or a fiscal document-type code (`mydataDocType`, which
+new documents no longer store, is never printed); a payable document prints
+the business's bank account (Settings > Bank account) and its RF payment
+reference as text (`documentPayment`, `src/lib/payment-details.ts`): `renderDocumentPdf` makes the PDF the
 Invoicing page saves and emails, and Print shows the same document on the
 print sheet (`InvoicePreview`). Tests:
 `worker/tests/local/fiscal-documents.test.ts`,

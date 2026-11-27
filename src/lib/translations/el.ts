@@ -5931,4 +5931,11 @@ export const el: Record<string, string> = {
   "Appointment durations": "Διάρκειες ραντεβού",
   "Appointment durations saved": "Οι διάρκειες ραντεβού αποθηκεύτηκαν",
   "Save durations": "Αποθήκευση διαρκειών",
+
+  // Bank account on documents (PaymentSettingsCard)
+  "Payable documents now print your bank account and their payment reference.": "Τα πληρωτέα παραστατικά τυπώνουν πλέον τον τραπεζικό σας λογαριασμό και τον κωδικό πληρωμής τους.",
+  "Documents no longer print your bank account.": "Τα παραστατικά δεν τυπώνουν πλέον τον τραπεζικό σας λογαριασμό.",
+  "Bank account": "Τραπεζικός λογαριασμός",
+  "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.": "Τα τιμολόγια και οι αποδείξεις τυπώνουν αυτόν τον λογαριασμό και τον κωδικό πληρωμής RF του παραστατικού, για πελάτες που πληρώνουν με τραπεζική μεταφορά.",
+  "The account customers pay into.": "Ο λογαριασμός στον οποίο πληρώνουν οι πελάτες.",
 };

@@ -4707,4 +4707,11 @@ export const es: Record<string, string> = {
   "Appointment durations": "Duración de las citas",
   "Appointment durations saved": "Duración de las citas guardada",
   "Save durations": "Guardar duraciones",
+
+  // Bank account on documents (PaymentSettingsCard)
+  "Payable documents now print your bank account and their payment reference.": "Los documentos por pagar ya imprimen tu cuenta bancaria y su referencia de pago.",
+  "Documents no longer print your bank account.": "Los documentos ya no imprimen tu cuenta bancaria.",
+  "Bank account": "Cuenta bancaria",
+  "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.": "Las facturas y los recibos imprimen esta cuenta y la referencia de pago RF del documento, para los clientes que pagan por transferencia.",
+  "The account customers pay into.": "La cuenta en la que pagan los clientes.",
 };

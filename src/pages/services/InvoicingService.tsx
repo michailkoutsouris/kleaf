@@ -118,7 +118,7 @@ const NEXT_DELIVERY_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
   delivered: null,
 };
 import { api } from "@/lib/rpc-api";
-import type { PaymentSettings } from "@/lib/payment-qr";
+import type { PaymentSettings } from "@/lib/payment-details";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {

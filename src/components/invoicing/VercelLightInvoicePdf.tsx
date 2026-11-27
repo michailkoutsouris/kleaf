@@ -2,14 +2,12 @@ import { invoiceDisplayNumber } from "@/lib/invoices-storage";
 import {
   Document,
   Font,
-  Image,
   Page,
   StyleSheet,
   Text,
   View,
   pdf,
 } from "@react-pdf/renderer";
-import { toDataURL } from "qrcode";
 
 import type { InvoicePartySnapshot, InvoiceRecord } from "@/lib/invoices-storage";
 import {
@@ -21,7 +19,7 @@ import {
   getInvoiceSerialNumber,
   getInvoiceTotalInWordsLabel,
 } from "@/lib/invoice-format";
-import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
+import { documentPayment, paymentLabels, type DocumentPayment, type PaymentSettings } from "@/lib/payment-details";
 import { noticeText } from "@/shared/business-documents";
 import { printedTaxes } from "@/shared/tax-engine";
 
@@ -248,24 +246,6 @@ const styles = StyleSheet.create({
   detailValue: {
     color: "#374151",
   },
-  qrRow: {
-    flexDirection: "row",
-    gap: 14,
-    marginBottom: 6,
-    marginTop: 8,
-  },
-  qrItem: {
-    alignItems: "center",
-  },
-  qrImage: {
-    height: 64,
-    width: 64,
-  },
-  qrCaption: {
-    color: "#6b7280",
-    fontSize: 6.5,
-    marginTop: 2,
-  },
   totalsBlock: {
     borderBottom: `1 solid ${colors.border}`,
     paddingHorizontal: 13,
@@ -393,16 +373,10 @@ function PartyBlock({
   );
 }
 
-export interface DocumentQrImages {
-  /** EPC/IRIS payment QR as a PNG data URL + its RF creditor reference. */
-  paymentDataUrl?: string;
-  paymentRf?: string;
-}
-
 interface VercelLightInvoicePdfProps {
   invoice: InvoiceRecord;
-  /** Optional payment QR, pre-rendered as a data URL. The app prints no tax-authority QR, mark or type code. */
-  qrs?: DocumentQrImages;
+  /** The account and RF reference to pay a payable document by transfer, printed as text. No document prints a QR code. */
+  payment?: DocumentPayment | null;
 }
 
 const DELIVERY_PURPOSE_PDF: Record<string, { en: string; el: string }> = {
@@ -430,7 +404,7 @@ function deliveryPdfRows(invoice: InvoiceRecord) {
   return rows;
 }
 
-const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => {
+const VercelLightInvoicePdf = ({ invoice, payment }: VercelLightInvoicePdfProps) => {
   const labels = invoice.labels;
   const currency = invoice.totals.currency || invoice.currency;
   const title = `${labels.title} ${invoiceDisplayNumber(invoice)}`;
@@ -579,19 +553,18 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
             {invoice.notes ? (
               <Text style={styles.detailsText}>{invoice.notes}</Text>
             ) : null}
-            {qrs?.paymentDataUrl ? (
-              <View style={styles.qrRow}>
-                <View style={styles.qrItem}>
-                  <Image src={qrs.paymentDataUrl} style={styles.qrImage} />
-                  <Text style={styles.qrCaption}>
-                    {invoice.language === "en" ? "Pay (IRIS/SEPA)" : "Πληρωμή (IRIS/SEPA)"}
+            {payment
+              ? [
+                  { label: "IBAN", value: payment.iban },
+                  { label: paymentLabels(invoice.language).beneficiary, value: payment.beneficiary },
+                  ...(payment.bic ? [{ label: "BIC", value: payment.bic }] : []),
+                  { label: paymentLabels(invoice.language).reference, value: payment.rf },
+                ].map((row) => (
+                  <Text key={row.label} style={styles.detailsText}>
+                    {row.label} <Text style={styles.detailValue}>{row.value}</Text>
                   </Text>
-                  {qrs.paymentRf ? (
-                    <Text style={styles.qrCaption}>{qrs.paymentRf}</Text>
-                  ) : null}
-                </View>
-              </View>
-            ) : null}
+                ))
+              : null}
           </View>
 
           <View style={styles.footerRight}>
@@ -669,16 +642,11 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
 };
 
 /** The invoice as a PDF, for saving through the save dialog or attaching to an email draft. */
-export async function renderInvoicePdf(
-  invoice: InvoiceRecord,
-  qrs?: DocumentQrImages,
-): Promise<Blob> {
-  return pdf(<VercelLightInvoicePdf invoice={invoice} qrs={qrs} />).toBlob();
+export async function renderInvoicePdf(invoice: InvoiceRecord, payment?: DocumentPayment | null): Promise<Blob> {
+  return pdf(<VercelLightInvoicePdf invoice={invoice} payment={payment} />).toBlob();
 }
 
-/** The PDF the Invoicing page saves, emails and prints from: the document with its payment QR when one applies. */
+/** The PDF the Invoicing page saves, emails and prints from: the document with the business's bank details when it is payable. */
 export async function renderDocumentPdf(invoice: InvoiceRecord, payment: PaymentSettings | null | undefined): Promise<Blob> {
-  const qrs = buildDocumentQrs(invoice, payment);
-  const paymentDataUrl = qrs.payment ? await toDataURL(qrs.payment.payload, { margin: 1 }) : undefined;
-  return renderInvoicePdf(invoice, { paymentDataUrl, paymentRf: qrs.payment?.rf });
+  return renderInvoicePdf(invoice, documentPayment(invoice, payment));
 }
