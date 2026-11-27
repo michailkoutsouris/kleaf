@@ -91,7 +91,7 @@ describe("vehicle, repair order and check-in log writes", () => {
           vehicleId: "VEH-1",
           status: "in_progress",
           locationId: "LOC-1",
-          items: [{ id: "ROI-1", lineType: "part", inventoryItemId: "ITM-1", quantity: 2, unitPrice: 10, vatRate: 24 }],
+          items: [{ id: "ROI-1", lineType: "part", inventoryItemId: "ITM-1", quantity: 2, unitPrice: 10, taxGroupId: "vat-13" }],
         },
         { id: "ROR-1" },
       ),
@@ -104,7 +104,7 @@ describe("vehicle, repair order and check-in log writes", () => {
         vehicleId: "VEH-1",
         status: "in_progress",
         locationId: "LOC-1",
-        items: [{ id: "ROI-1", lineType: "part", inventoryItemId: "ITM-1", quantity: 2, unitPrice: 10, discountAmount: 0, vatRate: 24 }],
+        items: [{ id: "ROI-1", lineType: "part", inventoryItemId: "ITM-1", quantity: 2, unitPrice: 10, discountAmount: 0, taxGroupId: "vat-13" }],
         clientMutationId: "cmid-1",
       },
     });

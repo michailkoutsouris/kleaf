@@ -154,8 +154,11 @@ type RepairOrderLine = {
   quantity: number;
   unitPrice: number;
   discountAmount?: number;
-  vatRate?: number;
+  /** The gross, through the tax engine. */
   lineTotal?: number;
+  taxGroupId?: string | null;
+  netAmount?: number | null;
+  taxAmount?: number | null;
   consumedFromStock?: boolean;
   notes?: string;
 };
@@ -226,6 +229,8 @@ export type VehicleSalesListingRecord = {
   acquisitionSource?: VehicleAcquisitionSource;
   askingPrice?: number;
   minimumPrice?: number;
+  /** Its own tax group; none takes the buyer's, else the business default. */
+  taxGroupId?: string | null;
   listingStatus: VehicleSalesListingStatus;
   listedAt?: string;
   soldAt?: string;
@@ -252,7 +257,12 @@ export type RentalAgreementRecord = {
   returnMileage?: number;
   dailyRate: number;
   depositAmount?: number;
+  /** The gross: the days times the daily rate (or the final amount) through the tax engine. */
   totalAmount?: number;
+  /** Its own tax group; none takes the customer's, else the business default. */
+  taxGroupId?: string | null;
+  netAmount?: number | null;
+  taxAmount?: number | null;
   paymentStatus: RentalPaymentStatus;
   agreementStatus: RentalAgreementStatus;
   pickupLocation?: string;
@@ -418,26 +428,11 @@ type RepairOrderSavePayload = {
     quantity: number;
     unitPrice: number;
     discountAmount?: number;
-    vatRate?: number;
+    /** The line's own tax group; none takes the customer's, the item's or the business default. */
+    taxGroupId?: string;
     notes?: string;
   }>;
 };
-
-function calculateRepairOrderLineTotals(item: {
-  quantity: number;
-  unitPrice: number;
-  discountAmount?: number;
-  vatRate?: number;
-}) {
-  const gross = item.quantity * item.unitPrice;
-  const discount = item.discountAmount ?? 0;
-  const lineTotal = Math.max(0, gross - discount);
-  const vat = lineTotal * ((item.vatRate ?? 0) / 100);
-  return {
-    lineTotal: Math.round(lineTotal * 100) / 100,
-    vat: Math.round(vat * 100) / 100,
-  };
-}
 
 function buildRepairOrderItems(payload: RepairOrderSavePayload) {
   const usedPublicIds = new Set<string>();
@@ -448,7 +443,6 @@ function buildRepairOrderItems(payload: RepairOrderSavePayload) {
         ? candidatePublicId
         : createClientPublicId("ROI");
     usedPublicIds.add(publicId);
-    const totals = calculateRepairOrderLineTotals(item);
     return {
       id: publicId,
       publicId,
@@ -459,8 +453,7 @@ function buildRepairOrderItems(payload: RepairOrderSavePayload) {
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount ?? 0,
-      vatRate: item.vatRate ?? 0,
-      lineTotal: totals.lineTotal,
+      taxGroupId: item.taxGroupId,
       consumedFromStock: false,
       notes: item.notes,
     };
@@ -499,7 +492,7 @@ export async function saveRepairOrder(
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         discountAmount: item.discountAmount,
-        vatRate: item.vatRate,
+        taxGroupId: item.taxGroupId ?? undefined,
         notes: item.notes,
       }),
     ),
@@ -721,6 +714,8 @@ type VehicleSalesListingSavePayload = {
   acquisitionSource?: VehicleAcquisitionSource;
   askingPrice?: number;
   minimumPrice?: number;
+  /** Null returns it to the buyer's or the business default. */
+  taxGroupId?: string | null;
   listingStatus: VehicleSalesListingStatus;
   description?: string;
   featurePoints?: string[];
@@ -739,6 +734,7 @@ export async function saveVehicleSalesListing(
     acquisitionSource: payload.acquisitionSource,
     askingPrice: payload.askingPrice,
     minimumPrice: payload.minimumPrice,
+    taxGroupId: payload.taxGroupId,
     listingStatus: payload.listingStatus,
     description: payload.description,
     featurePoints: payload.featurePoints,
@@ -786,6 +782,8 @@ type RentalAgreementSavePayload = {
   expectedReturnAt: string;
   pickupMileage?: number;
   dailyRate: number;
+  /** Null returns it to the customer's or the business default. */
+  taxGroupId?: string | null;
   depositAmount?: number;
   paymentStatus: RentalPaymentStatus;
   agreementStatus: RentalAgreementStatus;
@@ -808,6 +806,7 @@ export async function saveRentalAgreement(
     expectedReturnAt: payload.expectedReturnAt,
     pickupMileage: payload.pickupMileage,
     dailyRate: payload.dailyRate,
+    taxGroupId: payload.taxGroupId,
     depositAmount: payload.depositAmount,
     paymentStatus: payload.paymentStatus,
     agreementStatus: payload.agreementStatus,
