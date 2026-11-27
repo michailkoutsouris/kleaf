@@ -830,7 +830,8 @@ anything in the product itself:
 - *The bridge* `lmk-mcp` (`worker/native/lmk-mcp.c`) is what an agent's
   client starts, with the token as `LMK_GRANT`. It relays to the connector and
   never starts the app. With no app to reach, it lists the tools and answers
-  every call with the locked error itself. `worker/native/build.ts` builds it
+  every call with the locked error itself, and when the app goes away it
+  answers the requests it had relayed and not yet seen answered the same way. `worker/native/build.ts` builds it
   and the addon with `cc` (the test setup and `desktop/build.mjs` run it), and
   the packages ship the bridge as a resource, a second binary to sign (#66).
 - Tests: `worker/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
