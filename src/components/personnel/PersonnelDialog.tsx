@@ -29,6 +29,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "@/lib/official-job-titles";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { businessCountryAlpha2 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
 import {
@@ -343,7 +344,7 @@ const PersonnelDialog = ({
                     id="personnel-phone"
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
-                    defaultCountry="GR"
+                    defaultCountry={businessCountryAlpha2()}
                   />
                 </Field>
               </div>
@@ -555,7 +556,7 @@ const PersonnelDialog = ({
                     onChange={(event) =>
                       setEmergencyContactPhone(event.target.value)
                     }
-                    defaultCountry="GR"
+                    defaultCountry={businessCountryAlpha2()}
                   />
                 </Field>
               </div>
