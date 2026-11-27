@@ -104,7 +104,8 @@ test("the dashboard loads from the business file, and Needs attention lists the 
   const { bill } = await seedAttention();
 
   await goTo(page, "/dashboard");
-  await expect(page.getByText("Needs attention", { exact: true })).toBeVisible();
+  // The heading carries the count badge once the reminders load: match its start.
+  await expect(page.getByRole("heading", { name: /^Needs attention/ })).toBeVisible();
   const card = page.getByRole("list").filter({ has: page.getByRole("button", { name: /Brake pads/ }) });
   for (const title of ["Brake pads", "Engine oil", "Jane Owing", bill.id, "Office rent", "Maria Visit", "Fleet contract"]) {
     await expect(card.getByRole("button", { name: new RegExp(title) })).toBeVisible();
