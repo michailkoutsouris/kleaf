@@ -584,6 +584,31 @@ print sheet (`InvoicePreview`). Tests:
 `src/components/invoicing/invoice-no-fiscal-marks.test.tsx` and
 `desktop/e2e/fiscal-documents.spec.ts`.
 
+**The accountant export** (`routes/accountant.ts`, spec stories 65, 81 and
+82). `accountant.getExport({ from, to })` is a read that returns a period's
+sales journal, expenses journal, tax summary and staff hours as rows; the
+window writes them into CSV files (`accountantCsvFiles` in
+`src/lib/accountant-export.ts`) with the comma or semicolon separator and dot
+or comma decimal the owner picks in `AccountantExportDialog` (it starts with
+the computer's number format) and saves each one as a download, so through a
+native save dialog. Nothing is emailed. The sales journal holds issued
+business documents (drafts, cancelled documents and delivery notes stay out;
+credit notes count negative), each with the recorded fiscal documents
+covering it or its sale, under headings saying the owner entered them and
+nothing verified them; a sale with a recorded fiscal document and no
+business document is a row of its own, in the business currency. Nothing the
+web era's transmission stored (the document-type code, its mark) is read.
+Expenses take the business currency when they name none, and the tax summary
+is one block per currency: no total adds two currencies together. Every CSV
+the app writes goes through `buildCsvContent` (`src/lib/csv-export.ts`),
+which writes numbers plain (a negative credit-note amount too) and puts an
+apostrophe before a text cell that begins with `=`, `+`, `-`, `@`, a tab or a
+carriage return, so a spreadsheet never runs it as a formula. Tests:
+`worker/tests/local/accountant-export.test.ts`, the accountant cases in
+`currency-never-mixed.test.ts` and `shifts.test.ts`,
+`src/lib/accountant-export.test.ts`, `src/lib/accountant-export-routing.test.tsx`
+and `src/lib/csv-export.test.ts`.
+
 **Register closures** (`routes/registerClosures.ts`, RCL-, spec story 96) run
 on the business file: each location closes its register once a day, declaring
 its cash and card takings and the counted drawer. A live closure per date per
@@ -652,8 +677,7 @@ text. The official job title (an ESCO occupation) is optional: each title field
 is kept as given, and a save without one clears it. Shift hours are computed on
 save (`computeShiftHours`). Both log to History as `personnel` and `work_shift`.
 Undoing a staff member's creation waits until their shifts are gone. The
-accountant export still reads shifts on Postgres through
-`routes/shiftsPostgres.ts` until it is ported. Tests:
+accountant export lists the period's shifts. Tests:
 `worker/tests/local/staff.test.ts`, `worker/tests/local/shifts.test.ts`.
 
 **Calendar and CRM** (`routes/calendar.ts`, `routes/crm.ts`). Custom events

@@ -1,39 +1,38 @@
-// Accountant export bridge (Tier 2 #1): a period-based, generic-CSV package
-// the org's accountant imports into their own books (Epsilon/Union/Soft1 all
-// import structured CSV). Three journals, computed from the fiscal documents:
+// The accountant export on the business file (spec stories 65, 81 and 82): a
+// period's journals as rows the window writes into CSV files for the
+// accountant's own software (src/lib/accountant-export.ts), saved through
+// native save dialogs. Nothing is sent from here.
 //
-//  1. SALES journal — issued documents (invoices/receipts/ΑΠΥ/credit notes)
-//     with counterparty ΑΦΜ, per-VAT-rate net/VAT breakdown and myDATA
-//     code/MARK. Credit notes appear with NEGATIVE amounts; cancelled and
-//     delivery-note documents are excluded (non-fiscal).
-//  2. EXPENSES journal — purchase orders (incl. header-only expenses) with
-//     supplier ΑΦΜ and totals.
-//  3. VAT summary — output VAT per rate (sales side) vs input VAT total
-//     (purchases side; POs carry an aggregate tax amount, not per-rate).
-//
-// `accountant.getExport` returns the rows (the client downloads CSVs);
-// `accountant.emailExport` builds the same CSVs server-side and emails them
-// via the shared Resend transport (graceful skip without RESEND_API_KEY).
-import { and, eq, gte, isNull, lte } from "drizzle-orm";
-import { createPool, type Db } from "../db/client";
-import { inventorySuppliers, invoices, purchaseOrders } from "../db/schema";
+//  1. Sales journal: issued business documents (invoices, receipts, credit
+//     notes) with the customer's tax ID and a per-rate net/tax breakdown.
+//     Credit notes count NEGATIVE; drafts, cancelled documents and delivery
+//     notes stay out. Each row carries the recorded fiscal documents (channel,
+//     number, authority mark: entered by the owner, never verified) covering
+//     the document or its sale; a sale with one but no business document is a
+//     row of its own. Nothing the app's own tax-authority transmission stored
+//     (the document-type code, its mark) is read.
+//  2. Expenses journal: purchase orders, header-only expenses included, with
+//     the supplier's tax ID.
+//  3. Tax summary: output tax per rate against input tax, one block per
+//     currency: amounts in different currencies are never added together.
+//  4. Staff hours: the period's worked shifts and each staff member's total.
+import { and, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+
+import type { LocalDb as Db } from "../local/database";
 import {
-  emailConfigured,
-  ResendRejectedError,
-  sendMail,
-} from "../lib/email";
-import {
-  beginExternalEffect,
-  confirmExternalEffect,
-  externalErrorCode,
-  externalOutcomeUnknown,
-  failExternalEffect,
-  markExternalEffectUnknown,
-} from "../lib/external-effect";
-import { getMutationReceipt, writeMutationReceipt } from "../lib/sync";
+  customers,
+  customerSaleItems,
+  customerSales,
+  fiscalDocuments,
+  inventorySuppliers,
+  invoices,
+  purchaseOrders,
+} from "../local/schema";
 import { HttpError } from "../session";
-import { listShiftsInRange } from "./shiftsPostgres";
-import type { RpcHandler } from "./types";
+import { buildCustomerSnapshot, calculateTotals, saleDocumentLines } from "./invoices";
+import { readBusinessCurrency } from "./settings";
+import { listShiftsInRange } from "./shifts";
+import type { LocalRpcHandler as RpcHandler } from "./types";
 
 const round = (v: number) => Math.round(v * 100) / 100;
 
@@ -52,20 +51,26 @@ interface CustomerSnapshot {
   taxId?: string;
 }
 
+/** A recorded fiscal document as the owner entered it. */
+export interface RecordedFiscalDocument {
+  channel: string;
+  documentNumber: string;
+  authorityMark: string;
+}
+
 export interface SalesJournalRow {
   issueDate: string;
   documentNumber: string;
   kind: string;
-  mydataDocType: string;
-  mydataMark: string;
   customerName: string;
   customerTaxId: string;
-  /** per-VAT-rate breakdown, e.g. { "24": { net, vat }, "13": {…} } */
+  /** per-rate breakdown, e.g. { "24": { net, vat }, "13": {…} } */
   vatBreakdown: Record<string, { net: number; vat: number }>;
   netAmount: number;
   vatAmount: number;
   grossAmount: number;
   currency: string;
+  fiscalDocuments: RecordedFiscalDocument[];
 }
 
 export interface ExpenseJournalRow {
@@ -78,14 +83,100 @@ export interface ExpenseJournalRow {
   shippingCost: number;
   discountAmount: number;
   totalAmount: number;
+  currency: string;
   paymentStatus: string;
   status: string;
 }
 
-export interface VatSummary {
+/** One currency's output tax per rate against its input tax. */
+export interface TaxSummary {
+  currency: string;
   sales: Array<{ rate: number; net: number; vat: number }>;
   salesTotals: { net: number; vat: number; gross: number };
   purchases: { net: number; vat: number; total: number; count: number };
+}
+
+/** A sales journal row before its amounts are signed and summed. */
+interface JournalEntry {
+  issueDate: string;
+  documentNumber: string;
+  kind: string;
+  customer: CustomerSnapshot;
+  lines: LineItem[];
+  totals: Totals;
+  currency: string;
+  fiscalDocuments: RecordedFiscalDocument[];
+}
+
+/** The live recorded fiscal documents, oldest first, by the business document or sale they cover. */
+async function loadRecordedFiscalDocuments(db: Db, orgId: string) {
+  const rows = await db.select().from(fiscalDocuments)
+    .where(and(eq(fiscalDocuments.organizationId, orgId), isNull(fiscalDocuments.deletedAt)));
+  rows.sort((a, b) => a.createdAt - b.createdAt || a.publicId.localeCompare(b.publicId));
+  const byInvoice = new Map<string, RecordedFiscalDocument[]>();
+  const bySale = new Map<string, RecordedFiscalDocument[]>();
+  for (const row of rows) {
+    const [map, key] = row.invoicePublicId ? [byInvoice, row.invoicePublicId] : [bySale, row.customerSalePublicId];
+    if (!key) continue;
+    map.set(key, [...(map.get(key) ?? []), { channel: row.channel, documentNumber: row.documentNumber, authorityMark: row.authorityMark }]);
+  }
+  return { byInvoice, bySale };
+}
+
+/**
+ * The period's sales that a recorded fiscal document covers but no issued
+ * business document does: their lines as a document would show them, in the
+ * business currency (a sale has no currency of its own).
+ */
+async function undocumentedSales(
+  db: Db,
+  orgId: string,
+  from: string,
+  to: string,
+  bySale: Map<string, RecordedFiscalDocument[]>,
+  currency: string,
+): Promise<JournalEntry[]> {
+  const sales = (await db.select().from(customerSales).where(and(
+    eq(customerSales.organizationId, orgId),
+    isNull(customerSales.deletedAt),
+    gte(customerSales.saleDate, from),
+    lte(customerSales.saleDate, to),
+  ))).filter((sale) => bySale.has(sale.publicId));
+  const saleIds = sales.map((sale) => sale.publicId);
+  if (saleIds.length === 0) return [];
+  const [documented, items] = await Promise.all([
+    db.select({ saleId: invoices.sourceSalePublicId, kind: invoices.documentKind }).from(invoices).where(and(
+      eq(invoices.organizationId, orgId),
+      inArray(invoices.sourceSalePublicId, saleIds),
+      isNull(invoices.deletedAt),
+      isNull(invoices.cancelledAt),
+      isNotNull(invoices.documentNumber),
+    )),
+    db.select().from(customerSaleItems).where(and(
+      eq(customerSaleItems.organizationId, orgId),
+      inArray(customerSaleItems.customerSaleId, saleIds),
+      isNull(customerSaleItems.deletedAt),
+    )),
+  ]);
+  const hasDocument = new Set(documented.filter((d) => d.kind !== "delivery_note").map((d) => d.saleId));
+  const open = sales.filter((sale) => !hasDocument.has(sale.publicId));
+  const customerIds = open.map((sale) => sale.customerPublicId).filter((id): id is string => Boolean(id));
+  const customerRows = customerIds.length === 0 ? [] : await db.select().from(customers)
+    .where(and(eq(customers.organizationId, orgId), inArray(customers.publicId, customerIds)));
+  const customerById = new Map(customerRows.map((c) => [c.publicId, c]));
+  return open.map((sale) => {
+    const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId));
+    return {
+      issueDate: sale.saleDate!,
+      documentNumber: sale.publicId,
+      kind: "sale",
+      customer: buildCustomerSnapshot(customerById.get(sale.customerPublicId ?? "") ?? null, "Walk-in customer"),
+      lines,
+      totals: calculateTotals(lines, { totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount) }),
+      currency,
+      fiscalDocuments: bySale.get(sale.publicId) ?? [],
+    };
+  });
 }
 
 function parseRange(args: Record<string, unknown>): { from: string; to: string } {
@@ -98,56 +189,70 @@ function parseRange(args: Record<string, unknown>): { from: string; to: string }
   return { from, to };
 }
 
-/** Core export computation — exported for tests and the email path. */
+/** The period's journals. A record that names no currency is in the business currency. */
 export async function computeExport(db: Db, orgId: string, from: string, to: string) {
-  const shifts = await listShiftsInRange(db, orgId, from, to);
-  const [docs, orders, suppliers] = await Promise.all([
-    db
-      .select()
-      .from(invoices)
-      .where(
-        and(
-          eq(invoices.organizationId, orgId),
-          isNull(invoices.deletedAt),
-          gte(invoices.issueDate, from),
-          lte(invoices.issueDate, to),
-        ),
-      ),
-    db
-      .select()
-      .from(purchaseOrders)
-      .where(
-        and(
-          eq(purchaseOrders.organizationId, orgId),
-          isNull(purchaseOrders.deletedAt),
-          gte(purchaseOrders.orderDate, from),
-          lte(purchaseOrders.orderDate, to),
-        ),
-      ),
-    db
-      .select({
-        publicId: inventorySuppliers.publicId,
-        companyName: inventorySuppliers.companyName,
-        taxId: inventorySuppliers.taxId,
-        deletedAt: inventorySuppliers.deletedAt,
-      })
-      .from(inventorySuppliers)
-      .where(eq(inventorySuppliers.organizationId, orgId)),
+  const [shifts, docs, orders, suppliers, businessCurrency] = await Promise.all([
+    listShiftsInRange(db, orgId, from, to),
+    db.select().from(invoices).where(and(
+      eq(invoices.organizationId, orgId),
+      isNull(invoices.deletedAt),
+      gte(invoices.issueDate, from),
+      lte(invoices.issueDate, to),
+    )),
+    db.select().from(purchaseOrders).where(and(
+      eq(purchaseOrders.organizationId, orgId),
+      isNull(purchaseOrders.deletedAt),
+      gte(purchaseOrders.orderDate, from),
+      lte(purchaseOrders.orderDate, to),
+    )),
+    db.select({
+      publicId: inventorySuppliers.publicId,
+      companyName: inventorySuppliers.companyName,
+      taxId: inventorySuppliers.taxId,
+    }).from(inventorySuppliers).where(eq(inventorySuppliers.organizationId, orgId)),
+    readBusinessCurrency(db, orgId),
   ]);
   const supById = new Map(suppliers.map((s) => [s.publicId, s]));
 
-  const salesRows: SalesJournalRow[] = [];
-  const vatByRate = new Map<number, { net: number; vat: number }>();
-  const salesTotals = { net: 0, vat: 0, gross: 0 };
+  const summaries = new Map<string, { rates: Map<number, { net: number; vat: number }>; summary: TaxSummary }>();
+  const summaryFor = (currency: string) => {
+    let entry = summaries.get(currency);
+    if (!entry) {
+      entry = {
+        rates: new Map(),
+        summary: { currency, sales: [], salesTotals: { net: 0, vat: 0, gross: 0 }, purchases: { net: 0, vat: 0, total: 0, count: 0 } },
+      };
+      summaries.set(currency, entry);
+    }
+    return entry;
+  };
 
+  const recorded = await loadRecordedFiscalDocuments(db, orgId);
+  const entries: JournalEntry[] = [];
   for (const doc of docs) {
-    // Non-fiscal / voided documents stay out of the books.
-    if (doc.documentKind === "delivery_note") continue;
-    if (doc.cancelledAt != null) continue;
-    const sign = doc.documentKind === "credit_note" ? -1 : 1;
-    const totals = (doc.totals ?? {}) as Totals;
-    const lines = (Array.isArray(doc.lineItems) ? doc.lineItems : []) as LineItem[];
-    const customer = (doc.customerSnapshot ?? {}) as CustomerSnapshot;
+    // Drafts, delivery notes and voided documents stay out of the books.
+    if (doc.documentNumber == null || doc.documentKind === "delivery_note" || doc.cancelledAt != null) continue;
+    entries.push({
+      issueDate: doc.issueDate,
+      documentNumber: doc.documentNumber,
+      kind: doc.documentKind,
+      customer: (doc.customerSnapshot ?? {}) as CustomerSnapshot,
+      lines: (Array.isArray(doc.lineItems) ? doc.lineItems : []) as LineItem[],
+      totals: (doc.totals ?? {}) as Totals,
+      currency: doc.currency,
+      fiscalDocuments: [
+        ...(recorded.byInvoice.get(doc.publicId) ?? []),
+        ...(doc.sourceSalePublicId ? recorded.bySale.get(doc.sourceSalePublicId) ?? [] : []),
+      ],
+    });
+  }
+  entries.push(...(await undocumentedSales(db, orgId, from, to, recorded.bySale, businessCurrency ?? "")));
+
+  const salesRows: SalesJournalRow[] = [];
+  for (const entry of entries) {
+    const sign = entry.kind === "credit_note" ? -1 : 1;
+    const { totals, lines, customer } = entry;
+    const { rates, summary } = summaryFor(entry.currency);
 
     const breakdown: Record<string, { net: number; vat: number }> = {};
     for (const line of lines) {
@@ -157,44 +262,44 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
       cell.net = round(cell.net + sign * Number(line.netAmount ?? 0));
       cell.vat = round(cell.vat + sign * Number(line.vatAmount ?? 0));
       breakdown[key] = cell;
-      const agg = vatByRate.get(rate) ?? { net: 0, vat: 0 };
+      const agg = rates.get(rate) ?? { net: 0, vat: 0 };
       agg.net = round(agg.net + sign * Number(line.netAmount ?? 0));
       agg.vat = round(agg.vat + sign * Number(line.vatAmount ?? 0));
-      vatByRate.set(rate, agg);
+      rates.set(rate, agg);
     }
 
     const net = sign * Number(totals.netAmount ?? 0);
     const vat = sign * Number(totals.vatAmount ?? 0);
     const gross = sign * Number(totals.grossAmount ?? 0);
-    salesTotals.net = round(salesTotals.net + net);
-    salesTotals.vat = round(salesTotals.vat + vat);
-    salesTotals.gross = round(salesTotals.gross + gross);
+    summary.salesTotals.net = round(summary.salesTotals.net + net);
+    summary.salesTotals.vat = round(summary.salesTotals.vat + vat);
+    summary.salesTotals.gross = round(summary.salesTotals.gross + gross);
 
     salesRows.push({
-      issueDate: doc.issueDate,
-      documentNumber: doc.documentNumber || doc.publicId,
-      kind: doc.documentKind,
-      mydataDocType: doc.mydataDocType ?? "",
-      mydataMark: doc.mydataMark ?? "",
+      issueDate: entry.issueDate,
+      documentNumber: entry.documentNumber,
+      kind: entry.kind,
       customerName: customer.name ?? "",
       customerTaxId: customer.taxId ?? "",
       vatBreakdown: breakdown,
       netAmount: round(net),
       vatAmount: round(vat),
       grossAmount: round(gross),
-      currency: doc.currency,
+      currency: entry.currency,
+      fiscalDocuments: entry.fiscalDocuments,
     });
   }
   salesRows.sort((a, b) => a.issueDate.localeCompare(b.issueDate) || a.documentNumber.localeCompare(b.documentNumber));
 
   const expenseRows: ExpenseJournalRow[] = [];
-  const purchases = { net: 0, vat: 0, total: 0, count: 0 };
   for (const order of orders) {
     if (order.status === "cancelled") continue;
     const sup = supById.get(order.supplierId);
+    const currency = order.currency ?? businessCurrency ?? "";
     const subtotal = Number(order.subtotal ?? 0);
     const tax = Number(order.taxAmount ?? 0);
     const total = Number(order.totalAmount ?? 0);
+    const { purchases } = summaryFor(currency).summary;
     purchases.net = round(purchases.net + subtotal);
     purchases.vat = round(purchases.vat + tax);
     purchases.total = round(purchases.total + total);
@@ -209,21 +314,21 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
       shippingCost: round(Number(order.shippingCost ?? 0)),
       discountAmount: round(Number(order.discountAmount ?? 0)),
       totalAmount: round(total),
+      currency,
       paymentStatus: order.paymentStatus ?? "",
       status: order.status ?? "",
     });
   }
   expenseRows.sort((a, b) => a.orderDate.localeCompare(b.orderDate) || a.reference.localeCompare(b.reference));
 
-  const vatSummary: VatSummary = {
-    sales: [...vatByRate.entries()]
-      .map(([rate, v]) => ({ rate, net: v.net, vat: v.vat }))
-      .sort((a, b) => b.rate - a.rate),
-    salesTotals,
-    purchases,
-  };
+  const taxSummary: TaxSummary[] = [...summaries.values()]
+    .map(({ rates, summary }) => ({
+      ...summary,
+      sales: [...rates.entries()].map(([rate, v]) => ({ rate, net: v.net, vat: v.vat })).sort((a, b) => b.rate - a.rate),
+    }))
+    .sort((a, b) => a.currency.localeCompare(b.currency));
 
-  // Hours journal (Tier 2 #5): per-person totals + the raw shifts.
+  // Staff hours: per-person totals + the raw shifts.
   const hoursByPerson = new Map<string, { personName: string; shifts: number; hours: number }>();
   for (const shift of shifts) {
     const cur = hoursByPerson.get(shift.personnelId) ?? { personName: shift.personName ?? shift.personnelId, shifts: 0, hours: 0 };
@@ -233,176 +338,14 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
   }
   const hoursRows = [...hoursByPerson.values()].sort((a, b) => a.personName.localeCompare(b.personName));
 
-  return { salesRows, expenseRows, vatSummary, shifts, hoursRows };
+  return { salesRows, expenseRows, taxSummary, shifts, hoursRows };
 }
-
-// ── CSV rendering (exported for tests + the email path; the client renders
-//    its own download from the row data with the same column set) ───────────
-
-const csvCell = (v: unknown) => {
-  const s = String(v ?? "");
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
-function toCsv(headers: string[], rows: Array<Array<unknown>>): string {
-  return [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
-}
-
-export function salesCsv(rows: SalesJournalRow[]): string {
-  const rates = [...new Set(rows.flatMap((r) => Object.keys(r.vatBreakdown)))].sort((a, b) => Number(b) - Number(a));
-  const headers = [
-    "Date", "Document", "Kind", "myDATA type", "MARK", "Customer", "VAT ID (ΑΦΜ)",
-    ...rates.flatMap((r) => [`Net ${r}%`, `VAT ${r}%`]),
-    "Net total", "VAT total", "Gross total", "Currency",
-  ];
-  return toCsv(
-    headers,
-    rows.map((r) => [
-      r.issueDate, r.documentNumber, r.kind, r.mydataDocType, r.mydataMark, r.customerName, r.customerTaxId,
-      ...rates.flatMap((rate) => {
-        const cell = r.vatBreakdown[rate];
-        return [cell?.net ?? 0, cell?.vat ?? 0];
-      }),
-      r.netAmount, r.vatAmount, r.grossAmount, r.currency,
-    ]),
-  );
-}
-
-export function expensesCsv(rows: ExpenseJournalRow[]): string {
-  return toCsv(
-    ["Date", "Reference", "Supplier", "VAT ID (ΑΦΜ)", "Net", "VAT", "Shipping", "Discount", "Total", "Payment status", "Status"],
-    rows.map((r) => [
-      r.orderDate, r.reference, r.supplierName, r.supplierTaxId,
-      r.subtotal, r.taxAmount, r.shippingCost, r.discountAmount, r.totalAmount,
-      r.paymentStatus, r.status,
-    ]),
-  );
-}
-
-export function vatSummaryCsv(summary: VatSummary): string {
-  const rows: Array<Array<unknown>> = summary.sales.map((s) => [
-    "Sales (output)", `${s.rate}%`, s.net, s.vat,
-  ]);
-  rows.push(["Sales total", "", summary.salesTotals.net, summary.salesTotals.vat]);
-  rows.push(["Purchases (input)", "", summary.purchases.net, summary.purchases.vat]);
-  rows.push([
-    "VAT balance (output − input)", "",
-    Math.round((summary.salesTotals.net - summary.purchases.net) * 100) / 100,
-    Math.round((summary.salesTotals.vat - summary.purchases.vat) * 100) / 100,
-  ]);
-  return toCsv(["Section", "Rate", "Net", "VAT"], rows);
-}
-
-export function hoursCsv(shifts: Awaited<ReturnType<typeof listShiftsInRange>>): string {
-  return toCsv(
-    ["Date", "Person", "Start", "End", "Break (min)", "Hours", "Notes"],
-    shifts.map((s) => [s.date, s.personName ?? s.personnelId, s.startTime, s.endTime, s.breakMinutes, s.hours, s.notes ?? ""]),
-  );
-}
-
-// ── handlers ─────────────────────────────────────────────────────────────────
 
 const getExport: RpcHandler = async ({ db, session, args }) => {
   const { from, to } = parseRange(args);
   return computeExport(db, session.organizationId, from, to);
 };
 
-/** Email the export package to the accountant (editor+). */
-const emailExport: RpcHandler = async ({ db, env, session, args, pool }) => {
-  const orgId = session.organizationId;
-  const clientMutationId = String(args.clientMutationId ?? "").trim();
-  if (!clientMutationId) {
-    throw new HttpError(400, "clientMutationId is required");
-  }
-  const receipt = await getMutationReceipt(db, orgId, args.clientMutationId);
-  if (receipt) return receipt.result;
-
-  const { from, to } = parseRange(args);
-  const to_ = String(args.recipient ?? "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to_)) throw new HttpError(400, "A valid recipient email is required");
-
-  const data = await computeExport(db, orgId, from, to);
-  const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
-  let result: { status: "sent" | "skipped"; recipient: string; counts: { sales: number; expenses: number } };
-  if (!emailConfigured(env)) {
-    result = { status: "skipped", recipient: to_, counts: { sales: data.salesRows.length, expenses: data.expenseRows.length } };
-  } else {
-    const activePool = pool ?? createPool(env);
-    const providerIdempotencyKey = `korvin-accountant-${clientMutationId}`;
-    const claim = await beginExternalEffect({
-      pool: activePool,
-      scopeType: "organization",
-      scopeId: orgId,
-      operation: "accountant.emailExport",
-      provider: "resend",
-      clientMutationId,
-      providerIdempotencyKey,
-      request: {
-        from,
-        to,
-        recipient: to_,
-        salesCount: data.salesRows.length,
-        expenseCount: data.expenseRows.length,
-        shiftCount: data.shifts.length,
-      },
-      actorUserId: session.userId,
-    });
-    if (claim.kind === "execute") {
-      let delivery: Awaited<ReturnType<typeof sendMail>>;
-      try {
-        delivery = await sendMail(env, {
-          to: to_,
-          subject: `Accounting export ${from} — ${to}`,
-          html: `<p>Attached: sales journal (${data.salesRows.length} documents), expenses journal (${data.expenseRows.length} orders), and the VAT summary for ${from} — ${to}.</p>`,
-          text: `Accounting export ${from} — ${to}. Sales: ${data.salesRows.length} documents, expenses: ${data.expenseRows.length} orders.`,
-          idempotencyKey: providerIdempotencyKey,
-          attachments: [
-            { filename: `sales-${from}_${to}.csv`, content: b64(salesCsv(data.salesRows)) },
-            { filename: `expenses-${from}_${to}.csv`, content: b64(expensesCsv(data.expenseRows)) },
-            { filename: `vat-summary-${from}_${to}.csv`, content: b64(vatSummaryCsv(data.vatSummary)) },
-            ...(data.shifts.length
-              ? [{ filename: `hours-${from}_${to}.csv`, content: b64(hoursCsv(data.shifts)) }]
-              : []),
-          ],
-        });
-      } catch (error) {
-        if (error instanceof ResendRejectedError) {
-          await failExternalEffect({
-            pool: activePool,
-            claim,
-            errorCode: `RESEND_HTTP_${error.status}`,
-          });
-          throw new HttpError(502, "The email provider rejected the request");
-        }
-        await markExternalEffectUnknown({
-          pool: activePool,
-          claim,
-          errorCode: externalErrorCode(error, "RESEND"),
-        });
-        throw externalOutcomeUnknown(claim, error);
-      }
-      await confirmExternalEffect({
-        pool: activePool,
-        claim,
-        providerResultId: delivery.id,
-      });
-    }
-    result = { status: "sent", recipient: to_, counts: { sales: data.salesRows.length, expenses: data.expenseRows.length } };
-  }
-  await writeMutationReceipt(db, {
-    organizationId: orgId,
-    clientMutationId: args.clientMutationId,
-    deviceId: args.deviceId,
-    result,
-    entityKinds: ["invoices"],
-    touchedSyncIds: [],
-  });
-  return result;
-};
-
 export const accountantHandlers: Record<string, RpcHandler> = {
   "accountant.getExport": getExport,
-  "accountant.emailExport": emailExport,
 };
-
-export const accountantMutations = ["accountant.emailExport"];

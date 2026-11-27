@@ -1,13 +1,22 @@
-// Client data layer for the accountant export bridge. The export is a
-// one-shot read (rpcQuery); emailing it to the accountant is a mutation.
-import { createClientMutationId, rpcApi, rpcMutation, rpcQuery } from "@/lib/rpc-client";
+// Client data layer for the accountant export: one read (rpcQuery) of a
+// period's journals, which the window writes into CSV files
+// (src/lib/accountant-export.ts). Nothing is sent anywhere.
+import { rpcApi, rpcQuery } from "@/lib/rpc-client";
+
+import type { FiscalDocumentChannel } from "./fiscal-documents-storage";
+
+/** A recorded fiscal document as the owner entered it; never verified. */
+export interface RecordedFiscalDocument {
+  channel: FiscalDocumentChannel;
+  documentNumber: string;
+  authorityMark: string;
+}
 
 export interface SalesJournalRow {
   issueDate: string;
   documentNumber: string;
+  /** A business document's kind, or "sale" for a sale with a recorded fiscal document and no business document. */
   kind: string;
-  mydataDocType: string;
-  mydataMark: string;
   customerName: string;
   customerTaxId: string;
   vatBreakdown: Record<string, { net: number; vat: number }>;
@@ -15,6 +24,7 @@ export interface SalesJournalRow {
   vatAmount: number;
   grossAmount: number;
   currency: string;
+  fiscalDocuments: RecordedFiscalDocument[];
 }
 
 export interface ExpenseJournalRow {
@@ -27,41 +37,40 @@ export interface ExpenseJournalRow {
   shippingCost: number;
   discountAmount: number;
   totalAmount: number;
+  currency: string;
   paymentStatus: string;
   status: string;
 }
 
-export interface VatSummary {
+/** One currency's output tax per rate against its input tax. */
+export interface TaxSummary {
+  currency: string;
   sales: Array<{ rate: number; net: number; vat: number }>;
   salesTotals: { net: number; vat: number; gross: number };
   purchases: { net: number; vat: number; total: number; count: number };
 }
 
+export interface WorkedShift {
+  id: string;
+  personnelId: string;
+  personName: string | null;
+  date: string;
+  startTime: string;
+  endTime: string;
+  breakMinutes: number;
+  hours: number;
+  notes: string | null;
+}
+
 export interface AccountantExport {
   salesRows: SalesJournalRow[];
   expenseRows: ExpenseJournalRow[];
-  vatSummary: VatSummary;
+  /** One entry per currency: amounts in different currencies are never added together. */
+  taxSummary: TaxSummary[];
+  shifts: WorkedShift[];
+  hoursRows: Array<{ personName: string; shifts: number; hours: number }>;
 }
 
 export async function getAccountantExport(from: string, to: string): Promise<AccountantExport> {
   return rpcQuery<AccountantExport>(rpcApi.accountant.getExport, { from, to });
-}
-
-export interface EmailExportResult {
-  status: "sent" | "skipped";
-  recipient: string;
-  counts: { sales: number; expenses: number };
-}
-
-export async function emailAccountantExport(
-  from: string,
-  to: string,
-  recipient: string,
-): Promise<EmailExportResult> {
-  return rpcMutation<EmailExportResult>(rpcApi.accountant.emailExport, {
-    from,
-    to,
-    recipient,
-    clientMutationId: createClientMutationId(),
-  });
 }
