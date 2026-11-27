@@ -2356,7 +2356,7 @@ export const fr: Record<string, string> = {
   "Can't reverse — other records depend on it": "Impossible de défaire — d'autres enregistrements en dépendent",
   "Remove or reverse those first, then try again.": "Supprimez-les ou défaites-les d'abord, puis réessayez.",
   "Reversing…": "Retour en arrière…",
-  "Reversed": "Défaite",
+  "Reversed": "Défait",
   "Action reversed": "Action défaite",
   "This action has already been reversed.": "Cette action a déjà été défaite.",
   "Couldn't check this action": "Impossible de vérifier cette action",
