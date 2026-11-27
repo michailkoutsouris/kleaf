@@ -1377,7 +1377,6 @@ export const el: Record<string, string> = {
   "No suppliers yet": "Δεν υπάρχουν προμηθευτές",
   "Search suppliers (name, code, email, tax ID)...":
     "Αναζήτηση προμηθευτών (όνομα, κωδικός, email, ΑΦΜ)...",
-  services: "Μόνο Υπηρεσίες",
   // Supplier Type enum values (Greek)
   Manufacturer: "Κατασκευαστής",
   Distributor: "Διανομέας",

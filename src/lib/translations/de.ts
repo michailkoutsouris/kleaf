@@ -808,7 +808,6 @@ export const de: Record<string, string> = {
   "Enter IBAN": "IBAN eingeben",
   "No suppliers yet": "Noch keine Lieferanten",
   "Search suppliers (name, code, email, tax ID)...": "Lieferanten suchen (Name, Nummer, E-Mail, Steuernummer)...",
-  "services": "Nur Dienstleistungen",
   "Manufacturer": "Hersteller",
   "Distributor": "Vertriebshändler",
   "Wholesaler": "Großhändler",

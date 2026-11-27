@@ -1011,7 +1011,6 @@ export const en: Record<string, string> = {
   "No suppliers yet": "No suppliers yet",
   "Search suppliers (name, code, email, tax ID)...":
     "Search suppliers (name, code, email, tax ID)...",
-  services: "Services Only",
   // Supplier Type enum values
   Manufacturer: "Manufacturer",
   Distributor: "Distributor",
