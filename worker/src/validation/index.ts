@@ -24,7 +24,7 @@ import { purchaseOrdersSchemas } from "./purchaseOrders";
 import { registerClosuresSchemas } from "./registerClosures";
 import { locationsSchemas } from "./locations";
 import { checkInLogSchemas } from "./checkInLog";
-import { mydataSchemas } from "./mydata";
+import { fiscalDocumentsSchemas } from "./fiscalDocuments";
 import { receivablesSchemas } from "./receivables";
 import { quotesSchemas } from "./quotes";
 import { reportsSchemas } from "./reports";
@@ -62,7 +62,7 @@ export const rpcSchemas: Record<string, z.ZodTypeAny> = {
   ...purchaseOrdersSchemas,
   ...registerClosuresSchemas,
   ...locationsSchemas,
-  ...mydataSchemas,
+  ...fiscalDocumentsSchemas,
   ...checkInLogSchemas,
   ...receivablesSchemas,
   ...quotesSchemas,

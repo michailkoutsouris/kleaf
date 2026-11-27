@@ -32,11 +32,4 @@ export interface Env {
   RESEND_FROM_EMAIL?: string;
   RESEND_FROM_NAME?: string;
   RESEND_REPLY_TO?: string;
-
-  // ── myDATA (ΑΑΔΕ) transmission — dormant until MYDATA_ENABLED === "true"
-  // AND the org saves its AADE credentials (org-level, mydata_credentials).
-  // MYDATA_MOCK is for test scripts ONLY (deterministic fake marks, no HTTP) —
-  // never set it in deployed environments.
-  MYDATA_ENABLED?: string;
-  MYDATA_MOCK?: string;
 }

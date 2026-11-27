@@ -22,7 +22,6 @@ vi.mock("@/lib/storage", async (importOriginal) => ({
 }));
 
 // The other settings cards read their own data; this test is about the profile.
-vi.mock("@/components/settings/MydataSettingsCard", () => ({ MydataSettingsCard: () => null }));
 vi.mock("@/components/settings/PaymentSettingsCard", () => ({ PaymentSettingsCard: () => null }));
 vi.mock("@/components/settings/ProcurementSettingsCard", () => ({ ProcurementSettingsCard: () => null }));
 

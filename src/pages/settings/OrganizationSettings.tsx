@@ -11,7 +11,6 @@ import { BusinessTimeZoneSettingsCard } from "@/components/settings/BusinessTime
 import { FormatsSettingsCard } from "@/components/settings/FormatsSettingsCard";
 import { IdlePeriodSettingsCard } from "@/components/settings/IdlePeriodSettingsCard";
 import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
-import { MydataSettingsCard } from "@/components/settings/MydataSettingsCard";
 import { PaymentSettingsCard } from "@/components/settings/PaymentSettingsCard";
 import { ProcurementSettingsCard } from "@/components/settings/ProcurementSettingsCard";
 import { TaxSettingsCard } from "@/components/settings/TaxSettingsCard";
@@ -300,9 +299,6 @@ const OrganizationSettings = () => {
 
           {/* ── Tax codes and tax groups (seeded from the country preset) ── */}
           <TaxSettingsCard />
-
-          {/* ── myDATA (ΑΑΔΕ) credentials ─────────────────────────── */}
-          <MydataSettingsCard />
 
           {/* ── Payments (IRIS/SEPA document QR) ─────── */}
           <PaymentSettingsCard />

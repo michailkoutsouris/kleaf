@@ -39,6 +39,7 @@ import {
 } from "@/lib/storage";
 import { createCustomerSaleInvoice } from "@/lib/invoices-storage";
 import { DeliveryNoteDialog } from "@/components/invoicing/DeliveryNoteDialog";
+import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
@@ -96,6 +97,8 @@ const SalesService = () => {
     open: boolean;
     sale: CustomerSaleRecord | null;
   }>({ open: false, sale: null });
+  // The sale whose recorded fiscal documents are open.
+  const [fiscalFor, setFiscalFor] = useState<CustomerSaleRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -221,6 +224,8 @@ const SalesService = () => {
     },
     [],
   );
+
+  const handleFiscalDocuments = useCallback((sale: CustomerSaleRecord) => setFiscalFor(sale), []);
 
   const handleIssueDeliveryNote = useCallback(
     (sale: CustomerSaleRecord) => {
@@ -506,6 +511,7 @@ const SalesService = () => {
               onDeleteSale={handleDeleteSale}
               onSendForInvoicing={handleSendForInvoicing}
               onIssueDeliveryNote={handleIssueDeliveryNote}
+              onFiscalDocuments={handleFiscalDocuments}
             />
           )}
         </div>
@@ -588,6 +594,10 @@ const SalesService = () => {
             return createCustomerSaleInvoice(invoiceDialog.sale.id, values);
           }}
         />
+      ) : null}
+
+      {fiscalFor ? (
+        <FiscalDocumentsDialog open onClose={() => setFiscalFor(null)} target={{ saleId: fiscalFor.id }} subject={fiscalFor.id} />
       ) : null}
 
       <DeliveryNoteDialog

@@ -1025,14 +1025,8 @@ export const invoices = sqliteTable(
     cancelledAt: integer(),
     cancelledByUserId: text(),
     documentKind: text().notNull(),
-    // The tax-authority fields, carried over unchanged until "Recorded fiscal documents".
+    // The kind's tax-authority document-type code; never printed on the document.
     mydataDocType: text(),
-    mydataStatus: text(),
-    mydataMark: text(),
-    mydataUid: text(),
-    mydataQrUrl: text(),
-    mydataSubmittedAt: integer(),
-    mydataError: text(),
     // Delivery notes: { vehiclePlate, loadingAddress, unloadingAddress, purpose, dispatchDate, dispatchTime, status, deliveredAt }.
     deliveryDetails: text({ mode: "json" }),
     relatedInvoicePublicId: text(), // credit notes: the credited INV- publicId
@@ -1085,6 +1079,48 @@ export const invoiceSequences = sqliteTable(
 );
 
 export type Invoice = typeof invoices.$inferSelect;
+
+// ── recorded fiscal documents ───────────────────────────────────────────────
+
+/**
+ * A tax document issued outside the app (through the tax authority's own app,
+ * a provider or a fiscal device) that the owner records (FDC-): its channel,
+ * number and authority mark, against the sale or the business document it
+ * covers (exactly one). Entered by the owner and never verified; the app
+ * prints none of it on its own documents.
+ */
+export const fiscalDocuments = sqliteTable(
+  "fiscal_documents",
+  {
+    id: pk(),
+    ...orgTimestamps(),
+    publicId: text().notNull(), // FDC-XXXXXXXX
+    ...syncState(),
+    channel: text().notNull(), // authority_app | provider | fiscal_device
+    documentNumber: text().notNull(),
+    authorityMark: text().notNull(),
+    customerSalePublicId: text(),
+    invoicePublicId: text(),
+  },
+  (t) => [
+    index("fiscal_documents_org").on(t.organizationId),
+    uniqueIndex("fiscal_documents_public").on(t.organizationId, t.publicId),
+    index("fiscal_documents_sale").on(t.organizationId, t.customerSalePublicId),
+    index("fiscal_documents_invoice").on(t.organizationId, t.invoicePublicId),
+    foreignKey({
+      name: "fiscal_documents_sale_fk",
+      columns: [t.organizationId, t.customerSalePublicId],
+      foreignColumns: [customerSales.organizationId, customerSales.publicId],
+    }),
+    foreignKey({
+      name: "fiscal_documents_invoice_fk",
+      columns: [t.organizationId, t.invoicePublicId],
+      foreignColumns: [invoices.organizationId, invoices.publicId],
+    }),
+  ],
+);
+
+export type FiscalDocument = typeof fiscalDocuments.$inferSelect;
 
 // ── register closures ───────────────────────────────────────────────────────
 

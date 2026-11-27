@@ -479,8 +479,7 @@ note against one (`createCreditNote`: it copies the original's lines, totals
 and customer and references it by `relatedInvoicePublicId`; one per document,
 never for a credit note, a delivery note or a cancelled document), a delivery
 note with its status (`createDeliveryNote`, `updateDeliveryStatus`), the
-document language and removal (refused while the tax-authority fields say it
-is registered). Each document is numbered in its kind's series by
+document language and removal. Each document is numbered in its kind's series by
 `invoice_sequences` in the same write transaction; the business file keeps
 document numbers unique per series and one live document per source, so a
 repeated client mutation id or sale returns the document it issued and uses
@@ -497,6 +496,31 @@ Cyrillic); `src/test/pdf-text.ts` reads back what a PDF draws for tests. Tests:
 `worker/tests/local/invoices.test.ts`, `src/lib/sales-invoicing-routing.test.ts`,
 `src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
 `desktop/e2e/offline.spec.ts`.
+
+**Recorded fiscal documents** (`routes/fiscalDocuments.ts`, FDC-, spec stories
+73 and 74). The app transmits nothing to a tax authority: the myDATA layer
+(submit, cancel, credentials, transmission records and the invoice's
+transmission fields) is deleted. Instead the owner records a tax document
+issued elsewhere, through the tax authority's app, a provider or a fiscal
+device, by its `channel` (`authority_app`, `provider`, `fiscal_device`),
+`documentNumber` and `authorityMark`, against exactly one sale (`saleId`) or
+business document (`invoiceId`), both foreign keys by public id
+(`fiscalDocuments.upsertFiscalDocument`, `deleteFiscalDocument`,
+`listFiscalDocuments({ saleId? , invoiceId? })`). An edit keeps what the
+record covers. Records are in History (`fiscal_document`) and undo there, and
+undoing a sale's recording waits while one covers it. The window
+(`FiscalDocumentsDialog`, from the Sales and Invoicing rows) labels every
+record "Entered by you, not verified", and no wording says a tax authority
+confirmed it. The app's own business documents never print an authority mark,
+a tax-authority QR code or a fiscal document-type code (`mydataDocType` stays
+stored for the kind, never printed): `renderDocumentPdf` makes the PDF the
+Invoicing page saves and emails, and Print shows the same document on the
+print sheet (`InvoicePreview`). Tests:
+`worker/tests/local/fiscal-documents.test.ts`,
+`src/lib/fiscal-documents-routing.test.ts`,
+`src/components/fiscal-documents/FiscalDocumentsDialog.test.tsx`,
+`src/components/invoicing/invoice-no-fiscal-marks.test.tsx` and
+`desktop/e2e/fiscal-documents.spec.ts`.
 
 **Register closures** (`routes/registerClosures.ts`, RCL-, spec story 96) run
 on the business file: each location closes its register once a day, declaring
