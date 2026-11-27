@@ -5,17 +5,31 @@
 //
 //  1. Sales journal: issued business documents (invoices, receipts, credit
 //     notes) with the customer's tax ID and a per-rate net/tax breakdown.
-//     Credit notes count NEGATIVE; cancelled documents and delivery notes stay out.
+//     Credit notes count NEGATIVE; drafts, cancelled documents and delivery
+//     notes stay out. Each row carries the recorded fiscal documents (channel,
+//     number, authority mark: entered by the owner, never verified) covering
+//     the document or its sale; a sale with one but no business document is a
+//     row of its own. Nothing the app's own tax-authority transmission stored
+//     (the document-type code, its mark) is read.
 //  2. Expenses journal: purchase orders, header-only expenses included, with
 //     the supplier's tax ID.
 //  3. Tax summary: output tax per rate against input tax, one block per
 //     currency: amounts in different currencies are never added together.
 //  4. Staff hours: the period's worked shifts and each staff member's total.
-import { and, eq, gte, isNull, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 
 import type { LocalDb as Db } from "../local/database";
-import { inventorySuppliers, invoices, purchaseOrders } from "../local/schema";
+import {
+  customers,
+  customerSaleItems,
+  customerSales,
+  fiscalDocuments,
+  inventorySuppliers,
+  invoices,
+  purchaseOrders,
+} from "../local/schema";
 import { HttpError } from "../session";
+import { buildCustomerSnapshot, calculateTotals, saleDocumentLines } from "./invoices";
 import { readBusinessCurrency } from "./settings";
 import { listShiftsInRange } from "./shifts";
 import type { LocalRpcHandler as RpcHandler } from "./types";
@@ -37,6 +51,13 @@ interface CustomerSnapshot {
   taxId?: string;
 }
 
+/** A recorded fiscal document as the owner entered it. */
+export interface RecordedFiscalDocument {
+  channel: string;
+  documentNumber: string;
+  authorityMark: string;
+}
+
 export interface SalesJournalRow {
   issueDate: string;
   documentNumber: string;
@@ -49,6 +70,7 @@ export interface SalesJournalRow {
   vatAmount: number;
   grossAmount: number;
   currency: string;
+  fiscalDocuments: RecordedFiscalDocument[];
 }
 
 export interface ExpenseJournalRow {
@@ -72,6 +94,90 @@ export interface TaxSummary {
   sales: Array<{ rate: number; net: number; vat: number }>;
   salesTotals: { net: number; vat: number; gross: number };
   purchases: { net: number; vat: number; total: number; count: number };
+}
+
+/** A sales journal row before its amounts are signed and summed. */
+interface JournalEntry {
+  issueDate: string;
+  documentNumber: string;
+  kind: string;
+  customer: CustomerSnapshot;
+  lines: LineItem[];
+  totals: Totals;
+  currency: string;
+  fiscalDocuments: RecordedFiscalDocument[];
+}
+
+/** The live recorded fiscal documents, oldest first, by the business document or sale they cover. */
+async function loadRecordedFiscalDocuments(db: Db, orgId: string) {
+  const rows = await db.select().from(fiscalDocuments)
+    .where(and(eq(fiscalDocuments.organizationId, orgId), isNull(fiscalDocuments.deletedAt)));
+  rows.sort((a, b) => a.createdAt - b.createdAt || a.publicId.localeCompare(b.publicId));
+  const byInvoice = new Map<string, RecordedFiscalDocument[]>();
+  const bySale = new Map<string, RecordedFiscalDocument[]>();
+  for (const row of rows) {
+    const [map, key] = row.invoicePublicId ? [byInvoice, row.invoicePublicId] : [bySale, row.customerSalePublicId];
+    if (!key) continue;
+    map.set(key, [...(map.get(key) ?? []), { channel: row.channel, documentNumber: row.documentNumber, authorityMark: row.authorityMark }]);
+  }
+  return { byInvoice, bySale };
+}
+
+/**
+ * The period's sales that a recorded fiscal document covers but no issued
+ * business document does: their lines as a document would show them, in the
+ * business currency (a sale has no currency of its own).
+ */
+async function undocumentedSales(
+  db: Db,
+  orgId: string,
+  from: string,
+  to: string,
+  bySale: Map<string, RecordedFiscalDocument[]>,
+  currency: string,
+): Promise<JournalEntry[]> {
+  const saleIds = [...bySale.keys()];
+  if (saleIds.length === 0) return [];
+  const [documented, sales, items] = await Promise.all([
+    db.select({ saleId: invoices.sourceSalePublicId, kind: invoices.documentKind }).from(invoices).where(and(
+      eq(invoices.organizationId, orgId),
+      inArray(invoices.sourceSalePublicId, saleIds),
+      isNull(invoices.deletedAt),
+      isNull(invoices.cancelledAt),
+      isNotNull(invoices.documentNumber),
+    )),
+    db.select().from(customerSales).where(and(
+      eq(customerSales.organizationId, orgId),
+      inArray(customerSales.publicId, saleIds),
+      isNull(customerSales.deletedAt),
+      gte(customerSales.saleDate, from),
+      lte(customerSales.saleDate, to),
+    )),
+    db.select().from(customerSaleItems).where(and(
+      eq(customerSaleItems.organizationId, orgId),
+      inArray(customerSaleItems.customerSaleId, saleIds),
+      isNull(customerSaleItems.deletedAt),
+    )),
+  ]);
+  const hasDocument = new Set(documented.filter((d) => d.kind !== "delivery_note").map((d) => d.saleId));
+  const open = sales.filter((sale) => !hasDocument.has(sale.publicId));
+  const customerIds = open.map((sale) => sale.customerPublicId).filter((id): id is string => Boolean(id));
+  const customerRows = customerIds.length === 0 ? [] : await db.select().from(customers)
+    .where(and(eq(customers.organizationId, orgId), inArray(customers.publicId, customerIds)));
+  const customerById = new Map(customerRows.map((c) => [c.publicId, c]));
+  return open.map((sale) => {
+    const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId));
+    return {
+      issueDate: sale.saleDate!,
+      documentNumber: sale.publicId,
+      kind: "sale",
+      customer: buildCustomerSnapshot(customerById.get(sale.customerPublicId ?? "") ?? null, "Walk-in customer"),
+      lines,
+      totals: calculateTotals(lines, { totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount) }),
+      currency,
+      fiscalDocuments: bySale.get(sale.publicId) ?? [],
+    };
+  });
 }
 
 function parseRange(args: Record<string, unknown>): { from: string; to: string } {
@@ -122,16 +228,32 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
     return entry;
   };
 
-  const salesRows: SalesJournalRow[] = [];
+  const recorded = await loadRecordedFiscalDocuments(db, orgId);
+  const entries: JournalEntry[] = [];
   for (const doc of docs) {
-    // Non-fiscal / voided documents stay out of the books.
-    if (doc.documentKind === "delivery_note") continue;
-    if (doc.cancelledAt != null) continue;
-    const sign = doc.documentKind === "credit_note" ? -1 : 1;
-    const totals = (doc.totals ?? {}) as Totals;
-    const lines = (Array.isArray(doc.lineItems) ? doc.lineItems : []) as LineItem[];
-    const customer = (doc.customerSnapshot ?? {}) as CustomerSnapshot;
-    const { rates, summary } = summaryFor(doc.currency);
+    // Drafts, delivery notes and voided documents stay out of the books.
+    if (doc.documentNumber == null || doc.documentKind === "delivery_note" || doc.cancelledAt != null) continue;
+    entries.push({
+      issueDate: doc.issueDate,
+      documentNumber: doc.documentNumber,
+      kind: doc.documentKind,
+      customer: (doc.customerSnapshot ?? {}) as CustomerSnapshot,
+      lines: (Array.isArray(doc.lineItems) ? doc.lineItems : []) as LineItem[],
+      totals: (doc.totals ?? {}) as Totals,
+      currency: doc.currency,
+      fiscalDocuments: [
+        ...(recorded.byInvoice.get(doc.publicId) ?? []),
+        ...(doc.sourceSalePublicId ? recorded.bySale.get(doc.sourceSalePublicId) ?? [] : []),
+      ],
+    });
+  }
+  entries.push(...(await undocumentedSales(db, orgId, from, to, recorded.bySale, businessCurrency ?? "")));
+
+  const salesRows: SalesJournalRow[] = [];
+  for (const entry of entries) {
+    const sign = entry.kind === "credit_note" ? -1 : 1;
+    const { totals, lines, customer } = entry;
+    const { rates, summary } = summaryFor(entry.currency);
 
     const breakdown: Record<string, { net: number; vat: number }> = {};
     for (const line of lines) {
@@ -155,16 +277,17 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
     summary.salesTotals.gross = round(summary.salesTotals.gross + gross);
 
     salesRows.push({
-      issueDate: doc.issueDate,
-      documentNumber: doc.documentNumber || doc.publicId,
-      kind: doc.documentKind,
+      issueDate: entry.issueDate,
+      documentNumber: entry.documentNumber,
+      kind: entry.kind,
       customerName: customer.name ?? "",
       customerTaxId: customer.taxId ?? "",
       vatBreakdown: breakdown,
       netAmount: round(net),
       vatAmount: round(vat),
       grossAmount: round(gross),
-      currency: doc.currency,
+      currency: entry.currency,
+      fiscalDocuments: entry.fiscalDocuments,
     });
   }
   salesRows.sort((a, b) => a.issueDate.localeCompare(b.issueDate) || a.documentNumber.localeCompare(b.documentNumber));

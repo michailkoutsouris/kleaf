@@ -116,8 +116,22 @@ describe("shifts", () => {
     expect(await call(service, "shifts.listShifts", range)).toEqual([]);
   });
 
-  // The script's hours-export checks join the parity run with "Accountant CSV
-  // export: separators, currencies and recorded fiscal documents".
-  it.todo("the accountant export carries the shifts and per-person hour totals");
-  it.todo("the hours CSV names the staff member");
+  // The window writes the hours CSV from these rows, naming the staff member
+  // (src/lib/accountant-export.test.ts).
+  it("are in the accountant export with each staff member's name and total hours", async () => {
+    const { service, personId } = await withStaffMember();
+    const shift = (date: string, startTime: string, endTime: string, breakMinutes: number) =>
+      call(service, "shifts.upsertShift", { personnelId: personId, date, startTime, endTime, breakMinutes, clientMutationId: crypto.randomUUID() });
+    await shift("2026-06-02", "09:00", "17:00", 30);
+    await shift("2026-06-03", "22:00", "06:00", 0);
+    await shift("2026-07-01", "09:00", "13:00", 0);
+
+    const exp = await call(service, "accountant.getExport", { from: "2026-06-01", to: "2026-06-30" });
+
+    expect(exp.shifts.map((s: any) => [s.date, s.personName, s.hours])).toEqual([
+      ["2026-06-02", "Nikos Mastoras", 7.5],
+      ["2026-06-03", "Nikos Mastoras", 8],
+    ]);
+    expect(exp.hoursRows).toEqual([{ personName: "Nikos Mastoras", shifts: 2, hours: 15.5 }]);
+  });
 });

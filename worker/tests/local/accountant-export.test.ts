@@ -55,7 +55,7 @@ async function seeder(path: string) {
   };
 }
 
-/** The script's June: an invoice at 24% and 13%, a receipt, a credit note, a cancelled invoice, a delivery note, a July invoice; one supplier's orders. */
+/** The script's June: an invoice at 24% and 13%, a receipt, a credit note, a cancelled invoice, a delivery note, a July invoice, a draft; one supplier's orders. */
 async function scriptPeriod() {
   const file = await freshBusinessFile();
   await mutate(file.service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
@@ -66,6 +66,7 @@ async function scriptPeriod() {
   seed.invoice("INV-ACT00004", "invoice", "2026-06-20", [{ rate: 24, net: 999, vat: 239.76 }], { cancelledAt: Date.now() });
   seed.invoice("INV-ACT00005", "delivery_note", "2026-06-21", [{ rate: 0, net: 0, vat: 0 }]);
   seed.invoice("INV-ACT00006", "invoice", "2026-07-05", [{ rate: 24, net: 77, vat: 18.48 }]);
+  seed.invoice("INV-ACT00007", "invoice", "2026-06-25", [{ rate: 24, net: 10, vat: 2.4 }], { draft: true });
   seed.supplier("SUP-ACT00001", "Προμηθευτής ΕΠΕ", "987654321");
   seed.purchaseOrder("POR-ACT00001", "2026-06-08", 200, 48);
   seed.purchaseOrder("POR-ACT00002", "2026-06-18", 100, 24, { status: "cancelled" });
@@ -73,13 +74,80 @@ async function scriptPeriod() {
   return { ...file, seed };
 }
 
+/**
+ * Three June sales at 24% on tax-excluded prices, saved and issued through dispatch:
+ * a business customer's (2 × 100, invoiced), an individual's (1 × 30, a receipt) and
+ * a walk-in's (1 × 50, no business document).
+ */
+async function salesPeriod() {
+  const file = await freshBusinessFile();
+  const { service } = file;
+  await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+  await mutate(service, "settings.updateCountrySettings", {
+    pricesIncludeTax: false,
+    taxCodes: [{ id: "vat-24", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
+    taxGroups: [{ id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] }],
+    defaultTaxGroup: "vat-24",
+  });
+  await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" });
+  await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  const business = await mutate(service, "customers.upsertCustomer", { customerType: "business", fullName: "Acme LLC", companyName: "Acme LLC", taxId: "094014298", country: "GRC" });
+  const individual = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane Roe", country: "GRC" });
+  const item = await mutate(service, "catalog.upsertCatalogItem", { customName: "Consulting", defaultPrice: 100, unitLabel: "hour", itemType: "service", manualTemplate: { templateName: "Consulting" } });
+  const sale = (id: string, date: string, customerId: string | undefined, quantity: number, unitPrice: number) =>
+    mutate(service, "customerSales.upsertCustomerSale", {
+      id, syncId: id, ...(customerId ? { customerId } : {}), date, paymentMethod: "cash", items: [{ catalogItemId: item.id, quantity, unitPrice }],
+    });
+  await sale("SAL-FIS00001", "2026-06-03", business.publicId, 2, 100);
+  await sale("SAL-FIS00002", "2026-06-04", individual.publicId, 1, 30);
+  await sale("SAL-FIS00003", "2026-06-05", undefined, 1, 50);
+  const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-FIS00001" });
+  const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-FIS00002" });
+  return { ...file, invoice, receipt };
+}
+
+const record = (service: LocalService, cover: { saleId?: string; invoiceId?: string }, channel: string, documentNumber: string, authorityMark: string) =>
+  mutate(service, "fiscalDocuments.upsertFiscalDocument", { ...cover, channel, documentNumber, authorityMark });
+
+describe("recorded fiscal documents in the sales journal", () => {
+  it("carry each one's channel, number and authority mark on the sale or document they cover", async () => {
+    const { service, invoice, receipt } = await salesPeriod();
+    await record(service, { invoiceId: invoice.id }, "provider", "ΤΔΑ-0101", "400001234567890");
+    await record(service, { saleId: "SAL-FIS00002" }, "authority_app", "ΑΛΠ-1042", "400001234567891");
+    await record(service, { saleId: "SAL-FIS00003" }, "fiscal_device", "Z-0007/118", "400001234567892");
+
+    const exp = await call(service, "accountant.getExport", JUNE);
+
+    expect(exp.salesRows.map((r: any) => [r.kind, r.documentNumber, r.fiscalDocuments])).toEqual([
+      ["invoice", invoice.documentNumber, [{ channel: "provider", documentNumber: "ΤΔΑ-0101", authorityMark: "400001234567890" }]],
+      // Recorded against the sale, it is the record of the receipt issued for that sale.
+      ["receipt", receipt.documentNumber, [{ channel: "authority_app", documentNumber: "ΑΛΠ-1042", authorityMark: "400001234567891" }]],
+      // A sale with no business document is in the journal by its recorded fiscal document.
+      ["sale", "SAL-FIS00003", [{ channel: "fiscal_device", documentNumber: "Z-0007/118", authorityMark: "400001234567892" }]],
+    ]);
+    expect(exp.salesRows[2]).toMatchObject({
+      issueDate: "2026-06-05",
+      customerName: "Walk-in customer",
+      vatBreakdown: { "24": { net: 50, vat: 12 } },
+      netAmount: 50,
+      vatAmount: 12,
+      grossAmount: 62,
+      currency: "EUR",
+    });
+    // 200 + 30 + 50 net, 48 + 7.2 + 12 tax.
+    expect(exp.taxSummary).toEqual([
+      expect.objectContaining({ currency: "EUR", sales: [{ rate: 24, net: 280, vat: 67.2 }], salesTotals: { net: 280, vat: 67.2, gross: 347.2 } }),
+    ]);
+  });
+});
+
 describe("the accountant export", () => {
   it("journals a period's issued documents and purchases, as the script did on Postgres", async () => {
     const { service } = await scriptPeriod();
 
     const exp = await call(service, "accountant.getExport", JUNE);
 
-    // The cancelled invoice, the delivery note and July's invoice stay out.
+    // The cancelled invoice, the delivery note, July's invoice and the unissued draft stay out.
     expect(exp.salesRows.map((r: any) => r.documentNumber)).toEqual(["A-ACT00001", "A-ACT00002", "A-ACT00003"]);
     const [invoice, , credit] = exp.salesRows;
     expect(invoice.vatBreakdown).toEqual({ "24": { net: 100, vat: 24 }, "13": { net: 50, vat: 6.5 } });
@@ -94,6 +162,16 @@ describe("the accountant export", () => {
       expect.objectContaining({ reference: "POR-ACT00001", supplierName: "Προμηθευτής ΕΠΕ", supplierTaxId: "987654321", currency: "EUR" }),
     ]);
     expect(eur.purchases).toEqual({ net: 200, vat: 48, total: 248, count: 1 });
+  });
+
+  it("carries no column derived from the app's own tax-authority transmission, and no recorded fiscal document where none is", async () => {
+    const { service } = await scriptPeriod();
+
+    const exp = await call(service, "accountant.getExport", JUNE);
+
+    // The seeded documents still hold a document-type code ('1.1'), which the export never reads.
+    expect(JSON.stringify(exp)).not.toMatch(/mydata|"1\.1"/i);
+    expect(exp.salesRows.map((r: any) => r.fiscalDocuments)).toEqual([[], [], []]);
   });
 
   it("is never emailed: the window saves the files, and nothing leaves the computer", async () => {
