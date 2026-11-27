@@ -847,10 +847,13 @@ anything in the product itself:
 files as `GET /api/files/<id>`, so the SPA
 runs on the local service with the RPC client unchanged. `bun run dev:local`
 (root or `worker/`) opens or creates `worker/dev-business.korvin` (git-ignored;
-`KORVIN_BUSINESS_FILE` and `KORVIN_PASSPHRASE` override it, the default
-passphrase is "development only"; a new one's business country is
+`KORVIN_BUSINESS_FILE` overrides it; a new one's business country is
 `KORVIN_COUNTRY`, Greece by default) and listens on `127.0.0.1:8787`, where
-`bun run dev` proxies `/api`. It runs on Node through `tsx`.
+`bun run dev` proxies `/api`. It runs on Node through `tsx`. It has no
+sign-in or pairing (it is not the deferred browser view), so it serves only a
+business file whose passphrase is public, the development one ("development
+only") or the sample's (`src/local/dev-unlock.ts`), and answers only JSON
+bodies sent to a loopback host name, which a web page elsewhere can't forge.
 
 A business file is a folder: `business.db` (SQLCipher v4 format through
 SQLite3 Multiple Ciphers, which `worker/package.json` installs under the

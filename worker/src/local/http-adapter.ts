@@ -1,12 +1,18 @@
 // The dev HTTP adapter: serves the local service in the RPC client's existing
 // shape (`POST /api/rpc/<module>.<function>`, JSON in and out) so the SPA's
 // dev server can proxy /api to it. Every call runs as the fixed local owner,
-// like any other surface. Bind it to localhost only: there is no sign-in.
+// like any other surface. It is development tooling, not the deferred browser
+// view: there is no sign-in or pairing, so it binds to localhost, answers only
+// requests a web page elsewhere can't forge (a JSON body, a loopback Host), and
+// the dev server serves only business files whose passphrase is public
+// (dev-unlock.ts), so no real records are ever behind it.
 import { createServer } from "node:http";
 
 import { isRpcError } from "../lib/rpc-error";
 import type { ChangeSource } from "../routes/types";
 import type { LocalService } from "./service";
+
+const LOOPBACK_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
 
 const RPC_PATH = /^\/api\/rpc\/([\w.]+)$/;
 const FILE_PATH = /^\/api\/files\/([\w-]+)$/;
@@ -52,6 +58,17 @@ export async function handleApiRequest(
 
 export function createHttpAdapter(service: LocalService, changeSource: ChangeSource = "desktop") {
   return createServer(async (request, response) => {
+    const refuse = (status: number, code: string, message: string) => {
+      response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      response.end(JSON.stringify({ status, code, message }));
+    };
+    // A DNS-rebinding page reaches the port under its own host name.
+    if (!LOOPBACK_HOST.test(request.headers.host ?? "")) return refuse(403, "FORBIDDEN", "Not a loopback host.");
+    // A cross-site form or fetch without a preflight can't send a JSON body.
+    const json = /^application\/json\b/i.test(request.headers["content-type"] ?? "");
+    if (request.method === "POST" && RPC_PATH.test(request.url ?? "") && !json) {
+      return refuse(415, "UNSUPPORTED_MEDIA_TYPE", "The request body must be JSON.");
+    }
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
     const { status, body, contentType } = await handleApiRequest(

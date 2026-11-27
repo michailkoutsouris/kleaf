@@ -30,4 +30,4 @@ console.log(`Created the sample business file at ${path}
   Passphrase:   ${sample.passphrase}
   Recovery key: ${sample.recoveryKey}
 Every record in it is made up. Open it in the app (File > Open Business File…), or serve it with
-  KORVIN_BUSINESS_FILE="${path}" KORVIN_PASSPHRASE="${sample.passphrase}" bun run dev:local`);
+  KORVIN_BUSINESS_FILE="${path}" bun run dev:local`);

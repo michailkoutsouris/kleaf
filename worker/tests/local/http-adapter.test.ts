@@ -1,8 +1,14 @@
+import { request } from "node:http";
 import type { AddressInfo } from "node:net";
+import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
+import { ARGON2_FLOOR } from "../../src/local/envelope";
+import { unlockForDev } from "../../src/local/dev-unlock";
 import { createHttpAdapter } from "../../src/local/http-adapter";
-import { freshBusinessFile, inspect } from "./helpers";
+import { SAMPLE_PASSPHRASE } from "../../src/local/sample-business";
+import { createLocalService } from "../../src/local/service";
+import { freshBusinessFile, inspect, PASSPHRASE, tempFolder } from "./helpers";
 
 /** The dev HTTP adapter on a free localhost port, over a fresh business file. */
 async function adapter() {
@@ -93,5 +99,56 @@ describe("dev HTTP adapter", () => {
       const response = await fetch(`${base}${path}`, { method });
       expect(response.status, `${method} ${path}`).toBe(404);
     }
+  });
+});
+
+describe("dev HTTP adapter's limits (SPE-28)", () => {
+  /** A raw request, so the Host header can be what a rebinding page sends. */
+  const raw = (base: string, headers: Record<string, string>, body = "{}") =>
+    new Promise<number>((resolve, reject) => {
+      const url = new URL(`${base}/api/rpc/customers.listCustomers`);
+      const sent = request({ host: url.hostname, port: url.port, path: url.pathname, method: "POST", headers }, (response) => {
+        response.resume();
+        resolve(response.statusCode ?? 0);
+      });
+      sent.on("error", reject);
+      sent.end(body);
+    });
+
+  it("answers only requests a web page elsewhere can't forge: JSON bodies, to a loopback host name", async () => {
+    const { base } = await adapter();
+    const port = new URL(base).port;
+
+    expect(await raw(base, { "Content-Type": "application/json" })).toBe(200);
+    expect(await raw(base, { "Content-Type": "application/json", Host: `localhost:${port}` })).toBe(200);
+    // A cross-site form or fetch without a preflight can only send text/plain or form bodies.
+    expect(await raw(base, { "Content-Type": "text/plain" })).toBe(415);
+    // A DNS-rebinding page reaches the port under its own host name.
+    expect(await raw(base, { "Content-Type": "application/json", Host: `attacker.example:${port}` })).toBe(403);
+  });
+
+  it("serves only a business file whose passphrase is public: the development or the sample one", async () => {
+    const own = async (passphrase: string) => {
+      const path = join(await tempFolder(), "Own.korvin");
+      const maker = createLocalService({ argon2: ARGON2_FLOOR });
+      await maker.create(path, passphrase);
+      await maker.lock();
+      const service = createLocalService({ argon2: ARGON2_FLOOR });
+      onTestFinished(() => service.lock());
+      await service.open(path);
+      return service;
+    };
+
+    const dev = await own("development only");
+    await unlockForDev(dev);
+    expect(dev.status().locked).toBe(false);
+    const sample = await own(SAMPLE_PASSPHRASE);
+    await unlockForDev(sample);
+    expect(sample.status().locked).toBe(false);
+
+    // A business file with its own passphrase holds real records: it stays locked.
+    const real = await own(PASSPHRASE);
+    await expect(unlockForDev(real)).rejects.toThrow(/desktop app/);
+    expect(real.status().locked).toBe(true);
   });
 });

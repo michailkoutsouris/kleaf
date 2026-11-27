@@ -55,7 +55,7 @@ local service's dispatch, so it shows in History. `bun run sample <folder> --see
 same records, public ids included: the records sit around 2 November 2026
 unless `--date` places them around another day (`--date "$(date +%F)"` for
 today). To serve it to the web dev server:
-`KORVIN_BUSINESS_FILE=sample-business.korvin KORVIN_PASSPHRASE="sample business only" bun run dev:local`. The app makes no outbound requests (run
+`KORVIN_BUSINESS_FILE=sample-business.korvin bun run dev:local` (the dev server opens only business files with the development or the sample passphrase, never one with real records). The app makes no outbound requests (run
 from source, it does not even check for updates), so it works with the network off.
 
 CI follows this quickstart as written on a clean runner with no secrets
