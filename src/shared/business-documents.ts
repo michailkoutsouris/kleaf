@@ -54,3 +54,41 @@ export const formatDocumentNumber = (prefix: string, year: string | null, sequen
 /** A customer sale's document: an invoice for a business customer, a receipt for anyone else. */
 export const saleDocumentKind = (customer: { customerType?: string | null; companyName?: string | null } | null): "invoice" | "receipt" =>
   customer?.customerType === "business" || customer?.companyName ? "invoice" : "receipt";
+
+/** Wording by language code. */
+type Wording = Record<string, string>;
+
+/** The business file's document-validity setting (settings `documentValidity`, seeded from its country preset). */
+export type DocumentValidity = {
+  requiresCertifiedChannel: boolean | null;
+  notice: { text: Wording; canTurnOff: boolean; on: boolean } | null;
+};
+
+/** What a document carries about its validity: marked non-fiscal with its notice, a neutral notice, or nothing (null). */
+export type DocumentNotice = { nonFiscal: boolean; text: Wording } | null;
+
+/**
+ * The notice a document issued now carries, from the document-validity
+ * setting alone: where tax documents need certified software or an online
+ * channel, every document is non-fiscal and carries the notice, which can't be
+ * turned off; where self-issued documents are valid, none; with no known rule
+ * (Other), the neutral notice while the owner keeps it on.
+ */
+export function documentNotice(validity: DocumentValidity | null | undefined): DocumentNotice {
+  const notice = validity?.notice;
+  if (!notice || validity.requiresCertifiedChannel === false) return null;
+  if (validity.requiresCertifiedChannel) return { nonFiscal: true, text: notice.text };
+  return notice.on ? { nonFiscal: false, text: notice.text } : null;
+}
+
+/**
+ * The notice as a document prints it in `language`: a non-fiscal notice in
+ * every language it has (the preset's own and English), the neutral one in the
+ * document's language, else English, else its first. Empty for no notice.
+ */
+export function noticeText(notice: DocumentNotice | undefined, language: string): string {
+  if (!notice) return "";
+  const texts = Object.values(notice.text).filter(Boolean);
+  if (notice.nonFiscal) return [...new Set(texts)].join(" / ");
+  return notice.text[language] || notice.text.en || texts[0] || "";
+}

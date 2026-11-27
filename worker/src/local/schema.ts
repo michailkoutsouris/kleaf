@@ -985,6 +985,8 @@ export const quotes = sqliteTable(
     series: text(),
     sequenceNumber: integer(),
     documentNumber: text(),
+    // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
+    notice: text({ mode: "json" }),
     createdByUserId: text(),
   },
   (t) => [
@@ -1087,6 +1089,8 @@ export const invoices = sqliteTable(
     labels: text({ mode: "json" }).notNull(),
     sourceMetadata: text({ mode: "json" }),
     notes: text(),
+    // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
+    notice: text({ mode: "json" }),
     createdByUserId: text(),
   },
   (t) => [

@@ -8,6 +8,7 @@ import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
 import { BusinessTimeZoneSettingsCard } from "@/components/settings/BusinessTimeZoneSettingsCard";
+import { DocumentNoticeSettingsCard } from "@/components/settings/DocumentNoticeSettingsCard";
 import { DocumentSeriesSettingsCard } from "@/components/settings/DocumentSeriesSettingsCard";
 import { FormatsSettingsCard } from "@/components/settings/FormatsSettingsCard";
 import { IdlePeriodSettingsCard } from "@/components/settings/IdlePeriodSettingsCard";
@@ -303,6 +304,9 @@ const OrganizationSettings = () => {
 
           {/* ── Document series: each kind's prefix and yearly restart ── */}
           <DocumentSeriesSettingsCard />
+
+          {/* ── The validity notice documents carry (Other's can be turned off) ── */}
+          <DocumentNoticeSettingsCard />
 
           {/* ── Payments (IRIS/SEPA document QR) ─────── */}
           <PaymentSettingsCard />

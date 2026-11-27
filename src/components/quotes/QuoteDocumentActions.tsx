@@ -37,6 +37,7 @@ export function QuoteDocumentActions({
       renderPdf={() => renderPdf(document)}
       savedMessage={t("The quote was saved and a draft opened in your mail app.")}
     >
+      {document.notice ? <p className="text-center font-bold">{document.notice}</p> : null}
       <h1 className="text-2xl font-semibold">{document.title}</h1>
       <dl className="flex gap-8">
         {document.facts.map(([label, value]) => (

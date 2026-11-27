@@ -4728,4 +4728,9 @@ export const fr: Record<string, string> = {
   "Document issued": "Document émis",
   "Couldn't issue the document": "Impossible d'émettre le document",
   "Save series": "Enregistrer les séries",
+  "Notice on documents": "Mention sur les documents",
+  "Documents you issue carry this notice. Documents already issued keep the one they were issued with.": "Les documents que vous émettez portent cette mention. Ceux déjà émis gardent celle avec laquelle ils ont été émis.",
+  "Your business country requires certified software or an online channel for tax documents, so every document carries it.": "Le pays de votre entreprise exige un logiciel certifié ou un canal en ligne pour les documents fiscaux : chaque document porte donc la mention.",
+  "Your business country has no preset, so the notice makes no claim either way. Turn it off if documents you issue yourself are valid where you work.": "Le pays de votre entreprise n'a pas de préréglage : la mention n'affirme rien dans un sens ou dans l'autre. Désactivez-la si les documents que vous émettez vous-même sont valables là où vous travaillez.",
+  "Print the notice on documents": "Imprimer la mention sur les documents",
 };

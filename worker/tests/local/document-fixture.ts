@@ -1,5 +1,6 @@
 // The business file the business document suites start from.
 import type { LocalService } from "../../src/local/service";
+import type { CountrySetup } from "../../src/routes/settings";
 import { freshBusinessFile } from "./helpers";
 
 export const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -11,12 +12,12 @@ export const mutate = (service: LocalService, name: string, args: Record<string,
 export const PROFILE = { companyName: "Κήπος ΑΕ", taxId: "094014201", street: "Ερμού", streetNumber: "1", city: "Αθήνα", postalCode: "10563" };
 
 /**
- * A Greek-preset business file with its business profile (none with
- * `profile: false`), a business customer Acme, an individual Jane and a
- * Consulting service at 100.
+ * A business file of `setup`'s country (Greece unless given) with its business
+ * profile (none with `profile: false`), a business customer Acme, an
+ * individual Jane and a Consulting service at 100.
  */
-export async function documentsFile({ profile = true } = {}) {
-  const file = await freshBusinessFile({}, { country: "GR" });
+export async function documentsFile({ profile = true, setup = { country: "GR" } as CountrySetup } = {}) {
+  const file = await freshBusinessFile({}, setup);
   const { service } = file;
   if (profile) await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
   await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });

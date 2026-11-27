@@ -5,7 +5,7 @@
 import { formatDate, formatNumber } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import type { QuoteRecord } from "@/lib/quotes-storage";
-import { documentTitle, type DocumentTitles } from "@/shared/business-documents";
+import { documentTitle, noticeText, type DocumentTitles } from "@/shared/business-documents";
 import { formatMoney } from "@/shared/currency";
 
 /** The business profile's issuer details (businessProfile.getBusinessProfile); any may be blank. */
@@ -15,6 +15,8 @@ export type IssuerProfile = Partial<
 
 export type QuoteDocument = {
   title: string;
+  /** The validity notice it was issued with, as printed; empty for none. */
+  notice: string;
   fileName: string;
   business: { name: string; details: string[] } | null;
   customer: { name: string; details: string[] } | null;
@@ -69,6 +71,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
 
   return {
     title,
+    notice: noticeText(quote.notice, getLanguage()),
     fileName: `${joined(title.replace(/[\\/:*?"<>|]/g, " ").split(/\s+/))}.pdf`,
     business,
     customer: customerName ? { name: customerName, details: to ? [to] : [] } : null,

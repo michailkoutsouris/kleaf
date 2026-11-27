@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { QuoteActionsDialog } from "@/components/quotes/QuoteActionsDialog";
 import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
-import type { DocumentTitles } from "@/shared/business-documents";
+import { noticeText, type DocumentTitles } from "@/shared/business-documents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
 import { FlowArrow, X } from "@/components/ui/phosphor-icons";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { IssuerProfile } from "@/lib/quote-document";
@@ -87,6 +87,8 @@ export function QuoteDetailDialog({
     {},
     { enabled: open },
   );
+
+  const language = useLanguage();
 
   // The live list row (`quote`) is the freshest snapshot — its status flips in
   // place after Mark as sent / decline because listQuotes IS invalidated.
@@ -162,6 +164,11 @@ export function QuoteDetailDialog({
         description={view.customerName ?? t("No customer")}
       >
         <div className="space-y-6">
+          {/* The validity notice it was issued with, as its PDF and printout carry it. */}
+          {view.notice ? (
+            <p className="korvin-dialog-surface p-4 text-center text-sm font-semibold">{noticeText(view.notice, language)}</p>
+          ) : null}
+
           {/* Meta */}
           <div className="korvin-dialog-surface p-4">
             <SummaryStack>

@@ -501,6 +501,30 @@ title. Tests: `worker/tests/local/document-series.test.ts`,
 `business-documents.test.ts`, `src/lib/document-series-routing.test.ts`,
 `src/components/settings/DocumentSeriesSettingsCard.test.tsx`.
 
+**Non-fiscal documents** (spec stories 70-72). The business file's
+`documentValidity` setting alone decides what a document says about its
+validity (`documentNotice` in `src/shared/business-documents.ts`; no code
+looks at the country): where `requiresCertifiedChannel` is true (Greece and
+the other presets whose tax documents need certified software or an online
+channel), every business document is non-fiscal and carries the notice,
+whatever its `on`; where it is false, documents are ordinary with none; where
+it is null (Other), the neutral notice while `notice.on`, which Settings >
+Notice on documents turns off (`switchDocumentNotice`, through
+`settings.updateCountrySettings`). A setting whose flag is not false and has no
+wording is refused. Each document keeps the notice it was issued with in its
+`notice` (`{ nonFiscal, text }` by language, or null): invoices, receipts,
+credit notes and delivery notes take it when issued (a draft shows the one it
+would get and takes it again on issue), a quote when first saved.
+`noticeText` prints a non-fiscal notice in every language it has (the Greek
+one bilingual, "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ / NOT A TAX DOCUMENT") and the
+neutral one in the document's language, else English: on top of every page of
+the invoice and quote PDFs, on the invoice preview and print sheet, and on the
+quote's printout and dialog. Tests: `worker/tests/local/non-fiscal-documents.test.ts`,
+`src/components/documents/document-notice.test.tsx`, the preset cases in
+`invoice-no-fiscal-marks.test.tsx`, `src/lib/document-series-routing.test.ts`,
+`src/components/settings/DocumentNoticeSettingsCard.test.tsx` and the invoice
+case in `desktop/e2e/offline.spec.ts`.
+
 **Invoices and credit notes** (`routes/invoices.ts`, INV-, spec stories 76-79,
 83 and 94) run on the business file: a customer sale's invoice or receipt
 (`createCustomerSaleInvoice`: the customer's type picks it, a business
