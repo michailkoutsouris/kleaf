@@ -418,11 +418,30 @@ const attentionNotice = createAttentionNotice({
   },
 });
 
-function unlocked() {
+/** After an unlock attempt: a successful one arms the idle lock and tells every window. */
+function unlocked(reply: Reply) {
+  if (reply.status !== 200) return reply;
   idleLock.arm();
   // Every window, the sender too: it may have reloaded while Argon2 ran.
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:state-changed");
   void attentionNotice.afterUnlock();
+  void reportBackupFailure(reply); // the backup written before an upgrade
+  return reply;
+}
+
+/** Asks where a new business file goes; its path, ending in .korvin, or null when the person cancels. */
+async function chooseNewBusinessFile(win: BrowserWindow, title: string, buttonLabel: string, defaultName: string) {
+  const defaultPath = join(app.getPath("documents"), `${defaultName}.korvin`);
+  const { canceled, filePath } = await dialog.showSaveDialog(win, { title, buttonLabel, defaultPath });
+  if (canceled || !filePath) return null;
+  return filePath.endsWith(".korvin") ? filePath : `${filePath}.korvin`;
+}
+
+/** A new business file is open (created or restored): the app starts on it next time, in `win` alone. */
+async function startOn(win: BrowserWindow, path: string) {
+  await rememberBusinessFile(path);
+  closeOthers(win);
+  idleLock.arm();
 }
 
 const invalid = (message: string) => refuse(400, "VALIDATION_ERROR", message);
@@ -458,24 +477,15 @@ function registerIpc() {
     // The local service checks the country against the presets before writing anything.
     const { country, currency } = (setup ?? {}) as { country?: unknown; currency?: unknown };
     if (typeof country !== "string") return invalid("Choose a business country.");
-    const { canceled, filePath } = await dialog.showSaveDialog(win, {
-      title: t("Create a business file"),
-      buttonLabel: t("Create"),
-      defaultPath: join(app.getPath("documents"), "My business.korvin"),
-    });
-    if (canceled || !filePath) return null;
-    const path = filePath.endsWith(".korvin") ? filePath : `${filePath}.korvin`;
+    const path = await chooseNewBusinessFile(win, t("Create a business file"), t("Create"), "My business");
+    if (!path) return null;
     const reply = await call({
       op: "create",
       path,
       passphrase,
       setup: { country, currency: typeof currency === "string" ? currency : null },
     });
-    if (reply.status === 200) {
-      await rememberBusinessFile(path);
-      closeOthers(win);
-      idleLock.arm();
-    }
+    if (reply.status === 200) await startOn(win, path);
     return reply;
   });
 
@@ -485,23 +495,10 @@ function registerIpc() {
     fromApp(event);
     const checked = unlockSecret(secret);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
-    const reply = await call({ op: "unlock", secret: checked });
-    if (reply.status === 200) {
-      unlocked();
-      void reportBackupFailure(reply); // the backup written before an upgrade
-    }
-    return reply;
+    return unlocked(await call({ op: "unlock", secret: checked }));
   });
 
-  ipcMain.handle("korvin:unlock-with-keyring", async (event) => {
-    fromApp(event);
-    const reply = await remember.unlock();
-    if (reply.status === 200) {
-      unlocked();
-      void reportBackupFailure(reply); // the backup written before an upgrade
-    }
-    return reply;
-  });
+  ipcMain.handle("korvin:unlock-with-keyring", async (event) => (fromApp(event), unlocked(await remember.unlock())));
 
   // "Remember on this computer" (Linux). Turning it on needs the passphrase typed again.
   ipcMain.handle("korvin:keyring-settings", async (event) => (fromApp(event), { status: 200, body: await remember.settings() }));
@@ -547,19 +544,12 @@ function registerIpc() {
     if (!backupPath) return invalid("Choose a backup first.");
     const checked = unlockSecret(secret);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
-    const { canceled, filePath } = await dialog.showSaveDialog(win, {
-      title: t("Save the restored business file"),
-      buttonLabel: t("Restore"),
-      defaultPath: join(app.getPath("documents"), "Restored business.korvin"),
-    });
-    if (canceled || !filePath) return null;
-    const path = filePath.endsWith(".korvin") ? filePath : `${filePath}.korvin`;
+    const path = await chooseNewBusinessFile(win, t("Save the restored business file"), t("Restore"), "Restored business");
+    if (!path) return null;
     const reply = await call({ op: "restore", backupPath, secret: checked, path });
     if (reply.status === 200) {
       chosenBackups.delete(event.sender.id);
-      await rememberBusinessFile(path);
-      closeOthers(win);
-      idleLock.arm();
+      await startOn(win, path);
       void reportBackupFailure(reply); // the business file it closed
     }
     return reply;
