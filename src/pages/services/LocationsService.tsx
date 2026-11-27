@@ -8,7 +8,6 @@ import {
   type LucideIcon,
 } from "@/components/ui/phosphor-icons";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import LocationsTable from "@/components/locations/LocationsTable";
 import {
   LocationDialog,
@@ -26,8 +25,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useAuth } from "@/context/AuthContext";
-import { useOrgRole } from "@/hooks/useOrgRole";
+import { businessToday, formatNumber } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -44,8 +42,6 @@ interface LocationMetricProjection {
 }
 
 const LocationsService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const [locationDialog, setLocationDialog] = useState<{
     open: boolean;
     location?: LocationRecord;
@@ -60,23 +56,21 @@ const LocationsService = () => {
   // ── Server data (stale-while-revalidate) ────────────────────────────
   const { data, isPending: locationsInitialLoading } = useRpcQuery<
     LocationRecord[]
-  >(api.locations.listLocations, {}, { enabled: hasOrganization });
+  >(api.locations.listLocations, {});
 
   const locations = useMemo(() => data ?? [], [data]);
   const isLoading = locationsInitialLoading;
   const hasResolvedLocations = data !== undefined;
 
   const handleAddLocation = useCallback(() => {
-    if (!canEdit) return;
     setLocationDialog({ open: true });
-  }, [canEdit]);
+  }, []);
 
   const handleEditLocation = useCallback(
     (location: LocationRecord) => {
-      if (!canEdit) return;
       setLocationDialog({ open: true, location });
     },
-    [canEdit],
+    [],
   );
 
   const handleCloseDialog = useCallback(() => {
@@ -85,7 +79,7 @@ const LocationsService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-locations-${new Date().toISOString().slice(0, 10)}.csv`,
+      `lm-korvin-locations-${businessToday()}.csv`,
       [
         t("Name"),
         t("Code"),
@@ -110,25 +104,23 @@ const LocationsService = () => {
   }, [locations]);
 
   useSetPageActions(
-    hasOrganization && canEdit ? (
-      <>
-        <Button onClick={handleAddLocation}>
-          <AnimatedAddIcon />
-          {t("New location")}
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-          aria-label={t("Export CSV")}
-          title={t("Export CSV")}
-          onClick={handleExportCsv}
-          disabled={locations.length === 0}
-        >
-          <Upload className="h-4 w-4" />
-        </Button>
-      </>
-    ) : null,
+    <>
+      <Button onClick={handleAddLocation}>
+        <AnimatedAddIcon />
+        {t("New location")}
+      </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
+        aria-label={t("Export CSV")}
+        title={t("Export CSV")}
+        onClick={handleExportCsv}
+        disabled={locations.length === 0}
+      >
+        <Upload className="h-4 w-4" />
+      </Button>
+    </>,
   );
 
   const metrics = useMemo(
@@ -145,19 +137,19 @@ const LocationsService = () => {
     {
       key: "total",
       title: t("Locations"),
-      value: isLoading ? "-" : metrics.total.toLocaleString(),
+      value: isLoading ? "-" : formatNumber(metrics.total),
       icon: MapPin,
     },
     {
       key: "warehouses",
       title: t("Warehouses"),
-      value: isLoading ? "-" : metrics.warehouses.toLocaleString(),
+      value: isLoading ? "-" : formatNumber(metrics.warehouses),
       icon: Warehouse,
     },
     {
       key: "stores",
       title: t("Stores"),
-      value: isLoading ? "-" : metrics.stores.toLocaleString(),
+      value: isLoading ? "-" : formatNumber(metrics.stores),
       icon: Building2,
     },
     {
@@ -185,14 +177,6 @@ const LocationsService = () => {
           <ServicePageInitialSkeleton
             metricsCount={4}
             metricsGridClassName="korvin-metric-grid"
-          />
-        }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to unlock location management.",
-            )}
           />
         }
         metrics={
@@ -230,7 +214,6 @@ const LocationsService = () => {
             <LocationsTable
               locations={locations}
               onEdit={handleEditLocation}
-              canManage={canEdit}
             />
           )}
         </div>

@@ -69,7 +69,7 @@ These are cited fact-finding notes. They inform the open decisions but do not se
 6. **No users:** keep the organization column as one constant per file and run every request as a fixed local owner. Better Auth, roles and invitations are deleted. History records the change source (Desktop, Browser, MCP: agent name). Purchase-order approval keeps its statuses without a role gate.
 7. **MCP:** a stdio bridge relays to the unlocked app over a per-user socket or named pipe. Each agent grant is created in the app and stored hashed in the business file. A locked or closed app returns a clear error. Approval happens only in the app (round 3 decision 12: creating the grant is the approval). The default grant excludes cost and selling prices.
 8. **Offline enforcement:** delete Sentry, Turnstile, OAuth sign-in, the customer map, Polar, the GEMI/Places lookups, the update poll and B.R.O. Remove the IndexedDB query cache and the auth snapshot. Add a deny-by-default CSP and a blocked-egress release gate.
-9. **Updates and signing:** no in-app update check. Signed installers ship at least once per Electron major. Apple Developer ID for macOS, SignPath Foundation for Windows; Linux as AppImage, deb and rpm.
+9. **Updates and signing:** ~~no in-app update check~~ (superseded in round 4: the app updates itself from GitHub Releases, see ADR-0004). Signed installers ship at least once per Electron major. Apple Developer ID for macOS, SignPath Foundation for Windows; Linux as AppImage, deb and rpm.
 10. **Licence:** AGPL-3.0-or-later with DCO sign-off, switched before the first public release.
 11. **Icons:** replace Lordicon with Phosphor plus CSS motion and delete the downloader. (The live-product credit is moot: the hosted app was removed in round 3.)
 12. **Repository:** publish a new public repository from a cleaned snapshot with fresh history. This repository stays private (the hosted service is gone). Rotate every credential that ever appeared in history.
@@ -92,7 +92,7 @@ These are cited fact-finding notes. They inform the open decisions but do not se
    - Email digests become items in the dashboard's Needs attention card (adding expiring lots and due follow-ups), plus one OS notification when the app opens.
    - Staff closure rules block the internal appointment schedule. The public-only booking settings go; the slot, buffer, back-to-back, anchor and timezone controls move to an internal schedule-settings card.
    - The in-app bug and feature forms become a link that opens the project's public issue tracker in the user's browser.
-10. **Lock default:** 15 minutes idle, plus OS sleep and screen lock, adjustable in settings. See [native unlock research](offline-research/native-unlock.md) for how the device slot is bound per OS.
+10. **Lock default:** 15 minutes idle, plus OS sleep and screen lock, adjustable in settings. Linux locks on sleep and idle but not on screen lock for now ([Linux screen lock research](offline-research/linux-screen-lock.md)). See [native unlock research](offline-research/native-unlock.md) for how the device slot is bound per OS.
 11. **Countries:** international from v1, not Greece-only. Greek specifics are just the Greek preset, never hard-wired defaults. Evidence: [internationalisation inventory](offline-research/internationalisation.md).
     - **Currency:** one per business file, chosen at setup. Reports never add currencies together.
     - **Taxes:** compound taxes. Each business file keeps named tax codes (label, rate, kind such as standard, reduced, zero, exempt or reverse-charge, printed note), and a code may apply on top of earlier ones. Codes combine into tax groups. Items carry a default group, customers can be exempt or use another group, and a line can be changed by hand. Tax is rounded per line.
@@ -116,6 +116,22 @@ These are cited fact-finding notes. They inform the open decisions but do not se
     - The server and client item-type classifiers disagree.
     - Accountant totals add different currencies together.
     - Issue dates are taken in UTC.
+
+### Round 4 (accepted 2026-11-25, after the packaging gate)
+
+1. **Updates go online:**
+   - The app checks the project's GitHub Releases at launch and daily, and a setting turns the check off.
+   - It downloads the signed update in the background and offers "Restart to update", writing a backup before the new version opens the business file.
+   - The update host is the only network destination the app contacts. Everything else stays offline: no telemetry, AI, lookups or accounts. See [ADR-0004](adr/0004-updates-from-github-releases.md).
+2. **Egress gate:**
+   - The blocked-egress gate allows exactly the update host.
+   - On macOS, the DTrace-monitored run (with its control attempt) is accepted, because GitHub's macOS runners cannot block the app's traffic.
+3. **Business file on Windows and Linux (story 18):**
+   - The business file stays a folder.
+   - It gets the LM Korvin icon and type name where the OS allows it (`desktop.ini` on Windows, a `.directory` file for KDE).
+   - It gets an "Open in LM Korvin" action in Explorer and the Linux file managers, and the app accepts a business file's path on its command line.
+   - macOS keeps its document package. Option A in `docs/packaging-spike.md` item 1.
+4. **Accessibility:** the three serious axe findings from the gate (unlock contrast, focusable content inside `aria-hidden`, labels missing from accessible names) are fixed in their own ticket.
 
 ## Not yet specified
 

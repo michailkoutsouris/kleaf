@@ -10,6 +10,7 @@ import {
   dateString,
   optionalIdArg,
   shortText,
+  taxGroupId,
   z,
 } from "./common";
 
@@ -22,6 +23,7 @@ const upsertVehicleSalesListing = z
     acquisitionDate: dateString.optional().nullable(),
     acquisitionSource: shortText.optional().nullable(),
     askingPrice: money.optional().nullable(),
+    taxGroupId,
     minimumPrice: money.optional().nullable(),
     listingStatus: z.string().max(50).optional().nullable(),
     description: longText.optional().nullable(),
@@ -49,6 +51,7 @@ export const vehicleSalesListingsSchemas: Record<string, z.ZodTypeAny> = {
       id: idArg,
       soldToCustomerId: idArg,
       soldPrice: money.optional().nullable(),
+      taxGroupId,
       soldAt: dateString.min(1),
       paymentMethod: z.string().min(1).max(100),
     })

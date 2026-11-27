@@ -1,192 +1,44 @@
 // App-wide TanStack Query client. Server-authoritative data access: queries
-// are stale-while-revalidate (fresh for 30s, refetched on focus), the cache is
-// persisted to IndexedDB so reloads paint instantly from cache and revalidate
-// in the background.
+// are stale-while-revalidate (fresh for 30s, refetched on focus). The cache
+// lives in memory only: records are kept nowhere but the encrypted business
+// file, so nothing of them reaches the browser profile on disk.
 import { QueryClient } from "@tanstack/react-query";
-import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
-import { del, get, set } from "idb-keyval";
-import { APP_VERSION } from "@/lib/version";
-import { RpcAuthUnavailableError, RpcError, getRpcScope } from "@/lib/rpc-client";
-import { isDatabaseCapacityOutageActive } from "@/lib/database-capacity";
+import { RpcError } from "@/lib/rpc-client";
+import { desktop } from "@/lib/desktop";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// An error the local service marks not retryable (a refusal) is not retried.
+const retry = (failureCount: number, error: unknown) =>
+  !(error instanceof RpcError && !error.retryable) && failureCount < 1;
+
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      staleTime: 30_000,
-      gcTime: DAY_MS,
-      refetchOnWindowFocus: () => !isDatabaseCapacityOutageActive(),
-      retry: (failureCount, error) => {
-        if (error instanceof RpcAuthUnavailableError) return false;
-        if (error instanceof RpcError && !error.retryable) return false;
-        return failureCount < 1;
-      },
-    },
-    mutations: {
-      // A transport retry replays the SAME clientMutationId (rpc-hooks stamps
-      // it into the variables before the first attempt), so the Worker's
-      // mutation receipts dedupe it. Session-expired errors never retry.
-      retry: (failureCount, error) => {
-        if (error instanceof RpcAuthUnavailableError && error.sessionExpired) {
-          return false;
-        }
-        if (error instanceof RpcError && !error.retryable) return false;
-        return failureCount < 1;
-      },
-    },
+    queries: { staleTime: 30_000, gcTime: DAY_MS, retry },
+    // A transport retry replays the SAME clientMutationId (rpc-hooks stamps
+    // it into the variables before the first attempt), so the local service's
+    // mutation receipts dedupe it.
+    mutations: { retry },
   },
 });
 
-const randomId = (prefix: string) => {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-};
+// A change committed in any window (or by an agent) refreshes what this window
+// shows. The local service announces it after the commit; nothing polls.
+desktop?.onChanged(() => invalidateAllRpc());
 
-const TAB_ID_KEY = "korvin-query-tab-id";
-const LAST_PARTITION_KEY = "korvin-query-last-partition";
-
-function readSession(key: string): string | null {
-  try {
-    return typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
+/** Refreshes every RPC query, for a change that can touch any module. */
+export function invalidateAllRpc(): void {
+  void queryClient.invalidateQueries({ queryKey: ["rpc"] });
 }
 
-function writeSession(key: string, value: string): void {
-  try {
-    sessionStorage.setItem(key, value);
-  } catch {
-    // Browsers may disable storage; the in-memory query cache still works.
-  }
-}
-
-const tabId = readSession(TAB_ID_KEY) ?? randomId("tab");
-writeSession(TAB_ID_KEY, tabId);
-let cachePartition = readSession(LAST_PARTITION_KEY) ?? "anonymous";
-
-function storageKey(base: string): string {
-  return `${base}:${tabId}:${cachePartition}`;
-}
-
-const persister = createAsyncStoragePersister({
-  storage: {
-    getItem: async (key: string) => (await get<string>(storageKey(key))) ?? null,
-    setItem: (key: string, value: string) => set(storageKey(key), value),
-    removeItem: (key: string) => del(storageKey(key)),
-  },
-  key: "lmkorvin-query-cache",
-  throttleTime: 1_000,
-});
-
-/** Scope future persisted snapshots to this tab + authenticated user + org. */
-export function configureQueryCacheScope(input: {
-  userId?: string | null;
-  organizationId?: string | null;
-}): void {
-  const next = input.userId
-    ? `user:${input.userId}:org:${input.organizationId ?? "none"}`
-    : "anonymous";
-  if (next === cachePartition) return;
-  cachePartition = next;
-  writeSession(LAST_PARTITION_KEY, next);
-}
-
-export type ScopeInvalidationOptions = { remove?: boolean };
-
-/** Cancel old requests, then invalidate every query in an organization scope. */
-export async function invalidateOrganizationScope(
-  client: QueryClient,
-  organizationId: string,
-  options: ScopeInvalidationOptions = {},
-): Promise<void> {
-  const queryKey = ["rpc", "org", organizationId] as const;
-  await client.cancelQueries({ queryKey });
-  if (options.remove) {
-    client.removeQueries({ queryKey });
-    return;
-  }
-  await client.invalidateQueries({ queryKey, refetchType: "active" });
-}
-
-export async function invalidateUserScope(
-  client: QueryClient,
-  userId: string,
-  options: ScopeInvalidationOptions = {},
-): Promise<void> {
-  const queryKey = ["rpc", "user", userId] as const;
-  await client.cancelQueries({ queryKey });
-  if (options.remove) {
-    client.removeQueries({ queryKey });
-    return;
-  }
-  await client.invalidateQueries({ queryKey, refetchType: "active" });
-}
-
-function cursorKey(scopeType: "organization" | "user", scopeId: string): string {
-  return `korvin-sync-cursor:${scopeType}:${scopeId}`;
-}
-
-/** Cursors deliberately live in sessionStorage: another tab has another cache. */
-export function getTabSyncCursor(
-  scopeType: "organization" | "user",
-  scopeId: string,
-): string {
-  const value = readSession(cursorKey(scopeType, scopeId));
-  return value && /^\d+$/.test(value) ? value : "0";
-}
-
-export function setTabSyncCursor(
-  scopeType: "organization" | "user",
-  scopeId: string,
-  cursor: string,
-): void {
-  if (/^\d+$/.test(cursor)) writeSession(cursorKey(scopeType, scopeId), cursor);
-}
-
-/** Invalidate all argument variants for the given RPC names in the active scope.
+/** Invalidate all argument variants for the given RPC names.
  *  Non-hook variant for plain async mutation functions outside React. */
 export function invalidateRpc(names: readonly unknown[]): void {
-  const scope = getRpcScope();
-  for (const name of names) {
-    void queryClient.invalidateQueries({
-      predicate: (query) =>
-        rpcQueryMatchesName(query.queryKey, String(name)) &&
-        rpcQueryMatchesActiveScope(query.queryKey, scope),
-    });
-  }
+  for (const name of names) void queryClient.invalidateQueries({ queryKey: ["rpc", String(name)] });
 }
 
-function rpcQueryMatchesName(queryKey: readonly unknown[], name: string): boolean {
-  if (queryKey[0] !== "rpc") return false;
-  if (queryKey[1] === "org" || queryKey[1] === "user") {
-    return queryKey[3] === name;
-  }
-  // Compatibility for caches/tests created before scope-first keys shipped.
-  return queryKey[1] === name;
-}
-
-function rpcQueryMatchesActiveScope(
-  queryKey: readonly unknown[],
-  scope: { organizationId: string | null; userId: string | null },
-): boolean {
-  if (queryKey[1] === "org") return queryKey[2] === scope.organizationId;
-  if (queryKey[1] === "user") return queryKey[2] === scope.userId;
-  return true;
-}
-
-function activeRpcNameFilter(name: unknown) {
-  const scope = getRpcScope();
-  return {
-    predicate: (query: { queryKey: readonly unknown[] }) =>
-      rpcQueryMatchesName(query.queryKey, String(name)) &&
-      rpcQueryMatchesActiveScope(query.queryKey, scope),
-  };
-}
+/** Every cached argument variant of one RPC. */
+const rpcNameFilter = (name: unknown) => ({ queryKey: ["rpc", String(name)] });
 
 // ── Write-through cache priming ──────────────────────────────────────────────
 // After a mutation resolves, the server's returned row is upserted straight
@@ -239,7 +91,7 @@ function upsertIntoList(list: unknown[], row: CachedRow): unknown[] {
 /** Upsert a row into every cached ARRAY result for an RPC list query. */
 export function upsertRpcListRow(name: unknown, row: object): void {
   queryClient.setQueriesData<unknown>(
-    activeRpcNameFilter(name),
+    rpcNameFilter(name),
     (old) => (Array.isArray(old) ? upsertIntoList(old, asRow(row)) : old),
   );
 }
@@ -248,7 +100,7 @@ export function upsertRpcListRow(name: unknown, row: object): void {
 export function removeRpcListRow(name: unknown, id: unknown): void {
   const key = String(id);
   queryClient.setQueriesData<unknown>(
-    activeRpcNameFilter(name),
+    rpcNameFilter(name),
     (old) => {
       if (!Array.isArray(old)) return old;
       const next = old.filter((entry) => !rowMatchesKey(entry, key));
@@ -264,7 +116,7 @@ export function upsertRpcPageRow(
   row: object,
 ): void {
   queryClient.setQueriesData<unknown>(
-    activeRpcNameFilter(name),
+    rpcNameFilter(name),
     (old) => {
       if (!old || typeof old !== "object" || Array.isArray(old)) return old;
       const page = old as Record<string, unknown>;
@@ -282,7 +134,7 @@ export function removeRpcPageRow(
 ): void {
   const key = String(id);
   queryClient.setQueriesData<unknown>(
-    activeRpcNameFilter(name),
+    rpcNameFilter(name),
     (old) => {
       if (!old || typeof old !== "object" || Array.isArray(old)) return old;
       const page = old as Record<string, unknown>;
@@ -293,14 +145,3 @@ export function removeRpcPageRow(
     },
   );
 }
-
-export const queryPersistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
-  persister,
-  maxAge: DAY_MS,
-  // Version-bust the persisted cache on deploys so schema changes in query
-  // payloads never hydrate stale shapes.
-  buster: APP_VERSION,
-  dehydrateOptions: {
-    shouldDehydrateQuery: (query) => query.state.status === "success",
-  },
-};

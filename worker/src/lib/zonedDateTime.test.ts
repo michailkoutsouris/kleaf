@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appointmentUtcRange, zonedDateTimeToUtc } from "./zonedDateTime";
+import { addDays, addMonths, appointmentUtcRange, dateInTimeZone, startOfDayInTimeZone, zonedDateTimeToUtc } from "./zonedDateTime";
 
 describe("zonedDateTimeToUtc", () => {
   it("converts Athens wall time using the date-specific offset", () => {
@@ -18,5 +18,30 @@ describe("zonedDateTimeToUtc", () => {
       durationMinutes: 30,
       timeZone: "Europe/Athens",
     })).toBeNull();
+  });
+});
+
+describe("business days", () => {
+  it("start at midnight in the business time zone, or at its first hour when DST skips midnight", () => {
+    expect(new Date(startOfDayInTimeZone("2026-11-25", "America/Los_Angeles")).toISOString()).toBe("2026-11-25T08:00:00.000Z");
+    expect(new Date(startOfDayInTimeZone("2026-11-25", "Pacific/Auckland")).toISOString()).toBe("2026-11-24T11:00:00.000Z");
+    // Chile moves its clocks from 00:00 to 01:00 on 6 September 2026.
+    expect(new Date(startOfDayInTimeZone("2026-09-06", "America/Santiago")).toISOString()).toBe("2026-09-06T04:00:00.000Z");
+    expect(startOfDayInTimeZone("not a date", "UTC")).toBeNaN();
+  });
+
+  it("are the local date of a moment, and move by whole days and months as calendar dates", () => {
+    const lateEvening = Date.parse("2026-12-01T07:30:00Z"); // 23:30 on 30 November in Los Angeles
+    expect(dateInTimeZone("America/Los_Angeles", lateEvening)).toBe("2026-11-30");
+    expect(dateInTimeZone("Pacific/Auckland", lateEvening)).toBe("2026-12-01");
+    expect(addDays("2026-02-28", 1)).toBe("2026-03-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+    // A month-end date stays in its target month (STA-2): it never runs on into the next one.
+    expect(addMonths("2026-11-30", 3)).toBe("2027-02-28");
+    expect(addMonths("2027-01-31", 1)).toBe("2027-02-28");
+    expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+    expect(addMonths("2027-03-31", 1)).toBe("2027-04-30");
+    expect(addMonths("2027-01-15", 12)).toBe("2028-01-15");
+    expect(addMonths("2027-03-31", -1)).toBe("2027-02-28");
   });
 });

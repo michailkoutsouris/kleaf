@@ -14,7 +14,8 @@ import {
 import { PricingSummary } from "@/components/ui/pricing-summary";
 import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
 import { Wallet, X } from "@/components/ui/phosphor-icons";
-import { getLanguage, t } from "@/lib/i18n";
+import { formatDate } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Bill, PurchaseOrder } from "@/lib/storage";
@@ -64,8 +65,6 @@ interface BillDetailDialogProps {
   /** The list-row summary — paints instantly while the full record loads. */
   bill: Bill | null;
   supplierName: string;
-  /** Whether the viewer may change payment (adds the "Manage payment" sidecar). */
-  canManage?: boolean;
   /** Called after a successful payment change from the sidecar. */
   onSaved?: () => void;
 }
@@ -76,14 +75,12 @@ export function BillDetailDialog({
   onClose,
   bill,
   supplierName,
-  canManage = false,
   onSaved,
 }: BillDetailDialogProps) {
-  const locale = getLanguage() === "el" ? "el-GR" : "en-US";
 
   // Payment management is offered as a sidecar pane beside the read-only view.
   const sidecarActions: SidecarAction[] =
-    canManage && bill
+    bill
       ? [
           {
             id: "payment",
@@ -116,7 +113,7 @@ export function BillDetailDialog({
 
   const items = useMemo(() => full?.items ?? [], [full]);
   const money = (value: number) =>
-    formatMoney(value, full?.currency, { locale });
+    formatMoney(value, full?.currency);
 
   // Oldest-first list of payment-status / paid-amount changes, from creation
   // onward. Each event carries the cumulative amount paid at that point.
@@ -153,7 +150,7 @@ export function BillDetailDialog({
   }, [activity]);
 
   const formatDateTime = (ms: number) =>
-    new Date(ms).toLocaleString(locale, {
+    formatDate(ms, {
       day: "2-digit",
       month: "short",
       year: "numeric",

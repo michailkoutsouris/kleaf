@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldWarning } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -29,7 +29,8 @@ import {
   type InventorySupplierPaymentTerms,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { businessCountryAlpha3 } from "@/lib/business-countries";
+import { t } from "@/lib/i18n";
 import { measureAsync } from "@/lib/performanceMarks";
 import {
   Plus,
@@ -47,13 +48,10 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
+import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
+import { taxIdWarning } from "@/lib/tax-id-warning";
 import { inventorySupplierProfileSchema, validateInput } from "@/lib/validation";
 import { cn } from "@/lib/utils";
-import {
-  addressValueToSupplierFields,
-  buildSupplierAddressValue,
-} from "@/shared/address";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 
 interface SupplierDialogProps {
@@ -117,11 +115,9 @@ const SupplierDialog = ({
   const [mobile, setMobile] = useState("");
   const [website, setWebsite] = useState("");
   const [address, setAddress] = useState("");
-  const [addressSearchInput, setAddressSearchInput] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState("GRC");
-  const addressLanguage = getLanguage() === "el" ? "el" : "en";
+  const [country, setCountry] = useState(businessCountryAlpha3);
 
   // Form state - Financial
   const [paymentTerms, setPaymentTerms] =
@@ -129,7 +125,7 @@ const SupplierDialog = ({
   const [paymentMethod, setPaymentMethod] =
     useState<InventorySupplierPaymentMethod>("bank_transfer");
   const [creditLimit, setCreditLimit] = useState<string>("");
-  const [currency, setCurrency] = useState("EUR");
+  const [currency, setCurrency] = useState<string | null>(null);
   const [bankName, setBankName] = useState("");
   const [bankIban, setBankIban] = useState("");
 
@@ -174,10 +170,9 @@ const SupplierDialog = ({
         setMobile(supplier.mobile || "");
         setWebsite(supplier.website || "");
         setAddress(supplier.address || "");
-        setAddressSearchInput("");
         setCity(supplier.city || "");
         setPostalCode(supplier.postalCode || "");
-        setCountry(supplier.country || "GRC");
+        setCountry(supplier.country || businessCountryAlpha3());
         setPaymentTerms(supplier.paymentTerms);
         setPaymentMethod(supplier.paymentMethod);
         setCreditLimit(supplier.creditLimit?.toString() || "");
@@ -199,10 +194,9 @@ const SupplierDialog = ({
         setMobile("");
         setWebsite("");
         setAddress("");
-        setAddressSearchInput("");
         setCity("");
         setPostalCode("");
-        setCountry("GRC");
+        setCountry(businessCountryAlpha3());
         setPaymentTerms("net_30");
         setPaymentMethod("bank_transfer");
         setCreditLimit("");
@@ -258,6 +252,8 @@ const SupplierDialog = ({
     setContacts(newContacts);
   };
 
+  const taxIdHint = taxIdWarning(country, taxId);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -276,7 +272,8 @@ const SupplierDialog = ({
       const validation = validateInput(inventorySupplierProfileSchema, {
         name: sanitizeText(name, 100),
         legalName: sanitizeText(legalName, 200) || undefined,
-        taxId: sanitizeTaxId(taxId) || undefined,
+        // Saved as typed: the tax-ID check only warns (taxIdHint).
+        taxId: taxId.trim() || undefined,
         taxOffice: sanitizeText(taxOffice, 100) || undefined,
         supplierType,
         notes: sanitizeText(notes, 2000) || undefined,
@@ -292,7 +289,7 @@ const SupplierDialog = ({
         paymentTerms,
         paymentMethod,
         creditLimit: creditLimit ? parseFloat(creditLimit) : undefined,
-        currency: sanitizeText(currency, 10) || organizationCurrency,
+        currency: sanitizeText(currency ?? "", 10) || organizationCurrency || undefined,
         bankName: sanitizeText(bankName, 200) || undefined,
         bankIban: sanitizeText(bankIban.toUpperCase(), 50) || undefined,
         contacts: contacts
@@ -319,6 +316,7 @@ const SupplierDialog = ({
 
       const supplierData: Partial<InventorySupplier> = {
         id: supplier?.id,
+        version: supplier?.version,
         name: validation.data.name,
         legalName: validation.data.legalName,
         taxId: validation.data.taxId,
@@ -485,7 +483,9 @@ const SupplierDialog = ({
                     onChange={(e) => setTaxId(e.target.value)}
                     placeholder={t("Enter tax ID")}
                     maxLength={30}
+                    aria-describedby={taxIdHint ? "taxId-warning" : undefined}
                   />
+                  {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
                 </Field>
 
                 {/* Tax Office */}
@@ -617,34 +617,16 @@ const SupplierDialog = ({
                 />
               </Field>
 
-              {/* Address */}
-              <Field>
-                <FieldLabel htmlFor="supplier-address-autocomplete">{t("Address")}</FieldLabel>
-                <AddressAutocomplete
-                  id="supplier-address-autocomplete"
-                  address={buildSupplierAddressValue(
-                    {
-                      address,
-                      city,
-                      postalCode,
-                      country,
-                    },
-                    addressLanguage,
-                  )}
-                  setAddress={(nextAddress) => {
-                    const nextFields = addressValueToSupplierFields(nextAddress);
-                    setAddress(nextFields.address);
-                    setCity(nextFields.city);
-                    setPostalCode(nextFields.postalCode);
-                    setCountry(nextFields.country);
-                  }}
-                  searchInput={addressSearchInput}
-                  setSearchInput={setAddressSearchInput}
-                  dialogTitle={t("Address details")}
-                  placeholder={t("Enter street address")}
-                  preserveCountryOnClear
-                />
-              </Field>
+              <AddressFields
+                idPrefix="supplier"
+                value={{ address, city, postalCode, country }}
+                onChange={(patch) => {
+                  if (patch.address !== undefined) setAddress(patch.address);
+                  if (patch.city !== undefined) setCity(patch.city);
+                  if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+                  if (patch.country !== undefined) setCountry(patch.country);
+                }}
+              />
             </TabbedFormContent>
 
             {/* Financial Tab */}
@@ -725,7 +707,7 @@ const SupplierDialog = ({
                   <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
                   <CurrencySelect
                     id="currency"
-                    value={currency}
+                    value={currency ?? undefined}
                     onValueChange={setCurrency}
                   />
                 </Field>

@@ -10,18 +10,6 @@ import type {
 const useRpcQueryMock = vi.fn();
 const toastSpy = vi.fn();
 
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({
-    hasOrganization: true,
-  }),
-}));
-
-vi.mock("@/hooks/useOrgRole", () => ({
-  useOrgRole: () => ({
-    canEdit: true,
-  }),
-}));
-
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
 }));
@@ -374,6 +362,14 @@ describe("/operations/products-services", () => {
 
     expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
+  });
+
+  it("keeps the rows it loaded last when a refresh fails, and says so", async () => {
+    setRpcResponses({ catalogError: new Error("The business file is locked.") });
+    render(<ProductsServices />);
+
+    expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
+    expect(screen.getByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();
   });
 
   it("shows the route skeleton instead of empty states before the first page-data result resolves", () => {

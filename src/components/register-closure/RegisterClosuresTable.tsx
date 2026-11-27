@@ -19,8 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Pencil, Trash2, Check, Eye, X } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
-import { t, getLanguage } from "@/lib/i18n";
-import { format, subDays, subMonths } from "date-fns";
+import { formatDate } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import { formatISO, subDays, subMonths } from "date-fns";
 import { cn } from "@/lib/utils";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RegisterClosureWarningDialog from "./RegisterClosureWarningDialog";
@@ -45,6 +46,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -62,16 +64,10 @@ interface RegisterClosuresTableProps {
   /** LOC- publicId → display name, for the location line under each date. */
   locationNames?: Record<string, string>;
   onEdit: (closure: RegisterClosureRecord) => void;
-  canManage?: boolean;
 }
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
 
-const formatAmount = (value: number) =>
-  `€${value.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
 
 const roundAmount = (value: number) => Math.round(value * 100) / 100;
 
@@ -90,27 +86,22 @@ const formatDateDisplay = (dateString: string) => {
   const parsedDate = parseDateString(dateString);
   if (!parsedDate) return dateString;
 
-  const locale = getLanguage() === "en" ? "en-GB" : "el-GR";
-  return new Date(`${parsedDate}T00:00:00`).toLocaleDateString(locale, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return formatDate(new Date(`${parsedDate}T00:00:00`));
 };
 
 function getTimeSpanCutoff(span: string): string | null {
   const now = new Date();
   switch (span) {
     case "7d":
-      return format(subDays(now, 7), "yyyy-MM-dd");
+      return formatISO(subDays(now, 7), { representation: "date" });
     case "30d":
-      return format(subDays(now, 30), "yyyy-MM-dd");
+      return formatISO(subDays(now, 30), { representation: "date" });
     case "3m":
-      return format(subMonths(now, 3), "yyyy-MM-dd");
+      return formatISO(subMonths(now, 3), { representation: "date" });
     case "6m":
-      return format(subMonths(now, 6), "yyyy-MM-dd");
+      return formatISO(subMonths(now, 6), { representation: "date" });
     case "1y":
-      return format(subMonths(now, 12), "yyyy-MM-dd");
+      return formatISO(subMonths(now, 12), { representation: "date" });
     default:
       return null;
   }
@@ -124,9 +115,9 @@ const RegisterClosuresTable = ({
   baseRegisterAmount,
   locationNames,
   onEdit,
-  canManage = true,
 }: RegisterClosuresTableProps) => {
   const { toast } = useToast();
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(
     new Set(),
@@ -179,9 +170,9 @@ const RegisterClosuresTable = ({
 
   // ── Visible suggestions ──────────────────────────────────────────
   const visibleSuggestions = useMemo(() => {
-    if (!showSuggestions || !canManage) return [];
+    if (!showSuggestions) return [];
     return suggestions.filter((s) => !dismissedSuggestions.has(s.date));
-  }, [suggestions, showSuggestions, canManage, dismissedSuggestions]);
+  }, [suggestions, showSuggestions, dismissedSuggestions]);
 
   // ── Handlers ─────────────────────────────────────────────────────
   const handleDelete = (closure: RegisterClosureRecord) => {
@@ -469,37 +460,35 @@ const RegisterClosuresTable = ({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <div
-            className="flex items-center justify-end gap-1"
-            onClick={(event) => event.stopPropagation()}
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div
+          className="flex items-center justify-end gap-1"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <DataTableIconActionButton
+            aria-label={t("Edit Closure")}
+            onClick={() => onEdit(row.original)}
           >
-            <DataTableIconActionButton
-              aria-label={t("Edit Closure")}
-              onClick={() => onEdit(row.original)}
-            >
-              <Pencil className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              aria-label={t("Delete")}
-              onClick={() => handleDelete(row.original)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+            <Pencil className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            aria-label={t("Delete")}
+            onClick={() => handleDelete(row.original)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
     return defs;
-  }, [canManage, locationNames, onEdit, periodFilterOptions]);
+  }, [locationNames, onEdit, periodFilterOptions, currencyCode]);
 
   const table = useReactTable({
     data: closures,
@@ -577,25 +566,23 @@ const RegisterClosuresTable = ({
         <TableCell>
           <Badge variant="secondary">{t("Suggested")}</Badge>
         </TableCell>
-        {canManage ? (
-          <DataTableActionsCell>
-            <DataTableIconActionButton
-              aria-label={t("Accept suggestion")}
-              onClick={() => void handleAcceptSuggestion(suggestion)}
-              disabled={isAccepting}
-            >
-              <Check className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              aria-label={t("Dismiss suggestion")}
-              onClick={() => handleDismissSuggestion(suggestion.date)}
-              disabled={isAccepting}
-            >
-              <X className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </DataTableActionsCell>
-        ) : null}
+        <DataTableActionsCell>
+          <DataTableIconActionButton
+            aria-label={t("Accept suggestion")}
+            onClick={() => void handleAcceptSuggestion(suggestion)}
+            disabled={isAccepting}
+          >
+            <Check className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            aria-label={t("Dismiss suggestion")}
+            onClick={() => handleDismissSuggestion(suggestion.date)}
+            disabled={isAccepting}
+          >
+            <X className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </DataTableActionsCell>
       </TableRow>
     );
   });

@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { formatMoney } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -15,12 +16,7 @@ import { cn } from "@/lib/utils";
 const EPSILON = 0.005;
 
 const formatAmount = (value: number, currencyCode?: string | null) =>
-  new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: currencyCode || "EUR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  formatMoney(value, currencyCode, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /* ------------------------------------------------------------------ */
 /*  VarianceText — signed, tinted amount                               */
@@ -68,7 +64,7 @@ export function VarianceStatusBadge({ variance }: { variance: number }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  ReconciliationHint — compact "Expected €X · ±€Y" under an input    */
+/*  ReconciliationHint — compact "Expected X · ±Y" under an input      */
 /* ------------------------------------------------------------------ */
 
 export function ReconciliationHint({

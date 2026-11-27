@@ -51,6 +51,8 @@ dump_*.sql
 *.backup
 *.dump
 *.lmkorvin
+# Business files (encrypted, but never committed)
+*.korvin/
 
 # Docker runtime and override files
 docker-compose.override.yml
@@ -96,3 +98,8 @@ tools/.demo-org.json
 
 # Marketing site build output (vite.config.site.ts)
 dist-site
+
+# Desktop shell build output and Playwright results
+desktop/build/
+worker/build/
+test-results/

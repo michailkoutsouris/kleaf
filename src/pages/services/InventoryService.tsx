@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { t, getLanguage } from "@/lib/i18n";
+import { businessToday, formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import {
   Plus,
   AlertTriangle,
@@ -21,17 +21,19 @@ import {
 } from "@/lib/storage";
 import InventoryItemsTable from "@/components/inventory/InventoryItemsTable";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
+import { ImportDialog, OPENING_STOCK_IMPORT } from "@/components/import/ImportDialog";
 import CategoriesManager from "@/components/inventory/CategoriesManager";
 import StockMovementsTable from "@/components/inventory/StockMovementsTable";
 import StockAdjustmentDialog from "@/components/inventory/StockAdjustmentDialog";
 import StockCountDialog from "@/components/inventory/StockCountDialog";
+import { CountDueTable } from "@/components/inventory/CountDueTable";
 import StockTransferDialog from "@/components/inventory/StockTransferDialog";
 import { TrackingDialog } from "@/components/inventory/TrackingDialog";
 import { createReplenishmentDraft } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
@@ -40,11 +42,10 @@ import {
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useAuth } from "@/context/AuthContext";
 import { downloadCsv } from "@/lib/csv-export";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type InventoryPageMetrics = {
   totalItems: number;
@@ -55,12 +56,11 @@ type InventoryPageMetrics = {
 };
 
 const InventoryService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [replenishing, setReplenishing] = useState(false);
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | undefined>(
     undefined,
   );
@@ -115,7 +115,6 @@ const InventoryService = () => {
   } = useRpcQuery<InventorySupplier[]>(
     api.inventory.listInventorySuppliers,
     {},
-    { enabled: hasOrganization },
   );
   const {
     data: categoriesData,
@@ -124,7 +123,6 @@ const InventoryService = () => {
   } = useRpcQuery<InventoryCategory[]>(
     api.inventory.listInventoryCategories,
     {},
-    { enabled: hasOrganization },
   );
   const {
     data: itemsData,
@@ -133,7 +131,6 @@ const InventoryService = () => {
   } = useRpcQuery<InventoryItem[]>(
     api.inventory.listInventoryItems,
     {},
-    { enabled: hasOrganization },
   );
 
   const suppliers = useMemo(
@@ -197,6 +194,11 @@ const InventoryService = () => {
     setCountStockDialogOpen(true);
   };
 
+  const handleCountDueItem = (itemId: string) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    if (item) handleCountStock(item);
+  };
+
   const handleCloseAdjustStock = () => {
     setAdjustStockDialogOpen(false);
     setAdjustingItem(null);
@@ -215,6 +217,16 @@ const InventoryService = () => {
   const [trackingItem, setTrackingItem] = useState<InventoryItem | null>(null);
   const handleViewTracking = (item: InventoryItem) => setTrackingItem(item);
 
+  // A link to one item's lots (Needs attention's expiring lots) opens them.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedLotsItemId = searchParams.get("lots");
+  useEffect(() => {
+    const linked = linkedLotsItemId ? items.find((item) => item.id === linkedLotsItemId) : undefined;
+    if (!linked) return;
+    setTrackingItem(linked);
+    setSearchParams({}, { replace: true });
+  }, [linkedLotsItemId, items, setSearchParams]);
+
   const handleCloseTransfer = () => {
     setTransferDialogOpen(false);
     setTransferringItem(null);
@@ -222,7 +234,7 @@ const InventoryService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-inventory-${new Date().toISOString().slice(0, 10)}.csv`,
+      `lm-korvin-inventory-${businessToday()}.csv`,
       [
         t("SKU"),
         t("Name"),
@@ -294,37 +306,39 @@ const InventoryService = () => {
   }, [toast, navigate]);
 
   useSetPageActions(
-    canEdit ? (
-      <>
-        {lowStockCount > 0 ? (
-          <Button
-            variant="outline"
-            onClick={handleReplenish}
-            disabled={replenishing}
-          >
-            <Truck className="h-4 w-4" />
-            {replenishing
-              ? t("Creating…")
-              : `${t("Replenish")} (${lowStockCount})`}
-          </Button>
-        ) : null}
-        <Button onClick={handleAddItem}>
-          <AnimatedAddIcon />
-          {t("Add Item")}
-        </Button>
+    <>
+      {lowStockCount > 0 ? (
         <Button
           variant="outline"
-          size="icon"
-          className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-          aria-label={t("Export CSV")}
-          title={t("Export CSV")}
-          onClick={handleExportCsv}
-          disabled={items.length === 0}
+          onClick={handleReplenish}
+          disabled={replenishing}
         >
-          <Upload className="h-4 w-4" />
+          <Truck className="h-4 w-4" />
+          {replenishing
+            ? t("Creating…")
+            : `${t("Replenish")} (${lowStockCount})`}
         </Button>
-      </>
-    ) : null,
+      ) : null}
+      <Button variant="outline" onClick={() => setImportOpen(true)}>
+        <Upload className="h-4 w-4" />
+        {t("Import opening stock")}
+      </Button>
+      <Button onClick={handleAddItem}>
+        <AnimatedAddIcon />
+        {t("Add Item")}
+      </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
+        aria-label={t("Export CSV")}
+        title={t("Export CSV")}
+        onClick={handleExportCsv}
+        disabled={items.length === 0}
+      >
+        <Upload className="h-4 w-4" />
+      </Button>
+    </>,
   );
 
   const metrics = useMemo<InventoryPageMetrics>(() => {
@@ -343,18 +357,8 @@ const InventoryService = () => {
     };
   }, [items]);
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat(
-      getLanguage() === "el" ? "el-GR" : "en-US",
-    ).format(num);
-  };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(getLanguage() === "el" ? "el-GR" : "en-US", {
-      style: "currency",
-      currency: "EUR",
-    }).format(amount);
-  };
+  const { formatAmount: formatCurrency } = useOrganizationCurrency();
 
   const showInitialSkeleton = inventoryInitialLoading;
 
@@ -372,14 +376,6 @@ const InventoryService = () => {
           <ServicePageInitialSkeleton
             metricsCount={5}
             metricsGridClassName="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
-          />
-        }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to unlock inventory items, categories and stock movement tracking.",
-            )}
           />
         }
         metrics={
@@ -433,13 +429,12 @@ const InventoryService = () => {
                 {t("Categories")} ({categories.length})
               </TabsTrigger>
               <TabsTrigger value="movements">{t("Stock Movements")}</TabsTrigger>
+              <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
             </TabsList>
           </div>
 
           {inventoryServerError ? (
-            <p className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground">
-              {t("Showing local inventory data while sync retries.")}
-            </p>
+            <StaleDataNotice />
           ) : null}
 
           <TabsContent value="items" className="space-y-4">
@@ -454,12 +449,10 @@ const InventoryService = () => {
                       "Create your first inventory item to start tracking stock movements.",
                     )}
                     action={
-                      canEdit ? (
-                        <Button onClick={handleAddItem}>
-                          <Plus className="h-4 w-4" />
-                          {t("Add Item")}
-                        </Button>
-                      ) : null
+                      <Button onClick={handleAddItem}>
+                        <Plus className="h-4 w-4" />
+                        {t("Add Item")}
+                      </Button>
                     }
                   />
                 </CardContent>
@@ -474,7 +467,6 @@ const InventoryService = () => {
                 onTransferStock={handleTransferStock}
                 onViewTracking={handleViewTracking}
                 onUpdate={() => {}}
-                canManage={canEdit}
               />
             )}
           </TabsContent>
@@ -488,54 +480,50 @@ const InventoryService = () => {
             <SectionHeader className="pt-1" title={t("Movement log")} />
             <StockMovementsTable refreshNonce={movementsNonce} />
           </TabsContent>
+
+          <TabsContent value="counts-due" className="space-y-4">
+            <SectionHeader className="pt-1" title={t("Cycle counting")} />
+            <CountDueTable onCount={handleCountDueItem} />
+          </TabsContent>
         </Tabs>
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <InventoryItemDialog
-          open={itemDialogOpen}
-          onClose={handleCloseItemDialog}
-          item={editingItem}
-          categories={categories}
-          availableSuppliers={suppliers}
-          onUpdate={() => {}}
-        />
-      ) : null}
+      <ImportDialog kind={OPENING_STOCK_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <InventoryItemDialog
+        open={itemDialogOpen}
+        onClose={handleCloseItemDialog}
+        item={editingItem}
+        categories={categories}
+        availableSuppliers={suppliers}
+        onUpdate={() => {}}
+      />
 
-      {hasOrganization && canEdit ? (
-        <StockAdjustmentDialog
-          open={adjustStockDialogOpen}
-          onClose={handleCloseAdjustStock}
-          item={adjustingItem}
-          onUpdate={() => {}}
-        />
-      ) : null}
+      <StockAdjustmentDialog
+        open={adjustStockDialogOpen}
+        onClose={handleCloseAdjustStock}
+        item={adjustingItem}
+        onUpdate={() => {}}
+      />
 
-      {hasOrganization && canEdit ? (
-        <StockCountDialog
-          open={countStockDialogOpen}
-          onClose={handleCloseCountStock}
-          item={countingItem}
-          onUpdate={() => {}}
-        />
-      ) : null}
+      <StockCountDialog
+        open={countStockDialogOpen}
+        onClose={handleCloseCountStock}
+        item={countingItem}
+        onUpdate={() => {}}
+      />
 
-      {hasOrganization ? (
-        <TrackingDialog
-          open={trackingItem !== null}
-          onClose={() => setTrackingItem(null)}
-          item={trackingItem}
-        />
-      ) : null}
+      <TrackingDialog
+        open={trackingItem !== null}
+        onClose={() => setTrackingItem(null)}
+        item={trackingItem}
+      />
 
-      {hasOrganization && canEdit ? (
-        <StockTransferDialog
-          open={transferDialogOpen}
-          onClose={handleCloseTransfer}
-          item={transferringItem}
-          onUpdate={() => {}}
-        />
-      ) : null}
+      <StockTransferDialog
+        open={transferDialogOpen}
+        onClose={handleCloseTransfer}
+        item={transferringItem}
+        onUpdate={() => {}}
+      />
     </>
   );
 };

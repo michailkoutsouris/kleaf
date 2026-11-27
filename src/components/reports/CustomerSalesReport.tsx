@@ -36,15 +36,16 @@ import {
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { formatDate } from "@/lib/formats";
 import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
-import { t } from "@/lib/i18n";
-import { format } from "date-fns";
-import { el } from "date-fns/locale";
+import { t, useLanguage } from "@/lib/i18n";
+import { pickWording } from "@/shared/tax-engine";
 import {
   Building2,
   Invoice,
   Truck,
   User,
+  ClipboardList,
   Pencil,
   Trash2,
   ShoppingCart,
@@ -54,6 +55,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "@/components/ui/phosphor-icons";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const normalizeCustomerSalePaymentMethod = (
   paymentMethod: string | undefined,
@@ -103,9 +105,7 @@ const formatSaleDate = (date: string | undefined | null): string => {
   let formattedDate = "-";
   try {
     if (date) {
-      formattedDate = format(new Date(date), "dd/MM/yyyy", {
-        locale: el,
-      });
+      formattedDate = formatDate(date);
     }
   } catch (error) {
     console.error("Error formatting date:", date, error);
@@ -117,23 +117,25 @@ interface CustomerSalesReportProps {
   customers: Customer[];
   sales: CustomerSaleRecord[];
   loading?: boolean;
-  canManage?: boolean;
   onEditSale?: (sale: CustomerSaleRecord) => void;
   onDeleteSale?: (sale: CustomerSaleRecord, customerName: string) => void;
   onSendForInvoicing?: (sale: CustomerSaleRecord) => void;
   onIssueDeliveryNote?: (sale: CustomerSaleRecord) => void;
+  onFiscalDocuments?: (sale: CustomerSaleRecord) => void;
 }
 
 const CustomerSalesReport = ({
   customers,
   sales,
   loading = false,
-  canManage = true,
   onEditSale,
   onDeleteSale,
   onSendForInvoicing,
   onIssueDeliveryNote,
+  onFiscalDocuments,
 }: CustomerSalesReportProps) => {
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
+  const language = useLanguage();
   const customerLookup = useMemo(() => {
     const map = new Map<string, Customer>();
     customers.forEach((customer) => {
@@ -157,11 +159,9 @@ const CustomerSalesReport = ({
     [sales],
   );
 
-  const canManageRows =
-    canManage &&
-    Boolean(
-      onEditSale || onDeleteSale || onSendForInvoicing || onIssueDeliveryNote,
-    );
+  const canManageRows = Boolean(
+    onEditSale || onDeleteSale || onSendForInvoicing || onIssueDeliveryNote || onFiscalDocuments,
+  );
 
   const columns = useMemo<ColumnDef<CustomerSaleRecord>[]>(() => {
     const defs: ColumnDef<CustomerSaleRecord>[] = [
@@ -207,9 +207,7 @@ const CustomerSalesReport = ({
           let dateMatch = false;
           try {
             if (sale.date) {
-              const formattedDate = format(new Date(sale.date), "dd/MM/yyyy", {
-                locale: el,
-              });
+              const formattedDate = formatDate(sale.date);
               dateMatch = formattedDate.includes(searchTerm);
             }
           } catch {
@@ -387,14 +385,14 @@ const CustomerSalesReport = ({
           return (
             <div className="text-right">
               <DataTableAmountText>
-                €{Number(sale.amount).toFixed(2)}
+                {formatAmount(sale.amount)}
               </DataTableAmountText>
               {sale.paymentStatus === "unpaid" ||
               sale.paymentStatus === "partial" ? (
                 <div className="mt-0.5 text-xs font-medium text-amber-600 dark:text-amber-500">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
-                    : `${t("Outstanding")}: €${Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0)).toFixed(2)}`}
+                    : `${t("Outstanding")}: ${formatAmount(Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0)))}`}
                 </div>
               ) : null}
             </div>
@@ -483,6 +481,15 @@ const CustomerSalesReport = ({
                   <Truck className="h-4 w-4" />
                 </DataTableIconActionButton>
               ) : null}
+              {onFiscalDocuments ? (
+                <DataTableIconActionButton
+                  onClick={() => onFiscalDocuments(sale)}
+                  aria-label={t("Recorded fiscal documents")}
+                  title={t("Recorded fiscal documents")}
+                >
+                  <ClipboardList className="h-4 w-4" />
+                </DataTableIconActionButton>
+              ) : null}
               {onEditSale ? (
                 <DataTableIconActionButton
                   onClick={() => onEditSale(sale)}
@@ -510,12 +517,14 @@ const CustomerSalesReport = ({
 
     return defs;
   }, [
+    currencyCode,
     canManageRows,
     customerLookup,
     customers,
     onDeleteSale,
     onEditSale,
     onIssueDeliveryNote,
+    onFiscalDocuments,
     onSendForInvoicing,
   ]);
 
@@ -586,7 +595,7 @@ const CustomerSalesReport = ({
                 {t("Discount")}
               </DataTableExpandedTableHead>
               <DataTableExpandedTableHead className="text-right">
-                {t("VAT")}
+                {t("Tax")}
               </DataTableExpandedTableHead>
               <DataTableExpandedTableHead className="text-right">
                 {t("Line total")}
@@ -613,22 +622,32 @@ const CustomerSalesReport = ({
                   </TableCell>
                   <TableCell className="text-right">
                     <DataTableAmountText>
-                      €{Number(item.unitPrice).toFixed(2)}
+                      {formatAmount(item.unitPrice)}
                     </DataTableAmountText>
                   </TableCell>
                   <TableCell className="text-right">
                     <DataTableAmountText>
-                      €{Number(item.discountAmount ?? 0).toFixed(2)}
+                      {formatAmount(item.discountAmount ?? 0)}
                     </DataTableAmountText>
                   </TableCell>
                   <TableCell className="text-right">
-                    <DataTableNumericText>
-                      {Number(item.vatRate ?? 0).toFixed(2)}%
-                    </DataTableNumericText>
+                    <DataTableAmountText>
+                      {formatAmount(item.taxAmount ?? 0)}
+                    </DataTableAmountText>
+                    {item.taxes?.length ? (
+                      <DataTableSecondaryText>
+                        {item.taxes
+                          .map((tax) => {
+                            const note = pickWording(tax.note, language);
+                            return note ? `${pickWording(tax.label, language)}: ${note}` : pickWording(tax.label, language);
+                          })
+                          .join(" · ")}
+                      </DataTableSecondaryText>
+                    ) : null}
                   </TableCell>
                   <TableCell className="text-right">
                     <DataTableAmountText>
-                      €{Number(item.lineTotal).toFixed(2)}
+                      {formatAmount(item.lineTotal)}
                     </DataTableAmountText>
                   </TableCell>
                 </TableRow>

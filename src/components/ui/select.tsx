@@ -2,6 +2,7 @@ import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "@/components/ui/phosphor-icons";
 
+import { useFieldLabelId } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
@@ -13,21 +14,25 @@ const SelectValue = SelectPrimitive.Value;
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
-  <SelectPrimitive.Trigger
-    ref={ref}
-    className={cn(
-      "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground hover:border-border-strong/70 focus:border-ring focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
-      className
-    )}
-    {...props}
-  >
-    {children}
-    <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 opacity-50" />
-    </SelectPrimitive.Icon>
-  </SelectPrimitive.Trigger>
-));
+>(({ className, children, ...props }, ref) => {
+  const fieldLabelId = useFieldLabelId();
+  return (
+    <SelectPrimitive.Trigger
+      ref={ref}
+      aria-labelledby={props["aria-label"] ? undefined : fieldLabelId}
+      className={cn(
+        "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground hover:border-border-strong/70 focus:border-ring focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+        className
+      )}
+      {...props}
+    >
+      {children}
+      <SelectPrimitive.Icon asChild>
+        <ChevronDown className="h-4 w-4 opacity-50" />
+      </SelectPrimitive.Icon>
+    </SelectPrimitive.Trigger>
+  );
+});
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
 
 const SelectScrollUpButton = React.forwardRef<

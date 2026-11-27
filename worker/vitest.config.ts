@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts", "src/**/*.test.ts"],
-    exclude: ["node_modules/**", "dist/**", "tests/**/*.runtime.test.ts"],
+    exclude: ["node_modules/**", "dist/**", "tests/local/**"],
     restoreMocks: true,
   },
 });

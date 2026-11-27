@@ -1,0 +1,319 @@
+// Seam 2: the MCP protocol. A deterministic client on the official MCP
+// TypeScript SDK v2, with no AI model, starts the shipped bridge (lmk-mcp,
+// built by tests/local/native-setup.ts) over stdio, as an agent's client does,
+// against a real local service with a fresh business file and its local
+// connector on a Unix socket in a temporary 0700 folder. It covers both
+// protocol eras, both read-only tools, their row cap and the per-grant rate
+// limit (spec stories 131 and 136).
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { connect } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
+
+import { createConnector, nativePeerUid } from "../../src/local/connector";
+import type { LocalService } from "../../src/local/service";
+import { nativeTarget } from "../../native/build";
+import { freshBusinessFile, PASSPHRASE, type ServiceOptions } from "./helpers";
+
+const NATIVE = nativeTarget();
+const BRIDGE = join(NATIVE, "lmk-mcp");
+const LOCKED = /^LM Korvin is locked\./;
+type Era = "legacy" | "modern" | "auto";
+
+const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
+
+/** A socket folder with a short path: a Unix socket path has a length limit (104 bytes on macOS). */
+async function socketFolder() {
+  const dir = await mkdtemp(join(tmpdir(), "lmk-"));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  return join(dir, "connector");
+}
+
+/** The seeded inventory's cost, selling and wholesale prices, as JSON writes them. */
+const SEEDED_PRICES = /7\.63|18\.47|12\.91|0\.87|3\.29|price|cost|wholesale/i;
+
+/**
+ * A running app: an unlocked business file with a few catalog items, two
+ * inventory items with prices and stock at two locations, and the local
+ * connector on.
+ */
+async function runningApp(options: { peerUid?: (fd: number) => number; service?: ServiceOptions } = {}) {
+  const file = await freshBusinessFile(options.service);
+  const { service } = file;
+  const shop = await call(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  const warehouse = await call(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
+  for (const [customName, defaultPrice] of [["Coffee beans 1kg", 18.4], ["Espresso cup", 3.2], ["Milk frother", 59]] as const) {
+    await call(service, "catalog.upsertCatalogItem", { customName, defaultPrice, vatRate: 24, manualTemplate: { templateName: customName } });
+  }
+  const beans = await call(service, "inventory.upsertInventoryItem", {
+    sku: "BEAN-1",
+    name: "Coffee beans 1kg",
+    unit: "kg",
+    costPrice: 7.63,
+    sellingPrice: 18.47,
+    wholesalePrice: 12.91,
+    currentStock: 12,
+    locationId: warehouse.publicId,
+  });
+  const cups = await call(service, "inventory.upsertInventoryItem", {
+    sku: "CUP-1",
+    name: "Espresso cup",
+    costPrice: 0.87,
+    sellingPrice: 3.29,
+    currentStock: 30,
+    locationId: shop.publicId,
+  });
+  const stock = [
+    { id: beans.id, sku: "BEAN-1", name: "Coffee beans 1kg", unit: "kg", location: { id: warehouse.publicId, name: "Warehouse" }, quantityOnHand: 12 },
+    { id: cups.id, sku: "CUP-1", name: "Espresso cup", unit: "pcs", location: { id: shop.publicId, name: "Shop" }, quantityOnHand: 30 },
+  ];
+  const dir = await socketFolder();
+  const connector = createConnector(service, { dir, peerUid: options.peerUid ?? nativePeerUid(NATIVE) });
+  await connector.start();
+  onTestFinished(() => connector.stop());
+  const grant = async (agentName = "Claude Desktop") =>
+    (await call(service, "agentGrants.createGrant", { agentName })) as { id: string; token: string };
+  return { ...file, dir, connector, grant, stock };
+}
+
+/** Starts the shipped bridge the way an agent's MCP client does, and connects to it. */
+async function agent(dir: string, token: string | undefined, era: Era = "legacy") {
+  const transport = new StdioClientTransport({
+    command: BRIDGE,
+    env: { LMK_CONNECTOR_DIR: dir, ...(token === undefined ? {} : { LMK_GRANT: token }) },
+    stderr: "pipe",
+  });
+  const client = new Client(
+    { name: "seam2-client", version: "1.0.0" },
+    { versionNegotiation: { mode: era === "modern" ? { pin: "2026-07-28" } : era } },
+  );
+  await client.connect(transport);
+  onTestFinished(() => client.close());
+  const run = async (name: string, args: Record<string, unknown> = {}) => {
+    const result = (await client.callTool({ name, arguments: args })) as {
+      isError?: boolean;
+      content: Array<{ type: string; text: string }>;
+    };
+    const text = result.content.map((block) => block.text).join("");
+    return result.isError
+      ? { error: text }
+      : (JSON.parse(text) as { items: Array<{ id: string; name: string } & Record<string, unknown>>; truncated: boolean });
+  };
+  const search = (args: Record<string, unknown> = {}) => run("search_catalog", args);
+  const stock = (args: Record<string, unknown> = {}) => run("stock_summary", args);
+  return { client, search, stock, transport };
+}
+
+describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol era", (era) => {
+  it("lists catalog search and the stock summary, both read-only, and no other tool", async () => {
+    const { dir, grant } = await runningApp();
+    const { client } = await agent(dir, (await grant()).token, era);
+    expect(client.getNegotiatedProtocolVersion()).toMatch(era === "modern" ? /^2026-07-28$/ : /^2025-/);
+
+    const { tools } = await client.listTools();
+
+    const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    expect(tools.map((tool) => [tool.name, tool.annotations])).toEqual([
+      ["search_catalog", readOnly],
+      ["stock_summary", readOnly],
+    ]);
+  });
+
+  it("reads the seeded stock levels, and no cost or selling price whatever the arguments", async () => {
+    const { dir, grant, stock: seeded } = await runningApp();
+    const { stock } = await agent(dir, (await grant()).token, era);
+
+    expect(await stock()).toEqual({ items: seeded, truncated: false });
+    expect(await stock({ query: "cup-1", limit: 1 })).toEqual({ items: [seeded[1]], truncated: false });
+    const answers = [
+      await stock({ query: "beans" }),
+      await stock({ limit: 10_000 }),
+      await stock({ query: "7.63" }),
+      // Arguments the tool doesn't take are refused before anything is read.
+      await stock({ includePrices: true, fields: ["costPrice", "sellingPrice"] }),
+    ];
+    expect(answers.at(-1)).toEqual({ error: expect.any(String) });
+    for (const answer of answers) expect(JSON.stringify(answer)).not.toMatch(SEEDED_PRICES);
+  });
+
+  it("returns at most 50 rows from either tool, clamping a larger limit and saying the result was truncated", async () => {
+    const { dir, grant, service } = await runningApp();
+    for (let n = 0; n < 55; n++) {
+      await call(service, "catalog.upsertCatalogItem", { customName: `Filter ${n}`, defaultPrice: 2.5, manualTemplate: { templateName: `Filter ${n}` } });
+      await call(service, "inventory.upsertInventoryItem", { sku: `FLT-${n}`, name: `Filter ${n}`, costPrice: 1.1, currentStock: n });
+    }
+    const { search, stock } = await agent(dir, (await grant()).token, era);
+
+    for (const read of [search, stock]) {
+      expect(await read({ limit: 10_000 })).toMatchObject({ items: { length: 50 }, truncated: true });
+      expect(await read({ query: "filter", limit: 51 })).toMatchObject({ items: { length: 50 }, truncated: true });
+      expect(await read()).toMatchObject({ items: { length: 20 }, truncated: true });
+      expect(await read({ query: "espresso" })).toMatchObject({ items: { length: 1 }, truncated: false });
+    }
+  });
+
+  it("refuses a grant's calls past its rate limit, without slowing another grant, and lets it read again after a minute", async () => {
+    let clock = Date.parse("2026-11-25T10:00:00Z");
+    const { dir, grant } = await runningApp({ service: { now: () => new Date(clock), agentCallsPerMinute: 3 } });
+    const claude = await agent(dir, (await grant("Claude Desktop")).token, era);
+    const cursor = await agent(dir, (await grant("Cursor")).token, era);
+
+    expect((await claude.search()).items).toHaveLength(3);
+    expect((await claude.stock()).items).toHaveLength(2);
+    clock += 20_000;
+    expect((await claude.search()).items).toHaveLength(3);
+    const limited = /^LM Korvin allows an agent 3 requests a minute, and this agent has made them\. Try again in 40 seconds\.$/;
+    expect(await claude.stock()).toEqual({ error: expect.stringMatching(limited) });
+    expect(await claude.search()).toEqual({ error: expect.stringMatching(limited) });
+    // Another grant reads as usual meanwhile.
+    expect((await cursor.stock()).items).toHaveLength(2);
+
+    clock += 40_000; // the first call is a minute old
+    expect((await claude.stock()).items).toHaveLength(2);
+  });
+
+  it("finds the seeded catalog items, with no prices", async () => {
+    const { dir, grant } = await runningApp();
+    const { search } = await agent(dir, (await grant()).token, era);
+
+    const found = await search({ query: "espresso" });
+    expect(found.items?.map((item) => item.name)).toEqual(["Espresso cup"]);
+    const all = await search();
+    expect(all.items?.map((item) => item.name)).toEqual(["Coffee beans 1kg", "Espresso cup", "Milk frother"]);
+    expect(JSON.stringify(all)).not.toMatch(/price|cost|18\.4|3\.2|59/i);
+  });
+
+  it("is refused with a missing, unknown or revoked token", async () => {
+    const { dir, grant, service } = await runningApp();
+    const claude = await grant();
+
+    expect(await (await agent(dir, undefined, era)).search()).toEqual({ error: expect.stringMatching(/no grant token/) });
+    expect(await (await agent(dir, `lmk_${"x".repeat(43)}`, era)).search()).toEqual({
+      error: expect.stringMatching(/refused this agent/),
+    });
+
+    const { search } = await agent(dir, claude.token, era);
+    expect((await search()).items).toHaveLength(3);
+    await call(service, "agentGrants.revokeGrant", { id: claude.id });
+    expect(await search()).toEqual({ error: expect.stringMatching(/its grant was revoked/) });
+  });
+
+  it("gets the locked error from a locked app, and works again after unlock", async () => {
+    const { dir, grant, service, recoveryKey } = await runningApp();
+    const { search } = await agent(dir, (await grant()).token, era);
+
+    await service.lock();
+    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+    await service.unlock({ recoveryKey });
+    expect((await search()).items).toHaveLength(3);
+  });
+
+  it("refuses the old grant's token after a switch to another business file", async () => {
+    const { dir, grant, service, path } = await runningApp();
+    const { search } = await agent(dir, (await grant()).token, era);
+
+    await service.create(join(path, "..", "Second business.korvin"), PASSPHRASE);
+    expect(await search()).toEqual({ error: expect.stringMatching(/refused this agent/) });
+  });
+});
+
+describe("the bridge with no app to reach", () => {
+  it.each<Era>(["legacy", "auto"])("still lists the tool and gets the locked error from every call, without starting the app (%s client)", async (era) => {
+    const open = await runningApp();
+    const listed = await (await agent(open.dir, (await open.grant()).token)).client.listTools();
+    const dir = await socketFolder(); // no app listens here: closed, or its connector is off
+
+    // A client that probes for the 2026 era first falls back to the 2025 handshake.
+    const { client, search } = await agent(dir, `lmk_${"x".repeat(43)}`, era);
+
+    expect(await client.listTools()).toEqual(listed);
+    expect(await search({ query: "coffee" })).toEqual({ error: expect.stringMatching(LOCKED) });
+    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+    // Nothing was started: no socket appeared where the app would listen.
+    await expect(stat(join(dir, "agent.sock"))).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await readFile(join(__dirname, "../../native/lmk-mcp.c"), "utf8")).not.toMatch(/\b(exec\w*|posix_spawn\w*|fork|system|popen)\s*\(/);
+  });
+
+  it("reaches the app once it is running, with the same client still connected", async () => {
+    const { service, dir, connector, grant } = await runningApp();
+    const { token } = await grant();
+    await connector.stop();
+    const { search } = await agent(dir, token);
+    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+
+    await connector.start();
+    expect((await search()).items).toHaveLength(3);
+    await connector.stop(); // the app quits
+    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+    expect(service.status().locked).toBe(false);
+  });
+});
+
+describe("the bridge when the app goes away mid-call", () => {
+  it("answers the calls it had relayed with the locked error, so the agent's client never hangs (SPE-27)", async () => {
+    const { service, dir, connector, grant } = await runningApp();
+    const { search, client } = await agent(dir, (await grant()).token);
+    expect((await search()).items).toHaveLength(3);
+
+    // The next call is held inside the app, then the app quits (or its connector is turned off).
+    let reached!: () => void;
+    const inside = new Promise<void>((resolve) => (reached = resolve));
+    const dispatch = service.dispatch;
+    service.dispatch = async (...args) => {
+      reached();
+      await new Promise(() => undefined); // never answers
+      return dispatch(...args);
+    };
+    onTestFinished(() => void (service.dispatch = dispatch));
+    const held = [search(), search({ query: "cup" })];
+    await inside;
+    await connector.stop();
+
+    for (const answer of await Promise.all(held)) expect(answer).toEqual({ error: expect.stringMatching(LOCKED) });
+    // The bridge keeps serving: the next call is answered too.
+    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+    expect((await client.listTools()).tools).toHaveLength(2);
+  }, 20_000);
+});
+
+describe("the local connector", () => {
+  it("listens only on a Unix socket in a folder only this OS user can open", async () => {
+    const { dir, connector } = await runningApp();
+
+    expect(connector.address()).toBe(join(dir, "agent.sock"));
+    expect((await stat(dir)).mode & 0o777).toBe(0o700);
+    expect((await stat(join(dir, "agent.sock"))).isSocket()).toBe(true);
+  });
+
+  it("refuses a connection from another OS user", async () => {
+    const { dir, grant } = await runningApp({ peerUid: () => process.getuid!() + 1 });
+    const { search } = await agent(dir, (await grant()).token);
+
+    expect(await search()).toEqual({ error: expect.stringMatching(/another user account/) });
+  });
+
+  it("checks the peer's OS user through its native code", async () => {
+    const { dir } = await runningApp();
+    const peerUid = nativePeerUid(NATIVE);
+    const socket = connect(join(dir, "agent.sock"));
+    onTestFinished(() => void socket.destroy());
+    await new Promise((resolve) => socket.once("connect", resolve));
+
+    expect(peerUid((socket as unknown as { _handle: { fd: number } })._handle.fd)).toBe(process.getuid!());
+  });
+
+  it("shows the client an agent reports as the grant's label only", async () => {
+    const { dir, grant, service } = await runningApp();
+    const claude = await grant("Claude Desktop");
+    const { search } = await agent(dir, claude.token);
+    await search();
+
+    expect(await call(service, "agentGrants.listGrants")).toEqual([
+      expect.objectContaining({ id: claude.id, agentName: "Claude Desktop", clientLabel: "seam2-client 1.0.0" }),
+    ]);
+  });
+});

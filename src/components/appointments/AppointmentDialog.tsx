@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import { LocationDialog } from "@/components/locations/LocationDialog";
 import { LocationSelect } from "@/components/locations/LocationSelect";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DialogSidecarHost,
   type SidecarAction,
@@ -36,12 +35,16 @@ import {
   validateInput,
 } from "@/lib/validation";
 import {
-  sendServiceAppointmentConfirmation,
   saveServiceAppointment,
   type ServiceAppointmentRecord,
   type ServiceAppointmentStatus,
 } from "@/lib/appointments-storage";
 import { APPOINTMENT_STATUS_LABELS } from "@/components/appointments/appointment-ui";
+import { AppointmentConfirmationActions } from "@/components/appointments/AppointmentConfirmationActions";
+import { appointmentConfirmation } from "@/lib/appointment-confirmation";
+import type { LocationRecord } from "@/lib/locations-storage";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 
 const ANONYMOUS_CUSTOMER_ID = "__anonymous__";
 
@@ -94,7 +97,6 @@ export default function AppointmentDialog({
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [customerId, setCustomerId] = useState(ANONYMOUS_CUSTOMER_ID);
-  const [sendConfirmationEmail, setSendConfirmationEmail] = useState(true);
   const [personnelId, setPersonnelId] = useState("");
   const [locationId, setLocationId] = useState("");
   const [serviceId, setServiceId] = useState("");
@@ -197,7 +199,7 @@ export default function AppointmentDialog({
       {
         value: ANONYMOUS_CUSTOMER_ID,
         label: t("Anonymous client"),
-        description: t("No contact details or confirmation email"),
+        description: t("No contact details yet"),
         keywords: [t("Anonymous"), t("Unknown customer")],
       },
       ...allCustomers.map((customer) => ({
@@ -224,7 +226,6 @@ export default function AppointmentDialog({
     setCustomerId(
       appointment?.customerPublicId ?? ANONYMOUS_CUSTOMER_ID,
     );
-    setSendConfirmationEmail(!appointment);
     setPersonnelId(
       appointment?.personnelPublicId ?? initialPersonnelId ?? "",
     );
@@ -299,6 +300,25 @@ export default function AppointmentDialog({
     },
   ];
 
+  // The confirmation of the appointment as saved, for the customer: a PDF, an email draft or a printout.
+  const { data: locations } = useRpcQuery<LocationRecord[]>(api.locations.listLocations, {}, { enabled: open && Boolean(appointment) });
+  const { data: businessProfile } = useRpcQuery<{ companyName?: string | null } | null>(
+    api.businessProfile.getBusinessProfile,
+    {},
+    { enabled: open && Boolean(appointment) },
+  );
+  const bookedPerson = personnel.find((person) => person.id === appointment?.personnelPublicId);
+  const confirmation =
+    appointment && appointment.source !== "closure"
+      ? appointmentConfirmation({
+          appointment,
+          topic: services.find((service) => service.id === appointment.servicePublicId)?.customName,
+          staff: bookedPerson?.preferredName || bookedPerson?.fullName,
+          location: locations?.find((location) => location.publicId === appointment.locationId)?.name,
+          business: businessProfile?.companyName ?? undefined,
+        })
+      : null;
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!serviceId || !personnelId || !locationId) {
@@ -372,51 +392,20 @@ export default function AppointmentDialog({
           expectedVersion: appointment?.version,
         },
       );
-      let confirmationState: "none" | "sent" | "skipped" | "failed" =
-        "none";
-      if (
-        !appointment &&
-        sendConfirmationEmail &&
-        !isAnonymous &&
-        selectedCustomer?.email
-      ) {
-        try {
-          const result = await sendServiceAppointmentConfirmation(saved.publicId);
-          confirmationState = result.sent ? "sent" : "skipped";
-        } catch {
-          confirmationState = "failed";
-        }
-      }
       toast({
-        title:
-          confirmationState === "failed"
-            ? t("Appointment saved")
-            : t("Changes saved"),
-        description:
-          confirmationState === "sent"
-            ? t(
-                "The appointment was saved and the confirmation email was sent.",
-              )
-            : confirmationState === "skipped"
-              ? t(
-                  "The appointment was saved, but outbound email is not configured.",
-                )
-              : confirmationState === "failed"
-                ? t(
-                    "The appointment was saved, but the confirmation email could not be sent.",
-                  )
-                : appointment
-                  ? t("The appointment was updated.")
-                  : t("The appointment was added to the schedule."),
-        variant: confirmationState === "failed" ? "destructive" : undefined,
+        title: t("Changes saved"),
+        description: appointment
+          ? t("The appointment was updated.")
+          : t("The appointment was added to the schedule."),
       });
       onSaved?.(saved);
       onClose();
     } catch (error) {
       toast({
         title: t("Couldn't save changes"),
+        // A double booking or a staff member's time off comes back as one of the server's own sentences.
         description:
-          error instanceof Error ? error.message : t("Failed to update item"),
+          error instanceof Error ? t(error.message) : t("Failed to update item"),
         variant: "destructive",
       });
     } finally {
@@ -527,35 +516,6 @@ export default function AppointmentDialog({
                 </SelectContent>
               </Select>
             </Field>
-            {!appointment ? (
-              <div className="md:col-span-2 flex items-start gap-3 rounded-lg border border-border bg-secondary/30 p-3">
-                <Checkbox
-                  id="appointment-send-confirmation"
-                  checked={sendConfirmationEmail}
-                  disabled={isAnonymous || !selectedCustomer?.email}
-                  onCheckedChange={(checked) =>
-                    setSendConfirmationEmail(checked === true)
-                  }
-                />
-                <div className="min-w-0 space-y-1">
-                  <FieldLabel
-                    htmlFor="appointment-send-confirmation"
-                    className="cursor-pointer"
-                  >
-                    {t("Send confirmation email to the client")}
-                  </FieldLabel>
-                  <p className="text-xs text-muted-foreground">
-                    {isAnonymous
-                      ? t(
-                          "Confirmation email is unavailable for anonymous appointments.",
-                        )
-                      : !selectedCustomer?.email
-                        ? t("This customer has no email address.")
-                        : selectedCustomer.email}
-                  </p>
-                </div>
-              </div>
-            ) : null}
             <Field className="md:col-span-2">
               <FieldLabel htmlFor="appointment-notes">{t("Notes")}</FieldLabel>
               <Textarea
@@ -567,6 +527,7 @@ export default function AppointmentDialog({
                 maxLength={2000}
               />
             </Field>
+            {confirmation ? <AppointmentConfirmationActions confirmation={confirmation} /> : null}
           </div>
 
           <FormDialogFooter>

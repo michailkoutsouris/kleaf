@@ -14,7 +14,6 @@ import {
   getCountrySearchAliases,
   normalizeCountrySearchToken,
   normalizeCountryToAlpha3,
-  type CountryLanguage,
 } from "@/shared/country";
 
 type Country = {
@@ -66,10 +65,6 @@ const DEFAULT_OPTIONS = Array.from(
   ).values(),
 );
 
-function getResolvedLanguage(): CountryLanguage {
-  return getLanguage() === "el" ? "el" : "en";
-}
-
 function filterCountryOption(
   value: string,
   search: string,
@@ -106,7 +101,7 @@ const CountryDropdownComponent = (
   }: CountryDropdownProps,
   ref: React.ForwardedRef<HTMLButtonElement>,
 ) => {
-  const language = getResolvedLanguage();
+  const language = getLanguage(); // memo key: names follow the interface language
   const [open, setOpen] = React.useState(false);
   const [selectedCountry, setSelectedCountry] = React.useState<
     Country | undefined
@@ -117,7 +112,7 @@ const CountryDropdownComponent = (
       options.map((option) => ({
         ...option,
         displayLabel:
-          formatCountryDisplayName(option.alpha3, language) || option.name,
+          formatCountryDisplayName(option.alpha3) || option.name,
         searchAliases: getCountrySearchAliases(option.alpha2),
       })),
     [language, options],
@@ -183,7 +178,7 @@ const CountryDropdownComponent = (
               </div>
               {!slim ? (
                 <span className="truncate">
-                  {formatCountryDisplayName(selectedCountry.alpha3, language) ||
+                  {formatCountryDisplayName(selectedCountry.alpha3) ||
                     selectedCountry.name}
                 </span>
               ) : null}

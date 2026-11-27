@@ -1,0 +1,531 @@
+// A business document's fixed wording in each language it can be issued in:
+// the interface's six (spec stories 80 and 120). The local service snapshots
+// the labels into each document as it is issued, and the PDF, print, email
+// draft and reminder templates read the rest from here, so no template
+// hard-codes a language. The document title comes from the business file's
+// document titles (business-documents.ts), not from here. A translator edits
+// the language's block; every block has the same keys.
+
+export const DOCUMENT_LANGUAGES = ["el", "en", "de", "fr", "es", "it"] as const;
+export type DocumentLanguage = (typeof DOCUMENT_LANGUAGES)[number];
+
+export const isDocumentLanguage = (value: unknown): value is DocumentLanguage =>
+  typeof value === "string" && (DOCUMENT_LANGUAGES as readonly string[]).includes(value);
+
+const en = {
+  // The labels each document snapshots as it is issued.
+  labels: {
+    invoiceNumber: "Document No.",
+    issueDate: "Issue date",
+    dueDate: "Due date",
+    issuer: "Issuer",
+    customer: "Customer",
+    contactName: "Contact",
+    taxId: "VAT / Tax ID",
+    taxOffice: "Tax office",
+    gemi: "GEMI",
+    profession: "Profession",
+    address: "Address",
+    description: "Description",
+    quantity: "Qty",
+    unit: "Unit",
+    unitPrice: "Unit price",
+    discount: "Discount",
+    vatRate: "VAT",
+    net: "Net",
+    vat: "VAT amount",
+    gross: "Total",
+    subtotal: "Net subtotal",
+    totalVat: "VAT total",
+    grandTotal: "Amount due",
+    paymentMethod: "Payment method",
+    notes: "Notes",
+    sourceMetadata: "Source details",
+    currency: "Currency",
+  },
+  paymentMethods: { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" },
+  // What a document says about its source record.
+  source: {
+    saleId: "Sale ID",
+    repairOrderId: "Repair order ID",
+    vehicle: "Vehicle",
+    vin: "VIN",
+    plate: "Plate",
+    listingId: "Listing ID",
+    rentalId: "Rental ID",
+    rentalPeriod: "Rental period",
+    pickupMileage: "Pickup mileage",
+    returnMileage: "Return mileage",
+    creditsDocument: "Credits document",
+    walkInCustomer: "Walk-in customer",
+    repairWork: "Repair work",
+    rental: "Rental",
+  },
+  // The PDF and print templates.
+  template: {
+    serialNumber: "Serial Number",
+    billedBy: "Billed By",
+    billedTo: "Billed To",
+    item: "Item",
+    qty: "Qty",
+    price: "Price",
+    total: "Total",
+    cancelled: "CANCELLED",
+    beneficiary: "Beneficiary",
+    paymentReference: "Payment reference",
+    totalInWords: "Invoice Total (in words)",
+    validUntil: "Valid until",
+  },
+  // A delivery note's transport facts.
+  delivery: {
+    vehiclePlate: "Vehicle plate",
+    movementPurpose: "Movement purpose",
+    dispatchDate: "Dispatch date",
+    loadingAddress: "Loading address",
+    unloadingAddress: "Unloading address",
+    purposes: { sale: "Sale", return: "Return", storage: "Storage", internal_transfer: "Internal transfer" },
+  },
+  email: {
+    greeting: (name: string) => `Hello ${name},`,
+    body: (customer: string | undefined, document: string, issuer: string) =>
+      `Dear ${customer || "customer"},\n\nPlease find attached ${document}.\n\n${issuer}`,
+    quote: (number: string, total: string, validUntil: string | null) =>
+      validUntil
+        ? `Please find attached our quote ${number} for ${total}, valid until ${validUntil}.`
+        : `Please find attached our quote ${number} for ${total}.`,
+  },
+  reminder: {
+    subject: (amount: string) => `Payment reminder: ${amount} outstanding`,
+    body: (name: string, amount: string) =>
+      `Dear ${name},\n\nOur records show an outstanding balance of ${amount}. We would appreciate settlement at your earliest convenience.\n\nThank you.`,
+  },
+};
+
+export type DocumentWording = typeof en;
+
+const el: DocumentWording = {
+  labels: {
+    invoiceNumber: "Αρ. παραστατικού",
+    issueDate: "Ημερομηνία έκδοσης",
+    dueDate: "Ημερομηνία λήξης",
+    issuer: "Εκδότης",
+    customer: "Πελάτης",
+    contactName: "Επαφή",
+    taxId: "ΑΦΜ",
+    taxOffice: "ΔΟΥ",
+    gemi: "ΓΕΜΗ",
+    profession: "Επάγγελμα",
+    address: "Διεύθυνση",
+    description: "Περιγραφή",
+    quantity: "Ποσ.",
+    unit: "Μον.",
+    unitPrice: "Τιμή μον.",
+    discount: "Έκπτωση",
+    vatRate: "ΦΠΑ",
+    net: "Καθαρή αξία",
+    vat: "Ποσό ΦΠΑ",
+    gross: "Σύνολο",
+    subtotal: "Καθαρή αξία",
+    totalVat: "Σύνολο ΦΠΑ",
+    grandTotal: "Πληρωτέο",
+    paymentMethod: "Τρόπος πληρωμής",
+    notes: "Σημειώσεις",
+    sourceMetadata: "Στοιχεία πηγής",
+    currency: "Νόμισμα",
+  },
+  paymentMethods: { cash: "Μετρητά", card: "Κάρτα", transfer: "Τραπεζική μεταφορά", other: "Άλλο" },
+  source: {
+    saleId: "Αρ. πώλησης",
+    repairOrderId: "Αρ. εντολής",
+    vehicle: "Όχημα",
+    vin: "VIN",
+    plate: "Πινακίδα",
+    listingId: "Αρ. καταχώρισης",
+    rentalId: "Αρ. μίσθωσης",
+    rentalPeriod: "Περίοδος μίσθωσης",
+    pickupMileage: "Χλμ. παραλαβής",
+    returnMileage: "Χλμ. επιστροφής",
+    creditsDocument: "Πιστώνει παραστατικό",
+    walkInCustomer: "Πελάτης λιανικής",
+    repairWork: "Εργασία επισκευής",
+    rental: "Μίσθωση",
+  },
+  template: {
+    serialNumber: "Σειριακός αριθμός",
+    billedBy: "Εκδότης",
+    billedTo: "Πελάτης",
+    item: "Περιγραφή",
+    qty: "Ποσ.",
+    price: "Τιμή μον.",
+    total: "Σύνολο",
+    cancelled: "ΑΚΥΡΩΜΕΝΟ",
+    beneficiary: "Δικαιούχος",
+    paymentReference: "Κωδικός πληρωμής",
+    totalInWords: "Σύνολο παραστατικού (ολογράφως)",
+    validUntil: "Ισχύει έως",
+  },
+  delivery: {
+    vehiclePlate: "Αρ. οχήματος",
+    movementPurpose: "Σκοπός διακίνησης",
+    dispatchDate: "Ημ/νία αποστολής",
+    loadingAddress: "Τόπος φόρτωσης",
+    unloadingAddress: "Τόπος παράδοσης",
+    purposes: { sale: "Πώληση", return: "Επιστροφή", storage: "Φύλαξη", internal_transfer: "Ενδοδιακίνηση" },
+  },
+  email: {
+    greeting: (name) => `Αγαπητέ/ή ${name},`,
+    body: (customer, document, issuer) => `Αγαπητέ/ή ${customer || "πελάτη"},\n\nΕπισυνάπτεται ${document}.\n\n${issuer}`,
+    quote: (number, total, validUntil) =>
+      validUntil
+        ? `Σας επισυνάπτουμε την προσφορά μας ${number} ύψους ${total}, με ισχύ έως ${validUntil}.`
+        : `Σας επισυνάπτουμε την προσφορά μας ${number} ύψους ${total}.`,
+  },
+  reminder: {
+    subject: (amount) => `Υπενθύμιση πληρωμής: υπόλοιπο ${amount}`,
+    body: (name, amount) =>
+      `Αγαπητέ/ή ${name},\n\nΑπό τα στοιχεία μας προκύπτει ανεξόφλητο υπόλοιπο ${amount}. Παρακαλούμε για την τακτοποίησή του.\n\nΕυχαριστούμε.`,
+  },
+};
+
+const de: DocumentWording = {
+  labels: {
+    invoiceNumber: "Beleg-Nr.",
+    issueDate: "Ausstellungsdatum",
+    dueDate: "Fälligkeitsdatum",
+    issuer: "Aussteller",
+    customer: "Kunde",
+    contactName: "Ansprechpartner",
+    taxId: "USt-IdNr. / Steuernr.",
+    taxOffice: "Finanzamt",
+    gemi: "Handelsregister-Nr.",
+    profession: "Tätigkeit",
+    address: "Adresse",
+    description: "Beschreibung",
+    quantity: "Menge",
+    unit: "Einheit",
+    unitPrice: "Einzelpreis",
+    discount: "Rabatt",
+    vatRate: "USt.",
+    net: "Netto",
+    vat: "USt.-Betrag",
+    gross: "Gesamt",
+    subtotal: "Zwischensumme netto",
+    totalVat: "USt. gesamt",
+    grandTotal: "Zu zahlen",
+    paymentMethod: "Zahlungsart",
+    notes: "Anmerkungen",
+    sourceMetadata: "Herkunft",
+    currency: "Währung",
+  },
+  paymentMethods: { cash: "Bar", card: "Karte", transfer: "Überweisung", other: "Sonstige" },
+  source: {
+    saleId: "Verkaufs-Nr.",
+    repairOrderId: "Werkstattauftrag-Nr.",
+    vehicle: "Fahrzeug",
+    vin: "FIN",
+    plate: "Kennzeichen",
+    listingId: "Angebots-Nr.",
+    rentalId: "Miet-Nr.",
+    rentalPeriod: "Mietzeitraum",
+    pickupMileage: "Km-Stand bei Abholung",
+    returnMileage: "Km-Stand bei Rückgabe",
+    creditsDocument: "Gutschrift zu Beleg",
+    walkInCustomer: "Laufkunde",
+    repairWork: "Reparaturarbeiten",
+    rental: "Vermietung",
+  },
+  template: {
+    serialNumber: "Seriennummer",
+    billedBy: "Rechnungssteller",
+    billedTo: "Rechnungsempfänger",
+    item: "Position",
+    qty: "Menge",
+    price: "Preis",
+    total: "Gesamt",
+    cancelled: "STORNIERT",
+    beneficiary: "Begünstigter",
+    paymentReference: "Zahlungsreferenz",
+    totalInWords: "Gesamtbetrag (in Worten)",
+    validUntil: "Gültig bis",
+  },
+  delivery: {
+    vehiclePlate: "Fahrzeugkennzeichen",
+    movementPurpose: "Zweck der Beförderung",
+    dispatchDate: "Versanddatum",
+    loadingAddress: "Ladeort",
+    unloadingAddress: "Entladeort",
+    purposes: { sale: "Verkauf", return: "Rücksendung", storage: "Lagerung", internal_transfer: "Interne Umlagerung" },
+  },
+  email: {
+    greeting: (name) => `Guten Tag ${name},`,
+    body: (customer, document, issuer) =>
+      `${customer ? `Guten Tag ${customer}` : "Guten Tag"},\n\nanbei erhalten Sie ${document}.\n\n${issuer}`,
+    quote: (number, total, validUntil) =>
+      validUntil
+        ? `Anbei erhalten Sie unser Angebot ${number} über ${total}, gültig bis ${validUntil}.`
+        : `Anbei erhalten Sie unser Angebot ${number} über ${total}.`,
+  },
+  reminder: {
+    subject: (amount) => `Zahlungserinnerung: ${amount} offen`,
+    body: (name, amount) =>
+      `Guten Tag ${name},\n\nlaut unseren Unterlagen ist ein Betrag von ${amount} offen. Wir bitten um baldige Begleichung.\n\nVielen Dank.`,
+  },
+};
+
+const fr: DocumentWording = {
+  labels: {
+    invoiceNumber: "N° de document",
+    issueDate: "Date d'émission",
+    dueDate: "Date d'échéance",
+    issuer: "Émetteur",
+    customer: "Client",
+    contactName: "Contact",
+    taxId: "N° TVA / identifiant fiscal",
+    taxOffice: "Service des impôts",
+    gemi: "N° RCS",
+    profession: "Activité",
+    address: "Adresse",
+    description: "Désignation",
+    quantity: "Qté",
+    unit: "Unité",
+    unitPrice: "Prix unitaire",
+    discount: "Remise",
+    vatRate: "TVA",
+    net: "HT",
+    vat: "Montant TVA",
+    gross: "Total",
+    subtotal: "Sous-total HT",
+    totalVat: "Total TVA",
+    grandTotal: "Montant à payer",
+    paymentMethod: "Mode de paiement",
+    notes: "Remarques",
+    sourceMetadata: "Origine",
+    currency: "Devise",
+  },
+  paymentMethods: { cash: "Espèces", card: "Carte", transfer: "Virement", other: "Autre" },
+  source: {
+    saleId: "N° de vente",
+    repairOrderId: "N° d'ordre de réparation",
+    vehicle: "Véhicule",
+    vin: "VIN",
+    plate: "Immatriculation",
+    listingId: "N° d'annonce",
+    rentalId: "N° de location",
+    rentalPeriod: "Période de location",
+    pickupMileage: "Kilométrage au départ",
+    returnMileage: "Kilométrage au retour",
+    creditsDocument: "Avoir sur le document",
+    walkInCustomer: "Client de passage",
+    repairWork: "Travaux de réparation",
+    rental: "Location",
+  },
+  template: {
+    serialNumber: "Numéro de série",
+    billedBy: "Émis par",
+    billedTo: "Facturé à",
+    item: "Article",
+    qty: "Qté",
+    price: "Prix",
+    total: "Total",
+    cancelled: "ANNULÉ",
+    beneficiary: "Bénéficiaire",
+    paymentReference: "Référence de paiement",
+    totalInWords: "Total (en lettres)",
+    validUntil: "Valable jusqu'au",
+  },
+  delivery: {
+    vehiclePlate: "Immatriculation du véhicule",
+    movementPurpose: "Motif du transport",
+    dispatchDate: "Date d'expédition",
+    loadingAddress: "Lieu de chargement",
+    unloadingAddress: "Lieu de livraison",
+    purposes: { sale: "Vente", return: "Retour", storage: "Stockage", internal_transfer: "Transfert interne" },
+  },
+  email: {
+    greeting: (name) => `Bonjour ${name},`,
+    body: (customer, document, issuer) =>
+      `${customer ? `Bonjour ${customer}` : "Bonjour"},\n\nVeuillez trouver ci-joint ${document}.\n\n${issuer}`,
+    quote: (number, total, validUntil) =>
+      validUntil
+        ? `Veuillez trouver ci-joint notre devis ${number} d'un montant de ${total}, valable jusqu'au ${validUntil}.`
+        : `Veuillez trouver ci-joint notre devis ${number} d'un montant de ${total}.`,
+  },
+  reminder: {
+    subject: (amount) => `Rappel de paiement : ${amount} restant dû`,
+    body: (name, amount) =>
+      `Bonjour ${name},\n\nSelon nos dossiers, un solde de ${amount} reste à régler. Nous vous remercions de bien vouloir procéder au règlement dans les meilleurs délais.\n\nMerci.`,
+  },
+};
+
+const es: DocumentWording = {
+  labels: {
+    invoiceNumber: "N.º de documento",
+    issueDate: "Fecha de emisión",
+    dueDate: "Fecha de vencimiento",
+    issuer: "Emisor",
+    customer: "Cliente",
+    contactName: "Contacto",
+    taxId: "NIF / IVA",
+    taxOffice: "Delegación de Hacienda",
+    gemi: "Registro Mercantil",
+    profession: "Actividad",
+    address: "Dirección",
+    description: "Descripción",
+    quantity: "Cant.",
+    unit: "Unidad",
+    unitPrice: "Precio unitario",
+    discount: "Descuento",
+    vatRate: "IVA",
+    net: "Base imponible",
+    vat: "Cuota IVA",
+    gross: "Total",
+    subtotal: "Subtotal",
+    totalVat: "Total IVA",
+    grandTotal: "Importe a pagar",
+    paymentMethod: "Forma de pago",
+    notes: "Notas",
+    sourceMetadata: "Datos de origen",
+    currency: "Moneda",
+  },
+  paymentMethods: { cash: "Efectivo", card: "Tarjeta", transfer: "Transferencia", other: "Otro" },
+  source: {
+    saleId: "N.º de venta",
+    repairOrderId: "N.º de orden de reparación",
+    vehicle: "Vehículo",
+    vin: "VIN",
+    plate: "Matrícula",
+    listingId: "N.º de anuncio",
+    rentalId: "N.º de alquiler",
+    rentalPeriod: "Periodo de alquiler",
+    pickupMileage: "Kilometraje de recogida",
+    returnMileage: "Kilometraje de devolución",
+    creditsDocument: "Rectifica el documento",
+    walkInCustomer: "Cliente ocasional",
+    repairWork: "Trabajo de reparación",
+    rental: "Alquiler",
+  },
+  template: {
+    serialNumber: "Número de serie",
+    billedBy: "Emitido por",
+    billedTo: "Facturado a",
+    item: "Concepto",
+    qty: "Cant.",
+    price: "Precio",
+    total: "Total",
+    cancelled: "ANULADO",
+    beneficiary: "Beneficiario",
+    paymentReference: "Referencia de pago",
+    totalInWords: "Total (en letras)",
+    validUntil: "Válido hasta",
+  },
+  delivery: {
+    vehiclePlate: "Matrícula del vehículo",
+    movementPurpose: "Motivo del traslado",
+    dispatchDate: "Fecha de envío",
+    loadingAddress: "Lugar de carga",
+    unloadingAddress: "Lugar de entrega",
+    purposes: { sale: "Venta", return: "Devolución", storage: "Almacenamiento", internal_transfer: "Traslado interno" },
+  },
+  email: {
+    greeting: (name) => `Estimado/a ${name}:`,
+    body: (customer, document, issuer) => `Estimado/a ${customer || "cliente"}:\n\nAdjuntamos ${document}.\n\n${issuer}`,
+    quote: (number, total, validUntil) =>
+      validUntil
+        ? `Adjuntamos nuestro presupuesto ${number} por ${total}, válido hasta el ${validUntil}.`
+        : `Adjuntamos nuestro presupuesto ${number} por ${total}.`,
+  },
+  reminder: {
+    subject: (amount) => `Recordatorio de pago: ${amount} pendiente`,
+    body: (name, amount) =>
+      `Estimado/a ${name}:\n\nSegún nuestros registros, tiene un saldo pendiente de ${amount}. Le agradeceríamos que lo abonara a la mayor brevedad.\n\nGracias.`,
+  },
+};
+
+const it: DocumentWording = {
+  labels: {
+    invoiceNumber: "N. documento",
+    issueDate: "Data di emissione",
+    dueDate: "Data di scadenza",
+    issuer: "Emittente",
+    customer: "Cliente",
+    contactName: "Referente",
+    taxId: "Partita IVA / Codice fiscale",
+    taxOffice: "Ufficio delle entrate",
+    gemi: "N. REA",
+    profession: "Attività",
+    address: "Indirizzo",
+    description: "Descrizione",
+    quantity: "Q.tà",
+    unit: "Unità",
+    unitPrice: "Prezzo unitario",
+    discount: "Sconto",
+    vatRate: "IVA",
+    net: "Imponibile",
+    vat: "Importo IVA",
+    gross: "Totale",
+    subtotal: "Subtotale imponibile",
+    totalVat: "Totale IVA",
+    grandTotal: "Importo dovuto",
+    paymentMethod: "Metodo di pagamento",
+    notes: "Note",
+    sourceMetadata: "Dati di origine",
+    currency: "Valuta",
+  },
+  paymentMethods: { cash: "Contanti", card: "Carta", transfer: "Bonifico", other: "Altro" },
+  source: {
+    saleId: "N. vendita",
+    repairOrderId: "N. ordine di riparazione",
+    vehicle: "Veicolo",
+    vin: "VIN",
+    plate: "Targa",
+    listingId: "N. annuncio",
+    rentalId: "N. noleggio",
+    rentalPeriod: "Periodo di noleggio",
+    pickupMileage: "Km al ritiro",
+    returnMileage: "Km alla riconsegna",
+    creditsDocument: "Storno del documento",
+    walkInCustomer: "Cliente occasionale",
+    repairWork: "Lavori di riparazione",
+    rental: "Noleggio",
+  },
+  template: {
+    serialNumber: "Numero di serie",
+    billedBy: "Emesso da",
+    billedTo: "Intestato a",
+    item: "Articolo",
+    qty: "Q.tà",
+    price: "Prezzo",
+    total: "Totale",
+    cancelled: "ANNULLATO",
+    beneficiary: "Beneficiario",
+    paymentReference: "Riferimento di pagamento",
+    totalInWords: "Totale (in lettere)",
+    validUntil: "Valido fino al",
+  },
+  delivery: {
+    vehiclePlate: "Targa del veicolo",
+    movementPurpose: "Causale del trasporto",
+    dispatchDate: "Data di spedizione",
+    loadingAddress: "Luogo di carico",
+    unloadingAddress: "Luogo di consegna",
+    purposes: { sale: "Vendita", return: "Reso", storage: "Deposito", internal_transfer: "Trasferimento interno" },
+  },
+  email: {
+    greeting: (name) => `Gentile ${name},`,
+    body: (customer, document, issuer) => `Gentile ${customer || "cliente"},\n\nin allegato trova ${document}.\n\n${issuer}`,
+    quote: (number, total, validUntil) =>
+      validUntil
+        ? `In allegato il nostro preventivo ${number} di ${total}, valido fino al ${validUntil}.`
+        : `In allegato il nostro preventivo ${number} di ${total}.`,
+  },
+  reminder: {
+    subject: (amount) => `Sollecito di pagamento: ${amount} da saldare`,
+    body: (name, amount) =>
+      `Gentile ${name},\n\ndai nostri registri risulta un saldo aperto di ${amount}. La preghiamo di provvedere al pagamento quanto prima.\n\nGrazie.`,
+  },
+};
+
+const WORDING: Record<DocumentLanguage, DocumentWording> = { el, en, de, fr, es, it };
+
+/** A document's wording in `language`; an unknown one (a document from before) reads as Greek, as it always did. */
+export const documentWording = (language: unknown): DocumentWording => WORDING[isDocumentLanguage(language) ? language : "el"];

@@ -7,7 +7,6 @@ import {
   UsersRound,
 } from "@/components/ui/phosphor-icons";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import OfficialJobTitleLibrary from "@/components/personnel/OfficialJobTitleLibrary";
 import { PersonnelAppointmentTopicsSection } from "@/components/personnel/PersonnelAppointmentTopicsSection";
 import PersonnelDialog from "@/components/personnel/PersonnelDialog";
@@ -21,14 +20,13 @@ import {
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/lib/official-job-titles";
 import {
@@ -75,8 +73,6 @@ const calculatePersonnelMetrics = (personnel: Personnel[]): PersonnelMetrics => 
 };
 
 const PersonnelService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPersonnel, setEditingPersonnel] = useState<Personnel | undefined>();
   const [initialTitle, setInitialTitle] = useState<OfficialJobTitle | null>(null);
@@ -98,11 +94,10 @@ const PersonnelService = () => {
   } = useRpcQuery<ConvexPersonnelRow[]>(
     api.personnel.listPersonnel,
     personnelListArgs,
-    { enabled: hasOrganization },
   );
   const { data: productsPageData } = useRpcQuery<{
     catalog?: StoreCatalogItem[];
-  }>(api.pageData.getProductsServicesPageData, {}, { enabled: hasOrganization });
+  }>(api.pageData.getProductsServicesPageData, {});
   const personnel = useMemo(
     () => (personnelRows ?? []).map(mapConvexPersonnel).sort(personnelNameSort),
     [personnelRows, personnelNameSort],
@@ -133,12 +128,10 @@ const PersonnelService = () => {
   };
 
   useSetPageActions(
-    canEdit ? (
-      <Button onClick={() => handleAddPersonnel()}>
-        <AnimatedAddIcon />
-        {t("Add Personnel")}
-      </Button>
-    ) : null,
+    <Button onClick={() => handleAddPersonnel()}>
+      <AnimatedAddIcon />
+      {t("Add Personnel")}
+    </Button>,
   );
 
   return (
@@ -155,50 +148,39 @@ const PersonnelService = () => {
             metricsGridClassName="korvin-metric-grid"
           />
         }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t("Create your organization first to start managing personnel records.")}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Total Personnel")}
-              value={<span className="font-mono tabular-nums">{metrics.totalPersonnel.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalPersonnel)}</span>}
               icon={UsersRound}
             />
             <MetricTile
               title={t("Active Personnel")}
-              value={<span className="font-mono tabular-nums">{metrics.activePersonnel.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.activePersonnel)}</span>}
               icon={UserCheck}
             />
             <MetricTile
               title={t("On Leave")}
-              value={<span className="font-mono tabular-nums">{metrics.onLeavePersonnel.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.onLeavePersonnel)}</span>}
               icon={CalendarClock}
             />
             <MetricTile
               title={t("Ending Soon")}
-              value={<span className="font-mono tabular-nums">{metrics.contractsEndingSoon.toLocaleString()}</span>}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.contractsEndingSoon)}</span>}
               icon={AlertCircle}
             />
           </div>
         }
       >
-        {hasOrganization ? (
-          <OfficialJobTitleLibrary
-            canEdit={canEdit}
-            onAddWithTitle={handleAddPersonnel}
-          />
-        ) : null}
+        <OfficialJobTitleLibrary
+          onAddWithTitle={handleAddPersonnel}
+        />
 
         <section className="space-y-4 section-change">
           <SectionHeader title={t("Team roster")} />
           {personnelServerError && personnel.length > 0 ? (
-            <p className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground">
-              {t("Showing local personnel data while sync retries.")}
-            </p>
+            <StaleDataNotice />
           ) : null}
           {hasResolvedPersonnelPage && personnel.length === 0 ? (
             <Card>
@@ -208,12 +190,10 @@ const PersonnelService = () => {
                   title={t("No personnel yet")}
                   description={t("Add your first personnel record with an official ESCO title.")}
                   action={
-                    canEdit ? (
-                      <Button onClick={() => handleAddPersonnel()}>
-                        <Plus className="h-4 w-4" />
-                        {t("Add Personnel")}
-                      </Button>
-                    ) : null
+                    <Button onClick={() => handleAddPersonnel()}>
+                      <Plus className="h-4 w-4" />
+                      {t("Add Personnel")}
+                    </Button>
                   }
                 />
               </CardContent>
@@ -222,32 +202,26 @@ const PersonnelService = () => {
             <PersonnelTable
               personnel={personnel}
               onEdit={handleEditPersonnel}
-              canManage={canEdit}
             />
           )}
         </section>
 
-        {hasOrganization && personnel.length > 0 ? (
+        {personnel.length > 0 ? (
           <PersonnelAppointmentTopicsSection
             personnel={personnel}
             topics={productsPageData?.catalog ?? []}
-            canEdit={canEdit}
           />
         ) : null}
 
-        {hasOrganization ? (
-          <ShiftsSection personnel={personnel} canEdit={canEdit} />
-        ) : null}
+        <ShiftsSection personnel={personnel} />
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <PersonnelDialog
-          open={dialogOpen}
-          onClose={handleCloseDialog}
-          personnel={editingPersonnel}
-          initialTitle={initialTitle}
-        />
-      ) : null}
+      <PersonnelDialog
+        open={dialogOpen}
+        onClose={handleCloseDialog}
+        personnel={editingPersonnel}
+        initialTitle={initialTitle}
+      />
     </>
   );
 };

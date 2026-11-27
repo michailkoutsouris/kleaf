@@ -3,13 +3,17 @@
 // required-field/normalization errors (country, fullName).
 import {
   idArg,
+  importColumn,
+  importSchemas,
   mutationBase,
   longText,
   noArgs,
   optionalIdArg,
   shortText,
+  taxGroupId,
   z,
 } from "./common";
+import { avatarUpload } from "./files";
 
 const upsertCustomer = z
   .object({
@@ -33,10 +37,28 @@ const upsertCustomer = z
     notes: longText.optional().nullable(),
     priceListId: optionalIdArg,
     creditLimit: z.number().min(0).max(999_999_999).optional().nullable(),
+    // A tax group from settings that overrides the items' groups (an exempt one marks the customer exempt).
+    taxGroupId,
   })
   .passthrough();
 
+const customerImport = importSchemas({
+  fullName: importColumn,
+  country: importColumn,
+  companyName: importColumn.nullish(),
+  taxId: importColumn.nullish(),
+  taxOffice: importColumn.nullish(),
+  email: importColumn.nullish(),
+  phone: importColumn.nullish(),
+  address: importColumn.nullish(),
+  city: importColumn.nullish(),
+  postalCode: importColumn.nullish(),
+  notes: importColumn.nullish(),
+});
+
 export const customersSchemas: Record<string, z.ZodTypeAny> = {
+  "customers.getImportPreview": customerImport.preview,
+  "customers.importCustomers": customerImport.import,
   "customers.listCustomers": noArgs,
   "customers.getCustomer": z.object({ id: optionalIdArg }).passthrough(),
   "customers.getCustomerStats": noArgs,
@@ -49,7 +71,7 @@ export const customersSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       id: idArg,
-      storageId: z.string().max(200).optional().nullable(),
+      file: avatarUpload,
     })
     .passthrough(),
 };

@@ -1,10 +1,9 @@
 // Argument schemas for worker/src/routes/bookings.ts — derived from every
-// `args.*` read in the handlers (buildPayload + upsert/status/delete). Types
-// and bounds only; the handler keeps its own required-field/normalization
-// errors (guest name, check-in/out dates, country, phone).
+// `args.*` read in the handlers (buildPayload + upsert/delete). Types and
+// bounds only; the handler keeps its own required-field/normalization errors
+// (guest name, check-in/out dates, country, phone).
 import {
   dateString,
-  epochMs,
   idArg,
   money,
   mutationBase,
@@ -38,12 +37,12 @@ const upsertBooking = z
     totalPrice: money.optional().nullable(),
     currency: z.string().max(16).optional().nullable(),
     netAmount: money.optional().nullable(),
-    environmentTax: money.optional().nullable(),
+    // The per-stay tourist or city tax: one amount per booking.
+    touristTax: money.optional().nullable(),
     guestServiceFee: money.optional().nullable(),
     hostServiceFee: money.optional().nullable(),
     grossRevenue: money.optional().nullable(),
     bookingStatus: shortText.optional().nullable(),
-    syncedAt: epochMs.optional().nullable(),
   })
   .passthrough();
 
@@ -51,15 +50,6 @@ export const bookingsSchemas: Record<string, z.ZodTypeAny> = {
   "bookings.listBookings": noArgs,
   "bookings.getBooking": z.object({ id: optionalIdArg }).passthrough(),
   "bookings.upsertBooking": upsertBooking,
-  "bookings.setMyDataStatus": z
-    .object({
-      ...mutationBase,
-      bookingId: idArg,
-      submitted: z.boolean().optional(),
-      // Handler branches on === "income"; anything else means the tax flag.
-      submissionType: shortText.optional(),
-    })
-    .passthrough(),
   "bookings.deleteBooking": z
     .object({ ...mutationBase, id: idArg })
     .passthrough(),

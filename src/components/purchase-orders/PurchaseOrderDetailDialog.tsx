@@ -18,7 +18,8 @@ import {
 import { PricingSummary } from "@/components/ui/pricing-summary";
 import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
 import { FlowArrow, Wallet, X } from "@/components/ui/phosphor-icons";
-import { getLanguage, t } from "@/lib/i18n";
+import { formatDate } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type {
@@ -66,7 +67,6 @@ interface PurchaseOrderDetailDialogProps {
   onClose: () => void;
   /** The list-row summary — paints instantly while the full order loads. */
   order: PurchaseOrder | null;
-  canManage: boolean;
   busy: boolean;
   availableStatuses: PurchaseOrderStatus[];
   canApprove: boolean;
@@ -82,7 +82,6 @@ export function PurchaseOrderDetailDialog({
   open,
   onClose,
   order,
-  canManage,
   busy,
   availableStatuses,
   canApprove,
@@ -91,7 +90,6 @@ export function PurchaseOrderDetailDialog({
   onApprove,
   onReceive,
 }: PurchaseOrderDetailDialogProps) {
-  const locale = getLanguage() === "el" ? "el-GR" : "en-US";
 
   // getPurchaseOrder returns line items (the list omits them). It's not
   // invalidated by status/payment mutations, so it drives only items — the live
@@ -142,7 +140,7 @@ export function PurchaseOrderDetailDialog({
   }, [activity]);
 
   const formatDateTime = (ms: number) =>
-    new Date(ms).toLocaleString(locale, {
+    formatDate(ms, {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -151,7 +149,7 @@ export function PurchaseOrderDetailDialog({
     });
 
   const money = (value: number) =>
-    formatMoney(value, view?.currency, { locale });
+    formatMoney(value, view?.currency);
 
   if (!order || !view) {
     return (
@@ -177,37 +175,35 @@ export function PurchaseOrderDetailDialog({
     );
   }
 
-  const actions: SidecarAction[] = canManage
-    ? [
-        {
-          id: "actions",
-          label: t("Actions"),
-          icon: FlowArrow,
-          render: ({ close }) => (
-            <PurchaseOrderActionsDialog
-              open
-              onClose={close}
-              order={view}
-              busy={busy}
-              availableStatuses={availableStatuses}
-              canApprove={canApprove}
-              canReceive={canReceive}
-              onStatusChange={onStatusChange}
-              onApprove={onApprove}
-              onReceive={onReceive}
-            />
-          ),
-        },
-        {
-          id: "payment",
-          label: t("Manage payment"),
-          icon: Wallet,
-          render: ({ close }) => (
-            <ExpenseActionsDialog open onClose={close} bill={billFromOrder(view)} />
-          ),
-        },
-      ]
-    : [];
+  const actions: SidecarAction[] = [
+    {
+      id: "actions",
+      label: t("Actions"),
+      icon: FlowArrow,
+      render: ({ close }) => (
+        <PurchaseOrderActionsDialog
+          open
+          onClose={close}
+          order={view}
+          busy={busy}
+          availableStatuses={availableStatuses}
+          canApprove={canApprove}
+          canReceive={canReceive}
+          onStatusChange={onStatusChange}
+          onApprove={onApprove}
+          onReceive={onReceive}
+        />
+      ),
+    },
+    {
+      id: "payment",
+      label: t("Manage payment"),
+      icon: Wallet,
+      render: ({ close }) => (
+        <ExpenseActionsDialog open onClose={close} bill={billFromOrder(view)} />
+      ),
+    },
+  ];
 
   return (
     <DialogSidecarHost

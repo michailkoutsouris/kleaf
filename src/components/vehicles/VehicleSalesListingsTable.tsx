@@ -45,11 +45,11 @@ import {
   formatVehicleCurrency,
   formatVehicleHeadline,
 } from "./vehicle-ui";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface VehicleSalesListingsTableProps {
   listings: VehicleSalesListingRecord[];
   vehicles: VehicleRecord[];
-  canManage: boolean;
   onEdit: (listing: VehicleSalesListingRecord) => void;
   onMarkSold: (listing: VehicleSalesListingRecord) => void;
   onChanged?: () => void;
@@ -82,11 +82,11 @@ const LISTING_SIDE_STATES: Array<{
 const VehicleSalesListingsTable = ({
   listings,
   vehicles,
-  canManage,
   onEdit,
   onMarkSold,
   onChanged,
 }: VehicleSalesListingsTableProps) => {
+  const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [pendingDelete, setPendingDelete] =
     useState<VehicleSalesListingRecord | null>(null);
@@ -234,7 +234,7 @@ const VehicleSalesListingsTable = ({
           <div className="text-right">
             {typeof row.original.askingPrice === "number" ? (
               <DataTableAmountText>
-                {formatVehicleCurrency(row.original.askingPrice)}
+                {formatVehicleCurrency(row.original.askingPrice, currencyCode)}
               </DataTableAmountText>
             ) : (
               <DataTablePlaceholder>—</DataTablePlaceholder>
@@ -260,7 +260,7 @@ const VehicleSalesListingsTable = ({
           <div className="text-right">
             {typeof row.original.acquisitionCost === "number" ? (
               <DataTableAmountText>
-                {formatVehicleCurrency(row.original.acquisitionCost)}
+                {formatVehicleCurrency(row.original.acquisitionCost, currencyCode)}
               </DataTableAmountText>
             ) : (
               <DataTablePlaceholder>—</DataTablePlaceholder>
@@ -297,7 +297,7 @@ const VehicleSalesListingsTable = ({
             steps={LISTING_STEPS}
             current={row.original.listingStatus}
             sideStates={LISTING_SIDE_STATES}
-            disabled={!canManage || actingId === row.original.publicId}
+            disabled={actingId === row.original.publicId}
             onSelect={(next) => runStatusChange(row.original, next)}
           />
         ),
@@ -333,7 +333,6 @@ const VehicleSalesListingsTable = ({
                   aria-label={t("Send for invoicing")}
                   tone="accent"
                   onClick={() => onMarkSold(listing)}
-                  disabled={!canManage}
                 >
                   <Invoice className="h-4 w-4" />
                 </DataTableIconActionButton>
@@ -341,7 +340,7 @@ const VehicleSalesListingsTable = ({
               <DataTableIconActionButton
                 aria-label={t("Edit")}
                 onClick={() => onEdit(listing)}
-                disabled={!canManage || closed}
+                disabled={closed}
               >
                 <Pencil className="h-4 w-4" />
               </DataTableIconActionButton>
@@ -349,7 +348,7 @@ const VehicleSalesListingsTable = ({
                 aria-label={t("Delete")}
                 tone="danger"
                 onClick={() => setPendingDelete(listing)}
-                disabled={!canManage || closed}
+                disabled={closed}
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
@@ -363,11 +362,11 @@ const VehicleSalesListingsTable = ({
     ],
     [
       vehiclesByPublicId,
-      canManage,
       actingId,
       runStatusChange,
       onEdit,
       onMarkSold,
+      currencyCode,
     ],
   );
 

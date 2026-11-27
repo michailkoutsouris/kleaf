@@ -1,8 +1,9 @@
 // Argument schemas for worker/src/routes/invoices.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; handlers keep their own
-// source lookups (sale/RO/listing/rental), payment-method defaults, and
-// language fallback (anything non-"en" renders Greek labels), so language and
-// paymentMethod stay bounded strings rather than enums.
+// source lookups (sale/RO/listing/rental) and payment-method defaults, so
+// paymentMethod stays a bounded string; language is one the document wording
+// has (src/shared/document-wording.ts), and none means Greek, as before.
+import { DOCUMENT_LANGUAGES } from "../../../src/shared/document-wording";
 import {
   dateString,
   idArg,
@@ -12,16 +13,21 @@ import {
   noArgs,
   optionalIdArg,
   quantity,
+  taxGroupId,
   z,
 } from "./common";
 
-const language = z.string().max(16).optional().nullable();
+const language = z.enum(DOCUMENT_LANGUAGES).optional().nullable();
 const paymentMethod = z.string().max(50).optional().nullable();
+
+/** Saved as an unnumbered draft for invoices.issueInvoice to issue later. */
+const draft = z.boolean().optional().nullable();
 
 /** Fields shared by all four create*Invoice mutations. */
 const createBase = {
   ...mutationBase,
   id: idArg,
+  draft,
   language,
   issueDate: dateString.optional().nullable(),
   dueDate: dateString.optional().nullable(),
@@ -55,6 +61,7 @@ const createVehicleSaleInvoice = z
     paymentMethod,
     soldToCustomerId: optionalIdArg,
     soldPrice: money.optional().nullable(),
+    taxGroupId,
     soldAt: dateString.optional().nullable(),
     customerSaleId: optionalIdArg,
     customerSaleItemId: optionalIdArg,
@@ -83,25 +90,19 @@ export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
   "invoices.updateInvoiceLanguage": z
-    .object({ ...mutationBase, id: idArg, language: z.string().min(1).max(16) })
+    .object({ ...mutationBase, id: idArg, language: z.enum(DOCUMENT_LANGUAGES) })
     .passthrough(),
-  // Email the document PDF (rendered client-side) to the customer.
-  "invoices.emailInvoice": z
-    .object({
-      ...mutationBase,
-      id: idArg,
-      to: z.string().max(320).optional().nullable(),
-      subject: z.string().max(300).optional().nullable(),
-      message: z.string().max(5000).optional().nullable(),
-      pdfBase64: z.string().min(1).max(20_000_000),
-    })
+  // kind: the owner's choice of invoice or receipt; left out, the customer's type picks it.
+  "invoices.createCustomerSaleInvoice": z
+    .object({ ...createBase, kind: z.enum(["invoice", "receipt"]).optional().nullable() })
     .passthrough(),
-  "invoices.createCustomerSaleInvoice": z.object({ ...createBase }).passthrough(),
   // Delivery note (δελτίο αποστολής): id = the customer sale's publicId.
+  "invoices.issueInvoice": z.object({ ...mutationBase, id: idArg }).passthrough(),
   "invoices.createDeliveryNote": z
     .object({
       ...mutationBase,
       id: idArg,
+      draft,
       language,
       issueDate: dateString.optional().nullable(),
       vehiclePlate: z.string().max(20).optional().nullable(),
@@ -126,6 +127,7 @@ export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       id: idArg,
+      draft,
       language,
       issueDate: dateString.optional().nullable(),
       notes: mediumText.optional().nullable(),

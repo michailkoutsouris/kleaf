@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import {
   CheckCircle2,
   CircleOff,
-  Euro,
+  Coins,
   Loader2,
   Package,
   Tag,
@@ -15,25 +15,19 @@ import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { numberFormat } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
+import { formatUnitLabel } from "@/lib/unit-options";
 
 interface PotentialSalesManagerProps {
   items: StoreCatalogItem[];
-  canManage: boolean;
 }
 
-const currencyFormatter = new Intl.NumberFormat("el-GR", {
-  style: "currency",
-  currency: "EUR",
-});
-
-function formatPrice(value: number) {
-  return currencyFormatter.format(Number.isFinite(value) ? value : 0);
-}
-
-function formatUnitLabel(unitLabel: string) {
-  return unitLabel.trim() || t("Unit");
+/** The item's unit in the interface language. */
+function formatItemUnit(unitLabel: string) {
+  return formatUnitLabel(unitLabel) || t("Unit");
 }
 
 function getSearchText(item: StoreCatalogItem) {
@@ -53,14 +47,13 @@ function getSearchText(item: StoreCatalogItem) {
 
 const PotentialSalesManager = ({
   items,
-  canManage,
 }: PotentialSalesManagerProps) => {
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [actingId, setActingId] = useState<string | null>(null);
 
-  const locale = getLanguage() === "en" ? "en-US" : "el-GR";
-  const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const numberFormatter = numberFormat();
+  const { formatAmount: formatPrice } = useOrganizationCurrency();
   const normalizedSearch = search.trim().toLowerCase();
   const activePotentialCount = items.filter(
     (item) => item.isActive !== false && item.isPotentialSale !== false,
@@ -124,7 +117,7 @@ const PotentialSalesManager = ({
           <h3 className="text-lg font-medium">{t("Topic library")}</h3>
           <p className="text-sm text-muted-foreground">
             {t(
-              "Use the business catalog as the shared topic list for staff schedules and public booking.",
+              "Use the business catalog as the shared topic list for staff schedules.",
             )}
           </p>
         </div>
@@ -192,9 +185,9 @@ const PotentialSalesManager = ({
                           {t(item.itemType)}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <Euro className="h-3.5 w-3.5" />
+                          <Coins className="h-3.5 w-3.5" />
                           {formatPrice(item.defaultPrice)} /{" "}
-                          {formatUnitLabel(item.unitLabel)}
+                          {formatItemUnit(item.unitLabel)}
                         </span>
                       </div>
                       {item.linkedInventoryItemName ? (
@@ -221,7 +214,7 @@ const PotentialSalesManager = ({
                       </div>
                       <Switch
                         checked={enabled}
-                        disabled={!canManage || acting}
+                        disabled={acting}
                         aria-label={
                           enabled
                             ? t("Disable appointment topic")

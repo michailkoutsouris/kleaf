@@ -3,6 +3,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronRight } from "@/components/ui/phosphor-icons";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatNumber } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 
 import {
@@ -81,7 +82,7 @@ const DataTableExpandedPanel = ({
       <p className="text-xs font-semibold text-foreground">{title}</p>
       {count === undefined ? null : (
         <span className="font-mono text-[0.7rem] text-muted-foreground">
-          {count.toLocaleString()}
+          {formatNumber(count)}
         </span>
       )}
     </div>

@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 
 import { QuoteActionsDialog } from "@/components/quotes/QuoteActionsDialog";
+import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
+import { noticeText, type DocumentTitles } from "@/shared/business-documents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,14 +15,16 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
 import { FlowArrow, X } from "@/components/ui/phosphor-icons";
-import { getLanguage, t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import type { IssuerProfile } from "@/lib/quote-document";
 import {
   type QuoteRecord,
   type QuoteStatus,
 } from "@/lib/quotes-storage";
 import { formatMoney } from "@/shared/currency";
+import { printedTaxes } from "@/shared/tax-engine";
 
 const STATUS_LABELS: Record<QuoteStatus, string> = {
   draft: "Draft",
@@ -45,7 +49,6 @@ interface QuoteDetailDialogProps {
    *  (with line items) loads. */
   quote: QuoteRecord | null;
   /** When true (editor), the Actions dialog is offered as a sidecar button. */
-  canEdit: boolean;
   busy: boolean;
   onSend: (quote: QuoteRecord) => void;
   onAccept: (quote: QuoteRecord) => void;
@@ -58,22 +61,35 @@ export function QuoteDetailDialog({
   open,
   onClose,
   quote,
-  canEdit,
   busy,
   onSend,
   onAccept,
   onDecline,
 }: QuoteDetailDialogProps) {
-  const locale = getLanguage() === "el" ? "el-GR" : "en-US";
 
   // Fetch the full quote (line items + email are omitted from listQuotes) once
-  // open. getQuote is NOT invalidated by status mutations, so it must not drive
-  // status/totals — only items + email, which don't change from those actions.
+  // open, for its items and email; status and totals come from the list row.
   const { data: full } = useRpcQuery<QuoteRecord | null>(
     api.quotes.getQuote,
     { id: quote?.id },
     { enabled: open && Boolean(quote?.id) },
   );
+
+  // The issuer details the quote's PDF, email draft and printout carry.
+  const { data: profile } = useRpcQuery<IssuerProfile | null>(
+    api.businessProfile.getBusinessProfile,
+    {},
+    { enabled: open },
+  );
+
+  // The document titles (the country preset's) the quote's title comes from.
+  const { data: settings } = useRpcQuery<{ documentTitles?: DocumentTitles | null }>(
+    api.settings.getSettings,
+    {},
+    { enabled: open },
+  );
+
+  const language = useLanguage();
 
   // The live list row (`quote`) is the freshest snapshot — its status flips in
   // place after Mark as sent / decline because listQuotes IS invalidated.
@@ -82,7 +98,7 @@ export function QuoteDetailDialog({
   const customerEmail = full?.customerEmail ?? view?.customerEmail;
 
   const money = (value: number) =>
-    formatMoney(value, view?.currency, { locale });
+    formatMoney(value, view?.currency);
 
   if (!quote || !view) {
     return (
@@ -106,30 +122,27 @@ export function QuoteDetailDialog({
 
   const status = view.status;
 
-  // Offer the Actions dialog as a sidecar button when the caller can act on the
-  // quote. The Actions dialog itself disables options that the current status
-  // doesn't support (they stay visible with their reason). Copying the public
-  // link lives on the table row, not here — it isn't a lifecycle action.
-  const actions: SidecarAction[] = canEdit
-    ? [
-        {
-          id: "actions",
-          label: t("Actions"),
-          icon: FlowArrow,
-          render: ({ close }) => (
-            <QuoteActionsDialog
-              open
-              onClose={close}
-              quote={view}
-              busy={busy}
-              onSend={onSend}
-              onAccept={onAccept}
-              onDecline={onDecline}
-            />
-          ),
-        },
-      ]
-    : [];
+  // Offer the Actions dialog as a sidecar button. The Actions dialog itself
+  // disables options that the current status doesn't support (they stay
+  // visible with their reason).
+  const actions: SidecarAction[] = [
+    {
+      id: "actions",
+      label: t("Actions"),
+      icon: FlowArrow,
+      render: ({ close }) => (
+        <QuoteActionsDialog
+          open
+          onClose={close}
+          quote={view}
+          busy={busy}
+          onSend={onSend}
+          onAccept={onAccept}
+          onDecline={onDecline}
+        />
+      ),
+    },
+  ];
 
   return (
     <DialogSidecarHost
@@ -152,6 +165,11 @@ export function QuoteDetailDialog({
         description={view.customerName ?? t("No customer")}
       >
         <div className="space-y-6">
+          {/* The validity notice it was issued with, as its PDF and printout carry it. */}
+          {view.notice ? (
+            <p className="korvin-dialog-surface p-4 text-center text-sm font-semibold">{noticeText(view.notice, language)}</p>
+          ) : null}
+
           {/* Meta */}
           <div className="korvin-dialog-surface p-4">
             <SummaryStack>
@@ -210,7 +228,7 @@ export function QuoteDetailDialog({
                         {item.discountAmount
                           ? ` · −${money(item.discountAmount)}`
                           : ""}
-                        {item.vatRate ? ` · ${t("VAT")} ${item.vatRate}%` : ""}
+                        {[printedTaxes(item.taxes, language).label].filter(Boolean).map((label) => ` · ${label}`)}
                       </div>
                     </div>
                     <div className="whitespace-nowrap text-sm font-medium tabular-nums">
@@ -267,6 +285,10 @@ export function QuoteDetailDialog({
                 {view.notes}
               </p>
             </div>
+          ) : null}
+
+          {full ? (
+            <QuoteDocumentActions quote={{ ...view, items, customerEmail }} profile={profile} titles={settings?.documentTitles} />
           ) : null}
         </div>
 

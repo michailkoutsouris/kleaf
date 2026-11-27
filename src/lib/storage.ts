@@ -1,33 +1,28 @@
 // Domain data access. Business reads/writes go through the Worker RPC transport
 // (`rpcQuery`/`rpcMutation`); TanStack Query caches and invalidates them.
+import { businessDate, businessToday } from "@/lib/formats";
 import {
   createClientMutationId,
-  getRpcScope,
   rpcApi,
   rpcMutation,
   rpcQuery,
 } from "@/lib/rpc-client";
 import {
+  invalidateAllRpc,
   invalidateRpc,
   removeRpcListRow,
   removeRpcPageRow,
   upsertRpcListRow,
   upsertRpcPageRow,
 } from "@/lib/query-client";
+import { saveSettingsChange } from "@/lib/settings-storage";
+import { businessCountryAlpha2, businessCountryAlpha3 } from "@/lib/business-countries";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
-import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode } from "@/shared/currency";
+import { normalizeCurrencyCode } from "@/shared/currency";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
+import type { LineTax } from "@/shared/tax-engine";
 
-const DEFAULT_COUNTRY_ALPHA3 = "GRC";
-export const SETTINGS_UPDATED_EVENT = "korvin:settings-updated";
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
-
-function createOptimisticId(prefix = "tmp") {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
 
 function createClientSyncId(prefix: string) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -53,77 +48,6 @@ export function createClientPublicId(prefix: string) {
 }
 
 const ORGANIZATION_SETTINGS_RECORD_ID = "organization";
-
-function calculatePurchaseOrderLineTotal(item: PurchaseOrderItem) {
-  const quantityOrdered = Number(item.quantityOrdered ?? 0);
-  const unitPrice = Number(item.unitPrice ?? 0);
-  const discountPercent = Number(item.discountPercent ?? 0);
-  const taxableAmount = quantityOrdered * unitPrice * (1 - discountPercent / 100);
-  return Math.round(taxableAmount * 100) / 100;
-}
-
-function buildOptimisticPurchaseOrder(
-  order: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] },
-  fallbackId: string,
-): PurchaseOrder {
-  const normalizedItems = order.items.map((item, index) => {
-    const lineTotal = calculatePurchaseOrderLineTotal(item);
-    return {
-      ...item,
-      id: item.id ?? createOptimisticId(`tmp-order-item-${index + 1}`),
-      quantityReceived: Number(item.quantityReceived ?? 0),
-      discountPercent: Number(item.discountPercent ?? 0),
-      taxRate: Number(item.taxRate ?? 0),
-      lineTotal,
-    };
-  });
-  const lineSubtotal = normalizedItems.reduce(
-    (sum, item) => sum + Number(item.lineTotal ?? 0),
-    0,
-  );
-  // Header-only Core bills (no line items) carry the flat invoice total in
-  // order.subtotal so the optimistic local-first PO mirrors what the server
-  // will store.
-  const subtotal =
-    normalizedItems.length === 0 && Number(order.subtotal ?? 0) > 0
-      ? Number(order.subtotal)
-      : lineSubtotal;
-  const shippingCost = Number(order.shippingCost ?? 0);
-  const discountAmount = Number(order.discountAmount ?? 0);
-  const total = Math.round((subtotal + shippingCost - discountAmount) * 100) / 100;
-  return {
-    id: order.id ?? fallbackId,
-    supplierId: String(order.supplierId ?? ""),
-    supplierName: order.supplierName,
-    supplierEmail: order.supplierEmail,
-    supplierPhone: order.supplierPhone,
-    status: order.status || "draft",
-    orderDate: order.orderDate || new Date().toISOString().slice(0, 10),
-    expectedDate: order.expectedDate,
-    receivedDate: order.receivedDate,
-    subtotal,
-    taxAmount: 0,
-    shippingCost,
-    discountAmount,
-    total,
-    paidAmount: Number(order.paidAmount ?? 0),
-    currency: order.currency || DEFAULT_CURRENCY_CODE,
-    paymentStatus: order.paymentStatus || "unpaid",
-    paymentMethod: order.paymentMethod,
-    paymentReference: order.paymentReference,
-    shippingAddress: order.shippingAddress,
-    notes: order.notes,
-    internalNotes: order.internalNotes,
-    createdBy: order.createdBy,
-    approvedBy: order.approvedBy,
-    approvedAt: order.approvedAt,
-    createdAt: order.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    itemCount: normalizedItems.length,
-    items: normalizedItems,
-    receipts: order.receipts ?? [],
-  };
-}
 
 function toCanonicalCountry(
   value: string | null | undefined,
@@ -219,6 +143,8 @@ export interface Bill {
    *  use their free-text title (stored in the PO notes), else the id. */
   name?: string;
   amount: number;
+  /** The bill's own currency (ISO 4217); null means the business currency. */
+  currency?: string | null;
   status: "unpaid" | "partially_paid" | "paid";
   paidAmount: number;
   date: string;
@@ -247,7 +173,11 @@ export interface CustomerSaleRecord {
   customerName: string;
   companyName?: string;
   date: string;
+  /** The gross: what the customer pays. */
   amount: number;
+  /** Sums of the lines' rounded net and tax. */
+  netAmount?: number;
+  taxAmount?: number;
   paymentMethod: string;
   paymentStatus?: "paid" | "partial" | "unpaid";
   paidAmount?: number;
@@ -262,13 +192,22 @@ export interface CustomerSaleItemRecord {
   quantity: number;
   unitPrice: number;
   discountAmount: number;
-  vatRate: number;
+  /** Lines saved before tax groups; a line's taxes are in `taxes` now. */
+  vatRate?: number;
   lineTotal: number;
+  /** The tax group the line used, its net and tax, and the codes as they were when saved. */
+  taxGroupId?: string | null;
+  netAmount?: number;
+  taxAmount?: number;
+  taxes?: LineTax[];
   notes?: string | null;
   name?: string | null;
   unitLabel?: string | null;
   categoryCode?: string | null;
   categoryLabel?: string | null;
+  /** The serials or lots the line took of a tracked item. */
+  serials?: string[];
+  lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;
 }
 
 interface CustomerSaleItemStockImpact {
@@ -306,6 +245,8 @@ export interface StoreCatalogItem {
   customName: string;
   defaultPrice: number;
   vatRate: number;
+  /** The item's default tax group (an id from settings); none means the business default. */
+  taxGroupId?: string | null;
   itemType: ProductServiceItemType;
   unitLabel: string;
   isActive: boolean;
@@ -326,20 +267,25 @@ export interface StoreCatalogItem {
   compositionType?: "inventory_components" | "bundle" | "none";
   componentCount?: number;
   locationId?: string | null;
+  /** Set when a sale line of it takes one serial- or lot-tracked item, whose units the line may name. */
+  trackingMode?: "serial" | "lot" | null;
 }
 
 export interface CatalogItemFormValues {
   customName: string;
   defaultPrice: number;
   vatRate: number;
+  taxGroupId?: string | null;
   unitLabel: string;
+  /** The owner's choice; a classification code never decides it. */
+  itemType?: ProductServiceItemType;
   notes?: string | null;
   locationId?: string | null;
 }
 
 export interface ManualTemplatePayload {
-  categoryCode: string;
-  categoryLabel: string;
+  categoryCode?: string;
+  categoryLabel?: string;
   templateName: string;
   itemType: ProductServiceItemType;
   vatRate?: number;
@@ -368,13 +314,16 @@ type CatalogItemUpdatePayload = Partial<CatalogItemFormValues> & {
 
 export interface Settings {
   baseRegisterAmount: number;
-  currency: string;
+  /** The business currency (ISO 4217); null until setup or the owner chooses one. */
+  currency: string | null;
+  /** The business country (a country preset's key) chosen at setup; null in a business file from before setup asked. */
+  country?: string | null;
   version?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-  currency: DEFAULT_CURRENCY_CODE,
+  currency: null,
 };
 
 function normalizeSettingsRecord(
@@ -388,45 +337,10 @@ function normalizeSettingsRecord(
     baseRegisterAmount: Number.isFinite(baseRegisterAmount)
       ? baseRegisterAmount
       : DEFAULT_BASE_REGISTER_AMOUNT,
-    currency:
-      normalizeCurrencyCode(settings?.currency) || DEFAULT_CURRENCY_CODE,
+    currency: normalizeCurrencyCode(settings?.currency) ?? null,
     version:
       typeof settings?.version === "number" ? settings.version : undefined,
   };
-}
-
-function cacheSettingsSnapshot(settings: Settings) {
-  if (typeof window === "undefined") {
-    return settings;
-  }
-
-  localStorage.setItem(settingsStorageKey(), JSON.stringify(settings));
-  window.dispatchEvent(
-    new CustomEvent<Settings>(SETTINGS_UPDATED_EVENT, {
-      detail: settings,
-    }),
-  );
-
-  return settings;
-}
-
-export function getCachedSettings() {
-  if (typeof window === "undefined") {
-    return DEFAULT_SETTINGS;
-  }
-
-  try {
-    const rawSettings = localStorage.getItem(settingsStorageKey());
-    if (!rawSettings) {
-      return DEFAULT_SETTINGS;
-    }
-
-    return normalizeSettingsRecord(
-      JSON.parse(rawSettings) as Partial<Settings> | null | undefined,
-    );
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
 }
 
 // ============ INVENTORY TYPES ============
@@ -468,6 +382,8 @@ export interface InventorySupplierContact {
 
 export interface InventorySupplier {
   id: string;
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   name: string;
   legalName?: string;
   avatarUrl?: string | null;
@@ -573,6 +489,8 @@ export interface InventoryStockCount {
 
 export interface InventoryItem {
   id: string;
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   sku: string;
   barcode?: string;
   name: string;
@@ -598,6 +516,8 @@ export interface InventoryItem {
   allowNegativeStock: boolean;
   trackingMode?: "serial" | "lot" | null;
   warrantyMonths?: number | null;
+  /** The item's default tax group (settings); null follows the business default. */
+  taxGroupId?: string | null;
   notes?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -675,8 +595,12 @@ export interface PurchaseOrderItem {
   quantityReceived?: number;
   unitPrice: number;
   discountPercent?: number;
-  taxRate?: number;
+  /** The line's own tax group; none takes the business default. */
+  taxGroupId?: string | null;
+  /** The gross, through the tax engine. */
   lineTotal?: number;
+  netAmount?: number;
+  taxAmount?: number;
   notes?: string;
 }
 
@@ -758,27 +682,6 @@ interface ProductComponentCost {
 
 type ApiRow = Record<string, unknown>;
 
-const STORAGE_KEYS = {
-  SUPPLIERS: "daily-till-suppliers",
-  BILLS: "daily-till-bills",
-  SALES: "daily-till-sales",
-  SETTINGS: "daily-till-settings",
-};
-
-function settingsStorageKey() {
-  const scope = getRpcScope();
-  const user = scope.userId ?? "anonymous";
-  const organization = scope.organizationId ?? "none";
-  return `${STORAGE_KEYS.SETTINGS}:user:${user}:org:${organization}`;
-}
-
-type CoreBootstrapProfile = {
-  activeOrganizationId?: string | null;
-  organization?: {
-    id?: string;
-  } | null;
-};
-
 const isNumericId = (value: string | number) => /^\d+$/.test(String(value));
 
 const isTemporaryId = (value: string | number | undefined | null): value is string =>
@@ -800,44 +703,8 @@ const isConvexRecordId = (value: string | number | undefined | null): value is s
   !isNumericId(value) &&
   !isTemporaryId(value);
 
-const coreBootstrapChecks = new Set<string>();
-const coreBootstrapPromises = new Map<string, Promise<void>>();
-
 const ensureConvexCoreProcurementUnified = async (): Promise<void> => {
   return;
-};
-
-const ensureConvexCoreBootstrapped = async (): Promise<void> => {
-  await ensureConvexCoreProcurementUnified();
-
-  const profile = await rpcQuery<CoreBootstrapProfile | null>(
-    rpcApi.profiles.getBootstrap,
-  );
-  const organizationId =
-    profile?.activeOrganizationId || profile?.organization?.id || null;
-
-  if (!organizationId || coreBootstrapChecks.has(organizationId)) {
-    return;
-  }
-
-  if (coreBootstrapPromises.has(organizationId)) {
-    await coreBootstrapPromises.get(organizationId);
-    return;
-  }
-
-  const bootstrapPromise = (async () => {
-    coreBootstrapChecks.add(organizationId);
-  })()
-    .catch((error) => {
-      console.error("Error bootstrapping Core Convex data:", error);
-      throw error;
-    })
-    .finally(() => {
-      coreBootstrapPromises.delete(organizationId);
-    });
-
-  coreBootstrapPromises.set(organizationId, bootstrapPromise);
-  await bootstrapPromise;
 };
 
 // ============ SUPPLIERS ============
@@ -851,7 +718,7 @@ const mapInventorySupplierToCoreSupplier = (
   id: supplier.id,
   name: supplier.name,
   taxId: supplier.taxId ?? "",
-  phone: toCompatiblePhone(supplier.phone, { defaultCountryAlpha2: "GR" }),
+  phone: toCompatiblePhone(supplier.phone, { defaultCountryAlpha2: businessCountryAlpha2() }),
   email: supplier.email || undefined,
   createdAt: supplier.createdAt,
   updatedAt: supplier.updatedAt,
@@ -895,7 +762,7 @@ export const saveSupplier = async (supplier: Supplier): Promise<Supplier> => {
     taxId: supplier.taxId || undefined,
     phone:
       toOptionalCanonicalPhone(supplier.phone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) || undefined,
     email: supplier.email || undefined,
     clientMutationId: createClientMutationId(),
@@ -951,7 +818,6 @@ export const saveBill = async (
                   : "unpaid",
             paidAmount: bill.paidAmount,
           }),
-      currency: DEFAULT_CURRENCY_CODE,
       shippingCost: 0,
       discountAmount: 0,
       // Header-only Core bill: route the flat invoice total to the canonical
@@ -1053,6 +919,8 @@ const REGISTER_CLOSURE_RPC_QUERIES = [
   "pageData.getRegisterClosurePageData",
   "pageData.getCorePageData",
   "pageData.getDashboardPageData",
+  "calendar.listCalendarPageData",
+  "activity.list",
 ] as const;
 
 export const saveRegisterClosure = async (
@@ -1088,46 +956,23 @@ export const deleteRegisterClosure = async (
   invalidateRpc(REGISTER_CLOSURE_RPC_QUERIES);
 };
 
-export const submitFeatureRequest = async (payload: {
-  title: string;
-  description?: string;
-  priority: "low" | "medium" | "high";
-}) => {
-  await rpcMutation(rpcApi.feedback.submitFeatureRequest, {
-    syncId: createClientSyncId("feature-request"),
-    clientMutationId: createClientMutationId(),
-    title: payload.title,
-    description: payload.description,
-    priority: payload.priority,
-  });
-  invalidateRpc([]);
-};
-
-export const submitBugReport = async (payload: {
-  title: string;
-  description?: string;
-  severity: "low" | "medium" | "high" | "critical";
-}) => {
-  await rpcMutation(rpcApi.feedback.submitBugReport, {
-    syncId: createClientSyncId("bug-report"),
-    clientMutationId: createClientMutationId(),
-    title: payload.title,
-    description: payload.description,
-    severity: payload.severity,
-  });
-  invalidateRpc([]);
-};
-
 // ============ CUSTOMER SALES (SERVICES/REPORTS) ============
 
-const CUSTOMER_SALE_RPC_QUERIES = [
+export const CUSTOMER_SALE_RPC_QUERIES = [
   "customerSales.listCustomerSales",
   "pageData.getReportsPageData",
   "pageData.getCustomerServicePageData",
+  "receivables.getAging",
+  "receivables.getReminder",
+  "customers.getCreditStatus",
   "customers.getCustomerStats",
   "customers.getCustomer",
   "inventory.listInventoryItems",
+  "inventory.getInventoryItem",
   "inventory.listStockMovements",
+  "inventory.listLowStockItems",
+  "tracking.listSerials",
+  "tracking.listLots",
 ] as const;
 
 export const getCustomerSales = async (): Promise<CustomerSaleRecord[]> =>
@@ -1194,7 +1039,7 @@ export const mapTemplateResponse = (row: ApiRow): ProductServiceTemplate => {
       row.item_type ??
       "product") as ProductServiceItemType,
     vatRate: Number(row.vatRate ?? row.vat_rate ?? 0),
-    unitLabel: String(row.unitLabel ?? row.unit_label ?? "τεμ."),
+    unitLabel: String(row.unitLabel ?? row.unit_label ?? "pcs"),
     description:
       row.description !== undefined && row.description !== null
         ? String(row.description)
@@ -1220,10 +1065,11 @@ export const mapCatalogResponse = (row: ApiRow): StoreCatalogItem => ({
   customName: String(row.customName ?? row.custom_name ?? ""),
   defaultPrice: Number(row.defaultPrice ?? row.default_price ?? 0),
   vatRate: Number(row.vatRate ?? row.vat_rate ?? 0),
+  taxGroupId: toOptionalString(row.taxGroupId) ?? null,
   itemType: (row.itemType ??
     row.item_type ??
     "product") as ProductServiceItemType,
-  unitLabel: String(row.unitLabel ?? row.unit_label ?? "τεμ."),
+  unitLabel: String(row.unitLabel ?? row.unit_label ?? "pcs"),
   isActive: toBoolean(row.isActive ?? row.is_active, true),
   isPotentialSale: toBoolean(
     row.isPotentialSale ?? row.is_potential_sale,
@@ -1277,45 +1123,6 @@ export const mapCatalogResponse = (row: ApiRow): StoreCatalogItem => ({
   componentCount: Number(row.componentCount ?? row.component_count ?? 0),
 });
 
-const customerSalesBootstrapChecks = new Set<string>();
-const customerSalesBootstrapPromises = new Map<string, Promise<void>>();
-
-const ensureConvexCustomerSalesBootstrapped = async (): Promise<void> => {
-  await Promise.all([
-    ensureConvexCustomersBootstrapped(),
-    ensureConvexCatalogBootstrapped(),
-  ]);
-
-  const profile = await rpcQuery<CoreBootstrapProfile | null>(
-    rpcApi.profiles.getBootstrap,
-  );
-  const organizationId =
-    profile?.activeOrganizationId || profile?.organization?.id || null;
-
-  if (!organizationId || customerSalesBootstrapChecks.has(organizationId)) {
-    return;
-  }
-
-  if (customerSalesBootstrapPromises.has(organizationId)) {
-    await customerSalesBootstrapPromises.get(organizationId);
-    return;
-  }
-
-  const bootstrapPromise = (async () => {
-    customerSalesBootstrapChecks.add(organizationId);
-  })()
-    .catch((error) => {
-      console.error("Error bootstrapping Customer Sales Convex data:", error);
-      throw error;
-    })
-    .finally(() => {
-      customerSalesBootstrapPromises.delete(organizationId);
-    });
-
-  customerSalesBootstrapPromises.set(organizationId, bootstrapPromise);
-  await bootstrapPromise;
-};
-
 type CustomerSaleMutationPayload = {
   customerId: string | null;
   date: string;
@@ -1329,7 +1136,12 @@ type CustomerSaleMutationPayload = {
     quantity: number;
     unitPrice: number;
     discountAmount: number;
+    /** Only when the line overrides the customer's and the item's group. */
+    taxGroupId?: string;
     notes?: string;
+    /** The serials or lots the line takes of the tracked item it sells (else the oldest go first). */
+    serials?: string[];
+    lots?: Array<{ lotNumber: string; quantity: number }>;
       }>;
 };
 
@@ -1371,6 +1183,9 @@ export const saveCustomerSale = async (
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
+      ...(item.taxGroupId ? { taxGroupId: item.taxGroupId } : {}),
+      ...(item.serials?.length ? { serials: item.serials } : {}),
+      ...(item.lots?.length ? { lots: item.lots } : {}),
       notes: item.notes || undefined,
       stockImpactId: options.stockImpactIds?.[index],
       stockMovementId: options.stockMovementIds?.[index],
@@ -1409,6 +1224,9 @@ export const updateCustomerSale = async (
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
+      ...(item.taxGroupId ? { taxGroupId: item.taxGroupId } : {}),
+      ...(item.serials?.length ? { serials: item.serials } : {}),
+      ...(item.lots?.length ? { lots: item.lots } : {}),
       notes: item.notes || undefined,
       stockImpactId: options.stockImpactIds?.[index],
       stockMovementId: options.stockMovementIds?.[index],
@@ -1439,45 +1257,11 @@ type ConvexCatalogItemRow = StoreCatalogItem;
 const CATALOG_ITEMS_COLLECTION = "catalogItems";
 
 const CATALOG_TEMPLATE_BOOTSTRAP_LIMIT = 2000;
-const catalogBootstrapChecks = new Set<string>();
-const catalogBootstrapPromises = new Map<string, Promise<void>>();
-
-const ensureConvexCatalogBootstrapped = async (): Promise<void> => {
-  const profile = await rpcQuery<CoreBootstrapProfile | null>(
-    rpcApi.profiles.getBootstrap,
-  );
-  const organizationId =
-    profile?.activeOrganizationId || profile?.organization?.id || null;
-
-  if (!organizationId || catalogBootstrapChecks.has(organizationId)) {
-    return;
-  }
-
-  if (catalogBootstrapPromises.has(organizationId)) {
-    await catalogBootstrapPromises.get(organizationId);
-    return;
-  }
-
-  const bootstrapPromise = (async () => {
-    catalogBootstrapChecks.add(organizationId);
-  })()
-    .catch((error) => {
-      console.error("Error bootstrapping Catalog Convex data:", error);
-      throw error;
-    })
-    .finally(() => {
-      catalogBootstrapPromises.delete(organizationId);
-    });
-
-  catalogBootstrapPromises.set(organizationId, bootstrapPromise);
-  await bootstrapPromise;
-};
 
 export const fetchProductServiceTemplates = async (
   params: TemplateSearchParams = {}
 ): Promise<ProductServiceTemplate[]> => {
   try {
-    await ensureConvexCatalogBootstrapped();
     const data = await rpcQuery<ConvexTemplateRow[]>(rpcApi.catalog.listTemplates, {
       query: params.query || undefined,
       type: params.type || undefined,
@@ -1506,7 +1290,7 @@ function buildLocalCatalogItem(
 ): StoreCatalogItem {
   const template = payload.template;
   const manualTemplate = payload.manualTemplate;
-  const itemType = manualTemplate?.itemType ?? template?.itemType ?? "product";
+  const itemType = payload.itemType ?? manualTemplate?.itemType ?? template?.itemType ?? "product";
   const now = new Date().toISOString();
 
   return {
@@ -1515,6 +1299,7 @@ function buildLocalCatalogItem(
     customName: payload.customName,
     defaultPrice: payload.defaultPrice,
     vatRate: payload.vatRate,
+    taxGroupId: payload.taxGroupId ?? null,
     itemType,
     unitLabel: payload.unitLabel,
     isActive: true,
@@ -1553,6 +1338,8 @@ function buildCatalogMutationArgs(item: StoreCatalogItem) {
     customName: item.customName,
     defaultPrice: item.defaultPrice,
     vatRate: item.vatRate,
+    taxGroupId: item.taxGroupId ?? undefined,
+    itemType: item.itemType,
     unitLabel: item.unitLabel,
     notes: item.notes || undefined,
     isActive: item.isActive,
@@ -1619,6 +1406,8 @@ export const updateCatalogItem = async (
     customName: payload.customName ?? existing.customName,
     defaultPrice: payload.defaultPrice ?? existing.defaultPrice,
     vatRate: payload.vatRate ?? existing.vatRate,
+    taxGroupId: payload.taxGroupId !== undefined ? payload.taxGroupId : existing.taxGroupId,
+    itemType: payload.itemType ?? existing.itemType,
     unitLabel: payload.unitLabel ?? existing.unitLabel,
     notes:
       payload.notes !== undefined ? payload.notes ?? null : existing.notes ?? null,
@@ -1634,7 +1423,7 @@ export const updateCatalogItem = async (
         ? payload.isMadeInHouse
         : existing.isMadeInHouse,
     compositionType:
-      existing.itemType === "bundle"
+      (payload.itemType ?? existing.itemType) === "bundle"
         ? "bundle"
         : payload.isMadeInHouse !== undefined
           ? payload.isMadeInHouse
@@ -1670,70 +1459,70 @@ export const deleteCatalogItem = async (
 };
 
 // ============ SETTINGS ============
+// Read the settings with useRpcQuery(api.settings.getSettings): they live only in
+// the query cache, which the desktop app keeps in memory.
 
-export const getSettings = async (): Promise<Settings> => {
-  try {
-    return cacheSettingsSnapshot(
-      normalizeSettingsRecord(
-        await rpcQuery<Settings>(rpcApi.settings.getSettings, {}),
-      ),
-    );
-  } catch (error) {
-    console.error("Error fetching Convex settings:", error);
-  }
 
-  return getCachedSettings();
-};
-
-const SETTINGS_RPC_QUERIES = [
-  "settings.getSettings",
-  "pageData.getCorePageData",
-  "pageData.getDashboardPageData",
-  "pageData.getRegisterClosurePageData",
-] as const;
-
+/** Saves the base register amount and the business currency (none chosen leaves it unchanged). */
 export const saveSettings = async (settings: Settings): Promise<Settings> => {
   const normalizedSettings = normalizeSettingsRecord(settings);
-
-  try {
-    const result = await rpcMutation<Settings>(
-      rpcApi.settings.updateSettings,
-      {
-        baseRegisterAmount: normalizedSettings.baseRegisterAmount,
-        currency: normalizedSettings.currency,
-        expectedVersion: normalizedSettings.version,
-        syncId: ORGANIZATION_SETTINGS_RECORD_ID,
-        clientMutationId: createClientMutationId(),
-      },
-    );
-    invalidateRpc(SETTINGS_RPC_QUERIES);
-    // Keep the in-memory/localStorage settings snapshot fresh so the
-    // currency hook (getCachedSettings) reflects the change immediately.
-    return cacheSettingsSnapshot(
-      normalizeSettingsRecord(result ?? normalizedSettings),
-    );
-  } catch (error) {
-    console.error("Error saving settings:", error);
-    throw error;
-  }
+  const result = await saveSettingsChange<Settings>(rpcApi.settings.updateSettings, {
+    baseRegisterAmount: normalizedSettings.baseRegisterAmount,
+    ...(normalizedSettings.currency ? { currency: normalizedSettings.currency } : {}),
+    expectedVersion: normalizedSettings.version,
+    syncId: ORGANIZATION_SETTINGS_RECORD_ID,
+  });
+  return normalizeSettingsRecord(result ?? normalizedSettings);
 };
 
-/** Org payment identifiers for the IRIS/SEPA document QR (owner/admin). */
+/** The issuer details printed on business documents; every field is optional. */
+export type BusinessProfile = {
+  companyName: string;
+  taxId: string;
+  taxOffice: string;
+  gemiNumber: string;
+  gemiOffice: string;
+  businessProfession: string;
+  street: string;
+  streetNumber: string;
+  city: string;
+  postalCode: string;
+  region: string;
+};
+
+/** Saves the business profile. `version` is the one it was loaded at (0 = none yet). */
+export const saveBusinessProfile = async (
+  profile: Partial<BusinessProfile>,
+  version: number,
+): Promise<BusinessProfile & { version: number }> => {
+  const result = await rpcMutation<BusinessProfile & { version: number }>(
+    rpcApi.businessProfile.saveBusinessProfile,
+    {
+      ...profile,
+      ...(version > 0 ? { expectedVersion: version } : {}),
+      clientMutationId: createClientMutationId(),
+    },
+  );
+  invalidateRpc([rpcApi.businessProfile.getBusinessProfile]);
+  return result;
+};
+
+/** Org payment identifiers for the IRIS/SEPA document QR. */
 export const savePaymentSettings = async (payment: {
   iban: string;
   beneficiary: string;
   bic?: string;
 }): Promise<{ payment: { iban: string | null; beneficiary: string | null; bic: string | null } }> => {
-  const result = await rpcMutation<{
-    payment: { iban: string | null; beneficiary: string | null; bic: string | null };
-  }>(rpcApi.settings.updatePaymentSettings, {
+  return saveSettingsChange(rpcApi.settings.updatePaymentSettings, {
     iban: payment.iban,
     beneficiary: payment.beneficiary,
     bic: payment.bic,
-    clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(SETTINGS_RPC_QUERIES);
-  return result;
+};
+
+/** The business time zone (an IANA zone): what today, this month and a business date are for this business file. */
+export const saveBusinessTimeZone = async (timeZone: string): Promise<{ timeZone: string }> => {
+  return saveSettingsChange(rpcApi.settings.updateTimeZone, { timeZone });
 };
 
 // ============ BOOKINGS ============
@@ -1757,17 +1546,15 @@ export interface Booking {
   total_price: number;
   currency?: string;
   net_amount?: number;
-  environment_tax: number;
+  /** The per-stay tourist or city tax: one amount per booking. */
+  tourist_tax: number;
   guest_service_fee?: number;
   host_service_fee?: number;
   gross_revenue?: number;
   booking_status?: string;
   booking_date: string;
-  mydataIncomeSubmitted?: boolean;
-  mydataTaxSubmitted?: boolean;
   created_at: string;
   updated_at?: string;
-  synced_at?: string;
 }
 
 
@@ -1789,7 +1576,7 @@ type ConvexBookingRow = {
   totalPrice: number;
   currency?: string;
   netAmount?: number;
-  environmentTax?: number;
+  touristTax?: number;
   guestServiceFee?: number;
   hostServiceFee?: number;
   grossRevenue?: number;
@@ -1797,13 +1584,13 @@ type ConvexBookingRow = {
   bookingDate?: string;
   createdAt: number;
   updatedAt?: number;
-  syncedAt?: number;
 };
 
 const bookingBootstrapChecks = new Set<string>();
 const bookingBootstrapPromises = new Map<string, Promise<void>>();
 
-const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
+/** A booking as the local service returns it, in the window's shape. */
+export const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
   id: row.publicId,
   store_id: 0,
   platform: row.platform ?? "airbnb",
@@ -1821,18 +1608,17 @@ const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
   num_nights: Number(row.numNights ?? 0),
   num_guests: Number(row.numGuests ?? 1),
   total_price: Number(row.totalPrice ?? 0),
-  currency: normalizeCurrencyCode(row.currency) || DEFAULT_CURRENCY_CODE,
+  currency: normalizeCurrencyCode(row.currency),
   net_amount: Number(row.netAmount ?? row.totalPrice ?? 0),
-  environment_tax: Number(row.environmentTax ?? 0),
+  tourist_tax: Number(row.touristTax ?? 0),
   guest_service_fee: row.guestServiceFee,
   host_service_fee: row.hostServiceFee,
   gross_revenue: row.grossRevenue,
   booking_status: row.bookingStatus ?? "confirmed",
   booking_date:
-    row.bookingDate ?? new Date(row.createdAt).toISOString().split("T")[0],
+    row.bookingDate ?? businessDate(row.createdAt),
   created_at: new Date(row.createdAt).toISOString(),
   updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
-  synced_at: row.syncedAt ? new Date(row.syncedAt).toISOString() : undefined,
 });
 
 const decodeBase64Download = (
@@ -1911,9 +1697,12 @@ const getBookings = async (): Promise<Booking[]> => {
   }
 };
 
+// What a booking write changes: the booking list and page, the stay on the calendar, History.
 const BOOKING_RPC_QUERIES = [
   "bookings.listBookings",
   "pageData.getAccommodationPageData",
+  "calendar.listCalendarPageData",
+  "activity.list",
 ] as const;
 
 export const saveBooking = async (
@@ -1944,13 +1733,12 @@ export const saveBooking = async (
         numNights: Number(bookingData.num_nights || 0),
         numGuests: Number(bookingData.num_guests || 1),
         totalPrice: Number(bookingData.total_price || 0),
-        currency:
-          normalizeCurrencyCode(bookingData.currency) || DEFAULT_CURRENCY_CODE,
+        currency: normalizeCurrencyCode(bookingData.currency),
         netAmount:
           bookingData.net_amount !== undefined
             ? Number(bookingData.net_amount)
             : Number(bookingData.total_price || 0),
-        environmentTax: Number(bookingData.environment_tax || 0),
+        touristTax: Number(bookingData.tourist_tax || 0),
         guestServiceFee:
           bookingData.guest_service_fee !== undefined
             ? Number(bookingData.guest_service_fee)
@@ -1965,10 +1753,7 @@ export const saveBooking = async (
             : undefined,
         bookingStatus: bookingData.booking_status || "confirmed",
         bookingDate:
-          bookingData.booking_date || new Date().toISOString().split("T")[0],
-        syncedAt: bookingData.synced_at
-          ? Date.parse(bookingData.synced_at)
-          : undefined,
+          bookingData.booking_date || businessToday(),
       });
       // Write-through: upsertBooking returns the same shape as listBookings
       // (both build via `{ ...row, id: publicId }`), so it matches the cached
@@ -2007,13 +1792,12 @@ export const updateBooking = async (
         numNights: Number(bookingData.num_nights || 0),
         numGuests: Number(bookingData.num_guests || 1),
         totalPrice: Number(bookingData.total_price || 0),
-        currency:
-          normalizeCurrencyCode(bookingData.currency) || DEFAULT_CURRENCY_CODE,
+        currency: normalizeCurrencyCode(bookingData.currency),
         netAmount:
           bookingData.net_amount !== undefined
             ? Number(bookingData.net_amount)
             : Number(bookingData.total_price || 0),
-        environmentTax: Number(bookingData.environment_tax || 0),
+        touristTax: Number(bookingData.tourist_tax || 0),
         guestServiceFee:
           bookingData.guest_service_fee !== undefined
             ? Number(bookingData.guest_service_fee)
@@ -2028,10 +1812,7 @@ export const updateBooking = async (
             : undefined,
         bookingStatus: bookingData.booking_status || "confirmed",
         bookingDate:
-          bookingData.booking_date || new Date().toISOString().split("T")[0],
-        syncedAt: bookingData.synced_at
-          ? Date.parse(bookingData.synced_at)
-          : undefined,
+          bookingData.booking_date || businessToday(),
       });
       upsertRpcPageRow("pageData.getAccommodationPageData", "bookings", saved);
       invalidateRpc(BOOKING_RPC_QUERIES);
@@ -2085,10 +1866,14 @@ export interface Customer {
   notes?: string | null;
   price_list_id?: string | null;
   credit_limit?: number | null;
+  /** A tax group that overrides the items' groups on this customer's sales (an exempt one marks them exempt). */
+  tax_group_id?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
   created_by: number;
+  /** The server row's version: an edit sends it back so a stale save is refused. */
+  version?: number;
 }
 
 export interface CustomerStats {
@@ -2128,13 +1913,12 @@ export type ConvexCustomerRow = {
   notes?: string;
   priceListId?: string | null;
   creditLimit?: number | null;
+  taxGroupId?: string | null;
   isActive?: boolean;
   createdAt: number;
   updatedAt?: number;
+  version?: number;
 };
-
-const customerBootstrapChecks = new Set<string>();
-const customerBootstrapPromises = new Map<string, Promise<void>>();
 
 export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   id: row.publicId,
@@ -2157,7 +1941,7 @@ export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   address: row.address ?? null,
   city: row.city ?? null,
   postal_code: row.postalCode ?? null,
-  country: toCanonicalCountry(row.country, DEFAULT_COUNTRY_ALPHA3) || DEFAULT_COUNTRY_ALPHA3,
+  country: toCanonicalCountry(row.country) || businessCountryAlpha3(),
   customer_since: row.customerSince ?? new Date(row.createdAt).toISOString(),
   last_purchase_date: row.lastPurchaseDate ?? null,
   total_purchases: Number(row.totalPurchases ?? 0),
@@ -2169,10 +1953,12 @@ export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   notes: row.notes ?? null,
   price_list_id: row.priceListId ?? null,
   credit_limit: row.creditLimit == null ? null : Number(row.creditLimit),
+  tax_group_id: row.taxGroupId ?? null,
   is_active: row.isActive !== false,
   created_at: new Date(row.createdAt).toISOString(),
   updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
   created_by: 0,
+  version: row.version,
 });
 
 const CUSTOMERS_COLLECTION = "customers";
@@ -2202,10 +1988,7 @@ function buildLocalCustomer(
     city: customerData.city ?? existing?.city ?? null,
     postal_code: customerData.postal_code ?? existing?.postal_code ?? null,
     country:
-      toCanonicalCountry(
-        customerData.country ?? existing?.country,
-        DEFAULT_COUNTRY_ALPHA3,
-      ) || DEFAULT_COUNTRY_ALPHA3,
+      toCanonicalCountry(customerData.country ?? existing?.country) || businessCountryAlpha3(),
     customer_since:
       customerData.customer_since ?? existing?.customer_since ?? now,
     last_purchase_date:
@@ -2229,8 +2012,10 @@ function buildLocalCustomer(
       customerData.marketing_consent ?? existing?.marketing_consent ?? false,
     ),
     notes: customerData.notes ?? existing?.notes ?? null,
-    price_list_id: customerData.price_list_id ?? existing?.price_list_id ?? null,
-    credit_limit: customerData.credit_limit ?? existing?.credit_limit ?? null,
+    // null clears these: only a field the edit leaves out keeps its saved value.
+    price_list_id: customerData.price_list_id !== undefined ? customerData.price_list_id : existing?.price_list_id ?? null,
+    credit_limit: customerData.credit_limit !== undefined ? customerData.credit_limit : existing?.credit_limit ?? null,
+    tax_group_id: customerData.tax_group_id !== undefined ? customerData.tax_group_id : existing?.tax_group_id ?? null,
     is_active: customerData.is_active ?? existing?.is_active ?? true,
     created_at: existing?.created_at ?? customerData.created_at ?? now,
     updated_at: now,
@@ -2257,60 +2042,16 @@ function buildCustomerMutationArgs(customer: Customer) {
     city: customer.city || undefined,
     postalCode: customer.postal_code || undefined,
     country:
-      toCanonicalCountry(customer.country, DEFAULT_COUNTRY_ALPHA3) ||
-      DEFAULT_COUNTRY_ALPHA3,
+      toCanonicalCountry(customer.country) || businessCountryAlpha3(),
     customerSegment: customer.customer_segment,
     preferredContactMethod: customer.preferred_contact_method,
     marketingConsent: customer.marketing_consent,
     notes: customer.notes || undefined,
     priceListId: customer.price_list_id || undefined,
     creditLimit: customer.credit_limit ?? undefined,
+    taxGroupId: customer.tax_group_id || undefined,
   };
 }
-
-function getCurrentDateKey() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Athens",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const year = parts.find((part) => part.type === "year")?.value ?? "0000";
-  const month = parts.find((part) => part.type === "month")?.value ?? "01";
-  const day = parts.find((part) => part.type === "day")?.value ?? "01";
-  return `${year}-${month}-${day}`;
-}
-
-const ensureConvexCustomersBootstrapped = async (): Promise<void> => {
-  const profile = await rpcQuery<CoreBootstrapProfile | null>(
-    rpcApi.profiles.getBootstrap,
-  );
-  const organizationId =
-    profile?.activeOrganizationId || profile?.organization?.id || null;
-
-  if (!organizationId || customerBootstrapChecks.has(organizationId)) {
-    return;
-  }
-
-  if (customerBootstrapPromises.has(organizationId)) {
-    await customerBootstrapPromises.get(organizationId);
-    return;
-  }
-
-  const bootstrapPromise = (async () => {
-    customerBootstrapChecks.add(organizationId);
-  })()
-    .catch((error) => {
-      console.error("Error bootstrapping Customer Convex data:", error);
-      throw error;
-    })
-    .finally(() => {
-      customerBootstrapPromises.delete(organizationId);
-    });
-
-  customerBootstrapPromises.set(organizationId, bootstrapPromise);
-  await bootstrapPromise;
-};
 
 const CUSTOMER_RPC_QUERIES = [
   "customers.listCustomers",
@@ -2372,6 +2113,9 @@ export const updateCustomer = async (
     rpcApi.customers.upsertCustomer,
     {
       ...buildCustomerMutationArgs(customer),
+      // The version the edit started from, not the server's current one:
+      // a newer save from another window must refuse this one.
+      ...(customerData.version != null ? { expectedVersion: customerData.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );
@@ -2380,13 +2124,79 @@ export const updateCustomer = async (
   return mapConvexCustomer(result);
 };
 
-export const deleteCustomer = async (id: string): Promise<void> => {
+export const deleteCustomer = async (
+  id: string,
+  cascade = false,
+): Promise<void> => {
   await rpcMutation(rpcApi.customers.deleteCustomer, {
     id,
+    ...(cascade ? { cascade: true } : {}),
     clientMutationId: createClientMutationId(),
   });
   removeRpcListRow("customers.listCustomers", id);
   invalidateRpc(CUSTOMER_RPC_QUERIES);
+};
+
+/** The customer fields an import can fill, each from one column of the file. */
+export const CUSTOMER_IMPORT_FIELDS = [
+  { field: "fullName", label: "Full Name", required: true },
+  { field: "companyName", label: "Company Name", required: false },
+  { field: "taxId", label: "Tax ID", required: false },
+  { field: "taxOffice", label: "Tax Office", required: false },
+  { field: "email", label: "Email", required: false },
+  { field: "phone", label: "Phone", required: false },
+  { field: "address", label: "Address", required: false },
+  { field: "city", label: "City", required: false },
+  { field: "postalCode", label: "Postal Code", required: false },
+  { field: "country", label: "Country", required: true },
+  { field: "notes", label: "Notes", required: false },
+] as const;
+
+export type CustomerImportField = (typeof CUSTOMER_IMPORT_FIELDS)[number]["field"];
+
+/** A file's bytes as base64: uploads travel inside the RPC's JSON to the business file. */
+const blobToBase64 = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result);
+      resolve(dataUrl.slice(dataUrl.indexOf(",") + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("The image could not be read."));
+    reader.readAsDataURL(blob);
+  });
+
+const avatarUpload = async (image: Blob | null) =>
+  image ? { mimeType: image.type, data: await blobToBase64(image) } : null;
+
+/** Sets (an image) or removes (null) a customer's avatar; the server stores the image in the business file. */
+export const updateCustomerAvatar = async (id: string, image: Blob | null): Promise<void> => {
+  await rpcMutation(rpcApi.customers.updateCustomerAvatar, {
+    id,
+    file: await avatarUpload(image),
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(CUSTOMER_RPC_QUERIES);
+};
+
+// ============ HISTORY ============
+
+export interface ReverseActivityResult {
+  reversed: boolean;
+  alreadyReversed?: boolean;
+  blockers?: Array<{ label: string; count: number }>;
+  reason?: string;
+}
+
+/** Undoes one History entry. Once it is undone, every query refreshes:
+ *  an undo can restore or remove records in any module. */
+export const reverseActivity = async (id: string) => {
+  const result = await rpcMutation<ReverseActivityResult>(rpcApi.activity.reverse, {
+    id,
+    clientMutationId: createClientMutationId(),
+  });
+  if (result?.reversed || result?.alreadyReversed) invalidateAllRpc();
+  return result;
 };
 
 // ============ PERSONNEL ============
@@ -2418,11 +2228,12 @@ export interface Personnel {
   lastName: string;
   fullName: string;
   preferredName?: string | null;
-  officialTitleUri: string;
-  officialTitleCode: string;
-  officialTitleLabelEn: string;
-  officialTitleLabelEl: string;
-  iscoCode: string;
+  // The official job title (an ESCO occupation) is optional.
+  officialTitleUri?: string | null;
+  officialTitleCode?: string | null;
+  officialTitleLabelEn?: string | null;
+  officialTitleLabelEl?: string | null;
+  iscoCode?: string | null;
   iscoGroup?: string | null;
   department?: string | null;
   workLocation?: string | null;
@@ -2467,12 +2278,12 @@ export type ConvexPersonnelRow = {
   lastName: string;
   fullName: string;
   preferredName?: string;
-  officialTitleUri: string;
-  officialTitleCode: string;
-  officialTitleLabelEn: string;
-  officialTitleLabelEl: string;
-  iscoCode: string;
-  iscoGroup?: string;
+  officialTitleUri?: string | null;
+  officialTitleCode?: string | null;
+  officialTitleLabelEn?: string | null;
+  officialTitleLabelEl?: string | null;
+  iscoCode?: string | null;
+  iscoGroup?: string | null;
   department?: string;
   workLocation?: string;
   employmentType: PersonnelEmploymentType;
@@ -2502,7 +2313,7 @@ export type ConvexPersonnelRow = {
 };
 
 function calculatePersonnelMetrics(personnel: Personnel[]): PersonnelMetrics {
-  const today = new Date(getCurrentDateKey());
+  const today = new Date(businessToday());
   const inThirtyDays = new Date(today);
   inThirtyDays.setUTCDate(inThirtyDays.getUTCDate() + 30);
 
@@ -2541,11 +2352,11 @@ export function mapConvexPersonnel(row: ConvexPersonnelRow): Personnel {
     lastName: row.lastName,
     fullName: row.fullName,
     preferredName: row.preferredName ?? null,
-    officialTitleUri: row.officialTitleUri,
-    officialTitleCode: row.officialTitleCode,
-    officialTitleLabelEn: row.officialTitleLabelEn,
-    officialTitleLabelEl: row.officialTitleLabelEl,
-    iscoCode: row.iscoCode,
+    officialTitleUri: row.officialTitleUri ?? null,
+    officialTitleCode: row.officialTitleCode ?? null,
+    officialTitleLabelEn: row.officialTitleLabelEn ?? null,
+    officialTitleLabelEl: row.officialTitleLabelEl ?? null,
+    iscoCode: row.iscoCode ?? null,
     iscoGroup: row.iscoGroup ?? null,
     department: row.department ?? null,
     workLocation: row.workLocation ?? null,
@@ -2562,13 +2373,13 @@ export function mapConvexPersonnel(row: ConvexPersonnelRow): Personnel {
     salaryAmount: row.salaryAmount ?? null,
     hourlyRate: row.hourlyRate ?? null,
     email: row.email ?? null,
-    phone: toCompatiblePhone(row.phone, { defaultCountryAlpha2: "GR" }) ?? null,
+    phone: toCompatiblePhone(row.phone, { defaultCountryAlpha2: businessCountryAlpha2() }) ?? null,
     taxId: row.taxId ?? null,
     socialInsuranceNumber: row.socialInsuranceNumber ?? null,
     emergencyContactName: row.emergencyContactName ?? null,
     emergencyContactPhone:
       toCompatiblePhone(row.emergencyContactPhone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) ?? null,
     notes: row.notes ?? null,
     locationId: row.locationId ?? null,
@@ -2581,6 +2392,15 @@ export function mapConvexPersonnel(row: ConvexPersonnelRow): Personnel {
 
 const PERSONNEL_COLLECTION = "personnel";
 
+const JOB_TITLE_FIELDS = [
+  "officialTitleUri",
+  "officialTitleCode",
+  "officialTitleLabelEn",
+  "officialTitleLabelEl",
+  "iscoCode",
+  "iscoGroup",
+] as const;
+
 function buildLocalPersonnel(
   payload: Partial<Personnel>,
   id: string,
@@ -2589,6 +2409,9 @@ function buildLocalPersonnel(
   const firstName = payload.firstName ?? existing?.firstName ?? "";
   const lastName = payload.lastName ?? existing?.lastName ?? "";
   const now = new Date().toISOString();
+  // A job-title field set to null clears it; left out, the current one stays.
+  const titleField = (key: (typeof JOB_TITLE_FIELDS)[number]) =>
+    payload[key] !== undefined ? payload[key] : (existing?.[key] ?? null);
   return {
     id: payload.id ?? id,
     firstName,
@@ -2599,14 +2422,7 @@ function buildLocalPersonnel(
       existing?.fullName ||
       "",
     preferredName: payload.preferredName ?? existing?.preferredName ?? null,
-    officialTitleUri: payload.officialTitleUri ?? existing?.officialTitleUri ?? "",
-    officialTitleCode: payload.officialTitleCode ?? existing?.officialTitleCode ?? "",
-    officialTitleLabelEn:
-      payload.officialTitleLabelEn ?? existing?.officialTitleLabelEn ?? "",
-    officialTitleLabelEl:
-      payload.officialTitleLabelEl ?? existing?.officialTitleLabelEl ?? "",
-    iscoCode: payload.iscoCode ?? existing?.iscoCode ?? "",
-    iscoGroup: payload.iscoGroup ?? existing?.iscoGroup ?? null,
+    ...Object.fromEntries(JOB_TITLE_FIELDS.map((key) => [key, titleField(key)])),
     department: payload.department ?? existing?.department ?? null,
     workLocation: payload.workLocation ?? existing?.workLocation ?? null,
     employmentType: payload.employmentType ?? existing?.employmentType ?? "full_time",
@@ -2629,7 +2445,7 @@ function buildLocalPersonnel(
     email: payload.email ?? existing?.email ?? null,
     phone:
       toCompatiblePhone(payload.phone ?? existing?.phone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) ?? null,
     taxId: payload.taxId ?? existing?.taxId ?? null,
     socialInsuranceNumber:
@@ -2640,7 +2456,7 @@ function buildLocalPersonnel(
       toCompatiblePhone(
         payload.emergencyContactPhone ?? existing?.emergencyContactPhone,
         {
-          defaultCountryAlpha2: "GR",
+          defaultCountryAlpha2: businessCountryAlpha2(),
         },
       ) ?? null,
     notes: payload.notes ?? existing?.notes ?? null,
@@ -2659,11 +2475,11 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
     firstName: personnel.firstName,
     lastName: personnel.lastName,
     preferredName: personnel.preferredName || undefined,
-    officialTitleUri: personnel.officialTitleUri,
-    officialTitleCode: personnel.officialTitleCode,
-    officialTitleLabelEn: personnel.officialTitleLabelEn,
-    officialTitleLabelEl: personnel.officialTitleLabelEl,
-    iscoCode: personnel.iscoCode,
+    officialTitleUri: personnel.officialTitleUri || undefined,
+    officialTitleCode: personnel.officialTitleCode || undefined,
+    officialTitleLabelEn: personnel.officialTitleLabelEn || undefined,
+    officialTitleLabelEl: personnel.officialTitleLabelEl || undefined,
+    iscoCode: personnel.iscoCode || undefined,
     iscoGroup: personnel.iscoGroup || undefined,
     department: personnel.department || undefined,
     workLocation: personnel.workLocation || undefined,
@@ -2682,23 +2498,25 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
     email: personnel.email || undefined,
     phone:
       toOptionalCanonicalPhone(personnel.phone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) || undefined,
     taxId: personnel.taxId || undefined,
     socialInsuranceNumber: personnel.socialInsuranceNumber || undefined,
     emergencyContactName: personnel.emergencyContactName || undefined,
     emergencyContactPhone:
       toOptionalCanonicalPhone(personnel.emergencyContactPhone, {
-        defaultCountryAlpha2: "GR",
+        defaultCountryAlpha2: businessCountryAlpha2(),
       }) || undefined,
     notes: personnel.notes || undefined,
     locationId: personnel.locationId ?? undefined,
   };
 }
 
+// Shifts carry their staff member's name, so a staff write refreshes them too.
 const PERSONNEL_RPC_QUERIES = [
   "personnel.listPersonnel",
   "pageData.getPersonnelPageData",
+  "shifts.listShifts",
 ] as const;
 
 export const getPersonnel = async (): Promise<Personnel[]> => {
@@ -2886,6 +2704,7 @@ export const saveInventorySupplier = async (
         isPrimary: contact.isPrimary,
         notes: contact.notes,
       })),
+      ...(supplier.version != null ? { expectedVersion: supplier.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );
@@ -2907,6 +2726,16 @@ export const deleteInventorySupplier = async (
   });
   removeRpcListRow("inventory.listInventorySuppliers", id);
   removeRpcPageRow("pageData.getProcurementPageData", "suppliers", id);
+  invalidateRpc(INVENTORY_SUPPLIER_RPC_QUERIES);
+};
+
+/** Sets (an image) or removes (null) a supplier's avatar; the server stores the image in the business file. */
+export const updateInventorySupplierAvatar = async (id: string, image: Blob | null): Promise<void> => {
+  await rpcMutation(rpcApi.inventory.updateInventorySupplierAvatar, {
+    id,
+    file: await avatarUpload(image),
+    clientMutationId: createClientMutationId(),
+  });
   invalidateRpc(INVENTORY_SUPPLIER_RPC_QUERIES);
 };
 
@@ -3035,6 +2864,7 @@ export const saveInventoryItem = async (
       allowNegativeStock: item.allowNegativeStock,
       trackingMode: item.trackingMode ?? null,
       warrantyMonths: item.warrantyMonths ?? null,
+      taxGroupId: item.taxGroupId,
       notes: item.notes,
       sellable: item.sellableConfig
         ? {
@@ -3063,6 +2893,7 @@ export const saveInventoryItem = async (
         minimumOrderQty: supplier.minimumOrderQty,
         isPreferred: supplier.isPreferred,
       })),
+      ...(item.version != null ? { expectedVersion: item.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );
@@ -3089,9 +2920,13 @@ const getLowStockItems = async (): Promise<InventoryItem[]> =>
 
 // ============ STOCK MOVEMENTS ============
 
-const INVENTORY_STOCK_RPC_QUERIES = [
+/** What a stock change can alter: movements, counts, serials and lots, items and the pages listing them. */
+export const INVENTORY_STOCK_RPC_QUERIES = [
   "inventory.listStockMovements",
   "inventory.listStockCounts",
+  "inventory.listCountDueItems",
+  "tracking.listSerials",
+  "tracking.listLots",
   "inventory.listInventoryItems",
   "inventory.getInventoryItem",
   "inventory.listLowStockItems",
@@ -3134,6 +2969,7 @@ export const reconcileInventoryStockCount = async (
   const result = await rpcMutation<{ stockCount?: InventoryStockCount }>(
     rpcApi.inventory.reconcileStockCount,
     {
+      syncId: countId,
       countNumber: countId,
       countType: "single_item",
       status: "reconciled",
@@ -3271,7 +3107,7 @@ export const getPurchaseOrderById = async (
 ): Promise<PurchaseOrder | null> =>
   rpcQuery<PurchaseOrder | null>(rpcApi.purchaseOrders.getPurchaseOrder, { id });
 
-/** Owner/admin approval for an over-threshold purchase order (Tier 2). */
+/** Approves an over-threshold purchase order. */
 export const approvePurchaseOrder = async (id: string): Promise<PurchaseOrder> => {
   const saved = await rpcMutation<PurchaseOrder>(
     rpcApi.purchaseOrders.approvePurchaseOrder,
@@ -3338,7 +3174,7 @@ export const savePurchaseOrder = async (
             quantityOrdered: item.quantityOrdered,
             unitPrice: item.unitPrice,
             discountPercent: item.discountPercent,
-            taxRate: item.taxRate,
+            taxGroupId: item.taxGroupId ?? undefined,
             notes: item.notes,
           }))
         : isUpdate
@@ -3675,12 +3511,6 @@ export interface RecurringExpenseRecord {
   notes?: string;
 }
 
-export const getRecurringExpenses = (): Promise<RecurringExpenseRecord[]> =>
-  rpcQuery<RecurringExpenseRecord[]>(
-    rpcApi.recurringExpenses.listRecurringExpenses,
-    {},
-  );
-
 export const saveRecurringExpense = async (payload: {
   id?: string;
   name: string;
@@ -3721,3 +3551,64 @@ export const generateRecurringExpenseBill = async (
   ]);
   return result ?? { billId: "", generatedForDate: "" };
 };
+
+// ============ IMPORTS FROM A FILE ============
+
+/** A file's rows below its header, the column (by position) each mapped field takes, and the file's name. */
+export type ImportRequest = {
+  rows: string[][];
+  mapping: Partial<Record<string, number>>;
+  fileName?: string;
+  /** Catalog items: the type of every item, when no column says it. */
+  itemType?: "product" | "service";
+};
+
+/** A row the import can't take: its row number in the file (the header is row 1), the field and why. */
+export interface ImportRowError {
+  row: number;
+  field: string | null;
+  message: string;
+}
+
+/** The rows as they would be imported, and why any can't be. */
+export interface ImportPreview {
+  records: Array<{ row: number } & Record<string, unknown>>;
+  errors: ImportRowError[];
+}
+
+export type ImportResult = { imported: number; publicIds: string[] };
+
+/**
+ * One import kind's preview (a read: writes nothing) and import (every row or
+ * none; on refusal the RpcError's details carry the failing rows), which
+ * refreshes the kind's queries and History.
+ */
+const importCalls = (preview: string, run: string, refreshed: readonly string[]) => ({
+  preview: (request: ImportRequest) => rpcQuery<ImportPreview>(preview, request),
+  run: async (request: ImportRequest) => {
+    const result = await rpcMutation<ImportResult>(run, { ...request, clientMutationId: createClientMutationId() });
+    invalidateRpc([...refreshed, "activity.list"]);
+    return result;
+  },
+});
+
+export const { preview: previewCustomerImport, run: importCustomers } = importCalls(
+  rpcApi.customers.getImportPreview,
+  rpcApi.customers.importCustomers,
+  CUSTOMER_RPC_QUERIES,
+);
+export const { preview: previewSupplierImport, run: importSuppliers } = importCalls(
+  rpcApi.inventory.getSupplierImportPreview,
+  rpcApi.inventory.importSuppliers,
+  INVENTORY_SUPPLIER_RPC_QUERIES,
+);
+export const { preview: previewCatalogImport, run: importCatalogItems } = importCalls(
+  rpcApi.catalog.getImportPreview,
+  rpcApi.catalog.importCatalogItems,
+  CATALOG_RPC_QUERIES,
+);
+export const { preview: previewOpeningStockImport, run: importOpeningStock } = importCalls(
+  rpcApi.inventory.getOpeningStockImportPreview,
+  rpcApi.inventory.importOpeningStock,
+  [...INVENTORY_ITEM_RPC_QUERIES, ...INVENTORY_STOCK_RPC_QUERIES],
+);

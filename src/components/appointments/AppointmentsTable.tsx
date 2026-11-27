@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate } from "@/lib/formats";
 import { isScheduleClosure } from "@/lib/appointment-scheduling";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel, StoreCatalogItem } from "@/lib/storage";
@@ -52,24 +53,22 @@ type Props = {
   appointments: ServiceAppointmentRecord[];
   personnel: Personnel[];
   services: StoreCatalogItem[];
-  canManage: boolean;
   onEdit: (appointment: ServiceAppointmentRecord) => void;
 };
 
-function formatDateTime(value: string, language: "en" | "el") {
+function formatDateTime(value: string, language: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(language === "el" ? "el-GR" : "en-GB", {
+  return formatDate(date, {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(date);
+  });
 }
 
 export default function AppointmentsTable({
   appointments,
   personnel,
   services,
-  canManage,
   onEdit,
 }: Props) {
   const language = useLanguage();
@@ -282,7 +281,7 @@ export default function AppointmentsTable({
               onValueChange={(value) =>
                 void changeStatus(appointment, value as ServiceAppointmentStatus)
               }
-              disabled={!canManage || actingId === appointment.publicId}
+              disabled={actingId === appointment.publicId}
             >
               <SelectTrigger className="h-8 w-full max-w-[12rem]">
                 <SelectValue />
@@ -315,7 +314,6 @@ export default function AppointmentsTable({
             <DataTableIconActionButton
               aria-label={t("Edit")}
               onClick={() => onEdit(row.original)}
-              disabled={!canManage}
             >
               <Pencil className="h-4 w-4" />
             </DataTableIconActionButton>
@@ -323,7 +321,6 @@ export default function AppointmentsTable({
               aria-label={t("Delete")}
               tone="danger"
               onClick={() => setPendingDelete(row.original)}
-              disabled={!canManage}
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
@@ -336,7 +333,6 @@ export default function AppointmentsTable({
     ],
     [
       actingId,
-      canManage,
       language,
       onEdit,
       personnelById,

@@ -1,4 +1,5 @@
 // Argument schemas for worker/src/routes/quotes.ts.
+import { DOCUMENT_LANGUAGES } from "../../../src/shared/document-wording";
 import {
   dateString,
   idArg,
@@ -8,6 +9,7 @@ import {
   noArgs,
   optionalIdArg,
   quantity,
+  taxGroupId,
   z,
 } from "./common";
 
@@ -19,7 +21,7 @@ const quoteLine = z
     quantity,
     unitPrice: money.optional().nullable(),
     discountAmount: money.optional().nullable(),
-    vatRate: money.optional().nullable(),
+    taxGroupId,
     notes: mediumText.optional().nullable(),
   })
   .passthrough();
@@ -35,6 +37,8 @@ export const quotesSchemas: Record<string, z.ZodTypeAny> = {
       issueDate: dateString.optional().nullable(),
       validUntil: dateString.optional().nullable(),
       currency: z.string().max(16).optional().nullable(),
+      // The language the quote is written in; left out keeps it (Greek for a new one).
+      language: z.enum(DOCUMENT_LANGUAGES).optional().nullable(),
       notes: mediumText.optional().nullable(),
       items: z.array(quoteLine).max(1000).optional().nullable(),
     })

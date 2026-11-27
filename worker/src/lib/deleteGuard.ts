@@ -8,13 +8,11 @@
 //     (linked sales, stock-impact history, active rentals) — the user resolves
 //     these first.
 //
-// Mirrors the server delete handlers' guard conditions exactly (matched by the
-// entity's publicId, which every guard uses). Raw parametrized SQL over the Neon
-// Pool; table/column identifiers are from this fixed allow-list, never user input.
-import type { Pool, PoolClient } from "@neondatabase/serverless";
+// Mirrors the delete handlers' guard conditions exactly (matched by the
+// entity's publicId, which every guard uses). ../local/deleteGuard.ts runs them
+// on the business file; table/column identifiers come from this fixed
+// allow-list, never user input.
 import { sql, type SQL } from "drizzle-orm";
-import type { Db } from "../db/client";
-import { HttpError } from "../session";
 
 export type BlockerKind = "cascade" | "manual";
 export type CascadeOp =
@@ -44,6 +42,19 @@ export interface EntityDeleteGuard {
 const PO_OPEN = "status NOT IN ('cancelled','closed') AND deleted_at IS NULL";
 
 export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
+  calendar_source: {
+    table: "calendar_sources",
+    blockers: [
+      {
+        key: "events",
+        label: "calendar event",
+        kind: "manual",
+        table: "calendar_events",
+        where: "organization_id = $2 AND calendar_id = $1 AND deleted_at IS NULL",
+      },
+    ],
+  },
+
   inventory_supplier: {
     table: "inventory_suppliers",
     blockers: [
@@ -226,20 +237,6 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
     ],
   },
 
-  booking: {
-    table: "bookings",
-    blockers: [
-      // Submitted to the tax authority — deleting would desync the books.
-      {
-        key: "mydata_submitted",
-        label: "myDATA-submitted booking",
-        kind: "manual",
-        table: "bookings",
-        where: "organization_id = $2 AND public_id = $1 AND deleted_at IS NULL AND (mydata_income_submitted = true OR mydata_tax_submitted = true)",
-      },
-    ],
-  },
-
   // Every reference to a location is MANUAL: locationId is a mandatory field on
   // its dependents, so auto-unlinking on delete would silently violate that
   // invariant — the user reassigns dependents to another location first.
@@ -338,6 +335,15 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         table: "rental_agreements",
         where: "organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND agreement_status IN ('reserved','active','overdue')",
       },
+      // A sold listing (like a completed rental) is history that can't be
+      // deleted, so it never blocks: the vehicle is then the buyer's.
+      {
+        key: "sales_listing",
+        label: "vehicle sales listing",
+        kind: "manual",
+        table: "vehicle_sales_listings",
+        where: "organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND listing_status <> 'sold'",
+      },
     ],
   },
 };
@@ -359,7 +365,7 @@ export interface DeleteAnalysis {
   canCascade: boolean; // has cascadeable blockers AND no manual blockers
 }
 
-function guardWhereSql(where: string, publicId: string, orgId: string): SQL {
+export function guardWhereSql(where: string, publicId: string, orgId: string): SQL {
   const chunks = where.split(/(\$1|\$2)/g).filter(Boolean).map((chunk) => {
     if (chunk === "$1") return sql`${publicId}`;
     if (chunk === "$2") return sql`${orgId}`;
@@ -367,260 +373,6 @@ function guardWhereSql(where: string, publicId: string, orgId: string): SQL {
   });
   return sql.join(chunks, sql.raw(""));
 }
-
-function resultRows<T>(result: unknown): T[] {
-  if (Array.isArray(result)) return result as T[];
-  const rows = (result as { rows?: unknown } | null)?.rows;
-  return Array.isArray(rows) ? rows as T[] : [];
-}
-
-async function loadEntityInTransaction(
-  tx: Db,
-  table: string,
-  orgId: string,
-  publicId: string,
-) {
-  const result = await tx.execute(sql`
-    SELECT * FROM ${sql.raw(`"${table}"`)}
-    WHERE organization_id = ${orgId} AND public_id = ${publicId}
-    LIMIT 1
-  `);
-  return resultRows<Record<string, unknown>>(result)[0] ?? null;
-}
-
-/** Transaction-scoped guard analysis used by mutation executors. */
-export async function analyzeDeleteInTransaction(
-  tx: Db,
-  orgId: string,
-  entityType: string,
-  publicId: string,
-): Promise<DeleteAnalysis> {
-  const guard = DELETE_GUARDS[entityType];
-  const empty: DeleteAnalysis = {
-    entityType,
-    publicId,
-    blockers: [],
-    cascadeable: [],
-    manual: [],
-    canDelete: true,
-    canCascade: false,
-  };
-  if (!guard) return empty;
-
-  const blockers: DeleteBlocker[] = [];
-  if (guard.selfBlocker) {
-    const entity = await loadEntityInTransaction(tx, guard.table, orgId, publicId);
-    if (entity && entity[guard.selfBlocker.column] != null) {
-      blockers.push({
-        key: guard.selfBlocker.key,
-        label: guard.selfBlocker.label,
-        kind: "manual",
-        count: 1,
-      });
-    }
-  }
-
-  const orderedRules = [...guard.blockers].sort(
-    (left, right) => left.table.localeCompare(right.table) || left.key.localeCompare(right.key),
-  );
-  for (const blocker of orderedRules) {
-    const where = guardWhereSql(blocker.where, publicId, orgId);
-    const result = await tx.execute(sql`
-      SELECT public_id FROM ${sql.raw(`"${blocker.table}"`)}
-      WHERE ${where}
-      ORDER BY public_id
-      FOR UPDATE
-    `);
-    const count = resultRows<{ public_id: string }>(result).length;
-    if (count > 0) {
-      blockers.push({
-        key: blocker.key,
-        label: blocker.label,
-        kind: blocker.kind,
-        count,
-      });
-    }
-  }
-
-  const cascadeable = blockers.filter((blocker) => blocker.kind === "cascade");
-  const manual = blockers.filter((blocker) => blocker.kind === "manual");
-  return {
-    entityType,
-    publicId,
-    blockers,
-    cascadeable,
-    manual,
-    canDelete: blockers.length === 0,
-    canCascade: cascadeable.length > 0 && manual.length === 0,
-  };
-}
-
-export async function cascadeDeleteDependentsInTransaction(
-  tx: Db,
-  orgId: string,
-  entityType: string,
-  publicId: string,
-  actor: { userId?: string | null },
-  now: number,
-) {
-  const guard = DELETE_GUARDS[entityType];
-  if (!guard) return;
-  const orderedRules = [...guard.blockers].sort(
-    (left, right) => left.table.localeCompare(right.table) || left.key.localeCompare(right.key),
-  );
-  for (const blocker of orderedRules) {
-    if (!blocker.cascade) continue;
-    const where = guardWhereSql(blocker.where, publicId, orgId);
-    if (blocker.cascade.op === "delete") {
-      await tx.execute(sql`
-        UPDATE ${sql.raw(`"${blocker.table}"`)}
-        SET deleted_at = ${now}, deleted_by_user_id = ${actor.userId ?? null},
-            version = COALESCE(version, 1) + 1,
-            updated_at = ${now}, updated_by_user_id = ${actor.userId ?? null}
-        WHERE ${where}
-      `);
-      continue;
-    }
-    const setNulls = sql.join(
-      blocker.cascade.columns.map((column) => sql`${sql.raw(`"${column}"`)} = NULL`),
-      sql.raw(", "),
-    );
-    await tx.execute(sql`
-      UPDATE ${sql.raw(`"${blocker.table}"`)}
-      SET ${setNulls}, version = COALESCE(version, 1) + 1,
-          updated_at = ${now}, updated_by_user_id = ${actor.userId ?? null}
-      WHERE ${where}
-    `);
-  }
-}
-
-/** Analyze and optionally cascade using the caller's existing transaction. */
-export async function guardDeleteInTransaction(
-  tx: Db,
-  orgId: string,
-  entityType: string,
-  publicId: string,
-  cascade: boolean,
-  actor: { userId?: string | null },
-  now = Date.now(),
-) {
-  const analysis = await analyzeDeleteInTransaction(tx, orgId, entityType, publicId);
-  if (!cascade) {
-    if (!analysis.canDelete) throw new HttpError(409, deleteBlockerMessage(analysis));
-    return analysis;
-  }
-  if (analysis.manual.length > 0) {
-    const parts = analysis.manual.map(
-      (blocker) => `${blocker.count} ${blocker.label}${blocker.count === 1 ? "" : "s"}`,
-    );
-    throw new HttpError(409, `Resolve these first: ${parts.join(", ")}`);
-  }
-  if (analysis.cascadeable.length > 0) {
-    await cascadeDeleteDependentsInTransaction(tx, orgId, entityType, publicId, actor, now);
-  }
-  return analysis;
-}
-
-async function loadEntity(
-  pool: Pool,
-  table: string,
-  orgId: string,
-  publicId: string,
-): Promise<Record<string, any> | null> {
-  const { rows } = await pool.query(
-    `SELECT * FROM "${table}" WHERE organization_id = $1 AND public_id = $2 LIMIT 1`,
-    [orgId, publicId],
-  );
-  return rows[0] ?? null;
-}
-
-/** Dry-run: which dependents block deleting this entity, classified. No writes. */
-export async function analyzeDelete(
-  pool: Pool,
-  orgId: string,
-  entityType: string,
-  publicId: string,
-): Promise<DeleteAnalysis> {
-  const guard = DELETE_GUARDS[entityType];
-  const empty: DeleteAnalysis = {
-    entityType,
-    publicId,
-    blockers: [],
-    cascadeable: [],
-    manual: [],
-    canDelete: true,
-    canCascade: false,
-  };
-  if (!guard) return empty;
-
-  const blockers: DeleteBlocker[] = [];
-
-  if (guard.selfBlocker) {
-    const entity = await loadEntity(pool, guard.table, orgId, publicId);
-    if (entity && entity[guard.selfBlocker.column] != null) {
-      blockers.push({ key: guard.selfBlocker.key, label: guard.selfBlocker.label, kind: "manual", count: 1 });
-    }
-  }
-
-  for (const b of guard.blockers) {
-    const { rows } = await pool.query(
-      `SELECT count(*)::int AS n FROM "${b.table}" WHERE ${b.where}`,
-      [publicId, orgId],
-    );
-    const n = Number(rows[0]?.n ?? 0);
-    if (n > 0) blockers.push({ key: b.key, label: b.label, kind: b.kind, count: n });
-  }
-
-  const cascadeable = blockers.filter((b) => b.kind === "cascade");
-  const manual = blockers.filter((b) => b.kind === "manual");
-  return {
-    entityType,
-    publicId,
-    blockers,
-    cascadeable,
-    manual,
-    canDelete: blockers.length === 0,
-    canCascade: cascadeable.length > 0 && manual.length === 0,
-  };
-}
-
-/**
- * Soft-delete / unlink the CASCADE-able operational dependents inside a txn.
- * Caller must have already confirmed there are no manual blockers.
- */
-export async function cascadeDeleteDependents(
-  client: PoolClient,
-  orgId: string,
-  entityType: string,
-  publicId: string,
-  actor: { userId?: string | null },
-  now: number,
-): Promise<void> {
-  const guard = DELETE_GUARDS[entityType];
-  if (!guard) return;
-  for (const b of guard.blockers) {
-    if (!b.cascade) continue;
-    if (b.cascade.op === "delete") {
-      await client.query(
-        `UPDATE "${b.table}" SET deleted_at = $3, deleted_by_user_id = $4,` +
-          ` version = COALESCE(version,1) + 1, updated_at = $3, updated_by_user_id = $4` +
-          ` WHERE ${b.where}`,
-        [publicId, orgId, now, actor.userId ?? null],
-      );
-    } else {
-      const setNulls = b.cascade.columns.map((c) => `"${c}" = NULL`).join(", ");
-      await client.query(
-        `UPDATE "${b.table}" SET ${setNulls},` +
-          ` version = COALESCE(version,1) + 1, updated_at = $3, updated_by_user_id = $4` +
-          ` WHERE ${b.where}`,
-        [publicId, orgId, now, actor.userId ?? null],
-      );
-    }
-  }
-}
-
-export const isGuardedEntity = (entityType: string): boolean =>
-  entityType in DELETE_GUARDS;
 
 /** Human 409 message for a blocked delete (fallback; the client renders the
  *  structured analysis in a dialog). */
@@ -631,61 +383,8 @@ export function deleteBlockerMessage(a: DeleteAnalysis): string {
   return `Cannot delete — still referenced by ${parts.join(", ")}`;
 }
 
-/**
- * Gate a delete: throw 409 if MANUAL (financial/historical) blockers exist; else
- * soft-delete/unlink the operational dependents in one transaction so the entity
- * delete can proceed. Used by every guarded delete handler when args.cascade.
- */
-export async function cascadeOrReject(
-  pool: Pool,
-  orgId: string,
-  entityType: string,
-  publicId: string,
-  actor: { userId?: string | null },
-): Promise<void> {
-  const analysis = await analyzeDelete(pool, orgId, entityType, publicId);
-  if (analysis.manual.length > 0) {
-    const parts = analysis.manual.map(
-      (b) => `${b.count} ${b.label}${b.count === 1 ? "" : "s"}`,
-    );
-    throw new HttpError(
-      409,
-      `Resolve these first: ${parts.join(", ")}`,
-    );
-  }
-  if (analysis.cascadeable.length === 0) return;
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await cascadeDeleteDependents(client, orgId, entityType, publicId, actor, Date.now());
-    await client.query("COMMIT");
-  } catch (e) {
-    await client.query("ROLLBACK").catch(() => {});
-    throw e;
-  } finally {
-    client.release();
-  }
-}
-
-/**
- * Standard guard for a delete handler. With `cascade`, resolves operational
- * dependents (or rejects on manual ones); without it, rejects if anything blocks.
- * Returns once the entity is safe to soft-delete.
- */
-export async function guardDelete(
-  pool: Pool,
-  orgId: string,
-  entityType: string,
-  publicId: string,
-  cascade: boolean,
-  actor: { userId?: string | null },
-): Promise<void> {
-  if (cascade) {
-    await cascadeOrReject(pool, orgId, entityType, publicId, actor);
-    return;
-  }
-  const analysis = await analyzeDelete(pool, orgId, entityType, publicId);
-  if (!analysis.canDelete) {
-    throw new HttpError(409, deleteBlockerMessage(analysis));
-  }
+/** 409 message for a cascade delete refused by MANUAL blockers. */
+export function manualBlockerMessage(a: DeleteAnalysis): string {
+  const parts = a.manual.map((b) => `${b.count} ${b.label}${b.count === 1 ? "" : "s"}`);
+  return `Resolve these first: ${parts.join(", ")}`;
 }

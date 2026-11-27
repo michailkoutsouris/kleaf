@@ -1,31 +1,24 @@
-// Locations domain — physical business locations (warehouse / store / office /
-// garage / site). Canonical CRUD following customers.ts: mutation receipts,
-// stable LOC- public ids, soft-delete + version, activity log, dependent-aware
-// delete guard (references from items/catalog/personnel/vehicles/ROs/
-// appointments/POs/stock counts/register closures are MANUAL blockers — a
-// mandatory field must never be silently unlinked).
-import { and, asc, eq, isNull, or } from "drizzle-orm";
-import { createPool, type Db } from "../db/client";
-import { guardDeleteInTransaction } from "../lib/deleteGuard";
-import { locations, type Location } from "../db/schema";
-import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import {
-  buildCreateSyncFields,
-} from "../lib/sync";
-import { logEntityActivity } from "../lib/activity";
-import { runOrgMutation } from "../lib/mutation-executor";
-import { atomicVersionIncrement, lockMutationResources, resolveConditionalWrite } from "../lib/mutation-races";
-import { HttpError } from "../session";
-import type { RpcHandler } from "./types";
+// Locations domain: physical business locations (warehouse / store / office /
+// garage / site) on the business file. Canonical CRUD following customers.ts:
+// mutation receipts, stable LOC- public ids, soft-delete + version, History,
+// and the dependent-aware delete guard (references from items/catalog/
+// personnel/vehicles/ROs/appointments/POs/stock counts/register closures are
+// MANUAL blockers: a mandatory field must never be silently unlinked).
+import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
 
-const LOCATION_TYPES = new Set([
-  "warehouse",
-  "store",
-  "office",
-  "garage",
-  "site",
-  "other",
-]);
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
+import { buildCreateSyncFields } from "../lib/sync";
+import { resolveConditionalWrite } from "../lib/mutation-races";
+import { logEntityActivity } from "../local/activity";
+import type { LocalDb as Db } from "../local/database";
+import { guardDelete } from "../local/deleteGuard";
+import { FieldError } from "../local/imports";
+import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { locations, type Location } from "../local/schema";
+import { HttpError } from "../session";
+import type { LocalRpcHandler as RpcHandler } from "./types";
+
+const LOCATION_TYPES = new Set(["warehouse", "store", "office", "garage", "site", "other"]);
 
 // Auto-code prefixes: a location saved without a code gets the next free
 // "<PREFIX>-NN" for its type (WHS-01, OFC-01, …).
@@ -38,31 +31,15 @@ const TYPE_CODE_PREFIX: Record<string, string> = {
   other: "LOC",
 };
 
-/**
- * "Default" is DERIVED, never stored per-row: the org's only active location is
- * the default; the moment there are two or more, NONE is — every record must be
- * assigned explicitly so a wrong preselection can't slip through unnoticed.
- * `isDefault` in responses is computed from the active count.
- */
-function locationResponse(row: Location, isDefault: boolean) {
-  return { ...row, isDefault, _id: row.id, _creationTime: row.createdAt };
+function locationResponse(row: Location, defaultId: string | undefined) {
+  return { ...row, isDefault: row.publicId === defaultId, _id: row.id, _creationTime: row.createdAt };
 }
 
-async function findByPublicId(
-  db: Db,
-  organizationId: string,
-  publicId: string,
-): Promise<Location | null> {
-  const normalized = normalizePublicId(publicId);
+async function findByPublicId(db: Db, organizationId: string, publicId: string): Promise<Location | null> {
   const rows = await db
     .select()
     .from(locations)
-    .where(
-      and(
-        eq(locations.organizationId, organizationId),
-        eq(locations.publicId, normalized),
-      ),
-    )
+    .where(and(eq(locations.organizationId, organizationId), eq(locations.publicId, normalizePublicId(publicId))))
     .limit(1);
   return rows[0] ?? null;
 }
@@ -75,16 +52,26 @@ const NOT_DELETED = (organizationId: string) =>
   );
 
 /**
- * Enforce the mandatory location reference on entity CREATE paths: the id must
- * be present and point at a live location in THIS org (an org-scoped fresh
- * read, so a foreign/deleted LOC- id is rejected with a clear 400). Update
- * paths call it only when the field is supplied. Returns the normalized id.
+ * The default location: the live one marked default, else the oldest live one,
+ * so there is exactly one while any location exists (also after the marked one
+ * is deleted or an undo clears its mark). Null when there is none.
  */
-export async function requireLocation(
-  db: Db,
-  organizationId: string,
-  value: unknown,
-): Promise<string> {
+async function findDefault(db: Db, organizationId: string): Promise<Location | null> {
+  const [row] = await db
+    .select()
+    .from(locations)
+    .where(NOT_DELETED(organizationId))
+    .orderBy(desc(locations.isDefault), asc(locations.createdAt), asc(locations.publicId))
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * Enforce the mandatory location reference on entity CREATE paths: the id must
+ * be present and point at a live location in THIS org (a 400 otherwise).
+ * Update paths call it only when the field is supplied. Returns the normalized id.
+ */
+export async function requireLocation(db: Db, organizationId: string, value: unknown): Promise<string> {
   const raw = typeof value === "string" ? value.trim() : "";
   if (!raw) throw new HttpError(400, "Location is required");
   let row: Location | null = null;
@@ -101,51 +88,42 @@ export async function requireLocation(
 
 /**
  * Resolve the location for an entity CREATE: the explicit arg wins (validated
- * org-scoped). Without one, fall back ONLY when the org has exactly one active
- * location (no choice to make) — with several, guessing is dangerous, so the
- * caller gets a 400 and must pick explicitly. Keeps automated creators
- * (B.R.O. bulk ingest, appointment→RO conversion) working on single-location
- * orgs while the invariant stays "every new row HAS a location".
+ * org-scoped), else the default location. A business file with no location
+ * gets a 400, so every new row HAS a location.
  */
-export async function resolveRequiredLocation(
-  db: Db,
-  organizationId: string,
-  provided: unknown,
-): Promise<string> {
+export async function resolveRequiredLocation(db: Db, organizationId: string, provided: unknown): Promise<string> {
   const raw = typeof provided === "string" ? provided.trim() : "";
   if (raw) return requireLocation(db, organizationId, raw);
-  const rows = await db
-    .select()
-    .from(locations)
-    .where(NOT_DELETED(organizationId))
-    .limit(2);
-  if (rows.length !== 1) throw new HttpError(400, "Location is required");
-  return rows[0].publicId;
+  const fallback = await findDefault(db, organizationId);
+  if (!fallback) throw new HttpError(400, "Location is required");
+  return fallback.publicId;
 }
 
-/** Count the org's active locations (2 is enough to know "more than one"). */
-async function activeLocationCount(
-  db: Db,
-  organizationId: string,
-): Promise<number> {
-  const rows = await db
-    .select({ id: locations.id })
-    .from(locations)
-    .where(NOT_DELETED(organizationId))
-    .limit(2);
-  return rows.length;
+/**
+ * For an import: the live location a file's cell names, by its name, code or
+ * public id (ignoring case), or the default location for a blank cell. A value
+ * that matches none is the row's error; no location is ever created. The
+ * locations are read once, for the whole file.
+ */
+export async function importLocationMatcher(db: Db, organizationId: string) {
+  const byKey = new Map<string, Location>();
+  for (const row of await db.select().from(locations).where(NOT_DELETED(organizationId))) {
+    for (const key of [row.publicId, row.code, row.name]) if (key && !byKey.has(key.toLowerCase())) byKey.set(key.toLowerCase(), row);
+  }
+  const fallback = await findDefault(db, organizationId);
+  return (value: string | undefined) => {
+    const found = value ? byKey.get(value.toLowerCase()) : fallback;
+    if (found) return { locationId: found.publicId, locationName: found.name };
+    throw new FieldError("location", value ? "No location has this name or code" : "This business file has no location yet");
+  };
 }
 
 // ── handlers ─────────────────────────────────────────────────────────────
 
 const listLocations: RpcHandler = async ({ db, session }) => {
-  const rows = await db
-    .select()
-    .from(locations)
-    .where(NOT_DELETED(session.organizationId))
-    .orderBy(asc(locations.name));
-  const single = rows.length === 1;
-  return rows.map((row) => locationResponse(row, single));
+  const rows = await db.select().from(locations).where(NOT_DELETED(session.organizationId)).orderBy(asc(locations.name));
+  const defaultId = (await findDefault(db, session.organizationId))?.publicId;
+  return rows.map((row) => locationResponse(row, defaultId));
 };
 
 const getLocation: RpcHandler = async ({ db, session, args }) => {
@@ -153,32 +131,40 @@ const getLocation: RpcHandler = async ({ db, session, args }) => {
   if (!id) return null;
   const row = await findByPublicId(db, session.organizationId, id);
   if (!row || row.isActive === false || row.deletedAt != null) return null;
-  return locationResponse(
-    row,
-    (await activeLocationCount(db, session.organizationId)) === 1,
-  );
+  return locationResponse(row, (await findDefault(db, session.organizationId))?.publicId);
 };
 
-const upsertLocation: RpcHandler = async ({ env, pool, session, args }) => {
+const safeCurrent = (row: Location) => ({
+  id: row.publicId,
+  name: row.name,
+  code: row.code,
+  version: row.version,
+  deletedAt: row.deletedAt,
+});
+
+const upsertLocation: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId, userId } = session;
   const type = String(args.type ?? "warehouse");
   if (!LOCATION_TYPES.has(type)) throw new HttpError(400, "Invalid location type");
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Location name is required");
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation({
-      pool: activePool, organizationId, operationName: "locations.upsertLocation",
-      clientMutationId: String(args.clientMutationId ?? ""), request: args,
-      expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
+  return await runOrgMutation(
+    {
+      pool,
+      organizationId,
+      operationName: "locations.upsertLocation",
+      clientMutationId: String(args.clientMutationId ?? ""),
+      request: args,
+      expectedVersion: args.expectedVersion,
+      deviceId: args.deviceId,
+      actorUserId: userId,
       policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
-    }, async ({ tx, expectedVersion }) => {
+    },
+    async ({ tx, expectedVersion }) => {
       await lockMutationResources(tx, [
         {
           table: "locations",
-          publicId: args.id
-            ? normalizePublicId(String(args.id))
-            : String(args.syncId ?? args.clientMutationId),
+          publicId: args.id ? normalizePublicId(String(args.id)) : String(args.syncId ?? args.clientMutationId),
         },
         { table: "locations_code", publicId: type },
       ]);
@@ -195,53 +181,105 @@ const upsertLocation: RpcHandler = async ({ env, pool, session, args }) => {
         }, 0);
         code = `${prefix}-${String(max + 1).padStart(2, "0")}`;
       }
+      // Only ever set: the default changes by choosing another location.
+      const makeDefault = args.isDefault === true || (!existing && !(await findDefault(tx, organizationId)));
       const payload = {
-        name, code, type,
-        address: args.address?.trim() || null, city: args.city?.trim() || null,
-        postalCode: args.postalCode?.trim() || null, region: args.region?.trim() || null,
-        country: args.country?.trim() || null, phone: args.phone?.trim() || null,
-        email: args.email?.trim() || null, notes: args.notes?.trim() || null, isActive: true as const,
+        name,
+        code,
+        type,
+        address: args.address?.trim() || null,
+        city: args.city?.trim() || null,
+        postalCode: args.postalCode?.trim() || null,
+        region: args.region?.trim() || null,
+        country: args.country?.trim() || null,
+        phone: args.phone?.trim() || null,
+        email: args.email?.trim() || null,
+        notes: args.notes?.trim() || null,
+        isActive: true as const,
+        ...(makeDefault ? { isDefault: true } : {}),
       };
       const now = Date.now();
       let saved: Location;
       if (existing) {
-        const updated = await tx.update(locations).set({
-          ...payload, ...(args.syncId ? { syncId: args.syncId } : {}),
-          version: atomicVersionIncrement(locations.version), updatedAt: now, updatedByUserId: userId,
-        }).where(and(
-          eq(locations.organizationId, organizationId), eq(locations.publicId, existing.publicId), isNull(locations.deletedAt),
-          ...(expectedVersion == null ? [] : [eq(locations.version, expectedVersion)]),
-        )).returning();
-        saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
-          updated, expectedVersion, loadCurrent: () => findByPublicId(tx, organizationId, existing.publicId),
-          safeCurrent: (row) => ({ id: row.publicId, name: row.name, code: row.code, version: row.version, deletedAt: row.deletedAt }),
-        });
+        const updated = await tx
+          .update(locations)
+          .set({
+            ...payload,
+            ...(args.syncId ? { syncId: args.syncId } : {}),
+            version: atomicVersionIncrement(locations.version),
+            updatedAt: now,
+            updatedByUserId: userId,
+          })
+          .where(
+            and(
+              eq(locations.organizationId, organizationId),
+              eq(locations.publicId, existing.publicId),
+              isNull(locations.deletedAt),
+              ...(expectedVersion == null ? [] : [eq(locations.version, expectedVersion)]),
+            ),
+          )
+          .returning();
+        saved =
+          expectedVersion == null
+            ? updated[0]!
+            : await resolveConditionalWrite({
+                updated,
+                expectedVersion,
+                loadCurrent: () => findByPublicId(tx, organizationId, existing.publicId),
+                safeCurrent,
+              });
       } else {
-        const publicId = args.id ? normalizePublicId(String(args.id)) : await allocatePublicId("locations", async (candidate) => (await findByPublicId(tx, organizationId, candidate)) !== null);
-        saved = (await tx.insert(locations).values({
-          organizationId, publicId, createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }), ...payload,
-        }).returning())[0]!;
+        const publicId = args.id
+          ? normalizePublicId(String(args.id))
+          : await allocatePublicId(
+              "locations",
+              async (candidate) => (await findByPublicId(tx, organizationId, candidate)) !== null,
+            );
+        saved = (
+          await tx
+            .insert(locations)
+            .values({
+              organizationId,
+              publicId,
+              createdAt: now,
+              ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
+              ...payload,
+            })
+            .returning()
+        )[0]!;
       }
-      await logEntityActivity({ db: tx, session, args }, existing
-        ? { action: "update", entityType: "location", before: existing, after: saved }
-        : { action: "create", entityType: "location", before: null, after: saved });
+      if (makeDefault) {
+        await tx
+          .update(locations)
+          .set({ isDefault: false, version: atomicVersionIncrement(locations.version), updatedAt: now, updatedByUserId: userId })
+          .where(
+            and(
+              eq(locations.organizationId, organizationId),
+              ne(locations.publicId, saved.publicId),
+              eq(locations.isDefault, true),
+            ),
+          );
+      }
+      await logEntityActivity(
+        { db: tx, session, args },
+        existing
+          ? { action: "update", entityType: "location", before: existing, after: saved }
+          : { action: "create", entityType: "location", before: null, after: saved },
+      );
       return {
-        result: locationResponse(saved, (await activeLocationCount(tx, organizationId)) === 1),
-        entityKinds: ["locations"], touchedSyncIds: [String(saved.syncId ?? saved.publicId)],
+        result: locationResponse(saved, (await findDefault(tx, organizationId))?.publicId),
+        entityKinds: ["locations"],
+        touchedSyncIds: [String(saved.syncId ?? saved.publicId)],
       };
-    });
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
+    },
+  );
 };
 
-const deleteLocation: RpcHandler = async ({ env, session, args, pool }) => {
+const deleteLocation: RpcHandler = async ({ session, args, pool }) => {
   const { organizationId, userId } = session;
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation({
-      pool: activePool,
+  return await runOrgMutation(
+    {
+      pool,
       organizationId,
       operationName: "locations.deleteLocation",
       clientMutationId: String(args.clientMutationId ?? ""),
@@ -250,17 +288,14 @@ const deleteLocation: RpcHandler = async ({ env, session, args, pool }) => {
       deviceId: args.deviceId,
       actorUserId: userId,
       policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
-    }, async ({ tx, expectedVersion }) => {
+    },
+    async ({ tx, expectedVersion }) => {
       const publicId = normalizePublicId(String(args.id));
       await lockMutationResources(tx, [{ table: "locations", publicId }]);
       const existing = await findByPublicId(tx, organizationId, publicId);
       const result = { success: true };
       if (!existing) {
-        return {
-          result,
-          entityKinds: ["locations"],
-          touchedSyncIds: [String(args.syncId ?? publicId)],
-        };
+        return { result, entityKinds: ["locations"], touchedSyncIds: [String(args.syncId ?? publicId)] };
       }
       if (existing.deletedAt != null || existing.isActive === false) {
         if (expectedVersion != null) {
@@ -268,13 +303,7 @@ const deleteLocation: RpcHandler = async ({ env, session, args, pool }) => {
             updated: [],
             expectedVersion,
             loadCurrent: () => findByPublicId(tx, organizationId, publicId),
-            safeCurrent: (row) => ({
-              id: row.publicId,
-              name: row.name,
-              code: row.code,
-              version: row.version,
-              deletedAt: row.deletedAt,
-            }),
+            safeCurrent,
           });
         }
         return {
@@ -286,41 +315,33 @@ const deleteLocation: RpcHandler = async ({ env, session, args, pool }) => {
 
       const now = Date.now();
       // Every reference is a MANUAL blocker: locationId is mandatory on its
-      // dependents, so we never auto-unlink — the user reassigns them first.
-      await guardDeleteInTransaction(
-        tx,
-        organizationId,
-        "location",
-        publicId,
-        Boolean(args.cascade),
-        { userId },
-        now,
-      );
-      const updated = await tx.update(locations).set({
-        isActive: false,
-        deletedAt: now,
-        deletedByUserId: userId,
-        version: atomicVersionIncrement(locations.version),
-        updatedAt: now,
-        updatedByUserId: userId,
-      }).where(and(
-        eq(locations.organizationId, organizationId),
-        eq(locations.publicId, publicId),
-        isNull(locations.deletedAt),
-        ...(expectedVersion == null ? [] : [eq(locations.version, expectedVersion)]),
-      )).returning();
+      // dependents, so we never auto-unlink; the owner reassigns them first.
+      guardDelete(tx, organizationId, "location", publicId, Boolean(args.cascade), { userId }, now);
+      const updated = await tx
+        .update(locations)
+        .set({
+          isActive: false,
+          deletedAt: now,
+          deletedByUserId: userId,
+          version: atomicVersionIncrement(locations.version),
+          updatedAt: now,
+          updatedByUserId: userId,
+        })
+        .where(
+          and(
+            eq(locations.organizationId, organizationId),
+            eq(locations.publicId, publicId),
+            isNull(locations.deletedAt),
+            ...(expectedVersion == null ? [] : [eq(locations.version, expectedVersion)]),
+          ),
+        )
+        .returning();
       if (expectedVersion != null) {
         await resolveConditionalWrite({
           updated,
           expectedVersion,
           loadCurrent: () => findByPublicId(tx, organizationId, publicId),
-          safeCurrent: (row) => ({
-            id: row.publicId,
-            name: row.name,
-            code: row.code,
-            version: row.version,
-            deletedAt: row.deletedAt,
-          }),
+          safeCurrent,
         });
       }
       await logEntityActivity(
@@ -332,10 +353,8 @@ const deleteLocation: RpcHandler = async ({ env, session, args, pool }) => {
         entityKinds: ["locations"],
         touchedSyncIds: [String(existing.syncId ?? args.syncId ?? publicId)],
       };
-    });
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
+    },
+  );
 };
 
 export const locationHandlers: Record<string, RpcHandler> = {
@@ -345,7 +364,4 @@ export const locationHandlers: Record<string, RpcHandler> = {
   "locations.deleteLocation": deleteLocation,
 };
 
-export const locationMutations = [
-  "locations.upsertLocation",
-  "locations.deleteLocation",
-];
+export const locationMutations = ["locations.upsertLocation", "locations.deleteLocation"];

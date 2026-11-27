@@ -12,9 +12,13 @@ export interface PriceListTier {
 }
 
 export interface PriceListRecord {
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   id: string; // PLS-
   name: string;
   adjustmentPercent: number;
+  /** Whether the list's prices include tax. */
+  pricesIncludeTax: boolean;
   notes: string | null;
   items: PriceListTier[];
   createdAt: number;
@@ -22,9 +26,13 @@ export interface PriceListRecord {
 }
 
 export interface PriceListSavePayload {
+  /** An edit: the version the record was opened at. */
+  version?: number;
   id?: string;
   name: string;
   adjustmentPercent?: number;
+  /** Left out, a new list takes the business default and an edit keeps the list's. */
+  pricesIncludeTax?: boolean;
   notes?: string;
   items: Array<{ catalogItemId: string; minQuantity: number; unitPrice: number }>;
 }
@@ -37,6 +45,8 @@ export interface ResolvedPrice {
   unitPrice: number | null;
   source: ResolvedPriceSource;
   minQuantity?: number;
+  /** A list's price as the list says; a catalog price as the business default says. */
+  pricesIncludeTax: boolean;
 }
 
 export interface ResolvedPricesResult {
@@ -51,11 +61,13 @@ export interface CreditStatus {
   available: number | null;
 }
 
-const PRICE_LIST_QUERIES = [rpcApi.priceLists.listPriceLists];
+// A list's tax setting decides what its resolved prices include.
+const PRICE_LIST_QUERIES = [rpcApi.priceLists.listPriceLists, rpcApi.priceLists.getResolvedPrices];
 
-export async function savePriceList(input: PriceListSavePayload): Promise<PriceListRecord> {
+export async function savePriceList({ version, ...input }: PriceListSavePayload): Promise<PriceListRecord> {
   const saved = await rpcMutation<PriceListRecord>(rpcApi.priceLists.upsertPriceList, {
     ...input,
+    ...(version != null ? { expectedVersion: version } : {}),
     clientMutationId: createClientMutationId(),
   });
   invalidateRpc(PRICE_LIST_QUERIES);

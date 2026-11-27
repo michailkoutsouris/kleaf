@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCustomerSales, type CustomerSaleRecord } from "@/lib/storage";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import {
   Table,
   TableBody,
@@ -12,10 +12,10 @@ import {
   DataTableSecondaryText,
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import { format } from "date-fns";
 import { ShoppingCart } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { formatMoney, getCurrencyLocale } from "@/shared/currency";
+import { formatMoney } from "@/shared/currency";
+import { formatDate as formatLocaleDate } from "@/lib/formats";
 
 interface PurchaseHistoryProps {
   customerId: string;
@@ -50,14 +50,12 @@ const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
   }, [customerId]);
 
   const formatCurrency = (amount: number) => {
-    return formatMoney(amount, organizationCurrency, {
-      locale: getCurrencyLocale(getLanguage() === "el" ? "el" : "en"),
-    });
+    return formatMoney(amount, organizationCurrency);
   };
 
   const formatDate = (dateStr: string) => {
     try {
-      return format(new Date(dateStr), "dd/MM/yyyy");
+      return formatLocaleDate(dateStr);
     } catch {
       return dateStr;
     }

@@ -20,7 +20,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { X, Check, Eye } from "@/components/ui/phosphor-icons";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
 import { getLanguage, t } from "@/lib/i18n";
 import {
@@ -38,6 +40,8 @@ import {
   type VehicleSalesListingRecord,
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "./EntityPicker";
+import { businessToday } from "@/lib/formats";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
 
 interface MarkSoldDialogProps {
@@ -65,12 +69,15 @@ const MarkSoldDialog = ({
   const [customerId, setCustomerId] = useState("");
   const [soldPrice, setSoldPrice] = useState("");
   const [soldAt, setSoldAt] = useState(
-    new Date().toISOString().split("T")[0],
+    businessToday(),
   );
   const [paymentMethod, setPaymentMethod] =
     useState<CustomerSalePaymentMethod>("transfer");
   const [language, setLanguage] = useState<InvoiceLanguage>("el");
   const [notes, setNotes] = useState("");
+  /** The sale's tax group, starting from the listing's; "" takes the buyer's, else the business default. */
+  const [taxGroupId, setTaxGroupId] = useState("");
+  const { settings: taxSettings, groupLabel } = useTaxSettings();
 
   const customerOptions = useMemo(
     () =>
@@ -95,10 +102,11 @@ const MarkSoldDialog = ({
         ? String(listing.askingPrice)
         : "",
     );
-    setSoldAt(new Date().toISOString().split("T")[0]);
+    setSoldAt(businessToday());
     setPaymentMethod("transfer");
     setLanguage(getLanguage());
     setNotes("");
+    setTaxGroupId(listing?.taxGroupId ?? "");
     setCreatedInvoice(null);
   }, [open, listing]);
 
@@ -109,6 +117,7 @@ const MarkSoldDialog = ({
       soldToCustomerId: customerId,
       soldPrice: Number(soldPrice),
       soldAt,
+      taxGroupId: taxGroupId || null,
     });
     if (!validation.success || !validation.data) {
       toast({
@@ -127,6 +136,7 @@ const MarkSoldDialog = ({
         soldAt: validation.data.soldAt,
         issueDate: validation.data.soldAt,
         paymentMethod,
+        taxGroupId: validation.data.taxGroupId ?? null,
         notes: notes.trim() || undefined,
       });
       setCreatedInvoice(invoice);
@@ -212,6 +222,17 @@ const MarkSoldDialog = ({
                 onChange={(event) => setSoldPrice(event.target.value)}
               />
             </Field>
+            <Field>
+              <FieldLabel htmlFor="mark-sold-tax-group">{t("Tax group")}</FieldLabel>
+              <TaxGroupSelect
+                id="mark-sold-tax-group"
+                value={taxGroupId}
+                onChange={setTaxGroupId}
+                inheritLabel={`${t("Automatic")}: ${groupLabel(
+                  customers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
+                )}`}
+              />
+            </Field>
             <DatePickerField
               valueType="string"
               label={t("Sold On")}
@@ -251,8 +272,11 @@ const MarkSoldDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="el">{t("Greek")}</SelectItem>
-                  <SelectItem value="en">{t("English")}</SelectItem>
+                  {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </Field>

@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ImageOff, ImageUp, Link2, Loader2, Upload, X } from "@/components/ui/phosphor-icons";
+import { ImageOff, ImageUp, Loader2, Upload, X } from "@/components/ui/phosphor-icons";
 
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
-import { rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { t } from "@/lib/i18n";
 import { type LocalAvatarKind } from "@/lib/local-media";
 import {
@@ -18,7 +16,6 @@ import {
   type AvatarPreviewSize,
   clampAvatarCropToPreview,
   createAvatarImageSource,
-  fetchAvatarImageSource,
   getAvatarPreviewFrameSize,
   getAvatarPreviewGeometry,
   renderAvatarBlob,
@@ -33,7 +30,8 @@ interface ProfileAvatarEditorDialogProps {
     kind: LocalAvatarKind;
     id: string;
   };
-  onSave: (storageId: string, localImageUrl: string) => Promise<void>;
+  /** Stores the cropped image (the page calls its avatar domain function). */
+  onSave: (image: Blob, localImageUrl: string) => Promise<void>;
   shape?: "circle" | "square";
 }
 
@@ -60,7 +58,6 @@ export function ProfileAvatarEditorDialog({
   const [source, setSource] = useState<AvatarImageSource | null>(null);
   const [crop, setCrop] = useState<AvatarCropState>(DEFAULT_CROP);
   const [previewSize, setPreviewSize] = useState<AvatarPreviewSize | null>(null);
-  const [imageUrl, setImageUrl] = useState("");
   const [isLoadingSource, setIsLoadingSource] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const plannedPreviewSize = useMemo(
@@ -84,7 +81,6 @@ export function ProfileAvatarEditorDialog({
       return;
     }
 
-    setImageUrl("");
     setCrop(DEFAULT_CROP);
     setPreviewSize(null);
     setIsLoadingSource(false);
@@ -163,27 +159,6 @@ export function ProfileAvatarEditorDialog({
     }
   };
 
-  const handleLoadUrl = async () => {
-    const nextUrl = imageUrl.trim();
-    if (!nextUrl) {
-      return;
-    }
-
-    setIsLoadingSource(true);
-    try {
-      replaceSource(await fetchAvatarImageSource(nextUrl));
-    } catch (error) {
-      toast({
-        title: t("Couldn't load image"),
-        description:
-          error instanceof Error ? t(error.message) : t("The image could not be loaded."),
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoadingSource(false);
-    }
-  };
-
   const handleSave = async () => {
     if (!source) {
       return;
@@ -192,30 +167,12 @@ export function ProfileAvatarEditorDialog({
     setIsSaving(true);
     try {
       const blob = await renderAvatarBlob(source, crop, previewGeometry);
-      const uploadUrl = await rpcMutation<string>(
-        rpcApi.media.generateAvatarUploadUrl,
-        {},
-      );
-      const response = await fetch(uploadUrl, {
-        method: "POST",
-        headers: { "Content-Type": blob.type },
-        body: blob,
-      });
-      if (!response.ok) {
-        throw new Error("The avatar image could not be uploaded.");
-      }
-
-      const { storageId } = (await response.json()) as { storageId?: string };
-      if (!storageId) {
-        throw new Error("The avatar image could not be uploaded.");
-      }
-
       const localImageUrl = await blobToDataUrl(blob);
       if (!localImageUrl) {
         throw new Error("The avatar image could not be cached.");
       }
 
-      await onSave(storageId, localImageUrl);
+      await onSave(blob, localImageUrl);
       toast({
         title: t("Avatar updated"),
         description: t("The profile photo has been saved."),
@@ -362,37 +319,6 @@ export function ProfileAvatarEditorDialog({
                 </Button>
               </div>
 
-              <Field>
-                <FieldLabel htmlFor="avatar-image-url">
-                  {t("Image link")}
-                </FieldLabel>
-                <div className="grid gap-2">
-                  <Input
-                    id="avatar-image-url"
-                    type="url"
-                    value={imageUrl}
-                    onChange={(event) => setImageUrl(event.target.value)}
-                    placeholder={t("https://example.com/photo.jpg")}
-                    disabled={isLoadingSource || isSaving}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full justify-center"
-                    onClick={handleLoadUrl}
-                    disabled={isLoadingSource || isSaving || !imageUrl.trim()}
-                    aria-label={t("Load image link")}
-                    title={t("Load image link")}
-                  >
-                    {isLoadingSource ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Link2 className="h-4 w-4" />
-                    )}
-                    {t("Load image link")}
-                  </Button>
-                </div>
-              </Field>
 
               {source ? (
                 <>

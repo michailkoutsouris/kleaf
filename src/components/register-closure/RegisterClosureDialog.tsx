@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
 import {
   DialogSidecarHost,
   type SidecarAction,
@@ -17,6 +16,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { LocationSelect } from "@/components/locations/LocationSelect";
@@ -174,7 +174,7 @@ const RegisterClosureDialog = ({
     } else {
       reset({
         ...emptyForm,
-        date: format(new Date(), "yyyy-MM-dd"),
+        date: businessToday(),
         openingCash:
           baseRegisterAmount != null ? String(baseRegisterAmount) : "",
       });
@@ -330,12 +330,12 @@ const RegisterClosureDialog = ({
   };
 
   const formatAmount = (value: number) =>
-    new Intl.NumberFormat(undefined, {
+    formatNumber(value, {
       style: "currency",
       currency: organizationCurrency,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(value);
+    });
 
   const notesError = formState.errors.notes?.message;
   const showExpectedSales = !isMultiLocation;

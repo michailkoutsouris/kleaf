@@ -10,12 +10,6 @@ const PINNED_OPERATIONS_STORAGE_KEY = "korvin_pinned_operations";
 
 vi.mock("@/components/BrandLogo", () => ({ default: () => <div>Brand</div> }));
 vi.mock("@/components/CommandPalette", () => ({ default: () => null }));
-vi.mock("@/components/NotificationCenter", () => ({
-  NotificationCenter: () => null,
-}));
-vi.mock("@/components/OrganizationSwitcher", () => ({
-  default: () => <div>Organization switcher</div>,
-}));
 vi.mock("@/components/SidebarUserPopup", () => ({
   default: () => <div>Sidebar user</div>,
 }));
@@ -96,6 +90,16 @@ describe("Layout keyboard macro (master modifier)", () => {
     renderLayout("/operations");
     fire("keydown", { key: "d", code: "KeyD", altKey: true });
     expect(screen.getByTestId("pathname")).toHaveTextContent("/dashboard");
+  });
+
+  it("has no assistant: no sidebar entry, and master + B opens nothing", () => {
+    renderLayout("/operations");
+    holdAlt();
+    expect(screen.queryByRole("link", { name: /agent|B\.R\.O/i })).toBeNull();
+    expect(screen.queryByText("B")).toBeNull();
+
+    fire("keydown", { key: "b", code: "KeyB", altKey: true });
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations");
   });
 
   it("ignores mapped keys without the master modifier", () => {

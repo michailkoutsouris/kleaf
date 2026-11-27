@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -17,17 +18,7 @@ const deleteLeadMock = vi.hoisted(() => vi.fn());
 const toastMock = vi.hoisted(() => vi.fn());
 const pageActionsMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({ hasOrganization: true }),
-}));
-
-vi.mock("@/hooks/useOrgRole", () => ({
-  useOrgRole: () => ({ canEdit: true }),
-}));
-
-vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
-}));
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: toastMock }),
@@ -72,11 +63,13 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 
 import CrmService from "@/pages/services/CrmService";
 
-const renderCrmService = () =>
+const renderCrmService = (path = "/operations/crm") =>
   render(
-    <TooltipProvider delayDuration={0}>
-      <CrmService />
-    </TooltipProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <TooltipProvider delayDuration={0}>
+        <CrmService />
+      </TooltipProvider>
+    </MemoryRouter>,
   );
 
 const lead: LeadRecord = {
@@ -128,6 +121,12 @@ describe("/operations/crm", () => {
     });
   });
 
+  it("opens the lead a link names, as Needs attention's due follow-ups do", async () => {
+    renderCrmService("/operations/crm?lead=LED-1");
+    const dialog = await screen.findByRole("dialog", { name: "Edit lead" });
+    expect(within(dialog).getByDisplayValue("Fleet service contract")).toBeInTheDocument();
+  });
+
   it("moves a draggable lead to another pipeline column", async () => {
     renderCrmService();
 
@@ -135,7 +134,8 @@ describe("/operations/crm", () => {
     expect(screen.getByLabelText("Open activity")).toBeInTheDocument();
     expect(screen.getByLabelText("Edit lead")).toBeInTheDocument();
     expect(screen.getByLabelText("Delete lead")).toBeInTheDocument();
-    expect(screen.getByText("20 Jul 2026")).toBeInTheDocument();
+    // Formats follow the computer (en-US in jsdom), not the English interface.
+    expect(screen.getByText("Jul 20, 2026")).toBeInTheDocument();
     expect(
       document.querySelector("[data-horizontal-scroll-viewport]"),
     ).toHaveClass("korvin-scrollbar-hidden", "overflow-x-auto", "pb-2");

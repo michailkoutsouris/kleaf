@@ -20,8 +20,6 @@ import {
   UsersRound,
   type LucideIcon,
 } from "@/components/ui/phosphor-icons";
-import { format } from "date-fns";
-import { el } from "date-fns/locale";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +40,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate as formatLocaleDate } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import {
   deletePersonnel,
@@ -53,7 +52,6 @@ import {
 interface PersonnelTableProps {
   personnel: Personnel[];
   onEdit: (personnel: Personnel) => void;
-  canManage?: boolean;
 }
 
 const employmentTypes: PersonnelEmploymentType[] = [
@@ -71,7 +69,7 @@ const formatDate = (date: string | null | undefined) => {
   if (!date) {
     return "";
   }
-  return format(new Date(date), "dd/MM/yyyy", { locale: el });
+  return formatLocaleDate(date);
 };
 
 const formatPhoneHref = (phone: string) =>
@@ -89,7 +87,6 @@ const statusBadgeConfig: Record<
 const PersonnelTable = ({
   personnel,
   onEdit,
-  canManage = true,
 }: PersonnelTableProps) => {
   const { toast } = useToast();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -126,9 +123,9 @@ const PersonnelTable = ({
 
   const columns = useMemo<ColumnDef<Personnel>[]>(() => {
     const titleOf = (person: Personnel) =>
-      language === "el"
+      (language === "el"
         ? person.officialTitleLabelEl
-        : person.officialTitleLabelEn;
+        : person.officialTitleLabelEn) ?? "";
     const byFullName = (left: Personnel, right: Personnel) =>
       left.fullName.localeCompare(right.fullName);
 
@@ -200,9 +197,11 @@ const PersonnelTable = ({
                     {titleOf(person)}
                   </DataTablePrimaryText>
                 </div>
-                <DataTableSecondaryText>
-                  ESCO {person.officialTitleCode} · ISCO-08 {person.iscoCode}
-                </DataTableSecondaryText>
+                {person.officialTitleCode || person.iscoCode ? (
+                  <DataTableSecondaryText>
+                    ESCO {person.officialTitleCode} · ISCO-08 {person.iscoCode}
+                  </DataTableSecondaryText>
+                ) : null}
               </DataTableTextStack>
             </div>
           );
@@ -354,45 +353,41 @@ const PersonnelTable = ({
       },
     ];
 
-    // Viewers get no actions column at all — an always-present column would
-    // pin an empty sticky strip to the right edge for them.
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-1">
-            <DataTableIconActionButton
-              type="button"
-              aria-label={t("Edit Personnel")}
-              onClick={() => onEdit(row.original)}
-            >
-              <Pencil className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              type="button"
-              tone="danger"
-              aria-label={t("Delete Personnel")}
-              onClick={() =>
-                setDeleteDialog({
-                  open: true,
-                  id: row.original.id,
-                  name: row.original.fullName,
-                })
-              }
-            >
-              <Trash2 className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1">
+          <DataTableIconActionButton
+            type="button"
+            aria-label={t("Edit Personnel")}
+            onClick={() => onEdit(row.original)}
+          >
+            <Pencil className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            type="button"
+            tone="danger"
+            aria-label={t("Delete Personnel")}
+            onClick={() =>
+              setDeleteDialog({
+                open: true,
+                id: row.original.id,
+                name: row.original.fullName,
+              })
+            }
+          >
+            <Trash2 className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
 
     return defs;
-  }, [canManage, language, onEdit]);
+  }, [language, onEdit]);
 
   const table = useReactTable({
     data: personnel,

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
 
@@ -17,11 +18,45 @@ const {
   updateCustomerSale: vi.fn(),
 }));
 
+// The price oracle: the trade buyer's list prices exclude tax; every other price includes it.
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (fnRef: unknown, args: { customerId?: string; lines?: Array<{ catalogItemId?: string; quantity: number }> }) => ({
+    data:
+      String(fnRef) === "priceLists.getResolvedPrices"
+        ? {
+            prices: (args.lines ?? []).map((line) => ({
+              ...line,
+              unitPrice: null,
+              source: args.customerId === "CUS-TRADE001" ? "tier" : "default",
+              pricesIncludeTax: args.customerId !== "CUS-TRADE001",
+            })),
+          }
+        : undefined,
+  }),
+}));
+
 vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({
     currencyCode: "EUR",
   }),
 }));
+
+// A business file taxed with GST and PST, plus an exempt group.
+vi.mock("@/hooks/use-tax-settings", () => {
+  const code = (id: string, rate: number, kind = "standard") => ({ id, label: { en: id.toUpperCase() }, rate, kind, note: {}, applyOnTop: false });
+  const settings = {
+    taxCodes: [code("gst", 5), code("pst", 7), code("exempt", 0, "exempt")],
+    taxGroups: [
+      { id: "gst-pst", label: { en: "GST + PST" }, codes: ["gst", "pst"] },
+      { id: "gst", label: { en: "GST" }, codes: ["gst"] },
+      { id: "exempt", label: { en: "Exempt" }, codes: ["exempt"] },
+    ],
+    defaultTaxGroup: "gst",
+  };
+  return {
+    useTaxSettings: () => ({ settings, pricesIncludeTax: true, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }),
+  };
+});
 
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({
@@ -95,5 +130,97 @@ describe("CustomerSaleDialog", () => {
         }),
       );
     });
+  });
+});
+
+/** The amount shown beside a summary label. */
+const amountBeside = (label: string) => screen.getByText(label).nextElementSibling;
+
+describe("CustomerSaleDialog taxes", () => {
+  const widget = {
+    id: "PSV-WIDGET01",
+    templateId: "TPL-WIDGET01",
+    customName: "Widget",
+    defaultPrice: 11.2,
+    vatRate: 12,
+    taxGroupId: "gst-pst",
+    itemType: "product",
+    unitLabel: "pcs",
+    isActive: true,
+    categoryCode: "",
+    categoryLabel: "",
+    templateName: "Widget",
+  };
+
+  beforeAll(() => {
+    Object.assign(HTMLElement.prototype, {
+      hasPointerCapture: () => false,
+      setPointerCapture: () => {},
+      releasePointerCapture: () => {},
+      scrollIntoView: () => {},
+    });
+  });
+
+  it("offers the business file's tax groups on a line, shows its tax and saves the group picked", async () => {
+    const user = userEvent.setup();
+    getCustomers.mockResolvedValue([]);
+    getCatalogItems.mockResolvedValue([widget]);
+    saveCustomerSale.mockResolvedValue(undefined);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
+
+    const taxGroup = await screen.findByRole("combobox", { name: "Tax group" });
+    // 11.20 with GST 5% + PST 7% included: 1.20 of tax.
+    expect(taxGroup).toHaveTextContent("Automatic: GST + PST");
+    expect(amountBeside("Tax")).toHaveTextContent("€1.20");
+    expect(amountBeside("Total tax")).toHaveTextContent("€1.20");
+    expect(amountBeside("Net")).toHaveTextContent("€10.00");
+
+    await user.click(taxGroup);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Automatic: GST + PST",
+      "GST + PST",
+      "GST",
+      "Exempt",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Exempt" }));
+    expect(amountBeside("Tax")).toHaveTextContent("€0.00");
+
+    await user.click(screen.getByRole("button", { name: /add sale/i }));
+    await waitFor(() =>
+      expect(saveCustomerSale).toHaveBeenCalledWith(
+        expect.objectContaining({ items: [expect.objectContaining({ catalogItemId: "PSV-WIDGET01", taxGroupId: "exempt" })] }),
+      ),
+    );
+  });
+
+  it("takes the customer's tax group over the item's", async () => {
+    const user = userEvent.setup();
+    getCustomers.mockResolvedValue([{ id: "CUS-EXPORT01", full_name: "Exporter", tax_group_id: "exempt" }]);
+    getCatalogItems.mockResolvedValue([widget]);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
+
+    await screen.findByRole("combobox", { name: "Tax group" });
+    await user.click(screen.getByRole("combobox", { name: "Customer" }));
+    await user.click(await screen.findByRole("option", { name: "Exporter" }));
+
+    expect(screen.getByRole("combobox", { name: "Tax group" })).toHaveTextContent("Automatic: Exempt");
+    expect(amountBeside("Tax")).toHaveTextContent("€0.00");
+  });
+
+  it("adds the tax to a price from a tax-excluded list, as the price oracle says", async () => {
+    const user = userEvent.setup();
+    getCustomers.mockResolvedValue([{ id: "CUS-TRADE001", full_name: "Trade buyer" }]);
+    getCatalogItems.mockResolvedValue([widget]);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
+
+    await screen.findByRole("combobox", { name: "Tax group" });
+    expect(amountBeside("Line total")).toHaveTextContent("€11.20");
+    await user.click(screen.getByRole("combobox", { name: "Customer" }));
+    await user.click(await screen.findByRole("option", { name: "Trade buyer" }));
+
+    // 11.20 before tax, with GST 5% (0.56) and PST 7% (0.78) added.
+    expect(amountBeside("Net")).toHaveTextContent("€11.20");
+    expect(amountBeside("Total tax")).toHaveTextContent("€1.34");
+    expect(amountBeside("Line total")).toHaveTextContent("€12.54");
   });
 });

@@ -3,6 +3,8 @@
 // own required-field/normalization errors (name, SKU, counted quantity).
 import {
   idArg,
+  importColumn,
+  importSchemas,
   listLimit,
   longText,
   mediumText,
@@ -15,6 +17,7 @@ import {
   shortText,
   z,
 } from "./common";
+import { avatarUpload } from "./files";
 
 // Statuses/types are plain text columns and the handlers accept arbitrary
 // strings ("active" / "inactive" get special-cased) — bounded string, no enum.
@@ -65,6 +68,22 @@ const upsertInventorySupplier = z
   })
   .passthrough();
 
+const supplierImport = importSchemas({
+  name: importColumn,
+  legalName: importColumn.nullish(),
+  taxId: importColumn.nullish(),
+  taxOffice: importColumn.nullish(),
+  email: importColumn.nullish(),
+  phone: importColumn.nullish(),
+  mobile: importColumn.nullish(),
+  website: importColumn.nullish(),
+  address: importColumn.nullish(),
+  city: importColumn.nullish(),
+  postalCode: importColumn.nullish(),
+  country: importColumn.nullish(),
+  notes: importColumn.nullish(),
+});
+
 // ── items ───────────────────────────────────────────────────────────────────
 
 const itemSupplierLink = z
@@ -102,6 +121,7 @@ const upsertInventoryItem = z
     allowNegativeStock: z.boolean().optional(),
     trackingMode: z.enum(["serial", "lot"]).optional().nullable(),
     warrantyMonths: z.number().int().min(0).max(240).optional().nullable(),
+    taxGroupId: z.string().max(64).optional().nullable(), // the item's default tax group; left out keeps it
     notes: longText.optional().nullable(),
     status: boundedStatus,
     // Catalog linking is deferred server-side; only `.enabled` is read today.
@@ -112,6 +132,21 @@ const upsertInventoryItem = z
       .nullable(),
     suppliers: z.array(itemSupplierLink).max(1000).optional().nullable(),
   })
+  .passthrough();
+
+const openingStockImport = importSchemas({
+  sku: importColumn,
+  quantity: importColumn,
+  name: importColumn.nullish(),
+  costPrice: importColumn.nullish(),
+  unit: importColumn.nullish(),
+  location: importColumn.nullish(),
+});
+
+/** An opening stock row's text cells, bounded as an inventory item save bounds them. */
+export const openingStockCells = z
+  .object({ sku: z.string().max(200), name: z.string().max(300), unit: z.string().max(50) })
+  .partial()
   .passthrough();
 
 // ── stock movements / counts ────────────────────────────────────────────────
@@ -218,12 +253,14 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       id: idArg,
-      storageId: z.string().max(200).optional().nullable(),
+      file: avatarUpload,
     })
     .passthrough(),
   "inventory.listCoreSuppliers": noArgs,
   "inventory.getInventorySupplier": z.object({ id: optionalIdArg }).passthrough(),
   "inventory.upsertInventorySupplier": upsertInventorySupplier,
+  "inventory.getSupplierImportPreview": supplierImport.preview,
+  "inventory.importSuppliers": supplierImport.import,
   "inventory.deleteInventorySupplier": z
     .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
     .passthrough(),
@@ -244,6 +281,8 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
   "inventory.listInventoryItems": listItems,
   "inventory.getInventoryItem": z.object({ id: optionalIdArg }).passthrough(),
   "inventory.upsertInventoryItem": upsertInventoryItem,
+  "inventory.getOpeningStockImportPreview": openingStockImport.preview,
+  "inventory.importOpeningStock": openingStockImport.import,
   "inventory.deleteInventoryItem": z
     .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
     .passthrough(),
@@ -279,4 +318,8 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
     .passthrough(),
   "inventory.reconcileStockCount": reconcileStockCount,
   "inventory.listLowStockItems": noArgs,
+  // An agent grant's stock summary; agent-tools.ts caps its rows per call.
+  "inventory.listStockLevels": z
+    .object({ query: z.string().max(200).optional().nullable(), limit: z.number().int().min(1).max(500).optional().nullable() })
+    .passthrough(),
 };

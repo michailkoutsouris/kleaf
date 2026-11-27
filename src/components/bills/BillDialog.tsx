@@ -27,6 +27,7 @@ import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { sanitizeNumber } from "@/lib/sanitize";
 import { saveBill, type Bill, type Supplier } from "@/lib/storage";
 import { billSchema, validateInput } from "@/lib/validation";
+import { businessToday } from "@/lib/formats";
 
 const parseDateString = (dateStr: string): string | null => {
   if (!dateStr || !dateStr.trim()) {
@@ -80,7 +81,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     setSupplierId("");
     setName("");
     setAmount("");
-    setBillDate(new Date().toISOString().split("T")[0]);
+    setBillDate(businessToday());
   }, [bill, open]);
 
   const handleSaveBill = async () => {

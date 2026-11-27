@@ -9,17 +9,7 @@ const useRpcQueryMock = vi.fn();
 const deleteCustomerSaleMock = vi.fn();
 const toastSpy = vi.fn();
 
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({
-    hasOrganization: true,
-  }),
-}));
-
-vi.mock("@/hooks/useOrgRole", () => ({
-  useOrgRole: () => ({
-    canEdit: true,
-  }),
-}));
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
@@ -163,10 +153,40 @@ describe("/operations/sales", () => {
     render(<ReportsService />);
 
     expect(await screen.findByText("Customers with Sales")).toBeInTheDocument();
-    expect(screen.getByText("€450.00")).toBeInTheDocument();
-    expect(screen.getByText("€150.00")).toBeInTheDocument();
+    expect(screen.getByText("£450.00")).toBeInTheDocument();
+    expect(screen.getByText("£150.00")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("1")).toBeInTheDocument();
+  });
+
+  it("adds up the tax each line was saved with for the quarter's tax summary", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-15T12:00:00Z"));
+    const line = (lineTotal: number, netAmount: number, taxAmount: number) => ({
+      catalogItemId: "PSV-AAAABBBB",
+      quantity: 1,
+      unitPrice: lineTotal,
+      discountAmount: 0,
+      lineTotal,
+      netAmount,
+      taxAmount,
+    });
+    useRpcQueryMock.mockReturnValue({
+      data: {
+        customers: CUSTOMERS_FIXTURES,
+        sales: [
+          // GST + PST backed out of 11.20, and an exempt line.
+          { ...SALES_FIXTURES[0], amount: 61.2, items: [line(11.2, 10, 1.2), line(50, 50, 0)] },
+        ],
+      },
+    });
+
+    render(<ReportsService />);
+
+    expect(screen.getByText("VAT collected").previousElementSibling).toHaveTextContent("£1.20");
+    expect(screen.getByText("Net sales").nextElementSibling).toHaveTextContent("£60.00");
+    expect(screen.getByText("Gross").nextElementSibling).toHaveTextContent("£61.20");
+    vi.useRealTimers();
   });
 
   it("keeps cached report rows visible while a background sync is in flight", () => {

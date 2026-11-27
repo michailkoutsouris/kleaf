@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -9,23 +10,23 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  Check,
+  ClipboardList,
   Download,
-  Copy,
-  Euro,
+  Coins,
   Eye,
   Globe,
   Invoice,
   Link2,
   Loader2,
   Mail,
-  PaperPlaneRight,
+  Printer,
   Receipt,
   Trash2,
   Truck,
   Undo2,
-  Upload,
   X,
 } from "@/components/ui/phosphor-icons";
 import {
@@ -41,8 +42,8 @@ import {
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
+import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { Badge } from "@/components/ui/badge";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -80,17 +81,17 @@ import {
 } from "@/components/ui/select";
 import { SectionHeader } from "@/components/ui/section-header";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
-import { createShareLink, shareUrl } from "@/lib/share-storage";
+import { formatNumber } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { useAuth } from "@/context/AuthContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useToast } from "@/hooks/use-toast";
-import { formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
+import { downloadBlob } from "@/lib/csv-export";
+import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
+import { DOCUMENT_KIND_LABELS, formatInvoiceDate, formatInvoiceMoney, getInvoiceFileName, invoiceEmailDraft } from "@/lib/invoice-format";
+import { BUSINESS_PROFILE_PATH, issueFailureToast } from "@/components/invoicing/issue-failure";
+import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import type {
-  InvoiceDocumentKind,
-  InvoiceLabels,
   InvoiceLanguage,
   InvoiceRecord,
   InvoiceSourceType,
@@ -98,16 +99,12 @@ import type {
 import {
   createCreditNote,
   deleteInvoice,
-  emailInvoice,
-  submitInvoiceToMydata,
+  invoiceDisplayNumber,
+  issueInvoice,
   updateDeliveryStatus,
   updateInvoiceLanguage,
   type DeliveryStatus,
-  type MydataSettings,
 } from "@/lib/invoices-storage";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel } from "@/components/ui/field";
 
 const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
   issued: "Issued",
@@ -121,7 +118,9 @@ const NEXT_DELIVERY_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
   delivered: null,
 };
 import { api } from "@/lib/rpc-api";
-import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
+import type { PaymentSettings } from "@/lib/payment-details";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale: "Customer sale",
@@ -132,182 +131,10 @@ const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale_delivery: "Delivery note",
 };
 
-const DOCUMENT_KIND_LABELS: Record<InvoiceDocumentKind, string> = {
-  sales_invoice: "Sales invoice",
-  retail_receipt: "Retail receipt",
-  service_invoice: "Service invoice",
-  vehicle_sales_invoice: "Vehicle sales invoice",
-  rental_invoice: "Rental invoice",
-  apy: "Service receipt",
-  credit_note: "Credit note",
-  delivery_note: "Delivery note",
-};
-
-const INVOICE_LABELS: Record<
-  InvoiceLanguage,
-  Record<InvoiceDocumentKind, InvoiceLabels>
-> = {
-  en: {
-    sales_invoice: buildInvoiceLabels("en", "Sales Invoice"),
-    retail_receipt: buildInvoiceLabels("en", "Retail Receipt"),
-    service_invoice: buildInvoiceLabels("en", "Service Invoice"),
-    vehicle_sales_invoice: buildInvoiceLabels("en", "Vehicle Sales Invoice"),
-    rental_invoice: buildInvoiceLabels("en", "Rental Invoice"),
-    apy: buildInvoiceLabels("en", "Service Receipt"),
-    credit_note: buildInvoiceLabels("en", "Credit Note"),
-    delivery_note: buildInvoiceLabels("en", "Delivery Note"),
-  },
-  el: {
-    sales_invoice: buildInvoiceLabels("el", "Τιμολόγιο Πώλησης"),
-    retail_receipt: buildInvoiceLabels("el", "Απόδειξη Λιανικής"),
-    service_invoice: buildInvoiceLabels("el", "Τιμολόγιο Παροχής Υπηρεσιών"),
-    vehicle_sales_invoice: buildInvoiceLabels(
-      "el",
-      "Τιμολόγιο Πώλησης Οχήματος",
-    ),
-    rental_invoice: buildInvoiceLabels("el", "Τιμολόγιο Μίσθωσης"),
-    apy: buildInvoiceLabels("el", "Απόδειξη Παροχής Υπηρεσιών"),
-    credit_note: buildInvoiceLabels("el", "Πιστωτικό Τιμολόγιο"),
-    delivery_note: buildInvoiceLabels("el", "Δελτίο Αποστολής"),
-  },
-};
-
-const SOURCE_METADATA_LABELS: Record<
-  string,
-  Record<InvoiceLanguage, string>
-> = {
-  "Sale ID": { en: "Sale ID", el: "Αρ. πώλησης" },
-  "Αρ. πώλησης": { en: "Sale ID", el: "Αρ. πώλησης" },
-  "Repair order ID": { en: "Repair order ID", el: "Αρ. εντολής" },
-  "Αρ. εντολής": { en: "Repair order ID", el: "Αρ. εντολής" },
-  "Listing ID": { en: "Listing ID", el: "Αρ. καταχώρισης" },
-  "Αρ. καταχώρισης": { en: "Listing ID", el: "Αρ. καταχώρισης" },
-  "Rental ID": { en: "Rental ID", el: "Αρ. μίσθωσης" },
-  "Αρ. μίσθωσης": { en: "Rental ID", el: "Αρ. μίσθωσης" },
-  Vehicle: { en: "Vehicle", el: "Όχημα" },
-  Όχημα: { en: "Vehicle", el: "Όχημα" },
-  Plate: { en: "Plate", el: "Πινακίδα" },
-  Πινακίδα: { en: "Plate", el: "Πινακίδα" },
-  "Rental period": { en: "Rental period", el: "Περίοδος μίσθωσης" },
-  "Περίοδος μίσθωσης": { en: "Rental period", el: "Περίοδος μίσθωσης" },
-  "Pickup mileage": { en: "Pickup mileage", el: "Χλμ. παραλαβής" },
-  "Χλμ. παραλαβής": { en: "Pickup mileage", el: "Χλμ. παραλαβής" },
-  "Return mileage": { en: "Return mileage", el: "Χλμ. επιστροφής" },
-  "Χλμ. επιστροφής": { en: "Return mileage", el: "Χλμ. επιστροφής" },
-  VIN: { en: "VIN", el: "VIN" },
-};
-
-function buildInvoiceLabels(
-  language: InvoiceLanguage,
-  title: string,
-): InvoiceLabels {
-  const shared =
-    language === "en"
-      ? {
-          invoiceNumber: "Document No.",
-          issueDate: "Issue date",
-          dueDate: "Due date",
-          issuer: "Issuer",
-          customer: "Customer",
-          contactName: "Contact",
-          taxId: "VAT / Tax ID",
-          taxOffice: "Tax office",
-          gemi: "GEMI",
-          profession: "Profession",
-          address: "Address",
-          description: "Description",
-          quantity: "Qty",
-          unit: "Unit",
-          unitPrice: "Unit price",
-          discount: "Discount",
-          vatRate: "VAT",
-          net: "Net",
-          vat: "VAT amount",
-          gross: "Total",
-          subtotal: "Net subtotal",
-          totalVat: "VAT total",
-          grandTotal: "Amount due",
-          paymentMethod: "Payment method",
-          notes: "Notes",
-          sourceMetadata: "Source details",
-          currency: "Currency",
-          paymentMethods: {
-            cash: "Cash",
-            card: "Card",
-            transfer: "Bank transfer",
-            other: "Other",
-          },
-        }
-      : {
-          invoiceNumber: "Αρ. παραστατικού",
-          issueDate: "Ημερομηνία έκδοσης",
-          dueDate: "Ημερομηνία λήξης",
-          issuer: "Εκδότης",
-          customer: "Πελάτης",
-          contactName: "Επαφή",
-          taxId: "ΑΦΜ",
-          taxOffice: "ΔΟΥ",
-          gemi: "ΓΕΜΗ",
-          profession: "Επάγγελμα",
-          address: "Διεύθυνση",
-          description: "Περιγραφή",
-          quantity: "Ποσ.",
-          unit: "Μον.",
-          unitPrice: "Τιμή μον.",
-          discount: "Έκπτωση",
-          vatRate: "ΦΠΑ",
-          net: "Καθαρή αξία",
-          vat: "Ποσό ΦΠΑ",
-          gross: "Σύνολο",
-          subtotal: "Καθαρή αξία",
-          totalVat: "Σύνολο ΦΠΑ",
-          grandTotal: "Πληρωτέο",
-          paymentMethod: "Τρόπος πληρωμής",
-          notes: "Σημειώσεις",
-          sourceMetadata: "Στοιχεία πηγής",
-          currency: "Νόμισμα",
-          paymentMethods: {
-            cash: "Μετρητά",
-            card: "Κάρτα",
-            transfer: "Τραπεζική μεταφορά",
-            other: "Άλλο",
-          },
-        };
-
-  return { ...shared, title };
-}
-
-// Retail credit notes (myDATA 11.4) carry a distinct legal title; the server
-// stamps it on the stored labels, so re-derive it when switching languages.
-const RETAIL_CREDIT_TITLES: Record<InvoiceLanguage, string> = {
-  en: "Retail Credit Note",
-  el: "Πιστωτικό Λιανικής",
-};
-
-function translateInvoice(
-  invoice: InvoiceRecord,
-  language: InvoiceLanguage,
-): InvoiceRecord {
-  const labels = INVOICE_LABELS[language][invoice.documentKind];
-  const isRetailCredit =
-    invoice.documentKind === "credit_note" && invoice.mydataDocType === "11.4";
-  return {
-    ...invoice,
-    language,
-    labels: isRetailCredit
-      ? { ...labels, title: RETAIL_CREDIT_TITLES[language] }
-      : labels,
-    sourceMetadata: invoice.sourceMetadata?.map((item) => ({
-      ...item,
-      label: SOURCE_METADATA_LABELS[item.label]?.[language] ?? item.label,
-    })),
-  };
-}
-
 const InvoicingService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
+  const { currencyCode: businessCurrency } = useOrganizationCurrency();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [languageOverrides, setLanguageOverrides] = useState<
     Record<string, InvoiceLanguage>
@@ -328,38 +155,29 @@ const InvoicingService = () => {
     null,
   );
   const [crediting, setCrediting] = useState(false);
-  const [pendingSubmit, setPendingSubmit] = useState<InvoiceRecord | null>(
-    null,
-  );
-  const [submitting, setSubmitting] = useState(false);
-  const [emailTarget, setEmailTarget] = useState<InvoiceRecord | null>(null);
-  const [emailTo, setEmailTo] = useState("");
-  const [emailMessage, setEmailMessage] = useState("");
-  const [emailing, setEmailing] = useState(false);
+  // The document whose recorded fiscal documents are open.
+  const [fiscalFor, setFiscalFor] = useState<InvoiceRecord | null>(null);
+  // The document on the print sheet: Chromium's print path shows it alone.
+  const [printing, setPrinting] = useState<InvoiceRecord | null>(null);
 
   useEffect(() => {
     document.title = `LM Korvin - ${t("Invoicing")}`;
   }, []);
 
+  useEffect(() => {
+    if (!printing) return;
+    window.print(); // the sheet below is on the page now
+    setPrinting(null);
+  }, [printing]);
+
   const { data: invoicesData, isPending: isInitialLoading } = useRpcQuery<
     InvoiceRecord[]
-  >(api.invoices.listInvoices, {}, { enabled: hasOrganization });
-
-  // myDATA availability: the submit action only lights up when the worker flag
-  // is on AND the org has saved its AADE credentials.
-  const { data: mydataSettings } = useRpcQuery<MydataSettings>(
-    api.mydata.getSettings,
-    {},
-    { enabled: hasOrganization },
-  );
-  const mydataReady = Boolean(
-    mydataSettings?.enabled && mydataSettings?.configured,
-  );
+  >(api.invoices.listInvoices, {});
 
   // Org payment identifiers (IRIS/SEPA QR + RF reference on documents).
   const { data: orgSettings } = useRpcQuery<{
     payment?: PaymentSettings | null;
-  }>(api.settings.getSettings, {}, { enabled: hasOrganization });
+  }>(api.settings.getSettings, {});
   const paymentSettings = orgSettings?.payment ?? null;
 
   // Documents that already have an active credit note (one πιστωτικό per doc).
@@ -388,16 +206,20 @@ const InvoicingService = () => {
   const selectedPublicId = searchParams.get("invoice");
   const hasResolved = invoicesData !== undefined;
 
-  const getDisplayInvoice = (invoice: InvoiceRecord) =>
-    translateInvoice(
-      invoice,
-      languageOverrides[invoice.publicId] ?? invoice.language,
-    );
+  // The language picked while its change is saving; the wording comes from the saved document.
+  const getDisplayInvoice = (invoice: InvoiceRecord): InvoiceRecord => ({
+    ...invoice,
+    language: languageOverrides[invoice.publicId] ?? invoice.language,
+  });
 
   const metrics = useMemo(() => {
-    const totalAmount = invoices.reduce(
-      (sum, invoice) => sum + Number(invoice.totals.payableAmount ?? 0),
-      0,
+    // One total per currency: invoices in different currencies are never added together.
+    const totalAmount = formatTotalsByCurrency(
+      invoices.map((invoice) => ({
+        amount: invoice.totals.payableAmount,
+        currency: invoice.totals.currency || invoice.currency,
+      })),
+      businessCurrency,
     );
     const activeSources = new Set(
       invoices.map(
@@ -413,7 +235,7 @@ const InvoicingService = () => {
       activeSources,
       greekCount,
     };
-  }, [invoices, languageOverrides]);
+  }, [invoices, languageOverrides, businessCurrency]);
 
   const handlePreview = (invoice: InvoiceRecord) => {
     const displayInvoice = getDisplayInvoice(invoice);
@@ -423,51 +245,51 @@ const InvoicingService = () => {
     setPreviewInvoice(displayInvoice);
   };
 
-  const copyShareLink = async (invoiceId: string) => {
-    try {
-      const link = await createShareLink("invoice", invoiceId);
-      await navigator.clipboard.writeText(shareUrl(link));
-      toast({ title: t("Share link copied"), description: t("The customer can view and download the PDF.") });
-    } catch (err) {
-      toast({
-        title: t("Couldn't create the share link"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleDownload = async (invoice: InvoiceRecord) => {
+  /** Renders the document's PDF (with its payment QR when one applies) and hands it to `work`. */
+  const withPdf = async (
+    invoice: InvoiceRecord,
+    failure: string,
+    work: (pdf: Blob, shown: InvoiceRecord) => Promise<void> | void,
+  ) => {
     const displayInvoice = getDisplayInvoice(invoice);
     setDownloadingId(invoice.publicId);
     try {
-      const [{ downloadInvoicePdf }, { toDataURL }] = await Promise.all([
-        import("@/components/invoicing/VercelLightInvoicePdf"),
-        import("qrcode"),
-      ]);
-      const qrs = buildDocumentQrs(displayInvoice, paymentSettings);
-      const [paymentDataUrl, mydataDataUrl] = await Promise.all([
-        qrs.payment ? toDataURL(qrs.payment.payload, { margin: 1 }) : undefined,
-        qrs.mydataUrl ? toDataURL(qrs.mydataUrl, { margin: 1 }) : undefined,
-      ]);
-      await downloadInvoicePdf(displayInvoice, {
-        paymentDataUrl,
-        paymentRf: qrs.payment?.rf,
-        mydataDataUrl,
-      });
+      const { renderDocumentPdf } = await import("@/components/invoicing/VercelLightInvoicePdf");
+      await work(await renderDocumentPdf(displayInvoice, paymentSettings), displayInvoice);
     } catch (error) {
       toast({
-        title: t("Couldn't download invoice"),
-        description:
-          error instanceof Error
-            ? error.message
-            : t("Failed to download invoice."),
+        title: failure,
+        description: error instanceof Error ? error.message : t("Please try again."),
         variant: "destructive",
       });
     } finally {
       setDownloadingId(null);
     }
   };
+
+  // A download: the desktop app saves it through a native save dialog.
+  const handleDownload = (invoice: InvoiceRecord) =>
+    withPdf(invoice, t("Couldn't download invoice"), (pdf, shown) =>
+      downloadBlob(getInvoiceFileName(shown), pdf),
+    );
+
+  // The desktop app saves the PDF, opens a mailto draft and reveals the file to attach. Nothing is sent.
+  const handleEmailDraft = (invoice: InvoiceRecord) =>
+    withPdf(invoice, t("Couldn't open the email draft"), async (pdf, shown) => {
+      const draft = invoiceEmailDraft(shown);
+      const fileName = getInvoiceFileName(shown);
+      if (!desktop) {
+        // The dev web build has no desktop shell: download the PDF and open the browser's mail handler.
+        downloadBlob(fileName, pdf);
+        window.location.href = mailtoHref(draft);
+        return;
+      }
+      const reply = await desktop.emailDraft({ ...draft, fileName, data: new Uint8Array(await pdf.arrayBuffer()) });
+      if (!succeeded(reply)) throw new Error(desktopErrorText(reply.body));
+      if (reply.body.saved) {
+        toast({ title: t("The document was saved and a draft opened in your mail app.") });
+      }
+    });
 
   const handleLanguageChange = async (
     invoice: InvoiceRecord,
@@ -484,14 +306,10 @@ const InvoicingService = () => {
       ...current,
       [invoice.publicId]: language,
     }));
-    setPreviewInvoice((current) =>
-      current?.publicId === invoice.publicId
-        ? translateInvoice(invoice, language)
-        : current,
-    );
     setLanguageUpdatingId(invoice.publicId);
     try {
-      await updateInvoiceLanguage(invoice.publicId, language);
+      const saved = await updateInvoiceLanguage(invoice.publicId, language);
+      setPreviewInvoice((current) => (current?.publicId === invoice.publicId ? saved : current));
       toast({
         title: t("Invoice language updated"),
         description: t("The invoice language has been updated."),
@@ -501,11 +319,6 @@ const InvoicingService = () => {
         ...current,
         [invoice.publicId]: previousLanguage,
       }));
-      setPreviewInvoice((current) =>
-        current?.publicId === invoice.publicId
-          ? translateInvoice(invoice, previousLanguage)
-          : current,
-      );
       toast({
         title: t("Couldn't update invoice language"),
         description:
@@ -516,84 +329,6 @@ const InvoicingService = () => {
       });
     } finally {
       setLanguageUpdatingId(null);
-    }
-  };
-
-  const openEmailDialog = (invoice: InvoiceRecord) => {
-    setEmailTarget(invoice);
-    setEmailTo(invoice.customerSnapshot?.email ?? "");
-    setEmailMessage("");
-  };
-
-  const handleEmailSend = async () => {
-    if (!emailTarget) return;
-    setEmailing(true);
-    try {
-      const displayInvoice = getDisplayInvoice(emailTarget);
-      const [{ renderInvoicePdfBase64 }, { toDataURL }] = await Promise.all([
-        import("@/components/invoicing/VercelLightInvoicePdf"),
-        import("qrcode"),
-      ]);
-      const qrs = buildDocumentQrs(displayInvoice, paymentSettings);
-      const [paymentDataUrl, mydataDataUrl] = await Promise.all([
-        qrs.payment ? toDataURL(qrs.payment.payload, { margin: 1 }) : undefined,
-        qrs.mydataUrl ? toDataURL(qrs.mydataUrl, { margin: 1 }) : undefined,
-      ]);
-      const pdfBase64 = await renderInvoicePdfBase64(displayInvoice, {
-        paymentDataUrl,
-        paymentRf: qrs.payment?.rf,
-        mydataDataUrl,
-      });
-      const result = await emailInvoice(emailTarget.publicId, pdfBase64, {
-        to: emailTo.trim() || undefined,
-        message: emailMessage.trim() || undefined,
-      });
-      if (result.skipped) {
-        toast({
-          title: t("Email is not configured"),
-          description: t(
-            "Add a RESEND_API_KEY secret to enable sending. The document was not emailed.",
-          ),
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: t("Document emailed"),
-          description: result.to,
-        });
-        setEmailTarget(null);
-      }
-    } catch (error) {
-      toast({
-        title: t("Couldn't email the document"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setEmailing(false);
-    }
-  };
-
-  const handleMydataSubmit = async () => {
-    if (!pendingSubmit) return;
-    setSubmitting(true);
-    try {
-      const result = await submitInvoiceToMydata(pendingSubmit.publicId);
-      toast({
-        title: t("Transmitted to myDATA"),
-        description: `MARK ${result.mark ?? ""}`.trim(),
-      });
-      setPendingSubmit(null);
-    } catch (error) {
-      toast({
-        title: t("myDATA transmission failed"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -617,6 +352,15 @@ const InvoicingService = () => {
     }
   };
 
+  const handleIssue = async (invoice: InvoiceRecord) => {
+    try {
+      const saved = await issueInvoice(invoice.publicId);
+      toast({ title: t("Document issued"), description: invoiceDisplayNumber(saved) });
+    } catch (error) {
+      toast(issueFailureToast(t("Couldn't issue the document"), error, () => navigate(BUSINESS_PROFILE_PATH)));
+    }
+  };
+
   const handleCreditNote = async () => {
     if (!pendingCredit) return;
     setCrediting(true);
@@ -628,14 +372,7 @@ const InvoicingService = () => {
       });
       setPendingCredit(null);
     } catch (error) {
-      toast({
-        title: t("Couldn't issue the credit note"),
-        description:
-          error instanceof Error
-            ? error.message
-            : t("Please try again."),
-        variant: "destructive",
-      });
+      toast(issueFailureToast(t("Couldn't issue the credit note"), error, () => navigate(BUSINESS_PROFILE_PATH)));
     } finally {
       setCrediting(false);
     }
@@ -685,21 +422,11 @@ const InvoicingService = () => {
             <DataTableTextStack>
               <span className="flex items-center gap-2">
                 <DataTableCodeText>
-                  {invoice.publicId}
+                  {invoiceDisplayNumber(invoice)}
                 </DataTableCodeText>
+                {invoice.documentNumber == null ? <Badge variant="outline">{t("Draft")}</Badge> : null}
                 {invoice.cancelledAt ? (
                   <Badge variant="destructive">{t("Cancelled")}</Badge>
-                ) : null}
-                {invoice.mydataStatus === "submitted" ? (
-                  <Badge variant="secondary" title={invoice.mydataMark ?? undefined}>
-                    myDATA ✓
-                  </Badge>
-                ) : invoice.mydataStatus === "cancelled" ? (
-                  <Badge variant="outline">myDATA — {t("Cancelled")}</Badge>
-                ) : invoice.mydataStatus === "failed" ? (
-                  <Badge variant="destructive" title={invoice.mydataError ?? undefined}>
-                    myDATA ✗
-                  </Badge>
                 ) : null}
                 {invoice.documentKind === "delivery_note" ? (
                   <Badge variant="outline">
@@ -812,14 +539,17 @@ const InvoicingService = () => {
             <Select
               value={language}
               onValueChange={(value) => void handleLanguageChange(invoice, value as InvoiceLanguage)}
-              disabled={!canEdit || languageUpdatingId === invoice.publicId}
+              disabled={languageUpdatingId === invoice.publicId}
             >
               <SelectTrigger className="h-8 w-[118px]" aria-label={t("Invoice language")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="el">{t("Greek")}</SelectItem>
-                <SelectItem value="en">{t("English")}</SelectItem>
+                {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           );
@@ -829,10 +559,7 @@ const InvoicingService = () => {
         meta: {
           label: t("Language"),
           variant: "multiSelect",
-          options: [
-            { value: "el", label: t("Greek") },
-            { value: "en", label: t("English") },
-          ],
+          options: DOCUMENT_LANGUAGE_OPTIONS,
         },
       },
       {
@@ -844,9 +571,9 @@ const InvoicingService = () => {
         meta: {
           label: t("Document kind"),
           variant: "multiSelect",
-          options: Object.entries(DOCUMENT_KIND_LABELS).map(
-            ([value, label]) => ({ value, label: t(label) }),
-          ),
+          options: Object.entries(DOCUMENT_KIND_LABELS)
+            .filter(([value]) => value !== "quote")
+            .map(([value, label]) => ({ value, label: t(label) })),
         },
         enableSorting: false,
         enableHiding: false,
@@ -880,47 +607,53 @@ const InvoicingService = () => {
         header: () => <span className="sr-only">{t("Actions")}</span>,
         cell: ({ row }) => {
           const invoice = row.original;
+          // A draft goes to the customer once it is issued.
+          const draft = invoice.documentNumber == null;
           return (
             <div className="flex items-center justify-end gap-1">
+              {draft ? (
+                <DataTableIconActionButton aria-label={t("Issue")} title={t("Issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
+                  <Check className="h-4 w-4" />
+                </DataTableIconActionButton>
+              ) : null}
               <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
                 <Eye className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Copy share link")} title={t("Copy share link")} onClick={() => void copyShareLink(invoice.publicId)}>
-                <Copy className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Download invoice")} onClick={() => void handleDownload(invoice)} disabled={downloadingId === invoice.publicId}>
+              <DataTableIconActionButton aria-label={t("Save PDF")} title={t("Save PDF")} onClick={() => void handleDownload(invoice)} disabled={draft || downloadingId === invoice.publicId}>
                 <Download className="h-4 w-4" />
+              </DataTableIconActionButton>
+              <DataTableIconActionButton aria-label={t("Print")} title={t("Print")} onClick={() => setPrinting(getDisplayInvoice(invoice))} disabled={draft}>
+                <Printer className="h-4 w-4" />
               </DataTableIconActionButton>
               {invoice.documentKind === "delivery_note" ? (
                 <DataTableIconActionButton
                   aria-label={t("Advance delivery status")}
                   title={t("Advance delivery status")}
                   onClick={() => void handleAdvanceDelivery(invoice)}
-                  disabled={!canEdit || invoice.cancelledAt != null || invoice.deliveryDetails?.status === "delivered"}
+                  disabled={invoice.cancelledAt != null || invoice.deliveryDetails?.status === "delivered"}
                 >
                   <Truck className="h-4 w-4" />
                 </DataTableIconActionButton>
               ) : null}
               <DataTableIconActionButton
-                aria-label={t("Transmit to myDATA")}
-                title={mydataReady ? t("Transmit to myDATA") : t("Configure myDATA credentials in Organization Settings first")}
-                onClick={() => setPendingSubmit(invoice)}
-                disabled={!canEdit || !mydataReady || invoice.cancelledAt != null || invoice.mydataStatus === "submitted" || invoice.mydataStatus === "cancelled"}
+                aria-label={t("Recorded fiscal documents")}
+                title={t("Recorded fiscal documents")}
+                onClick={() => setFiscalFor(invoice)}
               >
-                <PaperPlaneRight className="h-4 w-4" />
+                <ClipboardList className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Email document")} title={t("Email document")} onClick={() => openEmailDialog(invoice)} disabled={!canEdit}>
+              <DataTableIconActionButton aria-label={t("Email draft")} title={t("Email draft")} onClick={() => void handleEmailDraft(invoice)} disabled={draft || downloadingId === invoice.publicId}>
                 <Mail className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Issue credit note")}
                 title={t("Issue credit note")}
                 onClick={() => setPendingCredit(invoice)}
-                disabled={!canEdit || invoice.documentKind === "credit_note" || invoice.documentKind === "delivery_note" || creditedPublicIds.has(invoice.publicId) || invoice.cancelledAt != null}
+                disabled={draft || invoice.documentKind === "credit_note" || invoice.documentKind === "delivery_note" || creditedPublicIds.has(invoice.publicId) || invoice.cancelledAt != null}
               >
                 <Undo2 className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Remove invoice")} tone="danger" onClick={() => setPendingDelete(invoice)} disabled={!canEdit}>
+              <DataTableIconActionButton aria-label={t("Remove invoice")} tone="danger" onClick={() => setPendingDelete(invoice)}>
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
             </div>
@@ -928,10 +661,10 @@ const InvoicingService = () => {
         },
         enableSorting: false,
         enableHiding: false,
-        size: 352,
+        size: 384,
       },
     ],
-    [canEdit, creditedPublicIds, downloadingId, languageOverrides, languageUpdatingId, mydataReady],
+    [creditedPublicIds, downloadingId, languageOverrides, languageUpdatingId],
   );
 
   const invoiceTable = useReactTable({
@@ -967,21 +700,13 @@ const InvoicingService = () => {
             metricsGridClassName="korvin-metric-grid"
           />
         }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to generate invoices.",
-            )}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Generated invoices")}
               value={
                 <span className="font-mono tabular-nums">
-                  {invoices.length.toLocaleString()}
+                  {formatNumber(invoices.length)}
                 </span>
               }
               icon={Invoice}
@@ -990,16 +715,16 @@ const InvoicingService = () => {
               title={t("Total invoiced")}
               value={
                 <span className="font-mono tabular-nums">
-                  {formatInvoiceMoney(metrics.totalAmount, "EUR")}
+                  {metrics.totalAmount}
                 </span>
               }
-              icon={Euro}
+              icon={Coins}
             />
             <MetricTile
               title={t("Invoiced sources")}
               value={
                 <span className="font-mono tabular-nums">
-                  {metrics.activeSources.toLocaleString()}
+                  {formatNumber(metrics.activeSources)}
                 </span>
               }
               icon={Link2}
@@ -1008,7 +733,7 @@ const InvoicingService = () => {
               title={t("Greek invoices")}
               value={
                 <span className="font-mono tabular-nums">
-                  {metrics.greekCount.toLocaleString()}
+                  {formatNumber(metrics.greekCount)}
                 </span>
               }
               icon={Globe}
@@ -1051,6 +776,14 @@ const InvoicingService = () => {
         </section>
       </ServicePageShell>
       <AccountantExportDialog open={accountantOpen} onClose={() => setAccountantOpen(false)} />
+      {fiscalFor ? (
+        <FiscalDocumentsDialog
+          open
+          onClose={() => setFiscalFor(null)}
+          target={{ invoiceId: fiscalFor.publicId }}
+          subject={fiscalFor.documentNumber ?? fiscalFor.publicId}
+        />
+      ) : null}
 
       <Dialog
         open={Boolean(previewInvoice)}
@@ -1064,7 +797,7 @@ const InvoicingService = () => {
             description={previewInvoice.publicId}
             contentClassName="max-w-[calc(100vw-1rem)] sm:max-w-[900px]"
             bodyClassName="gap-4"
-            scrollBody={true}
+            scrollBody
           >
             <InvoicePreview
               paymentSettings={paymentSettings}
@@ -1087,7 +820,7 @@ const InvoicingService = () => {
                 disabled={downloadingId === previewInvoice.publicId}
               >
                 <Download className="h-4 w-4" />
-                {t("Download invoice")}
+                {t("Save PDF")}
               </Button>
             </FormDialogFooter>
           </FormDialogShell>
@@ -1106,124 +839,14 @@ const InvoicingService = () => {
         isLoading={deleting}
       />
 
-      <Dialog
-        open={Boolean(emailTarget)}
-        onOpenChange={(next) => {
-          if (!next) setEmailTarget(null);
-        }}
-      >
-        {emailTarget ? (
-          <FormDialogShell
-            module="invoicing"
-            title={t("Email document")}
-            description={
-              emailTarget.documentNumber ?? emailTarget.publicId
-            }
-            contentClassName="sm:max-w-xl"
-          >
-            <form
-              className="space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void handleEmailSend();
-              }}
-            >
-              <Field>
-                <FieldLabel htmlFor="email-to">
-                  {t("Recipient")}{" "}
-                  <span className="korvin-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  id="email-to"
-                  type="email"
-                  value={emailTo}
-                  onChange={(e) => setEmailTo(e.target.value)}
-                  placeholder="customer@example.com"
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="email-message">
-                  {t("Message")}
-                </FieldLabel>
-                <Textarea
-                  id="email-message"
-                  value={emailMessage}
-                  onChange={(e) => setEmailMessage(e.target.value)}
-                  placeholder={t("Optional — a default message is used if empty")}
-                  rows={3}
-                  maxLength={5000}
-                />
-              </Field>
-              <FormDialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setEmailTarget(null)}
-                  disabled={emailing}
-                >
-                  <X />
-                  {t("Cancel")}
-                </Button>
-                <Button type="submit" disabled={emailing || !emailTo.trim()}>
-                  {emailing ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <PaperPlaneRight />
-                  )}
-                  {emailing ? t("Sending…") : t("Send document")}
-                </Button>
-              </FormDialogFooter>
-            </form>
-          </FormDialogShell>
-        ) : null}
-      </Dialog>
-
-      <AlertDialog
-        open={Boolean(pendingSubmit)}
-        onOpenChange={(next) => {
-          if (!next) setPendingSubmit(null);
-        }}
-      >
-        <AlertDialogContent className="sm:max-w-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("Transmit to myDATA?")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(
-                "The document will be registered with ΑΑΔΕ and receive a MARK. A registered document cannot be deleted — only cancelled at myDATA.",
-              )}
-              {pendingSubmit ? (
-                <span className="mt-2 block font-medium text-foreground">
-                  {pendingSubmit.documentNumber ?? pendingSubmit.publicId}
-                  {mydataSettings?.environment === "sandbox"
-                    ? ` · ${t("sandbox environment")}`
-                    : ""}
-                </span>
-              ) : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={submitting}>
-              <X className="h-4 w-4" />
-              {t("Cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={submitting}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleMydataSubmit();
-              }}
-            >
-              {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Upload className="h-4 w-4" />
-              )}
-              {submitting ? t("Transmitting…") : t("Transmit to myDATA")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {printing
+        ? createPortal(
+            <div className="korvin-print-only">
+              <InvoicePreview invoice={printing} paymentSettings={paymentSettings} />
+            </div>,
+            document.body,
+          )
+        : null}
 
       <AlertDialog
         open={Boolean(pendingCredit)}

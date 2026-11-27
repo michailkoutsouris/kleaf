@@ -1,16 +1,13 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
+import { setBusinessCountry } from "@/lib/business-countries";
 
 const saveCustomerMock = vi.fn();
 const updateCustomerMock = vi.fn();
 const toastMock = vi.fn();
-
-vi.mock("@/components/ui/address-autocomplete", () => ({
-  AddressAutocomplete: () => <input aria-label="Address" />,
-}));
 
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: toastMock }),
@@ -21,9 +18,44 @@ vi.mock("@/lib/storage", () => ({
   updateCustomer: (...args: unknown[]) => updateCustomerMock(...args),
 }));
 
+vi.mock("@/hooks/use-tax-settings", () => {
+  const settings = {
+    taxCodes: [],
+    taxGroups: [
+      { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
+      { id: "exempt-intra-eu", label: { en: "Intra-Community supply" }, codes: [] },
+    ],
+    defaultTaxGroup: "vat-24",
+  };
+  return { useTaxSettings: () => ({ settings, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }) };
+});
+
+// jsdom lacks the pointer-capture methods Radix Select calls.
+beforeAll(() => {
+  Object.assign(HTMLElement.prototype, {
+    hasPointerCapture: () => false,
+    setPointerCapture: () => {},
+    releasePointerCapture: () => {},
+    scrollIntoView: () => {},
+  });
+});
+
 describe("CustomerDialog local-first submit", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setBusinessCountry("GR");
+  });
+
+  it("starts a new customer in the business country", async () => {
+    const user = userEvent.setup();
+    setBusinessCountry("DE");
+    saveCustomerMock.mockResolvedValue({ id: "CUS-DE0001" });
+
+    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    await user.type(screen.getByLabelText(/full name/i), "Jonas Beispiel");
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+
+    await waitFor(() => expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ country: "DEU" })));
   });
 
   it("closes after the local save promise resolves", async () => {
@@ -63,5 +95,93 @@ describe("CustomerDialog local-first submit", () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("marks a customer tax-exempt by giving them an exempt tax group, else leaves each item's group", async () => {
+    const user = userEvent.setup();
+    saveCustomerMock.mockResolvedValue({ id: "CUS-EXPORT1", full_name: "Exporter" });
+    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/full name/i), "Exporter");
+    await user.click(screen.getByRole("tab", { name: "Preferences" }));
+    const taxGroup = screen.getByRole("combobox", { name: "Tax group" });
+    expect(taxGroup).toHaveTextContent("Each item's own tax group");
+    await user.click(taxGroup);
+    await user.click(screen.getByRole("option", { name: "Intra-Community supply" }));
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+
+    await waitFor(() =>
+      expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ tax_group_id: "exempt-intra-eu" })),
+    );
+  });
+
+  it("saves an edit on the version the dialog opened with", async () => {
+    const user = userEvent.setup();
+    updateCustomerMock.mockResolvedValue(undefined);
+
+    render(
+      <CustomerDialog
+        open
+        onClose={vi.fn()}
+        onUpdate={vi.fn()}
+        customer={{
+          id: "CUS-EDIT1",
+          store_id: 0,
+          customer_type: "individual",
+          full_name: "Opened At Version Two",
+          country: "GRC",
+          customer_since: "2026-01-01T00:00:00.000Z",
+          total_purchases: 0,
+          total_visits: 0,
+          average_purchase_value: 0,
+          customer_segment: "new",
+          preferred_contact_method: "email",
+          marketing_consent: false,
+          is_active: true,
+          created_at: "2026-01-01T00:00:00.000Z",
+          updated_at: "2026-01-01T00:00:00.000Z",
+          created_by: 0,
+          version: 2,
+        }}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /update customer/i }));
+
+    await waitFor(() =>
+      expect(updateCustomerMock).toHaveBeenCalledWith(
+        "CUS-EDIT1",
+        expect.objectContaining({ full_name: "Opened At Version Two", version: 2 }),
+      ),
+    );
+  });
+
+  it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue(new Response("[]"));
+    vi.stubGlobal("fetch", fetchMock);
+    saveCustomerMock.mockResolvedValue({ id: "CUS-TYPED001" });
+
+    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/full name/i), "Maria Example");
+    await user.click(screen.getByRole("tab", { name: /contact details/i }));
+    await user.type(screen.getByRole("textbox", { name: "Address" }), "Odos Ermou 42, 2nd floor");
+    await user.type(screen.getByRole("textbox", { name: "City" }), "Athens");
+    await user.type(screen.getByRole("textbox", { name: "Postal Code" }), "105 63");
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+
+    expect(saveCustomerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: "Odos Ermou 42, 2nd floor",
+        city: "Athens",
+        postal_code: "105 63",
+        country: "GRC",
+      }),
+    );
+    // Only the app's own RPC calls (the price lists); nothing looks the address up.
+    for (const [url] of fetchMock.mock.calls) expect(String(url)).toMatch(/^\/api\/rpc\//);
   });
 });

@@ -3,7 +3,6 @@ export const AVATAR_PREVIEW_SIZE = 256;
 const AVATAR_PREVIEW_MAX_WIDTH = 448;
 const AVATAR_PREVIEW_MAX_HEIGHT = 320;
 const AVATAR_MAX_SOURCE_BYTES = 8 * 1024 * 1024;
-const AVATAR_SOURCE_PROXY_PATH = "/api/media/avatar-source";
 const AVATAR_ACCEPTED_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -112,37 +111,6 @@ export async function createAvatarImageSource(
   }
 }
 
-export async function fetchAvatarImageSource(
-  imageUrl: string,
-): Promise<AvatarImageSource> {
-  const parsedUrl = parseAvatarRemoteUrl(imageUrl);
-  const blob = await fetchAvatarImageBlob(parsedUrl.toString());
-  return createAvatarImageSource(blob, parsedUrl.hostname);
-}
-
-export async function fetchAvatarImageBlob(imageUrl: string): Promise<Blob> {
-  const parsedUrl = parseAvatarRemoteUrl(imageUrl);
-  const response = await fetch(buildAvatarSourceProxyUrl(parsedUrl.toString()), {
-    credentials: "include",
-  });
-  if (!response.ok) {
-    let message = "The image link could not be loaded.";
-
-    try {
-      const payload = (await response.json()) as { error?: string };
-      if (typeof payload.error === "string" && payload.error.trim()) {
-        message = payload.error;
-      }
-    } catch {
-      // Keep the default user-facing message when the proxy body is not JSON.
-    }
-
-    throw new Error(message);
-  }
-
-  return response.blob();
-}
-
 export function revokeAvatarImageSource(source: AvatarImageSource | null) {
   if (source?.objectUrl) {
     URL.revokeObjectURL(source.objectUrl);
@@ -242,23 +210,4 @@ function getSafeAspectRatio(width: number, height: number) {
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
-}
-
-function buildAvatarSourceProxyUrl(imageUrl: string) {
-  const params = new URLSearchParams({
-    url: imageUrl,
-  });
-  return `${AVATAR_SOURCE_PROXY_PATH}?${params.toString()}`;
-}
-
-function parseAvatarRemoteUrl(imageUrl: string) {
-  try {
-    const parsedUrl = new URL(imageUrl);
-    if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-      throw new Error("Please use a valid http or https image link.");
-    }
-    return parsedUrl;
-  } catch {
-    throw new Error("Please use a valid http or https image link.");
-  }
 }

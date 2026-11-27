@@ -24,7 +24,7 @@ import {
   Pencil,
   PlusCircle,
   Trash2,
-  User,
+  Monitor,
   AlertTriangle,
   CalendarGlyph,
   CheckCircle2,
@@ -34,10 +34,10 @@ import {
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState } from "@/components/ui/state";
 import { toast } from "@/hooks/use-toast";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { queryClient } from "@/lib/query-client";
+import { reverseActivity } from "@/lib/storage";
+import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
@@ -47,8 +47,8 @@ type ActivityAction = "create" | "update" | "delete" | "reverse";
 interface ActivityEntry {
   id: string;
   createdAt: number;
-  actorUserId: string | null;
-  actorName: string | null;
+  /** Where the change came from: "desktop", "browser" or "mcp:<agent name>". */
+  changeSource: string | null;
   action: ActivityAction;
   entityType: string;
   entityPublicId: string | null;
@@ -56,7 +56,6 @@ interface ActivityEntry {
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
   reversedAt: number | null;
-  reversedByUserId: string | null;
   reversalOfId: string | null;
   reversible: boolean;
 }
@@ -82,6 +81,10 @@ interface ReverseAnalysis {
 // Localized display name per entity type (entity_type stored snake_case).
 const ENTITY_TYPE_LABELS: Record<string, string> = {
   customer: "Customer",
+  customer_import: "Customer import",
+  supplier_import: "Supplier import",
+  catalog_import: "Catalog import",
+  opening_stock_import: "Opening stock import",
   vehicle: "Vehicle",
   inventory_item: "Inventory item",
   inventory_supplier: "Supplier",
@@ -89,6 +92,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   product_service: "Product / service",
   customer_sale: "Sale",
   invoice: "Invoice",
+  fiscal_document: "Recorded fiscal document",
   purchase_order: "Purchase order",
   service_appointment: "Appointment",
   repair_order: "Repair order",
@@ -98,6 +102,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   register_closure: "Register closure",
   settings: "Settings",
   personnel: "Personnel",
+  work_shift: "Shift",
   location: "Location",
   quote: "Quote",
   lead: "Lead",
@@ -105,7 +110,9 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   price_list: "Price list",
   recurring_expense: "Recurring expense",
   calendar_event: "Calendar event",
-  client_registry_entry: "Client registry entry",
+  calendar_source: "Calendar",
+  vehicle_check_in: "Check-in entry",
+  inventory_serial: "Serial number",
   product_component: "Product component",
   bundle_component: "Bundle component",
   product_supplier: "Supplier link",
@@ -201,6 +208,20 @@ const diffFields = (
 const reverseExplanation = (action: string, entityType?: string): string => {
   // Invoices carry a legal sequential number, so reverse-of-create voids the
   // document instead of removing it.
+  if (action === "create" && entityType === "customer_import") {
+    return t("This removes every customer this import created.");
+  }
+  if (action === "create" && entityType === "supplier_import") {
+    return t("This removes every supplier this import created.");
+  }
+  if (action === "create" && entityType === "catalog_import") {
+    return t("This removes every catalog item this import created.");
+  }
+  if (action === "create" && entityType === "opening_stock_import") {
+    return t(
+      "This removes the stock movements this import recorded and the items it created, and puts every stock level back to what it was before.",
+    );
+  }
   if (action === "create" && entityType === "invoice") {
     return t("This cancels the invoice. The numbered document is kept and marked as cancelled.");
   }
@@ -231,9 +252,15 @@ const reasonMessage = (reason: string | null | undefined): string => {
   }
 };
 
-const HistoryService = () => {
-  const { canManage } = useOrgRole();
+/** History shows the change source where it used to show a person. */
+const changeSourceLabel = (source: string | null) => {
+  if (source === "desktop") return t("Desktop app");
+  if (source === "browser") return t("Browser view");
+  if (source?.startsWith("mcp:")) return `MCP: ${source.slice(4)}`;
+  return t("Unknown");
+};
 
+const HistoryService = () => {
   const { data, isPending } = useRpcQuery<{ entries?: ActivityEntry[] }>(
     api.activity.list,
     { limit: 200 },
@@ -292,7 +319,7 @@ const HistoryService = () => {
       if (typeFilter.length && !typeFilter.includes(e.entityType)) return false;
       if (q) {
         const hay =
-          `${e.entityLabel ?? ""} ${e.entityPublicId ?? ""} ${e.actorName ?? ""}`.toLowerCase();
+          `${e.entityLabel ?? ""} ${e.entityPublicId ?? ""} ${changeSourceLabel(e.changeSource)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -333,12 +360,7 @@ const HistoryService = () => {
     if (!target) return;
     setReversing(true);
     try {
-      const result = await rpcQuery<{
-        reversed: boolean;
-        alreadyReversed?: boolean;
-        blockers?: ReverseBlocker[];
-        reason?: string;
-      }>(api.activity.reverse, { id: target.id });
+      const result = await reverseActivity(target.id);
 
       if (result?.reversed) {
         toast({
@@ -346,9 +368,6 @@ const HistoryService = () => {
           description: t("The change has been undone and the record restored."),
         });
         setTarget(null);
-        // A reversal restores/removes real records across domains, so refresh
-        // every cached query, not just the activity list.
-        void queryClient.invalidateQueries({ queryKey: ["rpc"] });
       } else if (result?.blockers && result.blockers.length > 0) {
         setAnalysis((prev) =>
           prev ? { ...prev, canReverse: false, blockers: result.blockers! } : prev,
@@ -359,7 +378,6 @@ const HistoryService = () => {
           description: t("This action has already been reversed, so nothing changed."),
         });
         setTarget(null);
-        void queryClient.invalidateQueries({ queryKey: ["rpc"] });
       } else {
         toast({
           title: t("Couldn't reverse this action"),
@@ -385,7 +403,7 @@ const HistoryService = () => {
     const diffs = entry.action === "update" ? diffFields(entry.before, entry.after) : [];
     const isReversed = entry.reversedAt != null;
     const canReverseHere =
-      canManage && entry.reversible && entry.action !== "reverse" && !isReversed;
+      entry.reversible && entry.action !== "reverse" && !isReversed;
 
     return (
       <Card key={entry.id} className="border-border bg-card">
@@ -423,12 +441,12 @@ const HistoryService = () => {
                   <span className="font-mono">{entry.entityPublicId}</span>
                 ) : null}
                 <span className="inline-flex items-center gap-1">
-                  <User className="h-3 w-3" />
-                  {entry.actorName || t("Unknown")}
+                  <Monitor className="h-3 w-3" />
+                  {changeSourceLabel(entry.changeSource)}
                 </span>
                 <span>·</span>
                 <time dateTime={new Date(entry.createdAt).toISOString()}>
-                  {new Date(entry.createdAt).toLocaleString()}
+                  {formatDate(entry.createdAt, { dateStyle: "medium", timeStyle: "short" })}
                 </time>
               </div>
             </div>

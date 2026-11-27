@@ -2,12 +2,10 @@ import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
-  Bug,
   Building2,
   ChevronLeft,
   ChevronRight,
-  Euro,
-  Lightbulb,
+  Coins,
   RefreshCw,
   ShoppingBag,
   Store,
@@ -15,19 +13,18 @@ import {
 } from "@/components/ui/phosphor-icons";
 
 import { useSetPageBackground } from "@/context/PageBackgroundContext";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import PageTransition from "@/components/PageTransition";
 import { NEUTRAL_PAGE_ACCENT } from "@/components/services/ServicePageShell";
-import { useAuth } from "@/context/AuthContext";
-import { getLanguage, t } from "@/lib/i18n";
+import { businessTodayDate, formatDate, formatLocale, numberFormat, useBusinessTimeZone } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import {
   type Bill,
+  type BusinessProfile,
   type DailySale,
   type Settings,
   type Supplier,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { useSetPageActions } from "@/context/PageActionsContext";
 import { PageHeader } from "@/components/ui/glass";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -78,16 +75,7 @@ import {
   GlowingBarShape,
   HatchedBarShape,
 } from "@/components/dashboard/EvilCharts";
-import {
-  FeatureRequestDialog,
-  BugReportDialog,
-} from "@/components/dashboard/FeedbackDialogs";
 import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 type SeasonTimeframe = "spring" | "summer" | "fall" | "winter";
 type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";
@@ -121,7 +109,8 @@ type PaymentMethodDatum = {
 
 type DashboardMetrics = {
   totalBills: number;
-  unpaidAmount: number;
+  /** What the bills still owe, one total per currency: never added across currencies. */
+  unpaidAmounts: Array<{ currency: string | null; amount: number }>;
   todaySales: number;
   yesterdaySales: number;
   monthSales: number;
@@ -151,6 +140,7 @@ const DAY_KEYS = [
 ] as const;
 
 import { buildSeasonalWeekdaySeries } from "@/lib/sales-trend";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 // The dashboard only consumes the register float; currency comes from the
 // organization currency hook elsewhere.
@@ -190,7 +180,7 @@ const buildMonthlyRevenueSeries = (
         (monthlyTotals[monthKey] || 0) + clampMoney(sale.totalAmount);
     });
   } else {
-    const now = new Date();
+    const now = businessTodayDate();
     now.setDate(1);
 
     for (let offset = months - 1; offset >= 0; offset -= 1) {
@@ -215,7 +205,7 @@ const buildMonthlyRevenueSeries = (
       : 0;
 
   return entries.map(([monthKey, total]) => ({
-    label: parseDateKey(`${monthKey}-01`).toLocaleDateString(locale, {
+    label: formatDate(parseDateKey(`${monthKey}-01`), {
       month: "short",
       year: "2-digit",
     }),
@@ -229,8 +219,7 @@ const buildDailyRevenueSeries = (
   months: number,
   locale: string,
 ): RevenueDatum[] => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = businessTodayDate();
 
   const startDate = new Date(
     today.getFullYear(),
@@ -262,7 +251,7 @@ const buildDailyRevenueSeries = (
       : 0;
 
   return entries.map(([dateKey, total]) => ({
-    label: parseDateKey(dateKey).toLocaleDateString(locale, {
+    label: formatDate(parseDateKey(dateKey), {
       month: "short",
       day: "numeric",
     }),
@@ -277,8 +266,7 @@ const buildPaymentMethodsSeries = (
   monthOffset: number,
   locale: string,
 ): PaymentMethodDatum[] => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = businessTodayDate();
 
   const targetMonthDate = new Date(
     today.getFullYear(),
@@ -318,7 +306,7 @@ const buildPaymentMethodsSeries = (
   });
 
   return Object.entries(dailyTotals).map(([dateKey, values]) => ({
-    label: parseDateKey(dateKey).toLocaleDateString(locale, { day: "numeric" }),
+    label: formatDate(parseDateKey(dateKey), { day: "numeric" }),
     pos: values.pos,
     cash: values.cash,
     cashVariance: values.cashVariance,
@@ -445,7 +433,9 @@ const Dashboard = () => {
   // through the page-background context so the persistent <main> picks it up.
   useSetPageBackground(NEUTRAL_PAGE_ACCENT);
 
-  const { user, organization, hasOrganization } = useAuth();
+  const { data: businessProfile } = useRpcQuery<BusinessProfile>(
+    api.businessProfile.getBusinessProfile,
+  );
   // ── Server data (stale-while-revalidate) ────────────────────────────
   const { data: dashboardData, isPending: loading } = useRpcQuery<{
     suppliers?: Supplier[];
@@ -453,7 +443,7 @@ const Dashboard = () => {
     sales?: DailySale[];
     settings?: { baseRegisterAmount?: number; currency?: string };
     metrics?: Record<string, unknown>;
-  }>(api.pageData.getDashboardPageData, {}, { enabled: hasOrganization });
+  }>(api.pageData.getDashboardPageData, {});
 
   const bills = dashboardData?.bills ?? [];
   const sales = dashboardData?.sales ?? [];
@@ -475,10 +465,11 @@ const Dashboard = () => {
     null,
   );
 
-  const [featureDialogOpen, setFeatureDialogOpen] = useState(false);
-  const [bugDialogOpen, setBugDialogOpen] = useState(false);
-
-  const locale = getLanguage() === "en" ? "en-US" : "el-GR";
+  const locale = formatLocale(); // memo key: formats changed
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  const { currencyCode } = useOrganizationCurrency();
+  // Amounts in the business currency; plain numbers while none is chosen.
+  const money = currencyCode ? ({ style: "currency", currency: currencyCode } as const) : {};
   const evilBarConfig = {
     revenue: { label: t("Revenue"), color: "hsl(var(--chart-1))" },
   } satisfies ChartConfig;
@@ -495,61 +486,24 @@ const Dashboard = () => {
     },
   } satisfies ChartConfig;
 
-  useSetPageActions(
-    <div className="flex items-center gap-2">
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 shrink-0"
-            aria-label={t("Feature Request")}
-            disabled={!hasOrganization}
-            onClick={() => setFeatureDialogOpen(true)}
-          >
-            <Lightbulb className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t("Feature Request")}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 shrink-0"
-            aria-label={t("Bug Report")}
-            disabled={!hasOrganization}
-            onClick={() => setBugDialogOpen(true)}
-          >
-            <Bug className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t("Bug Report")}</TooltipContent>
-      </Tooltip>
-    </div>,
-  );
-
   const moneyFormatter = useMemo(
     () =>
-      new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: "EUR",
+      numberFormat({
+        ...money,
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }),
-    [locale],
+    [locale, currencyCode],
   );
 
   const compactMoneyFormatter = useMemo(
     () =>
-      new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: "EUR",
+      numberFormat({
+        ...money,
         notation: "compact",
         maximumFractionDigits: 1,
       }),
-    [locale],
+    [locale, currencyCode],
   );
 
   const formatMoney = useCallback(
@@ -568,8 +522,7 @@ const Dashboard = () => {
       return dashboardData.metrics as DashboardMetrics;
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = businessTodayDate();
     const todayKey = toDateKey(today);
 
     const yesterday = new Date(today);
@@ -584,12 +537,19 @@ const Dashboard = () => {
     );
     const lastMonthKey = toMonthKey(lastMonthDate);
 
-    const unpaidAmount = bills.reduce((sum, bill) => {
-      if (bill.status === "paid") return sum;
-      return (
-        sum + Math.max(0, clampMoney(bill.amount) - clampMoney(bill.paidAmount))
+    const unpaidByCurrency = new Map<string | null, number>();
+    for (const bill of bills) {
+      if (bill.status === "paid") continue;
+      const currency = bill.currency ?? currencyCode ?? null;
+      unpaidByCurrency.set(
+        currency,
+        (unpaidByCurrency.get(currency) ?? 0) +
+          Math.max(0, clampMoney(bill.amount) - clampMoney(bill.paidAmount)),
       );
-    }, 0);
+    }
+    const unpaidAmounts = [...unpaidByCurrency]
+      .map(([currency, amount]) => ({ currency, amount }))
+      .filter(({ amount }) => amount > 0);
 
     const todaySales = sales
       .filter((sale) => sale.date === todayKey)
@@ -614,14 +574,14 @@ const Dashboard = () => {
 
     return {
       totalBills: bills.length,
-      unpaidAmount,
+      unpaidAmounts,
       todaySales,
       yesterdaySales,
       monthSales,
       lastMonthSales,
       allTimeIncome,
     };
-  }, [bills, dashboardData?.metrics, sales]);
+  }, [bills, dashboardData?.metrics, sales, businessTimeZone, currencyCode]);
 
   const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale]);
 
@@ -678,7 +638,7 @@ const Dashboard = () => {
     }
 
     return buildMonthlyRevenueSeries(sales, Number(revenueTimeframe), locale);
-  }, [sales, revenueTimeframe, locale]);
+  }, [sales, revenueTimeframe, locale, businessTimeZone]);
 
   const paymentMethodsData = useMemo(
     () =>
@@ -688,21 +648,21 @@ const Dashboard = () => {
         paymentMethodsMonthOffset,
         locale,
       ),
-    [sales, settings, paymentMethodsMonthOffset, locale],
+    [sales, settings, paymentMethodsMonthOffset, locale, businessTimeZone],
   );
 
   const paymentMethodsMonthLabel = useMemo(() => {
-    const now = new Date();
+    const now = businessTodayDate();
     const targetMonthDate = new Date(
       now.getFullYear(),
       now.getMonth() - paymentMethodsMonthOffset,
       1,
     );
-    return targetMonthDate.toLocaleDateString(locale, {
+    return formatDate(targetMonthDate, {
       month: "long",
       year: "numeric",
     });
-  }, [paymentMethodsMonthOffset, locale]);
+  }, [paymentMethodsMonthOffset, locale, businessTimeZone]);
 
   const topSuppliersData = useMemo(
     () => buildTopSuppliersSeries(bills, suppliers, supplierTab),
@@ -724,8 +684,6 @@ const Dashboard = () => {
   const paymentChartDense = paymentMethodsData.length > 18;
   const revenueChartDense = revenueData.length > 14;
 
-  const userName = user?.firstName || t("Guest");
-
   const greeting = (() => {
     const hour = new Date().getHours();
     if (hour < 12) return t("Good morning");
@@ -734,12 +692,12 @@ const Dashboard = () => {
   })();
 
   const storeAddress = [
-    organization?.street && organization?.streetNumber
-      ? `${organization.street} ${organization.streetNumber}`
-      : organization?.street || "",
-    organization?.postalCode && organization?.city
-      ? `${organization.postalCode} ${organization.city}`
-      : organization?.city || "",
+    businessProfile?.street && businessProfile?.streetNumber
+      ? `${businessProfile.street} ${businessProfile.streetNumber}`
+      : businessProfile?.street || "",
+    businessProfile?.postalCode && businessProfile?.city
+      ? `${businessProfile.postalCode} ${businessProfile.city}`
+      : businessProfile?.city || "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -753,22 +711,14 @@ const Dashboard = () => {
         <div className="korvin-page">
           <PageHeader
             description={t("Overview of your business metrics")}
-            title={`${greeting}, ${userName}`}
+            title={greeting}
           />
-
-          {!hasOrganization ? (
-            <OrganizationRequiredState
-              description={t(
-                "Create your organization first to unlock dashboard metrics, live totals and business reporting.",
-              )}
-            />
-          ) : null}
 
           {/* Errors are handled by Convex provider */}
 
-          {hasOrganization && showInitialLoading ? <DashboardSkeleton /> : null}
+          {showInitialLoading ? <DashboardSkeleton /> : null}
 
-          {hasOrganization && showFatalError ? (
+          {showFatalError ? (
             <Card>
               <CardContent className="py-10">
                 <ChartState
@@ -787,7 +737,7 @@ const Dashboard = () => {
             </Card>
           ) : null}
 
-          {hasOrganization && loaded ? (
+          {loaded ? (
             <>
               <Card>
                 <CardHeader className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -807,7 +757,7 @@ const Dashboard = () => {
                         {t("Company Name")}
                       </p>
                       <p className="text-sm font-medium">
-                        {organization?.companyName || "-"}
+                        {businessProfile?.companyName || "-"}
                       </p>
                     </div>
                     <div className="space-y-1">
@@ -815,7 +765,7 @@ const Dashboard = () => {
                         {t("Competent GEMI Service")}
                       </p>
                       <p className="text-sm font-medium">
-                        {organization?.gemiOffice || "-"}
+                        {businessProfile?.gemiOffice || "-"}
                       </p>
                     </div>
                     <div className="space-y-1">
@@ -823,7 +773,7 @@ const Dashboard = () => {
                         {t("GEMI Number")}
                       </p>
                       <p className="text-sm font-medium">
-                        {organization?.gemiNumber || "-"}
+                        {businessProfile?.gemiNumber || "-"}
                       </p>
                     </div>
                     <div className="space-y-1">
@@ -831,7 +781,7 @@ const Dashboard = () => {
                         {t("Tax ID")}
                       </p>
                       <p className="font-mono text-sm font-medium tabular-nums">
-                        {organization?.taxId || "-"}
+                        {businessProfile?.taxId || "-"}
                       </p>
                     </div>
                   </div>
@@ -841,7 +791,7 @@ const Dashboard = () => {
                       {t("Business Address")}
                     </p>
                     <p className="mt-1 text-sm">
-                      {storeAddress || "-"}, {t("Region")} {organization?.region || "-"}
+                      {storeAddress || "-"}, {t("Region")} {businessProfile?.region || "-"}
                     </p>
                   </div>
                 </CardContent>
@@ -886,10 +836,18 @@ const Dashboard = () => {
                       title={t("Outstanding payments")}
                       value={
                         <span className="font-mono tabular-nums">
-                          {formatMoney(metrics.unpaidAmount)}
+                          {metrics.unpaidAmounts.length === 0
+                            ? formatMoney(0)
+                            : metrics.unpaidAmounts
+                                .map(({ currency, amount }) =>
+                                  currency && currency !== currencyCode
+                                    ? numberFormat({ style: "currency", currency }).format(clampMoney(amount))
+                                    : formatMoney(amount),
+                                )
+                                .join(" · ")}
                         </span>
                       }
-                      icon={Euro}
+                      icon={Coins}
                     />
 
                     <MetricTile
@@ -1802,14 +1760,6 @@ const Dashboard = () => {
             </>
           ) : null}
         </div>
-        <FeatureRequestDialog
-          open={featureDialogOpen}
-          onClose={() => setFeatureDialogOpen(false)}
-        />
-        <BugReportDialog
-          open={bugDialogOpen}
-          onClose={() => setBugDialogOpen(false)}
-        />
       </PageTransition>
     </>
   );

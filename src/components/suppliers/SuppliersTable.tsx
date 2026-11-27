@@ -45,6 +45,7 @@ import {
   type PurchaseOrder,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { formatCountryDisplayName } from "@/shared/country";
 import {
   formatPhoneDisplayValue,
@@ -98,7 +99,6 @@ interface SuppliersTableProps {
   orders?: PurchaseOrder[];
   onEdit: (supplier: InventorySupplier) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
 type SortField = "name" | "id" | "supplierType" | "rating" | "openOrderCount";
@@ -143,7 +143,6 @@ const SuppliersTable = ({
   orders = [],
   onEdit,
   onUpdate,
-  canManage = true,
 }: SuppliersTableProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -401,9 +400,7 @@ const SuppliersTable = ({
         cell: ({ row }) => {
           const supplier = row.original;
           const supplierCountry = formatCountryDisplayName(
-            supplier.country,
-            getLanguage() === "el" ? "el" : "en",
-          );
+            supplier.country);
           const typeMeta = getSupplierTypeMeta(supplier.supplierType);
           return (
             <div className="flex min-w-0 items-center gap-3">
@@ -527,49 +524,47 @@ const SuppliersTable = ({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const supplier = row.original;
-          return (
-            <div
-              className="flex items-center justify-end gap-1"
-              onClick={(event) => event.stopPropagation()}
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => {
+        const supplier = row.original;
+        return (
+          <div
+            className="flex items-center justify-end gap-1"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DataTableIconActionButton
+              onClick={() => setHistorySupplier(supplier)}
+              title={t("Orders")}
+              aria-label={t("Orders")}
             >
-              <DataTableIconActionButton
-                onClick={() => setHistorySupplier(supplier)}
-                title={t("Orders")}
-                aria-label={t("Orders")}
-              >
-                <ClipboardList className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                onClick={() => onEdit(supplier)}
-                title={t("Edit supplier")}
-                aria-label={t("Edit supplier")}
-              >
-                <Pencil className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                tone="danger"
-                onClick={() => handleDelete(supplier)}
-                title={t("Delete supplier")}
-                aria-label={t("Delete supplier")}
-              >
-                <Trash2 className="h-4 w-4" />
-              </DataTableIconActionButton>
-            </div>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 132,
-      });
-    }
+              <ClipboardList className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              onClick={() => onEdit(supplier)}
+              title={t("Edit supplier")}
+              aria-label={t("Edit supplier")}
+            >
+              <Pencil className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              tone="danger"
+              onClick={() => handleDelete(supplier)}
+              title={t("Delete supplier")}
+              aria-label={t("Delete supplier")}
+            >
+              <Trash2 className="h-4 w-4" />
+            </DataTableIconActionButton>
+          </div>
+        );
+      },
+      enableSorting: false,
+      enableHiding: false,
+      size: 132,
+    });
     return defs;
-  }, [canManage, onEdit]);
+  }, [onEdit]);
 
   const supplierTable = useReactTable({
     data: sortedSuppliers,
@@ -664,9 +659,7 @@ const SuppliersTable = ({
       cardDisplayMode === "expanded" ||
       expandedSupplierIds.includes(supplier.id);
     const supplierCountry = formatCountryDisplayName(
-      supplier.country,
-      getLanguage() === "el" ? "el" : "en",
-    );
+      supplier.country);
     const supplierSubtitle =
       supplier.legalName && supplier.legalName !== supplier.name
         ? supplier.legalName
@@ -746,13 +739,7 @@ const SuppliersTable = ({
           </div>
         </CardHeader>
 
-        <div
-          aria-hidden={!isCardExpanded}
-          className={cn(
-            "overflow-hidden transition-[max-height,opacity] duration-200 ease-out",
-            isCardExpanded ? "max-h-[28rem] opacity-100" : "max-h-0 opacity-0",
-          )}
-        >
+        <CollapsibleRegion open={isCardExpanded}>
           <Link
             to={`/operations/suppliers-orders/supplier/${supplier.id}`}
             className="block w-full rounded-none text-inherit no-underline"
@@ -812,52 +799,40 @@ const SuppliersTable = ({
               </div>
             </CardContent>
           </Link>
-        </div>
+        </CollapsibleRegion>
 
         <CardFooter className="border-t border-border/60 p-1 pt-1">
-          {canManage ? (
-            <div className="grid w-full grid-cols-3 gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2"
-                onClick={() => setHistorySupplier(supplier)}
-              >
-                <ClipboardList className="h-4 w-4" />
-                {t("Orders")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2"
-                onClick={() => onEdit(supplier)}
-              >
-                <Pencil className="h-4 w-4" />
-                {t("Edit")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2 text-destructive hover:text-destructive"
-                onClick={() => handleDelete(supplier)}
-                aria-label={t("Delete supplier")}
-                title={t("Delete supplier")}
-              >
-                <Trash2 className="h-4 w-4" />
-                {t("Delete")}
-              </Button>
-            </div>
-          ) : (
+          <div className="grid w-full grid-cols-3 gap-2">
             <Button
               size="sm"
               variant="ghost"
-              className="w-full justify-center"
+              className="w-full min-w-0 justify-center px-2"
               onClick={() => setHistorySupplier(supplier)}
             >
               <ClipboardList className="h-4 w-4" />
               {t("Orders")}
             </Button>
-          )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full min-w-0 justify-center px-2"
+              onClick={() => onEdit(supplier)}
+            >
+              <Pencil className="h-4 w-4" />
+              {t("Edit")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full min-w-0 justify-center px-2 text-destructive hover:text-destructive"
+              onClick={() => handleDelete(supplier)}
+              aria-label={t("Delete supplier")}
+              title={t("Delete supplier")}
+            >
+              <Trash2 className="h-4 w-4" />
+              {t("Delete")}
+            </Button>
+          </div>
         </CardFooter>
       </Card>
     );

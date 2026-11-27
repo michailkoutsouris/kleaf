@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="el" data-density="compact">
+<html lang="en" data-density="compact">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -9,12 +9,8 @@
     <title>LM Korvin</title>
     <meta
       name="description"
-      content="LM Korvin — Business Operations Platform"
+      content="LM Korvin, an offline desktop ERP for small businesses"
     />
-    <meta name="author" content="LM Korvin" />
-
-    <meta name="robots" content="noindex, nofollow" />
-    <meta name="googlebot" content="noindex, nofollow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link
       rel="preload"
@@ -30,86 +26,17 @@
       type="font/woff2"
       crossorigin
     />
-    <script>
-      (function () {
-        var root = document.documentElement;
-        var theme = null;
-        var borderRadius = null;
-        var language = null;
-        var user = null;
-
-        try {
-          var rawSnapshot = window.localStorage.getItem(
-            "korvin:offline-auth-snapshot",
-          );
-          var snapshot = rawSnapshot ? JSON.parse(rawSnapshot) : null;
-          user = snapshot && snapshot.user ? snapshot.user : null;
-          var userId = user && (user.baUserId || user.userId);
-          var rawVisualPreferences = window.localStorage.getItem(
-            "korvin:visual-preferences",
-          );
-          var visualPreferences = rawVisualPreferences
-            ? JSON.parse(rawVisualPreferences)
-            : null;
-          var visualPreferencesUserId =
-            visualPreferences && visualPreferences.userId;
-          var canUseVisualPreferences =
-            visualPreferences &&
-            (!visualPreferencesUserId ||
-              !userId ||
-              visualPreferencesUserId === userId);
-
-          if (canUseVisualPreferences) {
-            theme = visualPreferences.theme;
-            borderRadius = visualPreferences.borderRadius;
-            language = visualPreferences.language;
-          }
-
-          if (user) {
-            theme = theme || user.theme;
-            borderRadius = borderRadius || user.borderRadius;
-            language = language || user.language;
-          }
-
-          var storedLanguage = window.localStorage.getItem("language");
-          if (language !== "en" && language !== "el") {
-            language = storedLanguage === "en" ? "en" : "el";
-          }
-
-          root.lang = language;
-          root.setAttribute("data-language", language);
-          window.sessionStorage.setItem("language", language);
-          window.localStorage.setItem("language", language);
-        } catch (_error) {
-          language = root.lang || "el";
-        }
-
-        // Login / signup pages present with a fixed look regardless of cached
-        // preferences: always rounded corners and the system colour scheme.
-        // Keep in sync with useAuthPagePresentation().
-        var path = window.location.pathname;
-        if (path === "/login" || path === "/signup") {
-          theme = "system";
-          borderRadius = "rounded";
-        }
-
-        var prefersDark = false;
-        if (theme === "system" && window.matchMedia) {
-          prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        }
-
-        root.classList.toggle("dark", theme === "dark" || prefersDark);
-        root.classList.toggle("sharp", borderRadius === "sharp");
-      })();
-    </script>
+    <!-- Applies this computer's theme, corners and language before the first
+         paint, and keeps the window title in step. A file, not an inline
+         script: the desktop app's Content Security Policy refuses inline code. -->
+    <script src="/boot.js"></script>
   </head>
 
   <body>
     <!-- Boot loader: shown immediately before React/Vite JS loads.
          Visually identical to UniversalLoaderOverlay:
          Phosphor SpinnerGap spinner, pulsing BrandLogo, dark background.
-         Defaults to dark because LM Korvin is primarily a dark app and
-         the user's profile theme isn't available until after auth resolves.
+         Defaults to dark because LM Korvin is primarily a dark app.
          This prevents the white-flash → dark-flash double-loader mismatch. -->
     <div id="boot-loader" aria-busy="true" aria-label="Loading LM Korvin">
       <div class="boot-loader-inner">
@@ -193,93 +120,6 @@
       }
     </style>
     <div id="root"></div>
-    <script>
-      // Initialize title with page name based on current path and language
-      function updateTitle() {
-        const path = window.location.pathname;
-        // Get language from localStorage, or from HTML lang attribute, default to "el"
-        const language =
-          localStorage.getItem("language") ||
-          document.documentElement.lang ||
-          "el";
-
-        let pageName = "Dashboard";
-
-        // English titles
-        const titlesEn = {
-          "/": "Dashboard",
-          "/dashboard": "Dashboard",
-          "/core": "Core",
-          "/settings/account": "Account Settings",
-          "/settings/organization": "Organization Settings",
-          "/login": "Login",
-          "/signup": "Sign Up",
-          "/operations": "Operations",
-          "/operations/accommodation": "Accommodation",
-          "/operations/inventory": "Inventory",
-          "/operations/customers": "Customers",
-          "/operations/sales": "Sales",
-          "/operations/suppliers-orders": "Suppliers & Orders",
-          "/operations/products-services": "Products & Services",
-        };
-
-        // Greek titles
-        const titlesEl = {
-          "/": "Πίνακας Ελέγχου",
-          "/dashboard": "Πίνακας Ελέγχου",
-          "/core": "Βασικά",
-          "/settings/account": "Ρυθμίσεις Λογαριασμού",
-          "/settings/organization": "Ρυθμίσεις Οργανισμού",
-          "/login": "Σύνδεση",
-          "/signup": "Εγγραφή",
-          "/operations": "Λειτουργίες",
-          "/operations/accommodation": "Καταλύματα",
-          "/operations/inventory": "Αποθήκη",
-          "/operations/customers": "Πελάτες",
-          "/operations/sales": "Πωλήσεις",
-          "/operations/suppliers-orders": "Προμηθευτές & Παραγγελίες",
-          "/operations/products-services": "Προϊόντα & Υπηρεσίες",
-        };
-
-        const titles = language === "en" ? titlesEn : titlesEl;
-        pageName =
-          titles[path] || (language === "en" ? "LM Korvin" : "LM Korvin");
-
-        const appName = language === "en" ? "LM Korvin" : "LM Korvin";
-        document.title = appName + " - " + pageName;
-      }
-
-      updateTitle();
-
-      // Listen for route changes
-      window.addEventListener("popstate", updateTitle);
-
-      // Observe history changes
-      const originalPushState = window.history.pushState;
-      const originalReplaceState = window.history.replaceState;
-
-      window.history.pushState = function () {
-        originalPushState.apply(this, arguments);
-        updateTitle();
-      };
-
-      window.history.replaceState = function () {
-        originalReplaceState.apply(this, arguments);
-        updateTitle();
-      };
-
-      // Listen for language changes in localStorage (cross-tab)
-      window.addEventListener("storage", (e) => {
-        if (e.key === "language") {
-          updateTitle();
-        }
-      });
-
-      // Listen for custom language change events (same tab)
-      window.addEventListener("languageChanged", () => {
-        updateTitle();
-      });
-    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

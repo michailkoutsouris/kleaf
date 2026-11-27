@@ -2,7 +2,6 @@ import { invoiceDisplayNumber } from "@/lib/invoices-storage";
 import {
   Document,
   Font,
-  Image,
   Page,
   StyleSheet,
   Text,
@@ -14,12 +13,16 @@ import type { InvoicePartySnapshot, InvoiceRecord } from "@/lib/invoices-storage
 import {
   formatInvoiceDate,
   formatInvoiceMoney,
+  formatInvoicePercent,
   formatInvoiceTotalInWords,
-  getInvoiceFileName,
   getInvoicePaymentLabel,
   getInvoiceSerialNumber,
   getInvoiceTotalInWordsLabel,
 } from "@/lib/invoice-format";
+import { documentPayment, type DocumentPayment, type PaymentSettings } from "@/lib/payment-details";
+import { noticeText } from "@/shared/business-documents";
+import { printedTaxes } from "@/shared/tax-engine";
+import { documentWording } from "@/shared/document-wording";
 
 Font.register({
   family: "Noto Sans",
@@ -69,6 +72,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingVertical: 10,
     transform: "rotate(-24deg)",
+  },
+  notice: {
+    borderBottom: `1 solid ${colors.border}`,
+    color: colors.strong,
+    fontSize: 9,
+    fontWeight: 700,
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    textAlign: "center",
   },
   header: {
     borderBottom: `1 solid ${colors.border}`,
@@ -235,24 +247,6 @@ const styles = StyleSheet.create({
   detailValue: {
     color: "#374151",
   },
-  qrRow: {
-    flexDirection: "row",
-    gap: 14,
-    marginBottom: 6,
-    marginTop: 8,
-  },
-  qrItem: {
-    alignItems: "center",
-  },
-  qrImage: {
-    height: 64,
-    width: 64,
-  },
-  qrCaption: {
-    color: "#6b7280",
-    fontSize: 6.5,
-    marginTop: 2,
-  },
   totalsBlock: {
     borderBottom: `1 solid ${colors.border}`,
     paddingHorizontal: 13,
@@ -325,29 +319,8 @@ function partyDetails(
   ].filter(Boolean) as Array<{ label: string; value: string }>;
 }
 
-function templateLabels(invoice: InvoiceRecord) {
-  if (invoice.language === "en") {
-    return {
-      serialNumber: "Serial Number",
-      billedBy: "Billed By",
-      billedTo: "Billed To",
-      item: "Item",
-      qty: "Qty",
-      price: "Price",
-      total: "Total",
-    };
-  }
-
-  return {
-    serialNumber: "Σειριακός αριθμός",
-    billedBy: invoice.labels.issuer,
-    billedTo: invoice.labels.customer,
-    item: invoice.labels.description,
-    qty: invoice.labels.quantity,
-    price: invoice.labels.unitPrice,
-    total: invoice.labels.gross,
-  };
-}
+/** The template's own wording, in the document's language (src/shared/document-wording.ts). */
+const templateLabels = (invoice: InvoiceRecord) => documentWording(invoice.language).template;
 
 function PartyBlock({
   title,
@@ -380,54 +353,38 @@ function PartyBlock({
   );
 }
 
-export interface DocumentQrImages {
-  /** EPC/IRIS payment QR as a PNG data URL + its RF creditor reference. */
-  paymentDataUrl?: string;
-  paymentRf?: string;
-  /** ΑΑΔΕ myDATA verification QR as a PNG data URL. */
-  mydataDataUrl?: string;
-}
-
 interface VercelLightInvoicePdfProps {
   invoice: InvoiceRecord;
-  /** Optional QR block (payment / myDATA), pre-rendered as data URLs. */
-  qrs?: DocumentQrImages;
+  /** The account and RF reference to pay a payable document by transfer, printed as text. No document prints a QR code. */
+  payment?: DocumentPayment | null;
 }
-
-const DELIVERY_PURPOSE_PDF: Record<string, { en: string; el: string }> = {
-  sale: { en: "Sale", el: "Πώληση" },
-  return: { en: "Return", el: "Επιστροφή" },
-  storage: { en: "Storage", el: "Φύλαξη" },
-  internal_transfer: { en: "Internal transfer", el: "Ενδοδιακίνηση" },
-};
 
 /** Transport facts printed on δελτία αποστολής instead of payment/totals. */
 function deliveryPdfRows(invoice: InvoiceRecord) {
   const details = invoice.deliveryDetails ?? {};
-  const el = invoice.language !== "en";
+  const wording = documentWording(invoice.language).delivery;
+  const purpose = (details.purpose ?? "sale") as keyof typeof wording.purposes;
   const rows: Array<{ label: string; value: string }> = [];
-  if (details.vehiclePlate)
-    rows.push({ label: el ? "Αρ. οχήματος" : "Vehicle plate", value: details.vehiclePlate });
-  const purpose = DELIVERY_PURPOSE_PDF[details.purpose ?? "sale"];
-  rows.push({ label: el ? "Σκοπός διακίνησης" : "Movement purpose", value: el ? purpose.el : purpose.en });
+  if (details.vehiclePlate) rows.push({ label: wording.vehiclePlate, value: details.vehiclePlate });
+  rows.push({ label: wording.movementPurpose, value: wording.purposes[purpose] ?? wording.purposes.sale });
   if (details.dispatchDate)
-    rows.push({ label: el ? "Ημ/νία αποστολής" : "Dispatch date", value: formatInvoiceDate(details.dispatchDate, invoice.language) });
-  if (details.loadingAddress)
-    rows.push({ label: el ? "Τόπος φόρτωσης" : "Loading address", value: details.loadingAddress });
-  if (details.unloadingAddress)
-    rows.push({ label: el ? "Τόπος παράδοσης" : "Unloading address", value: details.unloadingAddress });
+    rows.push({ label: wording.dispatchDate, value: formatInvoiceDate(details.dispatchDate, invoice.language) });
+  if (details.loadingAddress) rows.push({ label: wording.loadingAddress, value: details.loadingAddress });
+  if (details.unloadingAddress) rows.push({ label: wording.unloadingAddress, value: details.unloadingAddress });
   return rows;
 }
 
-const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => {
+const VercelLightInvoicePdf = ({ invoice, payment }: VercelLightInvoicePdfProps) => {
   const labels = invoice.labels;
   const currency = invoice.totals.currency || invoice.currency;
   const title = `${labels.title} ${invoiceDisplayNumber(invoice)}`;
   const template = templateLabels(invoice);
+  const totalInWords = formatInvoiceTotalInWords(invoice);
   const secondaryIdentifier =
     invoice.sourceSalePublicId || invoice.sourcePublicId || invoice.issuerSnapshot.taxId;
   const hasDiscount = Math.abs(Number(invoice.totals.discountAmount ?? 0)) > 0;
   const isDeliveryNote = invoice.documentKind === "delivery_note";
+  const notice = noticeText(invoice.notice, invoice.language);
 
   return (
     <Document
@@ -435,6 +392,12 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
       author={invoice.issuerSnapshot.name || "LM Korvin"}
     >
       <Page size="A4" style={styles.page}>
+        {/* The validity notice it was issued with, on top of every page. */}
+        {notice ? (
+          <Text style={styles.notice} fixed>
+            {notice}
+          </Text>
+        ) : null}
         <View style={styles.header}>
           <Text style={styles.invoiceTitle}>{title}</Text>
         </View>
@@ -498,16 +461,26 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
               </Text>
             ) : null}
           </View>
-          {invoice.lineItems.map((item) => (
+          {invoice.lineItems.map((item) => {
+            const taxes = printedTaxes(item.taxes, invoice.language);
+            return (
             <View key={item.id} style={styles.lineRow}>
               <View style={styles.itemCell}>
                 <Text style={styles.lineDescription}>{item.description}</Text>
                 {item.notes ? <Text style={styles.lineNote}>{item.notes}</Text> : null}
                 {!isDeliveryNote ? (
                   <Text style={styles.lineNote}>
-                    {labels.vatRate} {item.vatRate.toFixed(2)}%
+                    {/* A document from before the tax engine keeps its single rate. */}
+                    {taxes.label || `${labels.vatRate} ${formatInvoicePercent(item.vatRate, invoice.language)}`}
                   </Text>
                 ) : null}
+                {!isDeliveryNote
+                  ? taxes.notes.map((note) => (
+                      <Text key={note} style={styles.lineNote}>
+                        {note}
+                      </Text>
+                    ))
+                  : null}
               </View>
               <Text style={[styles.numeric, styles.qtyCell]}>
                 {item.quantity} {item.unit}
@@ -523,7 +496,8 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
                 </Text>
               ) : null}
             </View>
-          ))}
+            );
+          })}
         </View>
 
         <View style={styles.footer}>
@@ -550,40 +524,18 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
             {invoice.notes ? (
               <Text style={styles.detailsText}>{invoice.notes}</Text>
             ) : null}
-            {qrs?.paymentDataUrl || qrs?.mydataDataUrl ? (
-              <View style={styles.qrRow}>
-                {qrs.paymentDataUrl ? (
-                  <View style={styles.qrItem}>
-                    <Image src={qrs.paymentDataUrl} style={styles.qrImage} />
-                    <Text style={styles.qrCaption}>
-                      {invoice.language === "en" ? "Pay (IRIS/SEPA)" : "Πληρωμή (IRIS/SEPA)"}
-                    </Text>
-                    {qrs.paymentRf ? (
-                      <Text style={styles.qrCaption}>{qrs.paymentRf}</Text>
-                    ) : null}
-                  </View>
-                ) : null}
-                {qrs.mydataDataUrl ? (
-                  <View style={styles.qrItem}>
-                    <Image src={qrs.mydataDataUrl} style={styles.qrImage} />
-                    <Text style={styles.qrCaption}>myDATA</Text>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-            {/* myDATA registration notation (ERP channel): MARK + doc type. */}
-            {invoice.mydataMark ? (
-              <Text style={styles.detailsText}>
-                myDATA MARK{" "}
-                <Text style={styles.detailValue}>{invoice.mydataMark}</Text>
-                {invoice.mydataDocType ? ` · ${invoice.mydataDocType}` : ""}
-                {invoice.mydataStatus === "cancelled"
-                  ? invoice.language === "en"
-                    ? " · CANCELLED"
-                    : " · ΑΚΥΡΩΜΕΝΟ"
-                  : ""}
-              </Text>
-            ) : null}
+            {payment
+              ? [
+                  { label: "IBAN", value: payment.iban },
+                  { label: template.beneficiary, value: payment.beneficiary },
+                  ...(payment.bic ? [{ label: "BIC", value: payment.bic }] : []),
+                  { label: template.paymentReference, value: payment.rf },
+                ].map((row) => (
+                  <Text key={row.label} style={styles.detailsText}>
+                    {row.label} <Text style={styles.detailValue}>{row.value}</Text>
+                  </Text>
+                ))
+              : null}
           </View>
 
           <View style={styles.footerRight}>
@@ -635,14 +587,14 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
               </Text>
             </View>
 
-            <View style={styles.wordsBlock}>
-              <Text style={styles.wordsLabel}>
-                {getInvoiceTotalInWordsLabel(invoice.language)}
-              </Text>
-              <Text style={styles.wordsValue}>
-                {formatInvoiceTotalInWords(invoice)}
-              </Text>
-            </View>
+            {totalInWords ? (
+              <View style={styles.wordsBlock}>
+                <Text style={styles.wordsLabel}>
+                  {getInvoiceTotalInWordsLabel(invoice.language)}
+                </Text>
+                <Text style={styles.wordsValue}>{totalInWords}</Text>
+              </View>
+            ) : null}
             </>
             )}
           </View>
@@ -651,7 +603,7 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
         {invoice.cancelledAt ? (
           <View style={styles.cancelledOverlay} fixed>
             <Text style={styles.cancelledStamp}>
-              {invoice.language === "en" ? "CANCELLED" : "ΑΚΥΡΩΜΕΝΟ"}
+              {template.cancelled}
             </Text>
           </View>
         ) : null}
@@ -660,41 +612,12 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
   );
 };
 
-async function createInvoicePdfBlob(
-  invoice: InvoiceRecord,
-  qrs?: DocumentQrImages,
-) {
-  return pdf(<VercelLightInvoicePdf invoice={invoice} qrs={qrs} />).toBlob();
+/** The invoice as a PDF, for saving through the save dialog or attaching to an email draft. */
+export async function renderInvoicePdf(invoice: InvoiceRecord, payment?: DocumentPayment | null): Promise<Blob> {
+  return pdf(<VercelLightInvoicePdf invoice={invoice} payment={payment} />).toBlob();
 }
 
-/** Render the invoice PDF and return it as a base64 string (no data: prefix). */
-export async function renderInvoicePdfBase64(
-  invoice: InvoiceRecord,
-  qrs?: DocumentQrImages,
-): Promise<string> {
-  const blob = await createInvoicePdfBlob(invoice, qrs);
-  const buffer = await blob.arrayBuffer();
-  let binary = "";
-  const bytes = new Uint8Array(buffer);
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
+/** The PDF the Invoicing page saves, emails and prints from: the document with the business's bank details when it is payable. */
+export async function renderDocumentPdf(invoice: InvoiceRecord, payment: PaymentSettings | null | undefined): Promise<Blob> {
+  return renderInvoicePdf(invoice, documentPayment(invoice, payment));
 }
-
-export async function downloadInvoicePdf(
-  invoice: InvoiceRecord,
-  qrs?: DocumentQrImages,
-) {
-  const blob = await createInvoicePdfBlob(invoice, qrs);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = getInvoiceFileName(invoice);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-

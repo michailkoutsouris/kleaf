@@ -10,8 +10,6 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 import { Link, useNavigate } from "react-router-dom";
-import { formatDistanceToNowStrict } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import {
   ArrowUpDown,
   CalendarDays,
@@ -30,17 +28,19 @@ import PurchaseHistory from "@/components/customers/PurchaseHistory";
 import { LocalAvatarImage } from "@/components/profile-avatar/LocalAvatarImage";
 import {
   CustomerSegmentBadge,
-  formatCustomerCurrency,
   formatCustomerDate,
   getCustomerContactItems,
   getCustomerInitials,
   getCustomerTypeMeta,
 } from "@/components/customers/customer-ui";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { t, getLanguage } from "@/lib/i18n";
+import { formatTimeAgo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { deleteCustomer, type Customer } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
   formatPhoneDisplayValue,
   normalizePhoneSearchToken,
@@ -96,7 +96,6 @@ interface CustomersTableProps {
   customers: Customer[];
   onEdit: (customer: Customer) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
 type SortField =
@@ -145,10 +144,10 @@ const CustomersTable = ({
   customers,
   onEdit,
   onUpdate,
-  canManage = true,
 }: CustomersTableProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("full_name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
@@ -167,7 +166,6 @@ const CustomersTable = ({
   }>({ open: false, customerId: null, customerName: null });
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
 
-  const locale = getLanguage() === "el" ? el : enUS;
   useEffect(() => {
     markLocalFirstTiming("CustomersTable render customers", {
       count: customers.length,
@@ -267,11 +265,11 @@ const CustomersTable = ({
     });
   };
 
-  const confirmDelete = async () => {
+  const confirmDelete = async ({ cascade }: { cascade: boolean }) => {
     if (!deleteDialog.customerId) return;
 
     try {
-      await deleteCustomer(deleteDialog.customerId);
+      await deleteCustomer(deleteDialog.customerId, cascade);
       toast({
         title: t("Changes saved"),
         description: t("Customer deleted successfully"),
@@ -473,7 +471,7 @@ const CustomersTable = ({
         cell: ({ row }) => (
           <div className="text-right">
             <DataTableAmountText>
-              {formatCustomerCurrency(row.original.total_purchases)}
+              {formatAmount(row.original.total_purchases)}
             </DataTableAmountText>
           </div>
         ),
@@ -497,49 +495,47 @@ const CustomersTable = ({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const customer = row.original;
-          return (
-            <div
-              className="flex items-center justify-end gap-1"
-              onClick={(event) => event.stopPropagation()}
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => {
+        const customer = row.original;
+        return (
+          <div
+            className="flex items-center justify-end gap-1"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DataTableIconActionButton
+              onClick={() => setHistoryCustomer(customer)}
+              title={t("Purchase History")}
+              aria-label={t("Purchase History")}
             >
-              <DataTableIconActionButton
-                onClick={() => setHistoryCustomer(customer)}
-                title={t("Purchase History")}
-                aria-label={t("Purchase History")}
-              >
-                <ShoppingCart className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                onClick={() => onEdit(customer)}
-                title={t("Edit customer")}
-                aria-label={t("Edit customer")}
-              >
-                <Pencil className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                tone="danger"
-                onClick={() => handleDelete(customer)}
-                title={t("Delete customer")}
-                aria-label={t("Delete customer")}
-              >
-                <Trash2 className="h-4 w-4" />
-              </DataTableIconActionButton>
-            </div>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 132,
-      });
-    }
+              <ShoppingCart className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              onClick={() => onEdit(customer)}
+              title={t("Edit customer")}
+              aria-label={t("Edit customer")}
+            >
+              <Pencil className="h-4 w-4" />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              tone="danger"
+              onClick={() => handleDelete(customer)}
+              title={t("Delete customer")}
+              aria-label={t("Delete customer")}
+            >
+              <Trash2 className="h-4 w-4" />
+            </DataTableIconActionButton>
+          </div>
+        );
+      },
+      enableSorting: false,
+      enableHiding: false,
+      size: 132,
+    });
     return defs;
-  }, [canManage, onEdit, segmentFilterOptions, typeFilterOptions]);
+  }, [onEdit, segmentFilterOptions, typeFilterOptions, currencyCode]);
 
   const customerTable = useReactTable({
     data: sortedCustomers,
@@ -623,13 +619,7 @@ const CustomersTable = ({
 
     if (customer.last_purchase_date) {
       try {
-        relativePurchase = formatDistanceToNowStrict(
-          new Date(customer.last_purchase_date),
-          {
-            addSuffix: true,
-            locale,
-          },
-        );
+        relativePurchase = formatTimeAgo(customer.last_purchase_date);
       } catch {
         relativePurchase = null;
       }
@@ -706,13 +696,7 @@ const CustomersTable = ({
           </div>
         </CardHeader>
 
-        <div
-          aria-hidden={!isCardExpanded}
-          className={cn(
-            "overflow-hidden transition-[max-height,opacity] duration-200 ease-out",
-            isCardExpanded ? "max-h-[28rem] opacity-100" : "max-h-0 opacity-0",
-          )}
-        >
+        <CollapsibleRegion open={isCardExpanded}>
           <Link
             to={getCustomerDetailPath(customer.id)}
             className="block w-full rounded-none text-inherit no-underline"
@@ -743,7 +727,7 @@ const CustomersTable = ({
                       {t("Total Spent")}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-foreground">
-                      {formatCustomerCurrency(customer.total_purchases)}
+                      {formatAmount(customer.total_purchases)}
                     </p>
                   </div>
                   <div className="rounded-md border border-border bg-secondary/25 px-3 py-3">
@@ -751,7 +735,7 @@ const CustomersTable = ({
                       {t("Avg. Purchase")}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-foreground">
-                      {formatCustomerCurrency(customer.average_purchase_value)}
+                      {formatAmount(customer.average_purchase_value)}
                     </p>
                   </div>
                 </div>
@@ -775,52 +759,40 @@ const CustomersTable = ({
               </div>
             </CardContent>
           </Link>
-        </div>
+        </CollapsibleRegion>
 
         <CardFooter className="border-t border-border/60 p-1 pt-1">
-          {canManage ? (
-            <div className="grid w-full grid-cols-3 gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2"
-                onClick={() => setHistoryCustomer(customer)}
-              >
-                <ShoppingCart className="h-4 w-4" />
-                {t("History")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2"
-                onClick={() => onEdit(customer)}
-              >
-                <Pencil className="h-4 w-4" />
-                {t("Edit")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full min-w-0 justify-center px-2 text-destructive hover:text-destructive"
-                onClick={() => handleDelete(customer)}
-                aria-label={t("Delete customer")}
-                title={t("Delete customer")}
-              >
-                <Trash2 className="h-4 w-4" />
-                {t("Delete")}
-              </Button>
-            </div>
-          ) : (
+          <div className="grid w-full grid-cols-3 gap-2">
             <Button
               size="sm"
               variant="ghost"
-              className="w-full justify-center"
+              className="w-full min-w-0 justify-center px-2"
               onClick={() => setHistoryCustomer(customer)}
             >
               <ShoppingCart className="h-4 w-4" />
-              {t("Purchase History")}
+              {t("History")}
             </Button>
-          )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full min-w-0 justify-center px-2"
+              onClick={() => onEdit(customer)}
+            >
+              <Pencil className="h-4 w-4" />
+              {t("Edit")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full min-w-0 justify-center px-2 text-destructive hover:text-destructive"
+              onClick={() => handleDelete(customer)}
+              aria-label={t("Delete customer")}
+              title={t("Delete customer")}
+            >
+              <Trash2 className="h-4 w-4" />
+              {t("Delete")}
+            </Button>
+          </div>
         </CardFooter>
       </Card>
     );
@@ -948,6 +920,8 @@ const CustomersTable = ({
         }
         onConfirm={confirmDelete}
         itemName={deleteDialog.customerName || ""}
+        entityType="customer"
+        entityId={deleteDialog.customerId ?? undefined}
       />
 
       <Dialog

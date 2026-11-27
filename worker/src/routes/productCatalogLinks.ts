@@ -1,5 +1,14 @@
+// Catalog links on the business file: an item's inventory components, a
+// bundle's items and an item's suppliers.
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { createPool, type Db } from "../db/client";
+
+import { resolveConditionalWrite } from "../lib/mutation-races";
+import { toOptionalString } from "../lib/normalize";
+import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { buildCreateSyncFields } from "../lib/sync";
+import { logEntityActivity } from "../local/activity";
+import type { LocalDb as Db } from "../local/database";
+import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import {
   inventoryItems,
   inventorySuppliers,
@@ -7,17 +16,9 @@ import {
   productsServices,
   productServiceBundleComponents,
   productServiceSuppliers,
-} from "../db/schema";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { toOptionalString } from "../lib/normalize";
-import {
-  buildCreateSyncFields,
-} from "../lib/sync";
-import { logEntityActivity } from "../lib/activity";
-import { runOrgMutation } from "../lib/mutation-executor";
-import { atomicVersionIncrement, lockMutationResources, resolveConditionalWrite } from "../lib/mutation-races";
+} from "../local/schema";
 import { HttpError } from "../session";
-import type { RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
 type InvItem = typeof inventoryItems.$inferSelect;
@@ -77,7 +78,7 @@ async function getAnyRowByPublicId<T extends { deletedAt: number | null }>(
   return rows[0] ? (rows[0] as T) : null;
 }
 
-async function bumpProductParent(db: Db, orgId: string, product: Product, userId: string, now: number) {
+async function bumpProductParent(db: Db, orgId: string, product: Product, userId: string | null, now: number) {
   const rows = await db.update(productsServices).set({ updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(productsServices.version) }).where(and(eq(productsServices.organizationId, orgId), eq(productsServices.publicId, product.publicId), eq(productsServices.version, product.version), isNull(productsServices.deletedAt))).returning();
   return resolveConditionalWrite({ updated: rows, expectedVersion: product.version, loadCurrent: () => getProduct(db, orgId, product.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
 }
@@ -98,7 +99,7 @@ function mapComponent(c: Component, inv: InvItem) {
     inventoryItemId: inv.publicId,
     sku: inv.sku,
     itemName: inv.itemName,
-    unit: inv.unitOfMeasure ?? "τεμ.",
+    unit: inv.unitOfMeasure ?? "pcs",
     currentStock: Number(inv.currentStock ?? 0),
     itemCostPrice: Number(inv.costPrice ?? 0),
     quantityRequired,
@@ -131,10 +132,10 @@ const listProductComponents: RpcHandler = async ({ db, session, args }) => {
   };
 };
 
-const upsertProductComponent: RpcHandler = async ({ env, pool, session, args }) => {
+const upsertProductComponent: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   return runOrgMutation(
-    { pool: pool ?? createPool(env), organizationId: orgId, operationName: "productComponents.upsertProductComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+    { pool, organizationId: orgId, operationName: "productComponents.upsertProductComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
     async ({ tx, expectedVersion }) => {
       await lockMutationResources(tx, [{ table: "products_services", publicId: String(args.productId) }, { table: "inventory_items", publicId: String(args.inventoryItemId) }, ...(args.id ? [{ table: "product_inventory_components", publicId: String(args.id) }] : [])]);
       const product = await getProduct(tx, orgId, String(args.productId));
@@ -164,10 +165,10 @@ const upsertProductComponent: RpcHandler = async ({ env, pool, session, args }) 
   );
 };
 
-const deleteProductComponent: RpcHandler = async ({ env, pool, session, args }) => {
+const deleteProductComponent: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   return runOrgMutation(
-    { pool: pool ?? createPool(env), organizationId: orgId, operationName: "productComponents.deleteProductComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+    { pool, organizationId: orgId, operationName: "productComponents.deleteProductComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
     async ({ tx, expectedVersion }) => {
       await lockMutationResources(tx, [{ table: "products_services", publicId: String(args.productId) }, { table: "product_inventory_components", publicId: String(args.componentId) }]);
       const product = await getProduct(tx, orgId, String(args.productId));
@@ -261,14 +262,14 @@ const listBundleComponents: RpcHandler = async ({ db, session, args }) => {
   return Promise.all(links.map((l) => mapBundleLink(db, orgId, l)));
 };
 
-const upsertBundleComponent: RpcHandler = async ({ env, pool, session, args }) => {
+const upsertBundleComponent: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   const quantityRequired = Number(args.quantityRequired ?? 0);
   if (!Number.isFinite(quantityRequired) || quantityRequired <= 0) {
     throw new HttpError(400, "Bundle item quantity must be greater than zero");
   }
   return runOrgMutation(
-    { pool: pool ?? createPool(env), organizationId: orgId, operationName: "productBundles.upsertBundleComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+    { pool, organizationId: orgId, operationName: "productBundles.upsertBundleComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
     async ({ tx, expectedVersion }) => {
       await lockMutationResources(tx, [{ table: "products_services", publicId: String(args.productId) }, { table: "products_services", publicId: String(args.childProductId) }, ...(args.id ? [{ table: "product_service_bundle_components", publicId: String(args.id) }] : [])]);
       const product = await getProduct(tx, orgId, String(args.productId));
@@ -301,10 +302,10 @@ const upsertBundleComponent: RpcHandler = async ({ env, pool, session, args }) =
   );
 };
 
-const deleteBundleComponent: RpcHandler = async ({ env, pool, session, args }) => {
+const deleteBundleComponent: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   return runOrgMutation(
-    { pool: pool ?? createPool(env), organizationId: orgId, operationName: "productBundles.deleteBundleComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+    { pool, organizationId: orgId, operationName: "productBundles.deleteBundleComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
     async ({ tx, expectedVersion }) => {
       await lockMutationResources(tx, [{ table: "products_services", publicId: String(args.productId) }, { table: "product_service_bundle_components", publicId: String(args.componentId) }]);
       const product = await getProduct(tx, orgId, String(args.productId));
@@ -365,11 +366,11 @@ const listSupplierProducts: RpcHandler = async ({ db, session, args }) => {
   return Promise.all(links.map((l) => mapSupplierLink(db, orgId, l)));
 };
 
-const upsertProductSupplier: RpcHandler = async ({ env, pool, session, args }) => {
+const upsertProductSupplier: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   const isPrimary = Boolean(args.isPrimary);
   return runOrgMutation(
-    { pool: pool ?? createPool(env), organizationId: orgId, operationName: "productSuppliers.upsertProductSupplier", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+    { pool, organizationId: orgId, operationName: "productSuppliers.upsertProductSupplier", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
     async ({ tx, expectedVersion }) => {
       await lockMutationResources(tx, [{ table: "products_services", publicId: String(args.productId) }, { table: "inventory_suppliers", publicId: String(args.supplierId) }, { table: "product_service_suppliers:primary", publicId: String(args.productId) }, ...(args.id ? [{ table: "product_service_suppliers", publicId: String(args.id) }] : [])]);
       const product = await getProduct(tx, orgId, String(args.productId));
@@ -402,10 +403,10 @@ const upsertProductSupplier: RpcHandler = async ({ env, pool, session, args }) =
   );
 };
 
-const deleteProductSupplier: RpcHandler = async ({ env, pool, session, args }) => {
+const deleteProductSupplier: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   return runOrgMutation(
-    { pool: pool ?? createPool(env), organizationId: orgId, operationName: "productSuppliers.deleteProductSupplier", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+    { pool, organizationId: orgId, operationName: "productSuppliers.deleteProductSupplier", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
     async ({ tx, expectedVersion }) => {
       await lockMutationResources(tx, [{ table: "products_services", publicId: String(args.productId) }, { table: "product_service_suppliers", publicId: String(args.linkId) }]);
       const product = await getProduct(tx, orgId, String(args.productId));

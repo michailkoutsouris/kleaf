@@ -1,0 +1,339 @@
+import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from "@playwright/test";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** The unpackaged app's entry: this checkout's build, or another one's (KORVIN_MAIN, e.g. an older version). */
+export const MAIN = process.env.KORVIN_MAIN || fileURLToPath(new URL("../build/main.cjs", import.meta.url));
+/**
+ * The packaged test build's executable, when the suite drives it (Seam 3);
+ * otherwise the unpackaged app from the repository.
+ */
+export const PACKAGED = process.env.KORVIN_APP || null;
+export const PASSPHRASE = "correct horse battery staple";
+/**
+ * Chromium switches for the test machine, not the app (KORVIN_TEST_SWITCHES, space-separated):
+ * CI's Windows runners have a 1024-pixel screen, too narrow for the desktop layout the tests use.
+ */
+const TEST_SWITCHES = process.env.KORVIN_TEST_SWITCHES?.split(" ").filter(Boolean) ?? [];
+
+/** A temp folder for one test: the app's user data and the business files. */
+export async function workspace() {
+  const dir = await mkdtemp(join(tmpdir(), "korvin-desktop-"));
+  // Windows releases a killed process's file handles a moment after it exits.
+  const cleanup = () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  return { dir, userData: join(dir, "user-data"), cleanup };
+}
+
+/**
+ * Launches the app (packaged or not) on `userData`, with extra Chromium
+ * `switches`, and returns its first window, in English unless `keepLanguage`
+ * leaves the remembered language alone. The update check is on by default in
+ * the app; here it starts off (`updates` turns it on, for a test's local fake
+ * release feed), so the suite reaches nothing: CI runs it with all outbound
+ * traffic blocked. A setting the person changed in an earlier launch stays.
+ */
+export async function launch(
+  userData: string,
+  env: Record<string, string> = {},
+  switches: string[] = [],
+  { keepLanguage = false, updates }: { keepLanguage?: boolean; updates?: boolean } = {},
+) {
+  await seedSettings(userData, (saved) => ({ ...saved, updateCheck: updates ?? saved.updateCheck ?? false }));
+  const app = await electron.launch({
+    // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
+    ...(PACKAGED ? { executablePath: PACKAGED, args: [...TEST_SWITCHES, ...switches], chromiumSandbox: true } : { args: [MAIN, ...switches] }),
+    env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env },
+  });
+  const page = await app.firstWindow();
+  // The tests read English text; the language choice lives on this computer.
+  if (!keepLanguage && (await page.evaluate(() => localStorage.getItem("language"))) !== "en") {
+    await page.evaluate(() => localStorage.setItem("language", "en"));
+    await page.reload();
+  }
+  return { app, page };
+}
+
+/**
+ * Starts the app again on `userData` with `args`, as the file manager or a
+ * terminal would while it runs: the new start hands its command line to the
+ * running app and quits.
+ */
+export function startAgain(userData: string, args: string[]) {
+  const [command, ...before] = PACKAGED ? [PACKAGED] : [createRequire(import.meta.url)("electron") as string, MAIN];
+  const run = spawnSync(command, [...before, ...args], {
+    env: { ...process.env, KORVIN_USER_DATA_DIR: userData },
+    timeout: 60_000,
+  });
+  if (run.status !== 0) throw new Error(`The second start exited with ${run.status ?? run.signal}: ${run.stderr}`);
+}
+
+/** Records the native error boxes the app shows from now on (titles and text) instead of showing them. */
+export async function recordErrorBoxes(app: ElectronApplication) {
+  await app.evaluate(({ dialog }) => {
+    const shown: Array<{ title: string; content: string }> = [];
+    (globalThis as { errorBoxes?: typeof shown }).errorBoxes = shown;
+    dialog.showErrorBox = (title, content) => void shown.push({ title, content });
+  });
+  return () => app.evaluate(() => (globalThis as { errorBoxes?: unknown[] }).errorBoxes);
+}
+
+/** Changes desktop-settings.json, the app's settings on this computer, before a launch. */
+export async function seedSettings(userData: string, change: (saved: Record<string, unknown>) => Record<string, unknown>) {
+  const file = join(userData, "desktop-settings.json");
+  await mkdir(userData, { recursive: true });
+  const saved = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
+  await writeFile(file, JSON.stringify(change(saved)));
+}
+
+/** Makes the next native save dialog (business file or download) answer `filePath`. */
+export async function answerSaveDialog(app: ElectronApplication, filePath: string | undefined) {
+  await app.evaluate(({ dialog }, chosen) => {
+    dialog.showSaveDialog = (async () => ({ canceled: !chosen, filePath: chosen ?? "" })) as never;
+    dialog.showSaveDialogSync = (() => chosen) as never;
+  }, filePath);
+}
+
+/** Makes the next native open dialog answer `folder`. */
+export async function answerOpenDialog(app: ElectronApplication, folder: string) {
+  await app.evaluate(({ dialog }, chosen) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [chosen] })) as never;
+  }, folder);
+}
+
+/** Clicks an item of the application menu by its id, as the person would. */
+export async function clickMenu(app: ElectronApplication, id: string) {
+  await app.evaluate(({ Menu }, itemId) => Menu.getApplicationMenu()!.getMenuItemById(itemId)!.click(), id);
+}
+
+/**
+ * Setup's business-country step: chooses `country` by its English name and,
+ * for a preset with no currency of its own (Other), the business `currency`.
+ */
+export async function chooseBusinessCountry(page: Page, country: string, currency?: string) {
+  await page.getByRole("combobox", { name: "Business country" }).click();
+  await page.getByRole("option", { name: country, exact: true }).click();
+  if (currency) {
+    await page.getByRole("combobox", { name: "Business currency" }).click();
+    await page.getByPlaceholder("Search currency").fill(currency);
+    await page.getByRole("option", { name: new RegExp(`^${currency}\\b`) }).click();
+  }
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+/**
+ * First run: creates a business file at `path` in `country` (Greece unless
+ * given, with `currency` for Other) and returns its recovery key, ending in
+ * the app. Setup's backup-folder step is answered with `backupFolder`, or skipped.
+ */
+export async function createBusinessFile(
+  app: ElectronApplication,
+  page: Page,
+  path: string,
+  backupFolder?: string,
+  { country = "Greece", currency }: { country?: string; currency?: string } = {},
+) {
+  const step = page.getByRole("heading", { level: 1, name: /^(Choose your business country|Create your business file)$/ });
+  await expect(step).toBeVisible();
+  // An older version (the install-over test's first phase) has no business-country step.
+  if ((await step.textContent()) === "Choose your business country") await chooseBusinessCountry(page, country, currency);
+  await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
+  await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
+  await page.getByLabel("Repeat the passphrase").fill(PASSPHRASE);
+  await answerSaveDialog(app, path);
+  await page.getByRole("button", { name: "Create business file" }).click();
+
+  const key = page.getByLabel("Recovery key", { exact: true });
+  await expect(key).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){13}$/);
+  const recoveryKey = (await key.textContent())!;
+  await page.getByLabel("I have stored my recovery key somewhere safe").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await answerBackupFolderStep(app, page, backupFolder);
+  return recoveryKey;
+}
+
+/** Setup's backup-folder step: chooses `folder`, or "Not now", ending on the dashboard. */
+export async function answerBackupFolderStep(app: ElectronApplication, page: Page, folder?: string) {
+  await expect(page.getByRole("heading", { name: "Choose a backup folder" })).toBeVisible();
+  if (folder) {
+    await answerOpenDialog(app, folder);
+    await page.getByRole("button", { name: "Choose backup folder" }).click();
+  } else {
+    await page.getByRole("button", { name: "Not now" }).click();
+  }
+  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+}
+
+export async function unlock(page: Page, passphrase = PASSPHRASE) {
+  // A lock reloads the window, and the unlock screen may render twice on a slow
+  // machine: type once it is there, and again if a re-render dropped the text.
+  await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  const field = page.getByLabel("Passphrase", { exact: true });
+  await expect(async () => {
+    await field.fill(passphrase);
+    await expect(field).toHaveValue(passphrase, { timeout: 1_000 });
+  }).toPass();
+  await page.getByRole("button", { name: "Unlock" }).click();
+}
+
+/** Adds a customer through the customers page's dialog. */
+export async function addCustomer(page: Page, fullName: string) {
+  await page.getByRole("button", { name: "Add Customer" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add Customer" });
+  await dialog.getByLabel(/full name/i).fill(fullName);
+  await dialog.getByRole("button", { name: "Add Customer" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(fullName).first()).toBeVisible();
+}
+
+export async function goTo(page: Page, path: string) {
+  await page.goto(`app://korvin${path}`);
+}
+
+/** Chooses the business currency (an ISO 4217 code) in Settings and saves it. */
+export async function setBusinessCurrency(page: Page, code: string) {
+  await goTo(page, "/settings/organization");
+  await page.waitForLoadState("networkidle"); // the saved settings fill the form first
+  await page.locator("#organizationCurrency").click();
+  await page.getByPlaceholder("Search currency").fill(code);
+  await page.getByRole("option", { name: new RegExp(`^${code}\\b`) }).click();
+  await page.getByRole("button", { name: "Save Settings" }).click();
+  await expect(page.getByText("Financial settings updated").first()).toBeVisible();
+}
+
+/** The process ids of the app: the main process, Chromium's and the local service's. */
+export const appProcesses = (app: ElectronApplication) =>
+  app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type })));
+
+/**
+ * "<protocol> <address>" for each end of every internet socket the processes
+ * `pids` hold (only listening TCP sockets with `listening`): lsof on macOS and
+ * Linux, netstat on Windows. A socket bound to every interface reads `*:<port>`.
+ */
+export function internetSockets(pids: number[], { listening = false } = {}): string[] {
+  if (process.platform === "win32") {
+    const wanted = new Set(pids.map(String));
+    const sockets: string[] = [];
+    for (const line of execFileSync("netstat", ["-ano"], { encoding: "utf8" }).split(/\r?\n/)) {
+      const [protocol, local, remote, state, pid = state] = line.trim().split(/\s+/);
+      if ((protocol !== "TCP" && protocol !== "UDP") || !wanted.has(pid)) continue;
+      if (listening && (protocol !== "TCP" || state !== "LISTENING")) continue;
+      for (const end of listening ? [local] : [local, remote]) {
+        const address = end.replace(/^(0\.0\.0\.0|\[::\]):/, "*:");
+        if (address !== "*:*" && address !== "*:0") sockets.push(`${protocol} ${address}`);
+      }
+    }
+    return sockets;
+  }
+  const filter = listening ? ["-iTCP", "-sTCP:LISTEN"] : ["-i"];
+  // lsof exits 1 when no process has such a socket.
+  const out = spawnSync("lsof", ["-nP", "-a", ...filter, "-p", pids.join(","), "-F", "Pn"], { encoding: "utf8" }).stdout;
+  const sockets: string[] = [];
+  let protocol = "";
+  for (const line of out.split("\n")) {
+    if (line.startsWith("P")) protocol = line.slice(1);
+    if (line.startsWith("n")) for (const end of line.slice(1).split("->")) sockets.push(`${protocol} ${end}`);
+  }
+  return sockets;
+}
+
+/** The id of the one customer named `fullName`, from the service. */
+export async function customerId(page: Page, fullName: string): Promise<string> {
+  const customers: Array<{ publicId: string; fullName: string }> = await page.evaluate(() =>
+    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
+  );
+  return customers.find((c) => c.fullName === fullName)!.publicId;
+}
+
+/** Gives the customer an avatar (an attachment) through its detail page's dialog. */
+export async function addAvatar(page: Page, publicId: string) {
+  await goTo(page, `/operations/customers/customer/${publicId}`);
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext("2d")!;
+    for (let x = 0; x < 96; x += 8) {
+      ctx.fillStyle = `hsl(${x * 3}, 70%, 50%)`; // varied pixels, so the stored bytes are distinctive
+      ctx.fillRect(x, 0, 8, 96);
+    }
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByRole("button", { name: "Change profile photo" }).click();
+  await page.getByRole("menuitem", { name: "Update" }).click();
+  const dialog = page.getByRole("dialog", { name: "Profile photo" });
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await dialog.getByRole("button", { name: "Save photo" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The stored bytes of the customer's avatar, as the app serves them (base64). */
+export async function storedAvatar(page: Page, publicId: string): Promise<string> {
+  return page.evaluate(async (id) => {
+    const customer: { avatarUrl?: string | null } = await fetch("/api/rpc/customers.getCustomer", {
+      method: "POST",
+      body: JSON.stringify({ id }),
+    }).then((r) => r.json());
+    if (!customer.avatarUrl) throw new Error(`No avatar: ${JSON.stringify(customer)}`);
+    const bytes = new Uint8Array((await fetch(customer.avatarUrl).then((r) => r.arrayBuffer())) as ArrayBuffer);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  }, publicId);
+}
+
+export { recordMeasurements } from "../ci/measurements";
+
+/**
+ * Opens the database of a closed business file in the test process with its
+ * raw key (as revealed in Settings), the way standard SQLCipher tools do,
+ * through the worker's own SQLite module.
+ */
+export function openBusinessDatabase(file: string, databaseKey: string) {
+  const Database = createRequire(new URL("../../worker/package.json", import.meta.url))("better-sqlite3");
+  const db = new Database(file);
+  db.pragma("cipher = 'sqlcipher'");
+  db.pragma("legacy = 4");
+  db.key(Buffer.from(`x'${databaseKey}'`));
+  return db as {
+    pragma(sql: string, options?: { simple: boolean }): unknown;
+    prepare(sql: string): { run(...params: unknown[]): unknown; all(...params: unknown[]): unknown[] };
+    close(): void;
+  };
+}
+
+/** The raw database key, as Settings reveals it after the passphrase is typed again. */
+export async function revealedKey(page: Page): Promise<string> {
+  const { body } = await page.evaluate(
+    (passphrase) =>
+      (window as never as { korvinDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).korvinDesktop.revealKey(
+        passphrase,
+      ),
+    PASSPHRASE,
+  );
+  return body.databaseKey;
+}
+
+/** Calls an RPC from the window, as the app's own client does. */
+export const rpc = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
+  page.evaluate(
+    async ({ name, args }) => {
+      const response = await fetch(`/api/rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
+      if (!response.ok) throw new Error(`${name}: ${response.status} ${await response.text()}`);
+      return response.json();
+    },
+    { name, args },
+  ) as Promise<T>;
+
+
+/** Calls a mutating RPC from the window with a fresh clientMutationId, as every submit does. */
+export const mutate = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
+  rpc<T>(page, name, { ...args, clientMutationId: crypto.randomUUID() });
+
+/** Opens `combobox` and picks the option named exactly `option`. */
+export async function choose(combobox: Locator, option: string | RegExp) {
+  await combobox.click();
+  await combobox.page().getByRole("option", { name: option, exact: true }).click();
+}

@@ -87,6 +87,7 @@ describe("storage mapping helpers", () => {
         customName: "Express Shipping",
         defaultPrice: 5.25,
         vatRate: 13,
+        taxGroupId: null,
         itemType: "service",
         unitLabel: "pkg",
         isActive: false,
@@ -129,7 +130,8 @@ describe("storage mapping helpers", () => {
         templateName: "Advisory Session",
         itemType: "service",
         vatRate: 24,
-        unitLabel: "τεμ.",
+        // A unit code the UI shows in its language, never a hard-wired Greek label.
+        unitLabel: "pcs",
         description: undefined,
       });
     });

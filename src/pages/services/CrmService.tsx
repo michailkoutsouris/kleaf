@@ -5,10 +5,10 @@ import {
   type DragEvent,
   type FormEvent,
 } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -74,11 +74,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { EntityPicker } from "@/components/vehicles/EntityPicker";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { useOrgRole } from "@/hooks/useOrgRole";
+import { businessToday, formatDate } from "@/lib/formats";
 import {
   addLeadActivity,
   convertLead,
@@ -90,7 +89,7 @@ import {
   type LeadStage,
 } from "@/lib/crm-storage";
 import { toCrmMutationErrorDescription } from "@/lib/crm-error-messages";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -128,6 +127,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
 
 interface LeadForm {
   id?: string;
+  version?: number;
   customerId: string;
   title: string;
   contactName: string;
@@ -162,6 +162,7 @@ const isClosedStage = (stage: LeadStage) => stage === "won" || stage === "lost";
 
 const formFromLead = (lead: LeadRecord): LeadForm => ({
   id: lead.id,
+  version: lead.version,
   customerId: lead.customerId ?? "",
   title: lead.title,
   contactName: lead.contactName ?? "",
@@ -303,9 +304,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
                 {t(ACTIVITY_LABELS[activity.kind] ?? activity.kind)}
               </Badge>
               <span className="text-xs tabular-nums text-muted-foreground">
-                {new Date(activity.happenedAt).toLocaleString(
-                  getLanguage() === "el" ? "el-GR" : "en-GB",
-                )}
+                {formatDate(activity.happenedAt, { dateStyle: "short", timeStyle: "medium" })}
               </span>
             </div>
             {activity.body ? <p className="mt-1">{activity.body}</p> : null}
@@ -317,18 +316,14 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
 }
 
 export default function CrmService() {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
 
   const { data, isPending } = useRpcQuery<LeadRecord[]>(api.crm.listLeads, {}, {
-    enabled: hasOrganization,
   });
   const { data: customerRows } = useRpcQuery<ConvexCustomerRow[]>(
     api.customers.listCustomers,
     {},
-    { enabled: hasOrganization },
   );
   const serverLeads = useMemo(() => data ?? [], [data]);
   const serverCustomers = useMemo(
@@ -395,6 +390,16 @@ export default function CrmService() {
     document.title = `LM Korvin - ${t("CRM")}`;
   }, []);
 
+  // A link to one lead (Needs attention's due follow-ups) opens it to edit.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedLeadId = searchParams.get("lead");
+  useEffect(() => {
+    const linked = linkedLeadId ? serverLeads.find((lead) => lead.id === linkedLeadId) : undefined;
+    if (!linked) return;
+    setForm(formFromLead(linked));
+    setSearchParams({}, { replace: true });
+  }, [linkedLeadId, serverLeads, setSearchParams]);
+
   useEffect(() => {
     setStageOverrides((current) => {
       const next = { ...current };
@@ -409,7 +414,7 @@ export default function CrmService() {
     });
   }, [serverLeads]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessToday();
   const metrics = useMemo(() => {
     const open = serverLeads.filter((lead) => !isClosedStage(lead.stage));
     return {
@@ -468,16 +473,14 @@ export default function CrmService() {
   }, [filters, leadList, searchQuery, today]);
 
   useSetPageActions(
-    canEdit ? (
-      <Button onClick={() => setForm({ ...EMPTY_FORM })}>
-        <Plus className="h-4 w-4" />
-        {t("New lead")}
-      </Button>
-    ) : null,
+    <Button onClick={() => setForm({ ...EMPTY_FORM })}>
+      <Plus className="h-4 w-4" />
+      {t("New lead")}
+    </Button>,
   );
 
   const money = (value: number) =>
-    formatMoney(value, currencyCode, { locale: getLanguage() === "el" ? "el-GR" : "en-GB" });
+    formatMoney(value, currencyCode);
 
   const onSave = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -486,6 +489,7 @@ export default function CrmService() {
     try {
       await saveLead({
         id: form.id,
+        version: form.version,
         customerId: form.customerId || null,
         title: form.title.trim(),
         contactName: form.contactName.trim() || undefined,
@@ -541,7 +545,7 @@ export default function CrmService() {
   };
 
   const moveLead = async (lead: LeadRecord, stage: LeadStage) => {
-    if (!canEdit || lead.stage === stage || movingLeadId === lead.id) return;
+    if (lead.stage === stage || movingLeadId === lead.id) return;
     setStageOverrides((current) => ({ ...current, [lead.id]: stage }));
     const succeeded = await onStage(lead, stage);
     if (!succeeded) {
@@ -574,7 +578,6 @@ export default function CrmService() {
   };
 
   const handleDragStart = (event: DragEvent, lead: LeadRecord) => {
-    if (!canEdit) return;
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", lead.id);
     setDraggedLeadId(lead.id);
@@ -657,17 +660,11 @@ export default function CrmService() {
         kicker={t("Track sales leads through the pipeline")}
         title={t("CRM")}
         description={t("Leads, follow-ups and an activity log — from first contact to customer.")}
-        showInitialSkeleton={isPending && hasOrganization}
+        showInitialSkeleton={isPending}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
             metricsGridClassName="korvin-metric-grid"
-          />
-        }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t("Create your organization first to track sales leads.")}
           />
         }
         metrics={
@@ -702,12 +699,10 @@ export default function CrmService() {
                   title={t("No leads yet")}
                   description={t("Capture your first sales opportunity and move it through the pipeline.")}
                   action={
-                    canEdit ? (
-                      <Button onClick={() => setForm({ ...EMPTY_FORM })}>
-                        <Plus className="h-4 w-4" />
-                        {t("New lead")}
-                      </Button>
-                    ) : null
+                    <Button onClick={() => setForm({ ...EMPTY_FORM })}>
+                      <Plus className="h-4 w-4" />
+                      {t("New lead")}
+                    </Button>
                   }
                 />
               </CardContent>
@@ -756,12 +751,10 @@ export default function CrmService() {
                         isDropTarget && "border-primary/60 bg-primary/5",
                       )}
                       onDragEnter={(event) => {
-                        if (!canEdit) return;
                         event.preventDefault();
                         setDragOverStage(stage);
                       }}
                       onDragOver={(event) => {
-                        if (!canEdit) return;
                         event.preventDefault();
                         event.dataTransfer.dropEffect = "move";
                       }}
@@ -813,23 +806,20 @@ export default function CrmService() {
                             ? t(SOURCE_LABELS[lead.source] ?? lead.source)
                             : null;
                           const followUpLabel = lead.nextFollowUpAt
-                            ? new Date(
+                            ? formatDate(new Date(
                                 `${lead.nextFollowUpAt}T00:00:00`,
-                              ).toLocaleDateString(
-                                getLanguage() === "el" ? "el-GR" : "en-GB",
-                                {
+                              ), {
                                   day: "2-digit",
                                   month: "short",
                                   year: "numeric",
-                                },
-                              )
+                                })
                             : null;
 
                           return (
                             <Card
                               key={lead.id}
                               data-lead-id={lead.id}
-                              draggable={canEdit && !isMoving}
+                              draggable={!isMoving}
                               onDragStart={(event) => handleDragStart(event, lead)}
                               onDragEnd={() => {
                                 setDraggedLeadId(null);
@@ -837,8 +827,7 @@ export default function CrmService() {
                               }}
                               className={cn(
                                 "group isolate overflow-hidden border-border/80 bg-card shadow-sm transition-[box-shadow,opacity] duration-fast",
-                                canEdit &&
-                                  "cursor-grab active:cursor-grabbing",
+                                "cursor-grab active:cursor-grabbing",
                                 !isDragging && "hover:shadow-md",
                                 isDragging && "opacity-40",
                                 isMoving && "pointer-events-none opacity-60",
@@ -846,13 +835,11 @@ export default function CrmService() {
                             >
                               <CardContent className="p-0">
                                 <div className="flex items-start gap-2.5 px-3 pb-3 pt-3.5">
-                                  {canEdit ? (
-                                    <GripVertical
-                                      data-lead-drag-grip
-                                      className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/45 transition-colors group-hover:text-primary/70"
-                                      aria-hidden="true"
-                                    />
-                                  ) : null}
+                                  <GripVertical
+                                    data-lead-drag-grip
+                                    className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/45 transition-colors group-hover:text-primary/70"
+                                    aria-hidden="true"
+                                  />
                                   <div className="min-w-0 flex-1">
                                     <div className="flex items-start justify-between gap-2">
                                       <h4
@@ -998,79 +985,77 @@ export default function CrmService() {
                                 </div>
                               </CardContent>
 
-                              {canEdit ? (
-                                <CardFooter
-                                  className="border-t border-border/60 p-1 pt-1"
-                                  onDragStart={(event) => event.stopPropagation()}
-                                >
-                                  <div className="grid w-full grid-cols-4 gap-2">
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          draggable={false}
-                                          size="icon"
-                                          variant="ghost"
-                                          className="h-10 w-full min-w-0 lg:h-8"
-                                          onClick={() => setTimelineLead(lead)}
-                                          aria-label={t("Open activity")}
-                                        >
-                                          <History className="h-4 w-4" />
-                                        </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>{t("Activity")}</TooltipContent>
-                                    </Tooltip>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          draggable={false}
-                                          size="icon"
-                                          variant="ghost"
-                                          className="h-10 w-full min-w-0 lg:h-8"
-                                          onClick={() => setActivityLead(lead)}
-                                          aria-label={t("New activity")}
-                                        >
-                                          <NotebookPen className="h-4 w-4" />
-                                        </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>{t("New activity")}</TooltipContent>
-                                    </Tooltip>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          draggable={false}
-                                          size="icon"
-                                          variant="ghost"
-                                          className="h-10 w-full min-w-0 lg:h-8"
-                                          onClick={() => setForm(formFromLead(lead))}
-                                          aria-label={t("Edit lead")}
-                                        >
-                                          <Pencil className="h-4 w-4" />
-                                        </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>{t("Edit")}</TooltipContent>
-                                    </Tooltip>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          draggable={false}
-                                          size="icon"
-                                          variant="ghost"
-                                          className="h-10 w-full min-w-0 lg:h-8 text-destructive hover:text-destructive"
-                                          onClick={() => setPendingDelete(lead)}
-                                          aria-label={t("Delete lead")}
-                                        >
-                                          <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>{t("Delete")}</TooltipContent>
-                                    </Tooltip>
-                                  </div>
-                                </CardFooter>
-                              ) : null}
+                              <CardFooter
+                                className="border-t border-border/60 p-1 pt-1"
+                                onDragStart={(event) => event.stopPropagation()}
+                              >
+                                <div className="grid w-full grid-cols-4 gap-2">
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        type="button"
+                                        draggable={false}
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-10 w-full min-w-0 lg:h-8"
+                                        onClick={() => setTimelineLead(lead)}
+                                        aria-label={t("Open activity")}
+                                      >
+                                        <History className="h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>{t("Activity")}</TooltipContent>
+                                  </Tooltip>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        type="button"
+                                        draggable={false}
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-10 w-full min-w-0 lg:h-8"
+                                        onClick={() => setActivityLead(lead)}
+                                        aria-label={t("New activity")}
+                                      >
+                                        <NotebookPen className="h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>{t("New activity")}</TooltipContent>
+                                  </Tooltip>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        type="button"
+                                        draggable={false}
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-10 w-full min-w-0 lg:h-8"
+                                        onClick={() => setForm(formFromLead(lead))}
+                                        aria-label={t("Edit lead")}
+                                      >
+                                        <Pencil className="h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>{t("Edit")}</TooltipContent>
+                                  </Tooltip>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        type="button"
+                                        draggable={false}
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-10 w-full min-w-0 lg:h-8 text-destructive hover:text-destructive"
+                                        onClick={() => setPendingDelete(lead)}
+                                        aria-label={t("Delete lead")}
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>{t("Delete")}</TooltipContent>
+                                  </Tooltip>
+                                </div>
+                              </CardFooter>
                             </Card>
                           );
                         })}
@@ -1311,7 +1296,7 @@ export default function CrmService() {
           if (!open) setTimelineLead(null);
         }}
         actions={
-          timelineLead && canEdit
+          timelineLead
             ? [
                 {
                   id: "activity",

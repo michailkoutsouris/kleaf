@@ -2,7 +2,7 @@
 // rpcMutation + fresh clientMutationId, then invalidateRpc; reads via
 // useRpcQuery(api.locations.listLocations) on the pages).
 import { rpcApi, rpcMutation, createClientMutationId } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
+import { invalidateRpc, upsertRpcListRow } from "@/lib/query-client";
 
 export type LocationType =
   | "warehouse"
@@ -22,6 +22,8 @@ export const LOCATION_TYPES: LocationType[] = [
 ];
 
 export interface LocationRecord {
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   id: string;
   publicId: string;
   name: string;
@@ -42,6 +44,8 @@ export interface LocationRecord {
 }
 
 export interface LocationSavePayload {
+  /** An edit: the version the record was opened at. */
+  version?: number;
   id?: string | null;
   name: string;
   code?: string | null;
@@ -54,6 +58,8 @@ export interface LocationSavePayload {
   phone?: string | null;
   email?: string | null;
   notes?: string | null;
+  /** true makes this the default location (the default is never unset directly). */
+  isDefault?: boolean;
 }
 
 const LOCATION_QUERIES = [rpcApi.locations.listLocations];
@@ -76,9 +82,14 @@ export async function saveLocation(
       phone: payload.phone,
       email: payload.email,
       notes: payload.notes,
+      isDefault: payload.isDefault,
+      ...(payload.version != null ? { expectedVersion: payload.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );
+  // In the list at once: a picker given the new id before the refetch would
+  // otherwise find no option for it, and the Select clears it.
+  upsertRpcListRow(rpcApi.locations.listLocations, saved);
   invalidateRpc(LOCATION_QUERIES);
   return saved;
 }

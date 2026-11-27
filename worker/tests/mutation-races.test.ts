@@ -4,7 +4,6 @@ import {
   requireExpectedVersion,
   resolveConditionalWrite,
   sortMutationLocks,
-  withSerializableRetry,
 } from "../src/lib/mutation-races";
 import { RpcError } from "../src/lib/rpc-error";
 
@@ -58,39 +57,5 @@ describe("mutation race helpers", () => {
         current: { version: 3 },
       });
     }
-  });
-
-  it("retries serialization failures at most three times", async () => {
-    const attempts: number[] = [];
-    const waits: number[] = [];
-    const result = await withSerializableRetry({
-      run: async (attempt) => {
-        attempts.push(attempt);
-        if (attempt < 3) throw { code: "40001" };
-        return "committed";
-      },
-      jitterMs: (attempt) => attempt,
-      wait: async (milliseconds) => {
-        waits.push(milliseconds);
-      },
-    });
-
-    expect(result).toBe("committed");
-    expect(attempts).toEqual([1, 2, 3]);
-    expect(waits).toEqual([1, 2]);
-  });
-
-  it("does not retry ordinary failures", async () => {
-    let attempts = 0;
-    await expect(
-      withSerializableRetry({
-        run: async () => {
-          attempts += 1;
-          throw new Error("validation failed");
-        },
-        wait: async () => undefined,
-      }),
-    ).rejects.toThrow("validation failed");
-    expect(attempts).toBe(1);
   });
 });

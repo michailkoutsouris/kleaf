@@ -6,11 +6,10 @@ what exists, preserve working behaviour and follow the patterns below.
 
 ## What this repository is
 
-LM Korvin is becoming an open-source (AGPL-3.0-or-later), fully offline desktop
-ERP for small businesses. The code here started as a web app: a React SPA plus a
-Hono API on a Cloudflare Worker over Postgres. The v1 spec (issue #1) ports it
-module by module to an Electron app over an encrypted SQLite business file.
-Until a module is ported, its web-era code below stays the working reference.
+LM Korvin is an open-source (AGPL-3.0-or-later), fully offline desktop ERP for
+small businesses: an Electron app (the desktop shell) whose React window talks
+to the local service, which keeps every record in an encrypted SQLite business
+file. There is no server, database service or account. The v1 spec is issue #1.
 
 Read before you change anything:
 
@@ -20,36 +19,117 @@ Read before you change anything:
 
 ## Rules for the offline product
 
-- The app makes no outbound requests: no telemetry, crash upload, update check,
-  online lookup or AI inside the product. Do not add an online service, SDK,
-  CDN asset or remote font.
+- The app makes no outbound requests but its update check (ADR-0004,
+  `docs/updates.md`): no telemetry, crash upload, online lookup or AI inside
+  the product. The update host (the project's GitHub Releases) is the one
+  destination, reached from the main process only. Do not add an online
+  service, SDK, CDN asset or remote font.
 - Nothing from the business records is written to disk unencrypted, apart from
   files the person explicitly exports.
 - No secrets, API keys or service accounts are needed to clone, build or test.
   Never commit credentials, `.env` files or real customer records. Test and
   sample data is fabricated; fabricated tax IDs are checksum-valid.
 - Every bundled asset or dataset needs a recorded source and a licence that
-  allows redistribution. Do not add third-party logos or trademarks.
+  allows redistribution: add its row to `docs/redistribution-review.md` and its
+  licence to `REUSE.toml` in the same change (`tools/project-policies.test.ts`
+  fails for a file under `public/` or `data/` with no row, and CI runs
+  `reuse lint`). Do not add third-party logos or trademarks.
+- After adding, removing or upgrading a dependency, regenerate the notices with
+  `node tools/third-party-notices.mjs`. CI fails while `THIRD-PARTY-NOTICES.md`
+  is out of date or a bundled package's licence is not on that script's
+  allowed list.
+- The project policies (`SECURITY.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`,
+  `TRADEMARKS.md`, `docs/encryption-threat-model.md`, `docs/offline-build.md`)
+  describe the app as it is. Update them in the change that makes them untrue:
+  a new key slot needs its section in the threat model, and a changed setup
+  step goes into the quickstart, which CI follows as written
+  (`tools/quickstart.sh`).
 - Do not reintroduce removed systems: the local-first sync engine (IndexedDB
   mutation queue, tombstones, offline write queue, per-record sync status),
-  Convex, Docker/Compose, JWT-in-storage or bearer-token browser auth, or a
-  `/core` page.
+  Convex, Docker/Compose, JWT-in-storage or bearer-token browser auth, a
+  `/core` page, error reporting (Sentry), a bot challenge (Turnstile), the
+  web-era version poll, a persisted query cache, the realtime hub or the feedback
+  forms. `tools/repo-hygiene.test.ts` keeps their packages and code out.
+- Anything that would reach outside the computer goes in
+  `docs/external-effects-registry.md` with the ticket that removes or replaces
+  it; `worker/tests/external-effects-registry.test.ts` fails for an RPC or
+  endpoint with no audit row.
 
-## Current architecture (web-era code, being ported)
+## Architecture
 
 - **Frontend:** React 18 + Vite + TypeScript + Tailwind under `src/`; shared
   shadcn-style primitives in `src/components/ui`.
-- **API:** Hono handlers in `worker/src`. Business calls go through
-  `POST /api/rpc/<module>.<function>`; the fail-closed registry is
+- **Handlers:** `worker/src/routes/*`, one module each, run only inside the
+  local service (`worker/src/local/`; the `worker/` folder name is historical).
+  Business calls are `<module>.<function>` RPCs; the fail-closed registry is
   `worker/src/routes/registry.ts` and the zod schemas live in `worker/src/validation`.
-- **Database:** Postgres via Drizzle ORM (`worker/src/db/schema.ts`, migrations in
-  `worker/drizzle`). ADR-0002 replaces it with encrypted SQLite.
+- **Database:** the encrypted SQLite business file (ADR-0002) through Drizzle
+  ORM's SQLite dialect: the tables are `worker/src/local/schema.ts`, the
+  migrations `worker/drizzle-local/` (see "Local service" below).
+- **Desktop shell:** Electron in `desktop/` (see "Desktop shell" below); the
+  dev HTTP adapter and the MCP bridge are the other surfaces over the same
+  local service.
 - **Client data layer:** TanStack Query only. Reads use `useRpcQuery`
   (`src/lib/rpc-hooks.ts`); writes are awaited RPCs through the domain functions
   in `src/lib/storage.ts` / `*-storage.ts`.
 - **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`);
   `src/lib/rpc-api.ts` is a Proxy whose `api.<module>.<fn>` yields the dotted RPC name.
-- **Translations:** `src/lib/i18n.ts` and `t()`. User-facing strings always go through `t()`.
+- **Translations:** `t()` from `src/lib/i18n.ts`, with one file per language in
+  `src/lib/translations/` (`el`, `en`, `de`, `fr`, `es`, `it`) keyed by the English
+  source text. User-facing strings always go through `t()`. **Any change that adds
+  UI text adds its key to all six language files in the same change**, with a real
+  translation and the English text's `{{name}}`/`{name}` placeholders unchanged.
+  `src/lib/i18n.test.ts` fails when a language lacks an English key, has one English
+  doesn't, or drops or renames a placeholder, and for a key no string literal in
+  the code uses: a change that removes UI text removes its key from all six files
+  (and from `i18n.before-split.json`). It also pins every Greek and English
+  string to its pre-split text. A new language is a new file there, registered in
+  `translationTable`, in `LANGUAGES` (its own name and its native-speaker review)
+  and in the boot script's `shipped` list in `public/boot.js` (`src/lib/i18n.test.ts`
+  fails while that list and `LANGUAGES` differ). The language picker marks
+  a language beta while its `LANGUAGES` review is `pending`. When a native speaker's
+  corrections are merged, replace that entry with `reviewed`, naming the reviewer
+  and the date. Until the person picks one (in the sidebar's Settings menu, kept
+  on this computer, apart from the business country), the interface starts in
+  the computer's first preferred language that ships, else English.
+- **Formats:** every date, time, number, percentage and amount goes through
+  `src/lib/formats.ts` (`formatNumber`, `formatDate`, `formatTimeAgo`,
+  `weekStartsOn`, `countryName`; `formatMoney` in `src/shared/currency.ts` uses it).
+  Formats follow the computer's locale, which the desktop shell hands over as
+  `korvinDesktop.systemLocale`, or the override in Settings > Formats (kept on
+  this computer), never the interface language. Calendars and date pickers start
+  the week on that locale's first day. Country names come from `Intl.DisplayNames`
+  in the interface language. Business documents format in the document's language
+  through the same helper (its `locale` argument). ESLint fails on a hard-coded
+  locale, an `Intl` formatter, `toLocale*String` or date-fns display formatting
+  anywhere else in `src/` (`tools/formats-lint.test.ts`); machine dates use
+  date-fns `formatISO`.
+- **Business time zone:** one IANA zone per business file, in its settings
+  (`settings.getSettings` returns `timeZone`, `settings.updateTimeZone` sets
+  it, Settings > Business time zone). A new business file starts with the
+  computer's zone. It decides what today, this month, a reporting period and a
+  business date are; times still display in the computer's zone. In the UI
+  take dates from `businessToday()`, `businessTodayDate()` (a local-midnight
+  `Date` for date-fns) and `businessDate(value)` in `src/lib/formats.ts`, which
+  `useBusinessTimeZoneSync` keeps on the setting. In handlers use
+  `businessToday(session)`, `dateInTimeZone`, `startOfDayInTimeZone`, `addDays`
+  and `addMonths` from `worker/src/lib/zonedDateTime.ts`; the local service's
+  dispatch puts the zone on `session.timeZone`. `tools/business-time-zone.test.ts` fails
+  on a hard-coded zone or an ISO timestamp cut to its date or month in `src/`
+  or `worker/src/`.
+- **Business currency:** a business file has one, an ISO 4217 code in its
+  settings (`currency`, null until setup or the owner chooses one). Amounts on
+  screen take it through `useOrganizationCurrency()` (which reads
+  `settings.getSettings` with `useRpcQuery`, never browser storage), or the
+  record's own currency for a document; `formatMoney(amount, null)` shows a
+  plain number, never a made-up currency. A total over records that carry
+  their own currency is one total per currency (`formatTotalsByCurrency`), never
+  a sum across currencies. Changing it relabels nothing: customer sales, repair
+  orders, rental agreements and register closures keep the business currency
+  they were made in (`currency`), as purchase orders, bookings and documents do,
+  and a document takes its source's. The euro lives only in the country preset data:
+  `tools/currency-literals.test.ts` fails on a euro sign, an `EUR` literal, a
+  euro icon or the word euro in UI, handler or desktop code.
 
 ### Source of truth
 
@@ -69,6 +149,944 @@ Read before you change anything:
 
 ---
 
+## Local service (`worker/src/local/`)
+
+The single in-process module that owns the open business file and is the only
+holder of its data key (ADR-0002). The desktop window, the MCP bridge and the
+later browser view are thin adapters over it. Its interface is
+`createLocalService()` in `service.ts`:
+
+- `create(path, passphrase, setup)` makes a business file in a new or empty
+  folder, leaves it unlocked and returns the `recoveryKey` to print. `setup`
+  is the business country, `{ country, currency? }` (see "Country presets"),
+  checked before anything is written. `open(path)`
+  selects one, locked (closing any previous one). `unlock({ passphrase })`,
+  `unlock({ recoveryKey })` or `unlock({ keyringSecret })` opens it; `lock()`
+  closes it, and a lock that comes while an unlock derives the key wins (that
+  unlock answers `LOCKED`). `status()` reports the path, the lock state,
+  whether the key envelope has a keyring slot (`keyringSlot`), the open
+  file's `schemaVersion`, the backup folder and last backup, and each
+  connection's settings.
+- Upgrades (`src/local/upgrade.ts`, spec stories 19, 141, 142). A business
+  file's schema version is the row count of `__drizzle_migrations` (one row
+  per applied migration of `worker/drizzle-local/`; the table Drizzle's
+  migrator kept, so every business file has it). Every open (create, unlock,
+  restore) first refuses, writing nothing, a file from a newer version
+  (`BUSINESS_FILE_TOO_NEW`, asks for an update) and one that fails SQLite's
+  `quick_check` or can't be read (`BUSINESS_FILE_DAMAGED`, points to
+  restoring a backup). Pending migrations then run in order in one write
+  transaction with foreign keys off (SQLite's schema-change procedure),
+  followed by `foreign_key_check` and `integrity_check`; any failure rolls it
+  all back (`BUSINESS_FILE_UPGRADE_FAILED`, details `{ schemaVersion,
+  appSchemaVersion }`), so the file stays at its old version and the version
+  that wrote it still opens it. A "before upgrade" backup of the file as it
+  was is written first (never pruned): into the backup folder, or beside the
+  business file when none is chosen or it can't be reached; when neither can
+  be written the upgrade is refused (`BUSINESS_FILE_UPGRADE_FAILED`, nothing
+  changed), so every business file a new version opens is backed up first,
+  not only the one open at Restart to update. `unlock` returns that attempt. This is the one backup-before-migrate step: the update flow uses
+  it, not its own. Restore upgrades the staged copy before it becomes a
+  business file, so a newer backup is refused before anything is created.
+  `createLocalService({ migrationsFolder })` runs another chain (tests make
+  older and newer ones). Tests: `worker/tests/local/upgrades.test.ts`.
+- Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
+  demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
+  one `.korvin-backup` file: magic, format version, the passphrase and
+  recovery slots (never a device slot), a `VACUUM INTO` snapshot taken on the
+  read connection (still encrypted with the data key, integrity-checked,
+  written under a temporary name, flushed, renamed) and a SHA-256. Closing a
+  business file (`lock()`, so also quit and idle lock: the last moment the
+  data key is held) writes the day's automatic backup when a folder is chosen
+  and the day has none, the last attempt failed or a call committed a change
+  since this unlock's last one, and returns that attempt (null when none was
+  due). A later automatic backup the same day replaces the earlier one, so the
+  folder keeps one a day holding everything entered before the close; only the
+  14 newest automatic backups this file wrote are kept. Restore refuses
+  `NOT_A_BACKUP`, `BACKUP_VERSION_UNSUPPORTED`, `BACKUP_DAMAGED` (checksum or
+  integrity check) and wrong secrets before creating anything, and always
+  writes a new business file into a new or empty folder.
+- Key lifecycle, each rewrapping one slot of the key envelope and never the
+  database: `changePassphrase(current, newPassphrase)` (`current` is
+  `{ passphrase }` or `{ recoveryKey }`); `reissueRecoveryKey(passphrase)`
+  returns a new `recoveryKey` that is stored only by
+  `confirmRecoveryKey(recoveryKey)` with that same key (a lock forgets it);
+  `revealKey(passphrase)` returns the raw `databaseKey` as hex, never stored
+  or logged (`docs/open-with-sqlcipher.md`). The envelope is replaced
+  atomically (write, flush, rename, flush the folder) and keeps every slot it
+  does not rewrap.
+- "Remember on this computer" (Linux): `addKeyringSlot(passphrase)` adds a
+  keyring slot (HKDF over a random 256-bit secret) in place of any earlier
+  one and returns its `keyringSecret` for the desktop keyring to keep;
+  `removeKeyringSlot()` drops it and needs no proof. The secret only unlocks:
+  it proves nothing to the key lifecycle operations, and backups never carry
+  the slot. A secret that does not open the slot is `WRONG_KEYRING_SECRET`.
+- `dispatch(name, args, changeSource)` runs one RPC as the fixed local owner
+  (organization `"local"`, user ids null). It refuses names missing from
+  `routes/registry.ts`, validates `args` with `rpcSchemas`, and uses
+  `MUTATION_NAMES` to tell reads from mutations: handlers get `db` (a read
+  connection that refuses writes) and `pool` (write transactions, mutations
+  only). `changeSource` is `"desktop"`, `"browser"` or `"mcp:<agent name>"`;
+  History records it in place of a user. Every surface, the MCP bridge
+  included, reaches handlers only through `dispatch`:
+  `worker/tests/dispatch-only.test.ts` fails when a module outside `routes/`
+  imports a handler table.
+- `authorizeAgent(token, clientLabel?)` checks an agent grant's token against
+  the open business file and returns `{ grantId, changeSource }`, the change
+  source being `"mcp:<agent name>"`; a missing, unknown or revoked token is
+  `AGENT_GRANT_REFUSED` (see "Agent access" below).
+- `onChange(listener)` announces `{ rpc, changeSource }` after every RPC that
+  committed a change (also when the handler threw after committing). The
+  desktop shell forwards it to every window, which invalidates its RPC
+  queries; nothing polls.
+- Every failure is an `RpcError` with a code: `LOCKED`, `NOT_A_BUSINESS_FILE`,
+  `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`,
+  `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
+  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `RPC_NOT_FOUND`, `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
+  `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
+  refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
+  renders), `HTTP_ERROR` (a handler's own `HttpError`), `INTERNAL_ERROR` (also
+  for an unmapped unique or foreign-key violation). Business files and backups:
+  `BUSINESS_FILE_EXISTS` (creating one in a folder that is not new or empty),
+  `NO_BUSINESS_FILE` (none open), `PASSPHRASE_REQUIRED`, `NO_BACKUP_FOLDER`,
+  `BACKUP_FOLDER_UNAVAILABLE` (the chosen folder doesn't exist),
+  `BACKUP_FAILED`, `BACKUP_NOT_FOUND` (the backup file can't be read).
+  Dispatch and the mutation contract: `INVALID_CHANGE_SOURCE`,
+  `READ_CANNOT_WRITE` (a read tried to write), `MUTATION_SCOPE_REQUIRED`,
+  `INVALID_MUTATION_POLICY`, `UNEXPECTED_VERSION_PRECONDITION` (an
+  `expectedVersion` sent to an RPC that takes none), `PRECONDITION_REQUIRED`
+  (one that needs it got none), `INVALID_EXPECTED_VERSION`,
+  `MUTATION_IN_PROGRESS`, `RECEIPT_CLAIM_FAILED`, `RECEIPT_STATE_CONFLICT`.
+  Adapters and agents: `NOT_FOUND` (an adapter route or operation that doesn't
+  exist), `TOOL_NOT_FOUND` (an unknown agent tool), `CONNECTOR_UNSUPPORTED`
+  (no local connector on this platform), `CONNECTOR_FOLDER_UNSAFE` (its folder
+  belongs to another account). `worker/tests/error-codes-documented.test.ts`
+  fails when a code raised in `worker/src` is missing here.
+- Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
+  takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
+  `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule
+  naming a table the business file does not have counts no rows. `activity.reverse` is
+  a mutation (a fresh `clientMutationId` per undo) recorded in History with its
+  change source. Undoing a deletion also brings back the owned children
+  (`cascadeRefs`) deleted with the record, by its `deleted_at`: a supplier
+  comes back with its contacts, a lead with its activities. Undoing an
+  inventory item's stock change writes a compensating adjustment movement
+  (reference `reversal`, the History entry's id) and never rewrites stock
+  history; an undo that would take out stock the item no longer has is
+  refused. Undoing a customer sale's create, edit or delete moves its lines,
+  the stock they took (with the same compensating movements) and the
+  customer's totals with it. Undoing an invoice's creation cancels it
+  (`cancelled_at`), keeping its number in its series.
+
+**Attachments** are rows in the business file's `files` table, never files on
+disk or in object storage (`src/local/files.ts`). A mutation that takes a file
+carries it as base64 in its arguments (`{ mimeType, data }`, e.g. the `file`
+of `customers.updateCustomerAvatar`) and calls `replaceFile` inside its write
+transaction, which stores the new row and deletes the superseded one, so a
+repeated client mutation id stores one file and no orphaned rows remain. The
+record keeps the file's id (`avatarKey`) and returns its URL, `/api/files/<id>`,
+which every UI adapter answers with the bytes (`files.getFile`, `no-store`).
+
+**Imports** (the Import button on Customers, Suppliers & Orders' suppliers
+tab, Products & Services and Inventory; one wizard, `ImportDialog`, with a
+config per kind). The
+window reads the picked file, never the service: `src/lib/import-file.ts` reads
+CSV (UTF-8 with or without a byte-order mark, comma or semicolon, chosen from
+the header row) with papaparse and an `.xlsx` workbook's first sheet with fflate
+and the platform's XML parser. Limits, refused before the rows are fully parsed:
+5 MB per file, 5,000 rows below the header and 100 columns (the RPC schema checks
+the rows and columns again, `importSchemas` in `src/validation/common.ts`); an
+`.xlsx` whose parts unpack past 100 MB or declare a document type is refused.
+Formulas are read as their text (`=…`) and never evaluated. The wizard sends
+`{ rows, mapping: { field: columnIndex }, fileName }` to a kind's preview (a
+read, writes nothing) and import: `customers.getImportPreview` /
+`importCustomers`, `inventory.getSupplierImportPreview` / `importSuppliers`,
+`catalog.getImportPreview` / `importCatalogItems` and
+`inventory.getOpeningStockImportPreview` / `importOpeningStock`. Both share the
+kind's row check (`checkImportRows` and `runImport` in `src/local/imports.ts`):
+the save's own schema and stored-fields builder, with row numbers as in the
+file (the header is row 1); the wizard adds the form's client schema for
+customers and suppliers. Amounts take a decimal point or comma. Catalog items
+take their type from a mapped column (`product`/`service`) or the request's
+`itemType`, the owner's one choice for the file; the classification code is
+kept as given and never changes it. Catalog items and opening stock take the
+location a column names (by name, code or LOC- id, ignoring case) or the
+default location; a value matching none is the row's error and no location is
+created (`importLocationMatcher`). An opening stock row is the item with its
+SKU at that location, created when there is none (a new one needs a name); its
+stock is recorded as one `initial` movement with reference `import` and the
+import's client mutation id, and an item that already has movements is the
+row's error, its stock untouched. The import is one write transaction with an
+idempotency receipt, its row check inside it: an invalid row refuses it before
+any write (`IMPORT_ROWS_INVALID`), a row failing while written rolls it all back
+(`IMPORT_FAILED`), both with `details.errors` of `{ row, field, message }`. Each
+record gets its own History entry, plus one `customer_import`,
+`supplier_import`, `catalog_import` or `opening_stock_import` entry that lists
+first; undoing it undoes every entry written under its client mutation id, or
+none while a live record uses one (`IMPORTS` in `src/local/reverse.ts`). Undoing
+opening stock removes its movements (never a compensating adjustment), deletes
+the items it created and puts existing items' stock back, refused while another
+live movement touches one of its items. Tests: `worker/tests/local/*-import.test.ts`,
+`src/lib/import-file.test.ts`, `src/components/import/ImportDialog.test.tsx`,
+`src/lib/imports-routing.test.ts`.
+
+There is no sign-in, no organization switch and no roles: every surface is
+the fixed local owner. The business profile (the optional issuer details on
+business documents) is `businessProfile.getBusinessProfile` /
+`saveBusinessProfile`, one `business_profile` row per business file. The
+general (base register amount and business currency), payment and
+procurement settings, the business time zone, the internal schedule's
+rules and what the country preset seeded are one `settings` row, created
+with the business file (holding the computer's time zone and the preset's
+settings; `settings.getSettings` returns the defaults for anything not
+saved); undoing a settings change from History restores its previous
+values.
+
+The catalog (`routes/catalog.ts`, `routes/productCatalogLinks.ts`) is on the
+business file: items, the owner's own templates, bundles, inventory components
+and product suppliers, plus the products and services page's read
+(`pageData.getProductsServicesPageData`). `catalog.upsertCatalogItem` takes the
+owner's `itemType`; an edit without one keeps the item's. A manual item needs
+only a name: its classification code and label are optional. Units are stored as
+unit codes (`pcs`, `hour`, `service`, `night`, …) that `formatUnitLabel`
+(`src/lib/unit-options.ts`) shows in the interface language. The Greek starter
+catalog (`data/greek-starter-catalog.json`) ships with the app and is never
+copied into a business file: `catalog.listTemplates` filters it, and its
+templates have stable `TPL-NACE<code>` ids. For now every business file offers
+it, whatever its business country; it is to become the Greek preset's. Test:
+`worker/tests/local/catalog.test.ts`.
+
+Price lists (`routes/priceLists.ts`, PLS-, with quantity tiers PLI-) run on
+the business file, with customers' list assignment and credit limits.
+`priceLists.getResolvedPrices` is the one price oracle the sale and quote
+dialogs ask: the highest quantity tier the quantity reaches, else the list's
+percentage adjustment on the item's default price, else the default price,
+rounded to 2 decimals. Each list keeps `pricesIncludeTax` (a new list takes the
+business default, an edit that leaves it out keeps the list's), and each
+resolved price says whether it includes tax: a tier or adjustment price as its
+list says, a plain catalog price as the business default (`pricesIncludeTax`
+in settings; `readPricesIncludeTax`, true in a file from before setup asked).
+The customer sale save takes each line's basis from the same oracle
+(`resolveCustomerPrices`). Tiers refer to their list and catalog item, and
+customers to their list, by public id under foreign keys. A list customers
+use refuses deletion, saying how many. A save replaces the list's tiers, and
+its History entry carries them (`items`), so undoing an edit puts them back
+(`REPLACED_CHILDREN` in `src/local/reverse.ts`). Tests:
+`worker/tests/local/price-lists.test.ts`, `desktop/e2e/price-lists.spec.ts`.
+
+Suppliers (`routes/suppliers.ts`, the `inventory.*Supplier*` RPCs) run on the
+business file with their contacts (`inventory_supplier_contacts`): a save that
+sends `contacts` replaces them, and deleting a supplier deletes them. Their
+item, catalog product link and open purchase order counts read those modules'
+tables. Tests: `worker/tests/local/suppliers.test.ts`, the supplier cases in
+`deletes.test.ts` and `desktop/e2e/suppliers.spec.ts`.
+
+Inventory (`routes/inventory.ts`, the other `inventory.*` RPCs) runs on the
+business file: categories (CTG-), items (ITM-) with their item suppliers
+(`inventory_item_suppliers`, replaced by a save that sends `suppliers`) and
+mandatory location, stock movements (MOV-), transfers between locations and
+the low-stock list (active items that track stock, at or below their reorder
+point). A movement whose id (`syncId`) is already stored returns that
+movement and changes nothing. A transfer takes the quantity off the item and
+adds it to the item with the same SKU at the destination, creating it there
+when there is none, with linked `transfer_out` / `transfer_in` movements, in
+one write transaction. Tests: `worker/tests/local/inventory.test.ts`,
+`stock-transfer.test.ts`, the inventory cases in `concurrency.test.ts` and
+`deletes.test.ts`, and `desktop/e2e/inventory.spec.ts`.
+
+Unit tracking (`routes/tracking.ts`, spec story 90) runs on the business file:
+serials (SER-, with warranty) and lots (LTN-, with expiry dates, listed
+earliest expiry first) of items whose `trackingMode` is `serial` or `lot`.
+The strict rules: the mode changes only while the item's stock is 0 (a new
+tracked item starts at 0) and an item save cannot change a tracked item's
+stock; manual movements and transfers must name the serials or lots
+(`serials` / `lots`), while a repair order's consumption is auto-picked FIFO
+for serials and FEFO for lots. A customer sale line takes the serials or lots
+it names (`serials` / `lots`, for the one tracked item the line takes; the
+sale dialog asks for them) and auto-picks the same way otherwise; an unknown
+serial or a short lot is refused, the impact keeps its allocation
+(`tracking_detail`, `src/local/customerSaleStock.ts`), and an edit, a delete
+or a History undo gives back exactly those units. Every movement
+stores the allocation it carried (`tracking_detail`), and undoing it in
+History inverts exactly that allocation (found through the movement's
+mutation receipt) on the compensating movement; any other stock change of a
+tracked item is refused by undo. `tracking.lookupSerial` is a read. The
+register helpers are synchronous so History undo can call them.
+Stock counts (`inventory.reconcileStockCount`, `listStockCounts`) write one
+adjustment movement per changed item, replay nothing for a repeated client
+mutation id or count id (`syncId`), refuse tracked items and take the counted
+item's location when none is given; `inventory.listCountDueItems` (Inventory
+> Counts due) lists active stocked untracked items never counted or not in
+90 days. Tests: `worker/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
+`src/lib/tracking-routing.test.ts`, the tracked-sale case in
+`src/lib/sales-invoicing-routing.test.ts` and `desktop/e2e/tracking.spec.ts`.
+
+Purchase orders (`routes/purchaseOrders.ts`, POR- with lines POI-) run on the
+business file with their receipts, the Expenses tab's header-only orders
+(`upsertCoreSupplierOrder`, `listCoreSupplierOrders`), replenishment drafts
+(`createReplenishmentDraft`: one draft per primary supplier from the low-stock
+items) and the Suppliers & Orders page's read (`pageData.getProcurementPageData`).
+Only `receivePurchaseOrder` changes stock: a receipt adds what it received with
+an `in` movement referencing the order, a receipt id or client mutation id
+already stored receives nothing, and an edit keeps each line's received
+quantity. An order at or over the procurement settings' `poApprovalThreshold`
+can't move to ordered, partial, received or closed, or be received, until
+`approvePurchaseOrder`, which needs no role (the owner approves) and is in
+History. A serial- or lot-tracked item's receipt line must carry its
+`serials` / `lots`, which the registers take in. Tests:
+`worker/tests/local/purchase-orders.test.ts`, `desktop/e2e/purchase-orders.spec.ts`.
+
+**Expenses and recurring expenses** (spec story 93) run on the business file.
+An expense is a header-only purchase order: no lines, its amount the subtotal
+it is saved with (`upsertPurchaseOrder` with `items: []`, also on an edit),
+its title in the notes; it never changes stock. The Expenses tab reads
+`pageData.getCorePageData` (`routes/purchaseOrders.ts`: the suppliers and every
+live order as an expense). Recurring expenses (`routes/recurringExpenses.ts`,
+REX-) keep an amount, a cadence (weekly, monthly, quarterly, yearly) and a
+calendar-date `nextDueDate` (its schema refuses one that does not exist).
+Nothing posts on its own: `generateRecurringExpenseBill` is the owner's one
+click, which creates the expense dated on the due date and moves the due date
+on by the cadence in one write transaction (a repeated client mutation id
+replays it), with a History entry for each. The window opens the recurring
+expenses card when one is due and marks it. Tests:
+`worker/tests/local/expenses.test.ts`, `recurring-expenses.test.ts`, the
+header-only cases in `purchase-orders.test.ts`, `src/lib/expenses-routing.test.ts`
+and `desktop/e2e/expenses.spec.ts`.
+
+**Customer sales and receivables** (`routes/customerSales.ts`,
+`routes/receivables.ts`; sales SAL-, lines SLI-, stock impacts SSI-) run on the
+business file. A line keeps the catalog item as sold; what it takes out of
+stock (the item's linked inventory item, a made-in-house product's components
+with wastage, or a bundle's children) is a stock impact
+(`src/local/customerSaleStock.ts`) with one `sale` movement per inventory
+item. Saving, editing (the old lines' stock comes back, the new lines' goes
+out) and deleting a sale move stock and the customer's totals in one write
+transaction; a sale short of stock is refused (409). Prices come from the sale
+dialog, which asks `priceLists.getResolvedPrices`. Each line runs through the
+tax engine (see "Tax engine" below) on the basis the price oracle gives it
+(the customer's list for a price the list sets, else the business default):
+`lineTotal` is the gross, and the line keeps `taxGroupId`, `netAmount`,
+`taxAmount` and the `taxes` snapshot, which History undo restores; the sale's
+`netAmount` and `taxAmount` are the sums of its lines. Lines no longer copy the
+catalog item's `vatRate`. A payment is the sale's
+`paymentStatus` (paid, partial with `paidAmount`, or unpaid), and
+`receivables.getAging` groups what is open by customer and age bucket on the
+business date. `receivables.getReminder({ customerId, language })` is a read
+that prepares a payment reminder (the address on file, a subject and a body
+naming the customer and what they owe, in the document language, one of the
+interface's six) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
+email draft (`korvinDesktop.emailDraft` with no document: a `mailto:` draft)
+or prints it as a letter (the `korvin-print-only` sheet). Nothing is sent. The
+Sales page's read is `pageData.getReportsPageData`, and the calendar shows
+sales again. Tests:
+`worker/tests/local/sales.test.ts`, `receivables.test.ts`, the sale cases in
+`catalog.test.ts`, `deletes.test.ts` and `calendar.test.ts`,
+`src/components/reports/PaymentReminderDialog.test.tsx` and the sales case in
+`desktop/e2e/offline.spec.ts`.
+
+**Quotes** (`routes/quotes.ts`; quotes/pro-formas QUO-, lines QUI-) run on the
+business file: draft, sent, then accepted or declined. A quote takes its
+number in the quote series (`documentNumber`) when it is first saved. There are no share
+links: the owner sends the quote themselves and records the customer's answer
+with the quote's own actions. `updateQuoteStatus` takes sent and declined;
+`convertToSale` accepts, saving an unpaid sale from the catalog-linked lines
+with the sale save itself (`createSale` in `routes/customerSales.ts`) inside
+the same write transaction, so stock, the customer's totals and the quote's
+link commit together. An accepted quote returns its sale for any client
+mutation id and can't be edited or deleted. The quote view's "For the
+customer" group (`QuoteDocumentActions`) builds one `quoteDocument`
+(`src/lib/quote-document.ts`: the business file's quote title in the
+interface language with the quote's number, business profile, customer,
+lines, totals, validity, the draft's subject and body) and hands it to `DocumentActions`
+(`src/components/documents/`), which the appointment confirmation shares:
+Save PDF (`QuotePdf`, the invoice template's style with Noto Sans embedded;
+a download, so the native save dialog), Email draft
+(`korvinDesktop.emailDraft`: the shell saves the PDF, opens a `mailto:` draft
+to the customer and reveals the file) and Print (its `korvin-print-only`
+sheet). Nothing is sent. `src/test/pdf-text.ts` reads a rendered PDF back
+(its text through each font's ToUnicode table, the fonts used and any
+missing-glyph boxes) for tests. Tests: `worker/tests/local/quotes.test.ts`,
+`src/lib/quotes-routing.test.ts`, `src/lib/quote-document.test.ts`,
+`src/components/quotes/QuotePdf.test.tsx` and the quote case in
+`desktop/e2e/offline.spec.ts`.
+
+**Business documents and document series** (spec stories 13, 14, 66-69, 75
+and 80). A business document is one of five kinds (`DOCUMENT_KINDS` in
+`src/shared/business-documents.ts`): invoice, receipt, credit note, delivery
+note and quote/pro-forma; the web era's eight Greek kinds and fixed series
+(`TIM`, `ALP`, …) are gone. Each kind
+numbers from its own document series: the owner's prefix and an optional
+yearly restart, kept in settings `documentSeries` (`settings.getSettings`
+returns all five, defaults `INV`, `RCT`, `CRN`, `DLN`, `QUO`;
+`settings.saveDocumentSeries({ kind, prefix, yearlyReset })` changes one,
+from the next number on; Settings > Document series). `allocateDocumentNumber`
+(`routes/documentSeries.ts`) takes the next number in the caller's write
+transaction from `invoice_sequences`, one row per series key (`invoice`, or
+`invoice/2026` while it restarts yearly, the year of the document's business
+date): `INV-00042`, or `INV-2026-00042`. Titles are the business file's
+`documentTitles` (the country preset's, edited with
+`updateCountrySettings`; a file from before setup asked takes Other's) in
+the document's language, else English: no handler or template carries a
+title. Tests: `worker/tests/local/document-series.test.ts`,
+`business-documents.test.ts`, `src/lib/document-series-routing.test.ts`,
+`src/components/settings/DocumentSeriesSettingsCard.test.tsx`.
+
+**Non-fiscal documents** (spec stories 70-72). The business file's
+`documentValidity` setting alone decides what a document says about its
+validity (`documentNotice` in `src/shared/business-documents.ts`; no code
+looks at the country): where `requiresCertifiedChannel` is true (Greece and
+the other presets whose tax documents need certified software or an online
+channel), every business document is non-fiscal and carries the notice,
+whatever its `on`; where it is false, documents are ordinary with none; where
+it is null (Other), the neutral notice while `notice.on`, which Settings >
+Notice on documents turns off (`switchDocumentNotice`, through
+`settings.updateCountrySettings`). A setting whose flag is not false and has no
+wording is refused. Each document keeps the notice it was issued with in its
+`notice` (`{ nonFiscal, text }` by language, or null): invoices, receipts,
+credit notes and delivery notes take it when issued (a draft shows the one it
+would get and takes it again on issue), a quote when first saved.
+`noticeText` prints a non-fiscal notice in every language it has (the Greek
+one bilingual, "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ / NOT A TAX DOCUMENT") and the
+neutral one in the document's language, else English: on top of every page of
+the invoice and quote PDFs, on the invoice preview and print sheet, and on the
+quote's printout and dialog. Tests: `worker/tests/local/non-fiscal-documents.test.ts`,
+`src/components/documents/document-notice.test.tsx`, the preset cases in
+`invoice-no-fiscal-marks.test.tsx`, `src/lib/document-series-routing.test.ts`,
+`src/components/settings/DocumentNoticeSettingsCard.test.tsx` and the invoice
+case in `desktop/e2e/offline.spec.ts`.
+
+**Invoices and credit notes** (`routes/invoices.ts`, INV-, spec stories 76-79,
+83 and 94) run on the business file: a customer sale's invoice or receipt
+(`createCustomerSaleInvoice`: the customer's type picks it, a business
+customer's an invoice, unless the owner passes `kind`; the Sales page's
+dialog pre-selects it and lets the owner switch), a credit note against an
+issued one (`createCreditNote`: it copies the original's lines, totals and
+customer and references it by `relatedInvoicePublicId`; one per document,
+never for a credit note, a delivery note, a draft or a cancelled document), a
+delivery note with its status (`createDeliveryNote`, `updateDeliveryStatus`),
+the document language and removal. A document (and a quote, by its
+`language`) is in any of the interface's six languages; its fixed wording,
+from the labels it snapshots to the PDF, print, email-draft and reminder
+templates, is `src/shared/document-wording.ts`, one block per language, and
+nothing else hard-codes a language (the amount in words prints only for Greek
+and English, which have number words). Each create takes `draft: true` to save the document
+unnumbered with no issuer details, whatever the business profile holds;
+`invoices.issueInvoice` issues a draft. Issuing (a create without `draft`, or
+`issueInvoice`) needs the business profile's company name, street, city,
+postal code and, where the business country has a tax-ID format, tax ID, and
+is refused otherwise with `BUSINESS_PROFILE_INCOMPLETE` (`details.missing`,
+named in the window's toast with a way to the business profile); it numbers
+the document in its kind's series and copies the issuer details onto it
+(`issuerSnapshot`), which later profile changes never touch. Undoing an issue
+in History cancels the document, keeping its number. The business file keeps
+document numbers unique per series and one live document per source, so a
+repeated client mutation id or sale returns the document it issued and uses
+no new number. A repair order's invoice (`createRepairOrderInvoice`) is
+issued with the order's sale in the same write transaction (see "Vehicles,
+repair orders and the vehicle check-in log" below), and so are a vehicle sale's
+and a rental's (see "Rental agreements and vehicle sales listings"). Nothing is emailed: the Invoicing page's Save PDF is a download (the native save dialog),
+Print puts the invoice preview on the `korvin-print-only` sheet, and Email
+draft hands the PDF and a draft naming the document (`invoiceEmailDraft` in
+`src/lib/invoice-format.ts`, in the document's language) to
+`korvinDesktop.emailDraft`. The PDF template embeds Noto Sans (Latin, Greek and
+Cyrillic); `src/test/pdf-text.ts` reads back what a PDF draws for tests. Tests:
+`worker/tests/local/invoices.test.ts`, `src/lib/sales-invoicing-routing.test.ts`,
+`src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
+`desktop/e2e/offline.spec.ts`.
+
+**Recorded fiscal documents** (`routes/fiscalDocuments.ts`, FDC-, spec stories
+73 and 74). The app transmits nothing to a tax authority: the myDATA layer
+(submit, cancel, credentials, transmission records and the invoice's
+transmission fields) is deleted. Instead the owner records a tax document
+issued elsewhere, through the tax authority's app, a provider or a fiscal
+device, by its `channel` (`authority_app`, `provider`, `fiscal_device`),
+`documentNumber` and `authorityMark`, against exactly one sale (`saleId`) or
+business document (`invoiceId`), both foreign keys by public id
+(`fiscalDocuments.upsertFiscalDocument`, `deleteFiscalDocument`,
+`listFiscalDocuments({ saleId? , invoiceId? })`). An edit keeps what the
+record covers. Records are in History (`fiscal_document`) and undo there, and
+undoing a sale's recording waits while one covers it. The window
+(`FiscalDocumentsDialog`, from the Sales and Invoicing rows) labels every
+record "Entered by you, not verified", and no wording says a tax authority
+confirmed it. The app's own business documents never print an authority mark,
+a QR code of any kind or a fiscal document-type code (`mydataDocType`, which
+new documents no longer store, is never printed); a payable document prints
+the business's bank account (Settings > Bank account) and its RF payment
+reference as text (`documentPayment`, `src/lib/payment-details.ts`): `renderDocumentPdf` makes the PDF the
+Invoicing page saves and emails, and Print shows the same document on the
+print sheet (`InvoicePreview`). Tests:
+`worker/tests/local/fiscal-documents.test.ts`,
+`src/lib/fiscal-documents-routing.test.ts`,
+`src/components/fiscal-documents/FiscalDocumentsDialog.test.tsx`,
+`src/components/invoicing/invoice-no-fiscal-marks.test.tsx` and
+`desktop/e2e/fiscal-documents.spec.ts`.
+
+**The accountant export** (`routes/accountant.ts`, spec stories 65, 81 and
+82). `accountant.getExport({ from, to })` is a read that returns a period's
+sales journal, expenses journal, tax summary and staff hours as rows; the
+window writes them into CSV files (`accountantCsvFiles` in
+`src/lib/accountant-export.ts`) with the comma or semicolon separator and dot
+or comma decimal the owner picks in `AccountantExportDialog` (it starts with
+the computer's number format) and saves each one as a download, so through a
+native save dialog. Nothing is emailed. The sales journal holds issued
+business documents (drafts, cancelled documents and delivery notes stay out;
+credit notes count negative), each with the recorded fiscal documents
+covering it or its sale, under headings saying the owner entered them and
+nothing verified them; a sale with a recorded fiscal document and no
+business document is a row of its own, in the sale's currency. Nothing the
+web era's transmission stored (the document-type code, its mark) is read.
+Expenses take the business currency when they name none, and the tax summary
+is one block per currency: no total adds two currencies together. Every CSV
+the app writes goes through `buildCsvContent` (`src/lib/csv-export.ts`),
+which writes numbers plain (a negative credit-note amount too) and puts an
+apostrophe before a text cell that begins with `=`, `+`, `-`, `@`, a tab or a
+carriage return, so a spreadsheet never runs it as a formula. Tests:
+`worker/tests/local/accountant-export.test.ts`, the accountant cases in
+`currency-never-mixed.test.ts` and `shifts.test.ts`,
+`src/lib/accountant-export.test.ts`, `src/lib/accountant-export-routing.test.tsx`
+and `src/lib/csv-export.test.ts`.
+
+**Register closures** (`routes/registerClosures.ts`, RCL-, spec story 96) run
+on the business file: each location closes its register once a day, declaring
+its cash and card takings and the counted drawer. A live closure per date per
+location is the rule (the handler's check and a partial unique index); a
+second one is refused with 409 "A register closure already exists for this
+date and location", and so is an undo in History that would bring one back. A
+closure without a location takes the default one. `listRegisterClosures` and
+the page's read (`pageData.getRegisterClosurePageData`, with the opening float,
+business currency and totals) reconcile against the day's customer sales: a
+date with one closure checks it against the day's totals and expected cash, a
+date with several checks the day's declared totals and each drawer's own
+arithmetic; suggestions are the dates with sales and no closure at all.
+Closures are on the Register Closure calendar and are the dashboard's daily
+takings. Tests:
+`worker/tests/local/register-closures.test.ts`, the closure case in
+`calendar.test.ts` and `desktop/e2e/register-closures.spec.ts`.
+
+**Accommodation bookings** (`routes/bookings.ts`, BKG-, spec story 108) run
+on the business file: the guest (country and phone normalised, an unknown
+country refused), the stay, its nights and guests, what the guest paid, the
+fees, the host's earnings and one per-stay tourist or city tax
+(`touristTax`, the Greek climate fee before), each stored as given and
+rounded to the cent; a booking that names no currency takes the business
+currency. The accommodation page's read is `pageData.getAccommodationPageData`
+(the live bookings, latest check-in first, with the total and confirmed
+counts), and the Accommodation calendar shows each stay from check-in to
+check-out. The window names the tax with the business file's `touristTax`
+wording in the interface language (Greece: the climate resilience fee), else
+the neutral "Tourist or city tax" (`useTouristTaxLabel`). The retired
+platform integrations' tables (accommodation config, tax and myDATA
+submissions, platform credentials, sync logs, webhooks, webhook events,
+processed emails, booking documents) are not in the business file, so a
+deletion touches only the booking; the myDATA submission flags and their
+delete guard went with them. Bookings are in History and undo there. Tests:
+`worker/tests/local/bookings.test.ts`, the booking case in `calendar.test.ts`,
+`src/lib/bookings-routing.test.ts`, `src/components/bookings/BookingDialog.test.tsx`
+and `desktop/e2e/bookings.spec.ts`.
+
+**The dashboard and Needs attention** (`routes/dashboard.ts`,
+`routes/reminders.ts`, spec stories 110-111) run on the business file.
+`pageData.getDashboardPageData` reads the Expenses tab's suppliers and
+expenses (each with its currency, the business currency when it names none),
+the register closures as each day's takings and the settings, and totals
+today, this month and all time on the business date. What is unpaid is never
+added across currencies: `unpaidAmounts` has one total per currency.
+`reminders.listReminders` computes Needs attention when it is read, by
+category: low stock (`low_stock`), sales unpaid after 30 days (`receivable`),
+unpaid bills (`bill_due`), appointments within 2 days (`appointment`),
+recurring expenses due within 7 days (`recurring_due`), lots with stock left
+that expire within 30 days or have expired (`expiring_lot`, the record being
+their item) and open leads whose follow-up is today or earlier (`follow_up`).
+Nothing runs on a timer and nothing is emailed: the scheduled report emails,
+alert digests, their settings and their cron entry point are gone. The
+card opens an expiring lot's item with its lot register
+(`/operations/inventory?lots=<ITM->`), a due follow-up's lead to edit
+(`/operations/crm?lead=<LED->`) and an overdue sale's customer. After the
+first unlock of a run the desktop shell shows one OS notification saying how
+many items need attention (`desktop/attention-notice.ts`), none when the list
+is empty, and none for later unlocks. Tests:
+`worker/tests/local/dashboard.test.ts`, `needs-attention.test.ts`,
+`src/components/dashboard/NeedsAttentionCard.test.tsx`,
+`desktop/attention-notice.test.ts` and `desktop/e2e/dashboard.spec.ts`.
+
+Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
+run on the business file. A staff member is an ordinary record and grants no
+access. Working hours, bookable services and per-service overrides are JSON
+text. The official job title (an ESCO occupation) is optional: each title field
+is kept as given, and a save without one clears it. Shift hours are computed on
+save (`computeShiftHours`). Both log to History as `personnel` and `work_shift`.
+Undoing a staff member's creation waits until their shifts are gone. The
+accountant export lists the period's shifts. Tests:
+`worker/tests/local/staff.test.ts`, `worker/tests/local/shifts.test.ts`.
+
+**Calendar and CRM** (`routes/calendar.ts`, `routes/crm.ts`). Custom events
+(`CAL-`, with recurrence expanded into occurrences by `listCalendarPageData`;
+a recurring master is not editable) sit on a built-in calendar or a local
+calendar (`CLS-`: title, colour, shown by default). `calendar.upsertCalendar`
+and `calendar.deleteCalendar` edit local calendars, and an event saved with
+`newCalendarTitle` creates one; a local calendar with live events refuses
+deletion (`DELETE_BLOCKED`). The projection shows records only from modules
+on the business file (customers, sales, register closures, appointments,
+bookings, rentals and sales listings so far). Leads (`LED-`) move through new,
+contacted, offer, won and lost, each stage change logged as a lead activity
+(`LDA-`); `crm.convertLead` creates one customer in the business country
+(none for Other; a repeated conversion returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
+by that day, soonest first. Events, local calendars, leads and lead
+activities are in History and undo there. The calendar file export
+(`src/lib/calendar-export.ts`) is a browser-style download, so it goes
+through the native save dialog. Tests: `worker/tests/local/calendar.test.ts`,
+`crm.test.ts`, `desktop/e2e/calendar-crm.spec.ts`.
+
+**Appointments on the internal schedule** (`routes/serviceAppointments.ts`,
+`lib/schedule.ts`). There is no public booking page: the owner books customers
+(APT-) into staff members' free slots. `serviceAppointments.getAvailableSlots`
+(`{ staffId, serviceId?, durationMinutes?, from?, to? }`, business dates)
+runs the slot engine: the staff member's working hours (the schedule's opening
+hours as fallback) on the slot grid, minus business closures, staff closure
+rules, breaks, live appointments and anything already past in the business
+time zone. The rules (`settings.data.schedule`: slot length, buffer,
+back-to-back off/on/only, anchoring on the clock or the shift start, duration
+rounding, opening hours, closures and staff closure rules) are saved by
+`settings.updateScheduleSettings`, whose `timeZone` sets the one business time
+zone. Double-booking is refused by
+`assertStaffSlotFree` (`src/local/staffSlots.ts`), run inside the write
+transaction by every write that leaves an appointment active, History undo
+included (`SLOT_TAKEN`); cancelled, no-show and deleted appointments free their
+time. An appointment inside a staff closure rule is refused (`STAFF_CLOSED`); a
+`source: "closure"` appointment is an ad-hoc block. Appointments create no
+repair order, stock movement, sale or invoice; only
+`serviceAppointments.convertAppointmentToRepairOrder` makes one: a draft order
+for the appointment's vehicle and customer, at its location (else the
+vehicle's), and the appointment moves to in progress. Repeating it returns that
+order. The confirmation for the customer is built in the window
+(`src/lib/appointment-confirmation.ts`): Save PDF (a download, so the native
+save dialog), Email draft (`korvinDesktop.emailDraft`: the shell saves the PDF,
+opens a `mailto:` draft and reveals the file) and Print (the `korvin-print-only`
+sheet, alone on paper). Nothing is emailed. Tests:
+`worker/tests/local/appointments.test.ts`, `src/lib/appointments-routing.test.ts`
+and the confirmation case in `desktop/e2e/offline.spec.ts`.
+
+**Vehicles, repair orders and the vehicle check-in log** (`routes/vehicles.ts`,
+`routes/repairOrders.ts`, `routes/checkInLog.ts`; VEH-, ROR- with lines ROI-,
+VCI-; spec stories 104-106) run on the business file, with the Vehicles page's
+read (`pageData.getVehiclesPageData`, rentals and sales listings included). A
+vehicle change writes the vehicle alone. A repair order or converted appointment without a location takes the
+vehicle's. Completing an order (`completeRepairOrder`) takes each part line out
+of stock once, an `out` movement referencing the order (serials FIFO, lots
+FEFO), and marks the line consumed; an edit keeps a consumed line consumed.
+Invoicing (`repairOrders.invoiceRepairOrder`, or
+`invoices.createRepairOrderInvoice`, which issues the document too) records the
+order's sale and takes nothing out again, except the parts of an order invoiced
+before it was completed. A repeated client mutation id, or a second request,
+issues no second sale, invoice or movement. The vehicle check-in log records a
+vehicle's arrival and departure and never transmits anything (it replaced the
+Greek digital client registry, whose submission is deleted): while the
+automatic-entries setting is on (`settings.vehicleCheckInLog.autoEntries`,
+seeded from the country preset's `modules.vehicleCheckInLog`, on for Greece
+only, changed with `settings.updateCountrySettings`), a new repair order,
+converted appointments included, or rental agreement opens one entry, and
+completing the order or closing the rental closes it; walk-ins are added, closed and deleted by hand
+(`checkInLog.addEntry`, `closeEntry`, `deleteEntry`). History undo of a repair
+order's edit puts its lines back (`SNAPSHOT_LINES` in `src/local/reverse.ts`);
+undoing its creation takes its automatic check-in entry with it; a completed
+or invoiced order is not undone. Tests: `worker/tests/local/vehicles.test.ts`,
+`repair-orders.test.ts`, `check-in-log.test.ts`, `vehicle-history.test.ts`,
+`src/lib/workshop-routing.test.ts` and `desktop/e2e/vehicles.spec.ts`.
+
+**Rental agreements and vehicle sales listings** (`routes/rentalAgreements.ts`,
+`routes/vehicleSalesListings.ts`; RNT-, VSL-; groundwork for spec story 107)
+run on the business file. A rental rents a rental-fleet vehicle to a customer
+by the day (its total is the days, rounded up, times the daily rate); creating
+one opens its check-in entry under the automatic-entries setting, as a repair
+order does. Closing it (`closeRentalAgreement`, or
+`invoices.createVehicleRentalInvoice`, which issues the document too; both
+through `returnRental`) records its customer sale, the return mileage and the
+rental completed and paid, and closes the check-in entry. A listing offers a
+dealer-stock vehicle for sale; marking it sold (`markVehicleSalesListingSold`,
+or `invoices.createVehicleSaleInvoice`; both through `sellListing`) records the
+sale and makes the vehicle the buyer's. A rental with a sale or a listing with
+a sale is closed or sold once: a repeated client mutation id, or a second
+request, records no second sale, invoice or document number. Their invoices are
+an invoice or a receipt by the customer's type, still at a forced 0% tax until
+"Every business document uses the tax engine" (#45). Listing and rental CRUD
+creates no repair order, appointment or stock movement. A vehicle with a
+reserved, active or overdue rental or an unsold listing refuses deletion
+(manual blockers); a completed rental or sold listing can't be deleted, so it
+never blocks. Changes are in History (closing and selling too) and undo there
+until the rental is completed or the listing sold; undoing a rental's creation
+takes its check-in entry with it. The Vehicles calendar shows a rental from
+pickup to return and a listing's acquired, listed and sold dates. Tests:
+`worker/tests/local/listings-rentals.test.ts`, the rental and listing case in
+`calendar.test.ts`, `src/lib/rentals-routing.test.ts` and
+`desktop/e2e/rentals-listings.spec.ts`.
+
+**Agent access** (spec stories 125-137, ADR-0005). An AI agent the person runs
+reads the open business file through the local connector, never through
+anything in the product itself:
+- *Agent grants* (`routes/agentGrants.ts`, AGT-): `agentGrants.createGrant`
+  takes the agent's name and returns the grant with its token (`lmk_` plus 43
+  base64url characters) this once; the business file keeps only its SHA-256,
+  and a replayed client mutation id returns the grant without it.
+  `revokeGrant` cuts the agent off at its next call; `listGrants` lists the
+  live ones with `clientLabel`, what the agent's client last reported about
+  itself this run, a display label only, held in the service's memory (an
+  agent's read writes nothing to the business file). Grants are access
+  settings, not in History.
+- *Tools* (`src/local/agent-tools.ts`) keep the old assistant's registry
+  shape (`name`, `description`, `input_schema`, `annotations`, `rpc`,
+  `buildArgs`). `runAgentTool` checks the token on every call and runs the RPC
+  through `dispatch` with the grant's change source, so validation, the
+  read/mutation classification and History attribution apply. v1 has two
+  read-only tools: `search_catalog` over `catalog.searchCatalog`, and
+  `stock_summary` over `inventory.listStockLevels`, an allow-list projection
+  of the inventory list (item id, SKU, name, unit, location, quantity on hand).
+  Neither ever returns a price. Every tool returns `{ items, truncated }` with
+  at most `AGENT_ROW_CAP` (50) rows: a larger `limit` is clamped, and
+  `truncated` says more matched. Each grant may make `AGENT_CALLS_PER_MINUTE`
+  (60) calls in any minute; `authorizeAgent` keeps that in memory (it replaces
+  the hosted rate-limit binding) and refuses the rest at once with
+  `RATE_LIMITED`, so a grant at its limit slows no other caller. Add a tool by
+  adding a registry entry over a read RPC.
+- *The local connector* (`src/local/connector.ts`) is off until the person
+  turns it on in Settings > Agent access (`localConnector` in
+  `desktop-settings.json`; Windows has none until #60). It listens on
+  `agent.sock` in the 0700 folder `~/.lm-korvin` (`LMK_CONNECTOR_DIR`
+  overrides it), never on a TCP port or an abstract socket. It refuses a peer
+  of another OS user (`worker/native/peer-user.c`, a Node-API addon), and
+  serves MCP with the official TypeScript SDK v2 in both protocol eras.
+- *The bridge* `lmk-mcp` (`worker/native/lmk-mcp.c`) is what an agent's
+  client starts, with the token as `LMK_GRANT`. It relays to the connector and
+  never starts the app. With no app to reach, it lists the tools and answers
+  every call with the locked error itself, and when the app goes away it
+  answers the requests it had relayed and not yet seen answered the same way. `worker/native/build.ts` builds it
+  and the addon with `cc` (the test setup and `desktop/build.mjs` run it), and
+  the packages ship the bridge as a resource, a second binary to sign (#66).
+- Tests: `worker/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
+  (Seam 1: both tools, no prices, row caps, the rate limit, and a revoke, a
+  lock and a window's save beside an agent's read), `mcp-bridge.test.ts`
+  (Seam 2: an SDK v2 client with no model starts the built bridge, in both
+  protocol eras), `mcp-second-account.test.ts` (another OS account, with
+  `KORVIN_SECOND_ACCOUNT`; CI's `mcp-second-account` job) and
+  `desktop/e2e/agent-access.spec.ts`.
+
+**Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
+`POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
+files as `GET /api/files/<id>`, so the SPA
+runs on the local service with the RPC client unchanged. `bun run dev:local`
+(root or `worker/`) opens or creates `worker/dev-business.korvin` (git-ignored;
+`KORVIN_BUSINESS_FILE` overrides it; a new one's business country is
+`KORVIN_COUNTRY`, Greece by default) and listens on `127.0.0.1:8787`, where
+`bun run dev` proxies `/api`. It runs on Node through `tsx`. It has no
+sign-in or pairing (it is not the deferred browser view), so it serves only a
+business file whose passphrase is public, the development one ("development
+only") or the sample's (`src/local/dev-unlock.ts`), and answers only JSON
+bodies sent to a loopback host name, which a web page elsewhere can't forge.
+
+A business file is a folder: `business.db` (SQLCipher v4 format through
+SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
+`better-sqlite3` alias; WAL, `synchronous=FULL`, `temp_store=MEMORY`, foreign
+keys on), `key-envelope.json` (the data key wrapped by an Argon2id
+passphrase slot, an HKDF recovery slot and, once remembered on a Linux
+computer, an HKDF keyring slot) and, once a backup folder is
+chosen, `backups.json` (the folder, the last attempt and the automatic
+backups to prune; no records). On Windows and Linux, `create` and `restore`
+also write the file the file manager reads the folder's icon and type name
+from (`src/local/folder-look.ts`, no records): a hidden, system `desktop.ini`
+(the running program's icon, "LM Korvin business file" as its tip) in a
+folder marked system, so Explorer reads it, or a `.directory` file for KDE.
+A failure there is logged, never thrown. The packaged app ships
+`worker/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
+
+**The sample business file** (`src/local/sample-business.ts`, spec story 145):
+`bun run sample [folder] [--seed <n>] [--date <YYYY-MM-DD>]` (`scripts/sample-business.ts`,
+default `worker/sample-business.korvin`) creates a Greek business file with
+made-up records in every module, each written through `dispatch` with change
+source `"desktop"`, never inserted directly, so it follows the schema and shows
+in History. Its passphrase and recovery key are the published sample-only
+`SAMPLE_PASSPHRASE` and `SAMPLE_RECOVERY_KEY` (CONTRIBUTING.md): the generator
+swaps the random recovery slot for one over a fixed public secret
+(`newRecoverySlot`'s `secret`), which nothing else passes. A seeded PRNG draws
+every value, so the same seed and date give the same records (ids the service
+draws aside); tax IDs are invented with the Greek mod-11 check digit, emails
+are `example.com`. Tracked-item sales stay out until they are ported (#74).
+When a module gains a record kind, add it there. Tests:
+`worker/tests/local/sample-business.test.ts` (Seam 1: integrity and foreign-key
+checks, every module's list call has rows with History, the recovery key,
+determinism) and `desktop/e2e/sample-business.spec.ts` (it opens and unlocks in
+the app, and the dashboard and module pages show it).
+
+**Adding a table or a module:**
+1. Add its tables to `src/local/schema.ts`: money, rates and quantities use
+   `money()`, `rate()` and `quantity()` (REAL rounded to 2, 4 and 3 decimals on
+   save), JSON uses `text({ mode: "json" })`. A table with a `location_id`
+   adds `locationReference(...)`, the foreign key to the location's LOC-
+   publicId. A table with a currency stores the business currency
+   (`settings.currency`) when a request names none, never a default one.
+   Run `bun run db:generate:local`. The chain only grows at the
+   end: never edit or reorder a migration that has shipped, since a file's
+   schema version is how many it has applied.
+2. In the route file, import the schema from `../local/schema`, `Db` from
+   `../local/database`, `runOrgMutation`, `lockMutationResources` and
+   `atomicVersionIncrement` from `../local/mutations`, `logEntityActivity` from
+   `../local/activity`, `guardDelete` from `../local/deleteGuard` (delete
+   handlers), `requireLocation` / `resolveRequiredLocation` from `./locations`,
+   and `LocalRpcHandler` from `./types`. `pool` always comes from dispatch. A
+   check on a constraint violation uses `sqlState()` (`lib/mutation-races.ts`),
+   which reads SQLite's unique and foreign-key violations as `23505` and
+   `23503`. Dates of today and periods go through `businessToday(session)` and
+   friends.
+3. Register its handlers in `localRpcHandlers` in `routes/registry.ts`, its
+   mutations in `MUTATION_NAMES` and its argument schemas in `src/validation`.
+4. Test it in `worker/tests/local/*.test.ts`, each on a fresh business file
+   (`tests/local/helpers.ts`; `inspect()` gives raw-SQL access, and
+   `{ writable: true }` seeds rows directly).
+
+## Desktop shell (`desktop/`)
+
+Electron, latest supported major (ADR-0001). `desktop/main.ts` serves `dist/`
+over `app://korvin` and forwards `/api/*` to the local service in a Node
+utility process (`desktop/service-process.ts`, running `createProcessAdapter`
+from `worker/src/local/process-adapter.ts`), so no TCP port opens and the RPC
+client is unchanged. The desktop and dev HTTP adapters share one route,
+`handleApiRequest`.
+
+- Renderers run with context isolation and the sandbox on and no Node
+  integration. Their only API is `window.korvinDesktop` (`desktop/preload.ts`,
+  typed in `src/lib/desktop.ts`). The main process picks every path in a native
+  dialog: never add a preload call that takes a path.
+- `BusinessFileGate` (`src/components/desktop/`) renders nothing from the
+  records until the business file is unlocked: first-run setup (the business
+  country, the passphrase, the recovery key, then the backup folder; never the
+  business profile), restoring a backup, or the unlock screen. A
+  business file this version can't use gets its own screen instead
+  (`FileProblemScreen`): damaged (Restore a backup), from a newer version
+  (update LM Korvin) or a failed upgrade (nothing changed, Try again), also
+  when the last business file can't be opened at start (`status().problem`).
+  The dev web build has no gate.
+- Backups: Settings > Organization shows `BackupSettingsCard` (folder, last
+  backup, Back up now, Restore a backup). The person picks the backup to
+  restore and the new business file's place in native dialogs. A failed
+  automatic backup (on lock, quit, opening another file or restoring) is shown
+  in a message box and in Settings, never hidden.
+- Settings > Business file security (`BusinessFileSecurity`, desktop only)
+  changes the passphrase, issues a new recovery key and reveals the database
+  key, each after the secret is typed again. `RecoveryKeyPrintout` is the one
+  recovery-key sheet (setup and reissue); printing shows only it.
+- "Remember on this computer" (Linux only, `desktop/keyring.ts`): the keyring
+  slot's secret, encrypted by `safeStorage`'s async API, is the business
+  file's keyring entry in `keyring.json` in the user-data folder (by business
+  file path). It is offered only when the keyring is positively real: the
+  backend is `gnome_libsecret` or `kwallet*` and a probe ciphertext carries a
+  keyring key's tag (`v11` Secret Service, `v12` Secret portal), never
+  Chromium's hard-coded `v10` fallback; the backend name alone follows the
+  desktop name, not a running daemon. Turning it on asks for the passphrase
+  and shows the trade-off; turning it off removes the slot, then the entry.
+  The unlock screen tries it only until the first lock of a run (after a
+  lock, the passphrase until a restart) and falls back to the passphrase with
+  the reason: `KEYRING_ENTRY_MISSING`, `KEYRING_UNAVAILABLE` (locked or no
+  keyring), `KEYRING_CHANGED` or `WRONG_KEYRING_SECRET`. CI's
+  `desktop-linux-keyring` job runs `desktop/e2e/keyring.spec.ts` with no
+  keyring and with GNOME Keyring.
+- Lock (File > Lock, Ctrl/Cmd+L, the idle period, sleep, or screen lock on
+  macOS and Windows) locks the service and reloads every window. The reload is
+  what clears the query cache and all UI state, so the desktop app keeps its
+  query cache in memory only. The idle period (`desktop/idle-lock.ts`) is a
+  setting, 15 minutes by default, kept in `desktop-settings.json` in the user-data
+  folder. Only the person's input restarts it (`isPersonInput`): a window passing
+  over a resting pointer sends pointer events with no movement, which don't.
+  Sleep and screen lock come from Electron's `powerMonitor` (`suspend`,
+  `lock-screen`). Linux locks on sleep and idle but not on screen lock:
+  Electron reports none there (`docs/offline-research/linux-screen-lock.md`).
+- Network policy (`desktop/network-policy.ts`): a deny-by-default Content
+  Security Policy on every app page (no inline scripts, nothing remote), a
+  session-level block on every request not addressed to the app protocol, a
+  permission handler that grants only the camera (barcode scanning), no
+  spellchecker on Windows and Linux (its dictionary download comes from the
+  browser process, past the session block) and no proxy resolution
+  (`--no-proxy-server`; Windows would look up `wpad`). A Chromium feature that
+  fetches on its own must be switched off at its source: the session block
+  sees only requests from pages. The window cannot write the clipboard:
+  copy goes through `korvinDesktop.copyText`. The one outside address the app
+  hands over is the "Report an issue" page, opened in the system browser; an
+  email draft is a `mailto:` link the shell builds itself (`desktop/email-draft.ts`),
+  with or without a document saved beside it, and hands to the person's mail
+  app, which sends nothing unless they do.
+- Updates (`desktop/updates.ts`, ADR-0004, `docs/updates.md`): electron-updater
+  checks the project's GitHub Releases at launch and daily while the setting
+  (Settings > Updates, `updateCheck` in `desktop-settings.json`, on by default)
+  is on, and nowhere else; it downloads in the background (SHA-512, and the code
+  signature on macOS and Windows) and never installs on quit. Restart to update
+  (a toast and About) backs up the open business file, locks it once a running
+  write commits, then installs. It runs on its own session
+  (`UPDATE_PARTITION`), which `applyUpdatePolicy` limits to the update host's
+  endpoints (`isUpdateRequest`) while the check is on and strips identifying
+  headers; turning the check off aborts the updater's requests. Every package
+  updates itself: Windows ships NSIS only, never an MSI, for that reason.
+  `KORVIN_UPDATE_FEED` (loopback
+  only, and never in a release: only from source or in the test build) points
+  it at a test's fake release feed.
+- Opening or creating another business file closes every other window and
+  starts on the dashboard. Every download goes through a native save dialog.
+- On macOS a business file is a document package of the app's own file type
+  (`com.lmkorvin.business-file`): Finder shows it as one item, and opening it
+  there sends `open-file`, which opens it locked. Explorer and the Linux file
+  managers give file types to files only, so there it stays a folder with the
+  app's icon and type name (see "Local service") and an "Open in LM Korvin"
+  action (`docs/packaging-spike.md`, item 1). The NSIS installer
+  (`desktop/resources/installer.nsh`) writes the Explorer verb
+  `Directory\shell\LMKorvin.Open` for folders named `*.korvin`. On Linux the
+  desktop entry lists `inode/directory`, so Files and Dolphin offer the app
+  under "Open With" for every folder. Uninstalling removes both.
+- A business file's path on the command line (`desktop/command-line.ts`; a
+  file URL too, as Linux file managers pass; never the value of a macOS user
+  default such as `-AppleLocale de_DE`) opens it locked, at launch or
+  handed over to the running app by a second start. A path with no key
+  envelope is refused with a message before anything is closed; File > Open
+  Business File… and Finder get the same check.
+- The main process's dialogs, OS notification and IPC replies go through its
+  own `t()` (`desktop/messages.ts`, the window's translation files), in the
+  interface language each page reports (`korvinDesktop.setLanguage`, also kept
+  in `desktop-settings.json` for dialogs shown before a window opens).
+  `desktop/messages.test.ts` fails for a string there with no English key.
+  Menu labels are English for now.
+
+`bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
+it from source. The service bundle goes to `worker/build/desktop/` so its
+migrations folder and packages (the SQLite addon is never bundled) resolve as
+from `worker/src/local`. `bun run test:desktop` runs the Playwright Electron
+suite in `desktop/e2e/` (English UI; `KORVIN_USER_DATA_DIR` isolates a run).
+
+**Packaging** (`bun run desktop:package`, add `--x64` or `--arm64`): `node
+desktop/build.mjs desktop/build/app` stages the app with the repository's
+layout (the service bundled apart from the SQLite addon, `dist/`,
+`worker/drizzle-local/`, the addon's JavaScript and prebuilds), then
+electron-builder (`desktop/electron-builder.config.ts`) makes unsigned dmg (+ the
+zip macOS updates from), NSIS or AppImage + deb + rpm installers in
+`desktop/build/release/`, with the GitHub Releases update metadata
+(`latest*.yml`, and `app-update.yml` inside each package). The
+addon is never rebuilt, is unpacked from the ASAR archive, and each target
+ships only its own prebuild. The release fuses (`desktop/fuses.ts`: run-as-node,
+the Node-options variable and the inspector off, ASAR-only loading and ASAR
+integrity on) are flipped and checked before any installer is made, so a wrong
+fuse fails the build. Playwright needs the inspector, so the **test build** is
+the installed release with that one fuse turned on (`bun desktop/fuses.ts
+test-build <app>`). `KORVIN_APP=<its executable> playwright test --config
+desktop/e2e/playwright.config.ts` runs the whole desktop suite on it, including
+`packaged.spec.ts` (the first-milestone acceptance and the spike checks).
+`.github/workflows/desktop.yml` does all of this on every target, installing
+and launching each package offline and running the suite with all outbound
+traffic blocked and monitored (`desktop/ci/spike.ts`). The gate allows the
+update host alone, and only to launches with the update check on
+(`desktop/ci/egress.ts`); the e2e `launch()` starts the app with the check off.
+It also runs the Seam 1 business file folder test on each OS, and checks that
+every installer registers "Open in LM Korvin" and every uninstall removes it.
+Results and the failed gate items are in `docs/packaging-spike.md`. Its
+`install-over` job builds and installs an older version (`OLDER_REF`; move it
+to the newest release once there is one), runs `upgrades.spec.ts`'s
+install-over test in its `older` phase, installs this build over it
+(`spike.ts install-over`) and runs the `newer` phase, all offline-checked;
+locally, `KORVIN_MAIN=<another checkout's desktop/build/main.cjs>` runs the
+older phase unpackaged.
+
 ## Shared UI primitives — never re-code these inline
 
 The app looked consistent only by copy-paste: the dialog field-label class
@@ -80,11 +1098,13 @@ it.** Canonical homes:
 
 | What | Canonical home | Usage |
 | --- | --- | --- |
-| Dialog field labels | `FieldLabel` (`ui/field.tsx`) — style is built in | bare `<FieldLabel htmlFor=…>`; **no** `className` with text/size classes. Raw `<Label>`/`<label>` above a form control is drift (auth pages + dark-tone onboarding form are the reviewed exceptions) |
+| Dialog field labels | `FieldLabel` (`ui/field.tsx`) — style is built in | bare `<FieldLabel htmlFor=…>`; **no** `className` with text/size classes. Raw `<Label>`/`<label>` above a form control is drift. A `FieldLabel` with no `htmlFor` names the `SelectTrigger` in its `Field` |
 | Required asterisk | `korvin-dialog-required` (index.css) | `<span className="korvin-dialog-required">*</span>` |
+| Field warning (a value that looks wrong but still saves) | `FieldWarning` (`ui/field.tsx`) | under the control, which points at it with `aria-describedby`; it never blocks the save (refusals stay destructive toasts) |
 | Metric-tile grid | `korvin-metric-grid` (index.css) | replaces `grid gap-4 md:grid-cols-2 xl:grid-cols-4` |
 | Uppercase micro-heading | `korvin-eyebrow` (index.css) | replaces `text-xs uppercase tracking-[0.08em] text-muted-foreground` |
-| Metric tiles / stat cards | `MetricTile` (`ui/metric-tile.tsx`) | |
+| A secret shown once to copy | `korvin-secret-text` (index.css) | the database key, an agent grant's token: add only the text size (`text-sm`/`text-xs`) |
+| Metric tiles / stat cards | `MetricTile` (`ui/metric-tile.tsx`) | its label is text, not a heading, so the page outline stays h1 → h2 |
 | List tables (THE table pattern) | `ui/data-table/` kit (TanStack): `DataTable`, `DataTableToolbar`, `DataTableColumnHeader`, `DataTablePagination` | Reference: `suppliers/SuppliersTable.tsx` (card+table) and `purchase-orders/PurchaseOrdersTable.tsx` (plain). `DataTable` has NO variant — its one look is a bordered frame with NO header band: the header reads as the first row, its bottom rule the same `border-border/80` hairline as the row dividers and frame, so the whole table is one border color. Header labels are the table's largest body font (`text-[0.9rem]`) BOLD, sentence-case (no eyebrow caps) — set once via `HEAD_CELL` in `data-table.tsx` (overrides the primitive `TableHead`'s eyebrow-caps micro-type through tailwind-merge; don't restyle per page, and don't touch the bare `ui/table.tsx` header type — dialog micro-tables still use it). The header row sits on ONE flat NEUTRAL tone via the `korvin-dt-head` class (index.css) — `hsl(var(--secondary)/0.5)`, deliberately NOT accent-tied, as a `background-image` (single-stop gradient, NOT `background-color`) so it layers over the pinned header cell's frosted-glass fill instead of clobbering it. The frame is `rounded-lg` to match `Card`/`MetricTile`. Per-cell borders (`border-separate`, so sticky cells keep their rules), and TanStack column pinning via `initialState.columnPinning: { right: ["actions"] }` to keep row actions visible during horizontal scroll. The pinned cell is a FROSTED-GLASS panel (the shadcn/data-table29 look): a translucent fill plus `backdrop-filter: blur() saturate()` so the columns scrolling under it stay visible through it, blurred, instead of being masked. Two non-obvious invariants: (1) the blur MUST sit on the cell's `::before` (`inset:0; z-index:-1`), never on the `td`/`th` itself — **Gecko does not apply `backdrop-filter` to table cells**, so a rule on the cell silently does nothing in Firefox/Zen; set both `-webkit-` and the unprefixed property, and keep the `@supports not (backdrop-filter)` fallback that renders the cell opaque (a translucent cell with no blur shows the columns underneath SHARP). (2) `--dt-row` is the OPAQUE colour the row renders at for the current state and `--dt-glass` is that SAME colour at the glass alpha — that identity is what makes the pinned cell composite to exactly the row colour over its own row (`a·C + (1−a)·C = C`), so the actions column hovers identically to the row; tinting the glass with a *different* mix lands it several levels off. Each state only restates `--dt-row`; order the muted rule BEFORE the hover rule (equal specificity) so a hovered muted row takes the hover colour. The glass switches OFF entirely (blur `none`, opaque fill) once that side is scrolled to its end or the table doesn't overflow — nothing sits under the column then — via `usePinnedScrollFlags` → `data-dt-scroll-*` on the scroller, which flips `--dt-glass` opaque so every state (rest/hover/muted/attention) turns solid together. `.korvin-dt-frame` keeps the frame an opaque `--dt-surface` so the glass has a seam-free backdrop at rest. Pinning only honors a column's DECLARED `size` — TanStack's 150px fallback would stretch action columns; skip pinning on tables using `renderSubRow`, whose full-width sub-rows have no pinned cell to sit under. Header click cycles sort (no menus); pagination defaults to `PAGE_SIZE_ALL`; row actions are ALWAYS-VISIBLE icon buttons — never a dots menu; NO row-selection checkboxes. `onRowClick` rows get a pointer + underline their one `data-row-primary` element (add that attribute ONLY when `onRowClick` is set — the hover rule is gated on it, so it is dead markup otherwise). Pure presentation micro-tables (dialog item lists) stay on the bare `ui/table.tsx` primitives |
 | Table controls (search + filters + columns) | `DataTableToolbar` (`ui/data-table/data-table-toolbar.tsx`) — ONE component | Never hand-roll a `SearchField` + `TableFilters` + column trio for a list table. Search is an expandable button unfolding a full-width field, driven by the first `meta.variant:"text"` column (or `searchValue`/`onSearchChange` when a card view shares the query). Filters are faceted popovers from column `meta` (`select`/`multiSelect` + `options`); enum equality MUST use `arrIncludesExact` (`ui/data-table/filters.ts`) — TanStack's built-in `arrIncludesSome` substring-matches, so "active" wrongly matches "inactive". Numeric columns use `variant: "range"` (dual-thumb slider popover; `rangeFormatter` for currency display) with `filterFn: "inNumberRange"` — the table MUST include `getFacetedMinMaxValues()` in its row models or the bounds come back empty and the control hides itself. Every dropdown is modal (opening one freezes page scroll). Extra controls go in `children`, view toggles in `trailing`, `showViewOptions={false}` hides Columns. Tables with neither search nor filters omit the toolbar entirely |
 | Card-view / extra table controls | `DataTableDisplayPanel` (same file) | The card-view counterpart to Columns — density switches, sort pickers, sliders — passed as toolbar `children`. It is built on **Popover, never DropdownMenu**: a Radix menu swallows Tab and roves only between menu items, which makes interactive content inside it keyboard-unreachable. Don't rebuild this panel per page |
@@ -97,9 +1117,11 @@ it.** Canonical homes:
 | Dialog footer buttons | icons required | every footer button carries an action-matched phosphor icon (`X` cancel/close, `Save`, `Plus` add/create, `Check` confirm/apply, `Trash2` delete, `PaperPlaneRight` send, `Download` export, `Loader2` while busy) |
 | Section headers | `SectionHeader` (`ui/section-header.tsx`); card titles: `CardTitle` | don't hand-roll `<h2/h3 className="text-lg font-semibold">` |
 | Empty states | `EmptyState` (`ui/state.tsx`) + `StaticModuleIcon` | |
+| Content that slides open and shut in place (card details, a toolbar's search field) | `CollapsibleRegion` (`ui/collapsible.tsx`) | shut, it is `inert` as well as `aria-hidden`, so nothing focusable sits in a hidden region; never hand-roll an `aria-hidden` max-height or grid-rows wrapper |
 | Page shell / accents | `ServicePageShell` + `OPERATION_PAGE_ACCENTS` / `korvin-page-accent-*` (index.css) | every module has its own accent; History = slate |
 | Animated module icons | Phosphor icons + CSS motion: `AnimatedIcon` (`ui/animated-action-icon.tsx`) with `OPERATION_MODULE_ICONS` (`lib/operation-icons.ts`) | the motion is `.korvin-animated-icon` (index.css): one tilt after a 150 ms hover on the enclosing button/link/menuitem/`[data-icon-target]`, scoped to `prefers-reduced-motion: no-preference`. Empty states use the still `StaticModuleIcon`; the loader is `LoadingSpinner` (`motion-safe:animate-spin`). Never add an icon pack, a Lottie player or per-icon animation files |
 | Inputs/controls | `ui/input.tsx`, `MoneyInput`, `date-picker-field`, selects — all sized by `--control-h` | icon buttons beside inputs: `size="icon"` matches automatically |
+| Address fields | `AddressFields` (`ui/address-fields.tsx`) | plain hand-typed address, city, postal code, optional region and country; never an online lookup, autocomplete or map |
 
 Rules:
 - ESLint (`no-restricted-syntax`) **fails the build** if the banned literals are
@@ -112,6 +1134,13 @@ Rules:
   labels above inputs, hand-rolled headings). **Run it after any UI-heavy
   batch and fix what it reports**; anything repeated ≥4× should be promoted.
   Deliberate deviations go in its `KNOWN_EXCEPTIONS` with a reason.
+- Accessibility: a page has one `h1` (`PageHeader`, or the gate screen's
+  title) and headings that do not skip levels. A control with a visible
+  label is named by it: no `aria-label` that leaves out text it shows, and a
+  shortcut hint is an `aria-hidden` `kbd` plus `aria-keyshortcuts`. Text on
+  cards meets WCAG AA in both themes (`src/theme-contrast.test.ts` checks the
+  unlock screen's colour pairs). The desktop suite fails on any serious or
+  critical axe finding on setup, unlock and customers.
 - Do not add permanent `transform-gpu` / `will-change-transform` to dialog/page
   containers — stale GPU rasters caused the "labels shift on first hover" bug.
 
@@ -134,6 +1163,11 @@ The client trusts the server. A correct flow:
   one (deterministic ids replay stale server receipts). Await the result; surface
   errors via toast. Client-generated publicIds (e.g. `createClientPublicId("CUS")`)
   are fine; the server treats them as idempotency hints.
+- **Edits carry their version:** a record the window edits comes with its
+  `version`, and the save sends it as `expectedVersion`, so an edit made on a
+  version another window already changed is refused (`VERSION_CONFLICT`, which
+  `RpcConflictDialog` shows) instead of overwriting it. Tests:
+  `src/lib/version-routing.test.ts`, `worker/tests/local/concurrency.test.ts`.
 - **Optimistic UI** is opt-in per latency-sensitive interaction via TanStack
   `onMutate`/rollback, not a global default. Most dialog saves just await + spinner.
 
@@ -147,13 +1181,6 @@ existing side-effect rows. Never create duplicate entity/item/movement/sale/
 invoice/receipt/booking/event rows. Rows keep soft-delete (`deletedAt`) +
 `version` for the History log and reversal.
 
-## In-app AI assistant (B.R.O.), until it is removed
-
-The spec removes it. Until then: its tools only call existing RPC handlers with
-the caller's real session (never raw SQL), writes pause for confirmation, and
-uploaded content is data, never instructions. Its tests are
-`worker/scripts/bro-*-test.ts`.
-
 ## Business semantics to preserve
 
 Do not casually change business rules. Appointment CRUD must not create repair
@@ -161,9 +1188,9 @@ orders (except the dedicated conversion path), stock movements, sales or
 invoices; repair-order completion stock and invoicing stock are separate
 dedicated paths; PO CRUD changes stock only on receiving; vehicle CRUD creates no
 ROs/appointments/sales/rentals/movements; bills route through canonical purchase
-orders. Today the AADE/NACE category code decides product vs service (keep the
-client and server classifiers in sync, `worker/src/lib/naceSectors.ts`); the spec
-changes this so the business owner chooses.
+orders. The business owner decides whether a catalog item is a product, a service
+or a bundle: the classification code (the NACE/ΚΑΔ code) is optional and never
+decides or overrides it.
 
 ## Routing & naming
 
@@ -176,40 +1203,128 @@ orders. Do not reintroduce a `/core` page or older labels.
 ## ID & identity conventions
 
 Public ID prefixes: Customers `CUS-`, items `ITM-`, POs `POR-`/`POI-`, vehicles
-`VEH-`, repair orders `ROR-`/`ROI-`, appointments `APT-`, vehicle listings `VSL-`,
+`VEH-`, repair orders `ROR-`/`ROI-`, vehicle check-ins `VCI-`, appointments `APT-`, vehicle listings `VSL-`,
 rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, calendar `CAL-`, calendar
-sources `CLS-`, bookings `BKG-`, platform credentials `PLC-`, saved reports
-`RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
+sources `CLS-`, leads `LED-`, lead activities `LDA-`, agent grants `AGT-`, bookings `BKG-`, saved reports `RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
 Preserve string public IDs; don't coerce them to numbers.
 
 ## Locations (`/operations/locations`): mandatory everywhere
 
-`locations` (`LOC-`, `worker/src/routes/locations.ts`) holds warehouses, stores,
-offices, garages and sites with a single **default**. A `locationId` (FK by
-publicId) is **mandatory on create** for `inventory_items`, `products_services`,
-`personnel`, `vehicles`, `repair_orders`, `service_appointments`,
-`purchase_orders`, `inventory_stock_counts` and `register_closures`. Use
+`locations` (`LOC-`, `worker/src/routes/locations.ts`, on the business file)
+holds warehouses, stores, offices, garages and sites with exactly one
+**default** while any exist: the first location, until the owner marks another
+(`isDefault: true` on `locations.upsertLocation`; the default is never unset
+directly), and the oldest live one if the marked one is gone. A `locationId`
+(FK by publicId, a real foreign key on the business file) is **mandatory on
+create** for `inventory_items`, `products_services`, `personnel`, `vehicles`,
+`repair_orders`, `service_appointments`, `purchase_orders`,
+`inventory_stock_counts` and `register_closures`. Use
 `requireLocation(db, org, id)` or `resolveRequiredLocation(db, org, provided)`
-(explicit → default; 400 if none). ROs/appointments inherit the vehicle's
+(explicit → default; 400 if the business file has none). ROs/appointments inherit the vehicle's
 location and stock counts the counted item's. Every reference is a **manual**
-delete blocker. Client: the shared `<LocationSelect>` (`src/components/locations/`).
-Test: `worker/scripts/locations-test.ts`.
+delete blocker. Client: the shared `<LocationSelect>` (`src/components/locations/`),
+which pre-selects the default.
+Test: `worker/tests/local/locations.test.ts`.
 
 ## Reports (report builder): `/operations/reports`
 
-A report is a whitelisted aggregation, never client SQL. `reports.getReportData`
-validates every selection against `SOURCE_REGISTRY` in
-`worker/src/routes/reports.ts` and only *values* are bound as SQL params: that
-is the injection boundary. **Add a data source or metric/dimension by extending
-`SOURCE_REGISTRY`, never by widening what reaches SQL.** Saved reports (`RPT-`)
-are disposable config: idempotent CRUD with soft-delete but no History wiring.
-Tests: `worker/scripts/reports-test.ts` + `src/pages/services/ReportBuilderService.test.tsx`.
+A report is a whitelisted aggregation on the business file, never client SQL.
+`reports.getReportData` checks every selection (source, metric, aggregation,
+dimension, filter field) against `SOURCE_REGISTRY` in
+`worker/src/routes/reports.ts` before any SQL runs, and only *values* are bound
+as SQL params: that is the injection boundary. **Add a data source or
+metric/dimension by extending `SOURCE_REGISTRY`, never by widening what reaches
+SQL.** Its eight sources are purchase orders, sales, expenses (live purchase
+orders with no lines), invoices (cancelled ones left out), repair orders,
+rentals, stock movements and register closures. Day, month, quarter and year
+buckets use SQLite's date functions; a moment stored as epoch milliseconds
+(stock movements) takes its date from `business_date(ms, zone)`, which
+`openConnection` registers on every connection, in the business time zone.
+Aggregates are rounded after SQL (money to the cent, quantities to 3 decimals).
+A money report also groups by currency (the record's own, else the business
+currency): each row carries its `currency`, `meta.totals` holds one total per
+currency, and in a mixed result each row's label names its currency; the page
+and the exports never add two currencies together. `getReportSchema` and
+`getFilterOptions` return only labels, kinds and values. Saved reports (`RPT-`,
+`saved_reports`) are disposable config: idempotent CRUD with soft delete but no
+History entries. PDF and CSV exports go through the native save dialog. Tests:
+`worker/tests/local/reports.test.ts`, the report case in
+`currency-never-mixed.test.ts`, `src/lib/reports-routing.test.ts`,
+`src/pages/services/ReportBuilderService.test.tsx` and `desktop/e2e/reports.spec.ts`.
 The Sales page's component file is confusingly named `ReportsService.tsx`.
 
 ## Country / phone normalization
 
 Use `worker/src/lib/geo.ts` (dependency-free, generated from i18n-iso-countries +
 libphonenumber-js → `geo-data.ts`).
+
+## Country presets
+
+`data/country-presets.json` is the one reviewed data file of country presets
+(EU-27, UK, Other); `src/shared/country-presets.ts` validates it and checks tax
+IDs. Adding a country means adding data with sources, never a country-specific
+code path. See `data/README.md`.
+
+- Setup's first step lists every preset by its name in the interface language,
+  Other last (`src/lib/business-countries.ts`), and asks for the business
+  currency when the preset has none (Other). Creating the business file
+  (`create(path, passphrase, { country, currency })`, `countrySettings` in
+  `worker/src/routes/settings.ts`) refuses a key with no preset
+  (`UNKNOWN_BUSINESS_COUNTRY`) or a missing currency
+  (`BUSINESS_CURRENCY_REQUIRED`) before writing anything, then copies the
+  preset into the settings row once: the currency, `pricesIncludeTax`,
+  `taxCodes`, `taxGroups`, `defaultTaxGroup`, `taxId` (label, prefix, format,
+  checksum), `documentValidity` (the flag and the notice, with `on: true`),
+  `documentTitles` and `touristTax` (the tourist tax's local name, `{ label }`
+  by language), beside `country`. The business time zone is the computer's,
+  not the preset's hint.
+- `settings.getSettings` returns them (null in a business file from before
+  setup asked). `settings.updateCountrySettings` replaces any of them, each
+  given field whole (every tax group must name existing codes, and the default
+  group must exist); the business country stays as chosen, and nothing applies
+  a preset again. Settings > Financial Settings shows the business country.
+- Behaviour follows these settings, never the country:
+  `tools/country-code-branches.test.ts` fails on code in `src/`,
+  `worker/src/` or `desktop/` that compares against a preset's code, its
+  alpha-3 code or its tax-ID prefix. Tests:
+  `worker/tests/local/business-country.test.ts`,
+  `desktop/e2e/business-country.spec.ts`.
+
+### Tax engine
+
+`src/shared/tax-engine.ts` is the one tax module, imported by the local service
+and the window alike (it imports nothing). Tax codes and tax groups are the
+settings the country preset seeded (`taxCodes`, `taxGroups`,
+`defaultTaxGroup`); `settings.saveTaxCode` and `settings.saveTaxGroup` add one
+or replace the one with its id (`isDefault: true` makes a group the default),
+and Settings > Tax codes / Tax groups (`TaxSettingsCard`) edits them through
+`src/lib/taxes-storage.ts`. A rename keeps the label's other languages.
+Settings > Catalog prices (the same card) changes the business default
+`pricesIncludeTax` through `settings.updateCountrySettings`
+(`savePricesIncludeTax`); the price-list dialog has the per-list switch.
+Catalog items carry a default `taxGroupId`, customers an overriding one (an
+exempt group marks a customer exempt), and a sale line may name its own; a
+line's group is the first of line, customer, item, business default
+(`lineTaxGroupId`), and a save naming a group the business file lacks is a 400.
+`computeLineTaxes` applies the group's codes in order (applyOnTop codes on the
+net plus the taxes before them; exempt and reverse-charge codes carry zero tax
+and their note), backs tax out of a tax-included amount or adds it to a
+tax-excluded one, rounds each code's tax to 2 decimals per line (half away
+from zero), and returns the snapshot a line stores. Document totals are sums of
+rounded lines. The owner-facing description is `docs/taxes.md`. The catalog
+dialog still saves `vatRate` (the group's tax on a net of 100) for the
+documents #45 moves onto the engine. Tests: `worker/tests/local/taxes.test.ts`,
+`src/lib/taxes-routing.test.ts`, `src/components/settings/TaxSettingsCard.test.tsx`.
+
+New customers and suppliers start in the business country, and a phone typed
+without its country code is read as one of its numbers (`businessCountryAlpha3`
+/ `businessCountryAlpha2` in `src/lib/business-countries.ts`, kept on the
+setting by `useBusinessCountrySync`; none for Other).
+The customer and supplier forms check a tax ID against the preset of the
+record's country (`taxIdWarning`, `src/lib/tax-id-warning.ts`, on this
+computer only). A mismatch shows a warning naming the preset's tax-ID label and
+never blocks saving: the form sends the tax ID as typed and the local service
+stores it unchanged. Countries without a preset, and "Other", take any tax ID.
 
 ## Typography: Greek glyphs
 
@@ -228,25 +1343,42 @@ Bun is the standard runner. Nothing below needs an account or a key.
 
 ```sh
 bun install
-bun run dev            # vite dev server
+bun run dev:local      # local service on a dev business file, 127.0.0.1:8787
+bun run dev            # vite dev server (proxies /api to dev:local)
 bun run build          # vite build → dist/ (esbuild: does NOT typecheck)
 bun run lint
-bun run test:frontend  # vitest over src/** and tools/**
+bun run test:frontend  # vitest over src/**, tools/** and desktop/**
 bunx tsc -p tsconfig.app.json --noEmit   # frontend typecheck
+bun run desktop        # the Electron app from source
+bun run typecheck:desktop
+bun run test:desktop   # Playwright drives the unpackaged Electron app
 
 cd worker && bun install && bun run typecheck
+bun run test           # unit tests of the shared handler code
+bun run test:local     # local service on encrypted business files (runs on Node)
+
+cd ..
+node tools/third-party-notices.mjs --check   # THIRD-PARTY-NOTICES.md is current
+pipx run --spec "reuse[charset-normalizer]==6.3.0" reuse lint   # REUSE covers every file
+sh tools/quickstart.sh                       # the CONTRIBUTING.md quickstart, in a fresh clone
 ```
 
 `bun run build` will ship an undefined variable or a type error, so run the
-`tsc` line before calling a frontend change done. The web-era handler test
-scripts (`worker/scripts/*-test.ts`) need a Postgres `DATABASE_URL`; the v1
-port re-points them at the local service.
+`tsc` line before calling a frontend change done. Bun 1.4.5 or later is the
+development and test runner (`engines` in both `package.json` files, and the
+version CI installs). `test:local` loads the SQLite3 Multiple Ciphers addon, so
+vitest runs it on Node 22.14 or later (its `node` shebang does this even under
+`bun run`); CI runs it on macOS, Windows and Linux under the Node major the
+shipped Electron bundles. Regenerate a lockfile with `npx -y bun@1.4.5 install`;
+CI installs with `--frozen-lockfile`.
 
 ## Definition of done
 
 - Implementation complete; focused tests pass; full `bun run test:frontend`
   passes; `bun run lint` + `bun run build` pass; the frontend typecheck adds no
-  new errors; for worker changes `cd worker && bun run typecheck` passes too.
+  new errors; for worker changes `cd worker && bun run typecheck`, `bun run test`
+  and `bun run test:local` pass too; for desktop changes `bun run
+  typecheck:desktop` and `bun run test:desktop`.
   Run the full frontend suite with no dev server running.
 - Add or update tests for every meaningful behaviour change (correct RPC name +
   args, fresh clientMutationId, `invalidateRpc` covers the affected queries,

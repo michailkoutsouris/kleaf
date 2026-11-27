@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLanguage } from "./i18n";
+import { en } from "./translations/en";
 
 import {
   billSchema,
@@ -7,13 +10,40 @@ import {
   customerSaleSchema,
   inventoryCategorySchema,
   inventorySupplierProfileSchema,
-  platformCredentialSchema,
+  personnelSchema,
   purchaseOrderStatusUpdateSchema,
   serviceAppointmentSchema,
   supplierSchema,
   userPreferencesPatchSchema,
   validateInput,
+  validationIssues,
 } from "@/lib/validation";
+
+describe("validation messages", () => {
+  afterEach(() => setLanguage("en"));
+
+  // Every message a schema here can show is a translation key, so all six languages carry it.
+  it("are all keys of the translation files", () => {
+    const source = readFileSync("src/lib/validation.ts", "utf8");
+    const messages = [...source.matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+      .map(([, text]) => JSON.parse(`"${text}"`) as string)
+      .filter((text) => /^[A-Z].* /.test(text));
+
+    expect([...new Set(messages)].filter((message) => !(message in en))).toEqual([]);
+  });
+
+  it("show in the interface language", () => {
+    setLanguage("de");
+    const issues = validationIssues(customerSchema, {
+      customer_type: "individual",
+      full_name: "Anna Konstantinou",
+      email: "not-an-email",
+      country: "GRC",
+    });
+
+    expect(issues).toContainEqual({ field: "email", message: "Ungültiges E-Mail-Format" });
+  });
+});
 
 describe("serviceAppointmentSchema", () => {
   it("accepts a universal service and staff booking without a vehicle", () => {
@@ -31,6 +61,30 @@ describe("serviceAppointmentSchema", () => {
     expect(parsed.vehicleId).toBeNull();
     expect(parsed.personnelId).toBe("PER-UNIVERSAL");
     expect(parsed.serviceId).toBe("PSV-UNIVERSAL");
+  });
+});
+
+describe("personnelSchema", () => {
+  const staffMember = { firstName: "Nikos", lastName: "Mastoras", employmentType: "full_time", employmentStatus: "active" };
+
+  it("accepts a staff member without a job title", () => {
+    const result = validateInput(personnelSchema, staffMember);
+
+    expect(result.success).toBe(true);
+    expect(result.data?.officialTitleUri).toBeUndefined();
+  });
+
+  it("keeps a job title picked from ESCO, and refuses one from elsewhere", () => {
+    const title = {
+      officialTitleUri: "http://data.europa.eu/esco/occupation/f2b15a0e-e65a-438a-affb-29b9d50b77d1",
+      officialTitleCode: "7231.1",
+      officialTitleLabelEn: "automotive mechanic",
+      officialTitleLabelEl: "μηχανικός αυτοκινήτων",
+      iscoCode: "7231",
+    };
+
+    expect(personnelSchema.parse({ ...staffMember, ...title })).toMatchObject(title);
+    expect(validateInput(personnelSchema, { ...staffMember, ...title, officialTitleUri: "http://example.com/job" }).success).toBe(false);
   });
 });
 
@@ -128,7 +182,7 @@ describe("bookingSchema", () => {
         num_guests: 2,
         total_price: 150,
         currency: "EUR",
-        environment_tax: 8,
+        tourist_tax: 8,
       }),
     ).toThrow("Check-out date must be after check-in date");
   });
@@ -145,7 +199,7 @@ describe("bookingSchema", () => {
       num_guests: 2,
       total_price: 150,
       currency: "EUR",
-      environment_tax: 8,
+      tourist_tax: 8,
     });
 
     expect(parsed.guest_phone).toBeUndefined();
@@ -227,30 +281,6 @@ describe("userPreferencesPatchSchema", () => {
   });
 });
 
-describe("platformCredentialSchema", () => {
-  it("requires an iCal URL for Booking.com integrations", () => {
-    expect(() =>
-      platformCredentialSchema.parse({
-        platform: "booking_com",
-        credential_name: "Downtown Apartment",
-        sync_enabled: true,
-        sync_frequency_hours: 6,
-      }),
-    ).toThrow("iCal feed URL is required for Booking.com integrations");
-  });
-
-  it("allows Airbnb credentials without an iCal URL", () => {
-    const parsed = platformCredentialSchema.parse({
-      platform: "airbnb",
-      credential_name: "Airbnb Inbox",
-      sync_enabled: false,
-      sync_frequency_hours: 1,
-    });
-
-    expect(parsed.platform).toBe("airbnb");
-  });
-});
-
 describe("purchaseOrderStatusUpdateSchema", () => {
   it("rejects unsupported purchase order statuses", () => {
     expect(() =>
@@ -263,16 +293,21 @@ describe("purchaseOrderStatusUpdateSchema", () => {
 });
 
 describe("validateInput", () => {
-  it("returns translated greek validation error messages", () => {
-    const result = validateInput(supplierSchema, {
-      name: "A",
-      taxId: "123456789",
-      phone: "21012",
-    });
+  it("returns validation error messages in Greek for a Greek UI and in English otherwise", () => {
+    const input = { name: "A", taxId: "123456789", phone: "21012" };
 
-    expect(result.success).toBe(false);
-    expect(result.error).toBe(
-      "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες",
+    setLanguage("el");
+    try {
+      const result = validateInput(supplierSchema, input);
+      expect(result.success).toBe(false);
+      expect(result.error).toBe(
+        "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες",
+      );
+    } finally {
+      setLanguage("en");
+    }
+    expect(validateInput(supplierSchema, input).error).toBe(
+      "Supplier name must be at least 2 characters",
     );
   });
 });

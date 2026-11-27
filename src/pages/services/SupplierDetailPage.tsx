@@ -1,7 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import {
   ArrowLeft,
   Banknote,
@@ -25,7 +23,6 @@ import {
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
 import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
@@ -61,19 +58,18 @@ import { MetricTile } from "@/components/ui/metric-tile";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { useOrgRole } from "@/hooks/useOrgRole";
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { formatDate, formatLocale } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { getLanguage, t } from "@/lib/i18n";
-import type {
-  InventorySupplier,
-  InventorySupplierContact,
-  ProductSupplierLink,
-  PurchaseOrder,
-  PurchaseOrderStatus,
+import { t } from "@/lib/i18n";
+import {
+  updateInventorySupplierAvatar,
+  type InventorySupplier,
+  type InventorySupplierContact,
+  type ProductSupplierLink,
+  type PurchaseOrder,
+  type PurchaseOrderStatus,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { formatPhoneDisplayValue } from "@/shared/phone";
@@ -91,9 +87,7 @@ const ACTIVE_ORDER_STATUSES: PurchaseOrderStatus[] = [
 const SupplierDetailPage = () => {
   const navigate = useNavigate();
   const { supplierId } = useParams();
-  const { hasOrganization } = useAuth();
   const { toast } = useToast();
-  const { canEdit } = useOrgRole();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
   const [avatarOverrideUrl, setAvatarOverrideUrl] = useState<
@@ -108,19 +102,20 @@ const SupplierDetailPage = () => {
     useRpcQuery(
       api.inventory.getInventorySupplier,
       { id: parsedSupplierId },
-      { enabled: hasOrganization && hasValidSupplierId },
+      { enabled: hasValidSupplierId },
     );
 
-  const { data: ordersQueryData, isPending: ordersInitialLoading } =
+  const { data: ordersQueryData } =
     useRpcQuery(
       api.purchaseOrders.listPurchaseOrders,
       { supplierId: parsedSupplierId },
-      { enabled: hasOrganization && hasValidSupplierId },
+      { enabled: hasValidSupplierId },
     );
+  // Only a supplier that is there has products to ask for (a deleted one's answer 404).
   const { data: productsQueryData } = useRpcQuery(
     api.productSuppliers.listSupplierProducts,
     { supplierId: parsedSupplierId },
-    { enabled: hasOrganization && hasValidSupplierId },
+    { enabled: hasValidSupplierId && Boolean(supplierQueryData) },
   );
 
   const supplier = useMemo(
@@ -140,13 +135,10 @@ const SupplierDetailPage = () => {
     [productsQueryData],
   );
 
-  const isLoading =
-    hasOrganization &&
-    hasValidSupplierId &&
-    (supplierInitialLoading || ordersInitialLoading);
-  const hasResolvedSupplierDetail =
-    supplierQueryData !== undefined && ordersQueryData !== undefined;
-  const locale = getLanguage() === "el" ? el : enUS;
+  // The supplier alone decides loading and not-found: its orders follow when they load.
+  const isLoading = hasValidSupplierId && supplierInitialLoading;
+  const hasResolvedSupplierDetail = supplierQueryData !== undefined;
+  const locale = formatLocale(); // memo key: formats changed
 
   useEffect(() => {
     document.title = supplier
@@ -186,11 +178,7 @@ const SupplierDetailPage = () => {
     }
 
     try {
-      await rpcMutation(api.inventory.updateInventorySupplierAvatar, {
-        id: supplier.id,
-        storageId: null,
-        clientMutationId: createClientMutationId(),
-      });
+      await updateInventorySupplierAvatar(supplier.id, null);
       setAvatarOverrideUrl(null);
       toast({
         title: t("Avatar removed"),
@@ -248,7 +236,7 @@ const SupplierDetailPage = () => {
 
       const key = order.orderDate.slice(0, 10);
       const existing = byDate.get(key) ?? {
-        label: format(date, "d MMM yy", { locale }),
+        label: formatDate(date, { day: "numeric", month: "short", year: "2-digit" }),
         value: 0,
       };
 
@@ -305,12 +293,10 @@ const SupplierDetailPage = () => {
   useSetPageActions(
     supplier ? (
       <>
-        {canEdit ? (
-          <Button onClick={handleEdit}>
-            <Pencil className="h-4 w-4" />
-            {t("Edit supplier")}
-          </Button>
-        ) : null}
+        <Button onClick={handleEdit}>
+          <Pencil className="h-4 w-4" />
+          {t("Edit supplier")}
+        </Button>
       </>
     ) : null,
   );
@@ -356,10 +342,8 @@ const SupplierDetailPage = () => {
                     )
                   }
                   localImage={{ kind: "supplier", id: supplier.id }}
-                  onUpdate={
-                    canEdit ? () => setAvatarDialogOpen(true) : undefined
-                  }
-                  onRemove={canEdit ? handleRemoveAvatar : undefined}
+                  onUpdate={() => setAvatarDialogOpen(true)}
+                  onRemove={handleRemoveAvatar}
                   ariaLabel={t("Change profile photo")}
                 />
               </span>
@@ -408,7 +392,6 @@ const SupplierDetailPage = () => {
         showFatalError={
           !isLoading &&
           hasResolvedSupplierDetail &&
-          hasOrganization &&
           !supplier
         }
         fatalErrorTitle={t("No supplier found")}
@@ -418,14 +401,6 @@ const SupplierDetailPage = () => {
             <ArrowLeft className="h-4 w-4" />
             {t("Back to suppliers")}
           </Button>
-        }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to start building supplier records and procurement history.",
-            )}
-          />
         }
       >
         {supplier ? (
@@ -578,19 +553,16 @@ const SupplierDetailPage = () => {
                 </CardContent>
               </Card>
 
-              {/* C. Address details with map */}
+              {/* C. Address details, as text */}
               <Card className="flex flex-col">
                 <CardHeader>
                   <CardTitle>{t("Address details")}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-1 flex-col">
                   <SupplierCountryFigure
-                    address={supplier.address}
                     fullAddress={getSupplierAddress(supplier)}
-                    city={supplier.city}
-                    postalCode={supplier.postalCode}
                     country={supplier.country}
-                    className="min-h-[160px] flex-1"
+                    className="flex-1"
                   />
                 </CardContent>
               </Card>
@@ -752,7 +724,7 @@ const SupplierDetailPage = () => {
         )}
       </ServicePageShell>
 
-      {supplier && canEdit ? (
+      {supplier ? (
         <SupplierDialog
           open={dialogOpen}
           onClose={handleCloseDialog}
@@ -761,18 +733,14 @@ const SupplierDetailPage = () => {
         />
       ) : null}
 
-      {supplier && canEdit ? (
+      {supplier ? (
         <ProfileAvatarEditorDialog
           open={avatarDialogOpen}
           onOpenChange={setAvatarDialogOpen}
           title={t("Profile photo")}
           localImage={{ kind: "supplier", id: supplier.id }}
-          onSave={async (storageId, localImageUrl) => {
-            await rpcMutation(api.inventory.updateInventorySupplierAvatar, {
-              id: supplier.id,
-              storageId,
-              clientMutationId: createClientMutationId(),
-            });
+          onSave={async (image, localImageUrl) => {
+            await updateInventorySupplierAvatar(supplier.id, image);
             setAvatarOverrideUrl(localImageUrl);
           }}
         />

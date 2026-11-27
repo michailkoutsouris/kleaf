@@ -12,6 +12,7 @@ import {
   optionalIdArg,
   quantity,
   shortText,
+  taxGroupId,
   z,
 } from "./common";
 
@@ -25,7 +26,7 @@ const repairOrderLineItem = z
     quantity: quantity.optional().nullable(),
     unitPrice: money.optional().nullable(),
     discountAmount: money.optional().nullable(),
-    vatRate: money.optional().nullable(),
+    taxGroupId,
     notes: mediumText.optional().nullable(),
   })
   .passthrough();

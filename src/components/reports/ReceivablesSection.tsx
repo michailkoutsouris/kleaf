@@ -10,7 +10,6 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -18,20 +17,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import "@/components/ui/data-table/types";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { Dialog } from "@/components/ui/dialog";
 import {
   DataTableAmountText,
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import { Mail } from "@/components/ui/phosphor-icons";
-import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { formatMoney } from "@/shared/currency";
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
@@ -62,59 +61,21 @@ type Aging = {
 };
 
 /**
- * AR aging + payment reminders (Tier 1) on the Sales page. Unpaid/partial
- * sales bucketed by age per customer; a reminder email per customer reuses
- * the document-email transport.
+ * Receivables aging and payment reminders on the Sales page: unpaid and partly
+ * paid sales bucketed by age per customer. A customer's reminder opens as an
+ * email draft in the owner's mail app or prints as a letter.
  */
 export function ReceivablesSection({
   currency,
-  canManage,
 }: {
-  currency: string;
-  canManage: boolean;
+  currency: string | null;
 }) {
-  const { toast } = useToast();
-  const [remindingId, setRemindingId] = useState<string | null>(null);
+  const [reminding, setReminding] = useState<{ id: string; name: string } | null>(null);
   const { data } = useRpcQuery<Aging>(api.receivables.getAging, {});
 
   const money = (v: number) => formatMoney(v, currency);
   const rows = useMemo(() => data?.rows ?? [], [data]);
   const totals = data?.totals;
-
-  const sendReminder = async (row: AgingRow) => {
-    if (!row.customerPublicId) return;
-    setRemindingId(row.customerPublicId);
-    try {
-      const result = await rpcMutation<{
-        skipped: boolean;
-        to: string;
-      }>(rpcApi.receivables.sendReminder, {
-        customerId: row.customerPublicId,
-        language: getLanguage(),
-        clientMutationId: createClientMutationId(),
-      });
-      if (result.skipped) {
-        toast({
-          title: t("Email is not configured"),
-          description: t(
-            "Add a RESEND_API_KEY secret to enable sending. The document was not emailed.",
-          ),
-          variant: "destructive",
-        });
-      } else {
-        toast({ title: t("Reminder sent"), description: result.to });
-      }
-    } catch (error) {
-      toast({
-        title: t("Couldn't send the reminder"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setRemindingId(null);
-    }
-  };
 
   // No search and no filters on this table, so no DataTableToolbar; headers
   // stay plain (none were sortable before the kit migration either).
@@ -207,36 +168,27 @@ export function ReceivablesSection({
       enableSorting: false,
       meta: { label: t("Outstanding") },
     },
-    ...(canManage
-      ? [
-          {
-            id: "actions",
-            header: () => <span className="sr-only">{t("Actions")}</span>,
-            cell: ({ row }) => (
-              <div className="flex items-center justify-end gap-1">
-                <DataTableIconActionButton
-                  aria-label={t("Send reminder")}
-                  title={
-                    row.original.customerEmail
-                      ? t("Send reminder")
-                      : t("Customer has no email on file")
-                  }
-                  disabled={
-                    !row.original.customerPublicId ||
-                    !row.original.customerEmail ||
-                    remindingId === row.original.customerPublicId
-                  }
-                  onClick={() => void sendReminder(row.original)}
-                >
-                  <Mail className="h-4 w-4" />
-                </DataTableIconActionButton>
-              </div>
-            ),
-            enableSorting: false,
-            enableHiding: false,
-          } satisfies ColumnDef<AgingRow>,
-        ]
-      : []),
+    {
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1">
+          <DataTableIconActionButton
+            aria-label={t("Payment reminder")}
+            title={t("Payment reminder")}
+            disabled={!row.original.customerPublicId}
+            onClick={() =>
+              row.original.customerPublicId &&
+              setReminding({ id: row.original.customerPublicId, name: row.original.customerName })
+            }
+          >
+            <Mail className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
   ];
 
   const table = useReactTable({
@@ -280,14 +232,9 @@ export function ReceivablesSection({
       </CardHeader>
       <CardContent>
         <DataTable table={table} summaryLabel={t("customers")} />
-        {rows.some((r) => !r.customerEmail) ? (
-          <p className="mt-2 text-xs text-muted-foreground">
-            <Badge variant="outline" className="mr-1">
-              {t("Tip")}
-            </Badge>
-            {t("Add an email to a customer to enable reminders.")}
-          </p>
-        ) : null}
+        <Dialog open={reminding !== null} onOpenChange={(open) => !open && setReminding(null)}>
+          {reminding ? <PaymentReminderDialog customer={reminding} onClose={() => setReminding(null)} /> : null}
+        </Dialog>
       </CardContent>
     </Card>
   );

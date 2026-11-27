@@ -61,11 +61,11 @@ import {
   formatVehicleCurrency,
   formatVehicleHeadline,
 } from "./vehicle-ui";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface RepairOrdersTableProps {
   repairOrders: RepairOrderRecord[];
   vehicles: VehicleRecord[];
-  canManage: boolean;
   onEdit: (order: RepairOrderRecord) => void;
   onSendForInvoicing?: (order: RepairOrderRecord) => void;
   onChanged?: () => void;
@@ -126,11 +126,11 @@ const REPAIR_ORDER_SIDE_STATES: Array<{
 const RepairOrdersTable = ({
   repairOrders,
   vehicles,
-  canManage,
   onEdit,
   onSendForInvoicing,
   onChanged,
 }: RepairOrdersTableProps) => {
+  const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [pendingDelete, setPendingDelete] =
     useState<RepairOrderRecord | null>(null);
@@ -328,7 +328,7 @@ const RepairOrdersTable = ({
         ),
         cell: ({ row }) => (
           <DataTableAmountText>
-            {formatVehicleCurrency(row.original.totalAmount ?? 0)}
+            {formatVehicleCurrency(row.original.totalAmount ?? 0, currencyCode)}
           </DataTableAmountText>
         ),
         sortingFn: (a, b) =>
@@ -351,7 +351,7 @@ const RepairOrdersTable = ({
                   aria-label={t("Send for invoicing")}
                   tone="accent"
                   onClick={() => onSendForInvoicing?.(order)}
-                  disabled={!canManage || acting}
+                  disabled={acting}
                 >
                   <Invoice className="h-4 w-4" />
                 </DataTableIconActionButton>
@@ -359,7 +359,7 @@ const RepairOrdersTable = ({
               <DataTableIconActionButton
                 aria-label={t("Edit")}
                 onClick={() => onEdit(order)}
-                disabled={!canManage || closed}
+                disabled={closed}
               >
                 <Pencil className="h-4 w-4" />
               </DataTableIconActionButton>
@@ -367,7 +367,7 @@ const RepairOrdersTable = ({
                 aria-label={t("Delete")}
                 tone="danger"
                 onClick={() => setPendingDelete(order)}
-                disabled={!canManage || closed}
+                disabled={closed}
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
@@ -379,7 +379,7 @@ const RepairOrdersTable = ({
         size: 120,
       },
     ],
-    [actingId, canManage, onEdit, onSendForInvoicing, vehiclesByPublicId],
+    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode],
   );
 
   const table = useReactTable({
@@ -435,7 +435,7 @@ const RepairOrdersTable = ({
                   steps={REPAIR_ORDER_STEPS}
                   current={order.status}
                   sideStates={REPAIR_ORDER_SIDE_STATES}
-                  disabled={!canManage || acting}
+                  disabled={acting}
                   onSelect={(next) => void runStatusChange(order, next)}
                 />
               </TableCell>

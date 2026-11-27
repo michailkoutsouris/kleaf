@@ -19,21 +19,8 @@ import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
+import { deleteShift, saveShift, type ShiftRecord } from "@/lib/shifts-storage";
 import type { Personnel } from "@/lib/storage";
-
-interface ShiftRecord {
-  id: string;
-  personnelId: string;
-  personName: string | null;
-  date: string;
-  startTime: string;
-  endTime: string;
-  breakMinutes: number;
-  hours: number;
-  notes: string | null;
-}
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -50,6 +37,7 @@ function weekOf(anchor: Date): { from: string; to: string } {
 
 interface DialogState {
   id?: string;
+  version?: number;
   personnelId: string;
   date: string;
   startTime: string;
@@ -62,10 +50,8 @@ interface DialogState {
  *  per-person totals; feeds the accountant export's hours CSV. */
 export function ShiftsSection({
   personnel,
-  canEdit,
 }: {
   personnel: Personnel[];
-  canEdit: boolean;
 }) {
   const { toast } = useToast();
   const [anchor, setAnchor] = useState(() => new Date());
@@ -94,17 +80,16 @@ export function ShiftsSection({
     if (!dialog) return;
     setBusy(true);
     try {
-      await rpcMutation(rpcApi.shifts.upsertShift, {
+      await saveShift({
         id: dialog.id,
+        version: dialog.version,
         personnelId: dialog.personnelId,
         date: dialog.date,
         startTime: dialog.startTime,
         endTime: dialog.endTime,
         breakMinutes: Number(dialog.breakMinutes) || 0,
         notes: dialog.notes.trim() || undefined,
-        clientMutationId: createClientMutationId(),
       });
-      invalidateRpc([rpcApi.shifts.listShifts]);
       toast({ title: t("Shift saved") });
       setDialog(null);
     } catch (err) {
@@ -120,11 +105,7 @@ export function ShiftsSection({
 
   const onDelete = async (shift: ShiftRecord) => {
     try {
-      await rpcMutation(rpcApi.shifts.deleteShift, {
-        id: shift.id,
-        clientMutationId: createClientMutationId(),
-      });
-      invalidateRpc([rpcApi.shifts.listShifts]);
+      await deleteShift(shift.id);
       toast({ title: t("Shift deleted") });
     } catch (err) {
       toast({
@@ -157,25 +138,23 @@ export function ShiftsSection({
           <DataTableIconActionButton type="button" onClick={() => shiftWeek(1)} aria-label={t("Next week")}>
             <ChevronRight className="h-4 w-4" />
           </DataTableIconActionButton>
-          {canEdit ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setDialog({
-                  personnelId: activePeople[0]?.id ?? "",
-                  date: iso(new Date()),
-                  startTime: "09:00",
-                  endTime: "17:00",
-                  breakMinutes: "30",
-                  notes: "",
-                })
-              }
-            >
-              <Plus className="mr-1 h-4 w-4" />
-              {t("Add shift")}
-            </Button>
-          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              setDialog({
+                personnelId: activePeople[0]?.id ?? "",
+                date: iso(new Date()),
+                startTime: "09:00",
+                endTime: "17:00",
+                breakMinutes: "30",
+                notes: "",
+              })
+            }
+          >
+            <Plus className="mr-1 h-4 w-4" />
+            {t("Add shift")}
+          </Button>
         </div>
       </CardHeader>
       <CardContent className="pt-0">
@@ -195,35 +174,34 @@ export function ShiftsSection({
                     {shift.breakMinutes ? ` (−${shift.breakMinutes}′)` : ""}
                   </span>
                   <span className="w-14 text-right font-mono tabular-nums">{shift.hours}{t("h")}</span>
-                  {canEdit ? (
-                    <span className="flex items-center gap-1">
-                      <DataTableIconActionButton
-                        type="button"
-                        onClick={() =>
-                          setDialog({
-                            id: shift.id,
-                            personnelId: shift.personnelId,
-                            date: shift.date,
-                            startTime: shift.startTime,
-                            endTime: shift.endTime,
-                            breakMinutes: String(shift.breakMinutes ?? 0),
-                            notes: shift.notes ?? "",
-                          })
-                        }
-                        aria-label={t("Edit shift")}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </DataTableIconActionButton>
-                      <DataTableIconActionButton
-                        type="button"
-                        tone="danger"
-                        onClick={() => void onDelete(shift)}
-                        aria-label={t("Delete shift")}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </DataTableIconActionButton>
-                    </span>
-                  ) : null}
+                  <span className="flex items-center gap-1">
+                    <DataTableIconActionButton
+                      type="button"
+                      onClick={() =>
+                        setDialog({
+                          id: shift.id,
+                          version: shift.version,
+                          personnelId: shift.personnelId,
+                          date: shift.date,
+                          startTime: shift.startTime,
+                          endTime: shift.endTime,
+                          breakMinutes: String(shift.breakMinutes ?? 0),
+                          notes: shift.notes ?? "",
+                        })
+                      }
+                      aria-label={t("Edit shift")}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </DataTableIconActionButton>
+                    <DataTableIconActionButton
+                      type="button"
+                      tone="danger"
+                      onClick={() => void onDelete(shift)}
+                      aria-label={t("Delete shift")}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </DataTableIconActionButton>
+                  </span>
                 </li>
               ))}
             </ul>

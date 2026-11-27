@@ -12,87 +12,6 @@
     U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
 }
 
-/* Public booking templates are organization-scoped. They intentionally retune
-   only the booking surface, never the authenticated ERP shell. */
-.korvin-booking-page {
-  --booking-accent: #111114;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-}
-
-.korvin-booking-page[data-template="classic"] {
-  --background: 240 6% 97%;
-  --foreground: 240 8% 8%;
-  --card: 0 0% 100%;
-  --card-foreground: 240 8% 8%;
-  --muted: 240 5% 94%;
-  --muted-foreground: 240 4% 42%;
-  --border: 240 5% 88%;
-}
-
-.korvin-booking-page[data-template="minimal"] {
-  --background: 0 0% 100%;
-  --foreground: 0 0% 9%;
-  --card: 60 7% 99%;
-  --card-foreground: 0 0% 9%;
-  --muted: 60 4% 96%;
-  --muted-foreground: 60 2% 42%;
-  --border: 60 5% 89%;
-  letter-spacing: -0.005em;
-}
-
-.korvin-booking-page[data-template="bold"] {
-  --background: 240 11% 4%;
-  --foreground: 240 11% 96%;
-  --card: 240 8% 8%;
-  --card-foreground: 240 11% 96%;
-  --muted: 240 7% 12%;
-  --muted-foreground: 240 5% 64%;
-  --border: 240 7% 16%;
-}
-
-.korvin-booking-page[data-template="bold"] h1 {
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-}
-
-.korvin-booking-page[data-radius="sharp"] {
-  --radius: 0rem;
-}
-
-.korvin-booking-page[data-radius="small"] {
-  --radius: 0.5rem;
-}
-
-.korvin-booking-page[data-radius="large"] {
-  --radius: 0.875rem;
-}
-
-.korvin-booking-page[data-radius="round"] {
-  --radius: 1.5rem;
-}
-
-.korvin-booking-page .bg-primary {
-  background-color: var(--booking-accent) !important;
-}
-
-.korvin-booking-page .text-primary {
-  color: var(--booking-accent) !important;
-}
-
-.korvin-booking-page .border-primary {
-  border-color: var(--booking-accent) !important;
-}
-
-.korvin-booking-page .ring-primary {
-  --tw-ring-color: var(--booking-accent) !important;
-}
-
-.korvin-booking-page .booking-choice[data-selected="true"] {
-  border-color: var(--booking-accent);
-  background: color-mix(in srgb, var(--booking-accent) 10%, hsl(var(--card)));
-}
-
 @font-face {
   font-family: "Geist";
   src: url("/fonts/GeistItalicVariable.woff2") format("woff2");
@@ -193,7 +112,10 @@
     --secondary-foreground: 0 0% 14%;
     --muted-foreground: 0 0% 32%;
 
-    --accent: 212 100% 47%;
+    /* 42% lightness: as text on the cards, and under white text when a
+       button is hovered (primary/90), it keeps WCAG AA contrast
+       (src/theme-contrast.test.ts). */
+    --accent: 212 100% 42%;
     --accent-foreground: 0 0% 100%;
     --korvin-page-accent-rgb: 59 130 246;
     --primary: var(--accent);
@@ -506,61 +428,6 @@
     background: transparent !important;
     border-color: transparent !important;
   }
-  .leaflet-container {
-    @apply !bg-card !font-[inherit];
-  }
-  .leaflet-container a {
-    @apply !text-inherit;
-  }
-  .leaflet-div-icon {
-    @apply !bg-transparent !border-none;
-  }
-  .leaflet-popup-content-wrapper,
-  .leaflet-popup-content,
-  .leaflet-popup-content p {
-    @apply ![all:unset];
-  }
-  .leaflet-popup {
-    @apply !animate-none;
-  }
-  .leaflet-popup-close-button {
-    @apply ring-offset-background focus:ring-ring bg-secondary rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:outline-hidden;
-  }
-  .leaflet-tooltip,
-  .leaflet-draw-tooltip {
-    @apply !bg-foreground !text-background !animate-none !rounded-md !border-none !p-0 !px-3 !py-1.5 !shadow-none;
-  }
-  .leaflet-draw-tooltip:before {
-    @apply bg-foreground !top-1/2 !right-0.5 size-2.5 translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] !border-none;
-  }
-  .leaflet-error-draw-tooltip {
-    @apply !bg-destructive !text-white;
-  }
-  .leaflet-error-draw-tooltip:before {
-    @apply bg-destructive;
-  }
-  .leaflet-draw-tooltip-subtext {
-    @apply !text-background;
-  }
-  .leaflet-popup-tip-container,
-  .leaflet-tooltip-top:before,
-  .leaflet-tooltip-bottom:before,
-  .leaflet-tooltip-left:before,
-  .leaflet-tooltip-right:before {
-    @apply hidden;
-  }
-  .leaflet-control-attribution {
-    @apply !bg-muted rounded-md !px-[4px] !py-[2px] text-[10px] !leading-none !text-inherit;
-  }
-  .leaflet-draw-guide-dash {
-    @apply rounded-full;
-  }
-  .leaflet-edit-marker-selected {
-    @apply !border-transparent !bg-transparent;
-  }
-  .marker-cluster div {
-    @apply font-[inherit];
-  }
 }
 
 @layer components {
@@ -673,7 +540,6 @@
     --korvin-calendar-min-width: 96rem;
     --korvin-calendar-slot-height: 48px;
     --korvin-calendar-day-row-min-height: 220px;
-    --korvin-calendar-timeline-row-min-height: 60px;
     /* Let the calendar take its natural vertical height so every view
        allocates the full space it needs. Horizontal scroll handles the
        wide column layouts; vertical content flows on the page. */
@@ -701,18 +567,6 @@
     --korvin-calendar-min-width: 72rem;
   }
 
-  .korvin-calendar-view-resourceTimelineDay {
-    --korvin-calendar-min-width: 132rem;
-  }
-
-  .korvin-calendar-view-resourceTimelineWeek {
-    --korvin-calendar-min-width: 156rem;
-  }
-
-  .korvin-calendar-view-resourceTimelineMonth {
-    --korvin-calendar-min-width: 180rem;
-  }
-
   .korvin-calendar-shell .fc {
     color: hsl(var(--foreground));
     font-family: inherit;
@@ -732,13 +586,11 @@
     border-radius: max(0px, calc(var(--korvin-calendar-radius) - 1px));
   }
 
-  .korvin-calendar-shell .fc-col-header-cell,
-  .korvin-calendar-shell .fc-timeline-header-row,
-  .korvin-calendar-shell .fc-resource-timeline-divider {
+  .korvin-calendar-shell .fc-col-header-cell {
     background: hsl(var(--secondary) / 0.55);
   }
 
-  /* Keep the day-of-week / resource header row visible while scrolling
+  /* Keep the day-of-week header row visible while scrolling
      inside the calendar shell. Without this, the header scrolls away in
      dense views and users lose orientation. */
   .korvin-calendar-shell .fc-scrollgrid-section-header > * {
@@ -748,8 +600,7 @@
     background: hsl(var(--card));
   }
 
-  .korvin-calendar-shell .fc-scrollgrid-section-header .fc-col-header-cell,
-  .korvin-calendar-shell .fc-scrollgrid-section-header .fc-timeline-header-row {
+  .korvin-calendar-shell .fc-scrollgrid-section-header .fc-col-header-cell {
     background: hsl(var(--secondary) / 0.7);
     backdrop-filter: blur(4px);
   }
@@ -819,15 +670,8 @@
     min-height: var(--korvin-calendar-day-row-min-height);
   }
 
-  .korvin-calendar-shell .fc-timeline-lane,
-  .korvin-calendar-shell .fc-timeline-lane-frame,
-  .korvin-calendar-shell .fc-datagrid-cell-frame {
-    min-height: var(--korvin-calendar-timeline-row-min-height);
-  }
-
   .korvin-calendar-shell .fc-daygrid-event,
-  .korvin-calendar-shell .fc-timegrid-event,
-  .korvin-calendar-shell .fc-timeline-event {
+  .korvin-calendar-shell .fc-timegrid-event {
     box-shadow: none;
   }
 
@@ -1009,45 +853,6 @@
     background: transparent;
   }
 
-  /* Timeline event slugs must not clip their title. */
-  .korvin-calendar-shell .fc-timeline-event {
-    padding: 2px 4px;
-  }
-
-  .korvin-calendar-shell .fc-timeline-event .fc-event-main {
-    overflow: visible;
-  }
-
-  .korvin-calendar-shell .fc-resource-timeline .fc-datagrid-cell-cushion {
-    padding: 0.5rem 0.75rem;
-    font-weight: 600;
-    color: hsl(var(--foreground));
-    /* Resource labels should only take the space their text needs, with at
-       most one line wrap. Anything beyond two lines is clipped with an
-       ellipsis so the resource column never balloons. */
-    white-space: normal;
-    word-break: break-word;
-    line-height: 1.3;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  /* Right-size the resource column to its label content. The default 30%
-     is far wider than the short labels need, leaving the timeline cramped. */
-  .korvin-calendar-shell .fc-resource-timeline .fc-datagrid-cell {
-    max-width: 240px;
-  }
-
-  .korvin-calendar-shell .fc-resource-timeline .fc-datagrid-cell-frame {
-    min-height: var(--korvin-calendar-timeline-row-min-height);
-  }
-
-  .korvin-calendar-shell .fc-timeline-lane:nth-child(odd) {
-    background: hsl(var(--secondary) / 0.18);
-  }
-
   /* Drag-resize handles injected on column dividers and row dividers. */
   .korvin-resize-handle {
     position: absolute;
@@ -1102,13 +907,6 @@
   .korvin-resize-handle:hover,
   .korvin-resize-handle[data-active="true"] {
     background-color: hsl(var(--primary) / 0.12);
-  }
-
-  .korvin-calendar-shell .fc-license-message {
-    border-color: hsl(var(--border));
-    background: hsl(var(--secondary));
-    color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
   }
 
   .korvin-user-menu-trigger:has(.korvin-user-notification-button:hover) {
@@ -1679,9 +1477,8 @@
      it to a korvin-* class here instead of copy-pasting it. */
 
   /* Standard metric-tile grid at the top of every service page. */
-  /* Page-content container: page grids respond to the actual content width —
-     which shrinks when the B.R.O. dock pushes the shell — rather than the
-     viewport, so the layout stays responsive beside the docked panel. */
+  /* Page-content container: page grids respond to the actual content width
+     rather than the viewport. */
   .korvin-shell-content {
     container-type: inline-size;
     container-name: shell;
@@ -1722,6 +1519,39 @@
   /* Uppercase micro-heading (table group headers, stat captions). */
   .korvin-eyebrow {
     @apply text-xs uppercase tracking-[0.08em] text-muted-foreground;
+  }
+
+  /* A secret shown once to copy (the database key, an agent grant's token):
+     selectable in one click, wrapped anywhere. Text size stays at the call site. */
+  .korvin-secret-text {
+    @apply select-all break-all rounded-md border border-border bg-secondary/40 p-3 font-mono;
+  }
+
+  /* While a print sheet (the recovery key) is on screen, printing shows only it,
+     even from inside a dialog over a page. */
+  @media print {
+    body:has(.korvin-print-sheet) * {
+      visibility: hidden;
+    }
+    /* As specific as the rule above, which would otherwise hide the sheet too. */
+    body:has(.korvin-print-sheet) .korvin-print-sheet,
+    body:has(.korvin-print-sheet) .korvin-print-sheet * {
+      visibility: visible;
+    }
+  }
+
+  /* A sheet that exists only on paper (an appointment confirmation), portaled
+     to body: printing shows it alone, with nothing else taking up pages. */
+  .korvin-print-only {
+    display: none;
+  }
+  @media print {
+    body:has(> .korvin-print-only) > :not(.korvin-print-only) {
+      display: none !important;
+    }
+    .korvin-print-only {
+      display: block;
+    }
   }
 
   .korvin-dialog-error-text {

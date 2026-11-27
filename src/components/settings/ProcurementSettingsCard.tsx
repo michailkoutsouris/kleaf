@@ -11,18 +11,17 @@ import {
 import { MoneyInput } from "@/components/ui/money-input";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { saveProcurementSettings } from "@/lib/settings-storage";
 
 /** Ties the header Save button to the form it lives outside of. */
 const FORM_ID = "po-approval-form";
 
 /**
- * Organization Settings → Procurement card (owner/admin). Purchase orders at
- * or over the approval threshold need an owner/admin approval before they can
- * advance status or receive stock. Empty = approvals off.
+ * Organization Settings → Procurement card. Purchase orders at or over the
+ * approval threshold need approving before they can advance status or receive
+ * stock. Empty = approvals off.
  */
 export function ProcurementSettingsCard() {
   const { toast } = useToast();
@@ -41,11 +40,9 @@ export function ProcurementSettingsCard() {
     event.preventDefault();
     setSaving(true);
     try {
-      await rpcMutation(rpcApi.settings.updateProcurementSettings, {
+      await saveProcurementSettings({
         poApprovalThreshold: threshold.trim() === "" ? null : Number(threshold),
-        clientMutationId: createClientMutationId(),
       });
-      invalidateRpc([rpcApi.settings.getSettings]);
       toast({
         title: t("Changes saved"),
         description:
@@ -68,7 +65,7 @@ export function ProcurementSettingsCard() {
     <SettingsSection
       title={t("Procurement approvals")}
       description={t(
-        "Purchase orders at or over this amount need an owner/admin approval before they can advance or receive stock. Leave empty to disable.",
+        "Purchase orders at or over this amount need approval before they can advance or receive stock. Leave empty to disable.",
       )}
       actions={
         // The button sits in the section header, outside the <form>; `form`

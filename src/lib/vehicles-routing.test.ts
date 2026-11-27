@@ -8,17 +8,9 @@ const removeRpcPageRowMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
-  class RpcAuthUnavailableError extends Error {
-    sessionExpired: boolean;
-    constructor(message = "Authentication is unavailable", sessionExpired = false) {
-      super(message);
-      this.sessionExpired = sessionExpired;
-    }
-  }
   return {
     rpcApi: api,
     isRpcConfigured: true,
-    RpcAuthUnavailableError,
     createClientMutationId: () => "cmid-test",
     rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
@@ -33,10 +25,12 @@ vi.mock("@/lib/query-client", () => ({
   removeRpcPageRow: (...args: unknown[]) => removeRpcPageRowMock(...args),
 }));
 
-const VEHICLES_QUERIES = ["pageData.getVehiclesPageData"];
+const VEHICLES_QUERIES = ["pageData.getVehiclesPageData", "vehicles.listVehicles"];
 const APPOINTMENTS_QUERIES = [
   "pageData.getVehiclesPageData",
   "pageData.getAppointmentsPageData",
+  "serviceAppointments.getAvailableSlots",
+  "calendar.listCalendarPageData",
 ];
 
 describe("vehicles server-authoritative routing", () => {
@@ -87,7 +81,7 @@ describe("vehicles server-authoritative routing", () => {
       "vehicles",
       "VEH-1",
     );
-    expect(invalidateRpcMock).toHaveBeenCalledWith(VEHICLES_QUERIES);
+    expect(invalidateRpcMock).toHaveBeenCalledWith([...VEHICLES_QUERIES, ...APPOINTMENTS_QUERIES.slice(1)]);
   });
 
   it("updates vehicle mileage with a mutation id", async () => {
@@ -125,7 +119,7 @@ describe("vehicles server-authoritative routing", () => {
       "repairOrders",
       expect.objectContaining({ id: "ROR-1" }),
     );
-    expect(invalidateRpcMock).toHaveBeenCalledWith(VEHICLES_QUERIES);
+    expect(invalidateRpcMock).toHaveBeenCalledWith([...VEHICLES_QUERIES, "checkInLog.listEntries"]);
   });
 
   it("updates repair order status via the status mutation", async () => {
@@ -141,7 +135,7 @@ describe("vehicles server-authoritative routing", () => {
       status: "in_progress",
       clientMutationId: "cmid-test",
     });
-    expect(invalidateRpcMock).toHaveBeenCalledWith(VEHICLES_QUERIES);
+    expect(invalidateRpcMock).toHaveBeenCalledWith([...VEHICLES_QUERIES, "checkInLog.listEntries"]);
   });
 
   it("creates service appointments with a client APT id and mutation id", async () => {
@@ -169,50 +163,5 @@ describe("vehicles server-authoritative routing", () => {
       expect.objectContaining({ id: "APT-1" }),
     );
     expect(invalidateRpcMock).toHaveBeenCalledWith(APPOINTMENTS_QUERIES);
-  });
-
-  it("updates sales listing status via the status mutation", async () => {
-    rpcMutationMock.mockResolvedValue({ id: "VSL-1", publicId: "VSL-1" });
-    const { updateVehicleSalesListingStatus } = await import(
-      "./vehicles-storage"
-    );
-
-    await updateVehicleSalesListingStatus("VSL-1", "available");
-    expect(rpcMutationMock.mock.calls[0][0]).toBe(
-      "vehicleSalesListings.updateVehicleSalesListingStatus",
-    );
-    expect(rpcMutationMock.mock.calls[0][1]).toEqual({
-      id: "VSL-1",
-      listingStatus: "available",
-      clientMutationId: "cmid-test",
-    });
-    expect(invalidateRpcMock).toHaveBeenCalledWith(VEHICLES_QUERIES);
-  });
-
-  it("creates rental agreements with a client RNT id and mutation id", async () => {
-    rpcMutationMock.mockResolvedValue({ id: "RNT-1", publicId: "RNT-1" });
-    const { saveRentalAgreement } = await import("./vehicles-storage");
-
-    await saveRentalAgreement({
-      vehicleId: "VEH-1",
-      customerId: "CUS-1",
-      pickupAt: "2026-07-02",
-      expectedReturnAt: "2026-07-05",
-      dailyRate: 40,
-      paymentStatus: "unpaid",
-      agreementStatus: "reserved",
-    });
-    const [ref, args] = rpcMutationMock.mock.calls[0];
-    expect(ref).toBe("rentalAgreements.upsertRentalAgreement");
-    expect(String(args.id)).toMatch(/^RNT-/);
-    expect(args.vehicleId).toBe("VEH-1");
-    expect(args.customerId).toBe("CUS-1");
-    expect(args.clientMutationId).toBe("cmid-test");
-    expect(upsertRpcPageRowMock).toHaveBeenCalledWith(
-      "pageData.getVehiclesPageData",
-      "rentals",
-      expect.objectContaining({ id: "RNT-1" }),
-    );
-    expect(invalidateRpcMock).toHaveBeenCalledWith(VEHICLES_QUERIES);
   });
 });

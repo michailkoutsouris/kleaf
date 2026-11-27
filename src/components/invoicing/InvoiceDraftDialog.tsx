@@ -18,7 +18,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { X, Check } from "@/components/ui/phosphor-icons";
+import { X, Check, Save } from "@/components/ui/phosphor-icons";
+import { BUSINESS_PROFILE_PATH, issueFailureToast } from "@/components/invoicing/issue-failure";
 import { useToast } from "@/hooks/use-toast";
 import { getLanguage, t } from "@/lib/i18n";
 import type {
@@ -26,9 +27,15 @@ import type {
   InvoicePaymentMethod,
   InvoiceRecord,
 } from "@/lib/invoices-storage";
+import { businessToday } from "@/lib/formats";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
 
 type InvoiceDraftValues = {
+  /** The owner's choice of invoice or receipt, when the dialog offers one. */
+  kind?: "invoice" | "receipt";
+  /** Saved unnumbered, to issue later. */
+  draft: boolean;
   language: InvoiceLanguage;
   issueDate: string;
   dueDate?: string;
@@ -45,6 +52,10 @@ interface InvoiceDraftDialogProps {
   sourceDetails?: Array<{ label: string; value: ReactNode }>;
   defaultPaymentMethod?: InvoicePaymentMethod;
   requirePaymentMethod?: boolean;
+  /** Offers invoice or receipt, starting from this one (the customer's type calls for it). */
+  documentKind?: "invoice" | "receipt";
+  /** Offers Save draft beside Issue. */
+  allowDraft?: boolean;
   onConfirm: (values: InvoiceDraftValues) => Promise<InvoiceRecord>;
   onCreated?: (invoice: InvoiceRecord) => void;
 }
@@ -58,6 +69,8 @@ const InvoiceDraftDialog = ({
   sourceDetails = [],
   defaultPaymentMethod = "cash",
   requirePaymentMethod = false,
+  documentKind,
+  allowDraft = false,
   onConfirm,
   onCreated,
 }: InvoiceDraftDialogProps) => {
@@ -73,20 +86,26 @@ const InvoiceDraftDialog = ({
   const [notes, setNotes] = useState("");
   const [paymentMethod, setPaymentMethod] =
     useState<InvoicePaymentMethod>(defaultPaymentMethod);
+  const [kind, setKind] = useState(documentKind);
 
   useEffect(() => {
     if (!open) return;
     setCreatedInvoice(null);
     setSubmitting(false);
     setLanguage(getLanguage());
-    setIssueDate(new Date().toISOString().split("T")[0]);
+    setIssueDate(businessToday());
     setDueDate("");
     setNotes("");
     setPaymentMethod(defaultPaymentMethod);
-  }, [defaultPaymentMethod, open]);
+    setKind(documentKind);
+  }, [defaultPaymentMethod, documentKind, open]);
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
+    void submit(false);
+  };
+
+  const submit = async (draft: boolean) => {
     if (!issueDate) {
       toast({
         title: t("Couldn't create invoice"),
@@ -98,6 +117,8 @@ const InvoiceDraftDialog = ({
     setSubmitting(true);
     try {
       const invoice = await onConfirm({
+        ...(kind ? { kind } : {}),
+        draft,
         language,
         issueDate,
         dueDate: dueDate || undefined,
@@ -107,16 +128,13 @@ const InvoiceDraftDialog = ({
       setCreatedInvoice(invoice);
       onCreated?.(invoice);
       toast({
-        title: t("Invoice created"),
-        description: t("The invoice has been created successfully."),
+        title: draft ? t("Draft saved") : t("Invoice created"),
+        description: draft
+          ? t("Issue it from Invoicing once it is ready.")
+          : t("The invoice has been created successfully."),
       });
     } catch (error) {
-      toast({
-        title: t("Couldn't create invoice"),
-        description:
-          error instanceof Error ? error.message : t("Failed to create invoice."),
-        variant: "destructive",
-      });
+      toast(issueFailureToast(t("Couldn't create invoice"), error, () => navigate(BUSINESS_PROFILE_PATH)));
     } finally {
       setSubmitting(false);
     }
@@ -132,7 +150,7 @@ const InvoiceDraftDialog = ({
     <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
       <FormDialogShell
         module="invoicing"
-        title={createdInvoice ? t("Invoice created") : title}
+        title={createdInvoice ? (createdInvoice.documentNumber ? t("Invoice created") : t("Draft saved")) : title}
         description={
           createdInvoice
             ? t("The invoice is ready for preview and download.")
@@ -177,6 +195,20 @@ const InvoiceDraftDialog = ({
                 </dl>
               ) : null}
               <div className="grid gap-4 md:grid-cols-2">
+                {kind ? (
+                  <Field>
+                    <FieldLabel>{t("Document")}</FieldLabel>
+                    <Select value={kind} onValueChange={(value) => setKind(value as "invoice" | "receipt")}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="invoice">{t("Invoice")}</SelectItem>
+                        <SelectItem value="receipt">{t("Receipt")}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                ) : null}
                 <Field>
                   <FieldLabel>
                     {t("Invoice language")}
@@ -191,8 +223,11 @@ const InvoiceDraftDialog = ({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="el">{t("Greek")}</SelectItem>
-                      <SelectItem value="en">{t("English")}</SelectItem>
+                      {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </Field>
@@ -257,9 +292,15 @@ const InvoiceDraftDialog = ({
                 <X />
                 {t("Cancel")}
               </Button>
+              {allowDraft ? (
+                <Button type="button" variant="outline" disabled={submitting} onClick={() => void submit(true)}>
+                  <Save />
+                  {t("Save draft")}
+                </Button>
+              ) : null}
               <Button type="submit" disabled={submitting}>
                 <Check />
-                {submitting ? t("Creating...") : t("Create Invoice")}
+                {submitting ? t("Creating...") : allowDraft ? t("Issue") : t("Create Invoice")}
               </Button>
             </FormDialogFooter>
           </form>

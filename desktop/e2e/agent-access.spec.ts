@@ -1,0 +1,104 @@
+// Agent access in the desktop app (spec stories 125-135): the local connector
+// is off until it is turned on in Settings, and a grant made there lets the
+// bridge an agent's client starts search the catalog, until the business file
+// locks. Packaged (KORVIN_APP), it drives the bridge the package ships, and
+// records its size for docs/adr/0005-mcp-bridge-native-relay.md.
+import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { spawn } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+
+import { clickMenu, createBusinessFile, goTo, launch, PACKAGED, recordMeasurements, unlock, workspace } from "./app";
+
+let space: Awaited<ReturnType<typeof workspace>>;
+let app: ElectronApplication | undefined;
+let page: Page;
+
+test.beforeEach(async () => {
+  space = await workspace();
+});
+test.afterEach(async () => {
+  await app?.close().catch(() => undefined);
+  app = undefined;
+  await space.cleanup();
+});
+
+/** The bridge: the package's, or the one desktop/build.mjs built for running from source. */
+async function bridgePath(app: ElectronApplication) {
+  if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), "lmk-mcp");
+  return fileURLToPath(new URL(`../../worker/build/native/${process.platform}-${process.arch}/lmk-mcp`, import.meta.url));
+}
+
+/** Starts the bridge as an agent's MCP client does and sends it JSON-RPC requests, one per line. */
+function agent(bridge: string, env: Record<string, string>) {
+  const child = spawn(bridge, [], { env: { ...process.env, ...env }, stdio: ["pipe", "pipe", "inherit"] });
+  const lines = createInterface({ input: child.stdout });
+  const waiting = new Map<number, (message: any) => void>();
+  lines.on("line", (line) => {
+    const message = JSON.parse(line);
+    waiting.get(message.id)?.(message);
+  });
+  let id = 0;
+  const request = (method: string, params: Record<string, unknown> = {}) =>
+    new Promise<any>((resolve) => {
+      waiting.set(++id, resolve);
+      child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
+    });
+  const search = async (query: string) => {
+    const { result } = await request("tools/call", { name: "search_catalog", arguments: { query } });
+    return result.isError ? { error: result.content[0].text as string } : { items: JSON.parse(result.content[0].text).items };
+  };
+  return { request, search, stop: () => child.kill() };
+}
+
+test("the local connector is off until turned on, and a grant made in Settings lets the bridge search until the business file locks", async () => {
+  test.skip(process.platform === "win32", "The local connector comes to Windows with its named pipe (#60).");
+  const connectorDir = join(space.dir, "connector");
+  const socket = join(connectorDir, "agent.sock");
+  ({ app, page } = await launch(space.userData, { LMK_CONNECTOR_DIR: connectorDir }));
+  await createBusinessFile(app, page, join(space.dir, "Agents.korvin"));
+  expect(existsSync(socket)).toBe(false);
+
+  await goTo(page, "/settings/organization");
+  const section = page.getByRole("region", { name: "Agent access" });
+  const connector = section.getByRole("switch", { name: "Local connector" });
+  await expect(connector).not.toBeChecked();
+  await connector.click();
+  await expect(connector).toBeChecked();
+  expect(statSync(socket).isSocket()).toBe(true);
+  expect(statSync(connectorDir).mode & 0o777).toBe(0o700);
+
+  await section.getByRole("button", { name: "Create agent grant" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/including sending it to an online AI service/)).toBeVisible();
+  await dialog.getByLabel("Agent name").fill("Claude Desktop");
+  await dialog.getByRole("button", { name: "Create grant" }).click();
+  const token = (await dialog.getByLabel("Token").textContent())!.trim();
+  expect(token).toMatch(/^lmk_/);
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(section.getByText("Claude Desktop")).toBeVisible();
+
+  const bridge = await bridgePath(app);
+  if (PACKAGED) await recordMeasurements({ mcpBridgeBytes: statSync(bridge).size });
+  const client = agent(bridge, { LMK_GRANT: token, LMK_CONNECTOR_DIR: connectorDir });
+  try {
+    const opened = await client.request("initialize", {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "e2e-client", version: "1.0.0" },
+    });
+    expect(opened.result.serverInfo).toEqual({ name: "lm-korvin", version: "1.0.0" });
+    expect(await client.search("anything")).toEqual({ items: [] });
+    await expect(section.getByText(/Last connected from e2e-client 1\.0\.0/)).toBeVisible();
+
+    await clickMenu(app, "lock");
+    expect(await client.search("anything")).toEqual({ error: expect.stringMatching(/^LM Korvin is locked\./) });
+    await unlock(page);
+    // The same agent, with no restart, reads again once the business file is unlocked.
+    await expect.poll(() => client.search("anything")).toEqual({ items: [] });
+  } finally {
+    client.stop();
+  }
+});

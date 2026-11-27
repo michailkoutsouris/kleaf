@@ -18,15 +18,14 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
-import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import { Link } from "react-router-dom";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
+import { LocalCalendarsDialog } from "@/components/calendar/LocalCalendarsDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,10 +72,10 @@ import { type FilterValues } from "@/components/ui/table-filters";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatISO } from "date-fns";
+import { formatDate, formatLocale, formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useToast } from "@/hooks/use-toast";
 import {
   CalendarEventFormValues,
@@ -97,17 +96,14 @@ import {
   deleteCalendarEvent,
   saveCalendarEvent,
 } from "@/lib/calendar-storage";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 
 type CalendarView =
   | "dayGridMonth"
   | "timeGridWeek"
   | "timeGridDay"
-  | "listWeek"
-  | "resourceTimelineDay"
-  | "resourceTimelineWeek"
-  | "resourceTimelineMonth";
+  | "listWeek";
 
 type EventDialogPreset = {
   start?: Date;
@@ -117,13 +113,9 @@ type EventDialogPreset = {
 };
 
 type CalendarSizing = {
-  dayMinWidth: number;
-  eventMinWidth: number;
   minWidth: number;
-  slotMinWidth: number;
   slotHeight: number;
   dayRowMinHeight: number;
-  timelineRowMinHeight: number;
 };
 
 const VIEW_OPTIONS: Array<{ value: CalendarView; label: string }> = [
@@ -131,9 +123,6 @@ const VIEW_OPTIONS: Array<{ value: CalendarView; label: string }> = [
   { value: "timeGridWeek", label: "Week" },
   { value: "timeGridDay", label: "Day" },
   { value: "listWeek", label: "Agenda" },
-  { value: "resourceTimelineDay", label: "Day Timeline" },
-  { value: "resourceTimelineWeek", label: "Week Timeline" },
-  { value: "resourceTimelineMonth", label: "Month Timeline" },
 ];
 
 const DEFAULT_CALENDAR_VIEW: CalendarView = "timeGridWeek";
@@ -144,19 +133,6 @@ const CALENDAR_VIEW_VALUES = new Set<CalendarView>(
 
 function isCalendarView(value: string | null): value is CalendarView {
   return value !== null && CALENDAR_VIEW_VALUES.has(value as CalendarView);
-}
-
-function getCalendarViewStorageKey({
-  organizationId,
-  userId,
-}: {
-  organizationId?: string | null;
-  userId?: string | null;
-} = {}) {
-  const scope = [userId, organizationId].filter(Boolean).join(":");
-  return scope
-    ? `${CALENDAR_VIEW_STORAGE_KEY}:${scope}`
-    : CALENDAR_VIEW_STORAGE_KEY;
 }
 
 function readStoredCalendarView(storageKey = CALENDAR_VIEW_STORAGE_KEY) {
@@ -219,17 +195,8 @@ function clampLayoutValue(value: number, axis: keyof CalendarLayoutOverrides) {
   return Math.round(clampNumber(value, min, max));
 }
 
-function getCalendarLayoutStorageKey({
-  organizationId,
-  userId,
-  view,
-}: {
-  organizationId?: string | null;
-  userId?: string | null;
-  view: CalendarView;
-}) {
-  const scope = [userId, organizationId, view].filter(Boolean).join(":");
-  return `${CALENDAR_LAYOUT_STORAGE_KEY}:${scope}`;
+function getCalendarLayoutStorageKey(view: CalendarView) {
+  return `${CALENDAR_LAYOUT_STORAGE_KEY}:${view}`;
 }
 
 function isFiniteRecord(value: unknown): value is Record<string, number> {
@@ -316,21 +283,11 @@ const CALENDAR_EVENT_GAP = 8;
 const CALENDAR_EVENT_OUTER_PADDING = 48;
 const CALENDAR_BASE_SLOT_HEIGHT = 48;
 const CALENDAR_BASE_DAY_ROW_MIN_HEIGHT = 168;
-const CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT = 56;
 const VIEW_COLUMN_COUNT: Record<CalendarView, number> = {
   dayGridMonth: 7,
   timeGridWeek: 7,
   timeGridDay: 1,
   listWeek: 1,
-  resourceTimelineDay: 12,
-  resourceTimelineWeek: 14,
-  resourceTimelineMonth: 31,
-};
-
-const TIMELINE_SLOT_MIN_WIDTH: Partial<Record<CalendarView, number>> = {
-  resourceTimelineDay: 140,
-  resourceTimelineWeek: 120,
-  resourceTimelineMonth: 88,
 };
 
 function clampNumber(value: number, min: number, max: number) {
@@ -508,47 +465,18 @@ function maxDayGridEventWidth(events: CalendarEventRecord[]) {
 function getCalendarSizing(
   view: CalendarView,
   events: CalendarEventRecord[],
-  resourceCount: number,
 ): CalendarSizing {
-  const eventMinWidth = Math.max(
-    CALENDAR_EVENT_MIN_WIDTH,
-    maxDayGridEventWidth(events),
-  );
-  const timeGridDayWidth = maxTimedEventRowWidth(events);
-  const timelineSlotMinWidth = TIMELINE_SLOT_MIN_WIDTH[view];
-  const dayMinWidth = timelineSlotMinWidth
-    ? timelineSlotMinWidth
-    : view === "dayGridMonth"
+  const dayMinWidth =
+    view === "dayGridMonth"
       ? maxDayGridEventWidth(events)
       : view === "listWeek"
         ? CALENDAR_COLUMN_MIN_WIDTH
-        : timeGridDayWidth;
-  const viewColumnCount = VIEW_COLUMN_COUNT[view];
-  const timelineMinWidth = timelineSlotMinWidth
-    ? Math.max(
-        eventMinWidth + 280,
-        timelineSlotMinWidth * viewColumnCount + 280,
-      )
-    : null;
+        : maxTimedEventRowWidth(events);
 
   return {
-    dayMinWidth,
-    eventMinWidth,
-    minWidth: Math.max(
-      320,
-      timelineMinWidth ?? dayMinWidth * viewColumnCount + 88,
-    ),
-    slotMinWidth: clampNumber(
-      timelineSlotMinWidth ?? Math.ceil(eventMinWidth / 2),
-      timelineSlotMinWidth ?? 140,
-      520,
-    ),
+    minWidth: Math.max(320, dayMinWidth * VIEW_COLUMN_COUNT[view] + 88),
     slotHeight: CALENDAR_BASE_SLOT_HEIGHT,
     dayRowMinHeight: CALENDAR_BASE_DAY_ROW_MIN_HEIGHT,
-    timelineRowMinHeight:
-      resourceCount > 8
-        ? CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT + 8
-        : CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT,
   };
 }
 
@@ -590,30 +518,17 @@ function sourceTitle(source: CalendarSourceRecord | undefined) {
   return source ? t(source.title) : t("Calendar");
 }
 
-function calendarLocale() {
-  return getLanguage() === "el" ? "el-GR" : "en-US";
-}
-
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  const locale = calendarLocale();
-  if (allDay) {
-    return date.toLocaleDateString(locale, {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
-  }
-  return date.toLocaleString(locale, {
+  return formatDate(date, {
     day: "2-digit",
     month: "long",
     year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+    ...(allDay ? {} : { hour: "2-digit", minute: "2-digit" }),
   });
 }
 
@@ -1198,14 +1113,12 @@ function CalendarEventDialog({
 function CalendarEventDetailDialog({
   event,
   calendars,
-  canEdit,
   onClose,
   onEdit,
   onDeleted,
 }: {
   event: CalendarEventRecord | null;
   calendars: CalendarSourceRecord[];
-  canEdit: boolean;
   onClose: () => void;
   onEdit: (event: CalendarEventRecord) => void;
   onDeleted: () => void;
@@ -1213,7 +1126,7 @@ function CalendarEventDetailDialog({
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
   const calendar = calendars.find((source) => source.id === event?.calendarId);
-  const canModifyCustomEvent = Boolean(event && event.source === "custom" && canEdit);
+  const canModifyCustomEvent = Boolean(event && event.source === "custom");
 
   const handleDelete = async () => {
     if (!event?.recordId || event.source !== "custom") {
@@ -1550,31 +1463,6 @@ function collectCalendarColumns(
     return [];
   }
 
-  if (view.startsWith("resourceTimeline")) {
-    const headerCells = Array.from(
-      root.querySelectorAll<HTMLElement>(
-        ".fc-timeline-header-row:last-of-type .fc-timeline-slot",
-      ),
-    );
-    if (headerCells.length === 0) {
-      return [];
-    }
-    const sections = collectColsAcrossSections(root, headerCells.length);
-
-    return headerCells.map((cell, index) => {
-      const date = readDateAttr(cell);
-      const dateKey = date ? date.toISOString() : `slot-${index}`;
-      return {
-        key: `slot:${dateKey}`,
-        index,
-        headerEl: cell,
-        colEls: sections.map((cols) => cols[index]).filter(Boolean),
-        isTimeAxis: false,
-        date,
-      };
-    });
-  }
-
   // dayGridMonth, timeGridWeek, timeGridDay all use `.fc-col-header-cell`.
   const headerCells = Array.from(
     root.querySelectorAll<HTMLElement>(".fc-col-header-cell"),
@@ -1626,21 +1514,6 @@ function collectCalendarRows(
     });
   }
 
-  if (view.startsWith("resourceTimeline")) {
-    const rows = Array.from(
-      root.querySelectorAll<HTMLElement>(".fc-timeline-lane.fc-resource"),
-    );
-    return rows.map((rowEl, index) => {
-      const resourceId = rowEl.getAttribute("data-resource-id") ?? `${index}`;
-      return {
-        key: `resource:${resourceId}`,
-        index,
-        rowEl,
-        rowDate: null,
-      };
-    });
-  }
-
   // For timeGridWeek / timeGridDay we expose a single uniform "slot" row
   // resize handle on the first slot lane — dragging it adjusts all slot
   // heights together (per-slot resize would be visually meaningless because
@@ -1679,19 +1552,16 @@ function autoFitColumnWidth(
       ? maxDayGridEventWidth(matching)
       : maxDayGridEventWidth(events);
   }
-  if (view === "timeGridWeek" || view === "timeGridDay") {
-    if (!descriptor.date) return maxTimedEventRowWidth(events);
-    const dayOfWeek = descriptor.date.getDay();
-    const matching = events.filter((event) => {
-      const start = new Date(event.start);
-      return start.getDay() === dayOfWeek;
-    });
-    return matching.length > 0
-      ? maxTimedEventRowWidth(matching)
-      : maxTimedEventRowWidth(events);
-  }
-  // Resource timeline: keep the slot's natural minimum width.
-  return TIMELINE_SLOT_MIN_WIDTH[view] ?? CALENDAR_COLUMN_MIN_WIDTH;
+  // timeGridWeek / timeGridDay
+  if (!descriptor.date) return maxTimedEventRowWidth(events);
+  const dayOfWeek = descriptor.date.getDay();
+  const matching = events.filter((event) => {
+    const start = new Date(event.start);
+    return start.getDay() === dayOfWeek;
+  });
+  return matching.length > 0
+    ? maxTimedEventRowWidth(matching)
+    : maxTimedEventRowWidth(events);
 }
 
 // Max number of events landing on any single calendar day within the given set
@@ -1702,7 +1572,7 @@ function maxEventsInDay(events: CalendarEventRecord[]): number {
   for (const event of events) {
     const date = new Date(event.start);
     if (Number.isNaN(date.getTime())) continue;
-    const key = date.toISOString().slice(0, 10);
+    const key = formatISO(date, { representation: "date" }); // the calendar shows days in the computer's zone
     perDay.set(key, (perDay.get(key) ?? 0) + 1);
   }
   let max = 0;
@@ -1735,21 +1605,13 @@ function autoFitRowHeight(
       CALENDAR_LAYOUT_ROW_MAX_PX,
     );
   }
-  if (view === "timeGridWeek" || view === "timeGridDay") {
-    return CALENDAR_BASE_SLOT_HEIGHT;
-  }
-  if (view.startsWith("resourceTimeline")) {
-    return CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT;
-  }
-  return CALENDAR_BASE_TIMELINE_ROW_MIN_HEIGHT;
+  return CALENDAR_BASE_SLOT_HEIGHT;
 }
 
 function startOfWeekUtc(date: Date) {
   const d = new Date(date);
-  // Match `firstDay={1}` (Monday) — go back to the most recent Monday.
-  const day = d.getDay();
-  const diff = (day + 6) % 7;
-  d.setDate(d.getDate() - diff);
+  // Match FullCalendar's `firstDay`: go back to the most recent first day of the week.
+  d.setDate(d.getDate() - ((d.getDay() - weekStartsOn() + 7) % 7));
   d.setHours(0, 0, 0, 0);
   return d;
 }
@@ -1804,8 +1666,6 @@ const CalendarService = () => {
   const calendarRef = useRef<FullCalendar | null>(null);
   const calendarShellRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
-  const { activeOrganizationId, hasOrganization, user } = useAuth();
-  const { canEdit } = useOrgRole();
   const [range, setRange] = useState(() => getCalendarRangeForDate());
   const [calendarTitle, setCalendarTitle] = useState("");
   const [currentView, setCurrentView] = useState<CalendarView>(
@@ -1815,7 +1675,7 @@ const CalendarService = () => {
     CalendarSourceId[]
   >([]);
   const [showAllCalendars, setShowAllCalendars] = useState(false);
-  const [hasInitializedCalendars, setHasInitializedCalendars] = useState(false);
+  const seenCalendarIds = useRef(new Set<CalendarSourceId>());
   const [stableData, setStableData] = useState<CalendarPageData>();
   const [hasLoadedCalendarPageData, setHasLoadedCalendarPageData] =
     useState(false);
@@ -1826,28 +1686,13 @@ const CalendarService = () => {
   const [selectedEvent, setSelectedEvent] =
     useState<CalendarEventRecord | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [localCalendarsOpen, setLocalCalendarsOpen] = useState(false);
   const [layoutOverrides, setLayoutOverrides] = useState<CalendarLayoutOverrides>(
     EMPTY_CALENDAR_LAYOUT_OVERRIDES,
   );
 
-  const calendarViewStorageKey = useMemo(
-    () =>
-      getCalendarViewStorageKey({
-        organizationId: activeOrganizationId,
-        userId: user?.baUserId,
-      }),
-    [activeOrganizationId, user?.baUserId],
-  );
-
-  const calendarLayoutStorageKey = useMemo(
-    () =>
-      getCalendarLayoutStorageKey({
-        organizationId: activeOrganizationId,
-        userId: user?.baUserId,
-        view: currentView,
-      }),
-    [activeOrganizationId, currentView, user?.baUserId],
-  );
+  const calendarViewStorageKey = CALENDAR_VIEW_STORAGE_KEY;
+  const calendarLayoutStorageKey = getCalendarLayoutStorageKey(currentView);
 
   // Restore the saved per-column / per-row sizes whenever the current view
   // (or scope) changes so each view keeps its own custom layout.
@@ -1930,7 +1775,6 @@ const CalendarService = () => {
   const { data: calendarData, isPending: isInitialLoading } = useRpcQuery(
     api.calendar.listCalendarPageData,
     queryArgs,
-    { enabled: hasOrganization },
   );
 
   useEffect(() => {
@@ -1951,12 +1795,17 @@ const CalendarService = () => {
     [calendars],
   );
 
+  // Calendars that show by default are selected when they first appear: on the
+  // first load, and when the owner adds a local calendar.
   useEffect(() => {
-    if (!hasInitializedCalendars && calendars.length > 0) {
-      setSelectedCalendarIds([...getDefaultVisibleCalendarIds(calendars)]);
-      setHasInitializedCalendars(true);
+    const fresh = calendars.filter((calendar) => !seenCalendarIds.current.has(calendar.id));
+    if (fresh.length === 0) return;
+    fresh.forEach((calendar) => seenCalendarIds.current.add(calendar.id));
+    const shown = [...getDefaultVisibleCalendarIds(fresh)];
+    if (shown.length > 0) {
+      setSelectedCalendarIds((current) => [...new Set([...current, ...shown])]);
     }
-  }, [calendars, hasInitializedCalendars]);
+  }, [calendars]);
 
   const activeCalendarIds = showAllCalendars
     ? allCalendarIds
@@ -1973,20 +1822,9 @@ const CalendarService = () => {
     () => visibleEvents.map(toFullCalendarEvent),
     [visibleEvents],
   );
-  const resources = useMemo(
-    () =>
-      calendars
-        .filter((calendar) => selectedCalendarSet.has(calendar.id))
-        .map((calendar) => ({
-          id: calendar.id,
-          title: sourceTitle(calendar),
-          eventColor: calendar.color,
-        })),
-    [calendars, selectedCalendarSet],
-  );
   const calendarSizing = useMemo(
-    () => getCalendarSizing(currentView, visibleEvents, resources.length),
-    [currentView, resources.length, visibleEvents],
+    () => getCalendarSizing(currentView, visibleEvents),
+    [currentView, visibleEvents],
   );
   const calendarShellStyle = useMemo(
     () =>
@@ -1994,7 +1832,6 @@ const CalendarService = () => {
         "--korvin-calendar-min-width": `${calendarSizing.minWidth}px`,
         "--korvin-calendar-slot-height": `${calendarSizing.slotHeight}px`,
         "--korvin-calendar-day-row-min-height": `${calendarSizing.dayRowMinHeight}px`,
-        "--korvin-calendar-timeline-row-min-height": `${calendarSizing.timelineRowMinHeight}px`,
       }) as CSSProperties,
     [calendarSizing],
   );
@@ -2302,9 +2139,6 @@ const CalendarService = () => {
   };
 
   const handleSelect = (selection: DateSelectArg) => {
-    if (!canEdit) {
-      return;
-    }
     openAddEvent({
       start: selection.start,
       end: selection.end,
@@ -2329,7 +2163,7 @@ const CalendarService = () => {
     allDay: boolean,
     revert: () => void,
   ) => {
-    if (!canEdit || rawEvent.source !== "custom" || !rawEvent.recordId || !start) {
+    if (rawEvent.source !== "custom" || !rawEvent.recordId || !start) {
       revert();
       return;
     }
@@ -2404,16 +2238,12 @@ const CalendarService = () => {
   };
 
   useSetPageActions(
-    hasOrganization ? (
-      <div className="flex flex-wrap items-center gap-2">
-        {canEdit ? (
-          <Button onClick={() => openAddEvent()}>
-            <AnimatedAddIcon />
-            {t("Add Event")}
-          </Button>
-        ) : null}
-      </div>
-    ) : null,
+    <div className="flex flex-wrap items-center gap-2">
+      <Button onClick={() => openAddEvent()}>
+        <AnimatedAddIcon />
+        {t("Add Event")}
+      </Button>
+    </div>,
   );
 
   const selectedCount = activeCalendarIds.length;
@@ -2433,19 +2263,13 @@ const CalendarService = () => {
             contentHeightClassName="h-[520px]"
           />
         }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t("Create your organization first to use the operations calendar.")}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Visible Events")}
               value={
                 <span className="font-mono tabular-nums">
-                  {visibleCount.toLocaleString()}
+                  {formatNumber(visibleCount)}
                 </span>
               }
               icon={Eye}
@@ -2454,7 +2278,7 @@ const CalendarService = () => {
               title={t("All Events")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.totalEvents ?? events.length).toLocaleString()}
+                  {formatNumber(metrics?.totalEvents ?? events.length)}
                 </span>
               }
               icon={CalendarGlyph}
@@ -2463,7 +2287,7 @@ const CalendarService = () => {
               title={t("Upcoming Events")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.upcomingEvents ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.upcomingEvents ?? 0)}
                 </span>
               }
               icon={Clock}
@@ -2472,7 +2296,7 @@ const CalendarService = () => {
               title={t("Selected Calendars")}
               value={
                 <span className="font-mono tabular-nums">
-                  {selectedCount.toLocaleString()}
+                  {formatNumber(selectedCount)}
                 </span>
               }
               icon={ListFilter}
@@ -2489,7 +2313,7 @@ const CalendarService = () => {
             filters={calendarFilterSections}
             filterValues={calendarFilterValues}
             onFiltersChange={handleCalendarFiltersChange}
-            summary={`${t("Showing")} ${visibleCount.toLocaleString()} ${t("of")} ${events.length.toLocaleString()} ${t("events")}`}
+            summary={`${t("Showing")} ${formatNumber(visibleCount)} ${t("of")} ${formatNumber(events.length)} ${t("events")}`}
             trailing={
               <>
                 <DataTableDisplayPanel className="w-64">
@@ -2507,6 +2331,15 @@ const CalendarService = () => {
                     />
                   </div>
                 </DataTableDisplayPanel>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("Local calendars")}
+                  onClick={() => setLocalCalendarsOpen(true)}
+                >
+                  <CalendarGlyph className="h-4 w-4" />
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
@@ -2635,27 +2468,22 @@ const CalendarService = () => {
                   timeGridPlugin,
                   listPlugin,
                   interactionPlugin,
-                  resourceTimelinePlugin,
                 ]}
-                schedulerLicenseKey={
-                  import.meta.env.VITE_FULLCALENDAR_SCHEDULER_LICENSE_KEY ||
-                  "CC-Attribution-NonCommercial-NoDerivatives"
-                }
                 initialView={currentView}
                 headerToolbar={false}
                 height="auto"
                 nowIndicator
-                selectable={canEdit}
-                editable={canEdit}
-                eventStartEditable={canEdit}
-                eventDurationEditable={canEdit}
+                selectable
+                editable
+                eventStartEditable
+                eventDurationEditable
                 selectMirror
-                firstDay={1}
+                firstDay={weekStartsOn()}
+                locale={formatLocale()}
                 slotMinTime="06:00:00"
                 slotMaxTime="22:00:00"
                 eventMinHeight={26}
                 eventShortHeight={26}
-                resources={resources}
                 events={fullCalendarEvents}
                 datesSet={handleDatesSet}
                 select={handleSelect}
@@ -2680,24 +2508,6 @@ const CalendarService = () => {
                     dayMaxEvents: false,
                     dayMaxEventRows: false,
                   },
-                  resourceTimelineDay: {
-                    slotDuration: "01:00:00",
-                    eventMinWidth: calendarSizing.eventMinWidth,
-                    slotMinWidth: calendarSizing.slotMinWidth,
-                    resourceAreaWidth: "180px",
-                  },
-                  resourceTimelineWeek: {
-                    slotDuration: "12:00:00",
-                    eventMinWidth: calendarSizing.eventMinWidth,
-                    slotMinWidth: calendarSizing.slotMinWidth,
-                    resourceAreaWidth: "180px",
-                  },
-                  resourceTimelineMonth: {
-                    slotDuration: { days: 1 },
-                    eventMinWidth: calendarSizing.eventMinWidth,
-                    slotMinWidth: calendarSizing.slotMinWidth,
-                    resourceAreaWidth: "180px",
-                  },
                 }}
               />
             </div>
@@ -2711,29 +2521,26 @@ const CalendarService = () => {
         </div>
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <CalendarEventDialog
-          open={eventDialogOpen}
-          event={editingEvent}
-          preset={dialogPreset}
-          calendars={calendars}
-          defaultCalendarId={activeCalendarIds[0] ?? "custom"}
-          onClose={() => {
-            setEventDialogOpen(false);
-            setEditingEvent(undefined);
-            setDialogPreset(undefined);
-          }}
-          onSaved={() => {
-            setEditingEvent(undefined);
-            setDialogPreset(undefined);
-          }}
-        />
-      ) : null}
+      <CalendarEventDialog
+        open={eventDialogOpen}
+        event={editingEvent}
+        preset={dialogPreset}
+        calendars={calendars}
+        defaultCalendarId={activeCalendarIds[0] ?? "custom"}
+        onClose={() => {
+          setEventDialogOpen(false);
+          setEditingEvent(undefined);
+          setDialogPreset(undefined);
+        }}
+        onSaved={() => {
+          setEditingEvent(undefined);
+          setDialogPreset(undefined);
+        }}
+      />
 
       <CalendarEventDetailDialog
         event={selectedEvent}
         calendars={calendars}
-        canEdit={canEdit}
         onClose={() => setSelectedEvent(null)}
         onEdit={(event) => {
           setSelectedEvent(null);
@@ -2742,6 +2549,12 @@ const CalendarService = () => {
           setEventDialogOpen(true);
         }}
         onDeleted={() => setSelectedEvent(null)}
+      />
+
+      <LocalCalendarsDialog
+        open={localCalendarsOpen}
+        calendars={calendars}
+        onClose={() => setLocalCalendarsOpen(false)}
       />
 
       <CalendarExportDialog

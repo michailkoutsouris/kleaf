@@ -1,30 +1,19 @@
 // Audit / history log of business actions (create/update/delete) on the main
 // entities — drives the Operations → History page and its reversal engine.
 //
-// Recording is best-effort and idempotent: it inserts ONE activity_log row per
-// (org, clientMutationId, entity, action) via onConflictDoNothing, so a retried
-// local-first mutation logs exactly once, and a logging failure never breaks the
-// host mutation (errors are swallowed + logged).
+// ../local/activity.ts records the entries; this module describes the entities.
 //
-// The ENTITY_REGISTRY also encodes the reversal model used by activityReverse.ts:
+// The ENTITY_REGISTRY also encodes the reversal model (../local/reverse.ts):
 //  - `reversible`  — whether the History "Reverse" action is offered. Entities
-//    that carry stock / accounting / external side-effects (sales, invoices,
-//    purchase orders, inventory items, repair orders) are LOGGED but undone
-//    through their own dedicated modules, never auto-reversed here.
+//    that carry stock or money (inventory items, customer sales, invoices,
+//    purchase orders, repair orders) are undone by their own strategies in
+//    ../local/reverse.ts: compensating stock movements, never a silent
+//    overwrite, and an undo the records no longer allow is refused.
 //  - `blockRefs`   — other rows that, while live, must BLOCK reverse-of-create
-//    (they would be orphaned — e.g. a sale that needs its customer; a booking
-//    with a submitted tax record).
+//    (they would be orphaned — e.g. a sale that needs its customer).
 //  - `cascadeRefs` — owned child rows soft-deleted together with the entity.
-import { and, eq } from "drizzle-orm";
-import type { Db } from "../db/client";
-import { activityLog } from "../db/schema";
 
 export type ActivityAction = "create" | "update" | "delete" | "reverse";
-
-export interface ActivityActor {
-  userId?: string | null;
-  name?: string | null;
-}
 
 export interface EntityRef {
   table: string; // SQL (snake_case) table name
@@ -78,7 +67,7 @@ export const toSnakeRow = (
 };
 
 // ── entity registry ─────────────────────────────────────────────────────────
-// Reversible master/leaf entities first, then logged-only side-effect entities.
+// Master/leaf entities first, then the stock and money entities and the rest.
 export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   customer: {
     type: "customer",
@@ -88,7 +77,6 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     blockRefs: [
       { table: "customer_sales", column: "customer_id", label: "sale" },
       { table: "customer_sales", column: "customer_public_id", label: "sale" },
-      { table: "sales", column: "customer_id", label: "POS sale" },
       { table: "invoices", column: "source_public_id", label: "invoice" },
       { table: "vehicles", column: "customer_id", label: "vehicle" },
       { table: "vehicles", column: "customer_public_id", label: "vehicle" },
@@ -100,6 +88,9 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "vehicle_sales_listings", column: "sold_to_customer_public_id", label: "vehicle sale" },
       { table: "rental_agreements", column: "customer_id", label: "rental" },
       { table: "rental_agreements", column: "customer_public_id", label: "rental" },
+      { table: "leads", column: "customer_public_id", label: "lead" },
+      { table: "quotes", column: "customer_public_id", label: "quote" },
+      { table: "vehicle_check_ins", column: "customer_public_id", label: "check-in entry" },
     ],
     cascadeRefs: [],
   },
@@ -171,18 +162,26 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   price_list: {
     type: "price_list",
     table: "price_lists",
-    reversible: false,
+    reversible: true,
     label: (r) => firstOf(r.name, r.publicId),
-    blockRefs: [],
+    blockRefs: [{ table: "customers", column: "price_list_id", label: "customer" }],
     cascadeRefs: [{ table: "price_list_items", column: "price_list_public_id" }],
   },
   lead: {
     type: "lead",
     table: "leads",
-    reversible: false,
+    reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [{ table: "lead_activities", column: "lead_public_id" }],
+  },
+  lead_activity: {
+    type: "lead_activity",
+    table: "lead_activities",
+    reversible: true,
+    label: (r) => firstOf(r.body, r.kind, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
   },
   product_service: {
     type: "product_service",
@@ -213,32 +212,44 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   vehicle_sales_listing: {
     type: "vehicle_sales_listing",
     table: "vehicle_sales_listings",
+    // Reversible until the vehicle is sold: the sale recorded a customer sale.
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
+    selfBlock: { column: "listing_status", blockedValues: ["sold"], label: "sold vehicle sales listing" },
   },
   rental_agreement: {
     type: "rental_agreement",
     table: "rental_agreements",
+    // Reversible until it is completed (closing it recorded a customer sale).
+    // Its automatic check-in entry goes and comes back with it.
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
-    cascadeRefs: [],
+    cascadeRefs: [{ table: "vehicle_check_ins", column: "related_public_id" }],
+    selfBlock: { column: "agreement_status", blockedValues: ["completed"], label: "completed rental agreement" },
   },
   booking: {
     type: "booking",
     table: "bookings",
     reversible: true,
     label: (r) => firstOf(r.guestName, r.platformBookingId, r.publicId),
-    blockRefs: [
-      { table: "tax_submissions", column: "booking_id", label: "tax submission" },
-      { table: "mydata_submissions", column: "booking_id", label: "myDATA submission" },
-    ],
-    cascadeRefs: [{ table: "booking_documents", column: "booking_id" }],
+    blockRefs: [],
+    cascadeRefs: [],
   },
 
-  // ── logged, but NOT auto-reversible (undo via their own modules) ───────────
+  // A serial's warranty and notes; its status moves only with stock movements.
+  inventory_serial: {
+    type: "inventory_serial",
+    table: "inventory_serials",
+    reversible: true,
+    label: (r) => firstOf(r.serialNumber, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
+  },
+
+  // ── stock and money entities (undone by their own strategies), then the rest ──
   inventory_item: {
     type: "inventory_item",
     table: "inventory_items",
@@ -267,6 +278,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     blockRefs: [
       { table: "invoices", column: "source_sale_public_id", label: "invoice" },
       { table: "invoices", column: "source_public_id", label: "invoice" },
+      { table: "fiscal_documents", column: "customer_sale_public_id", label: "recorded fiscal document" },
     ],
     cascadeRefs: [],
   },
@@ -298,7 +310,9 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     type: "repair_order",
     table: "repair_orders",
     // Reversible until physical/financial side effects: consumed part lines
-    // block, and an invoiced RO blocks (it spawned a customer sale).
+    // block, and so does a completed RO (it took its parts out of stock) or an
+    // invoiced one (it spawned a customer sale). Its automatic check-in entry
+    // goes and comes back with it.
     reversible: true,
     label: (r) => firstOf(r.publicId),
     blockRefs: [
@@ -309,8 +323,39 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         where: '"consumed_from_stock" = true',
       },
     ],
-    cascadeRefs: [{ table: "repair_order_items", column: "repair_order_id" }],
-    selfBlock: { column: "status", blockedValues: ["invoiced"], label: "invoiced repair order" },
+    cascadeRefs: [
+      { table: "repair_order_items", column: "repair_order_id" },
+      { table: "vehicle_check_ins", column: "related_public_id" },
+    ],
+    selfBlock: { column: "status", blockedValues: ["completed", "invoiced"], label: "completed or invoiced repair order" },
+  },
+  vehicle_check_in: {
+    type: "vehicle_check_in",
+    table: "vehicle_check_ins",
+    // A vehicle's arrival and departure: nothing references it.
+    reversible: true,
+    label: (r) => firstOf(r.vehiclePlate, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
+  },
+  fiscal_document: {
+    type: "fiscal_document",
+    table: "fiscal_documents",
+    // Entered by the owner and never verified: undo restores the record as it was.
+    reversible: true,
+    label: (r) => firstOf(r.documentNumber, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
+  },
+  recurring_expense: {
+    type: "recurring_expense",
+    table: "recurring_expenses",
+    // A template: the expenses it posted are their own purchase orders, so
+    // nothing references it and undoing a post's due-date move is a plain restore.
+    reversible: true,
+    label: (r) => firstOf(r.name, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
   },
   register_closure: {
     type: "register_closure",
@@ -326,9 +371,19 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   personnel: {
     type: "personnel",
     table: "personnel",
-    // Self-contained HR record — nothing references personnel rows.
+    // A staff member: undoing its creation waits until its shifts are gone.
     reversible: true,
     label: (r) => firstOf(r.full_name, r.fullName, r.publicId),
+    blockRefs: [{ table: "work_shifts", column: "personnel_public_id", label: "shift" }],
+    cascadeRefs: [],
+  },
+
+  work_shift: {
+    type: "work_shift",
+    table: "work_shifts",
+    // A worked shift: nothing references it.
+    reversible: true,
+    label: (r) => firstOf(r.date && `${str(r.date)} ${str(r.startTime)}–${str(r.endTime)}`, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
   },
@@ -339,6 +394,16 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
+    cascadeRefs: [],
+  },
+
+  // A local calendar: its creation is not undone while events are on it.
+  calendar_source: {
+    type: "calendar_source",
+    table: "calendar_sources",
+    reversible: true,
+    label: (r) => firstOf(r.title, r.publicId),
+    blockRefs: [{ table: "calendar_events", column: "calendar_id", label: "calendar event" }],
     cascadeRefs: [],
   },
 
@@ -363,95 +428,3 @@ export const activityLabel = (entityType: string, row: Record<string, any> | nul
   const d = ENTITY_REGISTRY[entityType];
   return (d ? d.label(row) : firstOf(row.publicId)) || str(row.publicId);
 };
-
-// ── recording ───────────────────────────────────────────────────────────────
-
-export interface RecordActivityArgs {
-  organizationId: string;
-  actor?: ActivityActor;
-  action: ActivityAction;
-  entityType: string;
-  entityPublicId?: string | null;
-  entityLabel?: string | null;
-  before?: unknown;
-  after?: unknown;
-  clientMutationId?: string | null;
-  reversalOfId?: string | null;
-  now?: number;
-}
-
-/**
- * Append one activity_log row. Idempotent on (org, clientMutationId, entity,
- * action). Best-effort: any failure is logged and swallowed so it can never
- * break the business mutation it is recording.
- */
-export async function recordActivity(db: Db, args: RecordActivityArgs): Promise<void> {
-  try {
-    const actorName = firstOf(args.actor?.name) || null;
-    await db
-      .insert(activityLog)
-      .values({
-        organizationId: args.organizationId,
-        createdAt: args.now ?? Date.now(),
-        actorUserId: args.actor?.userId || null,
-        actorName,
-        action: args.action,
-        entityType: args.entityType,
-        entityPublicId: args.entityPublicId || null,
-        entityLabel: args.entityLabel || null,
-        before: (args.before ?? null) as any,
-        after: (args.after ?? null) as any,
-        clientMutationId: args.clientMutationId || null,
-        reversalOfId: args.reversalOfId || null,
-      })
-      .onConflictDoNothing({
-        target: [
-          activityLog.organizationId,
-          activityLog.clientMutationId,
-          activityLog.entityPublicId,
-          activityLog.action,
-        ],
-      });
-  } catch (err) {
-    console.error("[activity] recordActivity failed:", err);
-  }
-}
-
-// Minimal slice of RpcCtx the convenience logger needs (keeps handler call sites
-// to a single line and avoids importing the full ctx type here).
-export interface ActivityCtx {
-  db: Db;
-  session: { organizationId: string; userId: string; user?: { name?: string | null; email?: string | null } };
-  args: Record<string, any>;
-}
-
-/**
- * Log a create/update/delete from inside a mutation handler. Derives the org,
- * actor, publicId, label and clientMutationId from the handler context; the
- * entity row used for the label/publicId is `after` (falling back to `before`).
- */
-export async function logEntityActivity(
-  ctx: ActivityCtx,
-  input: {
-    action: Exclude<ActivityAction, "reverse">;
-    entityType: string;
-    before?: Record<string, any> | null;
-    after?: Record<string, any> | null;
-  },
-): Promise<void> {
-  const row = input.after ?? input.before ?? null;
-  await recordActivity(ctx.db, {
-    organizationId: ctx.session.organizationId,
-    actor: {
-      userId: ctx.session.userId,
-      name: ctx.session.user?.name ?? ctx.session.user?.email ?? null,
-    },
-    action: input.action,
-    entityType: input.entityType,
-    entityPublicId: row?.publicId ?? null,
-    entityLabel: activityLabel(input.entityType, row),
-    before: toSnakeRow(input.before),
-    after: toSnakeRow(input.after),
-    clientMutationId: ctx.args?.clientMutationId ?? null,
-  });
-}

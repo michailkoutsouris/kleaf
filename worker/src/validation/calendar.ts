@@ -45,4 +45,16 @@ export const calendarSchemas: Record<string, z.ZodTypeAny> = {
   "calendar.deleteCalendarEvent": z
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
+  "calendar.upsertCalendar": z
+    .object({
+      ...mutationBase,
+      id: optionalIdArg,
+      title: shortText,
+      color: z.string().max(32).optional().nullable(),
+      defaultVisible: z.boolean().optional(),
+    })
+    .passthrough(),
+  "calendar.deleteCalendar": z
+    .object({ ...mutationBase, id: idArg })
+    .passthrough(),
 };

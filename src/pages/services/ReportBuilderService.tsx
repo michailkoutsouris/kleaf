@@ -14,14 +14,8 @@ import {
   YAxis,
 } from "recharts";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
-import {
-  PremiumFeatureLockedState,
-  usePremiumFeatureAccess,
-} from "@/components/billing/PremiumFeatureBadge";
 import { ExportReportsDialog } from "@/components/reports/ExportReportsDialog";
 import { SaveReportDialog } from "@/components/reports/SaveReportDialog";
-import { SchedulesSection } from "@/components/reports/SchedulesSection";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -84,11 +78,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useToast } from "@/hooks/use-toast";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -106,6 +99,8 @@ import {
   type ReportSourceDef,
   type SavedReportRecord,
   deleteReport,
+  formatReportValue,
+  reportSummary,
   saveReport,
 } from "@/lib/reports-storage";
 
@@ -231,7 +226,7 @@ function ReportChart({
   result: ReportResult;
   valueLabel: string;
   groupLabel: string;
-  fmt: (v: number) => string;
+  fmt: (v: number, currency: string | null) => string;
 }) {
   const data = result.rows.map((r) => ({ label: r.label, value: r.value, count: r.count }));
   const config: ChartConfig = { value: { label: valueLabel, color: ACCENT } };
@@ -249,9 +244,9 @@ function ReportChart({
         </TableHeader>
         <TableBody>
           {result.rows.map((r) => (
-            <TableRow key={r.key}>
+            <TableRow key={`${r.key}:${r.currency ?? ""}`}>
               <TableCell className="font-medium">{r.label}</TableCell>
-              <TableCell className="text-right tabular-nums">{fmt(r.value)}</TableCell>
+              <TableCell className="text-right tabular-nums">{fmt(r.value, r.currency)}</TableCell>
               <TableCell className="text-right tabular-nums text-muted-foreground">{r.count}</TableCell>
             </TableRow>
           ))}
@@ -317,26 +312,16 @@ function ReportChart({
 
 // ── page ─────────────────────────────────────────────────────────────────────
 export default function ReportBuilderService() {
-  const { hasOrganization, user } = useAuth();
-  const { canEdit } = useOrgRole();
   const { toast } = useToast();
-  const { formatAmount } = useOrganizationCurrency();
-  const {
-    hasFeature,
-    isPending: entitlementsPending,
-    isResolved: entitlementsResolved,
-  } = usePremiumFeatureAccess();
-  const canUseReportBuilder = !entitlementsResolved || hasFeature("reportBuilder");
+  const { currencyCode } = useOrganizationCurrency();
 
   const { data: catalog, isPending: catalogLoading } = useRpcQuery<ReportCatalog>(
     api.reports.getReportSchema,
     {},
-    { enabled: hasOrganization && canUseReportBuilder },
   );
   const { data: savedData } = useRpcQuery<SavedReportRecord[]>(
     api.reports.listReports,
     {},
-    { enabled: hasOrganization && canUseReportBuilder },
   );
   const saved = useMemo(() => savedData ?? [], [savedData]);
 
@@ -350,12 +335,10 @@ export default function ReportBuilderService() {
 
   // Combined Export action in the navbar (top-right).
   useSetPageActions(
-    canUseReportBuilder ? (
-      <Button type="button" size="sm" variant="outline" onClick={() => setExportOpen(true)}>
-        <Export className="mr-1 h-4 w-4" />
-        {t("Export")}
-      </Button>
-    ) : null,
+    <Button type="button" size="sm" variant="outline" onClick={() => setExportOpen(true)}>
+      <Export className="mr-1 h-4 w-4" />
+      {t("Export")}
+    </Button>,
   );
 
   useEffect(() => {
@@ -396,14 +379,11 @@ export default function ReportBuilderService() {
   const { data: result, isFetching } = useRpcQuery<ReportResult>(
     api.reports.getReportData,
     (query ?? {}) as unknown as Record<string, unknown>,
-    { enabled: hasOrganization && canUseReportBuilder && !!query },
+    { enabled: !!query },
   );
 
   const isMoney = metricDef?.money ?? false;
-  const fmt = useCallback(
-    (v: number) => (isMoney ? formatAmount(v) : v.toLocaleString()),
-    [isMoney, formatAmount],
-  );
+  const fmt = useCallback((v: number, currency: string | null) => formatReportValue(v, currency, isMoney), [isMoney]);
   const valueLabel = useMemo(() => {
     if (!metricDef) return t("Value");
     if (metricDef.field === "__count") return t("Number of records");
@@ -412,12 +392,13 @@ export default function ReportBuilderService() {
   const groupLabel = groupDim ? t(groupDim.label) : t("Group");
 
   const summary = useMemo(() => {
-    const rows = result?.rows ?? [];
-    const total = result?.meta.total ?? 0;
-    const groups = result?.meta.count ?? 0;
-    const records = rows.reduce((s, r) => s + r.count, 0);
-    return { total, groups, records, average: groups > 0 ? total / groups : 0 };
-  }, [result]);
+    if (!result) return null;
+    return {
+      ...reportSummary(result, isMoney, currencyCode),
+      groups: result.meta.count,
+      records: result.rows.reduce((s, r) => s + r.count, 0),
+    };
+  }, [result, isMoney, currencyCode]);
 
   // Config summary lines (save dialog + shared shape).
   const configSummary = useMemo(() => {
@@ -500,23 +481,6 @@ export default function ReportBuilderService() {
     }
   };
 
-  if (hasOrganization === false) {
-    return <OrganizationRequiredState />;
-  }
-
-  if (entitlementsResolved && !canUseReportBuilder) {
-    return (
-      <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.reports}
-        kicker={t("Operations")}
-        title={t("Reports")}
-        description={t("Build charts and export from your business data")}
-      >
-        <PremiumFeatureLockedState feature="reportBuilder" />
-      </ServicePageShell>
-    );
-  }
-
   const aggOptions = metricDef?.aggs ?? ["sum"];
   const hasRows = (result?.rows.length ?? 0) > 0;
   const activePreset = DATE_PRESETS.find((p) => { const r = p.range(); return r.from === state?.from && r.to === state?.to; })?.key;
@@ -529,14 +493,14 @@ export default function ReportBuilderService() {
       kicker={t("Operations")}
       title={t("Reports")}
       description={t("Build charts and export from your business data")}
-      showInitialSkeleton={(catalogLoading && !catalog) || entitlementsPending}
+      showInitialSkeleton={catalogLoading && !catalog}
       initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
       metrics={
         <div className="korvin-metric-grid">
-          <MetricTile title={t("Total")} value={result ? (isMoney ? formatAmount(summary.total) : summary.total.toLocaleString()) : "—"} icon={Coins} />
-          <MetricTile title={t("Average")} value={result ? (isMoney ? formatAmount(summary.average) : Math.round(summary.average).toLocaleString()) : "—"} icon={Calculator} />
-          <MetricTile title={t("Groups")} value={result ? summary.groups.toLocaleString() : "—"} icon={ChartBar} />
-          <MetricTile title={t("Records")} value={result ? summary.records.toLocaleString() : "—"} icon={Hash} />
+          <MetricTile title={t("Total")} value={summary?.total ?? "—"} icon={Coins} />
+          <MetricTile title={t("Average")} value={summary?.average ?? "—"} icon={Calculator} />
+          <MetricTile title={t("Groups")} value={summary ? formatNumber(summary.groups) : "—"} icon={ChartBar} />
+          <MetricTile title={t("Records")} value={summary ? formatNumber(summary.records) : "—"} icon={Hash} />
         </div>
       }
     >
@@ -557,12 +521,10 @@ export default function ReportBuilderService() {
                   <RefreshCw className="mr-1.5 h-4 w-4" />
                   {t("Reset")}
                 </Button>
-                {canEdit ? (
-                  <Button type="button" onClick={() => setSaveOpen(true)} disabled={!query}>
-                    <FloppyDisk className="mr-1.5 h-4 w-4" />
-                    {editingId ? t("Update report") : t("Save report")}
-                  </Button>
-                ) : null}
+                <Button type="button" onClick={() => setSaveOpen(true)} disabled={!query}>
+                  <FloppyDisk className="mr-1.5 h-4 w-4" />
+                  {editingId ? t("Update report") : t("Save report")}
+                </Button>
                 <CollapsibleTrigger asChild>
                   <Button
                     variant="ghost"
@@ -652,7 +614,7 @@ export default function ReportBuilderService() {
                           source={state.source}
                           filter={f}
                           dims={source.filters}
-                          enabled={hasOrganization}
+                          enabled
                           onChange={(next) => patch({ filters: state.filters.map((x, xi) => (xi === i ? next : x)) })}
                           onRemove={() => patch({ filters: state.filters.filter((_, xi) => xi !== i) })}
                         />
@@ -680,11 +642,9 @@ export default function ReportBuilderService() {
                       {saved.map((r) => (
                         <li key={r.publicId} className={`flex items-center justify-between rounded-md px-2 py-1.5 ${editingId === r.publicId ? "bg-muted" : "hover:bg-muted/60"}`}>
                           <button type="button" className="flex-1 truncate text-left text-base font-medium" onClick={() => loadSaved(r)}>{r.name}</button>
-                          {canEdit ? (
-                            <DataTableIconActionButton type="button" tone="danger" className="shrink-0" onClick={() => onDelete(r)} aria-label={t("Delete report")}>
-                              <Trash2 className="h-4 w-4" />
-                            </DataTableIconActionButton>
-                          ) : null}
+                          <DataTableIconActionButton type="button" tone="danger" className="shrink-0" onClick={() => onDelete(r)} aria-label={t("Delete report")}>
+                            <Trash2 className="h-4 w-4" />
+                          </DataTableIconActionButton>
                         </li>
                       ))}
                     </ul>
@@ -733,9 +693,6 @@ export default function ReportBuilderService() {
             </div>
           </div>
         </div>
-
-        {/* scheduled emails & threshold alerts (cron-delivered) */}
-        <SchedulesSection saved={saved} canEdit={canEdit} defaultRecipient={user?.email} />
       </div>
 
       <SaveReportDialog
@@ -752,7 +709,7 @@ export default function ReportBuilderService() {
         onOpenChange={setExportOpen}
         saved={saved}
         catalog={catalog}
-        formatAmount={formatAmount}
+        currencyCode={currencyCode}
       />
     </ServicePageShell>
   );

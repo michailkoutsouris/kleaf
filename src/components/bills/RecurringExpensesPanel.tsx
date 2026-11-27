@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   getCoreRowModel,
   useReactTable,
@@ -47,20 +47,20 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTableAmountText } from "@/components/ui/data-table-content";
 import "@/components/ui/data-table/types";
-import { useQuery } from "@tanstack/react-query";
-import { rpcQueryKey } from "@/lib/rpc-hooks";
+import { Badge } from "@/components/ui/badge";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { useAuth } from "@/context/AuthContext";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import {
   deleteRecurringExpense,
   generateRecurringExpenseBill,
-  getRecurringExpenses,
   saveRecurringExpense,
   type RecurringExpenseRecord,
   type Supplier as CoreSupplier,
 } from "@/lib/storage";
+import { businessToday, formatDate } from "@/lib/formats";
 
 const NO_SUPPLIER = "none";
 
@@ -75,31 +75,29 @@ const cadenceLabel = (c: Cadence) =>
   })[c];
 
 interface RecurringExpensesPanelProps {
-  canManage?: boolean;
   suppliers?: CoreSupplier[];
 }
 
 export default function RecurringExpensesPanel({
-  canManage = false,
   suppliers = [],
 }: RecurringExpensesPanelProps) {
-  const { hasOrganization, activeOrganizationId } = useAuth();
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<RecurringExpenseRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [sectionOpen, setSectionOpen] = useState(false);
 
-  const { data } = useQuery({
-    queryKey: rpcQueryKey(
-      api.recurringExpenses.listRecurringExpenses,
-      activeOrganizationId,
-      {},
-    ),
-    queryFn: () => getRecurringExpenses(),
-    enabled: hasOrganization,
-  });
+  const { data } = useRpcQuery<RecurringExpenseRecord[]>(
+    api.recurringExpenses.listRecurringExpenses,
+    {},
+  );
   const expenses = useMemo(() => data ?? [], [data]);
+  const today = businessToday();
+  const [sectionOpen, setSectionOpen] = useState(false);
+  // Opens when any is due, so the due ones show; posting the last one leaves it open.
+  const anyDue = expenses.some((e) => e.nextDueDate <= today);
+  useEffect(() => {
+    if (anyDue) setSectionOpen(true);
+  }, [anyDue]);
 
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
@@ -113,7 +111,7 @@ export default function RecurringExpensesPanel({
     setName("");
     setAmount("");
     setCadence("monthly");
-    setNextDueDate(new Date().toISOString().slice(0, 10));
+    setNextDueDate(businessToday());
     setSupplierId(NO_SUPPLIER);
     setDialogOpen(true);
   };
@@ -199,7 +197,7 @@ export default function RecurringExpensesPanel({
     }
   };
 
-  const today = new Date().toISOString().slice(0, 10);
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
 
   const columns = useMemo<ColumnDef<RecurringExpenseRecord>[]>(() => {
     const defs: ColumnDef<RecurringExpenseRecord>[] = [
@@ -237,7 +235,7 @@ export default function RecurringExpensesPanel({
         cell: ({ row }) => (
           <div className="text-right">
             <DataTableAmountText>
-              €{Number(row.original.amount).toFixed(2)}
+              {formatAmount(row.original.amount)}
             </DataTableAmountText>
           </div>
         ),
@@ -251,14 +249,11 @@ export default function RecurringExpensesPanel({
           <DataTableColumnHeader column={column} label={t("Next due")} />
         ),
         cell: ({ row }) => (
-          <span
-            className={
-              row.original.nextDueDate <= today
-                ? "font-medium text-amber-600 dark:text-amber-500"
-                : undefined
-            }
-          >
-            {row.original.nextDueDate}
+          <span className="flex items-center gap-2">
+            {formatDate(row.original.nextDueDate)}
+            {row.original.nextDueDate <= today ? (
+              <Badge variant="warning">{t("Due now")}</Badge>
+            ) : null}
           </span>
         ),
         enableSorting: false,
@@ -266,43 +261,45 @@ export default function RecurringExpensesPanel({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const expense = row.original;
-          const due = expense.nextDueDate <= today;
-          return (
-            <div className="flex items-center justify-end gap-1.5">
-              <Button
-                variant={due ? "default" : "outline"}
-                size="sm"
-                disabled={busyId === expense.id}
-                onClick={() => handleGenerate(expense)}
-              >
-                <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                {t("Create bill")}
-              </Button>
-              <DataTableIconActionButton
-                tone="danger"
-                aria-label={t("Delete")}
-                disabled={busyId === expense.id}
-                onClick={() => handleDelete(expense)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </DataTableIconActionButton>
-            </div>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 200,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => {
+        const expense = row.original;
+        const due = expense.nextDueDate <= today;
+        return (
+          // Its buttons act on the row; they don't also open it for editing.
+          <div
+            className="flex items-center justify-end gap-1.5"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Button
+              variant={due ? "default" : "outline"}
+              size="sm"
+              disabled={busyId === expense.id}
+              onClick={() => handleGenerate(expense)}
+            >
+              <RefreshCw className="mr-1 h-3.5 w-3.5" />
+              {t("Create bill")}
+            </Button>
+            <DataTableIconActionButton
+              tone="danger"
+              aria-label={t("Delete")}
+              disabled={busyId === expense.id}
+              onClick={() => handleDelete(expense)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </DataTableIconActionButton>
+          </div>
+        );
+      },
+      enableSorting: false,
+      enableHiding: false,
+      size: 200,
+    });
 
     return defs;
-  }, [canManage, busyId, today]);
+  }, [busyId, today, currencyCode]);
 
   const table = useReactTable({
     data: expenses,
@@ -326,12 +323,10 @@ export default function RecurringExpensesPanel({
               </CardDescription>
             </div>
             <div className="flex items-center gap-2 sm:shrink-0">
-              {canManage ? (
-                <Button variant="outline" onClick={openCreate}>
-                  <Plus className="mr-1.5 h-4 w-4" />
-                  {t("Add recurring expense")}
-                </Button>
-              ) : null}
+              <Button variant="outline" onClick={openCreate}>
+                <Plus className="mr-1.5 h-4 w-4" />
+                {t("Add recurring expense")}
+              </Button>
               <CollapsibleTrigger asChild>
                 <Button
                   variant="ghost"
@@ -362,7 +357,7 @@ export default function RecurringExpensesPanel({
           table={table}
           className="gap-0"
           hidePagination
-          onRowClick={canManage ? (expense) => openEdit(expense) : undefined}
+          onRowClick={(expense) => openEdit(expense)}
         />
               )}
             </CardContent>

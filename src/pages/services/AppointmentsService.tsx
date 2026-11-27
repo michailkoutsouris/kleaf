@@ -6,15 +6,14 @@ import {
   Tag,
 } from "@/components/ui/phosphor-icons";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import PotentialSalesManager from "@/components/appointments/PotentialSalesManager";
 import AppointmentDialog from "@/components/appointments/AppointmentDialog";
 import ClosureDialog from "@/components/appointments/ClosureDialog";
 import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedule";
-import { BookableServicesSettings } from "@/components/appointments/BookableServicesSettings";
+import { AppointmentDurationsSettings } from "@/components/appointments/AppointmentDurationsSettings";
 import { StaffClosuresSettings } from "@/components/appointments/StaffClosuresSettings";
 import { PersonnelAvailabilitySection } from "@/components/personnel/PersonnelAvailabilitySection";
-import { BookingSettingsCard } from "@/components/settings/BookingSettingsCard";
+import { ScheduleSettingsCard } from "@/components/appointments/ScheduleSettingsCard";
 import {
   OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
@@ -30,10 +29,9 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
 import {
@@ -47,7 +45,7 @@ import type {
   ServiceAppointmentRecord,
 } from "@/lib/appointments-storage";
 import { api } from "@/lib/rpc-api";
-import type { AppointmentBookingPolicy } from "@/lib/appointment-scheduling";
+import type { ScheduleSettings } from "@/lib/appointment-scheduling";
 
 type AppointmentsPageData = {
   appointments: ServiceAppointmentRecord[];
@@ -62,24 +60,12 @@ type ProductsServicesPageData = {
 };
 
 type AppointmentSettingsData = {
-  booking?: Pick<
-    AppointmentBookingPolicy,
-    "slotMinutes" | "backToBack" | "bufferMinutes" | "anchorMode"
-  >;
+  schedule?: ScheduleSettings;
 };
 
-type TabValue =
-  | "appointments"
-  | "potential-sales"
-  | "staff-schedules"
-  | "public-booking";
+type TabValue = "appointments" | "potential-sales" | "schedule-settings";
 
-const VALID_TABS: TabValue[] = [
-  "appointments",
-  "potential-sales",
-  "staff-schedules",
-  "public-booking",
-];
+const VALID_TABS: TabValue[] = ["appointments", "potential-sales", "schedule-settings"];
 
 function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
   return appointments.filter(
@@ -91,8 +77,6 @@ function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
 }
 
 const AppointmentsService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
 
   useEffect(() => {
     document.title = `LM Korvin - ${t("Appointments")}`;
@@ -123,32 +107,27 @@ const AppointmentsService = () => {
   } = useRpcQuery(
     api.pageData.getAppointmentsPageData,
     {},
-    { enabled: hasOrganization },
   );
 
   const { data: productsPageData, isPending: productsInitialLoading } =
     useRpcQuery(
       api.pageData.getProductsServicesPageData,
       {},
-      { enabled: hasOrganization },
     );
   const { data: personnelRows, isPending: personnelInitialLoading } =
     useRpcQuery<ConvexPersonnelRow[]>(
       api.personnel.listPersonnel,
       {},
-      { enabled: hasOrganization },
     );
   const { data: locationRows, isPending: locationsInitialLoading } =
     useRpcQuery<LocationRecord[]>(
       api.locations.listLocations,
       {},
-      { enabled: hasOrganization },
     );
   const { data: appointmentSettingsData } =
     useRpcQuery<AppointmentSettingsData>(
       api.settings.getSettings,
       {},
-      { enabled: hasOrganization },
     );
 
   const appointmentsData = appointmentsPageData as
@@ -259,16 +238,13 @@ const AppointmentsService = () => {
   };
 
   const addAction = useMemo(() => {
-    if (!hasOrganization || !canEdit) {
-      return null;
-    }
     return activeTab === "appointments" ? (
       <Button onClick={openAddAppointment}>
         <AnimatedAddIcon />
         {t("Add Appointment")}
       </Button>
     ) : null;
-  }, [activeTab, canEdit, hasOrganization]);
+  }, [activeTab]);
 
   useSetPageActions(addAction);
 
@@ -276,13 +252,10 @@ const AppointmentsService = () => {
     <>
       <ServicePageShell
         backgroundClassName={OPERATION_PAGE_ACCENTS.appointments}
-        kicker={t("Staff scheduling and online booking")}
+        kicker={t("Staff scheduling")}
         title={t("Appointments")}
-        description={t(
-          "Manage staff availability, services, appointments and public booking",
-        )}
+        description={t("Manage staff availability, services and appointments")}
         showInitialSkeleton={
-          hasOrganization &&
           (appointmentsInitialLoading ||
             productsInitialLoading ||
             personnelInitialLoading ||
@@ -294,21 +267,13 @@ const AppointmentsService = () => {
             metricsGridClassName="korvin-metric-grid"
           />
         }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to schedule staff and accept bookings.",
-            )}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Appointments")}
               value={
                 <span className="font-mono tabular-nums">
-                  {regularAppointments.length.toLocaleString()}
+                  {formatNumber(regularAppointments.length)}
                 </span>
               }
               icon={CalendarGlyph}
@@ -317,9 +282,9 @@ const AppointmentsService = () => {
               title={t("Upcoming This Week")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(
+                  {formatNumber(
                     appointmentsData?.metrics?.upcomingThisWeek ?? 0
-                  ).toLocaleString()}
+                  )}
                 </span>
               }
               icon={CalendarGlyph}
@@ -328,7 +293,7 @@ const AppointmentsService = () => {
               title={t("Open Appointments")}
               value={
                 <span className="font-mono tabular-nums">
-                  {countOpenAppointments(regularAppointments).toLocaleString()}
+                  {formatNumber(countOpenAppointments(regularAppointments))}
                 </span>
               }
               icon={CheckCircle2}
@@ -337,7 +302,7 @@ const AppointmentsService = () => {
               title={t("Available Appointment Topics")}
               value={
                 <span className="font-mono tabular-nums">
-                  {availablePotentialSalesCount.toLocaleString()}
+                  {formatNumber(availablePotentialSalesCount)}
                 </span>
               }
               icon={Tag}
@@ -358,11 +323,8 @@ const AppointmentsService = () => {
               <TabsTrigger value="potential-sales">
                 {t("Appointment topics")} ({potentialSalesCount})
               </TabsTrigger>
-              <TabsTrigger value="staff-schedules">
-                {t("Staff schedules")}
-              </TabsTrigger>
-              <TabsTrigger value="public-booking">
-                {t("Public booking")}
+              <TabsTrigger value="schedule-settings">
+                {t("Schedule settings")}
               </TabsTrigger>
             </TabsList>
 
@@ -373,8 +335,7 @@ const AppointmentsService = () => {
                 personnel={personnel}
                 services={catalog}
                 locations={locations}
-                canManage={canEdit}
-                bookingPolicy={appointmentSettingsData?.booking}
+                bookingPolicy={appointmentSettingsData?.schedule}
                 onEdit={openEditAppointment}
                 onEditClosure={openEditClosure}
                 onCreate={openAppointmentAt}
@@ -384,57 +345,43 @@ const AppointmentsService = () => {
 
             <TabsContent value="potential-sales" className="space-y-4">
               {/* PotentialSalesManager renders this tab's own header. */}
-              <PotentialSalesManager items={catalog} canManage={canEdit} />
+              <PotentialSalesManager items={catalog} />
             </TabsContent>
 
-            <TabsContent value="staff-schedules" className="space-y-6">
-              {/* PersonnelAvailabilitySection renders this tab's own header. */}
-              <PersonnelAvailabilitySection
-                personnel={personnel}
-                canEdit={canEdit}
-              />
-              <StaffClosuresSettings
-                personnel={personnel}
-                canEdit={canEdit}
-              />
-            </TabsContent>
-
-            <TabsContent value="public-booking" className="space-y-4">
-              {/* BookableServicesSettings renders this tab's own header. */}
-              <BookableServicesSettings services={catalog} canEdit={canEdit} />
-              <BookingSettingsCard />
+            <TabsContent value="schedule-settings" className="space-y-6">
+              {/* Each section below renders its own header. */}
+              <ScheduleSettingsCard />
+              <PersonnelAvailabilitySection personnel={personnel} />
+              <StaffClosuresSettings personnel={personnel} />
+              <AppointmentDurationsSettings services={catalog} />
             </TabsContent>
           </Tabs>
         </div>
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <AppointmentDialog
-          open={appointmentDialogOpen}
-          onClose={closeAppointmentDialog}
-          appointment={editingAppointment}
-          customers={customers}
-          personnel={personnel}
-          services={catalog}
-          initialStart={initialStart}
-          initialEnd={initialEnd}
-          initialPersonnelId={initialPersonnelId}
-          initialLocationId={initialLocationId}
-        />
-      ) : null}
+      <AppointmentDialog
+        open={appointmentDialogOpen}
+        onClose={closeAppointmentDialog}
+        appointment={editingAppointment}
+        customers={customers}
+        personnel={personnel}
+        services={catalog}
+        initialStart={initialStart}
+        initialEnd={initialEnd}
+        initialPersonnelId={initialPersonnelId}
+        initialLocationId={initialLocationId}
+      />
 
-      {hasOrganization && canEdit ? (
-        <ClosureDialog
-          open={closureDialogOpen}
-          onClose={closeClosureDialog}
-          closure={editingClosure}
-          personnel={personnel}
-          initialStart={closureStart}
-          initialEnd={closureEnd}
-          initialPersonnelId={closurePersonnelId}
-          initialLocationId={closureLocationId}
-        />
-      ) : null}
+      <ClosureDialog
+        open={closureDialogOpen}
+        onClose={closeClosureDialog}
+        closure={editingClosure}
+        personnel={personnel}
+        initialStart={closureStart}
+        initialEnd={closureEnd}
+        initialPersonnelId={closurePersonnelId}
+        initialLocationId={closureLocationId}
+      />
 
     </>
   );

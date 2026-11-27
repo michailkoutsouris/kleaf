@@ -19,6 +19,8 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+
 const customers: Customer[] = [
   {
     id: "CUS-AAAABBBB",

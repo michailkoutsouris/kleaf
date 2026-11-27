@@ -13,16 +13,12 @@ import {
   Home,
   Menu,
   PanelLeftClose,
-  Robot,
   Search,
   X,
 } from "@/components/ui/phosphor-icons";
 
 import BrandLogo from "@/components/BrandLogo";
 import CommandPalette from "@/components/CommandPalette";
-import { NotificationCenter } from "@/components/NotificationCenter";
-import OrganizationSwitcher from "@/components/OrganizationSwitcher";
-import { useBro } from "@/context/BroContext";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { Button } from "@/components/ui/button";
 import { AnimatedIcon } from "@/components/ui/animated-action-icon";
@@ -37,7 +33,7 @@ import { usePageActions } from "@/context/PageActionsContext";
 import { usePageBackground } from "@/context/PageBackgroundContext";
 import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
 import {
-  BRO_KEY,
+  DASHBOARD_CODE,
   DASHBOARD_KEY,
   MAX_NAV_SHORTCUTS,
   PEEK_HOLD_MS,
@@ -49,7 +45,6 @@ import {
   isTextEntryElement,
   navIndexFromCode,
   navKeyLabelForIndex,
-  pageTargetFromCode,
   tabIndexFromCode,
 } from "@/lib/keyboard-macros";
 import { t, useLanguage } from "@/lib/i18n";
@@ -92,7 +87,6 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { path: "/dashboard", icon: Home, label: "Dashboard", section: "Core" },
-  { path: "/bro", icon: Robot, label: "B.R.O. Agent", section: "Core" },
   {
     path: "/operations",
     icon: SECTION_IDENTITY_ICONS.operations,
@@ -401,13 +395,9 @@ const Layout = ({ children }: LayoutProps) => {
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     getInitialSidebarCollapsed,
   );
-  // B.R.O. is a full page (route /bro) reached from the left sidebar; its nav
-  // item only shows once the server confirms the agent is enabled.
-  const { enabled: broEnabled } = useBro();
 
   const backgroundClassName = pageBackground?.className ?? undefined;
   const backgroundGradient = pageBackground?.gradient ?? undefined;
@@ -437,19 +427,16 @@ const Layout = ({ children }: LayoutProps) => {
     );
 
     return {
-      // The B.R.O. entry only appears once the server confirms the agent is on.
-      Core: NAV_ITEMS.filter(
-        (item) => item.section === "Core" && (item.path !== "/bro" || broEnabled),
-      ),
+      Core: NAV_ITEMS.filter((item) => item.section === "Core"),
       Operations: operationItems.filter(
         (item) => !item.operationId || pinnedOperationSet.has(item.operationId),
       ),
       hasPinnedOperationModules,
     };
-  }, [pinnedOperationSet, broEnabled]);
+  }, [pinnedOperationSet]);
 
-  // Keyboard macro shortcut map: Dashboard = D, B.R.O. = B (mnemonic letters, off
-  // the QWERTY tab row), and the operations MODULES numbered 1..9,0 top-to-bottom
+  // Keyboard macro shortcut map: Dashboard = D (a mnemonic letter, off the
+  // QWERTY tab row), and the operations MODULES numbered 1..9,0 top-to-bottom
   // — numbering starts at the first module, skipping the "All Operations" landing.
   // `keys` drives the reveal overlay; `modulePaths` is what a number key targets.
   const navMacro = useMemo(() => {
@@ -459,9 +446,6 @@ const Layout = ({ children }: LayoutProps) => {
 
     const keys = new Map<string, string>();
     keys.set("/dashboard", DASHBOARD_KEY);
-    if (broEnabled) {
-      keys.set("/bro", BRO_KEY);
-    }
     modulePaths.forEach((path, index) => {
       const label = navKeyLabelForIndex(index);
       // Only the first MAX_NAV_SHORTCUTS modules get a number; the rest stay bare.
@@ -470,14 +454,12 @@ const Layout = ({ children }: LayoutProps) => {
       }
     });
     return { keys, modulePaths };
-  }, [groupedNav, broEnabled]);
+  }, [groupedNav]);
 
   // Refs so the window-level shortcut engine reads current values without
   // re-subscribing on every pin/route change.
   const modulePathsRef = useRef(navMacro.modulePaths);
   modulePathsRef.current = navMacro.modulePaths;
-  const broEnabledRef = useRef(broEnabled);
-  broEnabledRef.current = broEnabled;
   // `useNavigate`'s identity changes on every navigation (it closes over the
   // location), so the engine reads it through a ref to subscribe only once.
   const navigateRef = useRef(navigate);
@@ -565,7 +547,7 @@ const Layout = ({ children }: LayoutProps) => {
 
   // ── Keyboard macro actions ─────────────────────────────────────────────
   // While the MASTER modifier is held (the provider drives the overlays):
-  //   master+1..9,0 → operations pages · master+D/B → Dashboard/B.R.O.
+  //   master+1..9,0 → operations pages · master+D → Dashboard
   //   master+letter row → the current page's tabs (Cmd/Ctrl skip Q/W — the
   //   browser owns Cmd+Q and Cmd/Ctrl+W and a page cannot cancel them)
   //   master+Backspace → previous page: tap toggles, hold peeks (release snaps
@@ -619,11 +601,9 @@ const Layout = ({ children }: LayoutProps) => {
         return;
       }
 
-      const pageTarget = pageTargetFromCode(event.code);
-      if (pageTarget) {
+      if (event.code === DASHBOARD_CODE) {
         event.preventDefault();
-        if (pageTarget === "dashboard") navigateRef.current("/dashboard");
-        else if (broEnabledRef.current) navigateRef.current("/bro");
+        navigateRef.current("/dashboard");
         return;
       }
 
@@ -684,13 +664,7 @@ const Layout = ({ children }: LayoutProps) => {
   useEffect(() => {
     setMobileOpen(false);
     setCommandPaletteOpen(false);
-    setNotificationCenterOpen(false);
   }, [location.pathname]);
-
-  const handleNotificationOpen = useCallback(() => {
-    setMobileOpen(false);
-    setNotificationCenterOpen(true);
-  }, []);
 
   const handleSearchOpen = useCallback(() => {
     setCommandPaletteOpen(true);
@@ -765,7 +739,9 @@ const Layout = ({ children }: LayoutProps) => {
                     : "w-full min-w-0 justify-start gap-2.5 px-3 text-left",
                 )}
                 onClick={handleSearchOpen}
-                aria-label={t("Search")}
+                // The rail shows only the icon; open, the visible label names the button.
+                aria-label={sidebarCollapsed ? t("Search") : undefined}
+                aria-keyshortcuts="Control+K Meta+K"
               >
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                   <AnimatedIcon icon={Search} className="h-5 w-5" />
@@ -776,7 +752,8 @@ const Layout = ({ children }: LayoutProps) => {
                   </span>
                 ) : null}
                 {!sidebarCollapsed ? (
-                  <kbd className="rounded border border-border px-1.5 py-0.5 text-[0.64rem]">
+                  // Not part of the name: aria-keyshortcuts announces it.
+                  <kbd aria-hidden="true" className="rounded border border-border px-1.5 py-0.5 text-[0.64rem]">
                     Ctrl+K
                   </kbd>
                 ) : null}
@@ -813,10 +790,7 @@ const Layout = ({ children }: LayoutProps) => {
             sidebarCollapsed ? "flex flex-col items-center gap-2" : "space-y-2",
           )}
         >
-          <SidebarUserPopup
-            collapsed={sidebarCollapsed}
-            onNotificationOpen={handleNotificationOpen}
-          />
+          <SidebarUserPopup collapsed={sidebarCollapsed} />
         </div>
       </aside>
 
@@ -829,7 +803,7 @@ const Layout = ({ children }: LayoutProps) => {
         {/* ── Navbar ────────────────────────────────────────────────── */}
         <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
           <div className="flex w-full items-center justify-between gap-2 px-[var(--layout-pad)] py-3 sm:gap-3 lg:pl-3">
-            {/* Left: mobile menu + store info */}
+            {/* Left: mobile menu */}
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger asChild>
@@ -867,7 +841,7 @@ const Layout = ({ children }: LayoutProps) => {
                         data-icon-target="true"
                         className="h-10 w-full min-w-0 justify-start gap-2.5 px-3 text-left"
                         onClick={handleSearchOpenFromMobile}
-                        aria-label={t("Search")}
+                        aria-keyshortcuts="Control+K Meta+K"
                       >
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                           <AnimatedIcon icon={Search} className="h-5 w-5" />
@@ -875,7 +849,7 @@ const Layout = ({ children }: LayoutProps) => {
                         <span className="min-w-0 flex-1 truncate">
                           {t("Search")}
                         </span>
-                        <kbd className="hidden rounded border border-border px-1.5 py-0.5 text-[0.64rem] sm:inline-flex">
+                        <kbd aria-hidden="true" className="hidden rounded border border-border px-1.5 py-0.5 text-[0.64rem] sm:inline-flex">
                           Ctrl+K
                         </kbd>
                       </Button>
@@ -908,18 +882,11 @@ const Layout = ({ children }: LayoutProps) => {
                       </div>
                     </VerticalScrollFades>
                     <div className="space-y-2 border-t border-border p-4 pt-3">
-                      <SidebarUserPopup
-                        collapsed={false}
-                        onNotificationOpen={handleNotificationOpen}
-                      />
+                      <SidebarUserPopup collapsed={false} />
                     </div>
                   </div>
                 </SheetContent>
               </Sheet>
-
-              <div className="flex min-w-0 flex-1 overflow-hidden">
-                <OrganizationSwitcher />
-              </div>
             </div>
 
             {/* Right: page-level actions */}
@@ -955,10 +922,6 @@ const Layout = ({ children }: LayoutProps) => {
       <CommandPalette
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
-      />
-      <NotificationCenter
-        open={notificationCenterOpen}
-        onOpenChange={setNotificationCenterOpen}
       />
     </div>
   );

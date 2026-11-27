@@ -1,7 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import {
   ArrowLeft,
   Building2,
@@ -20,7 +18,6 @@ import {
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import PurchaseHistory from "@/components/customers/PurchaseHistory";
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
@@ -28,7 +25,6 @@ import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAv
 import {
   CustomerCountryFigure,
   CustomerSegmentBadge,
-  formatCustomerCurrency,
   formatCustomerDate,
   getCustomerAddress,
   getCustomerTypeMeta,
@@ -49,14 +45,14 @@ import {
 import { MetricTile } from "@/components/ui/metric-tile";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, LoadingState } from "@/components/ui/state";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { useOrgRole } from "@/hooks/useOrgRole";
-import { getLanguage, t } from "@/lib/i18n";
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { formatDate, formatLocale } from "@/lib/formats";
+import { businessCountryAlpha3 } from "@/lib/business-countries";
+import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { Customer, CustomerSaleRecord } from "@/lib/storage";
+import { updateCustomerAvatar, type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
 import { formatPhoneDisplayValue, normalizePhoneToE164 } from "@/shared/phone";
@@ -121,7 +117,7 @@ function mapCustomerRecord(row: CustomerQueryRecord): Customer {
     address: row.address ?? null,
     city: row.city ?? null,
     postal_code: row.postalCode ?? null,
-    country: row.country ?? "GRC",
+    country: row.country || businessCountryAlpha3(),
     customer_since: row.customerSince ?? toIsoOrNow(row.createdAt),
     last_purchase_date: row.lastPurchaseDate ?? null,
     total_purchases: Number(row.totalPurchases ?? 0),
@@ -139,11 +135,10 @@ function mapCustomerRecord(row: CustomerQueryRecord): Customer {
 }
 
 const CustomerDetailPage = () => {
+  const { formatAmount } = useOrganizationCurrency();
   const navigate = useNavigate();
   const { customerId } = useParams();
-  const { hasOrganization } = useAuth();
   const { toast } = useToast();
-  const { canEdit } = useOrgRole();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
   const [avatarOverrideUrl, setAvatarOverrideUrl] = useState<
@@ -158,13 +153,13 @@ const CustomerDetailPage = () => {
     useRpcQuery(
       api.customers.getCustomer,
       { id: parsedCustomerId },
-      { enabled: hasOrganization && hasValidCustomerId },
+      { enabled: hasValidCustomerId },
     );
   const { data: salesQueryData, isPending: customerSalesInitialLoading } =
     useRpcQuery(
       api.customerSales.listCustomerSales,
       {},
-      { enabled: hasOrganization && hasValidCustomerId },
+      { enabled: hasValidCustomerId },
     );
 
   const customer = useMemo(
@@ -182,12 +177,11 @@ const CustomerDetailPage = () => {
     [parsedCustomerId, salesQueryData],
   );
   const isLoading =
-    hasOrganization &&
     hasValidCustomerId &&
     (customerInitialLoading || customerSalesInitialLoading);
   const hasResolvedCustomerDetail =
     customerQueryData !== undefined && salesQueryData !== undefined;
-  const locale = getLanguage() === "el" ? el : enUS;
+  const locale = formatLocale(); // memo key: formats changed
 
   useEffect(() => {
     document.title = customer
@@ -222,11 +216,7 @@ const CustomerDetailPage = () => {
     }
 
     try {
-      await rpcMutation(api.customers.updateCustomerAvatar, {
-        id: customer.id,
-        storageId: null,
-        clientMutationId: createClientMutationId(),
-      });
+      await updateCustomerAvatar(customer.id, null);
       setAvatarOverrideUrl(null);
       toast({
         title: t("Avatar removed"),
@@ -255,7 +245,7 @@ const CustomerDetailPage = () => {
 
       const key = sale.date.slice(0, 10); // YYYY-MM-DD
       const existing = byDate.get(key) ?? {
-        label: format(date, "d MMM yy", { locale }),
+        label: formatDate(date, { day: "numeric", month: "short", year: "2-digit" }),
         revenue: 0,
       };
 
@@ -311,12 +301,10 @@ const CustomerDetailPage = () => {
   useSetPageActions(
     customer ? (
       <>
-        {canEdit ? (
-          <Button onClick={handleEdit}>
-            <Pencil className="h-4 w-4" />
-            {t("Edit customer")}
-          </Button>
-        ) : null}
+        <Button onClick={handleEdit}>
+          <Pencil className="h-4 w-4" />
+          {t("Edit customer")}
+        </Button>
       </>
     ) : null,
   );
@@ -375,10 +363,8 @@ const CustomerDetailPage = () => {
                     )
                   }
                   localImage={{ kind: "customer", id: customer.id }}
-                  onUpdate={
-                    canEdit ? () => setAvatarDialogOpen(true) : undefined
-                  }
-                  onRemove={canEdit ? handleRemoveAvatar : undefined}
+                  onUpdate={() => setAvatarDialogOpen(true)}
+                  onRemove={handleRemoveAvatar}
                   ariaLabel={t("Change profile photo")}
                 />
               </span>
@@ -420,7 +406,7 @@ const CustomerDetailPage = () => {
             contentHeightClassName="h-[540px]"
           />
         }
-        showFatalError={!isLoading && hasResolvedCustomerDetail && hasOrganization && !customer}
+        showFatalError={!isLoading && hasResolvedCustomerDetail && !customer}
         fatalErrorTitle={t("No customer found")}
         fatalErrorDescription={t("This customer record could not be located.")}
         fatalErrorAction={
@@ -428,14 +414,6 @@ const CustomerDetailPage = () => {
             <ArrowLeft className="h-4 w-4" />
             {t("Back to customers")}
           </Button>
-        }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to start building customer records and sales history.",
-            )}
-          />
         }
       >
         {customer ? (
@@ -448,7 +426,7 @@ const CustomerDetailPage = () => {
                   title={t("Total Spent")}
                   value={
                     <span className="font-mono tabular-nums">
-                      {formatCustomerCurrency(customer.total_purchases)}
+                      {formatAmount(customer.total_purchases)}
                     </span>
                   }
                   icon={ShoppingCart}
@@ -457,7 +435,7 @@ const CustomerDetailPage = () => {
                   title={t("Avg. Purchase")}
                   value={
                     <span className="font-mono tabular-nums">
-                      {formatCustomerCurrency(customer.average_purchase_value)}
+                      {formatAmount(customer.average_purchase_value)}
                     </span>
                   }
                   icon={Sparkles}
@@ -498,12 +476,12 @@ const CustomerDetailPage = () => {
                         {t("Purchase History")}
                       </Button>
                     }
-                    averageLabel={formatCustomerCurrency(chartAverage)}
+                    averageLabel={formatAmount(chartAverage)}
                     data={chartData.map((d) => ({
                       label: d.label,
                       value: d.revenue,
                     }))}
-                    formatValue={(v) => formatCustomerCurrency(v)}
+                    formatValue={(v) => formatAmount(v)}
                     className="h-full"
                   />
                 ) : (
@@ -620,19 +598,16 @@ const CustomerDetailPage = () => {
                 </CardContent>
               </Card>
 
-              {/* C. Address details with map */}
+              {/* C. Address details, as text */}
               <Card className="flex flex-col">
                 <CardHeader>
                   <CardTitle>{t("Address details")}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-1 flex-col">
                   <CustomerCountryFigure
-                    address={customer.address}
                     fullAddress={getCustomerAddress(customer)}
-                    city={customer.city}
-                    postalCode={customer.postal_code}
                     country={customer.country}
-                    className="min-h-[160px] flex-1"
+                    className="flex-1"
                   />
                 </CardContent>
               </Card>
@@ -646,7 +621,7 @@ const CustomerDetailPage = () => {
         )}
       </ServicePageShell>
 
-      {customer && canEdit ? (
+      {customer ? (
         <CustomerDialog
           open={dialogOpen}
           onClose={handleCloseDialog}
@@ -655,18 +630,14 @@ const CustomerDetailPage = () => {
         />
       ) : null}
 
-      {customer && canEdit ? (
+      {customer ? (
         <ProfileAvatarEditorDialog
           open={avatarDialogOpen}
           onOpenChange={setAvatarDialogOpen}
           title={t("Profile photo")}
           localImage={{ kind: "customer", id: customer.id }}
-          onSave={async (storageId, localImageUrl) => {
-            await rpcMutation(api.customers.updateCustomerAvatar, {
-              id: customer.id,
-              storageId,
-              clientMutationId: createClientMutationId(),
-            });
+          onSave={async (image, localImageUrl) => {
+            await updateCustomerAvatar(customer.id, image);
             setAvatarOverrideUrl(localImageUrl);
           }}
         />

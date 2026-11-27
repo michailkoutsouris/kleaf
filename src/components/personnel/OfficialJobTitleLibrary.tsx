@@ -40,6 +40,7 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
+import { formatNumber } from "@/lib/formats";
 import {
   OFFICIAL_JOB_TITLE_SOURCE,
   OFFICIAL_JOB_TITLES,
@@ -48,7 +49,6 @@ import {
 import { getLanguage, t } from "@/lib/i18n";
 
 interface OfficialJobTitleLibraryProps {
-  canEdit?: boolean;
   onAddWithTitle: (title: OfficialJobTitle) => void;
 }
 
@@ -66,7 +66,6 @@ const MAJOR_GROUPS = [
 ] as const;
 
 const OfficialJobTitleLibrary = ({
-  canEdit = true,
   onAddWithTitle,
 }: OfficialJobTitleLibraryProps) => {
   const [open, setOpen] = useState(false);
@@ -178,30 +177,28 @@ const OfficialJobTitleLibrary = ({
       },
     ];
 
-    if (canEdit) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onAddWithTitle(row.original)}
-            >
-              <Plus className="h-4 w-4" />
-              {t("Add")}
-            </Button>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onAddWithTitle(row.original)}
+          >
+            <Plus className="h-4 w-4" />
+            {t("Add")}
+          </Button>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
 
     return defs;
-  }, [canEdit, language, onAddWithTitle]);
+  }, [language, onAddWithTitle]);
 
   const data = useMemo(() => [...OFFICIAL_JOB_TITLES], []);
 
@@ -264,7 +261,7 @@ const OfficialJobTitleLibrary = ({
 
             <p className="text-xs text-muted-foreground">
               {OFFICIAL_JOB_TITLE_SOURCE.version} ·{" "}
-              {OFFICIAL_JOB_TITLE_SOURCE.count.toLocaleString()}{" "}
+              {formatNumber(OFFICIAL_JOB_TITLE_SOURCE.count)}{" "}
               {t("official occupations")}
             </p>
           </CardContent>

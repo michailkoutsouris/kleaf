@@ -13,6 +13,7 @@ import {
   optionalIdArg,
   quantity,
   shortText,
+  taxGroupId,
   z,
 } from "./common";
 
@@ -39,7 +40,7 @@ const orderLineItem = z
     quantityOrdered: quantity.optional().nullable(),
     unitPrice: money.optional().nullable(),
     discountPercent: money.optional().nullable(),
-    taxRate: money.optional().nullable(),
+    taxGroupId,
     notes: mediumText.optional().nullable(),
   })
   .passthrough();

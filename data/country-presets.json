@@ -1,0 +1,6339 @@
+{
+  "presets": {
+    "AT": {
+      "name": "Austria",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "de"
+        ],
+        "locale": "de-AT",
+        "timeZone": "Europe/Vienna"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-20",
+          "label": {
+            "de": "USt. 20%",
+            "en": "VAT 20%"
+          },
+          "rate": 20,
+          "kind": "standard",
+          "note": {
+            "de": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-13",
+          "label": {
+            "de": "USt. 13%",
+            "en": "VAT 13%"
+          },
+          "rate": 13,
+          "kind": "reduced",
+          "note": {
+            "de": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "de": "USt. 10%",
+            "en": "VAT 10%"
+          },
+          "rate": 10,
+          "kind": "reduced",
+          "note": {
+            "de": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "de": "Innergemeinschaftliche Lieferung: steuerfrei nach Art. 138 Richtlinie 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-20",
+          "label": {
+            "de": "USt. 20%",
+            "en": "VAT 20%"
+          },
+          "codes": [
+            "vat-20"
+          ]
+        },
+        {
+          "id": "vat-13",
+          "label": {
+            "de": "USt. 13%",
+            "en": "VAT 13%"
+          },
+          "codes": [
+            "vat-13"
+          ]
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "de": "USt. 10%",
+            "en": "VAT 10%"
+          },
+          "codes": [
+            "vat-10"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-20",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "de": "UID-Nummer",
+          "en": "VAT number (UID)"
+        },
+        "prefix": "AT",
+        "format": "^U\\d{8}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No B2B or B2C e-invoicing mandate. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Austria",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Austria",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "de": {
+          "invoice": "Rechnung",
+          "receipt": "Quittung",
+          "creditNote": "Rechnungskorrektur",
+          "deliveryNote": "Lieferschein",
+          "quote": "Angebot / Proformarechnung"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Corrected invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "de": "Ortstaxe",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "de": "Fahrzeugannahme-Protokoll",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "BE": {
+      "name": "Belgium",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "nl",
+          "fr"
+        ],
+        "locale": "nl-BE",
+        "timeZone": "Europe/Brussels"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-21",
+          "label": {
+            "nl": "Btw 21%",
+            "fr": "TVA 21%",
+            "en": "VAT 21%"
+          },
+          "rate": 21,
+          "kind": "standard",
+          "note": {
+            "nl": "",
+            "fr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "nl": "Btw 12%",
+            "fr": "TVA 12%",
+            "en": "VAT 12%"
+          },
+          "rate": 12,
+          "kind": "reduced",
+          "note": {
+            "nl": "",
+            "fr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-6",
+          "label": {
+            "nl": "Btw 6%",
+            "fr": "TVA 6%",
+            "en": "VAT 6%"
+          },
+          "rate": 6,
+          "kind": "reduced",
+          "note": {
+            "nl": "",
+            "fr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "nl": "Intracommunautaire levering",
+            "fr": "Livraison intracommunautaire",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "nl": "Intracommunautaire levering: vrijgesteld van btw, artikel 138 Richtlijn 2006/112/EG",
+            "fr": "Livraison intracommunautaire: exonération de TVA, article 138 de la directive 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "nl": "Btw verlegd",
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "nl": "Btw verlegd",
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-21",
+          "label": {
+            "nl": "Btw 21%",
+            "fr": "TVA 21%",
+            "en": "VAT 21%"
+          },
+          "codes": [
+            "vat-21"
+          ]
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "nl": "Btw 12%",
+            "fr": "TVA 12%",
+            "en": "VAT 12%"
+          },
+          "codes": [
+            "vat-12"
+          ]
+        },
+        {
+          "id": "vat-6",
+          "label": {
+            "nl": "Btw 6%",
+            "fr": "TVA 6%",
+            "en": "VAT 6%"
+          },
+          "codes": [
+            "vat-6"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "nl": "Intracommunautaire levering",
+            "fr": "Livraison intracommunautaire",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "nl": "Btw verlegd",
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-21",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "nl": "Btw-nummer",
+          "fr": "Numéro de TVA",
+          "en": "VAT number"
+        },
+        "prefix": "BE",
+        "format": "^[01]\\d{9}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "nl": "GEEN FISCAAL DOCUMENT",
+            "fr": "DOCUMENT SANS VALEUR FISCALE",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "Structured B2B e-invoices exchanged over Peppol are mandatory between VAT-liable businesses since 1 January 2026; B2C invoices are not covered. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "FPS Finance, e-invoice: structured electronic invoices between companies are compulsory since 2026",
+            "url": "https://einvoice.belgium.be/en",
+            "accessed": "2026-11-24"
+          },
+          {
+            "title": "European Commission, eInvoicing in Belgium",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Belgium",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "nl": {
+          "invoice": "Factuur",
+          "receipt": "Kassabon",
+          "creditNote": "Creditnota",
+          "deliveryNote": "Pakbon",
+          "quote": "Offerte / Pro-formafactuur"
+        },
+        "fr": {
+          "invoice": "Facture",
+          "receipt": "Reçu",
+          "creditNote": "Note de crédit",
+          "deliveryNote": "Bon de livraison",
+          "quote": "Devis / Facture pro forma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "nl": "Verblijfsbelasting",
+            "fr": "Taxe de séjour",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "nl": "Register voertuigontvangst",
+            "fr": "Registre d'entrée des véhicules",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "BG": {
+      "name": "Bulgaria",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "bg"
+        ],
+        "locale": "bg-BG",
+        "timeZone": "Europe/Sofia"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-20",
+          "label": {
+            "bg": "ДДС 20%",
+            "en": "VAT 20%"
+          },
+          "rate": 20,
+          "kind": "standard",
+          "note": {
+            "bg": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "bg": "ДДС 9%",
+            "en": "VAT 9%"
+          },
+          "rate": 9,
+          "kind": "reduced",
+          "note": {
+            "bg": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "bg": "Вътреобщностна доставка",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "bg": "Вътреобщностна доставка: освободена от ДДС, чл. 138 от Директива 2006/112/ЕО",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "bg": "Обратно начисляване",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "bg": "Обратно начисляване",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-20",
+          "label": {
+            "bg": "ДДС 20%",
+            "en": "VAT 20%"
+          },
+          "codes": [
+            "vat-20"
+          ]
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "bg": "ДДС 9%",
+            "en": "VAT 9%"
+          },
+          "codes": [
+            "vat-9"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "bg": "Вътреобщностна доставка",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "bg": "Обратно начисляване",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-20",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        },
+        {
+          "title": "ECB press release, Bulgaria joins the euro area (1 January 2026)",
+          "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.pr260101~c830245e42.en.html",
+          "accessed": "2026-11-24"
+        }
+      ],
+      "taxId": {
+        "label": {
+          "bg": "ИН по ДДС",
+          "en": "VAT number"
+        },
+        "prefix": "BG",
+        "format": "^\\d{9,10}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No B2B or B2C e-invoicing mandate. Bulgaria adopted the euro on 1 January 2026. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Bulgaria",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Bulgaria",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "bg": {
+          "invoice": "Фактура",
+          "receipt": "Разписка",
+          "creditNote": "Кредитно известие",
+          "deliveryNote": "Стокова разписка",
+          "quote": "Оферта / Проформа фактура"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "bg": "Туристически данък",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "bg": "Дневник за приемане на превозни средства",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "CY": {
+      "name": "Cyprus",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "el",
+          "en"
+        ],
+        "locale": "el-CY",
+        "timeZone": "Asia/Nicosia"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-19",
+          "label": {
+            "el": "ΦΠΑ 19%",
+            "en": "VAT 19%"
+          },
+          "rate": 19,
+          "kind": "standard",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "el": "ΦΠΑ 9%",
+            "en": "VAT 9%"
+          },
+          "rate": 9,
+          "kind": "reduced",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "el": "ΦΠΑ 5%",
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-3",
+          "label": {
+            "el": "ΦΠΑ 3%",
+            "en": "VAT 3%"
+          },
+          "rate": 3,
+          "kind": "reduced",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "el": "Ενδοκοινοτική παράδοση",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "el": "Ενδοκοινοτική παράδοση: απαλλαγή ΦΠΑ, άρθρο 138 Οδηγίας 2006/112/ΕΚ",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "el": "Αντίστροφη επιβάρυνση",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "el": "Αντίστροφη επιβάρυνση",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-19",
+          "label": {
+            "el": "ΦΠΑ 19%",
+            "en": "VAT 19%"
+          },
+          "codes": [
+            "vat-19"
+          ]
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "el": "ΦΠΑ 9%",
+            "en": "VAT 9%"
+          },
+          "codes": [
+            "vat-9"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "el": "ΦΠΑ 5%",
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "vat-3",
+          "label": {
+            "el": "ΦΠΑ 3%",
+            "en": "VAT 3%"
+          },
+          "codes": [
+            "vat-3"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "el": "Ενδοκοινοτική παράδοση",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "el": "Αντίστροφη επιβάρυνση",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-19",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "el": "Αριθμός Εγγραφής ΦΠΑ",
+          "en": "VAT registration number"
+        },
+        "prefix": "CY",
+        "format": "^\\d{8}[A-Z]$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No B2B or B2C e-invoicing mandate. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Cyprus",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Cyprus",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "el": {
+          "invoice": "Τιμολόγιο",
+          "receipt": "Απόδειξη",
+          "creditNote": "Πιστωτικό σημείωμα",
+          "deliveryNote": "Δελτίο αποστολής",
+          "quote": "Προσφορά / Προτιμολόγιο"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "el": "Τουριστικός φόρος",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "el": "Βιβλίο παραλαβής οχημάτων",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "CZ": {
+      "name": "Czechia",
+      "sourceDate": "2026-11-24",
+      "currency": "CZK",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "cs"
+        ],
+        "locale": "cs-CZ",
+        "timeZone": "Europe/Prague"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-21",
+          "label": {
+            "cs": "DPH 21%",
+            "en": "VAT 21%"
+          },
+          "rate": 21,
+          "kind": "standard",
+          "note": {
+            "cs": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "cs": "DPH 12%",
+            "en": "VAT 12%"
+          },
+          "rate": 12,
+          "kind": "reduced",
+          "note": {
+            "cs": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-0",
+          "label": {
+            "cs": "DPH 0%",
+            "en": "VAT 0%"
+          },
+          "rate": 0,
+          "kind": "zero",
+          "note": {
+            "cs": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "cs": "Dodání zboží do jiného členského státu",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "cs": "Dodání zboží do jiného členského státu: osvobozeno od DPH, čl. 138 směrnice 2006/112/ES",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "cs": "Daň odvede zákazník",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "cs": "Daň odvede zákazník",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-21",
+          "label": {
+            "cs": "DPH 21%",
+            "en": "VAT 21%"
+          },
+          "codes": [
+            "vat-21"
+          ]
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "cs": "DPH 12%",
+            "en": "VAT 12%"
+          },
+          "codes": [
+            "vat-12"
+          ]
+        },
+        {
+          "id": "vat-0",
+          "label": {
+            "cs": "DPH 0%",
+            "en": "VAT 0%"
+          },
+          "codes": [
+            "vat-0"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "cs": "Dodání zboží do jiného členského státu",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "cs": "Daň odvede zákazník",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-21",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "cs": "DIČ",
+          "en": "Tax ID (DIČ)"
+        },
+        "prefix": "CZ",
+        "format": "^\\d{8,10}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No B2B or B2C e-invoicing mandate. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Czechia",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Czech+Republic",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "cs": {
+          "invoice": "Faktura",
+          "receipt": "Účtenka",
+          "creditNote": "Dobropis",
+          "deliveryNote": "Dodací list",
+          "quote": "Nabídka / Proforma faktura"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "cs": "Poplatek z pobytu",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "cs": "Kniha příjmu vozidel",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "DE": {
+      "name": "Germany",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "de"
+        ],
+        "locale": "de-DE",
+        "timeZone": "Europe/Berlin"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-19",
+          "label": {
+            "de": "USt. 19%",
+            "en": "VAT 19%"
+          },
+          "rate": 19,
+          "kind": "standard",
+          "note": {
+            "de": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-7",
+          "label": {
+            "de": "USt. 7%",
+            "en": "VAT 7%"
+          },
+          "rate": 7,
+          "kind": "reduced",
+          "note": {
+            "de": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "de": "Innergemeinschaftliche Lieferung: steuerfrei nach Art. 138 Richtlinie 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-19",
+          "label": {
+            "de": "USt. 19%",
+            "en": "VAT 19%"
+          },
+          "codes": [
+            "vat-19"
+          ]
+        },
+        {
+          "id": "vat-7",
+          "label": {
+            "de": "USt. 7%",
+            "en": "VAT 7%"
+          },
+          "codes": [
+            "vat-7"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-19",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "de": "USt-IdNr.",
+          "en": "VAT ID (USt-IdNr.)"
+        },
+        "prefix": "DE",
+        "format": "^\\d{9}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "Businesses must receive EN 16931 e-invoices since 1 January 2025; issuing them becomes mandatory for large businesses from 2027 and for all from 2028 (Growth Opportunities Act). That is a structured-format duty, not a certified channel, so self-issued invoices stay valid; PDF invoices will not meet it. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Germany",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Germany",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "de": {
+          "invoice": "Rechnung",
+          "receipt": "Quittung",
+          "creditNote": "Rechnungskorrektur",
+          "deliveryNote": "Lieferschein",
+          "quote": "Angebot / Proformarechnung"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "de": "Kurtaxe",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "de": "Fahrzeugannahme-Protokoll",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "DK": {
+      "name": "Denmark",
+      "sourceDate": "2026-11-24",
+      "currency": "DKK",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "da"
+        ],
+        "locale": "da-DK",
+        "timeZone": "Europe/Copenhagen"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-25",
+          "label": {
+            "da": "Moms 25%",
+            "en": "VAT 25%"
+          },
+          "rate": 25,
+          "kind": "standard",
+          "note": {
+            "da": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-0",
+          "label": {
+            "da": "Moms 0%",
+            "en": "VAT 0%"
+          },
+          "rate": 0,
+          "kind": "zero",
+          "note": {
+            "da": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "da": "Varesalg til andre EU-lande",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "da": "Varesalg til andre EU-lande: momsfritaget, artikel 138 i direktiv 2006/112/EF",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "da": "Omvendt betalingspligt",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "da": "Omvendt betalingspligt",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-25",
+          "label": {
+            "da": "Moms 25%",
+            "en": "VAT 25%"
+          },
+          "codes": [
+            "vat-25"
+          ]
+        },
+        {
+          "id": "vat-0",
+          "label": {
+            "da": "Moms 0%",
+            "en": "VAT 0%"
+          },
+          "codes": [
+            "vat-0"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "da": "Varesalg til andre EU-lande",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "da": "Omvendt betalingspligt",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-25",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "da": "CVR-nummer",
+          "en": "CVR number"
+        },
+        "prefix": "DK",
+        "format": "^\\d{8}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No B2B or B2C e-invoicing mandate. The 2022 Bookkeeping Act requires digital bookkeeping systems (full compliance by January 2026, July 2026 for in-house systems); whether LM Korvin would need registration as such a system was not researched. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Denmark",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Denmark",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "da": {
+          "invoice": "Faktura",
+          "receipt": "Kvittering",
+          "creditNote": "Kreditnota",
+          "deliveryNote": "Følgeseddel",
+          "quote": "Tilbud / Proformafaktura"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "da": "Turistskat",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "da": "Log over modtagne køretøjer",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "EE": {
+      "name": "Estonia",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "et"
+        ],
+        "locale": "et-EE",
+        "timeZone": "Europe/Tallinn"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-24",
+          "label": {
+            "et": "KM 24%",
+            "en": "VAT 24%"
+          },
+          "rate": 24,
+          "kind": "standard",
+          "note": {
+            "et": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "et": "KM 9%",
+            "en": "VAT 9%"
+          },
+          "rate": 9,
+          "kind": "reduced",
+          "note": {
+            "et": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "et": "Ühendusesisene kaubatarne",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "et": "Ühendusesisene kaubatarne: käibemaksust vabastatud, direktiivi 2006/112/EÜ artikkel 138",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "et": "Pöördmaksustamine",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "et": "Pöördmaksustamine",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-24",
+          "label": {
+            "et": "KM 24%",
+            "en": "VAT 24%"
+          },
+          "codes": [
+            "vat-24"
+          ]
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "et": "KM 9%",
+            "en": "VAT 9%"
+          },
+          "codes": [
+            "vat-9"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "et": "Ühendusesisene kaubatarne",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "et": "Pöördmaksustamine",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-24",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "et": "KMKR number",
+          "en": "VAT number (KMKR)"
+        },
+        "prefix": "EE",
+        "format": "^\\d{9}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "Since 2025 a business buyer may require an e-invoice (buyer's choice); there is no general mandate. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Estonia",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Estonia",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "et": {
+          "invoice": "Arve",
+          "receipt": "Kviitung",
+          "creditNote": "Kreeditarve",
+          "deliveryNote": "Saateleht",
+          "quote": "Hinnapakkumine / Ettemaksuarve"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "et": "Turismimaks",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "et": "Sõidukite vastuvõtu logi",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "ES": {
+      "name": "Spain",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "es"
+        ],
+        "locale": "es-ES",
+        "timeZone": "Europe/Madrid"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-21",
+          "label": {
+            "es": "IVA 21%",
+            "en": "VAT 21%"
+          },
+          "rate": 21,
+          "kind": "standard",
+          "note": {
+            "es": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "es": "IVA 10%",
+            "en": "VAT 10%"
+          },
+          "rate": 10,
+          "kind": "reduced",
+          "note": {
+            "es": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-4",
+          "label": {
+            "es": "IVA 4%",
+            "en": "VAT 4%"
+          },
+          "rate": 4,
+          "kind": "reduced",
+          "note": {
+            "es": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "es": "Entrega intracomunitaria",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "es": "Entrega intracomunitaria: exenta de IVA, artículo 138 Directiva 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "es": "Inversión del sujeto pasivo",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "es": "Inversión del sujeto pasivo",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-21",
+          "label": {
+            "es": "IVA 21%",
+            "en": "VAT 21%"
+          },
+          "codes": [
+            "vat-21"
+          ]
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "es": "IVA 10%",
+            "en": "VAT 10%"
+          },
+          "codes": [
+            "vat-10"
+          ]
+        },
+        {
+          "id": "vat-4",
+          "label": {
+            "es": "IVA 4%",
+            "en": "VAT 4%"
+          },
+          "codes": [
+            "vat-4"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "es": "Entrega intracomunitaria",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "es": "Inversión del sujeto pasivo",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-21",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "es": "NIF-IVA",
+          "en": "VAT number (NIF-IVA)"
+        },
+        "prefix": "ES",
+        "format": "^([A-Z]\\d{7}[A-Z0-9]|\\d{8}[A-Z])$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "es": "DOCUMENTO SIN VALIDEZ FISCAL",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "Billing software must meet the SIF / VERI*FACTU requirements (Real Decreto 1007/2023) from 1 January 2027 for corporate-tax payers and from 1 July 2027 for everyone else (Real Decreto-ley 15/2025). On 5 October 2026 the Ministry of Finance announced a further extension; that note could not be fetched, so check the dates. The flag is set because the app does not meet those requirements. TicketBAI (Basque Country) was not researched.",
+        "sources": [
+          {
+            "title": "Agencia Tributaria, Nota informativa: ampliación del plazo de adaptación de los sistemas informáticos de facturación (SIF)",
+            "url": "https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html",
+            "accessed": "2026-11-24",
+            "note": "Page updated 13 October 2026."
+          },
+          {
+            "title": "European Commission, eInvoicing in Spain",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Spain",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "es": {
+          "invoice": "Factura",
+          "receipt": "Factura simplificada",
+          "creditNote": "Factura rectificativa",
+          "deliveryNote": "Albarán",
+          "quote": "Presupuesto / Factura proforma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Simplified invoice",
+          "creditNote": "Corrective invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "es": "Tasa turística",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "es": "Registro de entrada de vehículos",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "FI": {
+      "name": "Finland",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "fi",
+          "sv"
+        ],
+        "locale": "fi-FI",
+        "timeZone": "Europe/Helsinki"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-25-5",
+          "label": {
+            "fi": "ALV 25,5%",
+            "sv": "Moms 25,5%",
+            "en": "VAT 25.5%"
+          },
+          "rate": 25.5,
+          "kind": "standard",
+          "note": {
+            "fi": "",
+            "sv": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-13-5",
+          "label": {
+            "fi": "ALV 13,5%",
+            "sv": "Moms 13,5%",
+            "en": "VAT 13.5%"
+          },
+          "rate": 13.5,
+          "kind": "reduced",
+          "note": {
+            "fi": "",
+            "sv": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "fi": "ALV 10%",
+            "sv": "Moms 10%",
+            "en": "VAT 10%"
+          },
+          "rate": 10,
+          "kind": "reduced",
+          "note": {
+            "fi": "",
+            "sv": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "fi": "Yhteisömyynti",
+            "sv": "Gemenskapsintern leverans",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "fi": "Yhteisömyynti: arvonlisäverosta vapautettu, direktiivin 2006/112/EY 138 artikla",
+            "sv": "Gemenskapsintern leverans: undantagen från moms, artikel 138 direktiv 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "fi": "Käännetty verovelvollisuus",
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "fi": "Käännetty verovelvollisuus",
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-25-5",
+          "label": {
+            "fi": "ALV 25,5%",
+            "sv": "Moms 25,5%",
+            "en": "VAT 25.5%"
+          },
+          "codes": [
+            "vat-25-5"
+          ]
+        },
+        {
+          "id": "vat-13-5",
+          "label": {
+            "fi": "ALV 13,5%",
+            "sv": "Moms 13,5%",
+            "en": "VAT 13.5%"
+          },
+          "codes": [
+            "vat-13-5"
+          ]
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "fi": "ALV 10%",
+            "sv": "Moms 10%",
+            "en": "VAT 10%"
+          },
+          "codes": [
+            "vat-10"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "fi": "Yhteisömyynti",
+            "sv": "Gemenskapsintern leverans",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "fi": "Käännetty verovelvollisuus",
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-25-5",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "fi": "ALV-tunniste",
+          "sv": "Momsregistreringsnummer",
+          "en": "VAT number"
+        },
+        "prefix": "FI",
+        "format": "^\\d{8}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No mandate; under the eInvoicing Act 241/2019 a business with turnover above EUR 10,000 may ask its suppliers for e-invoices. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Finland",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Finland",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "fi": {
+          "invoice": "Lasku",
+          "receipt": "Kuitti",
+          "creditNote": "Hyvityslasku",
+          "deliveryNote": "Lähete",
+          "quote": "Tarjous / Ennakkolasku"
+        },
+        "sv": {
+          "invoice": "Faktura",
+          "receipt": "Kvitto",
+          "creditNote": "Kreditfaktura",
+          "deliveryNote": "Följesedel",
+          "quote": "Offert / Proformafaktura"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "fi": "Turistivero",
+            "sv": "Turistskatt",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "fi": "Ajoneuvojen vastaanottoloki",
+            "sv": "Logg för fordonsmottagning",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "FR": {
+      "name": "France",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "fr"
+        ],
+        "locale": "fr-FR",
+        "timeZone": "Europe/Paris"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-20",
+          "label": {
+            "fr": "TVA 20%",
+            "en": "VAT 20%"
+          },
+          "rate": 20,
+          "kind": "standard",
+          "note": {
+            "fr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "fr": "TVA 10%",
+            "en": "VAT 10%"
+          },
+          "rate": 10,
+          "kind": "reduced",
+          "note": {
+            "fr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5-5",
+          "label": {
+            "fr": "TVA 5,5%",
+            "en": "VAT 5.5%"
+          },
+          "rate": 5.5,
+          "kind": "reduced",
+          "note": {
+            "fr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-2-1",
+          "label": {
+            "fr": "TVA 2,1%",
+            "en": "VAT 2.1%"
+          },
+          "rate": 2.1,
+          "kind": "reduced",
+          "note": {
+            "fr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "fr": "Livraison intracommunautaire",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "fr": "Livraison intracommunautaire: exonération de TVA, article 138 de la directive 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-20",
+          "label": {
+            "fr": "TVA 20%",
+            "en": "VAT 20%"
+          },
+          "codes": [
+            "vat-20"
+          ]
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "fr": "TVA 10%",
+            "en": "VAT 10%"
+          },
+          "codes": [
+            "vat-10"
+          ]
+        },
+        {
+          "id": "vat-5-5",
+          "label": {
+            "fr": "TVA 5,5%",
+            "en": "VAT 5.5%"
+          },
+          "codes": [
+            "vat-5-5"
+          ]
+        },
+        {
+          "id": "vat-2-1",
+          "label": {
+            "fr": "TVA 2,1%",
+            "en": "VAT 2.1%"
+          },
+          "codes": [
+            "vat-2-1"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "fr": "Livraison intracommunautaire",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-20",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "fr": "Numéro de TVA intracommunautaire",
+          "en": "VAT number"
+        },
+        "prefix": "FR",
+        "format": "^[A-Z0-9]{2}\\d{9}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "fr": "DOCUMENT SANS VALEUR FISCALE",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "All businesses must receive B2B e-invoices from 1 September 2026; large and mid-sized businesses issue them through an approved platform from 1 September 2026 and all others from 1 September 2027 (art. 91, loi 2023-1322). Separately, VAT-liable businesses that record non-invoiced sales to consumers in software must use certified or attested cash software (art. 286 I 3° bis CGI).",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in France",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+France",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          },
+          {
+            "title": "impots.gouv.fr, Quel est le champ d'application de l'obligation de détenir un logiciel de caisse sécurisé ?",
+            "url": "https://www.impots.gouv.fr/professionnel/questions/quel-est-le-champ-dapplication-de-lobligation-de-detenir-un-logiciel-de",
+            "accessed": "2026-11-24",
+            "note": "Modified 14/10/2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "fr": {
+          "invoice": "Facture",
+          "receipt": "Reçu",
+          "creditNote": "Avoir",
+          "deliveryNote": "Bon de livraison",
+          "quote": "Devis / Facture pro forma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "fr": "Taxe de séjour",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "fr": "Registre d'entrée des véhicules",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "GB": {
+      "name": "United Kingdom",
+      "sourceDate": "2026-11-24",
+      "currency": "GBP",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "en"
+        ],
+        "locale": "en-GB",
+        "timeZone": "Europe/London"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-20",
+          "label": {
+            "en": "VAT 20%"
+          },
+          "rate": 20,
+          "kind": "standard",
+          "note": {
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-0",
+          "label": {
+            "en": "VAT 0%"
+          },
+          "rate": 0,
+          "kind": "zero",
+          "note": {
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt",
+          "label": {
+            "en": "Exempt"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "en": "Exempt from VAT"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "en": "Reverse charge: customer to account for the VAT to HMRC"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-20",
+          "label": {
+            "en": "VAT 20%"
+          },
+          "codes": [
+            "vat-20"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "vat-0",
+          "label": {
+            "en": "VAT 0%"
+          },
+          "codes": [
+            "vat-0"
+          ]
+        },
+        {
+          "id": "exempt",
+          "label": {
+            "en": "Exempt"
+          },
+          "codes": [
+            "exempt"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-20",
+      "taxSources": [
+        {
+          "title": "GOV.UK, VAT rates",
+          "url": "https://www.gov.uk/vat-rates",
+          "accessed": "2026-11-24",
+          "note": "Standard 20%, reduced 5%, zero 0%."
+        },
+        {
+          "title": "HMRC, VAT rates on different goods and services",
+          "url": "https://www.gov.uk/guidance/rates-of-vat-on-different-goods-and-services",
+          "accessed": "2026-11-24",
+          "note": "Last updated 10 July 2026."
+        },
+        {
+          "title": "HMRC, VAT reverse charge technical guide",
+          "url": "https://www.gov.uk/guidance/vat-reverse-charge-technical-guide",
+          "accessed": "2026-11-24",
+          "note": "Last updated 18 September 2024. The printed note is a draft, not HMRC's wording."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "en": "VAT registration number"
+        },
+        "prefix": "GB",
+        "format": "^(\\d{9}|\\d{12}|GD\\d{3}|HA\\d{3})$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure (GB and XI rows)",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24"
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "Businesses issue their own VAT invoices; Making Tax Digital requires compatible software for VAT records and returns, not for invoices. Northern Ireland (XI) goods rules were not researched.",
+        "sources": [
+          {
+            "title": "HMRC, Record keeping (VAT Notice 700/21), section 4: VAT invoices",
+            "url": "https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021",
+            "accessed": "2026-11-24",
+            "note": "Last updated 18 March 2024."
+          },
+          {
+            "title": "HMRC, VAT guide (VAT Notice 700)",
+            "url": "https://www.gov.uk/guidance/vat-guide-notice-700",
+            "accessed": "2026-11-24",
+            "note": "Last updated 18 November 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "en": "Visitor levy"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "GR": {
+      "name": "Greece",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "el",
+          "en"
+        ],
+        "locale": "el-GR",
+        "timeZone": "Europe/Athens"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-24",
+          "label": {
+            "el": "ΦΠΑ 24%",
+            "en": "VAT 24%"
+          },
+          "rate": 24,
+          "kind": "standard",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-13",
+          "label": {
+            "el": "ΦΠΑ 13%",
+            "en": "VAT 13%"
+          },
+          "rate": 13,
+          "kind": "reduced",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-6",
+          "label": {
+            "el": "ΦΠΑ 6%",
+            "en": "VAT 6%"
+          },
+          "rate": 6,
+          "kind": "reduced",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-17-islands",
+          "label": {
+            "el": "ΦΠΑ 17% (νησιά)",
+            "en": "VAT 17% (islands)"
+          },
+          "rate": 17,
+          "kind": "reduced",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-9-islands",
+          "label": {
+            "el": "ΦΠΑ 9% (νησιά)",
+            "en": "VAT 9% (islands)"
+          },
+          "rate": 9,
+          "kind": "reduced",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-4-islands",
+          "label": {
+            "el": "ΦΠΑ 4% (νησιά)",
+            "en": "VAT 4% (islands)"
+          },
+          "rate": 4,
+          "kind": "reduced",
+          "note": {
+            "el": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "el": "Ενδοκοινοτική παράδοση",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "el": "Ενδοκοινοτική παράδοση: απαλλαγή ΦΠΑ, άρθρο 138 Οδηγίας 2006/112/ΕΚ",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "el": "Αντίστροφη επιβάρυνση",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "el": "Αντίστροφη επιβάρυνση",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-24",
+          "label": {
+            "el": "ΦΠΑ 24%",
+            "en": "VAT 24%"
+          },
+          "codes": [
+            "vat-24"
+          ]
+        },
+        {
+          "id": "vat-13",
+          "label": {
+            "el": "ΦΠΑ 13%",
+            "en": "VAT 13%"
+          },
+          "codes": [
+            "vat-13"
+          ]
+        },
+        {
+          "id": "vat-6",
+          "label": {
+            "el": "ΦΠΑ 6%",
+            "en": "VAT 6%"
+          },
+          "codes": [
+            "vat-6"
+          ]
+        },
+        {
+          "id": "vat-17-islands",
+          "label": {
+            "el": "ΦΠΑ 17% (νησιά)",
+            "en": "VAT 17% (islands)"
+          },
+          "codes": [
+            "vat-17-islands"
+          ]
+        },
+        {
+          "id": "vat-9-islands",
+          "label": {
+            "el": "ΦΠΑ 9% (νησιά)",
+            "en": "VAT 9% (islands)"
+          },
+          "codes": [
+            "vat-9-islands"
+          ]
+        },
+        {
+          "id": "vat-4-islands",
+          "label": {
+            "el": "ΦΠΑ 4% (νησιά)",
+            "en": "VAT 4% (islands)"
+          },
+          "codes": [
+            "vat-4-islands"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "el": "Ενδοκοινοτική παράδοση",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "el": "Αντίστροφη επιβάρυνση",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-24",
+      "taxSources": [
+        {
+          "title": "AADE, Βασικοί Συντελεστές ΦΠΑ (basic VAT rates)",
+          "url": "https://www.aade.gr/menoy/hristikoi-odigoi/enarxi-epiheirimatikis-drastiriotitas/basikoi-syntelestes-fpa",
+          "accessed": "2026-11-24",
+          "note": "24%, 13% and 6%; reduced by 30% to 17%, 9% and 4% on Leros, Lesvos, Kos, Samos and Chios. An AADE release of 31.12.2025 extends the island reduction from 1.1.2026 to listed islands of the North Aegean, Samothrace and the Dodecanese; that annex was not read."
+        },
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "el": "ΑΦΜ",
+          "en": "Tax ID (AFM)"
+        },
+        "prefix": "EL",
+        "format": "^\\d{9}$",
+        "checksum": {
+          "algorithm": "weighted-mod",
+          "weights": [
+            256,
+            128,
+            64,
+            32,
+            16,
+            8,
+            4,
+            2
+          ],
+          "modulus": 11
+        },
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          },
+          {
+            "title": "OECD, Greece: Information on Tax Identification Numbers",
+            "url": "https://www.oecd.org/tax/automatic-exchange/crs-implementation-and-assistance/tax-identification-numbers/Greece-TIN.pdf",
+            "accessed": "2026-11-24",
+            "note": "Nine digits, assigned under art. 11 ν.4174/2013. AADE publishes no check-digit algorithm; the mod-11 rule used here is the one in general use and matches the python-stdnum and CRAN afmpar validators."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "el": "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "Every sales document must reach myDATA through an AADE channel (provider, timologio, ERP API, fiscal device or special form); B2B invoices are e-invoices through a provider or timologio only, for all businesses from 1.2.2027 at the latest; delivery notes and the vehicle client registry are real-time. A document with all invoice or receipt data can count as one, so non-fiscal output carries the banner. Not legal advice; see docs/offline-research/greek-fiscal-offline.md.",
+        "sources": [
+          {
+            "title": "AADE, Α.1138/2020 as codified to Α.1048-1049/2024 (myDATA transmission channels and deadlines)",
+            "url": "https://www.aade.gr/sites/default/files/2024-07/a.1138_2020_kwdikopoiimenime_a.1048_a1049_2024.pdf",
+            "accessed": "2026-11-24"
+          },
+          {
+            "title": "AADE, Α.1197/2026 (e-invoicing second period: mandatory from 2.11.2026, old channels until 31.1.2027)",
+            "url": "https://www.aade.gr/sites/default/files/2026-10/a1197_2026.pdf",
+            "accessed": "2026-11-24"
+          },
+          {
+            "title": "ν.4308/2014, art. 8 §2 and art. 12 §5 (documents equivalent to invoices and retail receipts)",
+            "url": "https://www.aade.gr/sites/default/files/2022-02/n4308_2014.pdf",
+            "accessed": "2026-11-24"
+          },
+          {
+            "title": "European Commission, eInvoicing in Greece",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Greece",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "el": {
+          "invoice": "Σημείωμα χρέωσης",
+          "receipt": "Σημείωμα πώλησης",
+          "creditNote": "Σημείωμα πίστωσης",
+          "deliveryNote": "Λίστα συσκευασίας",
+          "quote": "Προσφορά / Προτιμολόγιο"
+        },
+        "en": {
+          "invoice": "Statement of charges",
+          "receipt": "Sales record",
+          "creditNote": "Credit statement",
+          "deliveryNote": "Packing list",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "el": "Τέλος ανθεκτικότητας στην κλιματική κρίση",
+            "en": "Climate resilience fee"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "el": "Βιβλίο παραλαβής οχημάτων",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": true
+        }
+      }
+    },
+    "HR": {
+      "name": "Croatia",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "hr"
+        ],
+        "locale": "hr-HR",
+        "timeZone": "Europe/Zagreb"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-25",
+          "label": {
+            "hr": "PDV 25%",
+            "en": "VAT 25%"
+          },
+          "rate": 25,
+          "kind": "standard",
+          "note": {
+            "hr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-13",
+          "label": {
+            "hr": "PDV 13%",
+            "en": "VAT 13%"
+          },
+          "rate": 13,
+          "kind": "reduced",
+          "note": {
+            "hr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "hr": "PDV 5%",
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "hr": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "hr": "Isporuka unutar Europske unije",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "hr": "Isporuka unutar Europske unije: oslobođeno PDV-a, članak 138. Direktive 2006/112/EZ",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "hr": "Prijenos porezne obveze",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "hr": "Prijenos porezne obveze",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-25",
+          "label": {
+            "hr": "PDV 25%",
+            "en": "VAT 25%"
+          },
+          "codes": [
+            "vat-25"
+          ]
+        },
+        {
+          "id": "vat-13",
+          "label": {
+            "hr": "PDV 13%",
+            "en": "VAT 13%"
+          },
+          "codes": [
+            "vat-13"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "hr": "PDV 5%",
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "hr": "Isporuka unutar Europske unije",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "hr": "Prijenos porezne obveze",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-25",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "hr": "OIB",
+          "en": "Tax ID (OIB)"
+        },
+        "prefix": "HR",
+        "format": "^\\d{11}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "hr": "OVO NIJE POREZNI DOKUMENT",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "Structured B2B e-invoices (Fiscalisation 2.0) are mandatory for VAT-registered businesses from 1 January 2026, extending to small VAT-exempt businesses from 1 January 2027. Invoices paid in cash or by card are fiscalised online. The cash-payment fiscalisation was not read from a primary source for this file.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Croatia",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Croatia",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "hr": {
+          "invoice": "Račun",
+          "receipt": "Blagajnički račun",
+          "creditNote": "Knjižno odobrenje",
+          "deliveryNote": "Otpremnica",
+          "quote": "Ponuda / Predračun"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "hr": "Boravišna pristojba",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "hr": "Evidencija prijema vozila",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "HU": {
+      "name": "Hungary",
+      "sourceDate": "2026-11-24",
+      "currency": "HUF",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "hu"
+        ],
+        "locale": "hu-HU",
+        "timeZone": "Europe/Budapest"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-27",
+          "label": {
+            "hu": "ÁFA 27%",
+            "en": "VAT 27%"
+          },
+          "rate": 27,
+          "kind": "standard",
+          "note": {
+            "hu": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-18",
+          "label": {
+            "hu": "ÁFA 18%",
+            "en": "VAT 18%"
+          },
+          "rate": 18,
+          "kind": "reduced",
+          "note": {
+            "hu": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "hu": "ÁFA 5%",
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "hu": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "hu": "Közösségen belüli termékértékesítés",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "hu": "Közösségen belüli termékértékesítés: áfamentes, a 2006/112/EK irányelv 138. cikke",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "hu": "Fordított adózás",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "hu": "Fordított adózás",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-27",
+          "label": {
+            "hu": "ÁFA 27%",
+            "en": "VAT 27%"
+          },
+          "codes": [
+            "vat-27"
+          ]
+        },
+        {
+          "id": "vat-18",
+          "label": {
+            "hu": "ÁFA 18%",
+            "en": "VAT 18%"
+          },
+          "codes": [
+            "vat-18"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "hu": "ÁFA 5%",
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "hu": "Közösségen belüli termékértékesítés",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "hu": "Fordított adózás",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-27",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "hu": "Közösségi adószám",
+          "en": "Community VAT number"
+        },
+        "prefix": "HU",
+        "format": "^\\d{8}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "hu": "NEM ADÓÜGYI BIZONYLAT",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "Since 2018 every invoice's data must be reported to NAV (Online Számla) electronically and without human intervention; since 2021 this covers B2B, B2C, intra-Community and export invoices. The tax-ID format is the 8-digit EU VAT number, not the 11-digit domestic adószám. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Hungary",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Hungary",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "hu": {
+          "invoice": "Számla",
+          "receipt": "Nyugta",
+          "creditNote": "Helyesbítő számla",
+          "deliveryNote": "Szállítólevél",
+          "quote": "Árajánlat / Díjbekérő"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Corrective invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "hu": "Idegenforgalmi adó",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "hu": "Járműátvételi napló",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "IE": {
+      "name": "Ireland",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "en"
+        ],
+        "locale": "en-IE",
+        "timeZone": "Europe/Dublin"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-23",
+          "label": {
+            "en": "VAT 23%"
+          },
+          "rate": 23,
+          "kind": "standard",
+          "note": {
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-13-5",
+          "label": {
+            "en": "VAT 13.5%"
+          },
+          "rate": 13.5,
+          "kind": "reduced",
+          "note": {
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "en": "VAT 9%"
+          },
+          "rate": 9,
+          "kind": "reduced",
+          "note": {
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-4-8",
+          "label": {
+            "en": "VAT 4.8%"
+          },
+          "rate": 4.8,
+          "kind": "reduced",
+          "note": {
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-0",
+          "label": {
+            "en": "VAT 0%"
+          },
+          "rate": 0,
+          "kind": "zero",
+          "note": {
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-23",
+          "label": {
+            "en": "VAT 23%"
+          },
+          "codes": [
+            "vat-23"
+          ]
+        },
+        {
+          "id": "vat-13-5",
+          "label": {
+            "en": "VAT 13.5%"
+          },
+          "codes": [
+            "vat-13-5"
+          ]
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "en": "VAT 9%"
+          },
+          "codes": [
+            "vat-9"
+          ]
+        },
+        {
+          "id": "vat-4-8",
+          "label": {
+            "en": "VAT 4.8%"
+          },
+          "codes": [
+            "vat-4-8"
+          ]
+        },
+        {
+          "id": "vat-0",
+          "label": {
+            "en": "VAT 0%"
+          },
+          "codes": [
+            "vat-0"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-23",
+      "taxSources": [
+        {
+          "title": "Revenue, Current VAT rates",
+          "url": "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx",
+          "accessed": "2026-11-24",
+          "note": "Rates from 1 January 2026: 23%, 13.5%, 9% and the 4.8% livestock rate; published 01 January 2026."
+        },
+        {
+          "title": "Revenue, What are VAT rates?",
+          "url": "https://www.revenue.ie/en/vat/vat-rates/what-are-vat-rates/index.aspx",
+          "accessed": "2026-11-24",
+          "note": "Lists the zero rate. Published 26 May 2026."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "en": "VAT number"
+        },
+        "prefix": "IE",
+        "format": "^(\\d[A-Z0-9+*]\\d{5}[A-Z]|\\d{7}[A-Z]{2})$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No mandate today; large VAT-registered businesses are planned to e-invoice domestic B2B sales from November 2028. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Ireland",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Ireland",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "IT": {
+      "name": "Italy",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "it"
+        ],
+        "locale": "it-IT",
+        "timeZone": "Europe/Rome"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-22",
+          "label": {
+            "it": "IVA 22%",
+            "en": "VAT 22%"
+          },
+          "rate": 22,
+          "kind": "standard",
+          "note": {
+            "it": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "it": "IVA 10%",
+            "en": "VAT 10%"
+          },
+          "rate": 10,
+          "kind": "reduced",
+          "note": {
+            "it": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "it": "IVA 5%",
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "it": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-4",
+          "label": {
+            "it": "IVA 4%",
+            "en": "VAT 4%"
+          },
+          "rate": 4,
+          "kind": "reduced",
+          "note": {
+            "it": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "it": "Cessione intracomunitaria",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "it": "Cessione intracomunitaria: non imponibile IVA, art. 138 direttiva 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "it": "Inversione contabile",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "it": "Inversione contabile",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-22",
+          "label": {
+            "it": "IVA 22%",
+            "en": "VAT 22%"
+          },
+          "codes": [
+            "vat-22"
+          ]
+        },
+        {
+          "id": "vat-10",
+          "label": {
+            "it": "IVA 10%",
+            "en": "VAT 10%"
+          },
+          "codes": [
+            "vat-10"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "it": "IVA 5%",
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "vat-4",
+          "label": {
+            "it": "IVA 4%",
+            "en": "VAT 4%"
+          },
+          "codes": [
+            "vat-4"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "it": "Cessione intracomunitaria",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "it": "Inversione contabile",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-22",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "it": "Partita IVA",
+          "en": "VAT number (Partita IVA)"
+        },
+        "prefix": "IT",
+        "format": "^\\d{11}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "it": "DOCUMENTO PRIVO DI VALORE FISCALE",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "All VAT-registered businesses issue B2B and B2C invoices as FatturaPA e-invoices through the Sistema di Interscambio (SdI) since 1 January 2019. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Italy",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Italy",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          },
+          {
+            "title": "Agenzia delle Entrate, Fatturazione elettronica",
+            "url": "https://www.agenziaentrate.gov.it/portale/web/guest/aree-tematiche/fatturazione-elettronica",
+            "accessed": "2026-11-24"
+          }
+        ]
+      },
+      "documentTitles": {
+        "it": {
+          "invoice": "Fattura",
+          "receipt": "Ricevuta",
+          "creditNote": "Nota di credito",
+          "deliveryNote": "Documento di trasporto",
+          "quote": "Preventivo / Fattura proforma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "it": "Imposta di soggiorno",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "it": "Registro accettazione veicoli",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "LT": {
+      "name": "Lithuania",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "lt"
+        ],
+        "locale": "lt-LT",
+        "timeZone": "Europe/Vilnius"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-21",
+          "label": {
+            "lt": "PVM 21%",
+            "en": "VAT 21%"
+          },
+          "rate": 21,
+          "kind": "standard",
+          "note": {
+            "lt": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "lt": "PVM 12%",
+            "en": "VAT 12%"
+          },
+          "rate": 12,
+          "kind": "reduced",
+          "note": {
+            "lt": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "lt": "PVM 5%",
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "lt": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "lt": "Prekių tiekimas į kitą valstybę narę",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "lt": "Prekių tiekimas į kitą valstybę narę: neapmokestinama PVM, Direktyvos 2006/112/EB 138 straipsnis",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "lt": "Atvirkštinis apmokestinimas",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "lt": "Atvirkštinis apmokestinimas",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-21",
+          "label": {
+            "lt": "PVM 21%",
+            "en": "VAT 21%"
+          },
+          "codes": [
+            "vat-21"
+          ]
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "lt": "PVM 12%",
+            "en": "VAT 12%"
+          },
+          "codes": [
+            "vat-12"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "lt": "PVM 5%",
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "lt": "Prekių tiekimas į kitą valstybę narę",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "lt": "Atvirkštinis apmokestinimas",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-21",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "lt": "PVM mokėtojo kodas",
+          "en": "VAT number"
+        },
+        "prefix": "LT",
+        "format": "^(\\d{9}|\\d{12})$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No B2B or B2C e-invoicing mandate. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Lithuania",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Lithuania",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "lt": {
+          "invoice": "Sąskaita faktūra",
+          "receipt": "Kvitas",
+          "creditNote": "Kreditinė sąskaita faktūra",
+          "deliveryNote": "Važtaraštis",
+          "quote": "Komercinis pasiūlymas / Išankstinė sąskaita"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "lt": "Turistų mokestis",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "lt": "Transporto priemonių priėmimo žurnalas",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "LU": {
+      "name": "Luxembourg",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "fr",
+          "de"
+        ],
+        "locale": "fr-LU",
+        "timeZone": "Europe/Luxembourg"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-17",
+          "label": {
+            "fr": "TVA 17%",
+            "de": "USt. 17%",
+            "en": "VAT 17%"
+          },
+          "rate": 17,
+          "kind": "standard",
+          "note": {
+            "fr": "",
+            "de": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-14",
+          "label": {
+            "fr": "TVA 14%",
+            "de": "USt. 14%",
+            "en": "VAT 14%"
+          },
+          "rate": 14,
+          "kind": "reduced",
+          "note": {
+            "fr": "",
+            "de": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-8",
+          "label": {
+            "fr": "TVA 8%",
+            "de": "USt. 8%",
+            "en": "VAT 8%"
+          },
+          "rate": 8,
+          "kind": "reduced",
+          "note": {
+            "fr": "",
+            "de": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-3",
+          "label": {
+            "fr": "TVA 3%",
+            "de": "USt. 3%",
+            "en": "VAT 3%"
+          },
+          "rate": 3,
+          "kind": "reduced",
+          "note": {
+            "fr": "",
+            "de": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "fr": "Livraison intracommunautaire",
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "fr": "Livraison intracommunautaire: exonération de TVA, article 138 de la directive 2006/112/CE",
+            "de": "Innergemeinschaftliche Lieferung: steuerfrei nach Art. 138 Richtlinie 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "fr": "Autoliquidation",
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "fr": "Autoliquidation",
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-17",
+          "label": {
+            "fr": "TVA 17%",
+            "de": "USt. 17%",
+            "en": "VAT 17%"
+          },
+          "codes": [
+            "vat-17"
+          ]
+        },
+        {
+          "id": "vat-14",
+          "label": {
+            "fr": "TVA 14%",
+            "de": "USt. 14%",
+            "en": "VAT 14%"
+          },
+          "codes": [
+            "vat-14"
+          ]
+        },
+        {
+          "id": "vat-8",
+          "label": {
+            "fr": "TVA 8%",
+            "de": "USt. 8%",
+            "en": "VAT 8%"
+          },
+          "codes": [
+            "vat-8"
+          ]
+        },
+        {
+          "id": "vat-3",
+          "label": {
+            "fr": "TVA 3%",
+            "de": "USt. 3%",
+            "en": "VAT 3%"
+          },
+          "codes": [
+            "vat-3"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "fr": "Livraison intracommunautaire",
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "fr": "Autoliquidation",
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-17",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "fr": "Numéro d'identification TVA",
+          "de": "USt-IdNr.",
+          "en": "VAT number"
+        },
+        "prefix": "LU",
+        "format": "^\\d{8}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No B2B or B2C e-invoicing mandate. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Luxembourg",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Luxembourg",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "fr": {
+          "invoice": "Facture",
+          "receipt": "Reçu",
+          "creditNote": "Note de crédit",
+          "deliveryNote": "Bon de livraison",
+          "quote": "Devis / Facture pro forma"
+        },
+        "de": {
+          "invoice": "Rechnung",
+          "receipt": "Quittung",
+          "creditNote": "Rechnungskorrektur",
+          "deliveryNote": "Lieferschein",
+          "quote": "Angebot / Proformarechnung"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "fr": "Taxe de séjour",
+            "de": "Aufenthaltstaxe",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "fr": "Registre d'entrée des véhicules",
+            "de": "Fahrzeugannahme-Protokoll",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "LV": {
+      "name": "Latvia",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "lv"
+        ],
+        "locale": "lv-LV",
+        "timeZone": "Europe/Riga"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-21",
+          "label": {
+            "lv": "PVN 21%",
+            "en": "VAT 21%"
+          },
+          "rate": 21,
+          "kind": "standard",
+          "note": {
+            "lv": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "lv": "PVN 12%",
+            "en": "VAT 12%"
+          },
+          "rate": 12,
+          "kind": "reduced",
+          "note": {
+            "lv": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "lv": "PVN 5%",
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "lv": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "lv": "Preču piegāde Kopienas iekšienē",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "lv": "Preču piegāde Kopienas iekšienē: atbrīvota no PVN, Direktīvas 2006/112/EK 138. pants",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "lv": "Nodokļa apgrieztā maksāšana",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "lv": "Nodokļa apgrieztā maksāšana",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-21",
+          "label": {
+            "lv": "PVN 21%",
+            "en": "VAT 21%"
+          },
+          "codes": [
+            "vat-21"
+          ]
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "lv": "PVN 12%",
+            "en": "VAT 12%"
+          },
+          "codes": [
+            "vat-12"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "lv": "PVN 5%",
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "lv": "Preču piegāde Kopienas iekšienē",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "lv": "Nodokļa apgrieztā maksāšana",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-21",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "lv": "PVN reģistrācijas numurs",
+          "en": "VAT registration number"
+        },
+        "prefix": "LV",
+        "format": "^\\d{11}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "lv": "NAV NODOKĻU DOKUMENTS",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "Amendments to the Accounting Law require structured B2B e-invoices with their data submitted to the State Revenue Service from 1 January 2028; until then self-issued invoices remain valid, so the flag is set ahead of that date. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Latvia",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Latvia",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "lv": {
+          "invoice": "Rēķins",
+          "receipt": "Čeks",
+          "creditNote": "Kredītrēķins",
+          "deliveryNote": "Pavadzīme",
+          "quote": "Piedāvājums / Avansa rēķins"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "lv": "Tūrisma nodeva",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "lv": "Transportlīdzekļu pieņemšanas žurnāls",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "MT": {
+      "name": "Malta",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "en",
+          "mt"
+        ],
+        "locale": "en-MT",
+        "timeZone": "Europe/Malta"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-18",
+          "label": {
+            "en": "VAT 18%",
+            "mt": "VAT 18%"
+          },
+          "rate": 18,
+          "kind": "standard",
+          "note": {
+            "en": "",
+            "mt": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "en": "VAT 12%",
+            "mt": "VAT 12%"
+          },
+          "rate": 12,
+          "kind": "reduced",
+          "note": {
+            "en": "",
+            "mt": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-7",
+          "label": {
+            "en": "VAT 7%",
+            "mt": "VAT 7%"
+          },
+          "rate": 7,
+          "kind": "reduced",
+          "note": {
+            "en": "",
+            "mt": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "en": "VAT 5%",
+            "mt": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "en": "",
+            "mt": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "en": "Intra-Community supply",
+            "mt": "Provvista intra-Komunitarja"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC",
+            "mt": "Provvista intra-Komunitarja: eżenti mill-VAT, Artikolu 138 tad-Direttiva 2006/112/KE"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "en": "Reverse charge",
+            "mt": "Inverżjoni tal-ħlas"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "en": "Reverse charge",
+            "mt": "Inverżjoni tal-ħlas"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-18",
+          "label": {
+            "en": "VAT 18%",
+            "mt": "VAT 18%"
+          },
+          "codes": [
+            "vat-18"
+          ]
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "en": "VAT 12%",
+            "mt": "VAT 12%"
+          },
+          "codes": [
+            "vat-12"
+          ]
+        },
+        {
+          "id": "vat-7",
+          "label": {
+            "en": "VAT 7%",
+            "mt": "VAT 7%"
+          },
+          "codes": [
+            "vat-7"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "en": "VAT 5%",
+            "mt": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "en": "Intra-Community supply",
+            "mt": "Provvista intra-Komunitarja"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "en": "Reverse charge",
+            "mt": "Inverżjoni tal-ħlas"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-18",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "en": "VAT number",
+          "mt": "Numru tal-VAT"
+        },
+        "prefix": "MT",
+        "format": "^\\d{8}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No B2B or B2C e-invoicing mandate. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Malta",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Malta",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        },
+        "mt": {
+          "invoice": "Fattura",
+          "receipt": "Riċevuta",
+          "creditNote": "Nota ta' kreditu",
+          "deliveryNote": "Nota ta' kunsinna",
+          "quote": "Kwotazzjoni / Fattura pro forma"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "en": "Eco contribution",
+            "mt": "Kontribuzzjoni ekoloġika"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "en": "Vehicle check-in log",
+            "mt": "Reġistru tad-dħul tal-vetturi"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "NL": {
+      "name": "Netherlands",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "nl"
+        ],
+        "locale": "nl-NL",
+        "timeZone": "Europe/Amsterdam"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-21",
+          "label": {
+            "nl": "Btw 21%",
+            "en": "VAT 21%"
+          },
+          "rate": 21,
+          "kind": "standard",
+          "note": {
+            "nl": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "nl": "Btw 9%",
+            "en": "VAT 9%"
+          },
+          "rate": 9,
+          "kind": "reduced",
+          "note": {
+            "nl": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "nl": "Intracommunautaire levering",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "nl": "Intracommunautaire levering: vrijgesteld van btw, artikel 138 Richtlijn 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "nl": "Btw verlegd",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "nl": "Btw verlegd",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-21",
+          "label": {
+            "nl": "Btw 21%",
+            "en": "VAT 21%"
+          },
+          "codes": [
+            "vat-21"
+          ]
+        },
+        {
+          "id": "vat-9",
+          "label": {
+            "nl": "Btw 9%",
+            "en": "VAT 9%"
+          },
+          "codes": [
+            "vat-9"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "nl": "Intracommunautaire levering",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "nl": "Btw verlegd",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-21",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "nl": "Btw-identificatienummer",
+          "en": "VAT number"
+        },
+        "prefix": "NL",
+        "format": "^[A-Z0-9+*]{12}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No mandate today; on 11 September 2026 the government announced mandatory B2B e-invoicing and reporting, phased in from 1 July 2030. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Netherlands",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+the+Netherlands",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "nl": {
+          "invoice": "Factuur",
+          "receipt": "Kassabon",
+          "creditNote": "Creditnota",
+          "deliveryNote": "Pakbon",
+          "quote": "Offerte / Pro-formafactuur"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "nl": "Toeristenbelasting",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "nl": "Register voertuigontvangst",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "PL": {
+      "name": "Poland",
+      "sourceDate": "2026-11-24",
+      "currency": "PLN",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "pl"
+        ],
+        "locale": "pl-PL",
+        "timeZone": "Europe/Warsaw"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-23",
+          "label": {
+            "pl": "VAT 23%",
+            "en": "VAT 23%"
+          },
+          "rate": 23,
+          "kind": "standard",
+          "note": {
+            "pl": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-8",
+          "label": {
+            "pl": "VAT 8%",
+            "en": "VAT 8%"
+          },
+          "rate": 8,
+          "kind": "reduced",
+          "note": {
+            "pl": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "pl": "VAT 5%",
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "pl": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "pl": "Wewnątrzwspólnotowa dostawa towarów",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "pl": "Wewnątrzwspólnotowa dostawa towarów: zwolnione z VAT, art. 138 dyrektywy 2006/112/WE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "pl": "Odwrotne obciążenie",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "pl": "Odwrotne obciążenie",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-23",
+          "label": {
+            "pl": "VAT 23%",
+            "en": "VAT 23%"
+          },
+          "codes": [
+            "vat-23"
+          ]
+        },
+        {
+          "id": "vat-8",
+          "label": {
+            "pl": "VAT 8%",
+            "en": "VAT 8%"
+          },
+          "codes": [
+            "vat-8"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "pl": "VAT 5%",
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "pl": "Wewnątrzwspólnotowa dostawa towarów",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "pl": "Odwrotne obciążenie",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-23",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "pl": "NIP",
+          "en": "Tax ID (NIP)"
+        },
+        "prefix": "PL",
+        "format": "^\\d{10}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "pl": "TO NIE JEST DOKUMENT PODATKOWY",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "Structured B2B invoices through KSeF are mandatory from 1 February 2026 (largest businesses) and 1 April 2026 (most others), and for all remaining businesses from 1 January 2027. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Poland",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Poland",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          },
+          {
+            "title": "Ministerstwo Finansów, Krajowy System e-Faktur (KSeF)",
+            "url": "https://ksef.podatki.gov.pl/",
+            "accessed": "2026-11-24",
+            "note": "Page modified 15.10.2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "pl": {
+          "invoice": "Faktura",
+          "receipt": "Paragon",
+          "creditNote": "Faktura korygująca",
+          "deliveryNote": "Dowód dostawy",
+          "quote": "Oferta / Faktura proforma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Corrective invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "pl": "Opłata miejscowa",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "pl": "Rejestr przyjęć pojazdów",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "PT": {
+      "name": "Portugal",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "pt"
+        ],
+        "locale": "pt-PT",
+        "timeZone": "Europe/Lisbon"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-23",
+          "label": {
+            "pt": "IVA 23%",
+            "en": "VAT 23%"
+          },
+          "rate": 23,
+          "kind": "standard",
+          "note": {
+            "pt": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-13",
+          "label": {
+            "pt": "IVA 13%",
+            "en": "VAT 13%"
+          },
+          "rate": 13,
+          "kind": "reduced",
+          "note": {
+            "pt": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-6",
+          "label": {
+            "pt": "IVA 6%",
+            "en": "VAT 6%"
+          },
+          "rate": 6,
+          "kind": "reduced",
+          "note": {
+            "pt": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "pt": "Transmissão intracomunitária",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "pt": "Transmissão intracomunitária: isenta de IVA, artigo 138.º Diretiva 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "pt": "Autoliquidação",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "pt": "Autoliquidação",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-23",
+          "label": {
+            "pt": "IVA 23%",
+            "en": "VAT 23%"
+          },
+          "codes": [
+            "vat-23"
+          ]
+        },
+        {
+          "id": "vat-13",
+          "label": {
+            "pt": "IVA 13%",
+            "en": "VAT 13%"
+          },
+          "codes": [
+            "vat-13"
+          ]
+        },
+        {
+          "id": "vat-6",
+          "label": {
+            "pt": "IVA 6%",
+            "en": "VAT 6%"
+          },
+          "codes": [
+            "vat-6"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "pt": "Transmissão intracomunitária",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "pt": "Autoliquidação",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-23",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "pt": "NIF",
+          "en": "Tax ID (NIF)"
+        },
+        "prefix": "PT",
+        "format": "^\\d{9}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "pt": "ESTE DOCUMENTO NÃO SERVE DE FATURA",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "Invoices issued by software must come from a program certified by the tax authority (AT), which signs each document and adds the ATCUD and QR code; the turnover threshold below which paper invoice books may be used was not verified for this file. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "Portaria n.º 363/2010 (certification of invoicing programs), Portal das Finanças",
+            "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/diplomas_legislativos/Documents/Portaria_363_2010.pdf",
+            "accessed": "2026-11-24",
+            "note": "Listed as in force; later amended by Portaria n.º 340/2013, whose consolidated text was not read."
+          },
+          {
+            "title": "European Commission, eInvoicing in Portugal",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Portugal",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "pt": {
+          "invoice": "Fatura",
+          "receipt": "Fatura simplificada",
+          "creditNote": "Nota de crédito",
+          "deliveryNote": "Guia de remessa",
+          "quote": "Orçamento / Fatura pró-forma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Simplified invoice",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "pt": "Taxa turística",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "pt": "Registo de entrada de viaturas",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "RO": {
+      "name": "Romania",
+      "sourceDate": "2026-11-24",
+      "currency": "RON",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "ro"
+        ],
+        "locale": "ro-RO",
+        "timeZone": "Europe/Bucharest"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-21",
+          "label": {
+            "ro": "TVA 21%",
+            "en": "VAT 21%"
+          },
+          "rate": 21,
+          "kind": "standard",
+          "note": {
+            "ro": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-11",
+          "label": {
+            "ro": "TVA 11%",
+            "en": "VAT 11%"
+          },
+          "rate": 11,
+          "kind": "reduced",
+          "note": {
+            "ro": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "ro": "Livrare intracomunitară",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "ro": "Livrare intracomunitară: scutită de TVA, art. 138 Directiva 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "ro": "Taxare inversă",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "ro": "Taxare inversă",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-21",
+          "label": {
+            "ro": "TVA 21%",
+            "en": "VAT 21%"
+          },
+          "codes": [
+            "vat-21"
+          ]
+        },
+        {
+          "id": "vat-11",
+          "label": {
+            "ro": "TVA 11%",
+            "en": "VAT 11%"
+          },
+          "codes": [
+            "vat-11"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "ro": "Livrare intracomunitară",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "ro": "Taxare inversă",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-21",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "ro": "Cod de înregistrare în scopuri de TVA",
+          "en": "VAT registration code"
+        },
+        "prefix": "RO",
+        "format": "^\\d{2,10}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "ro": "DOCUMENT FĂRĂ VALOARE FISCALĂ",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "B2B invoices go through RO e-Factura since 1 January 2024 (Law 296/2023), and B2C invoices since January 2025. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Romania",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Romania",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "ro": {
+          "invoice": "Factură",
+          "receipt": "Chitanță",
+          "creditNote": "Factură de stornare",
+          "deliveryNote": "Aviz de însoțire a mărfii",
+          "quote": "Ofertă / Factură proformă"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Reversal invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "ro": "Taxă hotelieră",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "ro": "Registru de primire a vehiculelor",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "SE": {
+      "name": "Sweden",
+      "sourceDate": "2026-11-24",
+      "currency": "SEK",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "sv"
+        ],
+        "locale": "sv-SE",
+        "timeZone": "Europe/Stockholm"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-25",
+          "label": {
+            "sv": "Moms 25%",
+            "en": "VAT 25%"
+          },
+          "rate": 25,
+          "kind": "standard",
+          "note": {
+            "sv": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "sv": "Moms 12%",
+            "en": "VAT 12%"
+          },
+          "rate": 12,
+          "kind": "reduced",
+          "note": {
+            "sv": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-6",
+          "label": {
+            "sv": "Moms 6%",
+            "en": "VAT 6%"
+          },
+          "rate": 6,
+          "kind": "reduced",
+          "note": {
+            "sv": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "sv": "Gemenskapsintern leverans",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "sv": "Gemenskapsintern leverans: undantagen från moms, artikel 138 direktiv 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-25",
+          "label": {
+            "sv": "Moms 25%",
+            "en": "VAT 25%"
+          },
+          "codes": [
+            "vat-25"
+          ]
+        },
+        {
+          "id": "vat-12",
+          "label": {
+            "sv": "Moms 12%",
+            "en": "VAT 12%"
+          },
+          "codes": [
+            "vat-12"
+          ]
+        },
+        {
+          "id": "vat-6",
+          "label": {
+            "sv": "Moms 6%",
+            "en": "VAT 6%"
+          },
+          "codes": [
+            "vat-6"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "sv": "Gemenskapsintern leverans",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-25",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "sv": "Momsregistreringsnummer",
+          "en": "VAT registration number"
+        },
+        "prefix": "SE",
+        "format": "^\\d{12}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No B2B or B2C e-invoicing mandate; a government inquiry is assessing one. Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Sweden",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Sweden",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "sv": {
+          "invoice": "Faktura",
+          "receipt": "Kvitto",
+          "creditNote": "Kreditfaktura",
+          "deliveryNote": "Följesedel",
+          "quote": "Offert / Proformafaktura"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "sv": "Turistskatt",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "sv": "Logg för fordonsmottagning",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "SI": {
+      "name": "Slovenia",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "sl"
+        ],
+        "locale": "sl-SI",
+        "timeZone": "Europe/Ljubljana"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-22",
+          "label": {
+            "sl": "DDV 22%",
+            "en": "VAT 22%"
+          },
+          "rate": 22,
+          "kind": "standard",
+          "note": {
+            "sl": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-9-5",
+          "label": {
+            "sl": "DDV 9,5%",
+            "en": "VAT 9.5%"
+          },
+          "rate": 9.5,
+          "kind": "reduced",
+          "note": {
+            "sl": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "sl": "DDV 5%",
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "sl": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "sl": "Dobava blaga znotraj Unije",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "sl": "Dobava blaga znotraj Unije: oproščeno DDV, člen 138 Direktive 2006/112/ES",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "sl": "Obrnjena davčna obveznost",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "sl": "Obrnjena davčna obveznost",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-22",
+          "label": {
+            "sl": "DDV 22%",
+            "en": "VAT 22%"
+          },
+          "codes": [
+            "vat-22"
+          ]
+        },
+        {
+          "id": "vat-9-5",
+          "label": {
+            "sl": "DDV 9,5%",
+            "en": "VAT 9.5%"
+          },
+          "codes": [
+            "vat-9-5"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "sl": "DDV 5%",
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "sl": "Dobava blaga znotraj Unije",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "sl": "Obrnjena davčna obveznost",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-22",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "sl": "Identifikacijska številka za DDV",
+          "en": "VAT ID number"
+        },
+        "prefix": "SI",
+        "format": "^\\d{8}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": true,
+        "notice": {
+          "text": {
+            "sl": "TO NI DAVČNI DOKUMENT",
+            "en": "NOT A TAX DOCUMENT"
+          },
+          "canTurnOff": false
+        },
+        "note": "Invoices paid in cash must be issued through an electronic device that has each invoice verified by FURS in real time (or from a bound invoice book). Structured B2B e-invoices are mandatory from 1 January 2028.",
+        "sources": [
+          {
+            "title": "FURS, Davčne blagajne in vezane knjige računov",
+            "url": "https://www.fu.gov.si/nadzor/podrocja/davcne_blagajne_in_vezane_knjige_racunov_vkr",
+            "accessed": "2026-11-24"
+          },
+          {
+            "title": "European Commission, eInvoicing in Slovenia",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Slovenia",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "sl": {
+          "invoice": "Račun",
+          "receipt": "Blagajniški račun",
+          "creditNote": "Dobropis",
+          "deliveryNote": "Dobavnica",
+          "quote": "Ponudba / Predračun"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "sl": "Turistična taksa",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "sl": "Dnevnik sprejema vozil",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "SK": {
+      "name": "Slovakia",
+      "sourceDate": "2026-11-24",
+      "currency": "EUR",
+      "pricesIncludeTax": true,
+      "locale": {
+        "languages": [
+          "sk"
+        ],
+        "locale": "sk-SK",
+        "timeZone": "Europe/Bratislava"
+      },
+      "taxCodes": [
+        {
+          "id": "vat-23",
+          "label": {
+            "sk": "DPH 23%",
+            "en": "VAT 23%"
+          },
+          "rate": 23,
+          "kind": "standard",
+          "note": {
+            "sk": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-19",
+          "label": {
+            "sk": "DPH 19%",
+            "en": "VAT 19%"
+          },
+          "rate": 19,
+          "kind": "reduced",
+          "note": {
+            "sk": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "sk": "DPH 5%",
+            "en": "VAT 5%"
+          },
+          "rate": 5,
+          "kind": "reduced",
+          "note": {
+            "sk": "",
+            "en": ""
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "sk": "Dodanie tovaru do iného členského štátu",
+            "en": "Intra-Community supply"
+          },
+          "rate": 0,
+          "kind": "exempt",
+          "note": {
+            "sk": "Dodanie tovaru do iného členského štátu: oslobodené od DPH, čl. 138 smernice 2006/112/ES",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
+          },
+          "applyOnTop": false
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "sk": "Prenesenie daňovej povinnosti",
+            "en": "Reverse charge"
+          },
+          "rate": 0,
+          "kind": "reverse-charge",
+          "note": {
+            "sk": "Prenesenie daňovej povinnosti",
+            "en": "Reverse charge"
+          },
+          "applyOnTop": false
+        }
+      ],
+      "taxGroups": [
+        {
+          "id": "vat-23",
+          "label": {
+            "sk": "DPH 23%",
+            "en": "VAT 23%"
+          },
+          "codes": [
+            "vat-23"
+          ]
+        },
+        {
+          "id": "vat-19",
+          "label": {
+            "sk": "DPH 19%",
+            "en": "VAT 19%"
+          },
+          "codes": [
+            "vat-19"
+          ]
+        },
+        {
+          "id": "vat-5",
+          "label": {
+            "sk": "DPH 5%",
+            "en": "VAT 5%"
+          },
+          "codes": [
+            "vat-5"
+          ]
+        },
+        {
+          "id": "exempt-intra-eu",
+          "label": {
+            "sk": "Dodanie tovaru do iného členského štátu",
+            "en": "Intra-Community supply"
+          },
+          "codes": [
+            "exempt-intra-eu"
+          ]
+        },
+        {
+          "id": "reverse-charge",
+          "label": {
+            "sk": "Prenesenie daňovej povinnosti",
+            "en": "Reverse charge"
+          },
+          "codes": [
+            "reverse-charge"
+          ]
+        }
+      ],
+      "defaultTaxGroup": "vat-23",
+      "taxSources": [
+        {
+          "title": "Your Europe: VAT rules and rates (EU VAT rates table)",
+          "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm",
+          "accessed": "2026-11-24",
+          "note": "Table last checked by the Commission on 13/07/2026. It omits regional rates (e.g. Azores, Canary Islands)."
+        },
+        {
+          "title": "Council Directive 2006/112/EC on the common system of VAT, Articles 138, 196 and 226(11a)",
+          "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+          "accessed": "2026-11-24",
+          "note": "Basis for the intra-Community supply and reverse-charge codes and notes. EUR-Lex refuses automated reads, so the text was not fetched for this file."
+        }
+      ],
+      "taxId": {
+        "label": {
+          "sk": "IČ DPH",
+          "en": "VAT ID (IČ DPH)"
+        },
+        "prefix": "SK",
+        "format": "^\\d{10}$",
+        "checksum": null,
+        "sources": [
+          {
+            "title": "European Commission, VIES FAQ: VAT identification number structure",
+            "url": "https://ec.europa.eu/taxation_customs/vies/#/faq",
+            "accessed": "2026-11-24",
+            "note": "Structures read from the translations feed that renders the FAQ table."
+          }
+        ]
+      },
+      "documentValidity": {
+        "requiresCertifiedChannel": false,
+        "notice": null,
+        "note": "No mandate today; Slovakia intends mandatory domestic B2B e-invoicing with real-time reporting from January 2027 (not confirmed as enacted here, so review this flag). Cash sales are registered through eKasa (zákon č. 384/2025 Z. z.). Rules for cash registers and retail receipts were not researched for this preset.",
+        "sources": [
+          {
+            "title": "European Commission, eInvoicing in Slovakia",
+            "url": "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Slovakia",
+            "accessed": "2026-11-24",
+            "note": "Country factsheet last updated 19 Oct 2026."
+          }
+        ]
+      },
+      "documentTitles": {
+        "sk": {
+          "invoice": "Faktúra",
+          "receipt": "Pokladničný doklad",
+          "creditNote": "Dobropis",
+          "deliveryNote": "Dodací list",
+          "quote": "Cenová ponuka / Proforma faktúra"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "sk": "Daň za ubytovanie",
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "sk": "Kniha príjmu vozidiel",
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    },
+    "OTHER": {
+      "name": "Other",
+      "sourceDate": "2026-11-24",
+      "currency": null,
+      "pricesIncludeTax": false,
+      "locale": {
+        "languages": [
+          "en"
+        ],
+        "locale": "en",
+        "timeZone": null
+      },
+      "taxCodes": [],
+      "taxGroups": [
+        {
+          "id": "no-tax",
+          "label": {
+            "en": "No tax"
+          },
+          "codes": []
+        }
+      ],
+      "defaultTaxGroup": "no-tax",
+      "taxSources": [
+        {
+          "title": "LM Korvin v1 spec, user stories 8 and 72",
+          "url": "https://github.com/michailkoutsouris/lm-korvin/issues/1",
+          "accessed": "2026-11-24",
+          "note": "Other has no country rules: the person types their own taxes, and the notice makes no claim either way."
+        }
+      ],
+      "taxId": null,
+      "documentValidity": {
+        "requiresCertifiedChannel": null,
+        "notice": {
+          "text": {
+            "en": "This document has not been registered with or checked by any tax authority."
+          },
+          "canTurnOff": true
+        },
+        "note": "No preset covers this country. Check locally whether self-issued documents are valid for tax purposes.",
+        "sources": [
+          {
+            "title": "LM Korvin v1 spec, user stories 8 and 72",
+            "url": "https://github.com/michailkoutsouris/lm-korvin/issues/1",
+            "accessed": "2026-11-24",
+            "note": "Other has no country rules: the person types their own taxes, and the notice makes no claim either way."
+          }
+        ]
+      },
+      "documentTitles": {
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "modules": {
+        "touristTax": {
+          "label": {
+            "en": "Tourist tax"
+          }
+        },
+        "vehicleCheckInLog": {
+          "label": {
+            "en": "Vehicle check-in log"
+          },
+          "autoEntries": false
+        }
+      }
+    }
+  }
+}

@@ -1,40 +1,31 @@
-// Operations → History RPCs: list the activity log (any org member) and reverse
-// a logged action (owner/admin only — gated here, stricter than the editor-level
-// MUTATION_NAMES, so these are intentionally NOT in that set).
-import { and, desc, eq } from "drizzle-orm";
-import { createPool } from "../db/client";
-import { MANAGE_ROLES } from "../lib/access";
-import { descriptorFor } from "../lib/activity";
-import { analyzeReverse, applyReverse } from "../lib/activityReverse";
-import { activityLog } from "../db/schema";
+// Operations → History RPCs on the business file: list the History log, and
+// undo a logged change. The undo is a mutation (a fresh clientMutationId per
+// submit, replayed on retry) attributed to the caller's change source.
+import { and, desc, eq, sql } from "drizzle-orm";
+import { analyzeReverse, applyReverse, isReversible } from "../local/reverse";
+import { runOrgMutation } from "../local/mutations";
+import { activityLog } from "../local/schema";
 import { HttpError } from "../session";
-import type { RpcCtx, RpcHandler } from "./types";
+import type { LocalRpcHandler } from "./types";
 
-const requireManager = (ctx: RpcCtx) => {
-  if (!MANAGE_ROLES.has(ctx.session.role)) {
-    throw new HttpError(403, "Only owners and admins can reverse actions");
-  }
-};
-
-const poolFor = (ctx: RpcCtx) => ctx.pool ?? createPool(ctx.env);
-
-// activity.list — newest-first page of the org's activity log. Any member.
-const listActivity: RpcHandler = async (ctx) => {
-  const limit = Math.min(Math.max(Number(ctx.args?.limit ?? 150) || 150, 1), 300);
+// activity.list — newest-first page of the History log.
+const listActivity: LocalRpcHandler = async ({ db, session, args }) => {
+  const limit = Math.min(Math.max(Number(args?.limit ?? 150) || 150, 1), 300);
   // Optional per-entity filter (e.g. a single order's full history).
-  const entityPublicId = String(ctx.args?.entityPublicId ?? "").trim();
-  const rows = await ctx.db
+  const entityPublicId = String(args?.entityPublicId ?? "").trim();
+  const rows = await db
     .select()
     .from(activityLog)
     .where(
       and(
-        eq(activityLog.organizationId, ctx.session.organizationId),
+        eq(activityLog.organizationId, session.organizationId),
         entityPublicId
           ? eq(activityLog.entityPublicId, entityPublicId)
           : undefined,
       ),
     )
-    .orderBy(desc(activityLog.createdAt))
+    // Entries of one change share a millisecond: the last one written lists first.
+    .orderBy(desc(activityLog.createdAt), sql`rowid DESC`)
     .limit(limit);
 
   return {
@@ -43,6 +34,7 @@ const listActivity: RpcHandler = async (ctx) => {
       createdAt: r.createdAt,
       actorUserId: r.actorUserId,
       actorName: r.actorName,
+      changeSource: r.changeSource,
       action: r.action,
       entityType: r.entityType,
       entityPublicId: r.entityPublicId,
@@ -54,33 +46,42 @@ const listActivity: RpcHandler = async (ctx) => {
       reversalOfId: r.reversalOfId,
       // Type-level eligibility for the Reverse action (the real dependency check
       // runs on demand via activity.reverseAnalyze).
-      reversible: descriptorFor(r.entityType)?.reversible ?? false,
+      reversible: isReversible(r.entityType),
     })),
   };
 };
 
-// activity.reverseAnalyze — dry run: can this entry be reversed, and what blocks
-// it? Owner/admin only.
-const reverseAnalyze: RpcHandler = async (ctx) => {
-  requireManager(ctx);
-  const id = String(ctx.args?.id ?? "").trim();
+// activity.reverseAnalyze — dry run: can this entry be reversed, and what blocks it?
+const reverseAnalyze: LocalRpcHandler = async ({ db, session, args }) => {
+  const id = String(args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
-  return analyzeReverse(poolFor(ctx), ctx.session.organizationId, id);
+  return analyzeReverse(db, session.organizationId, id);
 };
 
-// activity.reverse — apply the inverse. Owner/admin only. Returns a structured
-// result (200) so the client can render blockers; throws only on auth/validation.
-const reverse: RpcHandler = async (ctx) => {
-  requireManager(ctx);
-  const id = String(ctx.args?.id ?? "").trim();
+// activity.reverse — apply the inverse. Returns a structured result so the
+// client can render blockers; throws only on validation.
+const reverse: LocalRpcHandler = async ({ pool, session, args }) => {
+  const id = String(args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
-  return applyReverse(poolFor(ctx), ctx.session.organizationId, id, {
-    userId: ctx.session.userId,
-    name: ctx.session.user?.name ?? ctx.session.user?.email ?? null,
-  });
+  return runOrgMutation(
+    {
+      pool,
+      organizationId: session.organizationId,
+      operationName: "activity.reverse",
+      clientMutationId: String(args.clientMutationId ?? ""),
+      request: args,
+      deviceId: args.deviceId,
+      actorUserId: session.userId,
+      policy: { isolation: "serializable", versionPolicy: "not-applicable", externalEffects: "none" },
+    },
+    async ({ tx }) => ({
+      result: applyReverse(tx, session.organizationId, id, session.changeSource),
+      entityKinds: ["activity_log"],
+    }),
+  );
 };
 
-export const activityHandlers: Record<string, RpcHandler> = {
+export const activityHandlers: Record<string, LocalRpcHandler> = {
   "activity.list": listActivity,
   "activity.reverseAnalyze": reverseAnalyze,
   "activity.reverse": reverse,

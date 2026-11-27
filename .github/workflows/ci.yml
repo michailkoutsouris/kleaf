@@ -55,13 +55,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.10
+          bun-version: 1.4.5
       - name: Install
         run: bun install --frozen-lockfile
       - name: Lint
         run: bun run lint
       - name: Typecheck (the esbuild build does not typecheck)
         run: bunx tsc -p tsconfig.app.json --noEmit
+      - name: Typecheck the desktop shell (desktop/build.mjs bundles it with esbuild, which does not typecheck)
+        run: bun run typecheck:desktop
       - name: Tests
         run: bun run test:frontend
       - name: Build
@@ -77,10 +79,184 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.10
+          bun-version: 1.4.5
       - name: Install
         run: bun install --frozen-lockfile
       - name: Typecheck
         run: bun run typecheck
       - name: Unit tests
         run: bun run test
+
+  local-service:
+    name: Local service (Node ${{ matrix.node }}), ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+        # The Node major the shipped Electron bundles (Electron 45: Node 24);
+        # tools/repo-hygiene.test.ts keeps the two in step.
+        node: [24]
+    defaults:
+      run:
+        shell: bash
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      # The handlers ship inside Electron's Node, and the SQLite3 Multiple
+      # Ciphers prebuilds need Node-API 10 (Node 22.14 or later).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Seam 1 tests on encrypted business files, under Node
+        run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts
+
+  mcp-second-account:
+    name: MCP bridge as a second OS account, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: A second OS account the runner may run commands as
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            sudo sysadminctl -addUser korvin2 -password "$(openssl rand -hex 16)"
+          else
+            sudo useradd --create-home korvin2
+          fi
+          sudo -n -u korvin2 true
+      # Seam 2 (spec story 135): the other account's agent client starts the shipped
+      # bridge and can't use the connector, by the 0700 folder or the native peer check.
+      - name: Seam 2 as a second OS account, under Node
+        env:
+          KORVIN_SECOND_ACCOUNT: korvin2
+        run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts tests/local/mcp-second-account.test.ts tests/local/mcp-bridge.test.ts
+
+  desktop-linux-keyring:
+    name: Desktop app on Linux (keyring)
+    runs-on: ubuntu-24.04
+    env:
+      SPEC: npx playwright test --config desktop/e2e/playwright.config.ts keyring.spec.ts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install
+        run: |
+          bun install --frozen-lockfile
+          cd worker && bun install --frozen-lockfile
+      - name: Virtual display and session bus
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb dbus dbus-x11
+          # Ubuntu 24.04 confines unprivileged user namespaces, which Chromium's sandbox needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the desktop app
+        run: bun run desktop:build
+      - name: No keyring (basic-text backend) hides the option
+        run: xvfb-run -a dbus-run-session -- $SPEC
+      - name: A GNOME desktop with no keyring running hides the option
+        run: |
+          # D-Bus would start a preinstalled keyring daemon on demand, which is not this case.
+          if dpkg -s gnome-keyring >/dev/null 2>&1; then echo "::warning::gnome-keyring is preinstalled; case skipped"; exit 0; fi
+          XDG_CURRENT_DESKTOP=GNOME xvfb-run -a dbus-run-session -- $SPEC
+      - name: Install GNOME Keyring
+        run: sudo apt-get install -y --no-install-recommends gnome-keyring
+      - name: With GNOME Keyring running, the option is offered and unlocks after a restart
+        env:
+          XDG_CURRENT_DESKTOP: GNOME
+          KORVIN_E2E_KEYRING: gnome-keyring
+        run: |
+          xvfb-run -a dbus-run-session -- sh -c '
+            printf "%s" "ci keyring password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+            $SPEC'
+
+  licensing:
+    name: Licensing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install
+        run: |
+          bun install --frozen-lockfile
+          bun install --cwd worker --frozen-lockfile
+      - name: Third-party notices are current and every bundled licence is allowed
+        run: node tools/third-party-notices.mjs --check
+      - name: REUSE metadata covers every file
+        run: pipx run --spec "reuse[charset-normalizer]==6.3.0" reuse lint
+
+  quickstart:
+    name: Quickstart (clean runner, no secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Only the prerequisites CONTRIBUTING.md lists, and a display for the app.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Let Electron's sandbox start (Ubuntu 24.04 restricts user namespaces)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Follow the quickstart in CONTRIBUTING.md as written
+        run: xvfb-run -a sh tools/quickstart.sh
+
+  offline-build:
+    name: Offline build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch the dependencies once (docs/offline-build.md)
+        run: |
+          bun install --frozen-lockfile
+          bun install --cwd worker --frozen-lockfile
+          node node_modules/electron/install.js
+          # electron-builder's packaging tools and the Electron zip go into their caches.
+          sudo apt-get install -y --no-install-recommends rpm
+          bun run desktop:package
+          rm -rf desktop/build/release
+      - name: Build every package with no network access
+        run: |
+          # A network namespace with only loopback: nothing inside can reach the network.
+          sudo unshare --net -- sudo -u "$(id -un)" env "PATH=$PATH" "HOME=$HOME" sh -euc '
+            if curl -fsS -m 5 -o /dev/null https://registry.npmjs.org/; then echo "The network is reachable" >&2; exit 1; fi
+            bun install --frozen-lockfile --offline
+            bun install --cwd worker --frozen-lockfile --offline
+            bun run build
+            bun run desktop:build
+            bun run desktop:package
+            ls desktop/build/release/*.AppImage desktop/build/release/*.deb desktop/build/release/*.rpm
+          '

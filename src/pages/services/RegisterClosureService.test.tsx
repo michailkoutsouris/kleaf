@@ -3,22 +3,10 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setLanguage } from "@/lib/i18n";
-import { formatMoney, getCurrencyLocale } from "@/shared/currency";
+import { formatMoney } from "@/shared/currency";
 import type { RegisterClosureRecord } from "@/components/register-closure/RegisterClosureDialog";
 
 const useRpcQueryMock = vi.fn();
-
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({
-    hasOrganization: true,
-  }),
-}));
-
-vi.mock("@/hooks/useOrgRole", () => ({
-  useOrgRole: () => ({
-    canEdit: true,
-  }),
-}));
 
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
@@ -131,7 +119,6 @@ describe("/operations/register-closure", () => {
   });
 
   it("projects the refreshed register closure metrics using the page currency", () => {
-    const locale = getCurrencyLocale("en");
 
     render(<RegisterClosureService />);
 
@@ -141,16 +128,16 @@ describe("/operations/register-closure", () => {
     expect(screen.getByText("Total Cash Mismatch")).toBeInTheDocument();
 
     expect(
-      screen.getByText(formatMoney(200, "USD", { locale })),
+      screen.getByText(formatMoney(200, "USD")),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(formatMoney(300, "USD", { locale })),
+      screen.getByText(formatMoney(300, "USD")),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(formatMoney(100, "USD", { locale })),
+      screen.getByText(formatMoney(100, "USD")),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(formatMoney(12, "USD", { locale })),
+      screen.getByText(formatMoney(12, "USD")),
     ).toBeInTheDocument();
   });
 

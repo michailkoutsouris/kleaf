@@ -10,17 +10,9 @@ const removeRpcPageRowMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
-  class RpcAuthUnavailableError extends Error {
-    sessionExpired: boolean;
-    constructor(message = "Authentication is unavailable", sessionExpired = false) {
-      super(message);
-      this.sessionExpired = sessionExpired;
-    }
-  }
   return {
     rpcApi: api,
     isRpcConfigured: true,
-    RpcAuthUnavailableError,
     createClientMutationId: () => "cmid-test",
     rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
@@ -45,6 +37,24 @@ describe("procurement server-authoritative routing", () => {
     removeRpcListRowMock.mockReset();
     upsertRpcPageRowMock.mockReset();
     removeRpcPageRowMock.mockReset();
+  });
+
+  it("uploads a supplier avatar inside the avatar update and refreshes the supplier queries", async () => {
+    rpcMutationMock.mockResolvedValue({ id: "SUP-1", avatarUrl: "/api/files/file-1" });
+    const { updateInventorySupplierAvatar } = await import("./storage");
+
+    await updateInventorySupplierAvatar("SUP-1", new Blob([new Uint8Array([255, 216, 255])], { type: "image/jpeg" }));
+    await updateInventorySupplierAvatar("SUP-1", null);
+    expect(rpcMutationMock.mock.calls).toEqual([
+      [
+        "inventory.updateInventorySupplierAvatar",
+        { id: "SUP-1", file: { mimeType: "image/jpeg", data: "/9j/" }, clientMutationId: "cmid-test" },
+      ],
+      ["inventory.updateInventorySupplierAvatar", { id: "SUP-1", file: null, clientMutationId: "cmid-test" }],
+    ]);
+    expect(invalidateRpcMock).toHaveBeenCalledWith(
+      expect.arrayContaining(["inventory.listInventorySuppliers", "inventory.getInventorySupplier"]),
+    );
   });
 
   it("routes supplier upserts with a client public id and mutation id", async () => {
@@ -75,11 +85,12 @@ describe("procurement server-authoritative routing", () => {
     rpcMutationMock.mockResolvedValue({ id: "ITM-1", name: "Widget" });
     const { deleteInventoryItem, saveInventoryItem } = await import("./storage");
 
-    await saveInventoryItem({ name: "Widget", sku: "W-1", items: [] } as never);
+    await saveInventoryItem({ name: "Widget", sku: "W-1", taxGroupId: "reduced", items: [] } as never);
     expect(rpcMutationMock.mock.calls[0][0]).toBe(
       "inventory.upsertInventoryItem",
     );
     expect(String(rpcMutationMock.mock.calls[0][1].id)).toMatch(/^ITM-/);
+    expect(rpcMutationMock.mock.calls[0][1].taxGroupId).toBe("reduced"); // the item's own tax group (SPE-14)
     expect(upsertRpcListRowMock).toHaveBeenCalledWith(
       "inventory.listInventoryItems",
       expect.objectContaining({ id: "ITM-1" }),
@@ -141,7 +152,7 @@ describe("procurement server-authoritative routing", () => {
     );
   });
 
-  it("routes item-bearing PO upserts with client POI item ids", async () => {
+  it("routes item-bearing PO upserts with client POI item ids and each line's tax group", async () => {
     rpcMutationMock.mockResolvedValue({ id: "POR-1", items: [] });
     const { savePurchaseOrder } = await import("./storage");
 
@@ -149,14 +160,18 @@ describe("procurement server-authoritative routing", () => {
       supplierId: "SUP-1",
       status: "draft",
       items: [
-        { itemId: "ITM-1", quantityOrdered: 3, unitPrice: 5 } as never,
+        { itemId: "ITM-1", quantityOrdered: 3, unitPrice: 5, taxGroupId: "vat-13" } as never,
+        { itemId: "ITM-2", quantityOrdered: 1, unitPrice: 5 } as never,
       ],
     });
     const [ref, args] = rpcMutationMock.mock.calls[0];
     expect(ref).toBe("purchaseOrders.upsertPurchaseOrder");
     expect(String(args.id)).toMatch(/^POR-/);
-    expect(args.items).toHaveLength(1);
+    expect(args.items).toHaveLength(2);
     expect(String(args.items[0].id)).toMatch(/^POI-/);
+    // A line without one takes the business default on the local service.
+    expect(args.items.map((item: { taxGroupId?: string }) => item.taxGroupId)).toEqual(["vat-13", undefined]);
+    expect(args.items.some((item: object) => "taxRate" in item)).toBe(false);
     expect(upsertRpcPageRowMock).toHaveBeenCalledWith(
       "pageData.getProcurementPageData",
       "orders",

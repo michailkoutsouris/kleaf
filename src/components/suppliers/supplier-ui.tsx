@@ -1,5 +1,3 @@
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import {
   Building2,
   Factory,
@@ -16,14 +14,12 @@ import {
 } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
-import { CustomerCountryFigure } from "@/components/customers/customer-country-map";
-import {
-  buildCustomerAddressValue,
-  formatAddressDisplay,
-} from "@/shared/address";
+import { CustomerCountryFigure } from "@/components/customers/customer-country-figure";
+import { formatAddressDisplay } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
-import { formatMoney, getCurrencyLocale } from "@/shared/currency";
+import { formatMoney } from "@/shared/currency";
 import { formatPhoneDisplayValue } from "@/shared/phone";
+import { formatDate } from "@/lib/formats";
 import {
   type InventorySupplier,
   type InventorySupplierPaymentMethod,
@@ -76,15 +72,12 @@ const PAYMENT_METHOD_LABELS: Record<InventorySupplierPaymentMethod, () => string
   other: () => t("Other"),
 };
 
-function getLocale() {
-  return getLanguage() === "el" ? el : enUS;
-}
 
 function formatSupplierDate(dateString: string | null | undefined) {
   if (!dateString) return t("Not recorded");
 
   try {
-    return format(new Date(dateString), "dd MMM yyyy", { locale: getLocale() });
+    return formatDate(dateString, { dateStyle: "medium" });
   } catch {
     return t("Not recorded");
   }
@@ -95,9 +88,7 @@ function formatSupplierCurrency(
   currency?: string,
 ) {
   if (amount === null || amount === undefined) return t("Not recorded");
-  return formatMoney(amount, currency, {
-    locale: getCurrencyLocale(getLanguage() === "el" ? "el" : "en"),
-  });
+  return formatMoney(amount, currency);
 }
 
 function getSupplierTypeMeta(type: InventorySupplierType): {
@@ -120,9 +111,7 @@ function getSupplierPaymentMethodLabel(method: InventorySupplierPaymentMethod) {
 
 function getCountryLabel(country: InventorySupplier["country"]) {
   return formatCountryDisplayName(
-    country,
-    getLanguage() === "el" ? "el" : "en",
-  );
+    country);
 }
 
 function getSupplierLocation(supplier: InventorySupplier) {
@@ -136,16 +125,12 @@ function getSupplierLocation(supplier: InventorySupplier) {
 function getSupplierAddress(supplier: InventorySupplier) {
   return (
     formatAddressDisplay(
-      buildCustomerAddressValue(
-        {
-          address: supplier.address,
-          city: supplier.city,
-          postalCode: supplier.postalCode,
-          country: supplier.country,
-        },
-        getLanguage() === "el" ? "el" : "en",
-      ),
-      getLanguage() === "el" ? "el" : "en",
+      {
+        address: supplier.address,
+        city: supplier.city,
+        postalCode: supplier.postalCode,
+        country: supplier.country,
+      },
     ) || t("Not recorded")
   );
 }

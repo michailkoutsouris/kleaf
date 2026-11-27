@@ -36,7 +36,6 @@ import {
   Warehouse,
 } from "@/components/ui/phosphor-icons";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/context/AuthContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import type {
@@ -70,7 +69,6 @@ const ENTITY_RESULT_LIMIT = 5;
 
 const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   const navigate = useNavigate();
-  const { hasOrganization } = useAuth();
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -81,7 +79,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   // these lists are usually already cached from page visits.
   const trimmedSearch = search.trim();
   const entitySearchEnabled =
-    open && Boolean(hasOrganization) && trimmedSearch.length >= 2;
+    open && trimmedSearch.length >= 2;
 
   const { data: customerRows } = useRpcQuery<ConvexCustomerRow[]>(
     api.customers.listCustomers,
@@ -109,31 +107,21 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
     { enabled: entitySearchEnabled },
   );
 
-  // Load recent searches from localStorage
+  // Recent searches live in memory only: they can name customers, and browser
+  // storage is unencrypted on disk and shared by every business file. Locking
+  // or switching the file unmounts the app, which forgets them.
   useEffect(() => {
-    const saved = localStorage.getItem("commandPaletteRecent");
-    if (saved) {
-      try {
-        setRecentSearches(JSON.parse(saved));
-      } catch (e) {
-        console.error("Failed to load recent searches", e);
-      }
+    try {
+      localStorage.removeItem("commandPaletteRecent"); // what earlier versions kept
+    } catch {
+      // Storage can be unavailable; then nothing was kept there either.
     }
   }, []);
 
-  // Save recent search
-  const saveRecentSearch = useCallback(
-    (searchTerm: string) => {
-      if (!searchTerm.trim()) return;
-      const updated = [
-        searchTerm,
-        ...recentSearches.filter((s) => s !== searchTerm),
-      ].slice(0, 5);
-      setRecentSearches(updated);
-      localStorage.setItem("commandPaletteRecent", JSON.stringify(updated));
-    },
-    [recentSearches],
-  );
+  const saveRecentSearch = useCallback((searchTerm: string) => {
+    if (!searchTerm.trim()) return;
+    setRecentSearches((current) => [searchTerm, ...current.filter((s) => s !== searchTerm)].slice(0, 5));
+  }, []);
 
   // Define all available commands
   const commands: CommandAction[] = useMemo(

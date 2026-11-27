@@ -1,0 +1,87 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import SupplierDialog from "@/components/suppliers/SupplierDialog";
+import { setBusinessCountry } from "@/lib/business-countries";
+
+const saveInventorySupplierMock = vi.fn();
+const businessCurrency = vi.hoisted(() => ({ code: "GBP" as string | null }));
+
+vi.mock("@/hooks/use-organization-currency", async () => {
+  const pounds = await import("@/test/business-currency");
+  return {
+    useOrganizationCurrency: () =>
+      businessCurrency.code ? pounds.useOrganizationCurrency() : { currencyCode: null, currencySuffix: "", formatAmount: String },
+  };
+});
+
+vi.mock("@/hooks/use-toast", () => ({
+  useToast: () => ({ toast: vi.fn() }),
+}));
+
+vi.mock("@/lib/storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/storage")>()),
+  saveInventorySupplier: (...args: unknown[]) => saveInventorySupplierMock(...args),
+}));
+
+describe("SupplierDialog", () => {
+  beforeEach(() => setBusinessCountry("GR"));
+
+  it("starts a new supplier in the business country", async () => {
+    const user = userEvent.setup();
+    setBusinessCountry("DE");
+    saveInventorySupplierMock.mockResolvedValue({ id: "SUP-DE0001" });
+
+    render(<SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    await user.type(screen.getByLabelText(/supplier name/i), "Beispiel Großhandel");
+    await user.click(screen.getByRole("button", { name: /add supplier/i }));
+
+    await waitFor(() => expect(saveInventorySupplierMock).toHaveBeenCalledWith(expect.objectContaining({ country: "DEU" })));
+  });
+
+  it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    saveInventorySupplierMock.mockResolvedValue({ id: "SUP-TYPED001" });
+
+    render(<SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/supplier name/i), "Example Wholesale");
+    await user.click(screen.getByRole("tab", { name: /^contact$/i }));
+    await user.type(screen.getByRole("textbox", { name: "Address" }), "Industrial Area, Block 7");
+    await user.type(screen.getByRole("textbox", { name: "City" }), "Thessaloniki");
+    await user.type(screen.getByRole("textbox", { name: "Postal Code" }), "570 22");
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /add supplier/i }));
+
+    expect(saveInventorySupplierMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: "Industrial Area, Block 7",
+        city: "Thessaloniki",
+        postalCode: "570 22",
+        country: "GRC",
+      }),
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // Regression (ticket/40's business currency, null until chosen): the form fell back
+  // to that null currency, refused to save and stayed open.
+  it("saves and closes on a business file with no currency yet, naming none for the supplier", async () => {
+    businessCurrency.code = null;
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    saveInventorySupplierMock.mockResolvedValue({ id: "SUP-NOCUR001" });
+
+    render(<SupplierDialog open onClose={onClose} onUpdate={vi.fn()} />);
+    await user.type(screen.getByLabelText(/supplier name/i), "Beta Oils");
+    await user.click(screen.getByRole("button", { name: /add supplier/i }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(saveInventorySupplierMock).toHaveBeenCalledWith(expect.objectContaining({ name: "Beta Oils", currency: undefined }));
+    businessCurrency.code = "GBP";
+  });
+});

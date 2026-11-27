@@ -3,24 +3,29 @@ import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   Package,
-  Euro,
+  Coins,
   CalendarDays,
   RefreshCw,
   CheckCircle2,
+  Handshake,
+  Hourglass,
 } from "@/components/ui/phosphor-icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
+import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { useAuth } from "@/context/AuthContext";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type ReminderCategory =
   | "low_stock"
   | "receivable"
   | "bill_due"
   | "appointment"
-  | "recurring_due";
+  | "recurring_due"
+  | "expiring_lot"
+  | "follow_up";
 
 interface Reminder {
   id: string;
@@ -34,8 +39,7 @@ interface Reminder {
   meta?: Record<string, number | string | boolean>;
 }
 
-function formatDetail(r: Reminder): string {
-  const money = (v: unknown) => `€${Number(v ?? 0).toFixed(2)}`;
+function formatDetail(r: Reminder, money: (amount: number | undefined) => string): string {
   switch (r.category) {
     case "low_stock": {
       const stock = Number(r.meta?.stock ?? 0);
@@ -52,6 +56,10 @@ function formatDetail(r: Reminder): string {
       return t("Upcoming appointment");
     case "recurring_due":
       return `${r.meta?.overdue ? t("Overdue") : t("Due")} ${money(r.amount)} · ${r.date ?? ""}`;
+    case "expiring_lot":
+      return `${t("Expiring lot")} · ${r.meta?.lotNumber} (${r.meta?.quantity}) · ${formatDate(r.date)}`;
+    case "follow_up":
+      return `${t("Follow-up due")} · ${formatDate(r.date)}`;
     default:
       return r.detail;
   }
@@ -59,29 +67,35 @@ function formatDetail(r: Reminder): string {
 
 const CATEGORY_META: Record<
   ReminderCategory,
-  { icon: typeof Package; route: string }
+  { icon: typeof Package; route: (r: Reminder) => string }
 > = {
-  low_stock: { icon: Package, route: "/operations/inventory" },
-  receivable: { icon: Euro, route: "/operations/sales" },
-  bill_due: { icon: Euro, route: "/operations/suppliers-orders?tab=bills" },
-  appointment: { icon: CalendarDays, route: "/operations/appointments" },
-  recurring_due: { icon: RefreshCw, route: "/operations/suppliers-orders?tab=bills" },
+  low_stock: { icon: Package, route: () => "/operations/inventory" },
+  receivable: {
+    icon: Coins,
+    route: (r) => (r.meta?.customerId ? `/operations/customers/customer/${r.meta.customerId}` : "/operations/sales"),
+  },
+  bill_due: { icon: Coins, route: () => "/operations/suppliers-orders?tab=bills" },
+  appointment: { icon: CalendarDays, route: () => "/operations/appointments" },
+  recurring_due: { icon: RefreshCw, route: () => "/operations/suppliers-orders?tab=bills" },
+  // The lot's item, with its lots open; the lead, open to move its follow-up.
+  expiring_lot: { icon: Hourglass, route: (r) => `/operations/inventory?lots=${r.entityId}` },
+  follow_up: { icon: Handshake, route: (r) => `/operations/crm?lead=${r.entityId}` },
 };
 
-// Reminders derived server-side (reminders.listReminders) — low stock, overdue
-// receivables, unpaid bills, upcoming appointments, due recurring expenses.
+// Reminders derived by the local service (reminders.listReminders): low stock,
+// overdue receivables, unpaid bills, upcoming appointments, due recurring
+// expenses, expiring lots and due follow-ups.
 export function NeedsAttentionCard() {
   const navigate = useNavigate();
-  const { hasOrganization } = useAuth();
+  const { formatAmount } = useOrganizationCurrency();
   const { data } = useRpcQuery<{
     reminders: Reminder[];
     counts: { total: number; warning: number };
-  }>(api.reminders.listReminders, {}, { enabled: hasOrganization });
+  }>(api.reminders.listReminders, {});
 
   const reminders = useMemo(() => data?.reminders ?? [], [data?.reminders]);
   const warningCount = data?.counts.warning ?? 0;
 
-  if (!hasOrganization) return null;
 
   return (
     <Card>
@@ -114,7 +128,7 @@ export function NeedsAttentionCard() {
                 <li key={r.id}>
                   <button
                     type="button"
-                    onClick={() => navigate(meta.route)}
+                    onClick={() => navigate(meta.route(r))}
                     className="flex w-full items-center gap-3 rounded-md border border-border bg-secondary/20 px-3 py-2 text-left transition-colors hover:bg-secondary/50"
                   >
                     <span
@@ -131,7 +145,7 @@ export function NeedsAttentionCard() {
                         {r.title}
                       </span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {formatDetail(r)}
+                        {formatDetail(r, formatAmount)}
                       </span>
                     </span>
                   </button>

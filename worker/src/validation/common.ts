@@ -8,6 +8,8 @@
 // fields and never spread raw args into the DB, so extra keys are inert).
 import { z } from "zod";
 
+import { DATE_RE, TIME_RE } from "../lib/schedule";
+
 /** A publicId-style identifier ("CUS-…"). Also tolerates numbers because a few
  *  legacy callers send numeric ids that handlers String() themselves. */
 export const idArg = z.union([z.string().min(1).max(64), z.number()]);
@@ -42,10 +44,44 @@ export const epochMs = z.number().finite().min(0).max(4_102_444_800_000); // ≤
  *  client; here we only bound it. */
 export const dateString = z.string().max(64);
 
+/** A calendar date, YYYY-MM-DD, that exists (no 30 February). */
+export const calendarDate = z
+  .string()
+  .regex(DATE_RE, "Expected a YYYY-MM-DD date")
+  .refine((value) => {
+    const at = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
+  }, "Expected a date that exists");
+
+/** A tax group from the settings (its id); none follows the defaults. */
+export const taxGroupId = z.string().max(64).optional().nullable();
+
+/** A time of day on the 24-hour clock, HH:MM. */
+export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time");
+
 /** Bounded list page size. */
 export const listLimit = z.number().int().min(1).max(1_000).optional();
 
 /** An args object with no expected fields (still passthrough for safety). */
 export const noArgs = z.object({}).passthrough();
+
+// A file the import wizard read: its rows (the header row left out) as text
+// cells, and the column each field takes. The wizard refuses files over the
+// same row and column limits (src/lib/import-file.ts) before sending.
+export const importColumn = z.number().int().min(0).max(99);
+
+/** An import kind's preview (a read) and import (a mutation), given the column each field may take. */
+export function importSchemas(mapping: z.ZodRawShape, extra: z.ZodRawShape = {}) {
+  const request = {
+    rows: z.array(z.array(z.string().max(5_000)).max(100)).min(1).max(5_000),
+    mapping: z.object(mapping),
+    fileName: z.string().max(255).optional(),
+    ...extra,
+  };
+  return {
+    preview: z.object(request).passthrough(),
+    import: z.object({ ...mutationBase, ...request }).passthrough(),
+  };
+}
 
 export { z };

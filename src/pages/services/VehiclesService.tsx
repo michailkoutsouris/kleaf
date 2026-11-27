@@ -8,7 +8,6 @@ import {
   Wrench,
 } from "@/components/ui/phosphor-icons";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import {
   OPERATION_PAGE_ACCENTS,
@@ -28,10 +27,9 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { useAuth } from "@/context/AuthContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
 import type {
@@ -43,7 +41,7 @@ import type {
 } from "@/lib/vehicles-storage";
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import VehiclesTable from "@/components/vehicles/VehiclesTable";
-import { ClientRegistryTab } from "@/components/vehicles/ClientRegistryTab";
+import { CheckInLogTab } from "@/components/vehicles/CheckInLogTab";
 import RepairOrderDialog from "@/components/vehicles/RepairOrderDialog";
 import RepairOrdersTable from "@/components/vehicles/RepairOrdersTable";
 import AppointmentDialog from "@/components/vehicles/AppointmentDialog";
@@ -56,6 +54,7 @@ import RentalAgreementsTable from "@/components/vehicles/RentalAgreementsTable";
 import CloseRentalDialog from "@/components/vehicles/CloseRentalDialog";
 import { createRepairOrderInvoice } from "@/lib/invoices-storage";
 import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type VehiclesPageData = {
   vehicles: VehicleRecord[];
@@ -68,7 +67,7 @@ type VehiclesPageData = {
     publicId: string;
     customName: string;
     defaultPrice?: number;
-    vatRate?: number;
+    taxGroupId?: string | null;
   }>;
   inventoryItems: Array<{
     publicId?: string;
@@ -101,8 +100,7 @@ const VALID_TABS: TabValue[] = [
 ];
 
 const VehiclesService = () => {
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
+  const { formatAmount } = useOrganizationCurrency();
 
   useEffect(() => {
     document.title = `LM Korvin - ${t("Vehicles")}`;
@@ -135,7 +133,6 @@ const VehiclesService = () => {
   const { data: pageData, isPending: isInitialLoading } = useRpcQuery(
     api.pageData.getVehiclesPageData,
     {},
-    { enabled: hasOrganization },
   );
 
   const data = pageData as VehiclesPageData | undefined;
@@ -243,7 +240,6 @@ const VehiclesService = () => {
 
   // ── Tab-specific add button ───────────────────────────────────────
   const addAction = useMemo(() => {
-    if (!canEdit) return null;
     switch (activeTab) {
       case "repair-orders":
         return (
@@ -281,7 +277,7 @@ const VehiclesService = () => {
           </Button>
         );
     }
-  }, [activeTab, canEdit]);
+  }, [activeTab]);
 
   useSetPageActions(addAction);
 
@@ -303,21 +299,13 @@ const VehiclesService = () => {
             metricsGridClassName="korvin-metric-grid"
           />
         }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState
-            description={t(
-              "Create your organization first to start tracking vehicles and service work.",
-            )}
-          />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("All Vehicles")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.totalVehicles ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.totalVehicles ?? 0)}
                 </span>
               }
               icon={Car}
@@ -326,7 +314,7 @@ const VehiclesService = () => {
               title={t("Active Repair Orders")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.openRepairOrders ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.openRepairOrders ?? 0)}
                 </span>
               }
               icon={Wrench}
@@ -335,7 +323,7 @@ const VehiclesService = () => {
               title={t("Upcoming This Week")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.upcomingThisWeek ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.upcomingThisWeek ?? 0)}
                 </span>
               }
               icon={CalendarGlyph}
@@ -344,7 +332,7 @@ const VehiclesService = () => {
               title={t("Listings Available")}
               value={
                 <span className="font-mono tabular-nums">
-                  {(metrics?.listingsAvailable ?? 0).toLocaleString()}
+                  {formatNumber(metrics?.listingsAvailable ?? 0)}
                 </span>
               }
               icon={Tag}
@@ -371,8 +359,8 @@ const VehiclesService = () => {
               <TabsTrigger value="invoicing">
                 {t("Invoicing")} ({listings.length + rentals.length})
               </TabsTrigger>
-              <TabsTrigger value="client-registry">
-                {t("Client registry")}
+              <TabsTrigger value="check-in-log">
+                {t("Check-in log")}
               </TabsTrigger>
             </TabsList>
 
@@ -388,12 +376,10 @@ const VehiclesService = () => {
                         "Add your first vehicle to start tracking service history.",
                       )}
                       action={
-                        canEdit ? (
-                          <Button onClick={openAddVehicle}>
-                            <Plus className="h-4 w-4" />
-                            {t("Add Vehicle")}
-                          </Button>
-                        ) : null
+                        <Button onClick={openAddVehicle}>
+                          <Plus className="h-4 w-4" />
+                          {t("Add Vehicle")}
+                        </Button>
                       }
                     />
                   </CardContent>
@@ -402,7 +388,6 @@ const VehiclesService = () => {
                 <VehiclesTable
                   vehicles={vehicles}
                   customers={customers}
-                  canManage={canEdit}
                   onEdit={openEditVehicle}
                 />
               )}
@@ -419,12 +404,10 @@ const VehiclesService = () => {
                         "Add your first repair order to track parts, labor and totals.",
                       )}
                       action={
-                        canEdit ? (
-                          <Button onClick={openAddRepairOrder}>
-                            <Plus className="h-4 w-4" />
-                            {t("Add Repair Order")}
-                          </Button>
-                        ) : null
+                        <Button onClick={openAddRepairOrder}>
+                          <Plus className="h-4 w-4" />
+                          {t("Add Repair Order")}
+                        </Button>
                       }
                     />
                   </CardContent>
@@ -433,7 +416,6 @@ const VehiclesService = () => {
                 <RepairOrdersTable
                   repairOrders={repairOrders}
                   vehicles={vehicles}
-                  canManage={canEdit}
                   onEdit={openEditRepairOrder}
                   onSendForInvoicing={(order) => setInvoicingRepairOrder(order)}
                 />
@@ -451,12 +433,10 @@ const VehiclesService = () => {
                         "Add your first appointment to schedule a service slot.",
                       )}
                       action={
-                        canEdit ? (
-                          <Button onClick={openAddAppointment}>
-                            <Plus className="h-4 w-4" />
-                            {t("Add Appointment")}
-                          </Button>
-                        ) : null
+                        <Button onClick={openAddAppointment}>
+                          <Plus className="h-4 w-4" />
+                          {t("Add Appointment")}
+                        </Button>
                       }
                     />
                   </CardContent>
@@ -465,7 +445,6 @@ const VehiclesService = () => {
                 <AppointmentsTable
                   appointments={appointments}
                   vehicles={vehicles}
-                  canManage={canEdit}
                   onEdit={openEditAppointment}
                 />
               )}
@@ -482,18 +461,16 @@ const VehiclesService = () => {
                         "Add a sales listing or rental agreement to track vehicle revenue.",
                       )}
                       action={
-                        canEdit ? (
-                          <div className="flex flex-wrap items-center justify-center gap-2">
-                            <Button onClick={openAddListing}>
-                              <Plus className="h-4 w-4" />
-                              {t("Add Listing")}
-                            </Button>
-                            <Button variant="outline" onClick={openAddRental}>
-                              <Plus className="h-4 w-4" />
-                              {t("Add Rental")}
-                            </Button>
-                          </div>
-                        ) : null
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          <Button onClick={openAddListing}>
+                            <Plus className="h-4 w-4" />
+                            {t("Add Listing")}
+                          </Button>
+                          <Button variant="outline" onClick={openAddRental}>
+                            <Plus className="h-4 w-4" />
+                            {t("Add Rental")}
+                          </Button>
+                        </div>
                       }
                     />
                   </CardContent>
@@ -507,7 +484,6 @@ const VehiclesService = () => {
                     <VehicleSalesListingsTable
                       listings={listings}
                       vehicles={vehicles}
-                      canManage={canEdit}
                       onEdit={openEditListing}
                       onMarkSold={(listing) => setMarkSoldListing(listing)}
                     />
@@ -520,7 +496,6 @@ const VehiclesService = () => {
                       rentals={rentals}
                       vehicles={vehicles}
                       customers={customers}
-                      canManage={canEdit}
                       onEdit={openEditRental}
                       onClose={(rental) => setClosingRental(rental)}
                     />
@@ -528,120 +503,115 @@ const VehiclesService = () => {
                 </div>
               )}
             </TabsContent>
-            <TabsContent value="client-registry" className="space-y-4">
-              <SectionHeader className="pt-1" title={t("Owner records")} />
-              <ClientRegistryTab canManage={canEdit} />
+            <TabsContent value="check-in-log" className="space-y-4">
+              <CheckInLogTab />
             </TabsContent>
           </Tabs>
         </div>
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <>
-          <VehicleDialog
-            open={vehicleDialogOpen}
-            onClose={closeVehicleDialog}
-            vehicle={editingVehicle}
-            customers={customers}
-          />
-          <RepairOrderDialog
-            open={repairDialogOpen}
-            onClose={closeRepairDialog}
-            repairOrder={editingRepairOrder}
-            vehicles={vehicles}
-            customers={customers}
-            productsServices={productsServices}
-            inventoryItems={inventoryItems}
-          />
-          <AppointmentDialog
-            open={appointmentDialogOpen}
-            onClose={closeAppointmentDialog}
-            appointment={editingAppointment}
-            vehicles={vehicles}
-            customers={customers}
-          />
-          <VehicleSalesListingDialog
-            open={listingDialogOpen}
-            onClose={closeListingDialog}
-            listing={editingListing}
-            vehicles={vehicles}
-            customers={customers}
-          />
-          <MarkSoldDialog
-            open={Boolean(markSoldListing)}
-            onClose={() => setMarkSoldListing(null)}
-            listing={markSoldListing}
-            customers={customers}
-          />
-          <RentalAgreementDialog
-            open={rentalDialogOpen}
-            onClose={closeRentalDialog}
-            rental={editingRental}
-            vehicles={vehicles}
-            customers={customers}
-          />
-          <CloseRentalDialog
-            open={Boolean(closingRental)}
-            onClose={() => setClosingRental(null)}
-            rental={closingRental}
-          />
-          <InvoiceDraftDialog
-            open={Boolean(invoicingRepairOrder)}
-            onClose={() => setInvoicingRepairOrder(null)}
-            title={t("Send for invoicing")}
-            description={t(
-              "Confirm the invoice details before generating the saved invoice snapshot.",
-            )}
-            requirePaymentMethod
-            defaultPaymentMethod="cash"
-            sourceSummary={
-              invoicingRepairOrder ? (
-                <div className="space-y-1">
-                  <div className="font-medium">
-                    {invoicingRepairOrder.publicId}
-                  </div>
-                  <div className="text-muted-foreground">
-                    {invoicingRepairOrder.complaint || t("Repair order")}
-                  </div>
+      <>
+        <VehicleDialog
+          open={vehicleDialogOpen}
+          onClose={closeVehicleDialog}
+          vehicle={editingVehicle}
+          customers={customers}
+        />
+        <RepairOrderDialog
+          open={repairDialogOpen}
+          onClose={closeRepairDialog}
+          repairOrder={editingRepairOrder}
+          vehicles={vehicles}
+          customers={customers}
+          productsServices={productsServices}
+          inventoryItems={inventoryItems}
+        />
+        <AppointmentDialog
+          open={appointmentDialogOpen}
+          onClose={closeAppointmentDialog}
+          appointment={editingAppointment}
+          vehicles={vehicles}
+          customers={customers}
+        />
+        <VehicleSalesListingDialog
+          open={listingDialogOpen}
+          onClose={closeListingDialog}
+          listing={editingListing}
+          vehicles={vehicles}
+          customers={customers}
+        />
+        <MarkSoldDialog
+          open={Boolean(markSoldListing)}
+          onClose={() => setMarkSoldListing(null)}
+          listing={markSoldListing}
+          customers={customers}
+        />
+        <RentalAgreementDialog
+          open={rentalDialogOpen}
+          onClose={closeRentalDialog}
+          rental={editingRental}
+          vehicles={vehicles}
+          customers={customers}
+        />
+        <CloseRentalDialog
+          open={Boolean(closingRental)}
+          onClose={() => setClosingRental(null)}
+          rental={closingRental}
+        />
+        <InvoiceDraftDialog
+          open={Boolean(invoicingRepairOrder)}
+          onClose={() => setInvoicingRepairOrder(null)}
+          title={t("Send for invoicing")}
+          description={t(
+            "Confirm the invoice details before generating the saved invoice snapshot.",
+          )}
+          requirePaymentMethod
+          defaultPaymentMethod="cash"
+          sourceSummary={
+            invoicingRepairOrder ? (
+              <div className="space-y-1">
+                <div className="font-medium">
+                  {invoicingRepairOrder.publicId}
                 </div>
-              ) : null
+                <div className="text-muted-foreground">
+                  {invoicingRepairOrder.complaint || t("Repair order")}
+                </div>
+              </div>
+            ) : null
+          }
+          sourceDetails={
+            invoicingRepairOrder
+              ? [
+                  {
+                    label: t("Repair Order"),
+                    value: invoicingRepairOrder.publicId,
+                  },
+                  {
+                    label: t("Opened"),
+                    value: invoicingRepairOrder.openedAt || "—",
+                  },
+                  {
+                    label: t("Items"),
+                    value: String(invoicingRepairOrder.items?.length ?? 0),
+                  },
+                  {
+                    label: t("Total Amount"),
+                    value: formatAmount(invoicingRepairOrder.totalAmount ?? 0),
+                  },
+                ]
+              : []
+          }
+          onConfirm={(values) => {
+            if (!invoicingRepairOrder) {
+              throw new Error(t("Repair order not found"));
             }
-            sourceDetails={
-              invoicingRepairOrder
-                ? [
-                    {
-                      label: t("Repair Order"),
-                      value: invoicingRepairOrder.publicId,
-                    },
-                    {
-                      label: t("Opened"),
-                      value: invoicingRepairOrder.openedAt || "—",
-                    },
-                    {
-                      label: t("Items"),
-                      value: String(invoicingRepairOrder.items?.length ?? 0),
-                    },
-                    {
-                      label: t("Total Amount"),
-                      value: `€${Number(
-                        invoicingRepairOrder.totalAmount ?? 0,
-                      ).toFixed(2)}`,
-                    },
-                  ]
-                : []
-            }
-            onConfirm={(values) => {
-              if (!invoicingRepairOrder) {
-                throw new Error(t("Repair order not found"));
-              }
-              return createRepairOrderInvoice(invoicingRepairOrder.publicId, {
-                ...values,
-                paymentMethod: values.paymentMethod,
-              });
-            }}
-          />
-        </>
-      ) : null}
+            return createRepairOrderInvoice(invoicingRepairOrder.publicId, {
+              ...values,
+              paymentMethod: values.paymentMethod,
+            });
+          }}
+        />
+      </>
     </>
   );
 };

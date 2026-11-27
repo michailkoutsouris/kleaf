@@ -1,25 +1,36 @@
+import { formatDate, formatNumber, NUMERIC_DATE, numberFormat } from "@/lib/formats";
+import { formatMoney } from "@/shared/currency";
 import type { InvoiceLanguage, InvoiceRecord } from "@/lib/invoices-storage";
+import { LANGUAGES } from "@/lib/i18n";
+import type { BusinessDocumentKind } from "@/shared/business-documents";
+import { DOCUMENT_LANGUAGES, documentWording } from "@/shared/document-wording";
 
-function localeForLanguage(language: InvoiceLanguage) {
-  return language === "en" ? "en-US" : "el-GR";
-}
+/** The languages a document can be issued in, each by its own name, for a language picker. */
+export const DOCUMENT_LANGUAGE_OPTIONS = DOCUMENT_LANGUAGES.map((value) => ({ value, label: LANGUAGES[value].name }));
 
+/** Each kind of business document's name in the interface (English keys for t()). */
+export const DOCUMENT_KIND_LABELS: Record<BusinessDocumentKind, string> = {
+  invoice: "Invoice",
+  receipt: "Receipt",
+  credit_note: "Credit note",
+  delivery_note: "Delivery note",
+  quote: "Quote / pro-forma",
+};
+
+// A business document formats in its own language, whatever the computer's locale.
+
+/** An amount in the document's own currency (the business currency it was issued in). */
 export function formatInvoiceMoney(
   value: number | undefined,
   currency: string | undefined,
   language: InvoiceLanguage = "el",
 ) {
-  const amount = Number(value ?? 0);
-  try {
-    return new Intl.NumberFormat(localeForLanguage(language), {
-      style: "currency",
-      currency: currency || "EUR",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  } catch {
-    return `${amount.toFixed(2)} ${currency || "EUR"}`;
-  }
+  return formatMoney(value, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2, locale: language });
+}
+
+/** A tax rate (24 for 24%) in the document's language. */
+export function formatInvoicePercent(rate: number, language: InvoiceLanguage = "el") {
+  return formatNumber(rate / 100, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }, language);
 }
 
 export function formatInvoiceDate(
@@ -29,11 +40,7 @@ export function formatInvoiceDate(
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(localeForLanguage(language), {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
+  return formatDate(date, NUMERIC_DATE, language);
 }
 
 export function getInvoiceFileName(invoice: InvoiceRecord) {
@@ -44,6 +51,22 @@ export function getInvoiceFileName(invoice: InvoiceRecord) {
     .replace(/\s+/g, "-")
     .toLowerCase();
   return `${invoice.publicId}-${title || "invoice"}.pdf`;
+}
+
+/**
+ * The email draft that goes with a document's PDF, in the document's language:
+ * the customer's address on file (empty for the owner to fill in) and a
+ * subject and body naming the document. The owner's mail app sends it, if they do.
+ */
+export function invoiceEmailDraft(invoice: InvoiceRecord) {
+  const document = `${invoice.labels.title} ${invoice.documentNumber ?? invoice.publicId}`;
+  const issuer = invoice.issuerSnapshot?.name ?? "";
+  const customer = invoice.customerSnapshot?.name;
+  return {
+    to: invoice.customerSnapshot?.email ?? "",
+    subject: issuer ? `${document} — ${issuer}` : document,
+    body: documentWording(invoice.language).email.body(customer, document, issuer),
+  };
 }
 
 export function getInvoicePaymentLabel(invoice: InvoiceRecord) {
@@ -158,7 +181,7 @@ function englishWords(value: number): string {
       ? `${englishWords(thousands)} thousand ${englishWords(remainder)}`
       : `${englishWords(thousands)} thousand`;
   }
-  return value.toLocaleString("en-US");
+  return formatNumber(value, {}, "en");
 }
 
 function greekWords(value: number): string {
@@ -181,24 +204,27 @@ function greekWords(value: number): string {
     const thousandText = thousands === 1 ? "χίλια" : `${greekWords(thousands)} χιλιάδες`;
     return remainder ? `${thousandText} ${greekWords(remainder)}` : thousandText;
   }
-  return value.toLocaleString("el-GR");
+  return formatNumber(value, {}, "el");
 }
 
+/** The currency's name for this amount in the document's language ("British pounds", "λίρες Αγγλίας"). */
 function currencyWord(currency: string, language: InvoiceLanguage, amount: number) {
-  const normalized = currency.toUpperCase();
-  if (language === "el") {
-    if (normalized === "EUR") return "ευρώ";
-    if (normalized === "USD") return "δολάρια";
-    return normalized;
+  try {
+    const parts = numberFormat({ style: "currency", currency, currencyDisplay: "name" }, language).formatToParts(amount);
+    return parts.find((part) => part.type === "currency")?.value ?? currency;
+  } catch {
+    return currency;
   }
-  if (normalized === "EUR") return amount === 1 ? "euro" : "euros";
-  if (normalized === "USD") return amount === 1 ? "dollar" : "dollars";
-  return normalized;
 }
 
-export function formatInvoiceTotalInWords(invoice: InvoiceRecord) {
+/**
+ * The payable amount in words, for a Greek or English document (a Greek
+ * invoice's ολογράφως line); null in a language with no number words here.
+ */
+export function formatInvoiceTotalInWords(invoice: InvoiceRecord): string | null {
   const language = invoice.language;
-  const currency = invoice.totals.currency || invoice.currency || "EUR";
+  if (language !== "el" && language !== "en") return null;
+  const currency = invoice.totals.currency || invoice.currency || "";
   const amount = Math.max(0, Number(invoice.totals.payableAmount ?? 0));
   const whole = Math.floor(amount);
   const cents = Math.round((amount - whole) * 100);
@@ -220,5 +246,5 @@ export function getInvoiceSerialNumber(invoice: InvoiceRecord) {
 }
 
 export function getInvoiceTotalInWordsLabel(language: InvoiceLanguage) {
-  return language === "en" ? "Invoice Total (in words)" : "Σύνολο παραστατικού (ολογράφως)";
+  return documentWording(language).template.totalInWords;
 }

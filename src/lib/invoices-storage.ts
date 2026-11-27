@@ -1,9 +1,14 @@
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
+import type { BusinessDocumentKind, DocumentNotice } from "@/shared/business-documents";
+import type { LineTax } from "@/shared/tax-engine";
 import {
   invalidateRpc,
   removeRpcListRow,
   upsertRpcListRow,
 } from "@/lib/query-client";
+import { INVENTORY_STOCK_RPC_QUERIES } from "@/lib/storage";
+import { LISTING_RPC_QUERIES, RENTAL_RPC_QUERIES } from "@/lib/vehicles-storage";
+import type { DocumentLanguage } from "@/shared/document-wording";
 
 export type InvoiceSourceType =
   | "customer_sale"
@@ -13,15 +18,8 @@ export type InvoiceSourceType =
   | "invoice_credit"
   | "customer_sale_delivery";
 
-export type InvoiceDocumentKind =
-  | "sales_invoice"
-  | "retail_receipt"
-  | "service_invoice"
-  | "vehicle_sales_invoice"
-  | "rental_invoice"
-  | "apy"
-  | "credit_note"
-  | "delivery_note";
+/** The business document kinds an invoice record holds (quotes are the fifth, kept apart). */
+export type InvoiceDocumentKind = Exclude<BusinessDocumentKind, "quote">;
 
 export type DeliveryPurpose =
   | "sale"
@@ -43,7 +41,7 @@ export type DeliveryDetails = {
 };
 
 type InvoiceTemplate = "vercel_light";
-export type InvoiceLanguage = "el" | "en";
+export type InvoiceLanguage = DocumentLanguage;
 export type InvoicePaymentMethod = "cash" | "card" | "transfer" | "other";
 
 export type InvoicePartySnapshot = {
@@ -76,6 +74,9 @@ type InvoiceLineItem = {
   vatAmount: number;
   grossAmount: number;
   notes?: string;
+  /** The tax group and taxes the source line was saved with (none on a document from before the tax engine). */
+  taxGroupId?: string | null;
+  taxes?: LineTax[];
 };
 
 type InvoiceTotals = {
@@ -127,8 +128,8 @@ type InvoiceSourceMetadataItem = {
 export type InvoiceRecord = {
   id: string;
   publicId: string;
-  // Sequential legal document number (e.g. "A-00042"); publicId is only the
-  // technical id. Optional for rows created before numbering existed.
+  // The number in its document series (e.g. "INV-00042"); publicId is only the
+  // technical id. Null on a draft, until it is issued.
   series?: string | null;
   sequenceNumber?: number | null;
   documentNumber?: string | null;
@@ -136,17 +137,11 @@ export type InvoiceRecord = {
   sourcePublicId: string;
   sourceSalePublicId?: string;
   documentKind: InvoiceDocumentKind;
-  // myDATA document-type code (Α.1138/2020, e.g. "1.1", "2.1", "5.1", "11.x").
+  // The kind's tax-authority document-type code (e.g. "11.4" for a retail
+  // credit note). Never printed on the document.
   mydataDocType?: string | null;
   // Credit notes: publicId of the credited document.
   relatedInvoicePublicId?: string | null;
-  // Transmission state (set by mydata.submitInvoice / cancelInvoice).
-  mydataStatus?: "submitted" | "cancelled" | "failed" | null;
-  mydataMark?: string | null;
-  mydataUid?: string | null;
-  mydataQrUrl?: string | null;
-  mydataSubmittedAt?: number | null;
-  mydataError?: string | null;
   // Delivery notes: transport data + issued/in_transit/delivered lifecycle.
   deliveryDetails?: DeliveryDetails | null;
   template: InvoiceTemplate;
@@ -166,6 +161,9 @@ export type InvoiceRecord = {
   createdAt: number;
   updatedAt?: number;
   version?: number;
+  // The validity notice it was issued with: non-fiscal with the preset's
+  // notice, Other's neutral notice, or none.
+  notice?: DocumentNotice;
   // Set when a create-reversal cancels the document; the legal numbered row
   // is never deleted, only voided.
   cancelledAt?: number | null;
@@ -173,6 +171,8 @@ export type InvoiceRecord = {
 };
 
 type InvoiceDraftOptions = {
+  /** Saved unnumbered, for issueInvoice to issue later. */
+  draft?: boolean;
   language?: InvoiceLanguage;
   issueDate?: string;
   dueDate?: string;
@@ -187,7 +187,10 @@ function stripUndefined<T extends Record<string, unknown>>(value: T): T {
 
 const INVOICE_RPC_QUERIES = [
   "invoices.listInvoices",
+  // A sale's documents are issued from the Sales page: its views refresh too.
+  "customerSales.listCustomerSales",
   "pageData.getReportsPageData",
+  "receivables.getAging",
   // Invoice creators are triggered from repair orders / vehicle sales /
   // rentals, so refresh the vehicles cluster too.
   "pageData.getVehiclesPageData",
@@ -195,7 +198,7 @@ const INVOICE_RPC_QUERIES = [
 
 export async function createCustomerSaleInvoice(
   id: string,
-  options: InvoiceDraftOptions,
+  options: InvoiceDraftOptions & { kind?: "invoice" | "receipt" },
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     rpcApi.invoices.createCustomerSaleInvoice,
@@ -214,30 +217,15 @@ export async function createCustomerSaleInvoice(
 
 export async function createRepairOrderInvoice(
   id: string,
-  options: InvoiceDraftOptions & {
-    paymentMethod?: InvoicePaymentMethod;
-    invoiceId?: string;
-    customerSaleId?: string;
-    customerSaleItemIds?: string[];
-    stockMovementIds?: string[];
-  },
+  options: InvoiceDraftOptions & { paymentMethod?: InvoicePaymentMethod },
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     rpcApi.invoices.createRepairOrderInvoice,
-    stripUndefined({
-      id,
-      paymentMethod: options.paymentMethod,
-      language: options.language,
-      issueDate: options.issueDate,
-      dueDate: options.dueDate,
-      notes: options.notes,
-      invoiceId: options.invoiceId,
-      customerSaleId: options.customerSaleId,
-      clientMutationId: createClientMutationId(),
-    }),
+    stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
   );
   upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
+  // An order invoiced before it was completed takes its parts out of stock now.
+  invalidateRpc([...INVOICE_RPC_QUERIES, ...INVENTORY_STOCK_RPC_QUERIES]);
   return saved;
 }
 
@@ -248,6 +236,8 @@ export async function createVehicleSaleInvoice(
     soldPrice?: number;
     soldAt?: string;
     paymentMethod?: InvoicePaymentMethod;
+    /** The listing's tax group for this sale; none keeps the listing's (else the buyer's, else the business default). */
+    taxGroupId?: string | null;
     invoiceId?: string;
     customerSaleId?: string;
     customerSaleItemId?: string;
@@ -255,24 +245,11 @@ export async function createVehicleSaleInvoice(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     rpcApi.invoices.createVehicleSaleInvoice,
-    stripUndefined({
-      id,
-      soldToCustomerId: options.soldToCustomerId,
-      soldPrice: options.soldPrice,
-      soldAt: options.soldAt,
-      paymentMethod: options.paymentMethod,
-      language: options.language,
-      issueDate: options.issueDate,
-      dueDate: options.dueDate,
-      notes: options.notes,
-      invoiceId: options.invoiceId,
-      customerSaleId: options.customerSaleId,
-      customerSaleItemId: options.customerSaleItemId,
-      clientMutationId: createClientMutationId(),
-    }),
+    stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
   );
   upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
+  // It sells the listing's vehicle first when the listing is not sold yet.
+  invalidateRpc([...new Set([...INVOICE_RPC_QUERIES, ...LISTING_RPC_QUERIES])]);
   return saved;
 }
 
@@ -291,29 +268,27 @@ export async function createVehicleRentalInvoice(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     rpcApi.invoices.createVehicleRentalInvoice,
-    stripUndefined({
-      id,
-      actualReturnAt: options.actualReturnAt,
-      returnMileage: options.returnMileage,
-      finalAmount: options.finalAmount,
-      damageNotes: options.damageNotes,
-      paymentMethod: options.paymentMethod,
-      language: options.language,
-      issueDate: options.issueDate,
-      dueDate: options.dueDate,
-      notes: options.notes,
-      invoiceId: options.invoiceId,
-      customerSaleId: options.customerSaleId,
-      customerSaleItemId: options.customerSaleItemId,
-      clientMutationId: createClientMutationId(),
-    }),
+    stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
   );
+  upsertRpcListRow("invoices.listInvoices", saved);
+  // It closes the rental first when it is not completed yet, checking the vehicle out.
+  invalidateRpc([...new Set([...INVOICE_RPC_QUERIES, ...RENTAL_RPC_QUERIES])]);
+  return saved;
+}
+
+/** Issue a draft: the local service numbers it and copies the business profile onto it. */
+export async function issueInvoice(id: string) {
+  const saved = await rpcMutation<InvoiceRecord>(rpcApi.invoices.issueInvoice, {
+    id,
+    clientMutationId: createClientMutationId(),
+  });
   upsertRpcListRow("invoices.listInvoices", saved);
   invalidateRpc(INVOICE_RPC_QUERIES);
   return saved;
 }
 
 export type DeliveryNoteOptions = {
+  draft?: boolean;
   vehiclePlate?: string;
   loadingAddress?: string;
   unloadingAddress?: string;
@@ -357,34 +332,6 @@ export async function updateDeliveryStatus(
   return saved;
 }
 
-export type EmailInvoiceResult = {
-  sent: boolean;
-  skipped: boolean;
-  to: string;
-  configured: boolean;
-};
-
-/** Email the document's PDF (base64) to the customer. */
-export async function emailInvoice(
-  id: string,
-  pdfBase64: string,
-  options: { to?: string; subject?: string; message?: string } = {},
-) {
-  const result = await rpcMutation<EmailInvoiceResult>(
-    rpcApi.invoices.emailInvoice,
-    stripUndefined({
-      id,
-      pdfBase64,
-      to: options.to,
-      subject: options.subject,
-      message: options.message,
-      clientMutationId: createClientMutationId(),
-    }),
-  );
-  invalidateRpc(INVOICE_RPC_QUERIES);
-  return result;
-}
-
 /** Issue a credit note (πιστωτικό) that fully credits the given invoice. */
 export async function createCreditNote(
   id: string,
@@ -426,60 +373,6 @@ export async function updateInvoiceLanguage(
   return saved;
 }
 
-
-export type MydataSubmitResult = {
-  status: string;
-  mark?: string;
-  uid?: string;
-  qrUrl?: string;
-};
-
-/** Transmit an issued document to ΑΑΔΕ (explicit action; editor+). */
-export async function submitInvoiceToMydata(id: string) {
-  const result = await rpcMutation<MydataSubmitResult>(
-    rpcApi.mydata.submitInvoice,
-    { id, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc([...INVOICE_RPC_QUERIES]);
-  return result;
-}
-
-/** Cancel a registered document at ΑΑΔΕ (owner/admin). */
-export async function cancelInvoiceMydata(id: string) {
-  const result = await rpcMutation<MydataSubmitResult>(
-    rpcApi.mydata.cancelInvoice,
-    { id, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc([...INVOICE_RPC_QUERIES]);
-  return result;
-}
-
-export type MydataSettings = {
-  enabled: boolean;
-  configured: boolean;
-  aadeUserId: string | null;
-  subscriptionKeyMasked: string | null;
-  environment: "sandbox" | "production" | null;
-};
-
-/** Save the org's AADE ERP-channel credentials (owner/admin). */
-export async function saveMydataCredentials(payload: {
-  aadeUserId: string;
-  subscriptionKey: string;
-  environment: "sandbox" | "production";
-}) {
-  const result = await rpcMutation<{
-    configured: boolean;
-    aadeUserId: string;
-    subscriptionKeyMasked: string;
-    environment: string;
-  }>(rpcApi.mydata.saveCredentials, {
-    ...payload,
-    clientMutationId: createClientMutationId(),
-  });
-  invalidateRpc(["mydata.getSettings"]);
-  return result;
-}
 
 /** The human/legal document number: sequential when present, publicId fallback. */
 export function invoiceDisplayNumber(invoice: Pick<InvoiceRecord, "documentNumber" | "publicId">): string {

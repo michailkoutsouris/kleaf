@@ -14,23 +14,18 @@ import {
   type StaffClosureRecurrence,
   type StaffClosureRule,
 } from "@/lib/appointment-scheduling";
+import { saveScheduleSettings } from "@/lib/appointments-storage";
 import { t } from "@/lib/i18n";
-import {
-  createClientMutationId,
-  rpcMutation,
-} from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
 import { api as rpcApi } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Personnel } from "@/lib/storage";
 
-type BookingSettingsResponse = {
-  booking?: { staffClosures?: StaffClosureRule[] };
+type ScheduleSettingsResponse = {
+  schedule?: { staffClosures?: StaffClosureRule[] };
 };
 
 type Props = {
   personnel: Personnel[];
-  canEdit: boolean;
 };
 
 const WEEKDAYS = [
@@ -43,9 +38,9 @@ const WEEKDAYS = [
   [7, "Sun"],
 ] as const;
 
-export function StaffClosuresSettings({ personnel, canEdit }: Props) {
+export function StaffClosuresSettings({ personnel }: Props) {
   const { toast } = useToast();
-  const { data } = useRpcQuery<BookingSettingsResponse>(
+  const { data } = useRpcQuery<ScheduleSettingsResponse>(
     rpcApi.settings.getSettings,
     {},
   );
@@ -62,10 +57,10 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (data?.booking?.staffClosures) {
-      setRules(data.booking.staffClosures);
+    if (data?.schedule?.staffClosures) {
+      setRules(data.schedule.staffClosures);
     }
-  }, [data?.booking?.staffClosures]);
+  }, [data?.schedule?.staffClosures]);
 
   const activePersonnel = useMemo(
     () => personnel.filter((person) => person.employmentStatus === "active"),
@@ -129,16 +124,10 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
   const save = async () => {
     setSaving(true);
     try {
-      await rpcMutation(rpcApi.settings.updateBookingSettings, {
-        staffClosures: rules,
-        clientMutationId: createClientMutationId(),
-      });
-      invalidateRpc([rpcApi.settings.getSettings]);
+      await saveScheduleSettings({ staffClosures: rules });
       toast({
         title: t("Staff closures saved"),
-        description: t(
-          "The selected staff schedules and public booking availability were updated.",
-        ),
+        description: t("The selected staff schedules were updated."),
       });
     } catch (error) {
       toast({
@@ -173,7 +162,6 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
                   >
                     <Checkbox
                       checked={staffIds.includes(person.id)}
-                      disabled={!canEdit}
                       onCheckedChange={(checked) =>
                         setStaffIds((current) =>
                           checked === true
@@ -267,7 +255,6 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
               type="button"
               variant="outline"
               className="sm:col-span-2"
-              disabled={!canEdit}
               onClick={addRule}
             >
               <Plus />
@@ -306,7 +293,6 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
                   type="button"
                   size="icon"
                   variant="ghost"
-                  disabled={!canEdit}
                   onClick={() =>
                     setRules((current) => current.filter((item) => item.id !== rule.id))
                   }
@@ -319,17 +305,15 @@ export function StaffClosuresSettings({ personnel, canEdit }: Props) {
           )}
         </div>
 
-        {canEdit ? (
-          <Button
-            type="button"
-            className="w-full"
-            disabled={saving}
-            onClick={() => void save()}
-          >
-            <Save />
-            {saving ? t("Saving...") : t("Save staff closures")}
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          className="w-full"
+          disabled={saving}
+          onClick={() => void save()}
+        >
+          <Save />
+          {saving ? t("Saving...") : t("Save staff closures")}
+        </Button>
       </div>
     </section>
   );

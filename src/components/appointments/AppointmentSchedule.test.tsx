@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedule";
+import { setFormatOverride } from "@/lib/formats";
 import type { LocationRecord } from "@/lib/locations-storage";
 import type { Personnel } from "@/lib/storage";
 
@@ -61,7 +62,6 @@ const renderSchedule = () =>
       personnel={[personnel, secondPersonnel]}
       services={[]}
       locations={[location]}
-      canManage
       onEdit={() => undefined}
       onEditClosure={() => undefined}
       onCreate={() => undefined}
@@ -189,5 +189,24 @@ describe("AppointmentSchedule platform toggles", () => {
     });
     expect(quickCreate).toHaveTextContent("09:00–09:30");
     expect(quickCreate).toHaveStyle("--staff-color: #3b82f6");
+  });
+
+  describe("week view", () => {
+    afterEach(() => setFormatOverride(null));
+
+    const firstColumnDay = async (locale: string) => {
+      setFormatOverride(locale);
+      const { container, unmount } = renderSchedule();
+      await userEvent.setup().click(screen.getByRole("radio", { name: "Week view" }));
+      const day = container.querySelector(".korvin-schedule-column-head small")?.textContent;
+      unmount();
+      return day;
+    };
+
+    it("starts the week on the format locale's first day", async () => {
+      expect(await firstColumnDay("de-DE")).toMatch(/^Mo\./);
+      expect(await firstColumnDay("el-GR")).toMatch(/^Δευ/);
+      expect(await firstColumnDay("en-US")).toMatch(/^Sun/);
+    });
   });
 });

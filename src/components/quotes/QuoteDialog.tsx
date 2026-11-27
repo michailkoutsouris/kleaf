@@ -32,16 +32,22 @@ import {
 } from "@/components/ui/select";
 import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
 import { Textarea } from "@/components/ui/textarea";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
+import { NUMERIC_DATE } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { getResolvedPrices } from "@/lib/price-lists-storage";
+import { getResolvedPrices, type ResolvedPricesResult } from "@/lib/price-lists-storage";
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { createCatalogItem, type Customer } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
+import type { DocumentLanguage } from "@/shared/document-wording";
+import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
 
 type CustomerOption = {
   // customers.listCustomers returns the internal surrogate as `id` and the
@@ -50,13 +56,14 @@ type CustomerOption = {
   fullName?: string;
   companyName?: string;
   customerType?: string;
+  taxGroupId?: string | null;
 };
 type CatalogOption = {
   id: string;
   customName: string;
   defaultPrice?: number;
   costPrice?: number | null;
-  vatRate?: number;
+  taxGroupId?: string | null;
   isActive?: boolean;
 };
 
@@ -65,6 +72,8 @@ type LineRow = {
   quantity: string;
   unitPrice: string;
   discountAmount: string;
+  /** The line's own tax group; "" takes the automatic one. */
+  taxGroupId: string;
 };
 
 const emptyLine: LineRow = {
@@ -72,6 +81,7 @@ const emptyLine: LineRow = {
   quantity: "1",
   unitPrice: "",
   discountAmount: "0",
+  taxGroupId: "",
 };
 
 interface QuoteDialogProps {
@@ -84,11 +94,12 @@ interface QuoteDialogProps {
 export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps) {
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
-  const locale = getLanguage() === "el" ? "el-GR" : "en-US";
-  const money = (value: number) => formatMoney(value, currencyCode, { locale });
+  const { settings: taxSettings, pricesIncludeTax: catalogPricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
+  const money = (value: number) => formatMoney(value, currencyCode);
 
   const [customerId, setCustomerId] = useState("");
   const [validUntil, setValidUntil] = useState("");
+  const [language, setLanguage] = useState<DocumentLanguage>(getLanguage());
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<LineRow[]>([{ ...emptyLine }]);
   const [busy, setBusy] = useState(false);
@@ -128,11 +139,13 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     if (quote) {
       setCustomerId(quote.customerPublicId ?? "");
       setValidUntil(quote.validUntil ?? "");
+      setLanguage(quote.language ?? "el");
       setNotes(quote.notes ?? "");
       // Line rows are filled from the full quote below.
     } else {
       setCustomerId("");
       setValidUntil("");
+      setLanguage(getLanguage());
       setNotes("");
       setRows([{ ...emptyLine }]);
     }
@@ -150,6 +163,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
             quantity: String(i.quantity),
             unitPrice: String(i.unitPrice),
             discountAmount: String(i.discountAmount ?? 0),
+            taxGroupId: i.taxGroupId ?? "",
           }))
         : [{ ...emptyLine }],
     );
@@ -191,18 +205,33 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
       cur.length === 1 ? [{ ...emptyLine }] : cur.filter((_, i) => i !== index),
     );
 
-  const lineTotals = rows.map((r) => {
-    const cat = catalogById.get(r.catalogItemId);
-    const qty = Number(r.quantity) || 0;
-    const price = Number(r.unitPrice) || 0;
-    const disc = Number(r.discountAmount) || 0;
-    const vat = Number(cat?.vatRate ?? 0);
-    const net = Math.max(0, qty * price - disc);
-    return { net, vat: (net * vat) / 100 };
-  });
-  const subtotal = lineTotals.reduce((s, l) => s + l.net, 0);
-  const vatTotal = lineTotals.reduce((s, l) => s + l.vat, 0);
-  const total = subtotal + vatTotal;
+  // Whether each line's price includes tax: the price oracle's answer for the
+  // customer's list (a catalog price follows the business default), as the
+  // local service saves the quote, and a customer sale.
+  const { data: pricing } = useRpcQuery<ResolvedPricesResult>(
+    api.priceLists.getResolvedPrices,
+    {
+      customerId: customerId || undefined,
+      lines: rows.map((r) => ({ catalogItemId: r.catalogItemId || undefined, quantity: Number(r.quantity) || 1 })),
+    },
+    { enabled: open },
+  );
+  const customerTaxGroup = customers.find((c) => c.publicId === customerId)?.taxGroupId;
+  /** The group a line gets when it names none: the customer's, else the item's, else the business default. */
+  const automaticTaxGroup = (r: LineRow) => lineTaxGroupId(taxSettings, customerTaxGroup, catalogById.get(r.catalogItemId)?.taxGroupId);
+  const lineTotals = rows.map((r, index) =>
+    lineTaxes(
+      (Number(r.quantity) || 0) * (Number(r.unitPrice) || 0) - (Number(r.discountAmount) || 0),
+      pricing?.prices[index]?.pricesIncludeTax ?? catalogPricesIncludeTax,
+      r.taxGroupId,
+      customerTaxGroup,
+      catalogById.get(r.catalogItemId)?.taxGroupId,
+    ),
+  );
+  // Totals are the sums of the rounded lines.
+  const subtotal = roundMoney(lineTotals.reduce((s, l) => s + l.net, 0));
+  const vatTotal = roundMoney(lineTotals.reduce((s, l) => s + l.tax, 0));
+  const total = roundMoney(lineTotals.reduce((s, l) => s + l.gross, 0));
 
   const validRows = rows.filter(
     (r) => r.catalogItemId && Number(r.quantity) > 0 && Number(r.unitPrice) > 0,
@@ -214,15 +243,17 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     try {
       const saved = await saveQuote({
         id: quote?.id,
+        version: quote?.version,
         customerId: customerId || undefined,
         validUntil: validUntil || undefined,
+        language,
         notes: notes.trim() || undefined,
         items: validRows.map((r) => ({
           catalogItemId: r.catalogItemId,
           quantity: Number(r.quantity),
           unitPrice: Number(r.unitPrice),
           discountAmount: Number(r.discountAmount) || 0,
-          vatRate: catalogById.get(r.catalogItemId)?.vatRate ?? 0,
+          taxGroupId: r.taxGroupId || undefined,
         })),
       });
       toast({
@@ -338,10 +369,25 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
               valueType="string"
               label={t("Valid until")}
               placeholder={t("Pick a date")}
-              displayFormat="dd/MM/yyyy"
+              displayFormat={NUMERIC_DATE}
               value={validUntil}
               onChange={setValidUntil}
             />
+            <Field>
+              <FieldLabel htmlFor="quote-language">{t("Document language")}</FieldLabel>
+              <Select value={language} onValueChange={(value) => setLanguage(value as DocumentLanguage)}>
+                <SelectTrigger id="quote-language">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
           </div>
 
           <LineItemSectionShell
@@ -376,7 +422,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                       valueClassName="tabular-nums"
                     />
                     <SummaryStackRow
-                      label={t("VAT")}
+                      label={t("Tax")}
                       value={money(vatTotal)}
                       labelClassName="text-muted-foreground"
                       valueClassName="tabular-nums"
@@ -440,7 +486,6 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                           {cat.costPrice != null
                             ? `${t("Purchase cost")}: ${money(cat.costPrice)}`
                             : t("No purchase cost recorded")}
-                          {cat.vatRate ? ` · ${t("VAT")} ${cat.vatRate}%` : ""}
                         </p>
                       ) : null}
                     </Field>
@@ -485,10 +530,19 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         }
                       />
                     </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                      <TaxGroupSelect
+                        id={`quote-line-tax-group-${index}`}
+                        value={row.taxGroupId}
+                        onChange={(taxGroupId) => updateRow(index, { taxGroupId })}
+                        inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(row))}`}
+                      />
+                    </Field>
                     <Field className="justify-end">
                       <FieldLabel>{t("Line total")}</FieldLabel>
                       <div className="flex h-[var(--control-h)] items-center text-sm font-medium tabular-nums">
-                        {money(lineTotals[index].net + lineTotals[index].vat)}
+                        {money(lineTotals[index].gross)}
                       </div>
                     </Field>
                   </div>

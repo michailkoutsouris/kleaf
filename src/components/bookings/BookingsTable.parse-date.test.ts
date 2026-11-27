@@ -3,7 +3,7 @@
  *
  * In 2026-05-14 live validation, typing in the bookings search field
  * immediately after a booking save once threw the "Unable to load this
- * section" `ConvexErrorBoundary` fallback. The suspect was a transient
+ * section" `AppErrorBoundary` fallback. The suspect was a transient
  * malformed row in the local-first booking projection causing
  * `parseDateString(booking.check_in_date)` to receive a non-string and
  * propagate a runtime error up the React tree.

@@ -15,7 +15,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -40,18 +42,13 @@ interface TierRow {
 
 interface EditorState {
   id?: string;
+  version?: number;
   name: string;
   adjustmentPercent: string;
+  pricesIncludeTax: boolean;
   notes: string;
   tiers: TierRow[];
 }
-
-const EMPTY_EDITOR: EditorState = {
-  name: "",
-  adjustmentPercent: "0",
-  notes: "",
-  tiers: [],
-};
 
 /** Manage customer price lists: per-item quantity-break tiers plus a
  *  %-adjustment fallback applied to every other catalog item. */
@@ -63,6 +60,7 @@ export function PriceListsDialog({
   onClose: () => void;
 }) {
   const { toast } = useToast();
+  const { pricesIncludeTax: catalogPricesIncludeTax } = useTaxSettings();
   const { data: listData } = useRpcQuery<PriceListRecord[]>(
     api.priceLists.listPriceLists,
     {},
@@ -95,8 +93,10 @@ export function PriceListsDialog({
       list
         ? {
             id: list.id,
+            version: list.version,
             name: list.name,
             adjustmentPercent: String(list.adjustmentPercent ?? 0),
+            pricesIncludeTax: list.pricesIncludeTax,
             notes: list.notes ?? "",
             tiers: list.items.map((i) => ({
               catalogItemId: i.catalogItemId,
@@ -104,7 +104,7 @@ export function PriceListsDialog({
               unitPrice: String(i.unitPrice),
             })),
           }
-        : { ...EMPTY_EDITOR },
+        : { name: "", adjustmentPercent: "0", pricesIncludeTax: catalogPricesIncludeTax, notes: "", tiers: [] },
     );
   };
 
@@ -119,8 +119,10 @@ export function PriceListsDialog({
     try {
       await savePriceList({
         id: editor.id,
+        version: editor.version,
         name: editor.name.trim(),
         adjustmentPercent: Number(editor.adjustmentPercent) || 0,
+        pricesIncludeTax: editor.pricesIncludeTax,
         notes: editor.notes.trim() || undefined,
         items: validTiers.map((r) => ({
           catalogItemId: r.catalogItemId,
@@ -189,6 +191,17 @@ export function PriceListsDialog({
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
                   {t("Applied to items without a tier below. −10 means 10% discount.")}
+                </p>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="pls-tax-included">{t("Prices include tax")}</FieldLabel>
+                <Switch
+                  id="pls-tax-included"
+                  checked={editor.pricesIncludeTax}
+                  onCheckedChange={(checked) => patch({ pricesIncludeTax: checked })}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t("Turn off for a list whose prices are before tax, such as a wholesale list.")}
                 </p>
               </Field>
             </div>
@@ -277,6 +290,8 @@ export function PriceListsDialog({
                       <p className="truncate font-medium">{list.name}</p>
                       <p className="truncate text-sm text-muted-foreground">
                         {list.adjustmentPercent ? `${list.adjustmentPercent > 0 ? "+" : ""}${list.adjustmentPercent}%` : t("No adjustment")}
+                        {" · "}
+                        {list.pricesIncludeTax ? t("Tax included") : t("Tax excluded")}
                         {" · "}
                         {list.items.length} {t("tiers")}
                         {list.items.length > 0

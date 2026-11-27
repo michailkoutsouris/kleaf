@@ -1,0 +1,214 @@
+// The one place the UI formats dates, times, numbers, percentages and amounts.
+// Formats follow the computer's locale, which the desktop shell hands over,
+// never the interface language. ESLint keeps every other formatter out of src/.
+import { useSyncExternalStore } from "react";
+
+import { desktop } from "@/lib/desktop";
+import { getLanguage } from "@/lib/i18n";
+
+/**
+ * A BCP 47 tag for what the shell reports, or undefined. macOS reports its
+ * region setting ICU-style, "en-US@rg=dezzzz" for English with the region set
+ * to Germany: that is the language with the region's formats, "en-DE".
+ */
+function readLocale(reported: string | undefined): string | undefined {
+  const [tag, region] = (reported ?? "").split(/@rg=/i);
+  try {
+    const locale = new Intl.Locale(tag.replace(/_/g, "-"));
+    return region ? `${locale.language}-${region.slice(0, 2).toUpperCase()}` : locale.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+const computerLocale = readLocale(desktop?.systemLocale) ?? navigator.language;
+
+// The override is a preference of this computer, like the interface language.
+const OVERRIDE_KEY = "formatLocale";
+const CHANGED_EVENT = "formatsChanged";
+
+let override: string | null = (() => {
+  try {
+    return readLocale(localStorage.getItem(OVERRIDE_KEY) ?? undefined) ?? null;
+  } catch {
+    return null;
+  }
+})();
+
+/** The locales Settings offers: every country preset's (data/country-presets.json) and US English. */
+export const FORMAT_LOCALES = [
+  "bg-BG", "cs-CZ", "da-DK", "de-AT", "de-DE", "el-CY", "el-GR", "en-GB", "en-IE", "en-MT",
+  "en-US", "es-ES", "et-EE", "fi-FI", "fr-FR", "fr-LU", "hr-HR", "hu-HU", "it-IT", "lt-LT",
+  "lv-LV", "nl-BE", "nl-NL", "pl-PL", "pt-PT", "ro-RO", "sk-SK", "sl-SI", "sv-SE",
+] as const;
+
+/** A locale's name in the interface language, e.g. "German (Austria)". */
+export const localeName = (locale: string): string =>
+  new Intl.DisplayNames([getLanguage()], { type: "language", languageDisplay: "standard" }).of(locale) ?? locale;
+
+/** The locale chosen in Settings, or null to follow the computer. */
+export const getFormatOverride = (): string | null => override;
+
+export function setFormatOverride(locale: string | null) {
+  override = (locale && readLocale(locale)) || null;
+  try {
+    if (override) localStorage.setItem(OVERRIDE_KEY, override);
+    else localStorage.removeItem(OVERRIDE_KEY);
+  } catch {
+    // Storage refused: the choice holds until the window reloads.
+  }
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
+export function subscribeFormats(onChange: () => void): () => void {
+  window.addEventListener(CHANGED_EVENT, onChange);
+  return () => window.removeEventListener(CHANGED_EVENT, onChange);
+}
+
+/** The locale every format uses: the override, else the computer's. */
+export const formatLocale = (): string => override ?? computerLocale;
+
+/** Re-renders on a format change; returns the format locale. */
+export const useFormatLocale = (): string => useSyncExternalStore(subscribeFormats, formatLocale);
+
+type WeekInfo = { firstDay: number };
+
+/** The locale's first day of the week, 0 for Sunday to 6 for Saturday (as date-fns and FullCalendar count). */
+export function weekStartsOn(): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
+  const locale = new Intl.Locale(formatLocale()) as Intl.Locale & {
+    getWeekInfo?: () => WeekInfo;
+    weekInfo?: WeekInfo;
+  };
+  // shortcut: engines without week data (Firefox) start on Monday; they only run the dev web build.
+  const firstDay = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? 1;
+  return (firstDay % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+}
+
+/** A country's name (ISO alpha-2 code) from the platform, in the interface language. */
+export function countryName(alpha2: string): string | undefined {
+  try {
+    return new Intl.DisplayNames([getLanguage()], { type: "region", fallback: "none" }).of(alpha2.toUpperCase());
+  } catch {
+    return undefined;
+  }
+}
+
+const formatters = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
+
+function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(
+  kind: "number" | "date",
+  locale: string,
+  options: object,
+  build: () => T,
+): T {
+  const key = `${kind}|${locale}|${JSON.stringify(options)}`;
+  let formatter = formatters.get(key) as T | undefined;
+  if (!formatter) formatters.set(key, (formatter = build()));
+  return formatter;
+}
+
+/**
+ * A number, percentage (`style: "percent"`) or amount (`style: "currency"`; see
+ * formatMoney in shared/currency) in the format locale. `locale` is only for a
+ * business document, which formats in the document's language.
+ */
+export function formatNumber(
+  value: number | null | undefined,
+  options: Intl.NumberFormatOptions = {},
+  locale = formatLocale(),
+): string {
+  return numberFormat(options, locale).format(Number.isFinite(value) ? Number(value) : 0);
+}
+
+/** The number formatter itself, for code that keeps one (charts); ask again after a format change. */
+export const numberFormat = (options: Intl.NumberFormatOptions = {}, locale = formatLocale()) =>
+  cached("number", locale, options, () => new Intl.NumberFormat(locale, options));
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// A date-only value ("2026-11-30") is a calendar date: it reads as that day, never as UTC midnight.
+const toDate = (value: Date | string | number | null | undefined) =>
+  value instanceof Date
+    ? value
+    : value == null || value === ""
+      ? null
+      : new Date(typeof value === "string" && DATE_ONLY.test(value) ? `${value}T00:00:00` : value);
+
+/** A date in digits only, in the locale's order: 25.11.2026, 25/11/2026, 11/25/2026. */
+export const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
+
+/**
+ * A date, time or both (by `options`) in the format locale; "—" when there is
+ * none. `locale` is only for a business document, as for formatNumber.
+ */
+export function formatDate(
+  value: Date | string | number | null | undefined,
+  options: Intl.DateTimeFormatOptions = NUMERIC_DATE,
+  locale = formatLocale(),
+): string {
+  const date = toDate(value);
+  if (!date || Number.isNaN(date.getTime())) return "—";
+  return cached("date", locale, options, () => new Intl.DateTimeFormat(locale, options)).format(date);
+}
+
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 86_400_000],
+  ["month", 30 * 86_400_000],
+  ["day", 86_400_000],
+  ["hour", 3_600_000],
+  ["minute", 60_000],
+];
+
+/** How long ago (or ahead) a moment is, in its largest whole unit: "3 days ago". */
+export function formatTimeAgo(value: Date | string | number, now = Date.now()): string {
+  const elapsed = (toDate(value)?.getTime() ?? now) - now;
+  const [unit, size] = RELATIVE_UNITS.find(([, ms]) => Math.abs(elapsed) >= ms) ?? ["second", 1000];
+  return new Intl.RelativeTimeFormat(formatLocale(), { numeric: "always" }).format(
+    Math.trunc(elapsed / size),
+    unit,
+  );
+}
+
+/** The calendar date ("YYYY-MM-DD") it is now in `timeZone`. */
+export function dateKeyInTimeZone(timeZone: string, date = new Date()): string {
+  // en-CA writes dates as YYYY-MM-DD in Latin digits; this is a key, not a display format.
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+}
+
+// ── The business time zone ──────────────────────────────────────────────────
+// The business file's own zone (Settings > Business time zone, read by
+// useBusinessTimeZoneSync) decides what today, this month and a business date
+// are; the computer's zone stands in until the settings load. Times still
+// display in the computer's zone.
+
+let businessTimeZone: string | null = null;
+
+/** The business time zone, or the computer's while none is known. */
+export const getBusinessTimeZone = (): string => businessTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** Sets the business time zone from the business file's settings; null falls back to the computer's. */
+export function setBusinessTimeZone(timeZone: string | null) {
+  if (timeZone === businessTimeZone) return;
+  businessTimeZone = timeZone;
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
+/** Re-renders when the business time zone changes; returns it. */
+export const useBusinessTimeZone = (): string => useSyncExternalStore(subscribeFormats, getBusinessTimeZone);
+
+/** The business date ("YYYY-MM-DD") of a moment, now by default; a date-only value already is one ("" if invalid). */
+export function businessDate(value: Date | string | number = Date.now()): string {
+  const date = toDate(value);
+  if (!date || Number.isNaN(date.getTime())) return "";
+  return typeof value === "string" && DATE_ONLY.test(value) ? value : dateKeyInTimeZone(getBusinessTimeZone(), date);
+}
+
+/** Today in the business time zone, "YYYY-MM-DD": the default for every business date. */
+export const businessToday = (): string => businessDate();
+
+/** Every IANA time zone this platform knows (its canonical names), for the business time zone picker. */
+export const timeZoneNames = (): string[] =>
+  (Intl as unknown as { supportedValuesOf(key: "timeZone"): string[] }).supportedValuesOf("timeZone");
+
+/** Today in the business time zone as a local-midnight Date, for date pickers and date-fns calendar arithmetic. */
+export const businessTodayDate = (): Date => new Date(`${businessToday()}T00:00:00`);

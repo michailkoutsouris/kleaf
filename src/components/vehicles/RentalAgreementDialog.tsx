@@ -36,7 +36,9 @@ import {
   Save,
   Plus,
 } from "@/components/ui/phosphor-icons";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
@@ -60,6 +62,8 @@ import {
   RENTAL_STATUS_LABELS,
   formatVehicleHeadline,
 } from "./vehicle-ui";
+import { formatISO } from "date-fns";
+import { businessTodayDate } from "@/lib/formats";
 
 
 interface RentalAgreementDialogProps {
@@ -136,6 +140,9 @@ const RentalAgreementDialog = ({
   const [returnLocation, setReturnLocation] = useState("");
   const [damageNotes, setDamageNotes] = useState("");
   const [notes, setNotes] = useState("");
+  /** The agreement's own tax group; "" takes the customer's, else the business default. */
+  const [taxGroupId, setTaxGroupId] = useState("");
+  const { settings: taxSettings, groupLabel } = useTaxSettings();
 
   const fleetVehicles = useMemo(
     () => vehicles.filter((vehicle) => vehicle.ownership === "rental_fleet"),
@@ -211,15 +218,16 @@ const RentalAgreementDialog = ({
       setReturnLocation(rental.returnLocation ?? "");
       setDamageNotes(rental.damageNotes ?? "");
       setNotes(rental.notes ?? "");
+      setTaxGroupId(rental.taxGroupId ?? "");
     } else {
-      const start = new Date();
+      const start = businessTodayDate();
       const end = new Date(start);
       end.setDate(end.getDate() + 3);
       setVehicleId("");
       setCustomerId("");
-      setPickupDate(start.toISOString().split("T")[0]);
+      setPickupDate(formatISO(start, { representation: "date" }));
       setPickupTime("10:00");
-      setReturnDate(end.toISOString().split("T")[0]);
+      setReturnDate(formatISO(end, { representation: "date" }));
       setReturnTime("10:00");
       setPickupMileage("");
       setDailyRate("");
@@ -230,6 +238,7 @@ const RentalAgreementDialog = ({
       setReturnLocation("");
       setDamageNotes("");
       setNotes("");
+      setTaxGroupId("");
     }
   }, [open, rental]);
 
@@ -251,6 +260,7 @@ const RentalAgreementDialog = ({
       returnLocation: returnLocation.trim() || undefined,
       damageNotes: damageNotes.trim() || undefined,
       notes: notes.trim() || undefined,
+      taxGroupId: taxGroupId || null,
     });
     if (!validation.success || !validation.data) {
       toast({
@@ -510,6 +520,17 @@ const RentalAgreementDialog = ({
                     step="0.01"
                     value={depositAmount}
                     onChange={(event) => setDepositAmount(event.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="rental-tax-group">{t("Tax group")}</FieldLabel>
+                  <TaxGroupSelect
+                    id="rental-tax-group"
+                    value={taxGroupId}
+                    onChange={setTaxGroupId}
+                    inheritLabel={`${t("Automatic")}: ${groupLabel(
+                      allCustomers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
+                    )}`}
                   />
                 </Field>
               </div>

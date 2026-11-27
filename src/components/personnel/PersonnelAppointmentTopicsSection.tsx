@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { ChevronDown, Save } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import {
   updatePersonnel,
   type Personnel,
@@ -14,11 +14,11 @@ import {
   type StoreCatalogItem,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type Props = {
   personnel: Personnel[];
   topics: StoreCatalogItem[];
-  canEdit: boolean;
 };
 
 const topicPrice = (topic: StoreCatalogItem) =>
@@ -27,7 +27,6 @@ const topicPrice = (topic: StoreCatalogItem) =>
 export function PersonnelAppointmentTopicsSection({
   personnel,
   topics,
-  canEdit,
 }: Props) {
   const { toast } = useToast();
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -49,10 +48,7 @@ export function PersonnelAppointmentTopicsSection({
     [topics],
   );
   const editing = activePersonnel.find((person) => person.id === expandedId);
-  const currency = new Intl.NumberFormat(
-    getLanguage() === "el" ? "el-GR" : "en-GB",
-    { style: "currency", currency: "EUR" },
-  );
+  const { formatAmount } = useOrganizationCurrency();
 
   const togglePerson = (person: Personnel) => {
     if (expandedId === person.id) {
@@ -110,7 +106,7 @@ export function PersonnelAppointmentTopicsSection({
       toast({
         title: t("Appointment topics saved"),
         description: t(
-          "This staff member's topics, prices and durations now update public booking availability.",
+          "This staff member's topics, prices and durations now apply to the schedule.",
         ),
       });
       setExpandedId(null);
@@ -190,7 +186,6 @@ export function PersonnelAppointmentTopicsSection({
                               <Checkbox
                                 className="mt-0.5"
                                 checked={selected}
-                                disabled={!canEdit}
                                 onCheckedChange={(checked) =>
                                   setSelectedIds((current) =>
                                     checked === true
@@ -204,7 +199,7 @@ export function PersonnelAppointmentTopicsSection({
                                   {topic.customName}
                                 </span>
                                 <span className="block truncate text-xs text-muted-foreground">
-                                  {topic.categoryLabel} · {currency.format(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
+                                  {topic.categoryLabel} · {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
                                 </span>
                               </span>
                             </label>
@@ -212,7 +207,7 @@ export function PersonnelAppointmentTopicsSection({
                               type="number"
                               min={0}
                               step={0.01}
-                              disabled={!canEdit || !selected}
+                              disabled={!selected}
                               value={override.price ?? ""}
                               placeholder={String(topicPrice(topic))}
                               aria-label={`${topic.customName} ${t("Staff price")}`}
@@ -225,7 +220,7 @@ export function PersonnelAppointmentTopicsSection({
                               min={5}
                               max={1440}
                               step={5}
-                              disabled={!canEdit || !selected}
+                              disabled={!selected}
                               value={override.durationMinutes ?? ""}
                               placeholder={String(topic.appointmentDurationMinutes ?? 30)}
                               aria-label={`${topic.customName} ${t("Staff duration")}`}
@@ -242,17 +237,15 @@ export function PersonnelAppointmentTopicsSection({
                       })}
                     </div>
                   )}
-                  {canEdit ? (
-                    <Button
-                      type="button"
-                      className="w-full"
-                      disabled={saving || availableTopics.length === 0}
-                      onClick={() => void save()}
-                    >
-                      <Save />
-                      {saving ? t("Saving...") : t("Save appointment topics")}
-                    </Button>
-                  ) : null}
+                  <Button
+                    type="button"
+                    className="w-full"
+                    disabled={saving || availableTopics.length === 0}
+                    onClick={() => void save()}
+                  >
+                    <Save />
+                    {saving ? t("Saving...") : t("Save appointment topics")}
+                  </Button>
                 </div>
               ) : null}
             </div>

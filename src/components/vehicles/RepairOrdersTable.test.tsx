@@ -21,6 +21,8 @@ const {
   updateRepairOrderStatus: vi.fn(),
 }));
 
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast }),
 }));
@@ -97,7 +99,6 @@ describe("RepairOrdersTable", () => {
       <RepairOrdersTable
         repairOrders={[repairOrder]}
         vehicles={[vehicle]}
-        canManage
         onEdit={vi.fn()}
         onChanged={vi.fn()}
       />,

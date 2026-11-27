@@ -1,24 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { readFileSync } from "fs";
 import { componentTagger } from "lovable-tagger";
-import { sentryVitePlugin } from "@sentry/vite-plugin";
-
-// Sentry source-map upload token — from the environment (CI) or the
-// git-ignored .env.sentry-build.local (local deploys). Absent → no upload.
-function resolveSentryToken(): string | undefined {
-  if (process.env.SENTRY_AUTH_TOKEN) return process.env.SENTRY_AUTH_TOKEN;
-  try {
-    const raw = readFileSync(
-      path.resolve(__dirname, ".env.sentry-build.local"),
-      "utf8",
-    );
-    return raw.match(/^SENTRY_AUTH_TOKEN="?([^"\n]+)"?$/m)?.[1];
-  } catch {
-    return undefined;
-  }
-}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -34,25 +17,14 @@ export default defineConfig(({ mode }) => {
   const allowedHosts = [...new Set([...defaultAllowedHosts, ...envAllowedHosts])];
 
   const port = parseInt(env.VITE_DEV_PORT || env.FRONTEND_PORT || "8080", 10);
-  // Dev: proxy /api → the lm-korvin Worker (run `wrangler dev` in worker/).
+  // Dev: proxy /api → the local service's dev HTTP adapter (`bun run dev:local`).
   const backendTarget =
     env.VITE_API_PROXY_TARGET ||
     process.env.VITE_API_PROXY_TARGET ||
     "http://127.0.0.1:8787";
 
-  // APP_VERSION from .env — the single canonical version source.
-  // process.env covers Docker builds (ARG→ENV); loadEnv covers local dev (.env file).
+  // APP_VERSION: from the environment (a release build sets it), else a local .env file.
   const appVersion = process.env.APP_VERSION || env.APP_VERSION || "dev";
-
-  // Upload source maps ONLY on deploy builds — those stamp APP_VERSION into
-  // the PROCESS environment (worker/scripts/deploy.sh, CI). The legacy .env
-  // file's APP_VERSION must not count: plain `bun run build` gate-checks stay
-  // fast and create no Sentry release.
-  const sentryToken = resolveSentryToken();
-  const uploadSourceMaps =
-    Boolean(sentryToken) &&
-    Boolean(process.env.APP_VERSION) &&
-    process.env.APP_VERSION !== "dev";
 
   return {
     define: {
@@ -78,17 +50,6 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       mode === "development" && componentTagger(),
-      // Last: uploads the build's source maps to Sentry, then deletes them
-      // from dist/ so they never deploy to the public Worker assets.
-      uploadSourceMaps &&
-        sentryVitePlugin({
-          org: process.env.SENTRY_ORG,
-          project: process.env.SENTRY_PROJECT,
-          authToken: sentryToken,
-          release: { name: appVersion },
-          sourcemaps: { filesToDeleteAfterUpload: "./dist/**/*.map" },
-          telemetry: false,
-        }),
     ].filter(Boolean),
     resolve: {
       alias: {
@@ -96,8 +57,6 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      // Maps are only emitted when they'll be uploaded (and then deleted).
-      sourcemap: uploadSourceMaps,
       chunkSizeWarningLimit: 3500,
       rollupOptions: {
         output: {

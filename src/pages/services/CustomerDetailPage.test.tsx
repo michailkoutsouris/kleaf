@@ -9,18 +9,6 @@ import type { CustomerSaleRecord } from "@/lib/storage";
 
 const useRpcQueryMock = vi.fn();
 
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({
-    hasOrganization: true,
-  }),
-}));
-
-vi.mock("@/hooks/useOrgRole", () => ({
-  useOrgRole: () => ({
-    canEdit: true,
-  }),
-}));
-
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
 }));
@@ -110,25 +98,6 @@ vi.mock("@/components/services/ServicePageShell", () => ({
   ServicePageInitialSkeleton: () => <div data-testid="service-page-skeleton" />,
 }));
 
-vi.mock("@/components/customers/customer-country-map", () => ({
-  CustomerCountryFigure: () => <div>Customer country map</div>,
-}));
-
-vi.mock("@/hooks/use-geocode", () => ({
-  useGeocode: () => ({
-    coordinates: null,
-    zoom: 2,
-    tier: "none",
-    isLoading: false,
-  }),
-}));
-
-vi.mock("@/components/ui/map", () => ({
-  Map: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  MapTileLayer: () => null,
-  MapMarker: () => null,
-}));
-
 vi.mock("@/components/customers/PurchaseHistory", () => ({
   default: ({ customerId }: { customerId: string }) => (
     <div>Purchase history for {customerId}</div>
@@ -200,6 +169,8 @@ describe("CustomerDetailPage", () => {
 
   it("opens directly on a customer route and navigates back to customers", async () => {
     const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue(new Response("[]"));
+    vi.stubGlobal("fetch", fetchMock);
 
     useRpcQueryMock.mockImplementation((_query: unknown, args: unknown) => {
       if ((args as { id?: string })?.id === "CUS-AAAABBBB") {
@@ -230,6 +201,13 @@ describe("CustomerDetailPage", () => {
     expect(screen.getByRole("heading", { name: "Business details", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Contact details", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Customer sales", level: 3 })).toBeInTheDocument();
+
+    // The address card shows the address and the country as text: no map, no outside request.
+    expect(screen.getByRole("heading", { name: "Address details", level: 3 })).toBeInTheDocument();
+    const addressFigure = screen.getByText("42 Ermou Street, 10563 Athens").parentElement!;
+    expect(addressFigure).toHaveTextContent("Greece");
+    expect(document.querySelector("iframe, canvas, .leaflet-container")).toBeNull();
+    for (const [url] of fetchMock.mock.calls) expect(String(url)).toMatch(/^\/api\//);
 
     await user.click(screen.getByRole("link", { name: "Customers" }));
 

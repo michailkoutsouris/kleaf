@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "@/components/ui/phosphor
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
 import type { DayButton as DayButtonType } from "react-day-picker";
 
+import { businessTodayDate, formatDate, weekStartsOn } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 
@@ -22,6 +23,7 @@ function Calendar({
   captionLayout = "label",
   buttonVariant = "ghost",
   formatters,
+  labels,
   components,
   ...props
 }: CalendarProps) {
@@ -32,12 +34,22 @@ function Calendar({
       showOutsideDays={showOutsideDays}
       className={cn("group/calendar bg-card p-3", className)}
       captionLayout={captionLayout}
+      // Week start, month and day names follow the format locale (src/lib/formats.ts).
+      weekStartsOn={weekStartsOn()}
+      // Today is the business time zone's, whatever the computer's zone says.
+      today={businessTodayDate()}
       formatters={{
-        formatMonthDropdown: (date) =>
-          date.toLocaleString(props.locale?.code ?? "default", {
-            month: "short",
-          }),
+        formatCaption: (month) => formatDate(month, { month: "long", year: "numeric" }),
+        formatMonthDropdown: (month) => formatDate(month, { month: "short" }),
+        formatWeekdayName: (weekday) => formatDate(weekday, { weekday: "short" }),
         ...formatters,
+      }}
+      labels={{
+        labelGrid: (month) => formatDate(month, { month: "long", year: "numeric" }),
+        labelWeekday: (weekday) => formatDate(weekday, { weekday: "long" }),
+        labelDayButton: (day, modifiers) =>
+          `${modifiers.today ? "Today, " : ""}${formatDate(day, { dateStyle: "full" })}${modifiers.selected ? ", selected" : ""}`,
+        ...labels,
       }}
       classNames={{
         root: cn("w-fit", defaultClassNames.root),
@@ -220,7 +232,7 @@ function CalendarDayButton({
       ref={ref}
       variant="ghost"
       size="icon-sm"
-      data-day={day.date.toLocaleDateString()}
+      data-day={formatDate(day.date)}
       data-selected-single={
         modifiers.selected &&
         !modifiers.range_start &&

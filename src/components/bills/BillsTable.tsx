@@ -38,7 +38,8 @@ import {
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { formatDate, formatLocale } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { deleteBill, type Bill, type Supplier } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
 
@@ -48,7 +49,6 @@ interface BillsTableProps {
   isLoading?: boolean;
   onEdit: (bill: Bill) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
 const parseDateString = (dateStr: string): string | null => {
@@ -57,7 +57,7 @@ const parseDateString = (dateStr: string): string | null => {
   return match ? match[0] : null;
 };
 
-const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate, canManage = true }: BillsTableProps) => {
+const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: BillsTableProps) => {
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -89,12 +89,12 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate, can
     [actionsBillId, bills],
   );
 
-  const locale = getLanguage() === "en" ? "en-GB" : "el-GR";
+  const locale = formatLocale(); // memo key: formats changed
 
   const moneyFormatter = useMemo(
     () => ({
       format: (amount: number) =>
-        formatMoney(amount, organizationCurrency, { locale }),
+        formatMoney(amount, organizationCurrency),
     }),
     [locale, organizationCurrency]
   );
@@ -111,7 +111,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate, can
     (rawDate: string) => {
       const parsedDate = parseDateString(rawDate);
       if (!parsedDate) return "-";
-      return new Date(`${parsedDate}T00:00:00`).toLocaleDateString(locale, {
+      return formatDate(new Date(`${parsedDate}T00:00:00`), {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
@@ -359,42 +359,39 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate, can
               >
                 <Eye className="h-4 w-4" />
               </DataTableIconActionButton>
-              {canManage ? (
-                <>
-                  <DataTableIconActionButton
-                    onClick={() => setActionsBillId(bill.id)}
-                    aria-label={t("Manage payment")}
-                    title={t("Manage payment")}
-                  >
-                    <Wallet className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                  <DataTableIconActionButton
-                    onClick={() => onEdit(bill)}
-                    aria-label={t("Edit Bill")}
-                    title={t("Edit")}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                  <DataTableIconActionButton
-                    tone="danger"
-                    onClick={() => handleDeleteClick(bill.id)}
-                    aria-label={t("Delete Bill")}
-                    title={t("Delete")}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </DataTableIconActionButton>
-                </>
-              ) : null}
+              <>
+                <DataTableIconActionButton
+                  onClick={() => setActionsBillId(bill.id)}
+                  aria-label={t("Manage payment")}
+                  title={t("Manage payment")}
+                >
+                  <Wallet className="h-4 w-4" />
+                </DataTableIconActionButton>
+                <DataTableIconActionButton
+                  onClick={() => onEdit(bill)}
+                  aria-label={t("Edit Bill")}
+                  title={t("Edit")}
+                >
+                  <Pencil className="h-4 w-4" />
+                </DataTableIconActionButton>
+                <DataTableIconActionButton
+                  tone="danger"
+                  onClick={() => handleDeleteClick(bill.id)}
+                  aria-label={t("Delete Bill")}
+                  title={t("Delete")}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </DataTableIconActionButton>
+              </>
             </div>
           );
         },
         enableSorting: false,
         enableHiding: false,
-        size: canManage ? 176 : 48,
+        size: 176,
       },
     ],
     [
-      canManage,
       formatDateLabel,
       getSupplierName,
       moneyFormatter,
@@ -467,7 +464,6 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate, can
         supplierName={
           detailBill ? getSupplierName(detailBill.supplierId) : ""
         }
-        canManage={canManage}
         onSaved={onUpdate}
       />
 

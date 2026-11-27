@@ -64,7 +64,6 @@ export { CornersOutIcon as MaximizeIcon } from "@phosphor-icons/react/dist/csr/C
 export { CreditCardIcon as CreditCard } from "@phosphor-icons/react/dist/csr/CreditCard";
 export { CrownIcon as Crown } from "@phosphor-icons/react/dist/csr/Crown";
 export { CubeIcon as Box } from "@phosphor-icons/react/dist/csr/Cube";
-export { CurrencyEurIcon as Euro } from "@phosphor-icons/react/dist/csr/CurrencyEur";
 export { DeviceMobileIcon as Smartphone } from "@phosphor-icons/react/dist/csr/DeviceMobile";
 export { DotIcon as Dot } from "@phosphor-icons/react/dist/csr/Dot";
 export { DotsSixVerticalIcon as GripVertical } from "@phosphor-icons/react/dist/csr/DotsSixVertical";
@@ -87,6 +86,7 @@ export { GlobeIcon as Globe, GlobeIcon } from "@phosphor-icons/react/dist/csr/Gl
 export { GridFourIcon as LayoutGrid } from "@phosphor-icons/react/dist/csr/GridFour";
 export { HandshakeIcon as Handshake } from "@phosphor-icons/react/dist/csr/Handshake";
 export { HashIcon as Hash } from "@phosphor-icons/react/dist/csr/Hash";
+export { HourglassIcon as Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
 export { HouseIcon as Home } from "@phosphor-icons/react/dist/csr/House";
 export { IdentificationCardIcon as IdCard } from "@phosphor-icons/react/dist/csr/IdentificationCard";
 export { InvoiceIcon as Invoice } from "@phosphor-icons/react/dist/csr/Invoice";
@@ -124,6 +124,7 @@ export { PencilSimpleLineIcon as Edit } from "@phosphor-icons/react/dist/csr/Pen
 export { PentagonIcon } from "@phosphor-icons/react/dist/csr/Pentagon";
 export { PhoneIcon as Phone } from "@phosphor-icons/react/dist/csr/Phone";
 export { PlusIcon as Plus, PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+export { PrinterIcon as Printer } from "@phosphor-icons/react/dist/csr/Printer";
 export { PlusCircleIcon as PlusCircle } from "@phosphor-icons/react/dist/csr/PlusCircle";
 export { ProhibitIcon as CircleOff } from "@phosphor-icons/react/dist/csr/Prohibit";
 export { ReceiptIcon as Receipt} from "@phosphor-icons/react/dist/csr/Receipt";

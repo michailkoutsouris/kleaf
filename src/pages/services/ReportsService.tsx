@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, AlertCircle, Users, TrendingUp, Euro, Calculator, Receipt, Upload } from "@/components/ui/phosphor-icons";
+import { Plus, AlertCircle, Users, TrendingUp, Coins, Calculator, Receipt, Upload } from "@/components/ui/phosphor-icons";
 
-import OrganizationRequiredState from "@/components/OrganizationRequiredState";
 import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
 import { ReceivablesSection } from "@/components/reports/ReceivablesSection";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -27,9 +26,8 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useAuth } from "@/context/AuthContext";
-import { useOrgRole } from "@/hooks/useOrgRole";
 import { useToast } from "@/hooks/use-toast";
+import { businessToday, formatNumber } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -40,7 +38,9 @@ import {
   type CustomerSaleRecord,
 } from "@/lib/storage";
 import { createCustomerSaleInvoice } from "@/lib/invoices-storage";
+import { saleDocumentKind } from "@/shared/business-documents";
 import { DeliveryNoteDialog } from "@/components/invoicing/DeliveryNoteDialog";
+import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
@@ -56,13 +56,6 @@ type ReportsPageMetrics = {
   totalRevenue: number;
   totalTransactions: number;
   averageTransaction: number;
-};
-
-type VatSummaryRateRow = {
-  rate: number;
-  net: number;
-  vat: number;
-  gross: number;
 };
 
 // Mirrors the payment-method labels rendered by CustomerSalesReport.
@@ -85,17 +78,9 @@ const getSalePaymentMethodLabel = (
   }
 };
 
-const formatVatAmount = (amount: number) =>
-  `€${amount.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-
 const SalesService = () => {
   const { toast } = useToast();
-  const { hasOrganization } = useAuth();
-  const { canEdit } = useOrgRole();
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useOrganizationCurrency();
   const [saleDialog, setSaleDialog] = useState<{
     open: boolean;
     sale?: CustomerSaleRecord;
@@ -113,6 +98,8 @@ const SalesService = () => {
     open: boolean;
     sale: CustomerSaleRecord | null;
   }>({ open: false, sale: null });
+  // The sale whose recorded fiscal documents are open.
+  const [fiscalFor, setFiscalFor] = useState<CustomerSaleRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -129,7 +116,6 @@ const SalesService = () => {
   }>(
     api.pageData.getReportsPageData,
     {},
-    { enabled: hasOrganization },
   );
 
   const customers = pageData?.customers ?? [];
@@ -144,8 +130,7 @@ const SalesService = () => {
 
   const vatSummary = useMemo(() => {
     const startMonth = (vatQuarter - 1) * 3;
-    const byRate = new Map<number, VatSummaryRateRow>();
-    const totals = { net: 0, vat: 0, gross: 0 };
+    const totals = { lines: 0, net: 0, vat: 0, gross: 0 };
     for (const sale of sales) {
       if (!sale.date) continue;
       const saleDate = new Date(sale.date);
@@ -153,26 +138,15 @@ const SalesService = () => {
       if (saleDate.getFullYear() !== vatYear) continue;
       const month = saleDate.getMonth();
       if (month < startMonth || month > startMonth + 2) continue;
+      // Each line's net and tax as the tax engine saved them (lineTotal is the gross).
       for (const item of sale.items ?? []) {
-        // lineTotal is gross (VAT-inclusive): derive net + VAT from the rate.
-        const gross = Number(item.lineTotal) || 0;
-        const rate = Number(item.vatRate) || 0;
-        const net = gross / (1 + rate / 100);
-        const vat = gross - net;
-        const row = byRate.get(rate) ?? { rate, net: 0, vat: 0, gross: 0 };
-        row.net += net;
-        row.vat += vat;
-        row.gross += gross;
-        byRate.set(rate, row);
-        totals.net += net;
-        totals.vat += vat;
-        totals.gross += gross;
+        totals.lines += 1;
+        totals.net += Number(item.netAmount ?? item.lineTotal) || 0;
+        totals.vat += Number(item.taxAmount) || 0;
+        totals.gross += Number(item.lineTotal) || 0;
       }
     }
-    return {
-      rows: [...byRate.values()].sort((a, b) => b.rate - a.rate),
-      ...totals,
-    };
+    return totals;
   }, [sales, vatQuarter, vatYear]);
 
   // Daily gross sales for the selected quarter (chart series).
@@ -199,7 +173,7 @@ const SalesService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-sales-${new Date().toISOString().slice(0, 10)}.csv`,
+      `lm-korvin-sales-${businessToday()}.csv`,
       [
         t("Date"),
         t("Customer"),
@@ -220,16 +194,14 @@ const SalesService = () => {
   }, [sales]);
 
   const handleAddSale = useCallback(() => {
-    if (!canEdit) return;
     setSaleDialog({ open: true });
-  }, [canEdit]);
+  }, []);
 
   const handleEditSale = useCallback(
     (sale: CustomerSaleRecord) => {
-      if (!canEdit) return;
       setSaleDialog({ open: true, sale });
     },
-    [canEdit]
+    []
   );
 
   const handleCloseSaleDialog = useCallback(() => {
@@ -238,30 +210,29 @@ const SalesService = () => {
 
   const handleDeleteSale = useCallback(
     (sale: CustomerSaleRecord, customerName: string) => {
-      if (!canEdit) return;
       setDeleteDialog({
         open: true,
         sale,
         customerName,
       });
     },
-    [canEdit]
+    []
   );
 
   const handleSendForInvoicing = useCallback(
     (sale: CustomerSaleRecord) => {
-      if (!canEdit) return;
       setInvoiceDialog({ open: true, sale });
     },
-    [canEdit],
+    [],
   );
+
+  const handleFiscalDocuments = useCallback((sale: CustomerSaleRecord) => setFiscalFor(sale), []);
 
   const handleIssueDeliveryNote = useCallback(
     (sale: CustomerSaleRecord) => {
-      if (!canEdit) return;
       setDeliveryDialog({ open: true, sale });
     },
-    [canEdit],
+    [],
   );
 
   const formatSaleDisplayId = useCallback((sale: CustomerSaleRecord) => {
@@ -292,25 +263,23 @@ const SalesService = () => {
   }, [deleteDialog.sale, toast]);
 
   useSetPageActions(
-    hasOrganization && canEdit ? (
-      <>
-        <Button onClick={handleAddSale}>
-          <AnimatedAddIcon />
-          {t("Record Sale")}
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-          aria-label={t("Export CSV")}
-          title={t("Export CSV")}
-          onClick={handleExportCsv}
-          disabled={sales.length === 0}
-        >
-          <Upload className="h-4 w-4" />
-        </Button>
-      </>
-    ) : null
+    <>
+      <Button onClick={handleAddSale}>
+        <AnimatedAddIcon />
+        {t("Record Sale")}
+      </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
+        aria-label={t("Export CSV")}
+        title={t("Export CSV")}
+        onClick={handleExportCsv}
+        disabled={sales.length === 0}
+      >
+        <Upload className="h-4 w-4" />
+      </Button>
+    </>
   );
 
   const metrics = useMemo<ReportsPageMetrics>(() => {
@@ -396,17 +365,13 @@ const SalesService = () => {
             metricsGridClassName="korvin-metric-grid"
           />
         }
-        showEmptyState={!hasOrganization}
-        emptyState={
-          <OrganizationRequiredState description={t("Create your organization first to unlock sales activity tracking and customer transaction history.")} />
-        }
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Customers with Sales")}
               value={
                 <span className="font-mono tabular-nums">
-                  {isLoading ? "-" : metrics.customersWithSales.toLocaleString()}
+                  {isLoading ? "-" : formatNumber(metrics.customersWithSales)}
                 </span>
               }
               icon={Users}
@@ -417,19 +382,16 @@ const SalesService = () => {
                 <span className="font-mono tabular-nums">
                   {isLoading
                     ? "-"
-                    : `€${metrics.totalRevenue.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}`}
+                    : formatVatAmount(metrics.totalRevenue)}
                 </span>
               }
-              icon={Euro}
+              icon={Coins}
             />
             <MetricTile
               title={t("Total Transactions")}
               value={
                 <span className="font-mono tabular-nums">
-                  {isLoading ? "-" : metrics.totalTransactions.toLocaleString()}
+                  {isLoading ? "-" : formatNumber(metrics.totalTransactions)}
                 </span>
               }
               icon={TrendingUp}
@@ -440,10 +402,7 @@ const SalesService = () => {
                 <span className="font-mono tabular-nums">
                   {isLoading
                     ? "-"
-                    : `€${metrics.averageTransaction.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}`}
+                    : formatVatAmount(metrics.averageTransaction)}
                 </span>
               }
               icon={Calculator}
@@ -476,7 +435,7 @@ const SalesService = () => {
               </div>
             </CardHeader>
             <CardContent className="relative z-10 space-y-3">
-              {vatSummary.rows.length > 0 ? (
+              {vatSummary.lines > 0 ? (
                 <>
                   {/* Static totals the hero doesn't show (net + gross);
                       the chart's own floating label covers hovered days. */}
@@ -522,9 +481,7 @@ const SalesService = () => {
             </CardContent>
           </Card>
 
-          {hasOrganization ? (
-            <ReceivablesSection currency={organizationCurrency} canManage={canEdit} />
-          ) : null}
+          <ReceivablesSection currency={organizationCurrency} />
 
           <SectionHeader
             title={t("Sales ledger")}
@@ -538,12 +495,10 @@ const SalesService = () => {
                   title={t("No customer sales yet")}
                   description={t("Record your first customer sale to unlock transaction history and reporting.")}
                   action={
-                    canEdit ? (
-                      <Button onClick={handleAddSale}>
-                        <Plus className="h-4 w-4" />
-                        {t("Record Sale")}
-                      </Button>
-                    ) : null
+                    <Button onClick={handleAddSale}>
+                      <Plus className="h-4 w-4" />
+                      {t("Record Sale")}
+                    </Button>
                   }
                 />
               </CardContent>
@@ -553,59 +508,61 @@ const SalesService = () => {
               customers={customers}
               sales={sales}
               loading={isLoading}
-              canManage={canEdit}
               onEditSale={handleEditSale}
               onDeleteSale={handleDeleteSale}
               onSendForInvoicing={handleSendForInvoicing}
               onIssueDeliveryNote={handleIssueDeliveryNote}
+              onFiscalDocuments={handleFiscalDocuments}
             />
           )}
         </div>
       </ServicePageShell>
 
-      {hasOrganization && canEdit ? (
-        <CustomerSaleDialog
-          open={saleDialog.open}
-          onClose={handleCloseSaleDialog}
-          sale={saleDialog.sale}
-          onSave={() => {}}
-        />
-      ) : null}
+      <CustomerSaleDialog
+        open={saleDialog.open}
+        onClose={handleCloseSaleDialog}
+        sale={saleDialog.sale}
+        onSave={() => {}}
+      />
 
-      {hasOrganization && canEdit ? (
-        <DeleteConfirmDialog
-          open={deleteDialog.open}
-          onCancel={() =>
-            setDeleteDialog({ open: false, sale: null, customerName: null })
-          }
-          onConfirm={handleDeleteConfirm}
-          title={t("Delete Sale")}
-          description={t(
-            "This action cannot be undone. The sale record will be permanently deleted.",
-          )}
-          itemName={
-            deleteDialog.sale ? (
-              <div className="space-y-1">
-                <div>
-                  <strong>{t("Sale ID")}:</strong>{" "}
-                  {formatSaleDisplayId(deleteDialog.sale)}
-                </div>
-                <div>
-                  <strong>{t("Customer")}:</strong>{" "}
-                  {deleteDialog.customerName || t("Unknown customer")}
-                </div>
+      <DeleteConfirmDialog
+        open={deleteDialog.open}
+        onCancel={() =>
+          setDeleteDialog({ open: false, sale: null, customerName: null })
+        }
+        onConfirm={handleDeleteConfirm}
+        title={t("Delete Sale")}
+        description={t(
+          "This action cannot be undone. The sale record will be permanently deleted.",
+        )}
+        itemName={
+          deleteDialog.sale ? (
+            <div className="space-y-1">
+              <div>
+                <strong>{t("Sale ID")}:</strong>{" "}
+                {formatSaleDisplayId(deleteDialog.sale)}
               </div>
-            ) : undefined
-          }
-          isLoading={isDeleting}
-        />
-      ) : null}
+              <div>
+                <strong>{t("Customer")}:</strong>{" "}
+                {deleteDialog.customerName || t("Unknown customer")}
+              </div>
+            </div>
+          ) : undefined
+        }
+        isLoading={isDeleting}
+      />
 
-      {hasOrganization && canEdit && invoiceDialog.open ? (
+      {invoiceDialog.open ? (
         <InvoiceDraftDialog
           open={invoiceDialog.open}
           onClose={() => setInvoiceDialog({ open: false, sale: null })}
           title={t("Send for invoicing")}
+          allowDraft
+          documentKind={(() => {
+            // The customer's type pre-selects invoice or receipt; the owner can switch it.
+            const customer = customers.find((c) => c.id === invoiceDialog.sale?.customerId);
+            return saleDocumentKind(customer ? { customerType: customer.customer_type, companyName: customer.company_name } : null);
+          })()}
           description={t(
             "Confirm the invoice details before generating the saved invoice snapshot.",
           )}
@@ -616,7 +573,7 @@ const SalesService = () => {
                   {invoiceDialog.sale.customerName || t("Unknown customer")}
                 </div>
                 <div className="text-muted-foreground">
-                  {invoiceDialog.sale.id} · €{Number(invoiceDialog.sale.amount).toFixed(2)}
+                  {invoiceDialog.sale.id} · {formatVatAmount(invoiceDialog.sale.amount)}
                 </div>
               </div>
             ) : null
@@ -632,7 +589,7 @@ const SalesService = () => {
                   },
                   {
                     label: t("Amount"),
-                    value: `€${Number(invoiceDialog.sale.amount).toFixed(2)}`,
+                    value: formatVatAmount(invoiceDialog.sale.amount),
                   },
                 ]
               : []
@@ -646,7 +603,11 @@ const SalesService = () => {
         />
       ) : null}
 
-      {hasOrganization && canEdit ? (
+      {fiscalFor ? (
+        <FiscalDocumentsDialog open onClose={() => setFiscalFor(null)} target={{ saleId: fiscalFor.id }} subject={fiscalFor.id} />
+      ) : null}
+
+      {deliveryDialog.open ? (
         <DeliveryNoteDialog
           open={deliveryDialog.open}
           onClose={() => setDeliveryDialog({ open: false, sale: null })}

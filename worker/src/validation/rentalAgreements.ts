@@ -11,6 +11,7 @@ import {
   optionalIdArg,
   quantity,
   shortText,
+  taxGroupId,
   z,
 } from "./common";
 
@@ -24,6 +25,7 @@ const upsertRentalAgreement = z
     expectedReturnAt: dateString.optional().nullable(),
     pickupMileage: quantity.optional().nullable(),
     dailyRate: money.optional().nullable(),
+    taxGroupId,
     depositAmount: money.optional().nullable(),
     paymentStatus: z.string().max(50).optional().nullable(),
     agreementStatus: z.string().max(50).optional().nullable(),

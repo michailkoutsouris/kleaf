@@ -1,18 +1,17 @@
 import { activityHandlers } from "./activity";
+import { agentGrantHandlers, agentGrantMutations } from "./agentGrants";
 import { recurringExpenseHandlers, recurringExpenseMutations } from "./recurringExpenses";
 import { reminderHandlers } from "./reminders";
 import { deletesHandlers } from "./deletes";
 import { bookingHandlers, bookingMutations } from "./bookings";
+import { businessProfileHandlers, businessProfileMutations } from "./businessProfile";
 import { calendarHandlers, calendarMutations } from "./calendar";
 import { catalogHandlers, catalogMutations } from "./catalog";
-import { customerHandlers } from "./customers";
+import { customerHandlers, customerMutations } from "./customers";
 import { customerSaleHandlers, customerSaleMutations } from "./customerSales";
-import { feedbackHandlers, feedbackMutations } from "./feedback";
+import { fileHandlers } from "./files";
 import { inventoryHandlers, inventoryMutations } from "./inventory";
 import { invoiceHandlers, invoiceMutations } from "./invoices";
-import { mediaHandlers } from "./media";
-import { profileHandlers, profileMutations } from "./profiles";
-import { userEventHandlers } from "./userEvents";
 import {
   registerClosureHandlers,
   registerClosureMutations,
@@ -27,22 +26,19 @@ import {
   productCatalogLinkHandlers,
   productCatalogLinkMutations,
 } from "./productCatalogLinks";
-import { pageDataHandlers } from "./pageData";
+import { dashboardHandlers } from "./dashboard";
 import { purchaseOrderHandlers, purchaseOrderMutations } from "./purchaseOrders";
 import { locationHandlers, locationMutations } from "./locations";
-import { clientRegistryHandlers, clientRegistryMutations } from "./clientRegistry";
-import { mydataHandlers, mydataMutations } from "./mydata";
-import { receivablesHandlers, receivablesMutations } from "./receivables";
+import { checkInLogHandlers, checkInLogMutations } from "./checkInLog";
+import { fiscalDocumentHandlers, fiscalDocumentMutations } from "./fiscalDocuments";
+import { receivablesHandlers } from "./receivables";
 import { quoteHandlers, quoteMutations } from "./quotes";
 import { reportHandlers, reportMutations } from "./reports";
-import { scheduleHandlers, scheduleMutations } from "./schedules";
 import { priceListHandlers, priceListMutations } from "./priceLists";
-import { accountantHandlers, accountantMutations } from "./accountant";
+import { accountantHandlers } from "./accountant";
 import { trackingHandlers, trackingMutations } from "./tracking";
-import { shareHandlers, shareMutations } from "./share";
 import { shiftHandlers, shiftMutations } from "./shifts";
 import { crmHandlers, crmMutations } from "./crm";
-import { billingHandlers, billingMutations } from "./billing";
 import {
   rentalAgreementHandlers,
   rentalAgreementMutations,
@@ -53,78 +49,74 @@ import {
   vehicleSalesListingMutations,
 } from "./vehicleSalesListings";
 import { settingsHandlers, settingsMutations } from "./settings";
+import { supplierHandlers, supplierMutations } from "./suppliers";
 import { rpcSchemas } from "../validation";
-import type { RpcHandler } from "./types";
+import type { LocalRpcHandler } from "./types";
 
-// Every RPC the Worker serves, keyed by `<module>.<function>` — the same names
-// the client uses in getMutationReference() (src/lib/local-sync.ts) and
-// convexQuery references. Phase 4 grows this map toward all 173 functions.
-export const rpcHandlers: Record<string, RpcHandler> = {
+// Every RPC, keyed by `<module>.<function>`: the names the client's
+// `api.<module>.<fn>` proxy yields. Only the local service (src/local/service.ts)
+// serves them, on the encrypted business file (ADR-0002).
+export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...customerHandlers,
-  ...personnelHandlers,
+  ...deletesHandlers,
+  ...activityHandlers,
+  ...businessProfileHandlers,
+  ...fileHandlers,
+  ...supplierHandlers,
+  ...locationHandlers,
   ...settingsHandlers,
-  ...inventoryHandlers,
-  ...purchaseOrderHandlers,
   ...catalogHandlers,
   ...productCatalogLinkHandlers,
-  ...customerSaleHandlers,
-  ...registerClosureHandlers,
-  ...invoiceHandlers,
-  ...vehicleHandlers,
+  ...inventoryHandlers,
+  ...purchaseOrderHandlers,
+  ...personnelHandlers,
+  ...shiftHandlers,
+  ...calendarHandlers,
+  ...crmHandlers,
+  ...priceListHandlers,
   ...serviceAppointmentHandlers,
+  ...agentGrantHandlers,
+  ...trackingHandlers,
+  ...customerSaleHandlers,
+  ...receivablesHandlers,
+  ...recurringExpenseHandlers,
+  ...quoteHandlers,
+  ...invoiceHandlers,
+  ...fiscalDocumentHandlers,
+  ...registerClosureHandlers,
+  ...vehicleHandlers,
   ...repairOrderHandlers,
   ...vehicleSalesListingHandlers,
   ...rentalAgreementHandlers,
-  ...feedbackHandlers,
-  ...calendarHandlers,
+  ...checkInLogHandlers,
   ...bookingHandlers,
-  ...pageDataHandlers,
-  ...mediaHandlers,
-  ...profileHandlers,
-  ...userEventHandlers,
-  ...activityHandlers,
-  ...deletesHandlers,
-  ...recurringExpenseHandlers,
+  ...dashboardHandlers,
   ...reminderHandlers,
-  ...locationHandlers,
-  ...mydataHandlers,
-  ...clientRegistryHandlers,
-  ...receivablesHandlers,
-  ...quoteHandlers,
-  ...reportHandlers,
-  ...scheduleHandlers,
-  ...priceListHandlers,
   ...accountantHandlers,
-  ...trackingHandlers,
-  ...shareHandlers,
-  ...shiftHandlers,
-  ...crmHandlers,
-  ...billingHandlers,
+  ...reportHandlers,
 };
 
-// Handlers that enforce their own authorization beyond the org session, or
-// write only caller-owned rows — intentionally NOT editor-gated:
-// - activity.reverse / reverseAnalyze: owner/admin-gated inside the handler.
-// - profiles.updatePreferences: writes only the caller's own profile row.
-// - media.generateAvatarUploadUrl: mints a short-lived upload token; the
-//   storageId is only attached to entities via editor-gated mutations.
-const SELF_GATED_NAMES = new Set<string>([
-  "activity.reverse",
-  "activity.reverseAnalyze",
-  "profiles.updatePreferences",
-  "media.generateAvatarUploadUrl",
-]);
+const registeredHandlers: Record<string, unknown> = localRpcHandlers;
+
+/** True when `name` is a registered RPC. */
+export function isRegisteredRpc(name: string): boolean {
+  return Object.hasOwn(registeredHandlers, name);
+}
 
 // Read-only handlers whose names don't start with a read verb.
-const READ_EXCEPTIONS = new Set<string>(["entities.deleteAnalyze", "tracking.lookupSerial"]);
+const READ_EXCEPTIONS = new Set<string>([
+  "activity.reverseAnalyze",
+  "catalog.searchCatalog",
+  "entities.deleteAnalyze",
+  "tracking.lookupSerial",
+]);
 
-// Names that write data — these require an editor-or-above role
-// (requireWriteSession). Everything else only needs a valid org session.
+// Names that write data: they need a clientMutationId and get the write pool.
 export const MUTATION_NAMES = new Set<string>([
-  "customers.upsertCustomer",
-  "customers.deleteCustomer",
-  "customers.updateCustomerAvatar",
-  "inventory.updateInventorySupplierAvatar",
+  ...customerMutations,
+  "activity.reverse",
+  ...supplierMutations,
+  ...businessProfileMutations,
   ...personnelMutations,
   ...settingsMutations,
   ...inventoryMutations,
@@ -139,51 +131,43 @@ export const MUTATION_NAMES = new Set<string>([
   ...repairOrderMutations,
   ...vehicleSalesListingMutations,
   ...rentalAgreementMutations,
-  ...feedbackMutations,
   ...calendarMutations,
   ...bookingMutations,
-  ...profileMutations,
   ...recurringExpenseMutations,
   ...locationMutations,
-  ...mydataMutations,
-  ...clientRegistryMutations,
-  ...receivablesMutations,
+  ...fiscalDocumentMutations,
+  ...checkInLogMutations,
   ...quoteMutations,
   ...reportMutations,
-  ...scheduleMutations,
   ...priceListMutations,
-  ...accountantMutations,
   ...trackingMutations,
-  ...shareMutations,
   ...shiftMutations,
   ...crmMutations,
-  ...billingMutations,
+  ...agentGrantMutations,
 ]);
 
 // ── Fail-closed registration check ──────────────────────────────────────────
-// Every handler must be classified: an editor-gated mutation, a read
-// (list*/get* or an explicit read exception), or explicitly self-gated. A
-// write handler that is merely *registered* would otherwise run with only a
-// viewer-level org session — this throws at module init (deploy fails fast)
-// instead of shipping that fail-open.
+// Every handler must be classified: a mutation or a read (list*/get* or an
+// explicit read exception). A write handler that is merely *registered* would
+// otherwise run on the read-only connection without an idempotency receipt —
+// this throws at module init instead.
 const READ_NAME = /^[a-zA-Z]+\.(list|get)[A-Z]?/;
-for (const name of Object.keys(rpcHandlers)) {
+for (const name of Object.keys(registeredHandlers)) {
   if (MUTATION_NAMES.has(name)) continue;
-  if (SELF_GATED_NAMES.has(name)) continue;
   if (READ_EXCEPTIONS.has(name)) continue;
   if (READ_NAME.test(name)) continue;
   throw new Error(
-    `RPC handler "${name}" is not classified as read, mutation, or self-gated — refusing to register a fail-open handler`,
+    `RPC handler "${name}" is not classified as read or mutation — refusing to register a fail-open handler`,
   );
 }
 for (const name of MUTATION_NAMES) {
-  if (!rpcHandlers[name]) {
+  if (!isRegisteredRpc(name)) {
     throw new Error(`MUTATION_NAMES entry "${name}" has no registered handler`);
   }
 }
 // Every handler must also have an argument schema — unvalidated input at the
 // trust boundary is the same class of fail-open as an ungated write.
-for (const name of Object.keys(rpcHandlers)) {
+for (const name of Object.keys(registeredHandlers)) {
   if (!rpcSchemas[name]) {
     throw new Error(
       `RPC handler "${name}" has no argument schema in src/validation — refusing to serve unvalidated input`,

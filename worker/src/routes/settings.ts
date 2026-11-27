@@ -1,30 +1,177 @@
+// The business file's settings: one settings row (general, payment and
+// procurement settings, the business time zone, the internal schedule's
+// rules and what the country preset seeded), created with the business
+// file; a read falls back to the defaults for anything not saved.
 import { and, eq } from "drizzle-orm";
-import { createPool, type Db } from "../db/client";
-import { settings } from "../db/schema";
-import { DEFAULT_BOOKING_HOURS, readBookingSettings, type BookingHoursDay } from "./booking";
-import { DEFAULT_CURRENCY_CODE, normalizeCurrencyCode } from "../lib/normalize";
-import { MANAGE_ROLES } from "../lib/access";
-import {
-  buildCreateSyncFields,
-} from "../lib/sync";
-import { logEntityActivity } from "../lib/activity";
-import { queueR2CleanupIntent } from "../lib/r2-cleanup";
-import { runOrgMutation } from "../lib/mutation-executor";
+
+import presetFile from "../../../data/country-presets.json";
+import { readDocumentSeries } from "../../../src/shared/business-documents";
+import { computeLineTaxes, findTaxGroup, lineTaxGroupId, type TaxSettings } from "../../../src/shared/tax-engine";
+import { normalizeCountryToAlpha3 } from "../lib/geo";
+import { normalizeCurrencyCode } from "../lib/normalize";
+import { DEFAULT_OPENING_HOURS, TIME_RE, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../lib/schedule";
+import { RpcError } from "../lib/rpc-error";
+import { resolveConditionalWrite } from "../lib/mutation-races";
+import { buildCreateSyncFields } from "../lib/sync";
+import { computerTimeZone, isTimeZone } from "../lib/zonedDateTime";
+import { logEntityActivity } from "../local/activity";
+import type { LocalDb as Db } from "../local/database";
 import {
   atomicVersionIncrement,
   lockMutationResources,
-  resolveConditionalWrite,
-} from "../lib/mutation-races";
+  runOrgMutation,
+  type LocalMutationExecutionContext,
+} from "../local/mutations";
+import { settings, type Settings } from "../local/schema";
 import { HttpError } from "../session";
-import type { RpcHandler } from "./types";
+import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+
+const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
 async function findForOrg(db: Db, organizationId: string) {
-  const rows = await db
-    .select()
-    .from(settings)
-    .where(eq(settings.organizationId, organizationId))
-    .limit(1);
+  const rows = await db.select().from(settings).where(eq(settings.organizationId, organizationId)).limit(1);
   return rows[0] ?? null;
+}
+
+const readTimeZone = (row: { data?: unknown } | null): string => {
+  const zone = (row?.data as { timeZone?: unknown } | null)?.timeZone;
+  return isTimeZone(zone) ? zone : computerTimeZone(); // a business file from before the setting existed
+};
+
+/** The business time zone: what "today", this month and a business date mean for this business file. */
+export const readBusinessTimeZone = async (db: Db, organizationId: string): Promise<string> =>
+  readTimeZone(await findForOrg(db, organizationId));
+
+/** The business country as ISO alpha-3 (a customer's country format), or null for Other or a file from before setup asked. */
+export const readBusinessCountry = async (db: Db, organizationId: string): Promise<string | null> =>
+  normalizeCountryToAlpha3(((await findForOrg(db, organizationId))?.data as { country?: string } | null)?.country) ?? null;
+
+/** The business currency (ISO 4217), or null while none is chosen. */
+export const readBusinessCurrency = async (db: Db, organizationId: string): Promise<string | null> =>
+  normalizeCurrencyCode((await findForOrg(db, organizationId))?.currency);
+
+type Wording = Record<string, string>;
+/** The part of a country preset (data/country-presets.json) that setup copies into a business file. */
+type CountryPreset = {
+  currency: string | null;
+  pricesIncludeTax: boolean;
+  taxCodes: unknown[];
+  taxGroups: unknown[];
+  defaultTaxGroup: string;
+  taxId: { label: Wording; prefix: string; format: string; checksum: unknown } | null;
+  documentValidity: { requiresCertifiedChannel: boolean | null; notice: { text: Wording; canTurnOff: boolean } | null };
+  documentTitles: Record<string, Wording>;
+  modules: { vehicleCheckInLog: { autoEntries: boolean }; touristTax: { label: Wording } };
+};
+const COUNTRY_PRESETS: Record<string, CountryPreset> = presetFile.presets;
+
+/** The settings a country preset seeds, as getSettings returns them (null in a business file from before setup asked). */
+const COUNTRY_SETTINGS = [
+  "country",
+  "pricesIncludeTax",
+  "taxCodes",
+  "taxGroups",
+  "defaultTaxGroup",
+  "taxId",
+  "documentValidity",
+  "documentTitles",
+  // Whether a new repair order opens a vehicle check-in log entry on its own.
+  "vehicleCheckInLog",
+  "touristTax",
+] as const;
+
+const readCountrySettings = (row: { data?: unknown } | null) => {
+  const data = (row?.data ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(COUNTRY_SETTINGS.map((key) => [key, data[key] ?? null]));
+};
+
+/** The business file's tax codes, tax groups and default group (empty in a file from before setup asked). */
+export const readTaxSettings = async (db: Db, organizationId: string): Promise<TaxSettings> => {
+  const { taxCodes, taxGroups, defaultTaxGroup } = readCountrySettings(await findForOrg(db, organizationId)) as TaxSettings;
+  return { taxCodes: taxCodes ?? [], taxGroups: taxGroups ?? [], defaultTaxGroup };
+};
+
+/**
+ * Whether base catalog prices include tax: the business default the country
+ * preset seeded. A business file from before setup asked keeps them
+ * tax-included, as sales always treated them.
+ */
+export const readPricesIncludeTax = async (db: Db, organizationId: string): Promise<boolean> =>
+  readCountrySettings(await findForOrg(db, organizationId)).pricesIncludeTax !== false;
+
+/**
+ * One business document line through the tax engine: its group is the first
+ * of `groups` that names one (the line's, the customer's, the item's), else
+ * the business default, and a group the business file lacks is a 400. Returns
+ * what the line stores: the group it used, its net, tax, gross and taxes.
+ */
+export function taxLine(settings: TaxSettings, amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) {
+  const groupId = lineTaxGroupId(settings, ...groups);
+  if (groupId && !findTaxGroup(settings, groupId)) throw new HttpError(400, `The tax group does not exist: ${groupId}`);
+  const { taxGroupId, net, tax, gross, taxes } = computeLineTaxes(settings, { amount, pricesIncludeTax, taxGroupId: groupId });
+  return { taxGroupId, netAmount: net, taxAmount: tax, gross, taxes };
+}
+export type TaxedLine = ReturnType<typeof taxLine>;
+
+/** A record's tax group as saved: null for none (blank), else a group the business file has (400 otherwise). */
+export async function requireTaxGroup(db: Db, organizationId: string, id: unknown): Promise<string | null> {
+  if (id == null || String(id).trim() === "") return null;
+  const group = findTaxGroup(await readTaxSettings(db, organizationId), String(id));
+  if (!group) throw new HttpError(400, `The tax group does not exist: ${String(id)}`);
+  return group.id;
+}
+
+/** Setup's answer: a country preset's key, and the business currency when that preset has none (Other). */
+export type CountrySetup = { country: string; currency?: string | null };
+
+/**
+ * What a new business file's settings start from: a copy of its country
+ * preset, with the picked currency where the preset has none. Refuses an
+ * unknown country or a missing currency, so a caller checks before writing.
+ */
+export function countrySettings({ country, currency }: CountrySetup) {
+  const preset = Object.hasOwn(COUNTRY_PRESETS, country) ? COUNTRY_PRESETS[country] : null;
+  if (!preset) {
+    throw new RpcError({ status: 400, code: "UNKNOWN_BUSINESS_COUNTRY", message: "Choose a business country." });
+  }
+  const businessCurrency = normalizeCurrencyCode(preset.currency ?? currency);
+  if (!businessCurrency) {
+    throw new RpcError({ status: 400, code: "BUSINESS_CURRENCY_REQUIRED", message: "Choose a business currency." });
+  }
+  const { taxId } = preset;
+  const { requiresCertifiedChannel, notice } = preset.documentValidity;
+  return {
+    currency: businessCurrency,
+    data: {
+      country,
+      pricesIncludeTax: preset.pricesIncludeTax,
+      taxCodes: preset.taxCodes,
+      taxGroups: preset.taxGroups,
+      defaultTaxGroup: preset.defaultTaxGroup,
+      taxId: taxId && { label: taxId.label, prefix: taxId.prefix, format: taxId.format, checksum: taxId.checksum },
+      documentValidity: { requiresCertifiedChannel, notice: notice && { ...notice, on: true } },
+      documentTitles: preset.documentTitles,
+      vehicleCheckInLog: { autoEntries: preset.modules.vehicleCheckInLog.autoEntries },
+      // What the per-stay tourist or city tax is called locally (bookings).
+      touristTax: preset.modules.touristTax,
+    },
+  };
+}
+
+/**
+ * A new business file's settings row: the defaults, with the computer's time
+ * zone as the business time zone and, from setup, the country preset's settings.
+ */
+export async function createSettings(db: Db, organizationId: string, seeded?: ReturnType<typeof countrySettings>) {
+  const now = Date.now();
+  await db.insert(settings).values({
+    organizationId,
+    baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
+    currency: seeded?.currency ?? null,
+    data: { timeZone: computerTimeZone(), ...seeded?.data },
+    createdAt: now,
+    ...buildCreateSyncFields({ now }),
+  });
 }
 
 // Payment identifiers (IRIS/SEPA QR on documents) live in settings.data.payment.
@@ -40,6 +187,10 @@ function readProcurementSettings(row: { data?: unknown } | null): { poApprovalTh
   const value = Number(raw);
   return { poApprovalThreshold: raw != null && Number.isFinite(value) && value >= 0 ? value : null };
 }
+
+/** The purchase-order approval threshold (procurement settings), or null when approvals are off. */
+export const readApprovalThreshold = async (db: Db, organizationId: string): Promise<number | null> =>
+  readProcurementSettings(await findForOrg(db, organizationId)).poApprovalThreshold;
 
 function readPaymentSettings(row: { data?: unknown } | null): PaymentSettings {
   const data = (row?.data ?? {}) as { payment?: PaymentSettings };
@@ -65,610 +216,368 @@ function isValidIban(raw: string): boolean {
   return remainder === 1;
 }
 
-const getSettings: RpcHandler = async ({ db, session }) => {
+export const getSettings: RpcHandler = async ({ db, session }) => {
   const row = await findForOrg(db, session.organizationId);
   if (!row || typeof row.deletedAt === "number") {
     return {
-      baseRegisterAmount: 100,
-      currency: DEFAULT_CURRENCY_CODE,
+      baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
+      currency: null,
       payment: { iban: null, beneficiary: null, bic: null },
       procurement: { poApprovalThreshold: null },
-      booking: readBookingSettings(null),
+      schedule: readScheduleSettings(null),
+      timeZone: readTimeZone(null),
+      documentSeries: readDocumentSeries(null),
+      ...readCountrySettings(null),
       version: 0,
     };
   }
   return {
-    baseRegisterAmount: Number(row.baseRegisterAmount ?? 100),
-    currency: normalizeCurrencyCode(row.currency) || DEFAULT_CURRENCY_CODE,
+    baseRegisterAmount: Number(row.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT),
+    currency: normalizeCurrencyCode(row.currency),
     payment: readPaymentSettings(row),
     procurement: readProcurementSettings(row),
-    booking: readBookingSettings(row),
+    schedule: readScheduleSettings(row),
+    timeZone: readTimeZone(row),
+    documentSeries: readSeries(row),
+    ...readCountrySettings(row),
     version: row.version,
   };
 };
 
-/** Save the org's payment identifiers for the IRIS/SEPA document QR
- *  (owner/admin). An empty IBAN clears the configuration. */
-const updatePaymentSettings: RpcHandler = async ({ env, pool, session, args }) => {
-  const { organizationId, userId } = session;
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Only owners and admins can change organization settings");
-  }
-  const iban = String(args.iban ?? "").replaceAll(" ", "").toUpperCase();
-  const beneficiary = String(args.beneficiary ?? "").trim();
-  const bic = String(args.bic ?? "").trim().toUpperCase();
-  if (iban && !isValidIban(iban)) throw new HttpError(400, "Invalid IBAN");
-  if (iban && !beneficiary) {
-    throw new HttpError(400, "Beneficiary name is required with an IBAN");
-  }
-  const payment: PaymentSettings = iban
-    ? { iban, beneficiary, bic: bic || null }
-    : { iban: null, beneficiary: null, bic: null };
+/** The mutation boundary's arguments for a settings write (receipt, optional expected version). */
+const settingsMutation = ({ pool, session, args }: LocalRpcCtx, operationName: string) => ({
+  pool,
+  organizationId: session.organizationId,
+  operationName,
+  clientMutationId: String(args.clientMutationId ?? ""),
+  request: args,
+  expectedVersion: args.expectedVersion,
+  deviceId: args.deviceId,
+  actorUserId: session.userId,
+  policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } as const,
+});
 
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation(
-      {
-        pool: activePool,
+/**
+ * One settings write, run inside runOrgMutation: an optionally version-checked
+ * update of the business file's settings row (created on the first save),
+ * recorded in History. `change` gives the columns to set from the current row;
+ * `result` shapes the reply.
+ */
+const writeSettings =
+  (
+    { session, args }: LocalRpcCtx,
+    change: (existing: Settings | null) => Partial<Pick<Settings, "baseRegisterAmount" | "currency" | "data">>,
+    result: (after: Settings) => Record<string, unknown>,
+  ) =>
+  async ({ tx, expectedVersion }: LocalMutationExecutionContext) => {
+    const { organizationId, userId } = session;
+    await lockMutationResources(tx, [{ table: "settings", publicId: organizationId }]);
+    const existing = await findForOrg(tx, organizationId);
+    const now = Date.now();
+    const values = change(existing);
+    if (existing) {
+      const updated = await tx
+        .update(settings)
+        .set({
+          ...values,
+          deletedAt: null,
+          deletedByUserId: null,
+          version: atomicVersionIncrement(settings.version),
+          updatedAt: now,
+          updatedByUserId: userId,
+        })
+        .where(and(eq(settings.id, existing.id), expectedVersion == null ? undefined : eq(settings.version, expectedVersion)))
+        .returning();
+      if (expectedVersion != null) {
+        await resolveConditionalWrite({
+          updated,
+          expectedVersion,
+          loadCurrent: () => findForOrg(tx, organizationId),
+          safeCurrent: (row) => ({ ...result(row), version: row.version, deletedAt: row.deletedAt }),
+        });
+      }
+    } else {
+      await tx.insert(settings).values({
         organizationId,
-        operationName: "settings.updatePaymentSettings",
-        clientMutationId: String(args.clientMutationId ?? ""),
-        request: args,
-        expectedVersion: args.expectedVersion,
-        deviceId: args.deviceId,
-        actorUserId: userId,
-        policy: {
-          isolation: "serializable",
-          versionPolicy: "optional",
-          externalEffects: "none",
-        },
-      },
-      async ({ tx, expectedVersion }) => {
-        await lockMutationResources(tx, [
-          { table: "settings", publicId: organizationId },
-        ]);
-        const existing = await findForOrg(tx, organizationId);
-        const now = Date.now();
-        const nextData = {
-          ...((existing?.data as Record<string, unknown>) ?? {}),
-          payment,
-        };
-        if (existing) {
-          const updated = await tx
-            .update(settings)
-            .set({
-              data: nextData,
-              deletedAt: null,
-              deletedByUserId: null,
-              version: atomicVersionIncrement(settings.version),
-              updatedAt: now,
-              updatedByUserId: userId,
-            })
-            .where(
-              expectedVersion == null
-                ? eq(settings.id, existing.id)
-                : and(
-                    eq(settings.id, existing.id),
-                    eq(settings.version, expectedVersion),
-                  ),
-            )
-            .returning();
-          if (expectedVersion != null) {
-            await resolveConditionalWrite({
-              updated,
-              expectedVersion,
-              loadCurrent: () => findForOrg(tx, organizationId),
-              safeCurrent: (row) => ({
-                payment: readPaymentSettings(row),
-                version: row.version,
-                deletedAt: row.deletedAt,
-              }),
-            });
-          }
-        } else {
-          await tx.insert(settings).values({
-            organizationId,
-            baseRegisterAmount: 100,
-            currency: DEFAULT_CURRENCY_CODE,
-            data: nextData,
-            createdAt: now,
-            ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
-          });
-        }
-        const after = await findForOrg(tx, organizationId);
-        await logEntityActivity(
-          { db: tx, session, args },
-          { action: "update", entityType: "settings", before: existing, after },
-        );
-        return {
-          result: { payment, version: after?.version ?? 1 },
-          entityKinds: ["settings"],
-          touchedSyncIds: [
-            existing?.syncId ?? args.syncId ?? `settings:${organizationId}`,
-          ],
-        };
-      },
-    );
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
-};
+        baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
+        ...values,
+        createdAt: now,
+        ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
+      });
+    }
+    const after = (await findForOrg(tx, organizationId))!;
+    await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "settings", before: existing, after });
+    return {
+      result: { ...result(after), version: after.version },
+      entityKinds: ["settings"],
+      touchedSyncIds: [existing?.syncId ?? args.syncId ?? `settings:${organizationId}`],
+    };
+  };
 
-const updateSettings: RpcHandler = async ({ env, pool, session, args }) => {
-  const { organizationId, userId } = session;
-  // Org settings are manager-only, matching the AC model (editor/viewer get
-  // settings:["read"]) and the UI, which gates the settings page behind
-  // canManage. The generic write gate (EDITOR_ROLES) would otherwise let an
-  // editor change these via a direct API call.
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Only owners and admins can change organization settings");
-  }
-  const baseRegisterAmount = Number(args.baseRegisterAmount);
+const withData = (existing: Settings | null, key: string, value: unknown) => ({
+  data: { ...((existing?.data as Record<string, unknown>) ?? {}), [key]: value },
+});
+
+const updateSettings: RpcHandler = async (ctx) => {
+  const baseRegisterAmount = Number(ctx.args.baseRegisterAmount);
   if (!Number.isFinite(baseRegisterAmount) || baseRegisterAmount < 0) {
     throw new HttpError(400, "Base register amount must be a positive number");
   }
-  const currency = normalizeCurrencyCode(args.currency);
-
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation(
-      {
-        pool: activePool,
-        organizationId,
-        operationName: "settings.updateSettings",
-        clientMutationId: String(args.clientMutationId ?? ""),
-        request: args,
-        expectedVersion: args.expectedVersion,
-        deviceId: args.deviceId,
-        actorUserId: userId,
-        policy: {
-          isolation: "serializable",
-          versionPolicy: "optional",
-          externalEffects: "none",
-        },
-      },
-      async ({ tx, expectedVersion }) => {
-        await lockMutationResources(tx, [
-          { table: "settings", publicId: organizationId },
-        ]);
-        const now = Date.now();
-        const existing = await findForOrg(tx, organizationId);
-        if (existing) {
-          const updated = await tx
-            .update(settings)
-            .set({
-              baseRegisterAmount,
-              currency,
-              deletedAt: null,
-              deletedByUserId: null,
-              version: atomicVersionIncrement(settings.version),
-              updatedByUserId: userId,
-              updatedAt: now,
-            })
-            .where(
-              expectedVersion == null
-                ? eq(settings.id, existing.id)
-                : and(
-                    eq(settings.id, existing.id),
-                    eq(settings.version, expectedVersion),
-                  ),
-            )
-            .returning();
-          if (expectedVersion != null) {
-            await resolveConditionalWrite({
-              updated,
-              expectedVersion,
-              loadCurrent: () => findForOrg(tx, organizationId),
-              safeCurrent: (row) => ({
-                baseRegisterAmount: Number(row.baseRegisterAmount ?? 100),
-                currency: normalizeCurrencyCode(row.currency),
-                version: row.version,
-                deletedAt: row.deletedAt,
-              }),
-            });
-          }
-        } else {
-          await tx.insert(settings).values({
-            organizationId,
-            baseRegisterAmount,
-            currency,
-            createdAt: now,
-            ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
-          });
-        }
-
-        const after = await findForOrg(tx, organizationId);
-        const result = {
-          baseRegisterAmount,
-          currency,
-          version: after?.version ?? 1,
-        };
-        await logEntityActivity(
-          { db: tx, session, args },
-          { action: "update", entityType: "settings", before: existing, after },
-        );
-        return {
-          result,
-          entityKinds: ["settings"],
-          touchedSyncIds: [
-            existing?.syncId ?? args.syncId ?? `settings:${organizationId}`,
-          ],
-        };
-      },
-    );
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
+  // The schema refuses a code that is not ISO 4217; none given keeps the business currency.
+  const currency = normalizeCurrencyCode(ctx.args.currency);
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updateSettings"),
+    writeSettings(
+      ctx,
+      () => ({ baseRegisterAmount, ...(currency ? { currency } : {}) }),
+      (row) => ({ baseRegisterAmount: Number(row.baseRegisterAmount), currency: normalizeCurrencyCode(row.currency) }),
+    ),
+  );
 };
 
-/** PO approval threshold (owner/admin). Null/empty clears — approvals off. */
-const updateProcurementSettings: RpcHandler = async ({ env, pool, session, args }) => {
-  const { organizationId, userId } = session;
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Only owners and admins can change organization settings");
-  }
-  const raw = args.poApprovalThreshold;
+/** Save the payment identifiers for the IRIS/SEPA document QR. An empty IBAN clears them. */
+const updatePaymentSettings: RpcHandler = async (ctx) => {
+  const iban = String(ctx.args.iban ?? "").replaceAll(" ", "").toUpperCase();
+  const beneficiary = String(ctx.args.beneficiary ?? "").trim();
+  const bic = String(ctx.args.bic ?? "").trim().toUpperCase();
+  if (iban && !isValidIban(iban)) throw new HttpError(400, "Invalid IBAN");
+  if (iban && !beneficiary) throw new HttpError(400, "Beneficiary name is required with an IBAN");
+  const payment: PaymentSettings = iban
+    ? { iban, beneficiary, bic: bic || null }
+    : { iban: null, beneficiary: null, bic: null };
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updatePaymentSettings"),
+    writeSettings(
+      ctx,
+      (existing) => withData(existing, "payment", payment),
+      (row) => ({ payment: readPaymentSettings(row) }),
+    ),
+  );
+};
+
+/** PO approval threshold. Null/empty clears it: approvals off. */
+const updateProcurementSettings: RpcHandler = async (ctx) => {
+  const raw = ctx.args.poApprovalThreshold;
   const threshold = raw == null || raw === "" ? null : Number(raw);
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)) {
     throw new HttpError(400, "The approval threshold must be zero or a positive amount");
   }
-
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation(
-      {
-        pool: activePool,
-        organizationId,
-        operationName: "settings.updateProcurementSettings",
-        clientMutationId: String(args.clientMutationId ?? ""),
-        request: args,
-        expectedVersion: args.expectedVersion,
-        deviceId: args.deviceId,
-        actorUserId: userId,
-        policy: {
-          isolation: "serializable",
-          versionPolicy: "optional",
-          externalEffects: "none",
-        },
-      },
-      async ({ tx, expectedVersion }) => {
-        await lockMutationResources(tx, [
-          { table: "settings", publicId: organizationId },
-        ]);
-        const existing = await findForOrg(tx, organizationId);
-        const now = Date.now();
-        const nextData = {
-          ...((existing?.data as Record<string, unknown>) ?? {}),
-          procurement: { poApprovalThreshold: threshold },
-        };
-        if (existing) {
-          const updated = await tx
-            .update(settings)
-            .set({
-              data: nextData,
-              deletedAt: null,
-              deletedByUserId: null,
-              version: atomicVersionIncrement(settings.version),
-              updatedAt: now,
-              updatedByUserId: userId,
-            })
-            .where(
-              expectedVersion == null
-                ? eq(settings.id, existing.id)
-                : and(
-                    eq(settings.id, existing.id),
-                    eq(settings.version, expectedVersion),
-                  ),
-            )
-            .returning();
-          if (expectedVersion != null) {
-            await resolveConditionalWrite({
-              updated,
-              expectedVersion,
-              loadCurrent: () => findForOrg(tx, organizationId),
-              safeCurrent: (row) => ({
-                procurement: readProcurementSettings(row),
-                version: row.version,
-                deletedAt: row.deletedAt,
-              }),
-            });
-          }
-        } else {
-          await tx.insert(settings).values({
-            organizationId,
-            baseRegisterAmount: 100,
-            currency: DEFAULT_CURRENCY_CODE,
-            data: nextData,
-            createdAt: now,
-            ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
-          });
-        }
-        const after = await findForOrg(tx, organizationId);
-        const result = {
-          procurement: { poApprovalThreshold: threshold },
-          version: after?.version ?? 1,
-        };
-        await logEntityActivity(
-          { db: tx, session, args },
-          { action: "update", entityType: "settings", before: existing, after },
-        );
-        return {
-          result,
-          entityKinds: ["settings"],
-          touchedSyncIds: [
-            existing?.syncId ?? args.syncId ?? `settings:${organizationId}`,
-          ],
-        };
-      },
-    );
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
-};
-
-/** Online booking page config (owner/admin). Enabling for the first time
- *  mints the public page token; disabling keeps it (re-enable = same URL). */
-const updateBookingSettings: RpcHandler = async ({ db, env, session, args, pool }) => {
-  const { organizationId, userId } = session;
-  if (!MANAGE_ROLES.has(session.role)) {
-    throw new HttpError(403, "Only owners and admins can change organization settings");
-  }
-  const existing = await findForOrg(db, organizationId);
-  const current = readBookingSettings(existing);
-  const enabled =
-    args.enabled === undefined ? current.enabled : args.enabled === true;
-  const hoursIn = (args.hours ?? {}) as Record<string, Partial<BookingHoursDay>>;
-  const hours: Record<string, BookingHoursDay> = {};
-  const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
-  for (const dayKey of ["1", "2", "3", "4", "5", "6", "7"]) {
-    const base = current.hours[dayKey] ?? DEFAULT_BOOKING_HOURS[dayKey];
-    const next = hoursIn[dayKey] ?? {};
-    const from = typeof next.from === "string" && HHMM.test(next.from) ? next.from : base.from;
-    const to = typeof next.to === "string" && HHMM.test(next.to) ? next.to : base.to;
-    hours[dayKey] = { open: next.open === undefined ? base.open : next.open === true, from, to };
-  }
-  const mintToken = () => {
-    const bytes = new Uint8Array(24);
-    crypto.getRandomValues(bytes);
-    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  };
-  const booking = {
-    enabled,
-    token: current.token ?? (enabled ? mintToken() : null),
-    slotMinutes: Math.min(
-      240,
-      Math.max(
-        5,
-        Math.ceil((Number(args.slotMinutes) || current.slotMinutes) / 5) * 5,
-      ),
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updateProcurementSettings"),
+    writeSettings(
+      ctx,
+      (existing) => withData(existing, "procurement", { poApprovalThreshold: threshold }),
+      (row) => ({ procurement: readProcurementSettings(row) }),
     ),
-    capacity: Math.min(20, Math.max(1, Math.trunc(Number(args.capacity) || current.capacity))),
-    leadHours: Math.min(168, Math.max(0, Number(args.leadHours ?? current.leadHours) || 0)),
-    cancelNoticeHours: Math.min(
-      720,
-      Math.max(0, Number(args.cancelNoticeHours ?? current.cancelNoticeHours) || 0),
-    ),
-    horizonDays: Math.min(90, Math.max(1, Math.trunc(Number(args.horizonDays) || current.horizonDays))),
-    locationId: typeof args.locationId === "string" && args.locationId ? String(args.locationId) : current.locationId,
-    customerSelfManage:
-      args.customerSelfManage === undefined
-        ? current.customerSelfManage
-        : args.customerSelfManage === true,
-    backToBack: ["off", "on", "only"].includes(String(args.backToBack))
-      ? args.backToBack
-      : current.backToBack,
-    bufferMinutes: Math.min(
-      120,
-      Math.max(0, Math.trunc(Number(args.bufferMinutes ?? current.bufferMinutes) || 0)),
-    ),
-    durationMode: args.durationMode === "round" ? "round" : args.durationMode === "exact" ? "exact" : current.durationMode,
-    anchorMode: args.anchorMode === "open" ? "open" : args.anchorMode === "clock" ? "clock" : current.anchorMode,
-    layout: args.layout === "compact" ? "compact" : args.layout === "standard" ? "standard" : current.layout,
-    template:
-      args.template === "minimal" || args.template === "bold" || args.template === "classic"
-        ? args.template
-        : current.template,
-    radius:
-      ["sharp", "small", "large", "round"].includes(String(args.radius))
-        ? args.radius
-        : current.radius,
-    accentColor:
-      typeof args.accentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(args.accentColor)
-        ? args.accentColor.toLowerCase()
-        : current.accentColor,
-    languages: Array.isArray(args.languages)
-      ? [...new Set(args.languages.map(String))].filter(
-          (language): language is "el" | "en" => language === "el" || language === "en",
-        )
-      : current.languages,
-    defaultLanguage:
-      args.defaultLanguage === "en" || args.defaultLanguage === "el"
-        ? args.defaultLanguage
-        : current.defaultLanguage,
-    currency:
-      typeof args.bookingCurrency === "string" && /^[A-Z]{3}$/.test(args.bookingCurrency)
-        ? args.bookingCurrency
-        : current.currency,
-    timezone:
-      typeof args.timezone === "string" && args.timezone.trim()
-        ? args.timezone.trim().slice(0, 100)
-        : current.timezone,
-    homeUrl:
-      typeof args.homeUrl === "string"
-        ? args.homeUrl.trim().slice(0, 200)
-        : current.homeUrl,
-    logoKey:
-      args.logoKey === null
-        ? null
-        : typeof args.logoKey === "string" && args.logoKey.trim()
-          ? args.logoKey.trim()
-          : current.logoKey,
-    staffClosures: Array.isArray(args.staffClosures)
-      ? args.staffClosures
-          .map((rule: Record<string, unknown>) => ({
-            id: String(rule.id ?? "").trim(),
-            staffIds: Array.isArray(rule.staffIds)
-              ? [...new Set(rule.staffIds.map(String))].slice(0, 100)
-              : [],
-            dateFrom: String(rule.dateFrom ?? ""),
-            dateTo: String(rule.dateTo ?? ""),
-            allDay: rule.allDay !== false,
-            start: String(rule.start ?? "09:00"),
-            end: String(rule.end ?? "17:00"),
-            recurrence:
-              rule.recurrence === "weekly" || rule.recurrence === "monthly"
-                ? rule.recurrence
-                : ("none" as const),
-            weekdays: Array.isArray(rule.weekdays)
-              ? [...new Set(rule.weekdays.map(Number))].filter(
-                  (day) => Number.isInteger(day) && day >= 1 && day <= 7,
-                )
-              : undefined,
-            label: String(rule.label ?? "").trim().slice(0, 200) || undefined,
-          }))
-          .filter(
-            (rule) =>
-              rule.id &&
-              rule.staffIds.length > 0 &&
-              /^\d{4}-\d{2}-\d{2}$/.test(rule.dateFrom) &&
-              /^\d{4}-\d{2}-\d{2}$/.test(rule.dateTo) &&
-              rule.dateFrom <= rule.dateTo &&
-              /^([01]\d|2[0-3]):[0-5]\d$/.test(rule.start) &&
-              /^([01]\d|2[0-3]):[0-5]\d$/.test(rule.end),
-          )
-          .slice(0, 500)
-      : current.staffClosures,
-    closures: Array.isArray(args.closures)
-      ? [...new Set(args.closures.map(String))].filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))
-      : current.closures,
-    recurringClosures: Array.isArray(args.recurringClosures)
-      ? args.recurringClosures
-          .map((item: { monthDay?: unknown; label?: unknown }) => ({
-            monthDay: String(item.monthDay ?? ""),
-            label: String(item.label ?? "").trim() || undefined,
-          }))
-          .filter((item: { monthDay: string }) => /^\d{2}-\d{2}$/.test(item.monthDay))
-      : current.recurringClosures,
-    specialHours:
-      args.specialHours && typeof args.specialHours === "object"
-        ? args.specialHours
-        : current.specialHours,
-    hours,
-  };
-
-  const activePool = pool ?? createPool(env);
-  const result = await runOrgMutation(
-    {
-      pool: activePool,
-      organizationId,
-      operationName: "settings.updateBookingSettings",
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: "optional",
-        externalEffects: [
-          {
-            kind: "r2.deleteSupersededObject",
-            delivery: "transactional-outbox",
-          },
-        ],
-      },
-    },
-    async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [
-        { table: "settings", publicId: organizationId },
-      ]);
-      const currentRow = await findForOrg(tx, organizationId);
-      const previousLogoKey = readBookingSettings(currentRow).logoKey;
-      const now = Date.now();
-      const nextData = {
-        ...((currentRow?.data as Record<string, unknown>) ?? {}),
-        booking,
-      };
-      if (currentRow) {
-        const updated = await tx
-          .update(settings)
-          .set({
-            data: nextData,
-            deletedAt: null,
-            deletedByUserId: null,
-            version: atomicVersionIncrement(settings.version),
-            updatedAt: now,
-            updatedByUserId: userId,
-          })
-          .where(
-            expectedVersion == null
-              ? eq(settings.id, currentRow.id)
-              : and(
-                  eq(settings.id, currentRow.id),
-                  eq(settings.version, expectedVersion),
-                ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findForOrg(tx, organizationId),
-            safeCurrent: (row) => ({
-              booking: readBookingSettings(row),
-              version: row.version,
-              deletedAt: row.deletedAt,
-            }),
-          });
-        }
-      } else {
-        await tx.insert(settings).values({
-          organizationId,
-          baseRegisterAmount: 100,
-          currency: DEFAULT_CURRENCY_CODE,
-          data: nextData,
-          createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
-        });
-      }
-      const after = await findForOrg(tx, organizationId);
-      await logEntityActivity(
-        { db: tx, session, args },
-        { action: "update", entityType: "settings", before: currentRow, after },
-      );
-      if (previousLogoKey && previousLogoKey !== booking.logoKey) {
-        await queueR2CleanupIntent(tx, {
-          scopeType: "organization",
-          scopeId: organizationId,
-          objectKey: previousLogoKey,
-          clientMutationId: String(args.clientMutationId),
-          actorUserId: userId,
-        });
-      }
-      return {
-        result: { booking, version: after?.version ?? 1 },
-        entityKinds: ["settings"],
-        touchedSyncIds: [
-          currentRow?.syncId ?? args.syncId ?? `settings:${organizationId}`,
-        ],
-      };
-    },
   );
-  if (!pool) await activePool.end().catch(() => undefined);
-  return result;
 };
+
+/** The business time zone (an IANA zone; the schema refuses an unknown one). */
+const updateTimeZone: RpcHandler = async (ctx) =>
+  runOrgMutation(
+    settingsMutation(ctx, "settings.updateTimeZone"),
+    writeSettings(
+      ctx,
+      (existing) => withData(existing, "timeZone", ctx.args.timeZone),
+      (row) => ({ timeZone: readTimeZone(row) }),
+    ),
+  );
+
+/**
+ * The internal schedule's rules (slot length, buffer, back-to-back rule,
+ * anchoring, duration rounding, opening hours, business closures and staff
+ * closure rules), merged over the saved ones: a field left out keeps its
+ * value. `timeZone` sets the one business time zone, as updateTimeZone does.
+ */
+const updateScheduleSettings: RpcHandler = async (ctx) => {
+  const { args } = ctx;
+  const next = (current: ScheduleSettings): ScheduleSettings => {
+    const hoursIn = (args.hours ?? {}) as Record<string, Partial<DayHours>>;
+    const hours: Record<string, DayHours> = {};
+    for (const dayKey of ["1", "2", "3", "4", "5", "6", "7"]) {
+      const base = current.hours[dayKey] ?? DEFAULT_OPENING_HOURS[dayKey];
+      const day = hoursIn[dayKey] ?? {};
+      hours[dayKey] = {
+        open: day.open === undefined ? base.open : day.open === true,
+        from: typeof day.from === "string" && TIME_RE.test(day.from) ? day.from : base.from,
+        to: typeof day.to === "string" && TIME_RE.test(day.to) ? day.to : base.to,
+      };
+    }
+    return {
+      slotMinutes: args.slotMinutes ? Math.min(240, Math.max(5, Math.ceil(Number(args.slotMinutes) / 5) * 5)) : current.slotMinutes,
+      bufferMinutes: args.bufferMinutes == null ? current.bufferMinutes : Math.min(120, Math.max(0, Math.trunc(Number(args.bufferMinutes)))),
+      backToBack: args.backToBack ?? current.backToBack,
+      durationMode: args.durationMode ?? current.durationMode,
+      anchorMode: args.anchorMode ?? current.anchorMode,
+      // The schema checked each rule's dates, times and repeat; a range that ends before it starts is dropped.
+      staffClosures: Array.isArray(args.staffClosures)
+        ? (args.staffClosures as StaffClosureRule[])
+            .filter((rule) => rule.dateFrom <= rule.dateTo)
+            .map((rule) => ({
+              ...rule,
+              staffIds: [...new Set(rule.staffIds.map(String))],
+              weekdays: rule.weekdays ? [...new Set(rule.weekdays)] : undefined,
+              label: rule.label?.trim() || undefined,
+            }))
+        : current.staffClosures,
+      closures: Array.isArray(args.closures) ? [...new Set(args.closures.map(String))] as string[] : current.closures,
+      recurringClosures: Array.isArray(args.recurringClosures)
+        ? args.recurringClosures.map((item: { monthDay: string; label?: string | null }) => ({
+            monthDay: item.monthDay,
+            label: item.label?.trim() || undefined,
+          }))
+        : current.recurringClosures,
+      specialHours: args.specialHours ?? current.specialHours,
+      hours,
+    };
+  };
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updateScheduleSettings"),
+    writeSettings(
+      ctx,
+      (existing) => ({
+        data: {
+          ...((existing?.data as Record<string, unknown>) ?? {}),
+          schedule: next(readScheduleSettings(existing)),
+          ...(args.timeZone ? { timeZone: args.timeZone } : {}),
+        },
+      }),
+      (row) => ({ schedule: readScheduleSettings(row), timeZone: readTimeZone(row) }),
+    ),
+  );
+};
+
+/**
+ * Changes any of the settings the country preset seeded (each one given
+ * replaces it whole). The business country itself stays as chosen at setup.
+ */
+const updateCountrySettings: RpcHandler = async (ctx) => {
+  const change = Object.fromEntries(
+    COUNTRY_SETTINGS.filter((key) => key !== "country" && ctx.args[key] !== undefined).map((key) => [key, ctx.args[key]]),
+  );
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.updateCountrySettings"),
+    writeSettings(
+      ctx,
+      (existing) => {
+        const data = { ...((existing?.data as Record<string, unknown>) ?? {}), ...change };
+        requireTaxGroupCodes(data as Parameters<typeof requireTaxGroupCodes>[0]);
+        return { data };
+      },
+      readCountrySettings,
+    ),
+  );
+};
+
+const readSeries = (row: { data?: unknown } | null) =>
+  readDocumentSeries((row?.data as { documentSeries?: unknown } | null)?.documentSeries);
+
+/** One kind's document series: its prefix and whether it restarts each year. The next number uses them. */
+const saveDocumentSeries: RpcHandler = async (ctx) => {
+  const { kind, prefix, yearlyReset } = ctx.args;
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.saveDocumentSeries"),
+    writeSettings(
+      ctx,
+      (existing) => {
+        const saved = ((existing?.data as { documentSeries?: Record<string, unknown> } | null)?.documentSeries) ?? {};
+        return withData(existing, "documentSeries", { ...saved, [kind]: { prefix, yearlyReset } });
+      },
+      (row) => ({ documentSeries: readSeries(row) }),
+    ),
+  );
+};
+
+/** Puts `entry` in place of the one with its id, or at the end. */
+const putById = <T extends { id: string }>(list: unknown, entry: T): T[] => {
+  const entries = Array.isArray(list) ? (list as T[]) : [];
+  return entries.some((item) => item.id === entry.id)
+    ? entries.map((item) => (item.id === entry.id ? entry : item))
+    : [...entries, entry];
+};
+
+const readTaxes = (row: Settings) => {
+  const { taxCodes, taxGroups, defaultTaxGroup } = readCountrySettings(row);
+  return { taxCodes, taxGroups, defaultTaxGroup };
+};
+
+/** Adds a tax code, or replaces the one with its id (a rename or a new rate). Saved sales keep their snapshot. */
+const saveTaxCode: RpcHandler = async (ctx) => {
+  const { id, label, rate, kind, note, applyOnTop } = ctx.args;
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.saveTaxCode"),
+    writeSettings(
+      ctx,
+      (existing) => {
+        const data = (existing?.data as Record<string, unknown>) ?? {};
+        return withData(existing, "taxCodes", putById(data.taxCodes, { id, label, rate, kind, note, applyOnTop }));
+      },
+      readTaxes,
+    ),
+  );
+};
+
+/** Adds a tax group, or replaces the one with its id; `isDefault` makes it the business default. */
+const saveTaxGroup: RpcHandler = async (ctx) => {
+  const { id, label, codes, isDefault } = ctx.args;
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.saveTaxGroup"),
+    writeSettings(
+      ctx,
+      (existing) => {
+        const current = (existing?.data as Record<string, unknown>) ?? {};
+        const data = {
+          ...current,
+          taxGroups: putById(current.taxGroups, { id, label, codes }),
+          ...(isDefault ? { defaultTaxGroup: id } : {}),
+        };
+        requireTaxGroupCodes(data as Parameters<typeof requireTaxGroupCodes>[0]);
+        return { data };
+      },
+      readTaxes,
+    ),
+  );
+};
+
+/** Every tax group names existing tax codes, and the default tax group exists. */
+function requireTaxGroupCodes(data: {
+  taxCodes?: Array<{ id: string }> | null;
+  taxGroups?: Array<{ id: string; codes: string[] }> | null;
+  defaultTaxGroup?: string | null;
+}) {
+  const codes = new Set((data.taxCodes ?? []).map((code) => code.id));
+  for (const group of data.taxGroups ?? []) {
+    const missing = group.codes.filter((id) => !codes.has(id));
+    if (missing.length) {
+      throw new HttpError(400, `Tax group ${group.id} names a tax code that does not exist: ${missing.join(", ")}`);
+    }
+  }
+  if (data.defaultTaxGroup != null && !(data.taxGroups ?? []).some((group) => group.id === data.defaultTaxGroup)) {
+    throw new HttpError(400, `The default tax group does not exist: ${data.defaultTaxGroup}`);
+  }
+}
 
 export const settingsHandlers: Record<string, RpcHandler> = {
   "settings.getSettings": getSettings,
   "settings.updateSettings": updateSettings,
   "settings.updatePaymentSettings": updatePaymentSettings,
   "settings.updateProcurementSettings": updateProcurementSettings,
-  "settings.updateBookingSettings": updateBookingSettings,
+  "settings.updateTimeZone": updateTimeZone,
+  "settings.updateScheduleSettings": updateScheduleSettings,
+  "settings.updateCountrySettings": updateCountrySettings,
+  "settings.saveTaxCode": saveTaxCode,
+  "settings.saveTaxGroup": saveTaxGroup,
+  "settings.saveDocumentSeries": saveDocumentSeries,
 };
 
 export const settingsMutations = [
   "settings.updateSettings",
   "settings.updatePaymentSettings",
   "settings.updateProcurementSettings",
-  "settings.updateBookingSettings",
+  "settings.updateTimeZone",
+  "settings.updateScheduleSettings",
+  "settings.updateCountrySettings",
+  "settings.saveTaxCode",
+  "settings.saveTaxGroup",
+  "settings.saveDocumentSeries",
 ];

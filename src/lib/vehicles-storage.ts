@@ -1,14 +1,14 @@
 // Vehicles operation client-side storage helpers.
 //
-// Every mutation is a direct, awaited RPC to the Worker with a fresh
-// `clientMutationId` (server-side receipt dedupe) followed by TanStack
-// Query invalidation of the vehicles page-data query. Repair orders,
-// appointments, sales listings and rentals all live in the single
-// `pageData.getVehiclesPageData` payload, so invalidating it refreshes
-// every collection on the page.
+// Every mutation is a direct, awaited RPC with a fresh `clientMutationId`
+// (receipt dedupe) followed by TanStack Query invalidation of what it changed.
+// Repair orders, appointments, sales listings and rentals all live in the
+// single `pageData.getVehiclesPageData` payload; the vehicle check-in log has
+// its own `checkInLog.listEntries`.
 
 import {
   createClientPublicId,
+  INVENTORY_STOCK_RPC_QUERIES,
   type InventoryItem,
 } from "@/lib/storage";
 import {
@@ -17,11 +17,28 @@ import {
   rpcMutation,
 } from "@/lib/rpc-client";
 import { invalidateRpc, removeRpcPageRow, upsertRpcPageRow } from "@/lib/query-client";
+import { saveSettingsChange } from "@/lib/settings-storage";
 
-const VEHICLES_RPC_QUERIES = ["pageData.getVehiclesPageData"] as const;
-const APPOINTMENTS_RPC_QUERIES = [
+// The command palette searches vehicles.listVehicles.
+const VEHICLES_RPC_QUERIES = ["pageData.getVehiclesPageData", "vehicles.listVehicles"] as const;
+export const CHECK_IN_LOG_RPC_QUERIES = ["checkInLog.listEntries"] as const;
+/** A repair order's write: the vehicles page, and the check-in entry a new order opens. */
+const REPAIR_ORDER_RPC_QUERIES = [...VEHICLES_RPC_QUERIES, ...CHECK_IN_LOG_RPC_QUERIES];
+/** A sales listing's write: the vehicles page, the listing and rental lists and the calendar that shows them. */
+export const LISTING_RPC_QUERIES = [
+  ...VEHICLES_RPC_QUERIES,
+  "vehicleSalesListings.listVehicleSalesListings",
+  "rentalAgreements.listRentalAgreements",
+  "calendar.listCalendarPageData",
+];
+/** A rental's write: what a listing's refreshes, and the check-in entry a new rental opens. */
+export const RENTAL_RPC_QUERIES = [...LISTING_RPC_QUERIES, ...CHECK_IN_LOG_RPC_QUERIES];
+/** What an appointment change can alter: the pages that list appointments, a staff member's free slots and the calendar. */
+export const APPOINTMENTS_RPC_QUERIES = [
   "pageData.getVehiclesPageData",
   "pageData.getAppointmentsPageData",
+  "serviceAppointments.getAvailableSlots",
+  "calendar.listCalendarPageData",
 ] as const;
 
 export type VehicleOwnership =
@@ -138,8 +155,11 @@ type RepairOrderLine = {
   quantity: number;
   unitPrice: number;
   discountAmount?: number;
-  vatRate?: number;
+  /** The gross, through the tax engine. */
   lineTotal?: number;
+  taxGroupId?: string | null;
+  netAmount?: number | null;
+  taxAmount?: number | null;
   consumedFromStock?: boolean;
   notes?: string;
 };
@@ -185,8 +205,7 @@ export type ServiceAppointmentRecord = {
   servicePublicId?: string;
   durationMinutes?: number;
   totalPrice?: number;
-  source?: "internal" | "public_booking" | "closure";
-  publicManageToken?: string;
+  source?: "internal" | "closure";
   scheduledStart: string;
   scheduledEnd?: string;
   bayLabel?: string;
@@ -211,6 +230,8 @@ export type VehicleSalesListingRecord = {
   acquisitionSource?: VehicleAcquisitionSource;
   askingPrice?: number;
   minimumPrice?: number;
+  /** Its own tax group; none takes the buyer's, else the business default. */
+  taxGroupId?: string | null;
   listingStatus: VehicleSalesListingStatus;
   listedAt?: string;
   soldAt?: string;
@@ -237,7 +258,12 @@ export type RentalAgreementRecord = {
   returnMileage?: number;
   dailyRate: number;
   depositAmount?: number;
+  /** The gross: the days times the daily rate (or the final amount) through the tax engine. */
   totalAmount?: number;
+  /** Its own tax group; none takes the customer's, else the business default. */
+  taxGroupId?: string | null;
+  netAmount?: number | null;
+  taxAmount?: number | null;
   paymentStatus: RentalPaymentStatus;
   agreementStatus: RentalAgreementStatus;
   pickupLocation?: string;
@@ -362,7 +388,8 @@ export async function deleteVehicle(id: string, cascade = false) {
     },
   );
   removeRpcPageRow("pageData.getVehiclesPageData", "vehicles", id);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  // A cascade takes its open repair orders and upcoming appointments with it.
+  invalidateRpc([...new Set([...VEHICLES_RPC_QUERIES, ...APPOINTMENTS_RPC_QUERIES])]);
   return saved;
 }
 
@@ -402,26 +429,11 @@ type RepairOrderSavePayload = {
     quantity: number;
     unitPrice: number;
     discountAmount?: number;
-    vatRate?: number;
+    /** The line's own tax group; none takes the customer's, the item's or the business default. */
+    taxGroupId?: string;
     notes?: string;
   }>;
 };
-
-function calculateRepairOrderLineTotals(item: {
-  quantity: number;
-  unitPrice: number;
-  discountAmount?: number;
-  vatRate?: number;
-}) {
-  const gross = item.quantity * item.unitPrice;
-  const discount = item.discountAmount ?? 0;
-  const lineTotal = Math.max(0, gross - discount);
-  const vat = lineTotal * ((item.vatRate ?? 0) / 100);
-  return {
-    lineTotal: Math.round(lineTotal * 100) / 100,
-    vat: Math.round(vat * 100) / 100,
-  };
-}
 
 function buildRepairOrderItems(payload: RepairOrderSavePayload) {
   const usedPublicIds = new Set<string>();
@@ -432,7 +444,6 @@ function buildRepairOrderItems(payload: RepairOrderSavePayload) {
         ? candidatePublicId
         : createClientPublicId("ROI");
     usedPublicIds.add(publicId);
-    const totals = calculateRepairOrderLineTotals(item);
     return {
       id: publicId,
       publicId,
@@ -443,8 +454,7 @@ function buildRepairOrderItems(payload: RepairOrderSavePayload) {
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount ?? 0,
-      vatRate: item.vatRate ?? 0,
-      lineTotal: totals.lineTotal,
+      taxGroupId: item.taxGroupId,
       consumedFromStock: false,
       notes: item.notes,
     };
@@ -483,7 +493,7 @@ export async function saveRepairOrder(
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         discountAmount: item.discountAmount,
-        vatRate: item.vatRate,
+        taxGroupId: item.taxGroupId ?? undefined,
         notes: item.notes,
       }),
     ),
@@ -495,7 +505,7 @@ export async function saveRepairOrder(
     { ...args, clientMutationId: createClientMutationId() },
   );
   upsertRpcPageRow("pageData.getVehiclesPageData", "repairOrders", saved);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(REPAIR_ORDER_RPC_QUERIES);
   return saved;
 }
 
@@ -508,7 +518,7 @@ export async function deleteRepairOrder(
     { id, clientMutationId: createClientMutationId() },
   );
   removeRpcPageRow("pageData.getVehiclesPageData", "repairOrders", id);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(REPAIR_ORDER_RPC_QUERIES);
   return saved;
 }
 
@@ -521,44 +531,50 @@ export async function updateRepairOrderStatus(
     rpcApi.repairOrders.updateRepairOrderStatus,
     { id, status, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(REPAIR_ORDER_RPC_QUERIES);
   return saved;
 }
 
-export async function completeRepairOrder(
-  id: string,
-  options?: { stockMovementIds?: string[]; clientMutationId?: string },
-) {
-  const args = stripUndefined({
-    id,
-    stockMovements: options?.stockMovementIds
-      ? options.stockMovementIds.map((movementId) => ({ movementId }))
-      : undefined,
-  });
+export async function completeRepairOrder(id: string) {
   const saved = await rpcMutation<RepairOrderRecord>(
     rpcApi.repairOrders.completeRepairOrder,
-    { ...args, clientMutationId: createClientMutationId() },
+    { id, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  // Completion takes the parts out of stock and closes the order's check-in entry.
+  invalidateRpc([...REPAIR_ORDER_RPC_QUERIES, ...INVENTORY_STOCK_RPC_QUERIES]);
   return saved;
 }
 
-async function invoiceRepairOrder(args: {
-  id: string;
-  paymentMethod: CustomerSalePaymentMethod;
-  saleDate?: string;
-}) {
-  const saved = await rpcMutation<RepairOrderRecord>(
-    rpcApi.repairOrders.invoiceRepairOrder,
-    {
-      id: args.id,
-      paymentMethod: args.paymentMethod,
-      saleDate: args.saleDate,
-      clientMutationId: createClientMutationId(),
-    },
-  );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+// ── Vehicle check-in log ────────────────────────────────────────────
+
+export type CheckInEntryType = "service" | "rental" | "wash" | "parking" | "other";
+
+/** A walk-in, or an entry a repair order did not open on its own. */
+export async function addCheckInEntry(entry: { vehiclePlate: string; entryType: CheckInEntryType; notes?: string }) {
+  const saved = await rpcMutation(rpcApi.checkInLog.addEntry, {
+    ...stripUndefined(entry),
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(CHECK_IN_LOG_RPC_QUERIES);
   return saved;
+}
+
+/** Records the vehicle's departure. */
+export async function closeCheckInEntry(id: string) {
+  const saved = await rpcMutation(rpcApi.checkInLog.closeEntry, { id, clientMutationId: createClientMutationId() });
+  invalidateRpc(CHECK_IN_LOG_RPC_QUERIES);
+  return saved;
+}
+
+export async function deleteCheckInEntry(id: string) {
+  const saved = await rpcMutation(rpcApi.checkInLog.deleteEntry, { id, clientMutationId: createClientMutationId() });
+  invalidateRpc(CHECK_IN_LOG_RPC_QUERIES);
+  return saved;
+}
+
+/** Whether a new repair order opens its check-in entry on its own (a setting the country preset seeded). */
+export async function setCheckInAutoEntries(autoEntries: boolean) {
+  return saveSettingsChange(rpcApi.settings.updateCountrySettings, { vehicleCheckInLog: { autoEntries } });
 }
 
 // ── Service Appointments ────────────────────────────────────────────
@@ -573,7 +589,7 @@ type ServiceAppointmentSavePayload = {
   customerEmail?: string;
   durationMinutes?: number;
   totalPrice?: number;
-  source?: "internal" | "public_booking" | "closure";
+  source?: "internal" | "closure";
   scheduledStart: string;
   scheduledEnd?: string;
   bayLabel?: string;
@@ -680,7 +696,8 @@ export async function convertAppointmentToRepairOrder(
       clientMutationId: createClientMutationId(),
     },
   );
-  invalidateRpc(APPOINTMENTS_RPC_QUERIES);
+  // The new order opens its check-in entry as any new order does.
+  invalidateRpc([...APPOINTMENTS_RPC_QUERIES, ...CHECK_IN_LOG_RPC_QUERIES]);
   return saved;
 }
 
@@ -693,6 +710,8 @@ type VehicleSalesListingSavePayload = {
   acquisitionSource?: VehicleAcquisitionSource;
   askingPrice?: number;
   minimumPrice?: number;
+  /** Null returns it to the buyer's or the business default. */
+  taxGroupId?: string | null;
   listingStatus: VehicleSalesListingStatus;
   description?: string;
   featurePoints?: string[];
@@ -711,6 +730,7 @@ export async function saveVehicleSalesListing(
     acquisitionSource: payload.acquisitionSource,
     askingPrice: payload.askingPrice,
     minimumPrice: payload.minimumPrice,
+    taxGroupId: payload.taxGroupId,
     listingStatus: payload.listingStatus,
     description: payload.description,
     featurePoints: payload.featurePoints,
@@ -722,7 +742,7 @@ export async function saveVehicleSalesListing(
     { ...args, clientMutationId: createClientMutationId() },
   );
   upsertRpcPageRow("pageData.getVehiclesPageData", "listings", saved);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(LISTING_RPC_QUERIES);
   return saved;
 }
 
@@ -732,7 +752,7 @@ export async function deleteVehicleSalesListing(id: string) {
     { id, clientMutationId: createClientMutationId() },
   );
   removeRpcPageRow("pageData.getVehiclesPageData", "listings", id);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(LISTING_RPC_QUERIES);
   return saved;
 }
 
@@ -745,22 +765,7 @@ export async function updateVehicleSalesListingStatus(
     rpcApi.vehicleSalesListings.updateVehicleSalesListingStatus,
     { id, listingStatus, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
-  return saved;
-}
-
-async function markVehicleSalesListingSold(args: {
-  id: string;
-  soldToCustomerId: string;
-  soldPrice: number;
-  soldAt: string;
-  paymentMethod: CustomerSalePaymentMethod;
-}) {
-  const saved = await rpcMutation<VehicleSalesListingRecord>(
-    rpcApi.vehicleSalesListings.markVehicleSalesListingSold,
-    { ...args, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(LISTING_RPC_QUERIES);
   return saved;
 }
 
@@ -773,6 +778,8 @@ type RentalAgreementSavePayload = {
   expectedReturnAt: string;
   pickupMileage?: number;
   dailyRate: number;
+  /** Null returns it to the customer's or the business default. */
+  taxGroupId?: string | null;
   depositAmount?: number;
   paymentStatus: RentalPaymentStatus;
   agreementStatus: RentalAgreementStatus;
@@ -795,6 +802,7 @@ export async function saveRentalAgreement(
     expectedReturnAt: payload.expectedReturnAt,
     pickupMileage: payload.pickupMileage,
     dailyRate: payload.dailyRate,
+    taxGroupId: payload.taxGroupId,
     depositAmount: payload.depositAmount,
     paymentStatus: payload.paymentStatus,
     agreementStatus: payload.agreementStatus,
@@ -810,7 +818,7 @@ export async function saveRentalAgreement(
     { ...args, clientMutationId: createClientMutationId() },
   );
   upsertRpcPageRow("pageData.getVehiclesPageData", "rentals", saved);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(RENTAL_RPC_QUERIES);
   return saved;
 }
 
@@ -820,7 +828,7 @@ export async function deleteRentalAgreement(id: string) {
     { id, clientMutationId: createClientMutationId() },
   );
   removeRpcPageRow("pageData.getVehiclesPageData", "rentals", id);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(RENTAL_RPC_QUERIES);
   return saved;
 }
 
@@ -833,22 +841,6 @@ export async function updateRentalAgreementStatus(
     rpcApi.rentalAgreements.updateRentalAgreementStatus,
     { id, agreementStatus, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
-  return saved;
-}
-
-async function closeRentalAgreement(args: {
-  id: string;
-  actualReturnAt: string;
-  returnMileage?: number;
-  finalAmount?: number;
-  damageNotes?: string;
-  paymentMethod: CustomerSalePaymentMethod;
-}) {
-  const saved = await rpcMutation<RentalAgreementRecord>(
-    rpcApi.rentalAgreements.closeRentalAgreement,
-    { ...args, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(RENTAL_RPC_QUERIES);
   return saved;
 }

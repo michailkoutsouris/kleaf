@@ -37,12 +37,10 @@ const WEEKDAYS = [
 
 type Props = {
   personnel: Personnel[];
-  canEdit: boolean;
 };
 
 export function PersonnelAvailabilitySection({
   personnel,
-  canEdit,
 }: Props) {
   const { toast } = useToast();
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -116,7 +114,7 @@ export function PersonnelAvailabilitySection({
       toast({
         title: t("Availability saved"),
         description: t(
-          "The staff calendar and public booking availability were updated.",
+          "The staff calendar was updated.",
         ),
       });
       setExpandedId(null);
@@ -203,7 +201,6 @@ export function PersonnelAvailabilitySection({
                             <label className="flex items-center gap-2 text-sm font-medium">
                               <Checkbox
                                 checked={day.enabled}
-                                disabled={!canEdit}
                                 onCheckedChange={(checked) =>
                                   updateDay(key, { enabled: checked === true })
                                 }
@@ -213,7 +210,7 @@ export function PersonnelAvailabilitySection({
                             <Input
                               type="time"
                               value={day.start}
-                              disabled={!canEdit || !day.enabled}
+                              disabled={!day.enabled}
                               onChange={(event) =>
                                 updateDay(key, { start: event.target.value })
                               }
@@ -222,7 +219,7 @@ export function PersonnelAvailabilitySection({
                             <Input
                               type="time"
                               value={day.end}
-                              disabled={!canEdit || !day.enabled}
+                              disabled={!day.enabled}
                               onChange={(event) =>
                                 updateDay(key, { end: event.target.value })
                               }
@@ -231,7 +228,7 @@ export function PersonnelAvailabilitySection({
                             <Input
                               type="time"
                               value={day.breakStart ?? ""}
-                              disabled={!canEdit || !day.enabled}
+                              disabled={!day.enabled}
                               onChange={(event) =>
                                 updateDay(key, {
                                   breakStart: event.target.value || null,
@@ -242,7 +239,7 @@ export function PersonnelAvailabilitySection({
                             <Input
                               type="time"
                               value={day.breakEnd ?? ""}
-                              disabled={!canEdit || !day.enabled}
+                              disabled={!day.enabled}
                               onChange={(event) =>
                                 updateDay(key, {
                                   breakEnd: event.target.value || null,
@@ -350,24 +347,21 @@ export function PersonnelAvailabilitySection({
                           id={`staff-color-${person.id}`}
                           type="color"
                           value={color}
-                          disabled={!canEdit}
                           onChange={(event) => setColor(event.target.value)}
                           className="h-10 w-full"
                         />
                       </div>
                     </div>
 
-                    {canEdit ? (
-                      <Button
-                        type="button"
-                        className="w-full"
-                        onClick={() => void save()}
-                        disabled={saving}
-                      >
-                        <Save />
-                        {saving ? t("Saving...") : t("Save staff schedule")}
-                      </Button>
-                    ) : null}
+                    <Button
+                      type="button"
+                      className="w-full"
+                      onClick={() => void save()}
+                      disabled={saving}
+                    >
+                      <Save />
+                      {saving ? t("Saving...") : t("Save staff schedule")}
+                    </Button>
                   </div>
                 ) : null}
               </div>

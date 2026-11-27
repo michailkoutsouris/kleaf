@@ -1,23 +1,19 @@
+// Staff members on the business file: ordinary records of who works where,
+// when and on what (working hours, bookable services and their overrides). A
+// staff member grants nobody access. The official job title is optional.
 import { and, eq, isNull, or } from "drizzle-orm";
-import { createPool, type Db } from "../db/client";
-import { personnel } from "../db/schema";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
-import {
-  buildCreateSyncFields,
-} from "../lib/sync";
-import { logEntityActivity } from "../lib/activity";
-import { runOrgMutation } from "../lib/mutation-executor";
-import {
-  atomicVersionIncrement,
-  lockMutationResources,
-  resolveConditionalWrite,
-} from "../lib/mutation-races";
+import { buildCreateSyncFields } from "../lib/sync";
+import { resolveConditionalWrite } from "../lib/mutation-races";
+import { logEntityActivity } from "../local/activity";
+import type { LocalDb as Db } from "../local/database";
+import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { personnel, type Person } from "../local/schema";
 import { HttpError } from "../session";
-import type { RpcHandler } from "./types";
-
-type Person = typeof personnel.$inferSelect;
+import { requireLocation, resolveRequiredLocation } from "./locations";
+import type { LocalRpcHandler as RpcHandler } from "./types";
 
 function shim(row: Person) {
   return { ...row, _id: row.id, _creationTime: row.createdAt };
@@ -76,23 +72,19 @@ function buildPayload(args: Record<string, any>) {
     if (!next) throw new HttpError(400, `${label} is required`);
     return next;
   };
+  // The job title is optional: each field is kept as given, and a save without one clears it.
+  const titleField = (v: unknown) => toOptionalString(v) ?? null;
   return {
     firstName,
     lastName,
     fullName: `${firstName} ${lastName}`.trim(),
     preferredName: toOptionalString(args.preferredName),
-    officialTitleUri: required(args.officialTitleUri, "Official title"),
-    officialTitleCode: required(args.officialTitleCode, "Official title code"),
-    officialTitleLabelEn: required(
-      args.officialTitleLabelEn,
-      "Official title (EN)",
-    ),
-    officialTitleLabelEl: required(
-      args.officialTitleLabelEl,
-      "Official title (EL)",
-    ),
-    iscoCode: required(args.iscoCode, "ISCO code"),
-    iscoGroup: toOptionalString(args.iscoGroup),
+    officialTitleUri: titleField(args.officialTitleUri),
+    officialTitleCode: titleField(args.officialTitleCode),
+    officialTitleLabelEn: titleField(args.officialTitleLabelEn),
+    officialTitleLabelEl: titleField(args.officialTitleLabelEl),
+    iscoCode: titleField(args.iscoCode),
+    iscoGroup: titleField(args.iscoGroup),
     department: toOptionalString(args.department),
     workLocation: toOptionalString(args.workLocation),
     employmentType: required(args.employmentType, "Employment type"),
@@ -128,132 +120,122 @@ function buildPayload(args: Record<string, any>) {
   };
 }
 
-const upsertPersonnel: RpcHandler = async ({ env, pool, session, args }) => {
+const upsertPersonnel: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId, userId } = session;
   const payload = buildPayload(args);
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation({
-      pool: activePool,
-      organizationId,
-      operationName: "personnel.upsertPersonnel",
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
-    }, async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{
-        table: "personnel",
-        publicId: args.id
-          ? normalizePublicId(String(args.id))
-          : String(args.syncId ?? args.clientMutationId),
-      }]);
-      const now = Date.now();
-      const providedLocationId = args.locationId != null && String(args.locationId).trim() !== ""
-        ? await requireLocation(tx, organizationId, args.locationId)
-        : undefined;
-      const existing = args.id
-        ? await findByPublicId(tx, organizationId, String(args.id))
-        : null;
-      if (existing?.deletedAt != null) throw new HttpError(409, "Personnel record was deleted");
-      let saved: Person;
-      if (existing) {
-        const updated = await tx.update(personnel).set({
-          ...payload,
-          ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
-          ...(args.syncId ? { syncId: args.syncId } : {}),
-          version: atomicVersionIncrement(personnel.version),
-          updatedAt: now,
-          updatedByUserId: userId,
-        }).where(and(
-          eq(personnel.organizationId, organizationId),
-          eq(personnel.publicId, existing.publicId),
-          isNull(personnel.deletedAt),
-          ...(expectedVersion == null ? [] : [eq(personnel.version, expectedVersion)]),
-        )).returning();
-        saved = expectedVersion == null
-          ? updated[0]!
-          : await resolveConditionalWrite({
-              updated,
-              expectedVersion,
-              loadCurrent: () => findByPublicId(tx, organizationId, existing.publicId),
-              safeCurrent: (row) => ({ id: row.publicId, fullName: row.fullName, employmentStatus: row.employmentStatus, version: row.version, deletedAt: row.deletedAt }),
-            });
-        await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "personnel", before: existing, after: saved });
-      } else {
-        const publicId = args.id
-          ? normalizePublicId(String(args.id))
-          : await allocatePublicId("personnel", async (candidate) => (await findByPublicId(tx, organizationId, candidate)) !== null);
-        const rows = await tx.insert(personnel).values({
-          organizationId,
-          publicId,
-          createdByUserId: userId,
-          createdAt: now,
-          locationId: providedLocationId ?? await resolveRequiredLocation(tx, organizationId, undefined),
-          ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
-          ...payload,
-        }).returning();
-        saved = rows[0]!;
-        await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "personnel", before: null, after: saved });
-      }
-      return { result: shim(saved), entityKinds: ["personnel"], touchedSyncIds: [String(saved.syncId ?? saved.publicId)] };
-    });
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
-};
-
-const deletePersonnel: RpcHandler = async ({ env, pool, session, args }) => {
-  const { organizationId, userId } = session;
-  const activePool = pool ?? createPool(env);
-  try {
-    return await runOrgMutation({
-      pool: activePool, organizationId, operationName: "personnel.deletePersonnel",
-      clientMutationId: String(args.clientMutationId ?? ""), request: args,
-      expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
-    }, async ({ tx, expectedVersion }) => {
-      const publicId = normalizePublicId(String(args.id));
-      await lockMutationResources(tx, [{ table: "personnel", publicId }]);
-      const existing = await findByPublicId(tx, organizationId, publicId);
-      if (!existing) throw new HttpError(404, "Personnel record not found");
-      if (existing.deletedAt != null) {
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated: [],
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, organizationId, publicId),
-            safeCurrent: (row) => ({
-              id: row.publicId,
-              fullName: row.fullName,
-              version: row.version,
-              deletedAt: row.deletedAt,
-            }),
-          });
-        }
-        return { result: { success: true }, entityKinds: ["personnel"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
-      }
-      const now = Date.now();
+  return await runOrgMutation({
+    pool,
+    organizationId,
+    operationName: "personnel.upsertPersonnel",
+    clientMutationId: String(args.clientMutationId ?? ""),
+    request: args,
+    expectedVersion: args.expectedVersion,
+    deviceId: args.deviceId,
+    actorUserId: userId,
+    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+  }, async ({ tx, expectedVersion }) => {
+    await lockMutationResources(tx, [{
+      table: "personnel",
+      publicId: args.id
+        ? normalizePublicId(String(args.id))
+        : String(args.syncId ?? args.clientMutationId),
+    }]);
+    const now = Date.now();
+    const providedLocationId = args.locationId != null && String(args.locationId).trim() !== ""
+      ? await requireLocation(tx, organizationId, args.locationId)
+      : undefined;
+    const existing = args.id
+      ? await findByPublicId(tx, organizationId, String(args.id))
+      : null;
+    if (existing?.deletedAt != null) throw new HttpError(409, "Personnel record was deleted");
+    let saved: Person;
+    if (existing) {
       const updated = await tx.update(personnel).set({
-        isActive: false,
-        deletedAt: now, deletedByUserId: userId,
-        version: atomicVersionIncrement(personnel.version), updatedAt: now, updatedByUserId: userId,
+        ...payload,
+        ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
+        ...(args.syncId ? { syncId: args.syncId } : {}),
+        version: atomicVersionIncrement(personnel.version),
+        updatedAt: now,
+        updatedByUserId: userId,
       }).where(and(
-        eq(personnel.organizationId, organizationId), eq(personnel.publicId, publicId), isNull(personnel.deletedAt),
+        eq(personnel.organizationId, organizationId),
+        eq(personnel.publicId, existing.publicId),
+        isNull(personnel.deletedAt),
         ...(expectedVersion == null ? [] : [eq(personnel.version, expectedVersion)]),
       )).returning();
-      if (expectedVersion != null) await resolveConditionalWrite({
-        updated, expectedVersion, loadCurrent: () => findByPublicId(tx, organizationId, publicId),
-        safeCurrent: (row) => ({ id: row.publicId, fullName: row.fullName, version: row.version, deletedAt: row.deletedAt }),
-      });
-      await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "personnel", before: existing, after: null });
+      saved = expectedVersion == null
+        ? updated[0]!
+        : await resolveConditionalWrite({
+            updated,
+            expectedVersion,
+            loadCurrent: () => findByPublicId(tx, organizationId, existing.publicId),
+            safeCurrent: (row) => ({ id: row.publicId, fullName: row.fullName, employmentStatus: row.employmentStatus, version: row.version, deletedAt: row.deletedAt }),
+          });
+      await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "personnel", before: existing, after: saved });
+    } else {
+      const publicId = args.id
+        ? normalizePublicId(String(args.id))
+        : await allocatePublicId("personnel", async (candidate) => (await findByPublicId(tx, organizationId, candidate)) !== null);
+      const rows = await tx.insert(personnel).values({
+        organizationId,
+        publicId,
+        createdByUserId: userId,
+        createdAt: now,
+        locationId: providedLocationId ?? await resolveRequiredLocation(tx, organizationId, undefined),
+        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
+        ...payload,
+      }).returning();
+      saved = rows[0]!;
+      await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "personnel", before: null, after: saved });
+    }
+    return { result: shim(saved), entityKinds: ["personnel"], touchedSyncIds: [String(saved.syncId ?? saved.publicId)] };
+  });
+};
+
+const deletePersonnel: RpcHandler = async ({ pool, session, args }) => {
+  const { organizationId, userId } = session;
+  return await runOrgMutation({
+    pool, organizationId, operationName: "personnel.deletePersonnel",
+    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
+    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+  }, async ({ tx, expectedVersion }) => {
+    const publicId = normalizePublicId(String(args.id));
+    await lockMutationResources(tx, [{ table: "personnel", publicId }]);
+    const existing = await findByPublicId(tx, organizationId, publicId);
+    if (!existing) throw new HttpError(404, "Staff member not found");
+    if (existing.deletedAt != null) {
+      if (expectedVersion != null) {
+        await resolveConditionalWrite({
+          updated: [],
+          expectedVersion,
+          loadCurrent: () => findByPublicId(tx, organizationId, publicId),
+          safeCurrent: (row) => ({
+            id: row.publicId,
+            fullName: row.fullName,
+            version: row.version,
+            deletedAt: row.deletedAt,
+          }),
+        });
+      }
       return { result: { success: true }, entityKinds: ["personnel"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+    }
+    const now = Date.now();
+    const updated = await tx.update(personnel).set({
+      isActive: false,
+      deletedAt: now, deletedByUserId: userId,
+      version: atomicVersionIncrement(personnel.version), updatedAt: now, updatedByUserId: userId,
+    }).where(and(
+      eq(personnel.organizationId, organizationId), eq(personnel.publicId, publicId), isNull(personnel.deletedAt),
+      ...(expectedVersion == null ? [] : [eq(personnel.version, expectedVersion)]),
+    )).returning();
+    if (expectedVersion != null) await resolveConditionalWrite({
+      updated, expectedVersion, loadCurrent: () => findByPublicId(tx, organizationId, publicId),
+      safeCurrent: (row) => ({ id: row.publicId, fullName: row.fullName, version: row.version, deletedAt: row.deletedAt }),
     });
-  } finally {
-    if (!pool) await activePool.end().catch(() => undefined);
-  }
+    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "personnel", before: existing, after: null });
+    return { result: { success: true }, entityKinds: ["personnel"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+  });
 };
 
 export const personnelHandlers: Record<string, RpcHandler> = {

@@ -1,6 +1,4 @@
 import * as React from "react";
-import { format } from "date-fns";
-import { el, enUS } from "date-fns/locale";
 import type { DateRange } from "react-day-picker";
 
 import { CalendarIcon } from "@/components/ui/phosphor-icons";
@@ -12,8 +10,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { formatDate } from "@/lib/formats";
 import { cn } from "@/lib/utils";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 
 /** Value shape — "YYYY-MM-DD" strings so callers can store/serialize directly. */
 export interface DateRangeValue {
@@ -49,14 +48,13 @@ export function DateRangePicker({
   align = "start",
 }: DateRangePickerProps) {
   const [open, setOpen] = React.useState(false);
-  const locale = getLanguage() === "el" ? el : enUS;
 
   const hasValue = Boolean(value.from || value.to);
   const selected: DateRange | undefined = hasValue
     ? { from: fromStr(value.from), to: fromStr(value.to) }
     : undefined;
 
-  const part = (s?: string) => (s ? format(fromStr(s)!, "dd MMM yyyy", { locale }) : "…");
+  const part = (s?: string) => (s ? formatDate(fromStr(s), { dateStyle: "medium" }) : "…");
   const label = hasValue ? `${part(value.from)} – ${part(value.to)}` : placeholder || t("Date range");
 
   return (
@@ -85,7 +83,6 @@ export function DateRangePicker({
             onSelect: (range: DateRange | undefined) =>
               onChange({ from: toStr(range?.from), to: toStr(range?.to) }),
             defaultMonth: selected?.from,
-            locale,
           } as CalendarProps)}
         />
         {hasValue ? (

@@ -13,7 +13,7 @@ import {
 import { Check, Loader2, RefreshCw } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
-import { invalidateOrganizationScope, queryClient } from "@/lib/query-client";
+import { invalidateAllRpc } from "@/lib/query-client";
 import {
   createClientMutationId,
   rpcMutation,
@@ -47,9 +47,7 @@ export function RpcConflictDialog() {
   );
 
   const reload = async () => {
-    if (conflict?.organizationId) {
-      await invalidateOrganizationScope(queryClient, conflict.organizationId);
-    }
+    invalidateAllRpc();
     setConflict(null);
   };
 
@@ -62,9 +60,7 @@ export function RpcConflictDialog() {
         expectedVersion: currentVersion,
         clientMutationId: createClientMutationId(),
       });
-      if (conflict.organizationId) {
-        await invalidateOrganizationScope(queryClient, conflict.organizationId);
-      }
+      invalidateAllRpc();
       setConflict(null);
     } catch (error) {
       toast({

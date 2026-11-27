@@ -3,6 +3,7 @@
 // its own errors (vehicle/customer lookup, scheduled-start required, RO
 // conversion linking) and status/appointment-type semantics.
 import {
+  calendarDate,
   idArg,
   longText,
   mutationBase,
@@ -27,7 +28,6 @@ const upsertServiceAppointment = z
     durationMinutes: z.number().int().min(5).max(1440).optional().nullable(),
     totalPrice: z.number().finite().min(0).max(1_000_000_000).optional().nullable(),
     source: z.string().max(50).optional().nullable(),
-    publicManageToken: z.string().min(16).max(100).optional().nullable(),
     scheduledStart: dateString.min(1),
     scheduledEnd: dateString.optional().nullable(),
     bayLabel: shortText.optional().nullable(),
@@ -45,8 +45,16 @@ export const serviceAppointmentsSchemas: Record<string, z.ZodTypeAny> = {
   "serviceAppointments.getServiceAppointment": z
     .object({ id: optionalIdArg })
     .passthrough(),
-  "serviceAppointments.emailServiceAppointmentConfirmation": z
-    .object({ ...mutationBase, id: idArg })
+  // A staff member's free slots on the internal schedule, from..to (business dates).
+  "serviceAppointments.getAvailableSlots": z
+    .object({
+      staffId: idArg,
+      serviceId: optionalIdArg,
+      durationMinutes: z.number().int().min(5).max(1440).optional().nullable(),
+      from: calendarDate.optional().nullable(),
+      to: calendarDate.optional().nullable(),
+      excludeAppointmentId: optionalIdArg,
+    })
     .passthrough(),
   "serviceAppointments.upsertServiceAppointment": upsertServiceAppointment,
   "serviceAppointments.deleteServiceAppointment": z

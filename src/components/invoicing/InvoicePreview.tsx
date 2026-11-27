@@ -3,20 +3,23 @@ import type { InvoicePartySnapshot, InvoiceRecord } from "@/lib/invoices-storage
 import {
   formatInvoiceDate,
   formatInvoiceMoney,
+  formatInvoicePercent,
   formatInvoiceTotalInWords,
   getInvoicePaymentLabel,
   getInvoiceSerialNumber,
   getInvoiceTotalInWordsLabel,
 } from "@/lib/invoice-format";
 import { cn } from "@/lib/utils";
-import { QRCodeSVG } from "qrcode.react";
-import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
+import { documentPayment, type PaymentSettings } from "@/lib/payment-details";
+import { noticeText } from "@/shared/business-documents";
+import { printedTaxes } from "@/shared/tax-engine";
+import { documentWording } from "@/shared/document-wording";
 
 interface InvoicePreviewProps {
   invoice: InvoiceRecord;
   className?: string;
   scale?: "page" | "compact";
-  /** Org payment identifiers — enables the IRIS/SEPA QR + RF reference. */
+  /** The business's bank account: a payable document prints it with its RF reference. */
   paymentSettings?: PaymentSettings | null;
 }
 
@@ -42,29 +45,8 @@ function partyDetails(
   ].filter(Boolean) as Array<{ label: string; value: string }>;
 }
 
-function templateLabels(invoice: InvoiceRecord) {
-  if (invoice.language === "en") {
-    return {
-      serialNumber: "Serial Number",
-      billedBy: "Billed By",
-      billedTo: "Billed To",
-      item: "Item",
-      qty: "Qty",
-      price: "Price",
-      total: "Total",
-    };
-  }
-
-  return {
-    serialNumber: "Σειριακός αριθμός",
-    billedBy: invoice.labels.issuer,
-    billedTo: invoice.labels.customer,
-    item: invoice.labels.description,
-    qty: invoice.labels.quantity,
-    price: invoice.labels.unitPrice,
-    total: invoice.labels.gross,
-  };
-}
+/** The template's own wording, in the document's language (src/shared/document-wording.ts). */
+const templateLabels = (invoice: InvoiceRecord) => documentWording(invoice.language).template;
 
 function PartyBlock({
   title,
@@ -115,30 +97,25 @@ const InvoicePreview = ({
   const compact = scale === "compact";
   const title = `${labels.title} ${invoiceDisplayNumber(invoice)}`;
   const template = templateLabels(invoice);
+  const totalInWords = formatInvoiceTotalInWords(invoice);
   const secondaryIdentifier =
     invoice.sourceSalePublicId || invoice.sourcePublicId || invoice.issuerSnapshot.taxId;
   const hasDiscount = Math.abs(Number(invoice.totals.discountAmount ?? 0)) > 0;
   const isDeliveryNote = invoice.documentKind === "delivery_note";
   const deliveryDetails = invoice.deliveryDetails ?? {};
+  const delivery = documentWording(invoice.language).delivery;
   const deliveryRows: Array<{ label: string; value: string }> = isDeliveryNote
     ? [
-        deliveryDetails.vehiclePlate
-          ? { label: invoice.language === "en" ? "Vehicle plate" : "Αρ. οχήματος", value: deliveryDetails.vehiclePlate }
-          : null,
-        deliveryDetails.dispatchDate
-          ? { label: invoice.language === "en" ? "Dispatch date" : "Ημ/νία αποστολής", value: deliveryDetails.dispatchDate }
-          : null,
-        deliveryDetails.loadingAddress
-          ? { label: invoice.language === "en" ? "Loading address" : "Τόπος φόρτωσης", value: deliveryDetails.loadingAddress }
-          : null,
-        deliveryDetails.unloadingAddress
-          ? { label: invoice.language === "en" ? "Unloading address" : "Τόπος παράδοσης", value: deliveryDetails.unloadingAddress }
-          : null,
+        deliveryDetails.vehiclePlate ? { label: delivery.vehiclePlate, value: deliveryDetails.vehiclePlate } : null,
+        deliveryDetails.dispatchDate ? { label: delivery.dispatchDate, value: deliveryDetails.dispatchDate } : null,
+        deliveryDetails.loadingAddress ? { label: delivery.loadingAddress, value: deliveryDetails.loadingAddress } : null,
+        deliveryDetails.unloadingAddress ? { label: delivery.unloadingAddress, value: deliveryDetails.unloadingAddress } : null,
       ].filter((row): row is { label: string; value: string } => row !== null)
     : [];
   const isCancelled = Boolean(invoice.cancelledAt);
-  const cancelledLabel = invoice.language === "en" ? "CANCELLED" : "ΑΚΥΡΩΜΕΝΟ";
-  const qrs = buildDocumentQrs(invoice, paymentSettings);
+  const cancelledLabel = template.cancelled;
+  const payment = documentPayment(invoice, paymentSettings);
+  const notice = noticeText(invoice.notice, invoice.language);
 
   return (
     <article
@@ -159,6 +136,11 @@ const InvoicePreview = ({
             {cancelledLabel}
           </span>
         </div>
+      ) : null}
+      {notice ? (
+        <p className="border-b border-[#e5e7eb] px-6 py-2 text-center text-[12px] font-bold text-[#111827]">
+          {notice}
+        </p>
       ) : null}
       <header className="border-b border-[#e5e7eb] px-6 py-7">
         <h1
@@ -226,7 +208,9 @@ const InvoicePreview = ({
           <div className="text-right">{isDeliveryNote ? "" : template.total}</div>
         </div>
         <div className="flex-1">
-          {invoice.lineItems.map((item) => (
+          {invoice.lineItems.map((item) => {
+            const taxes = printedTaxes(item.taxes, invoice.language);
+            return (
             <div
               key={item.id}
               className="grid grid-cols-[minmax(0,1fr)_72px_104px_104px] border-b border-[#f3f4f6] px-6 py-4 text-[12px]"
@@ -240,9 +224,17 @@ const InvoicePreview = ({
                 ) : null}
                 {!isDeliveryNote ? (
                   <p className="mt-1 text-[11px] leading-4 text-[#6b7280]">
-                    {labels.vatRate} {item.vatRate.toFixed(2)}%
+                    {/* A document from before the tax engine keeps its single rate. */}
+                    {taxes.label || `${labels.vatRate} ${formatInvoicePercent(item.vatRate, invoice.language)}`}
                   </p>
                 ) : null}
+                {!isDeliveryNote
+                  ? taxes.notes.map((note) => (
+                      <p key={note} className="mt-1 text-[11px] leading-4 text-[#6b7280]">
+                        {note}
+                      </p>
+                    ))
+                  : null}
               </div>
               <div className="text-right tabular-nums text-[#374151]">
                 {item.quantity} {item.unit}
@@ -254,7 +246,8 @@ const InvoicePreview = ({
                 {isDeliveryNote ? "" : formatInvoiceMoney(item.grossAmount, currency, invoice.language)}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -293,30 +286,20 @@ const InvoicePreview = ({
                 ))}
               </dl>
             ) : null}
-            {qrs.payment || qrs.mydataUrl ? (
-              <div className="flex gap-5 pt-1">
-                {qrs.payment ? (
-                  <figure className="flex flex-col items-center gap-1">
-                    <QRCodeSVG value={qrs.payment.payload} size={72} />
-                    <figcaption className="text-[9px] text-[#6b7280]">
-                      {invoice.language === "en"
-                        ? "Pay (IRIS/SEPA)"
-                        : "Πληρωμή (IRIS/SEPA)"}
-                    </figcaption>
-                    <span className="text-[9px] tabular-nums text-[#6b7280]">
-                      {qrs.payment.rf}
-                    </span>
-                  </figure>
-                ) : null}
-                {qrs.mydataUrl ? (
-                  <figure className="flex flex-col items-center gap-1">
-                    <QRCodeSVG value={qrs.mydataUrl} size={72} />
-                    <figcaption className="text-[9px] text-[#6b7280]">
-                      myDATA
-                    </figcaption>
-                  </figure>
-                ) : null}
-              </div>
+            {payment ? (
+              <dl className="space-y-1">
+                {[
+                  { label: "IBAN", value: payment.iban },
+                  { label: template.beneficiary, value: payment.beneficiary },
+                  ...(payment.bic ? [{ label: "BIC", value: payment.bic }] : []),
+                  { label: template.paymentReference, value: payment.rf },
+                ].map((row) => (
+                  <div key={row.label} className="grid grid-cols-[120px_minmax(0,1fr)] gap-3">
+                    <dt>{row.label}</dt>
+                    <dd className="tabular-nums text-[#374151]">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
             ) : null}
             {invoice.notes ? (
               <p className="whitespace-pre-wrap text-[#4b5563]">{invoice.notes}</p>
@@ -371,14 +354,14 @@ const InvoicePreview = ({
               )}
             </dd>
           </dl>
-          <div className="px-6 py-5">
-            <p className="text-[11px] text-[#6b7280]">
-              {getInvoiceTotalInWordsLabel(invoice.language)}
-            </p>
-            <p className="mt-3 text-[12px] text-[#374151]">
-              {formatInvoiceTotalInWords(invoice)}
-            </p>
-          </div>
+          {totalInWords ? (
+            <div className="px-6 py-5">
+              <p className="text-[11px] text-[#6b7280]">
+                {getInvoiceTotalInWordsLabel(invoice.language)}
+              </p>
+              <p className="mt-3 text-[12px] text-[#374151]">{totalInWords}</p>
+            </div>
+          ) : null}
           </>
           )}
         </section>

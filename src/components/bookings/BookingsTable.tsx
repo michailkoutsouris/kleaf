@@ -32,23 +32,23 @@ import {
   Pencil,
   Trash2,
 } from "@/components/ui/phosphor-icons";
+import { businessDate, formatDate } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { t } from "@/lib/i18n";
-import { format } from "date-fns";
-import { el } from "date-fns/locale";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
 // Helper function to safely parse and format date strings. Accepts `unknown`
 // so a transient local-first projection that briefly carries a non-string
 // date (Date object, timestamp, null, undefined) cannot throw the entire
-// bookings table into the ConvexErrorBoundary "Unable to load this section"
+// bookings table into the AppErrorBoundary "Unable to load this section"
 // state — repro path observed once during the 2026-05-14 live validation,
 // hardened here so a single malformed row no longer tears down the page.
 const parseDateString = (dateStr: unknown): string | null => {
   if (typeof dateStr !== "string") {
     if (dateStr instanceof Date && !Number.isNaN(dateStr.getTime())) {
-      return dateStr.toISOString().slice(0, 10);
+      return businessDate(dateStr);
     }
     return null;
   }
@@ -71,11 +71,11 @@ interface BookingsTableProps {
   bookings: Booking[];
   onEdit: (booking: Booking) => void;
   onUpdate: () => void;
-  canManage?: boolean;
 }
 
-const BookingsTable = ({ bookings, onEdit, onUpdate, canManage = true }: BookingsTableProps) => {
+const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
   const { toast } = useToast();
+  const touristTaxLabel = useTouristTaxLabel();
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     bookingId: string | number | null;
@@ -137,7 +137,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, canManage = true }: Booking
   const formatDateValue = (value: unknown) => {
     const parsed = parseDateString(value);
     return parsed
-      ? format(new Date(`${parsed}T00:00:00`), "dd/MM/yyyy", { locale: el })
+      ? formatDate(new Date(`${parsed}T00:00:00`))
       : t("Not Available");
   };
 
@@ -167,7 +167,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, canManage = true }: Booking
               if (term.includes(".")) {
                 return [
                   booking.total_price,
-                  booking.environment_tax,
+                  booking.tourist_tax,
                   booking.net_amount,
                   booking.guest_service_fee,
                   booking.host_service_fee,
@@ -178,7 +178,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, canManage = true }: Booking
               }
               return [
                 Math.floor(Number(booking.total_price || 0)),
-                Math.floor(Number(booking.environment_tax || 0)),
+                Math.floor(Number(booking.tourist_tax || 0)),
                 Math.floor(Number(booking.net_amount || 0)),
                 booking.num_nights,
                 booking.num_guests,
@@ -311,27 +311,25 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, canManage = true }: Booking
         meta: { label: t("Nights") },
       },
       ...[
-        ["total", "total_price", "Total Paid by Guest"],
-        ["tax", "environment_tax", "Environment Tax"],
-        ["net", "net_amount", "Host Earnings"],
+        ["total", "total_price", t("Total Paid by Guest")],
+        ["tax", "tourist_tax", touristTaxLabel],
+        ["net", "net_amount", t("Host Earnings")],
       ].map(([id, key, label]) => ({
         id,
         accessorFn: (booking: Booking) => Number(booking[key as keyof Booking] || 0),
         header: ({ column }) => (
           <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t(label)} />
+            <DataTableColumnHeader column={column} label={label} />
           </div>
         ),
         cell: ({ row }) => (
           <div className="text-right">
             <DataTableAmountText>
-              {formatMoney(Number(row.original[key as keyof Booking] || 0), row.original.currency, {
-                locale: "el-GR",
-              })}
+              {formatMoney(Number(row.original[key as keyof Booking] || 0), row.original.currency)}
             </DataTableAmountText>
           </div>
         ),
-        meta: { label: t(label) },
+        meta: { label },
       })) as ColumnDef<Booking>[],
       {
         id: "platform",
@@ -353,35 +351,33 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, canManage = true }: Booking
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-1">
-            <DataTableIconActionButton
-              onClick={() => onEdit(row.original)}
-              aria-label={t("Edit Booking")}
-            >
-              <Pencil className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              onClick={() => handleDeleteClick(row.original.id, row.original)}
-              aria-label={t("Delete Booking")}
-            >
-              <Trash2 className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1">
+          <DataTableIconActionButton
+            onClick={() => onEdit(row.original)}
+            aria-label={t("Edit Booking")}
+          >
+            <Pencil className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            onClick={() => handleDeleteClick(row.original.id, row.original)}
+            aria-label={t("Delete Booking")}
+          >
+            <Trash2 className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
 
     return defs;
-  }, [bookings, canManage, onEdit]);
+  }, [bookings, onEdit, touristTaxLabel]);
 
   const table = useReactTable({
     data: bookings,

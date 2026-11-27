@@ -3,10 +3,10 @@ import {
   Dialog,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+import { AddressFields } from "@/components/ui/address-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldWarning } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -21,20 +21,19 @@ import { Info, Phone, SlidersHorizontal, X, Save, Plus } from "@/components/ui/p
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
 import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
-import { getLanguage, t } from "@/lib/i18n";
+import { businessCountryAlpha3 } from "@/lib/business-countries";
+import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
-import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
+import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
+import { taxIdWarning } from "@/lib/tax-id-warning";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { customerSchema, validateInput } from "@/lib/validation";
-import {
-  addressValueToCustomerFields,
-  buildCustomerAddressValue,
-} from "@/shared/address";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 import { MoneyInput } from "@/components/ui/money-input";
 import { rpcApi, rpcQuery } from "@/lib/rpc-client";
 import type { PriceListRecord } from "@/lib/price-lists-storage";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 
 interface CustomerDialogProps {
   open: boolean;
@@ -67,10 +66,9 @@ const CustomerDialog = ({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [addressSearchInput, setAddressSearchInput] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState("GRC");
+  const [country, setCountry] = useState(businessCountryAlpha3);
   const [preferredContact, setPreferredContact] = useState<
     "email" | "phone" | "sms"
   >("email");
@@ -78,8 +76,9 @@ const CustomerDialog = ({
   const [notes, setNotes] = useState("");
   const [priceListId, setPriceListId] = useState("");
   const [creditLimit, setCreditLimit] = useState("");
+  // "" leaves each catalog item's own tax group; a group (an exempt one, say) overrides it.
+  const [taxGroupId, setTaxGroupId] = useState("");
   const [priceLists, setPriceLists] = useState<PriceListRecord[]>([]);
-  const addressLanguage = getLanguage() === "el" ? "el" : "en";
 
   // Reset form when dialog opens/closes or customer changes
   // Price lists are an optional assignment — load them when the dialog opens
@@ -109,7 +108,6 @@ const CustomerDialog = ({
         setEmail(customer.email || "");
         setPhone(customer.phone || "");
         setAddress(customer.address || "");
-        setAddressSearchInput("");
         setCity(customer.city || "");
         setPostalCode(customer.postal_code || "");
         setCountry(customer.country);
@@ -118,6 +116,7 @@ const CustomerDialog = ({
         setNotes(customer.notes || "");
         setPriceListId(customer.price_list_id || "");
         setCreditLimit(customer.credit_limit == null ? "" : String(customer.credit_limit));
+        setTaxGroupId(customer.tax_group_id || "");
       } else {
         // Adding new customer - reset form
         setCustomerType("individual");
@@ -128,18 +127,20 @@ const CustomerDialog = ({
         setEmail("");
         setPhone("");
         setAddress("");
-        setAddressSearchInput("");
         setCity("");
         setPostalCode("");
-        setCountry("GRC");
+        setCountry(businessCountryAlpha3());
         setPreferredContact("email");
         setMarketingConsent(false);
         setNotes("");
         setPriceListId("");
         setCreditLimit("");
+        setTaxGroupId("");
       }
     }
   }, [open, customer]);
+
+  const taxIdHint = taxIdWarning(country, taxId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,7 +152,8 @@ const CustomerDialog = ({
       customer_type: customerType,
       full_name: sanitizeText(fullName, 200),
       company_name: sanitizeText(companyName, 200) || undefined,
-      tax_id: sanitizeTaxId(taxId) || undefined,
+      // Saved as typed: the tax-ID check only warns (taxIdHint).
+      tax_id: taxId.trim() || undefined,
       tax_office: sanitizeText(taxOffice, 100) || undefined,
       email: sanitizeEmail(email, 255) || undefined,
       phone: sanitizeText(phone, 30) || undefined,
@@ -193,11 +195,12 @@ const CustomerDialog = ({
         notes: validation.data.notes || null,
         price_list_id: priceListId || null,
         credit_limit: creditLimit.trim() === "" ? null : Number(creditLimit),
+        tax_group_id: taxGroupId || null,
       };
 
       let savedCustomer: Customer | undefined;
       if (customer) {
-        await updateCustomer(customer.id, customerData);
+        await updateCustomer(customer.id, { ...customerData, version: customer.version });
         toast({
           title: t("Changes saved"),
           description: t("Customer updated successfully"),
@@ -316,7 +319,9 @@ const CustomerDialog = ({
                     onChange={(e) => setTaxId(e.target.value)}
                     placeholder={t("Enter tax ID")}
                     maxLength={30}
+                    aria-describedby={taxIdHint ? "taxId-warning" : undefined}
                   />
+                  {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
                 </Field>
 
                 {/* Tax Office */}
@@ -366,35 +371,17 @@ const CustomerDialog = ({
                 />
               </Field>
 
-              {/* Address */}
-              <Field>
-                <FieldLabel htmlFor="address-autocomplete">{t("Address")}</FieldLabel>
-                <AddressAutocomplete
-                  id="address-autocomplete"
-                  address={buildCustomerAddressValue(
-                    {
-                      address,
-                      city,
-                      postalCode,
-                      country,
-                    },
-                    addressLanguage,
-                  )}
-                  setAddress={(nextAddress) => {
-                    const nextFields = addressValueToCustomerFields(nextAddress);
-                    setAddress(nextFields.address);
-                    setCity(nextFields.city);
-                    setPostalCode(nextFields.postalCode);
-                    setCountry(nextFields.country || country || "GRC");
-                  }}
-                  searchInput={addressSearchInput}
-                  setSearchInput={setAddressSearchInput}
-                  dialogTitle={t("Address details")}
-                  placeholder={t("Enter street address")}
-                  preserveCountryOnClear
-                  countryRequired
-                />
-              </Field>
+              <AddressFields
+                idPrefix="customer"
+                value={{ address, city, postalCode, country }}
+                onChange={(patch) => {
+                  if (patch.address !== undefined) setAddress(patch.address);
+                  if (patch.city !== undefined) setCity(patch.city);
+                  if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+                  if (patch.country !== undefined) setCountry(patch.country || businessCountryAlpha3());
+                }}
+                countryRequired
+              />
             </TabbedFormContent>
 
             {/* Preferences Tab */}
@@ -441,12 +428,12 @@ const CustomerDialog = ({
               {/* Pricing & credit */}
               <div className="grid gap-4 md:grid-cols-2">
                 <Field>
-                  <FieldLabel>{t("Price list")}</FieldLabel>
+                  <FieldLabel htmlFor="priceListId">{t("Price list")}</FieldLabel>
                   <Select
                     value={priceListId || "__none__"}
                     onValueChange={(v) => setPriceListId(v === "__none__" ? "" : v)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="priceListId">
                       <SelectValue placeholder={t("Default prices")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -467,6 +454,15 @@ const CustomerDialog = ({
                     value={creditLimit}
                     onChange={(e) => setCreditLimit(e.target.value)}
                     placeholder={t("No limit")}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="customerTaxGroupId">{t("Tax group")}</FieldLabel>
+                  <TaxGroupSelect
+                    id="customerTaxGroupId"
+                    value={taxGroupId}
+                    onChange={setTaxGroupId}
+                    inheritLabel={t("Each item's own tax group")}
                   />
                 </Field>
               </div>

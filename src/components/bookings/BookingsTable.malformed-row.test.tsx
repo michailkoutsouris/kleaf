@@ -4,7 +4,7 @@
  * synthetically, but the symptom is well defined: typing in the bookings
  * search field while the local-first projection briefly carries a
  * malformed row caused `parseDateString(booking.check_in_date)` (or other
- * row accessors) to throw, propagating to ConvexErrorBoundary.
+ * row accessors) to throw, propagating to AppErrorBoundary.
  *
  * The hardening fix in `BookingsTable.tsx`:
  *  - widen `parseDateString` to accept `unknown`, returning null for
@@ -45,6 +45,7 @@ beforeAll(() => {
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
 
 const goodBooking: Booking = {
   id: "BKG-OK01",
@@ -59,7 +60,7 @@ const goodBooking: Booking = {
   num_nights: 2,
   num_guests: 2,
   total_price: 240,
-  environment_tax: 3,
+  tourist_tax: 3,
   net_amount: 237,
   guest_service_fee: 0,
   host_service_fee: 0,
@@ -100,7 +101,6 @@ describe("BookingsTable hardens malformed rows during search (2026-05-15)", () =
         bookings={[...malformedRows, goodBooking]}
         onEdit={() => {}}
         onUpdate={() => {}}
-        canManage={false}
       />,
     );
 
@@ -132,7 +132,6 @@ describe("BookingsTable hardens malformed rows during search (2026-05-15)", () =
         bookings={[...malformedRows, goodBooking]}
         onEdit={() => {}}
         onUpdate={() => {}}
-        canManage={false}
       />,
     );
     const search = screen.getByPlaceholderText(/search bookings/i);

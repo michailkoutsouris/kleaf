@@ -2,23 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Booking } from "@/lib/storage";
-
 const useRpcQueryMock = vi.fn();
 const toastSpy = vi.fn();
-const fetchMock = vi.fn();
-
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({
-    hasOrganization: true,
-  }),
-}));
-
-vi.mock("@/hooks/useOrgRole", () => ({
-  useOrgRole: () => ({
-    canEdit: true,
-  }),
-}));
 
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
@@ -66,118 +51,35 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 
 import AccommodationService from "@/pages/services/AccommodationService";
 
-const BOOKINGS_FIXTURES: Booking[] = [
-  {
-    id: "BKG-AAAABBBB",
-    store_id: 1,
-    platform: "airbnb",
-    platform_booking_id: "AB-001",
-    platform_confirmation_code: "AIR-CODE",
-    property_name: "Alpha Villa",
-    guest_name: "Alice",
-    guest_email: "alice@example.com",
-    guest_phone: "",
-    guest_country: "GR",
-    guest_tax_id: "",
-    check_in_date: "2026-03-10",
-    check_out_date: "2026-03-12",
-    num_nights: 2,
-    num_guests: 2,
-    total_price: 120,
-    currency: "EUR",
-    net_amount: 100,
-    environment_tax: 4,
-    guest_service_fee: 0,
-    host_service_fee: 0,
-    gross_revenue: 120,
-    booking_status: "confirmed",
-    booking_date: "2026-03-01",
-    created_at: "2026-03-01T00:00:00.000Z",
-    updated_at: "2026-03-01T00:00:00.000Z",
-    synced_at: "2026-03-01T00:00:00.000Z",
-  },
-  {
-    id: "BKG-AAAABBBC",
-    store_id: 1,
-    platform: "booking_com",
-    platform_booking_id: "BC-111",
-    platform_confirmation_code: "BOOK-CODE",
-    property_name: "Beta Loft",
-    guest_name: "Bob",
-    guest_email: "bob@example.com",
-    guest_phone: "",
-    guest_country: "GR",
-    guest_tax_id: "",
-    check_in_date: "2026-03-15",
-    check_out_date: "2026-03-19",
-    num_nights: 4,
-    num_guests: 3,
-    total_price: 200,
-    currency: "EUR",
-    net_amount: 180,
-    environment_tax: 6,
-    guest_service_fee: 0,
-    host_service_fee: 0,
-    gross_revenue: 200,
-    booking_status: "confirmed",
-    booking_date: "2026-03-02",
-    created_at: "2026-03-02T00:00:00.000Z",
-    updated_at: "2026-03-02T00:00:00.000Z",
-    synced_at: "2026-03-02T00:00:00.000Z",
-  },
-  {
-    id: "BKG-AAAABBBD",
-    store_id: 1,
-    platform: "airbnb",
-    platform_booking_id: "AB-999",
-    platform_confirmation_code: "AIR-LAST",
-    property_name: "Gamma Studio",
-    guest_name: "Cara",
-    guest_email: "cara@example.com",
-    guest_phone: "",
-    guest_country: "GR",
-    guest_tax_id: "",
-    check_in_date: "2026-03-20",
-    check_out_date: "2026-03-21",
-    num_nights: 1,
-    num_guests: 1,
-    total_price: 90,
-    currency: "EUR",
-    net_amount: 75,
-    environment_tax: 3,
-    guest_service_fee: 0,
-    host_service_fee: 0,
-    gross_revenue: 90,
-    booking_status: "confirmed",
-    booking_date: "2026-03-03",
-    created_at: "2026-03-03T00:00:00.000Z",
-    updated_at: "2026-03-03T00:00:00.000Z",
-    synced_at: "2026-03-03T00:00:00.000Z",
-  },
-];
-
-const getCredentialsResponse = (
-  payload: unknown = { credentials: [] },
-  ok = true,
-) => ({
-  ok,
-  json: vi.fn().mockResolvedValue(payload),
+// Rows as the local service returns them (pageData.getAccommodationPageData).
+const row = (overrides: Record<string, unknown>) => ({
+  publicId: "BKG-AAAABBBB",
+  platform: "airbnb",
+  guestEmail: "guest@example.com",
+  guestCountry: "GRC",
+  numGuests: 2,
+  currency: "EUR",
+  bookingStatus: "confirmed",
+  createdAt: Date.parse("2026-03-01T00:00:00.000Z"),
+  ...overrides,
 });
+
+const BOOKINGS_FIXTURES = [
+  row({ publicId: "BKG-AAAABBBB", platformBookingId: "AB-001", propertyName: "Alpha Villa", guestName: "Alice", checkInDate: "2026-03-10", checkOutDate: "2026-03-12", numNights: 2, totalPrice: 120, netAmount: 100, touristTax: 4 }),
+  row({ publicId: "BKG-AAAABBBC", platform: "booking_com", platformBookingId: "BC-111", propertyName: "Beta Loft", guestName: "Bob", checkInDate: "2026-03-15", checkOutDate: "2026-03-19", numNights: 4, totalPrice: 200, netAmount: 180, touristTax: 6 }),
+  row({ publicId: "BKG-AAAABBBD", platformBookingId: "AB-999", propertyName: "Gamma Studio", guestName: "Cara", checkInDate: "2026-03-20", checkOutDate: "2026-03-21", numNights: 1, totalPrice: 90, netAmount: 75, touristTax: 3 }),
+];
 
 describe("/operations/accommodation", () => {
   beforeEach(() => {
     toastSpy.mockReset();
     useRpcQueryMock.mockReset();
-    fetchMock.mockReset();
 
     useRpcQueryMock.mockReturnValue({
       data: {
         bookings: BOOKINGS_FIXTURES,
       },
     });
-
-    fetchMock.mockResolvedValue(getCredentialsResponse());
-    vi.stubGlobal("fetch", fetchMock);
   });
 
   it("filters All Bookings by search/listing/platform and updates showing count", async () => {
@@ -258,6 +160,11 @@ describe("/operations/accommodation", () => {
     expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
     expect(screen.getByText("Showing 3 of 3 items")).toBeInTheDocument();
     expect(screen.getByText("Alpha Villa")).toBeInTheDocument();
+    // The service's rows reach the table: the guest and the stay's tourist tax.
+    const alice = screen.getByRole("row", { name: /Alice/ });
+    expect(alice).toHaveTextContent("2026");
+    expect(screen.getByRole("columnheader", { name: /Tourist or city tax/ })).toBeInTheDocument();
+    expect(alice).toHaveTextContent(/4\.00/);
   });
 
   it("sorts All Bookings by listing name in both directions", async () => {
@@ -282,23 +189,5 @@ describe("/operations/accommodation", () => {
 
     const rowsDesc = within(bookingsTable).getAllByRole("row");
     expect(rowsDesc[1]).toHaveTextContent("Gamma Studio");
-  });
-
-  it("keeps integration sections collapsed by default and reveals Booking.com empty state when expanded", async () => {
-    const user = userEvent.setup();
-
-    render(<AccommodationService />);
-
-    expect(
-      screen.queryByText("No Booking.com integrations configured"),
-    ).not.toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("button", { name: "Expand Booking.com Integration" }),
-    );
-
-    expect(
-      await screen.findByText("No Booking.com integrations configured"),
-    ).toBeInTheDocument();
   });
 });

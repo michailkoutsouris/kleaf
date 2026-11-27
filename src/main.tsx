@@ -1,10 +1,6 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
-import { initSentry } from "./lib/sentry.ts";
 import "./index.css";
-
-// Error tracking first: anything that throws during boot should be captured.
-initSentry();
 
 // After a deploy the old hashed chunk files are gone; a stale tab loading a
 // not-yet-visited lazy route would hit a 404. Vite signals exactly this via

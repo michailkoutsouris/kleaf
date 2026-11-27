@@ -43,6 +43,7 @@ import { DataTableCodeText } from "@/components/ui/data-table-content";
 import { ACTION_ACCENTS } from "@/components/ui/actions-dialog";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { LOCATION_TYPE_LABELS } from "@/components/locations/LocationDialog";
+import { copyText } from "@/lib/desktop";
 import {
   deleteLocation,
   LOCATION_TYPES,
@@ -55,7 +56,6 @@ import {
 interface LocationsTableProps {
   locations: LocationRecord[];
   onEdit: (location: LocationRecord) => void;
-  canManage?: boolean;
 }
 
 const typeLabel = (type: string) =>
@@ -82,7 +82,6 @@ const TYPE_CHIP: Record<
 const LocationsTable = ({
   locations,
   onEdit,
-  canManage = true,
 }: LocationsTableProps) => {
   const { toast } = useToast();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -93,7 +92,7 @@ const LocationsTable = ({
 
   const copyToClipboard = async (value: string) => {
     try {
-      await navigator.clipboard.writeText(value);
+      await copyText(value);
       toast({ title: t("Copied"), description: value });
     } catch {
       toast({
@@ -231,38 +230,36 @@ const LocationsTable = ({
       },
     ];
 
-    if (canManage) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          // Always-visible action buttons — never a dots menu.
-          <div className="flex items-center justify-end gap-1">
-            <DataTableIconActionButton
-              aria-label={t("Edit location")}
-              onClick={() => onEdit(row.original)}
-            >
-              <Pencil className="h-4 w-4" />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              aria-label={t("Delete location")}
-              onClick={() =>
-                setDeleteDialog({ open: true, location: row.original })
-              }
-            >
-              <Trash2 className="h-4 w-4" />
-            </DataTableIconActionButton>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      });
-    }
+    defs.push({
+      id: "actions",
+      header: () => <span className="sr-only">{t("Actions")}</span>,
+      cell: ({ row }) => (
+        // Always-visible action buttons — never a dots menu.
+        <div className="flex items-center justify-end gap-1">
+          <DataTableIconActionButton
+            aria-label={t("Edit location")}
+            onClick={() => onEdit(row.original)}
+          >
+            <Pencil className="h-4 w-4" />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            aria-label={t("Delete location")}
+            onClick={() =>
+              setDeleteDialog({ open: true, location: row.original })
+            }
+          >
+            <Trash2 className="h-4 w-4" />
+          </DataTableIconActionButton>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 88,
+    });
 
     return defs;
-  }, [canManage, onEdit]);
+  }, [onEdit]);
 
   const table = useReactTable({
     data: locations,
@@ -302,13 +299,11 @@ const LocationsTable = ({
         summaryLabel={t("locations")}
         rowContextMenu={(location) => (
           <>
-            {canManage ? (
-              <ContextMenuItem onSelect={() => onEdit(location)}>
-                <Pencil className="h-4 w-4" />
-                {t("Edit location")}
-              </ContextMenuItem>
-            ) : null}
-            {canManage ? <ContextMenuSeparator /> : null}
+            <ContextMenuItem onSelect={() => onEdit(location)}>
+              <Pencil className="h-4 w-4" />
+              {t("Edit location")}
+            </ContextMenuItem>
+            <ContextMenuSeparator />
             {location.code ? (
               <ContextMenuItem
                 onSelect={() => void copyToClipboard(location.code ?? "")}
@@ -334,18 +329,16 @@ const LocationsTable = ({
                 {t("Copy phone")}
               </ContextMenuItem>
             ) : null}
-            {canManage ? (
-              <>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                  onSelect={() => setDeleteDialog({ open: true, location })}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  {t("Delete location")}
-                </ContextMenuItem>
-              </>
-            ) : null}
+            <>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                onSelect={() => setDeleteDialog({ open: true, location })}
+              >
+                <Trash2 className="h-4 w-4" />
+                {t("Delete location")}
+              </ContextMenuItem>
+            </>
           </>
         )}
       >

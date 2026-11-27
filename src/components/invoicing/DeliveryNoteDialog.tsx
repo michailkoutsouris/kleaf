@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -18,12 +19,14 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { BUSINESS_PROFILE_PATH, issueFailureToast } from "@/components/invoicing/issue-failure";
 import { t } from "@/lib/i18n";
 import {
   createDeliveryNote,
   invoiceDisplayNumber,
   type DeliveryPurpose,
 } from "@/lib/invoices-storage";
+import { businessToday } from "@/lib/formats";
 
 export const DELIVERY_PURPOSE_LABELS: Record<DeliveryPurpose, string> = {
   sale: "Sale",
@@ -41,7 +44,7 @@ interface DeliveryNoteDialogProps {
   saleSummary?: ReactNode;
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = businessToday;
 
 /**
  * Issues a δελτίο αποστολής (delivery note) for a customer sale — a numbered
@@ -55,6 +58,7 @@ export function DeliveryNoteDialog({
   saleSummary,
 }: DeliveryNoteDialogProps) {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [purpose, setPurpose] = useState<DeliveryPurpose>("sale");
   const [dispatchDate, setDispatchDate] = useState(todayIso());
@@ -92,12 +96,7 @@ export function DeliveryNoteDialog({
       });
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't issue the delivery note"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      toast(issueFailureToast(t("Couldn't issue the delivery note"), error, () => navigate(BUSINESS_PROFILE_PATH)));
     } finally {
       setBusy(false);
     }
