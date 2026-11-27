@@ -18,10 +18,14 @@ import {
 const language = z.string().max(16).optional().nullable();
 const paymentMethod = z.string().max(50).optional().nullable();
 
+/** Saved as an unnumbered draft for invoices.issueInvoice to issue later. */
+const draft = z.boolean().optional().nullable();
+
 /** Fields shared by all four create*Invoice mutations. */
 const createBase = {
   ...mutationBase,
   id: idArg,
+  draft,
   language,
   issueDate: dateString.optional().nullable(),
   dueDate: dateString.optional().nullable(),
@@ -85,12 +89,17 @@ export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
   "invoices.updateInvoiceLanguage": z
     .object({ ...mutationBase, id: idArg, language: z.string().min(1).max(16) })
     .passthrough(),
-  "invoices.createCustomerSaleInvoice": z.object({ ...createBase }).passthrough(),
+  // kind: the owner's choice of invoice or receipt; left out, the customer's type picks it.
+  "invoices.createCustomerSaleInvoice": z
+    .object({ ...createBase, kind: z.enum(["invoice", "receipt"]).optional().nullable() })
+    .passthrough(),
   // Delivery note (δελτίο αποστολής): id = the customer sale's publicId.
+  "invoices.issueInvoice": z.object({ ...mutationBase, id: idArg }).passthrough(),
   "invoices.createDeliveryNote": z
     .object({
       ...mutationBase,
       id: idArg,
+      draft,
       language,
       issueDate: dateString.optional().nullable(),
       vehiclePlate: z.string().max(20).optional().nullable(),
@@ -115,6 +124,7 @@ export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       id: idArg,
+      draft,
       language,
       issueDate: dateString.optional().nullable(),
       notes: mediumText.optional().nullable(),

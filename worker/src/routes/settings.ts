@@ -5,6 +5,7 @@
 import { and, eq } from "drizzle-orm";
 
 import presetFile from "../../../data/country-presets.json";
+import { readDocumentSeries } from "../../../src/shared/business-documents";
 import { findTaxGroup, type TaxSettings } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { DEFAULT_OPENING_HOURS, TIME_RE, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../lib/schedule";
@@ -191,6 +192,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
       procurement: { poApprovalThreshold: null },
       schedule: readScheduleSettings(null),
       timeZone: readTimeZone(null),
+      documentSeries: readDocumentSeries(null),
       ...readCountrySettings(null),
       version: 0,
     };
@@ -202,6 +204,7 @@ const getSettings: RpcHandler = async ({ db, session }) => {
     procurement: readProcurementSettings(row),
     schedule: readScheduleSettings(row),
     timeZone: readTimeZone(row),
+    documentSeries: readSeries(row),
     ...readCountrySettings(row),
     version: row.version,
   };
@@ -432,6 +435,25 @@ const updateCountrySettings: RpcHandler = async (ctx) => {
   );
 };
 
+const readSeries = (row: { data?: unknown } | null) =>
+  readDocumentSeries((row?.data as { documentSeries?: unknown } | null)?.documentSeries);
+
+/** One kind's document series: its prefix and whether it restarts each year. The next number uses them. */
+const saveDocumentSeries: RpcHandler = async (ctx) => {
+  const { kind, prefix, yearlyReset } = ctx.args;
+  return runOrgMutation(
+    settingsMutation(ctx, "settings.saveDocumentSeries"),
+    writeSettings(
+      ctx,
+      (existing) => {
+        const saved = ((existing?.data as { documentSeries?: Record<string, unknown> } | null)?.documentSeries) ?? {};
+        return withData(existing, "documentSeries", { ...saved, [kind]: { prefix, yearlyReset } });
+      },
+      (row) => ({ documentSeries: readSeries(row) }),
+    ),
+  );
+};
+
 /** Puts `entry` in place of the one with its id, or at the end. */
 const putById = <T extends { id: string }>(list: unknown, entry: T): T[] => {
   const entries = Array.isArray(list) ? (list as T[]) : [];
@@ -511,6 +533,7 @@ export const settingsHandlers: Record<string, RpcHandler> = {
   "settings.updateCountrySettings": updateCountrySettings,
   "settings.saveTaxCode": saveTaxCode,
   "settings.saveTaxGroup": saveTaxGroup,
+  "settings.saveDocumentSeries": saveDocumentSeries,
 };
 
 export const settingsMutations = [
@@ -522,4 +545,5 @@ export const settingsMutations = [
   "settings.updateCountrySettings",
   "settings.saveTaxCode",
   "settings.saveTaxGroup",
+  "settings.saveDocumentSeries",
 ];
