@@ -13,6 +13,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
 import { noticeText } from "@/shared/business-documents";
 import { printedTaxes } from "@/shared/tax-engine";
+import { documentWording } from "@/shared/document-wording";
 
 interface InvoicePreviewProps {
   invoice: InvoiceRecord;
@@ -44,29 +45,8 @@ function partyDetails(
   ].filter(Boolean) as Array<{ label: string; value: string }>;
 }
 
-function templateLabels(invoice: InvoiceRecord) {
-  if (invoice.language === "en") {
-    return {
-      serialNumber: "Serial Number",
-      billedBy: "Billed By",
-      billedTo: "Billed To",
-      item: "Item",
-      qty: "Qty",
-      price: "Price",
-      total: "Total",
-    };
-  }
-
-  return {
-    serialNumber: "Σειριακός αριθμός",
-    billedBy: invoice.labels.issuer,
-    billedTo: invoice.labels.customer,
-    item: invoice.labels.description,
-    qty: invoice.labels.quantity,
-    price: invoice.labels.unitPrice,
-    total: invoice.labels.gross,
-  };
-}
+/** The template's own wording, in the document's language (src/shared/document-wording.ts). */
+const templateLabels = (invoice: InvoiceRecord) => documentWording(invoice.language).template;
 
 function PartyBlock({
   title,
@@ -117,29 +97,23 @@ const InvoicePreview = ({
   const compact = scale === "compact";
   const title = `${labels.title} ${invoiceDisplayNumber(invoice)}`;
   const template = templateLabels(invoice);
+  const totalInWords = formatInvoiceTotalInWords(invoice);
   const secondaryIdentifier =
     invoice.sourceSalePublicId || invoice.sourcePublicId || invoice.issuerSnapshot.taxId;
   const hasDiscount = Math.abs(Number(invoice.totals.discountAmount ?? 0)) > 0;
   const isDeliveryNote = invoice.documentKind === "delivery_note";
   const deliveryDetails = invoice.deliveryDetails ?? {};
+  const delivery = documentWording(invoice.language).delivery;
   const deliveryRows: Array<{ label: string; value: string }> = isDeliveryNote
     ? [
-        deliveryDetails.vehiclePlate
-          ? { label: invoice.language === "en" ? "Vehicle plate" : "Αρ. οχήματος", value: deliveryDetails.vehiclePlate }
-          : null,
-        deliveryDetails.dispatchDate
-          ? { label: invoice.language === "en" ? "Dispatch date" : "Ημ/νία αποστολής", value: deliveryDetails.dispatchDate }
-          : null,
-        deliveryDetails.loadingAddress
-          ? { label: invoice.language === "en" ? "Loading address" : "Τόπος φόρτωσης", value: deliveryDetails.loadingAddress }
-          : null,
-        deliveryDetails.unloadingAddress
-          ? { label: invoice.language === "en" ? "Unloading address" : "Τόπος παράδοσης", value: deliveryDetails.unloadingAddress }
-          : null,
+        deliveryDetails.vehiclePlate ? { label: delivery.vehiclePlate, value: deliveryDetails.vehiclePlate } : null,
+        deliveryDetails.dispatchDate ? { label: delivery.dispatchDate, value: deliveryDetails.dispatchDate } : null,
+        deliveryDetails.loadingAddress ? { label: delivery.loadingAddress, value: deliveryDetails.loadingAddress } : null,
+        deliveryDetails.unloadingAddress ? { label: delivery.unloadingAddress, value: deliveryDetails.unloadingAddress } : null,
       ].filter((row): row is { label: string; value: string } => row !== null)
     : [];
   const isCancelled = Boolean(invoice.cancelledAt);
-  const cancelledLabel = invoice.language === "en" ? "CANCELLED" : "ΑΚΥΡΩΜΕΝΟ";
+  const cancelledLabel = template.cancelled;
   const qrs = buildDocumentQrs(invoice, paymentSettings);
   const notice = noticeText(invoice.notice, invoice.language);
 
@@ -317,9 +291,7 @@ const InvoicePreview = ({
                 <figure className="flex flex-col items-center gap-1">
                   <QRCodeSVG value={qrs.payment.payload} size={72} />
                   <figcaption className="text-[9px] text-[#6b7280]">
-                    {invoice.language === "en"
-                      ? "Pay (IRIS/SEPA)"
-                      : "Πληρωμή (IRIS/SEPA)"}
+                    {template.payByQr}
                   </figcaption>
                   <span className="text-[9px] tabular-nums text-[#6b7280]">
                     {qrs.payment.rf}
@@ -380,14 +352,14 @@ const InvoicePreview = ({
               )}
             </dd>
           </dl>
-          <div className="px-6 py-5">
-            <p className="text-[11px] text-[#6b7280]">
-              {getInvoiceTotalInWordsLabel(invoice.language)}
-            </p>
-            <p className="mt-3 text-[12px] text-[#374151]">
-              {formatInvoiceTotalInWords(invoice)}
-            </p>
-          </div>
+          {totalInWords ? (
+            <div className="px-6 py-5">
+              <p className="text-[11px] text-[#6b7280]">
+                {getInvoiceTotalInWordsLabel(invoice.language)}
+              </p>
+              <p className="mt-3 text-[12px] text-[#374151]">{totalInWords}</p>
+            </div>
+          ) : null}
           </>
           )}
         </section>

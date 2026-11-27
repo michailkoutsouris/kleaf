@@ -23,6 +23,7 @@ import {
 import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
 import { noticeText } from "@/shared/business-documents";
 import { printedTaxes } from "@/shared/tax-engine";
+import { documentWording } from "@/shared/document-wording";
 
 Font.register({
   family: "Noto Sans",
@@ -337,29 +338,8 @@ function partyDetails(
   ].filter(Boolean) as Array<{ label: string; value: string }>;
 }
 
-function templateLabels(invoice: InvoiceRecord) {
-  if (invoice.language === "en") {
-    return {
-      serialNumber: "Serial Number",
-      billedBy: "Billed By",
-      billedTo: "Billed To",
-      item: "Item",
-      qty: "Qty",
-      price: "Price",
-      total: "Total",
-    };
-  }
-
-  return {
-    serialNumber: "Σειριακός αριθμός",
-    billedBy: invoice.labels.issuer,
-    billedTo: invoice.labels.customer,
-    item: invoice.labels.description,
-    qty: invoice.labels.quantity,
-    price: invoice.labels.unitPrice,
-    total: invoice.labels.gross,
-  };
-}
+/** The template's own wording, in the document's language (src/shared/document-wording.ts). */
+const templateLabels = (invoice: InvoiceRecord) => documentWording(invoice.language).template;
 
 function PartyBlock({
   title,
@@ -404,28 +384,18 @@ interface VercelLightInvoicePdfProps {
   qrs?: DocumentQrImages;
 }
 
-const DELIVERY_PURPOSE_PDF: Record<string, { en: string; el: string }> = {
-  sale: { en: "Sale", el: "Πώληση" },
-  return: { en: "Return", el: "Επιστροφή" },
-  storage: { en: "Storage", el: "Φύλαξη" },
-  internal_transfer: { en: "Internal transfer", el: "Ενδοδιακίνηση" },
-};
-
 /** Transport facts printed on δελτία αποστολής instead of payment/totals. */
 function deliveryPdfRows(invoice: InvoiceRecord) {
   const details = invoice.deliveryDetails ?? {};
-  const el = invoice.language !== "en";
+  const wording = documentWording(invoice.language).delivery;
+  const purpose = (details.purpose ?? "sale") as keyof typeof wording.purposes;
   const rows: Array<{ label: string; value: string }> = [];
-  if (details.vehiclePlate)
-    rows.push({ label: el ? "Αρ. οχήματος" : "Vehicle plate", value: details.vehiclePlate });
-  const purpose = DELIVERY_PURPOSE_PDF[details.purpose ?? "sale"];
-  rows.push({ label: el ? "Σκοπός διακίνησης" : "Movement purpose", value: el ? purpose.el : purpose.en });
+  if (details.vehiclePlate) rows.push({ label: wording.vehiclePlate, value: details.vehiclePlate });
+  rows.push({ label: wording.movementPurpose, value: wording.purposes[purpose] ?? wording.purposes.sale });
   if (details.dispatchDate)
-    rows.push({ label: el ? "Ημ/νία αποστολής" : "Dispatch date", value: formatInvoiceDate(details.dispatchDate, invoice.language) });
-  if (details.loadingAddress)
-    rows.push({ label: el ? "Τόπος φόρτωσης" : "Loading address", value: details.loadingAddress });
-  if (details.unloadingAddress)
-    rows.push({ label: el ? "Τόπος παράδοσης" : "Unloading address", value: details.unloadingAddress });
+    rows.push({ label: wording.dispatchDate, value: formatInvoiceDate(details.dispatchDate, invoice.language) });
+  if (details.loadingAddress) rows.push({ label: wording.loadingAddress, value: details.loadingAddress });
+  if (details.unloadingAddress) rows.push({ label: wording.unloadingAddress, value: details.unloadingAddress });
   return rows;
 }
 
@@ -434,6 +404,7 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
   const currency = invoice.totals.currency || invoice.currency;
   const title = `${labels.title} ${invoiceDisplayNumber(invoice)}`;
   const template = templateLabels(invoice);
+  const totalInWords = formatInvoiceTotalInWords(invoice);
   const secondaryIdentifier =
     invoice.sourceSalePublicId || invoice.sourcePublicId || invoice.issuerSnapshot.taxId;
   const hasDiscount = Math.abs(Number(invoice.totals.discountAmount ?? 0)) > 0;
@@ -583,7 +554,7 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
                 <View style={styles.qrItem}>
                   <Image src={qrs.paymentDataUrl} style={styles.qrImage} />
                   <Text style={styles.qrCaption}>
-                    {invoice.language === "en" ? "Pay (IRIS/SEPA)" : "Πληρωμή (IRIS/SEPA)"}
+                    {template.payByQr}
                   </Text>
                   {qrs.paymentRf ? (
                     <Text style={styles.qrCaption}>{qrs.paymentRf}</Text>
@@ -642,14 +613,14 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
               </Text>
             </View>
 
-            <View style={styles.wordsBlock}>
-              <Text style={styles.wordsLabel}>
-                {getInvoiceTotalInWordsLabel(invoice.language)}
-              </Text>
-              <Text style={styles.wordsValue}>
-                {formatInvoiceTotalInWords(invoice)}
-              </Text>
-            </View>
+            {totalInWords ? (
+              <View style={styles.wordsBlock}>
+                <Text style={styles.wordsLabel}>
+                  {getInvoiceTotalInWordsLabel(invoice.language)}
+                </Text>
+                <Text style={styles.wordsValue}>{totalInWords}</Text>
+              </View>
+            ) : null}
             </>
             )}
           </View>
@@ -658,7 +629,7 @@ const VercelLightInvoicePdf = ({ invoice, qrs }: VercelLightInvoicePdfProps) => 
         {invoice.cancelledAt ? (
           <View style={styles.cancelledOverlay} fixed>
             <Text style={styles.cancelledStamp}>
-              {invoice.language === "en" ? "CANCELLED" : "ΑΚΥΡΩΜΕΝΟ"}
+              {template.cancelled}
             </Text>
           </View>
         ) : null}

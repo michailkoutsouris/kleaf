@@ -1009,6 +1009,8 @@ export const quotes = sqliteTable(
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
     notice: text({ mode: "json" }),
     createdByUserId: text(),
+    // The language the quote is written in (src/shared/document-wording.ts); null reads as Greek.
+    language: text(),
   },
   (t) => [
     index("quotes_org").on(t.organizationId),

@@ -455,8 +455,8 @@ catalog item's `vatRate`. A payment is the sale's
 `receivables.getAging` groups what is open by customer and age bucket on the
 business date. `receivables.getReminder({ customerId, language })` is a read
 that prepares a payment reminder (the address on file, a subject and a body
-naming the customer and what they owe, in the document language, `el` or
-`en`) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
+naming the customer and what they owe, in the document language, one of the
+interface's six) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
 email draft (`korvinDesktop.emailDraft` with no document: a `mailto:` draft)
 or prints it as a letter (the `korvin-print-only` sheet). Nothing is sent. The
 Sales page's read is `pageData.getReportsPageData`, and the calendar shows
@@ -546,7 +546,12 @@ issued one (`createCreditNote`: it copies the original's lines, totals and
 customer and references it by `relatedInvoicePublicId`; one per document,
 never for a credit note, a delivery note, a draft or a cancelled document), a
 delivery note with its status (`createDeliveryNote`, `updateDeliveryStatus`),
-the document language and removal. Each create takes `draft: true` to save the document
+the document language and removal. A document (and a quote, by its
+`language`) is in any of the interface's six languages; its fixed wording,
+from the labels it snapshots to the PDF, print, email-draft and reminder
+templates, is `src/shared/document-wording.ts`, one block per language, and
+nothing else hard-codes a language (the amount in words prints only for Greek
+and English, which have number words). Each create takes `draft: true` to save the document
 unnumbered with no issuer details, whatever the business profile holds;
 `invoices.issueInvoice` issues a draft. Issuing (a create without `draft`, or
 `issueInvoice`) needs the business profile's company name, street, city,

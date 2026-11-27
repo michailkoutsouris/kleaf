@@ -8,6 +8,7 @@ import {
 } from "@/lib/query-client";
 import { INVENTORY_STOCK_RPC_QUERIES } from "@/lib/storage";
 import { LISTING_RPC_QUERIES, RENTAL_RPC_QUERIES } from "@/lib/vehicles-storage";
+import type { DocumentLanguage } from "@/shared/document-wording";
 
 export type InvoiceSourceType =
   | "customer_sale"
@@ -40,7 +41,7 @@ export type DeliveryDetails = {
 };
 
 type InvoiceTemplate = "vercel_light";
-export type InvoiceLanguage = "el" | "en";
+export type InvoiceLanguage = DocumentLanguage;
 export type InvoicePaymentMethod = "cash" | "card" | "transfer" | "other";
 
 export type InvoicePartySnapshot = {

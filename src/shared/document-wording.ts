@@ -83,6 +83,7 @@ const en = {
     purposes: { sale: "Sale", return: "Return", storage: "Storage", internal_transfer: "Internal transfer" },
   },
   email: {
+    greeting: (name: string) => `Hello ${name},`,
     body: (customer: string | undefined, document: string, issuer: string) =>
       `Dear ${customer || "customer"},\n\nPlease find attached ${document}.\n\n${issuer}`,
     quote: (number: string, total: string, validUntil: string | null) =>
@@ -166,6 +167,7 @@ const el: DocumentWording = {
     purposes: { sale: "Πώληση", return: "Επιστροφή", storage: "Φύλαξη", internal_transfer: "Ενδοδιακίνηση" },
   },
   email: {
+    greeting: (name) => `Αγαπητέ/ή ${name},`,
     body: (customer, document, issuer) => `Αγαπητέ/ή ${customer || "πελάτη"},\n\nΕπισυνάπτεται ${document}.\n\n${issuer}`,
     quote: (number, total, validUntil) =>
       validUntil
@@ -246,6 +248,7 @@ const de: DocumentWording = {
     purposes: { sale: "Verkauf", return: "Rücksendung", storage: "Lagerung", internal_transfer: "Interne Umlagerung" },
   },
   email: {
+    greeting: (name) => `Guten Tag ${name},`,
     body: (customer, document, issuer) =>
       `${customer ? `Guten Tag ${customer}` : "Guten Tag"},\n\nanbei erhalten Sie ${document}.\n\n${issuer}`,
     quote: (number, total, validUntil) =>
@@ -327,6 +330,7 @@ const fr: DocumentWording = {
     purposes: { sale: "Vente", return: "Retour", storage: "Stockage", internal_transfer: "Transfert interne" },
   },
   email: {
+    greeting: (name) => `Bonjour ${name},`,
     body: (customer, document, issuer) =>
       `${customer ? `Bonjour ${customer}` : "Bonjour"},\n\nVeuillez trouver ci-joint ${document}.\n\n${issuer}`,
     quote: (number, total, validUntil) =>
@@ -408,6 +412,7 @@ const es: DocumentWording = {
     purposes: { sale: "Venta", return: "Devolución", storage: "Almacenamiento", internal_transfer: "Traslado interno" },
   },
   email: {
+    greeting: (name) => `Estimado/a ${name}:`,
     body: (customer, document, issuer) => `Estimado/a ${customer || "cliente"}:\n\nAdjuntamos ${document}.\n\n${issuer}`,
     quote: (number, total, validUntil) =>
       validUntil
@@ -488,6 +493,7 @@ const it: DocumentWording = {
     purposes: { sale: "Vendita", return: "Reso", storage: "Deposito", internal_transfer: "Trasferimento interno" },
   },
   email: {
+    greeting: (name) => `Gentile ${name},`,
     body: (customer, document, issuer) => `Gentile ${customer || "cliente"},\n\nin allegato trova ${document}.\n\n${issuer}`,
     quote: (number, total, validUntil) =>
       validUntil

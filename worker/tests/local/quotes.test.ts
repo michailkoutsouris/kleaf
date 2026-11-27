@@ -152,6 +152,23 @@ async function widgetQuote() {
   return { ...file, steel, quote, saleMovements };
 }
 
+describe("a quote's language (SPE-9)", () => {
+  it("is chosen for the quote, kept through edits, and refused when the app has no wording for it", async () => {
+    const { service, customer, consulting } = await quotesFile();
+    const items = [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }];
+
+    const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, language: "fr", items });
+    expect(quote.language).toBe("fr");
+    expect((await mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: customer.publicId, items })).language).toBe("fr");
+    expect((await mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: customer.publicId, language: "it", items })).language).toBe("it");
+    // A quote saved without one is in Greek, as documents always were.
+    expect((await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items })).language).toBe("el");
+    await expect(mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, language: "pt", items })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+  });
+});
+
 describe("converting an accepted quote", () => {
   it("creates exactly one customer sale, and a repeat with the same or a fresh client mutation id returns it", async () => {
     const { service, path, steel, quote, saleMovements } = await widgetQuote();

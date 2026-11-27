@@ -326,7 +326,7 @@ describe("a business file LM Korvin can't use", () => {
 
 describe("upgrading to records that keep their currency", () => {
   it("gives the sales and register closures made before it the business currency they were made in (SPE-12)", async () => {
-    const before = LATEST - 1; // the chain before 0034_record_currency
+    const before = journal.entries.findIndex((entry) => entry.tag === "0034_record_currency"); // the chain before it
     const path = join(await tempFolder(), "Pounds.korvin");
     const older = service(await migrationChain(before));
     await older.create(path, PASSPHRASE);

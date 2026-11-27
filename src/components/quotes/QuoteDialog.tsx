@@ -37,7 +37,8 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
 import { NUMERIC_DATE } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { getLanguage, t } from "@/lib/i18n";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { getResolvedPrices, type ResolvedPricesResult } from "@/lib/price-lists-storage";
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
@@ -45,6 +46,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { createCatalogItem, type Customer } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
+import type { DocumentLanguage } from "@/shared/document-wording";
 import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
 
 type CustomerOption = {
@@ -97,6 +99,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
 
   const [customerId, setCustomerId] = useState("");
   const [validUntil, setValidUntil] = useState("");
+  const [language, setLanguage] = useState<DocumentLanguage>(getLanguage());
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<LineRow[]>([{ ...emptyLine }]);
   const [busy, setBusy] = useState(false);
@@ -136,11 +139,13 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     if (quote) {
       setCustomerId(quote.customerPublicId ?? "");
       setValidUntil(quote.validUntil ?? "");
+      setLanguage(quote.language ?? "el");
       setNotes(quote.notes ?? "");
       // Line rows are filled from the full quote below.
     } else {
       setCustomerId("");
       setValidUntil("");
+      setLanguage(getLanguage());
       setNotes("");
       setRows([{ ...emptyLine }]);
     }
@@ -240,6 +245,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
         id: quote?.id,
         customerId: customerId || undefined,
         validUntil: validUntil || undefined,
+        language,
         notes: notes.trim() || undefined,
         items: validRows.map((r) => ({
           catalogItemId: r.catalogItemId,
@@ -366,6 +372,21 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
               value={validUntil}
               onChange={setValidUntil}
             />
+            <Field>
+              <FieldLabel htmlFor="quote-language">{t("Document language")}</FieldLabel>
+              <Select value={language} onValueChange={(value) => setLanguage(value as DocumentLanguage)}>
+                <SelectTrigger id="quote-language">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
           </div>
 
           <LineItemSectionShell
