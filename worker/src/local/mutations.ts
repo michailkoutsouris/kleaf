@@ -14,15 +14,11 @@ import { mutationReceipts } from "./schema";
 export type MutationIsolation = "read-committed" | "serializable";
 export type MutationVersionPolicy = "not-applicable" | "optional" | "required";
 
-export type ExternalEffectDeclaration = {
-  kind: string;
-  delivery: "transactional-outbox";
-};
-
 export type MutationPolicy = {
   isolation: MutationIsolation;
   versionPolicy: MutationVersionPolicy;
-  externalEffects: "none" | readonly ExternalEffectDeclaration[];
+  /** Nothing a mutation does reaches outside the computer. */
+  externalEffects: "none";
 };
 
 export type MutationResult<T> = {
@@ -116,26 +112,11 @@ export function validatePolicy(args: CommonMutationArgs) {
   }
 
   if (args.policy.externalEffects !== "none") {
-    if (
-      !Array.isArray(args.policy.externalEffects) ||
-      args.policy.externalEffects.length === 0
-    ) {
-      throw new RpcError({
-        status: 500,
-        code: "INVALID_MUTATION_POLICY",
-        message: "External-effect mutations must declare at least one outbox effect.",
-      });
-    }
-    const effects = args.policy.externalEffects as readonly ExternalEffectDeclaration[];
-    for (const effect of effects) {
-      if (!effect.kind.trim() || effect.delivery !== "transactional-outbox") {
-        throw new RpcError({
-          status: 500,
-          code: "INVALID_MUTATION_POLICY",
-          message: "External effects must use the transactional outbox.",
-        });
-      }
-    }
+    throw new RpcError({
+      status: 500,
+      code: "INVALID_MUTATION_POLICY",
+      message: "A mutation cannot declare an external effect.",
+    });
   }
 
   return { operationName, clientMutationId };
