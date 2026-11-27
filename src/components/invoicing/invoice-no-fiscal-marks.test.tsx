@@ -43,7 +43,7 @@ const invoice = (language: "el" | "en") =>
     sourceType: "customer_sale",
     sourcePublicId: recorded.saleId,
     sourceSalePublicId: recorded.saleId,
-    documentKind: "retail_receipt",
+    documentKind: "receipt",
     mydataDocType: "11.1",
     // Web-era transmission fields an old record could still carry.
     mydataStatus: "submitted",

@@ -8,6 +8,9 @@ import { join } from "node:path";
 
 import { createBusinessFile, goTo, launch, rpc, workspace } from "./app";
 
+/** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
+const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
 
@@ -40,6 +43,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
     }
   });
   const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
+  await mutate("businessProfile.saveBusinessProfile", PROFILE);
   await mutate("locations.upsertLocation", { name: "Garage", type: "garage" });
   const customer = await mutate("customers.upsertCustomer", { fullName: "Nikos Papadopoulos", country: "GRC" });
   const part = await mutate("inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5, sellingPrice: 10 });

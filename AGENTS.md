@@ -551,8 +551,8 @@ undoing a sale's recording waits while one covers it. The window
 (`FiscalDocumentsDialog`, from the Sales and Invoicing rows) labels every
 record "Entered by you, not verified", and no wording says a tax authority
 confirmed it. The app's own business documents never print an authority mark,
-a tax-authority QR code or a fiscal document-type code (`mydataDocType` stays
-stored for the kind, never printed): `renderDocumentPdf` makes the PDF the
+a tax-authority QR code or a fiscal document-type code (`mydataDocType`, which
+new documents no longer store, is never printed): `renderDocumentPdf` makes the PDF the
 Invoicing page saves and emails, and Print shows the same document on the
 print sheet (`InvoicePreview`). Tests:
 `worker/tests/local/fiscal-documents.test.ts`,

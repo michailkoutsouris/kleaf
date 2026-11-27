@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
+import { PROFILE } from "./document-fixture";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -36,6 +37,7 @@ async function salesFile() {
   const file = await freshBusinessFile();
   const { service } = file;
   await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+  await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
   await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
   const coffee = await mutate(service, "catalog.upsertCatalogItem", {
     customName: "Coffee",

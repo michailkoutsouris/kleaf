@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
+import { PROFILE } from "./document-fixture";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -28,6 +29,7 @@ async function workshop() {
   const file = await freshBusinessFile();
   const { service } = file;
   await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
+  await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
   await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",
@@ -134,7 +136,7 @@ describe("repair orders on the business file", () => {
     const args = { id: order.id, paymentMethod: "cash", clientMutationId: crypto.randomUUID() };
     const invoice = await call(service, "invoices.createRepairOrderInvoice", args);
     expect(invoice.id).toMatch(/^INV-/);
-    expect(invoice).toMatchObject({ documentKind: "service_invoice", sourceType: "vehicle_repair_order", documentNumber: "TPY-00001" });
+    expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_repair_order", documentNumber: "INV-00001" });
     expect(invoice.totals.grossAmount).toBe(86.8);
     expect(invoice.lineItems).toHaveLength(2);
     expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).status).toBe("invoiced");
