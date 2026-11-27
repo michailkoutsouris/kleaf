@@ -4,7 +4,7 @@
 // like any other surface. Bind it to localhost only: there is no sign-in.
 import { createServer } from "node:http";
 
-import { isRpcError } from "../lib/rpc-error";
+import { toRpcError } from "../lib/rpc-error";
 import type { ChangeSource } from "../routes/types";
 import type { LocalService } from "./service";
 
@@ -41,12 +41,8 @@ export async function handleApiRequest(
     const file = result as { mimeType: string; data: string };
     return { status: 200, body: Buffer.from(file.data, "base64"), contentType: file.mimeType };
   } catch (error) {
-    if (isRpcError(error)) return { status: error.status, body: error.toJSON() };
-    console.error(`[api] ${name} failed:`, error);
-    return {
-      status: 500,
-      body: { status: 500, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again." },
-    };
+    const failure = toRpcError(error, `[api] ${name}`);
+    return { status: failure.status, body: failure.toJSON() };
   }
 }
 
