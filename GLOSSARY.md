@@ -26,6 +26,10 @@ _Avoid_: app lock, file lock, log out
 **Recovery key**  
 A printed secret that unlocks a business file or its backups when the passphrase is lost.
 
+**Sample business file**  
+A business file of made-up records in every module, for developing and testing, opened with a published sample-only passphrase and recovery key.  
+_Avoid_: demo data, test database
+
 **Staff member**  
 A person recorded by a business for operational purposes such as shifts or repair assignments. Recording a staff member grants no access to the business file.
 
