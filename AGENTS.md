@@ -514,6 +514,27 @@ Closures are on the Register Closure calendar. The dashboard read
 `worker/tests/local/register-closures.test.ts`, the closure case in
 `calendar.test.ts` and `desktop/e2e/register-closures.spec.ts`.
 
+**Accommodation bookings** (`routes/bookings.ts`, BKG-, spec story 108) run
+on the business file: the guest (country and phone normalised, an unknown
+country refused), the stay, its nights and guests, what the guest paid, the
+fees, the host's earnings and one per-stay tourist or city tax
+(`touristTax`, the Greek climate fee before), each stored as given and
+rounded to the cent; a booking that names no currency takes the business
+currency. The accommodation page's read is `pageData.getAccommodationPageData`
+(the live bookings, latest check-in first, with the total and confirmed
+counts), and the Accommodation calendar shows each stay from check-in to
+check-out. The window names the tax with the business file's `touristTax`
+wording in the interface language (Greece: the climate resilience fee), else
+the neutral "Tourist or city tax" (`useTouristTaxLabel`). The retired
+platform integrations' tables (accommodation config, tax and myDATA
+submissions, platform credentials, sync logs, webhooks, webhook events,
+processed emails, booking documents) are not in the business file, so a
+deletion touches only the booking; the myDATA submission flags and their
+delete guard went with them. Bookings are in History and undo there. Tests:
+`worker/tests/local/bookings.test.ts`, the booking case in `calendar.test.ts`,
+`src/lib/bookings-routing.test.ts`, `src/components/bookings/BookingDialog.test.tsx`
+and `desktop/e2e/bookings.spec.ts`.
+
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
 run on the business file. A staff member is an ordinary record and grants no
 access. Working hours, bookable services and per-service overrides are JSON
@@ -532,7 +553,8 @@ calendar (`CLS-`: title, colour, shown by default). `calendar.upsertCalendar`
 and `calendar.deleteCalendar` edit local calendars, and an event saved with
 `newCalendarTitle` creates one; a local calendar with live events refuses
 deletion (`DELETE_BLOCKED`). The projection shows records only from modules
-on the business file (customers so far). Leads (`LED-`) move through new,
+on the business file (customers, sales, register closures, appointments and
+bookings so far). Leads (`LED-`) move through new,
 contacted, offer, won and lost, each stage change logged as a lead activity
 (`LDA-`); `crm.convertLead` creates one customer (a repeated conversion
 returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
@@ -928,8 +950,7 @@ orders. Do not reintroduce a `/core` page or older labels.
 Public ID prefixes: Customers `CUS-`, items `ITM-`, POs `POR-`/`POI-`, vehicles
 `VEH-`, repair orders `ROR-`/`ROI-`, appointments `APT-`, vehicle listings `VSL-`,
 rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, calendar `CAL-`, calendar
-sources `CLS-`, leads `LED-`, lead activities `LDA-`, agent grants `AGT-`, bookings `BKG-`, platform
-credentials `PLC-`, saved reports `RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
+sources `CLS-`, leads `LED-`, lead activities `LDA-`, agent grants `AGT-`, bookings `BKG-`, saved reports `RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
 Preserve string public IDs; don't coerce them to numbers.
 
 ## Locations (`/operations/locations`): mandatory everywhere
@@ -984,9 +1005,10 @@ code path. See `data/README.md`.
   (`BUSINESS_CURRENCY_REQUIRED`) before writing anything, then copies the
   preset into the settings row once: the currency, `pricesIncludeTax`,
   `taxCodes`, `taxGroups`, `defaultTaxGroup`, `taxId` (label, prefix, format,
-  checksum), `documentValidity` (the flag and the notice, with `on: true`)
-  and `documentTitles`, beside `country`. The business time zone is the
-  computer's, not the preset's hint.
+  checksum), `documentValidity` (the flag and the notice, with `on: true`),
+  `documentTitles` and `touristTax` (the tourist tax's local name, `{ label }`
+  by language), beside `country`. The business time zone is the computer's,
+  not the preset's hint.
 - `settings.getSettings` returns them (null in a business file from before
   setup asked). `settings.updateCountrySettings` replaces any of them, each
   given field whole (every tax group must name existing codes, and the default
