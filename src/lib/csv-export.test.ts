@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { buildCsvContent, type CsvFormat } from "./csv-export";
 
 const parse = (content: string, separator: string) =>
-  Papa.parse<string[]>(content.replace(/^﻿/, ""), { delimiter: separator, skipEmptyLines: true }).data;
+  Papa.parse<string[]>(content.replace(/^\ufeff/, ""), { delimiter: separator, skipEmptyLines: true }).data;
 
 describe("spreadsheet formula injection", () => {
   it("neutralises text cells that begin with a formula trigger", () => {
@@ -56,6 +56,6 @@ describe("separators and decimals", () => {
   it("writes a semicolon file with comma decimals as accountants' software in much of Europe reads it", () => {
     const content = buildCsvContent(["Net", "Tax"], [[1234.56, 0.5]], { separator: ";", decimal: "," });
 
-    expect(content).toBe("﻿Net;Tax\r\n1234,56;0,5\r\n");
+    expect(content).toBe("\ufeffNet;Tax\r\n1234,56;0,5\r\n");
   });
 });
