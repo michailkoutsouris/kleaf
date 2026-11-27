@@ -58,7 +58,7 @@ type StoredTaxes = { taxGroupId: string | null; netAmount: number | null; taxAmo
 /** A document line carrying the taxes its source line was saved with. */
 function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount" | "grossAmount">, stored: StoredTaxes): LineSnapshot {
   const taxes = (stored.taxes as LineTax[] | null) ?? [];
-  // shortcut: vatRate adds up the taxed codes' rates (approximate for an applyOnTop group) for the accountant export's breakdown by rate; key that breakdown by tax code when a compound-tax country needs it.
+  // vatRate adds up the taxed codes' rates (approximate for an applyOnTop group): the one rate a line shows; the accountant export reads the codes themselves.
   const vatRate = taxes.reduce((sum, tax) => sum + (tax.amount ? tax.rate : 0), 0);
   return {
     ...line, vatRate, taxGroupId: stored.taxGroupId, taxes,

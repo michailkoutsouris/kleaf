@@ -3,7 +3,20 @@
 // (src/lib/accountant-export.ts). Nothing is sent anywhere.
 import { rpcApi, rpcQuery } from "@/lib/rpc-client";
 
+import type { TaxKind, Wording } from "@/shared/tax-engine";
+
 import type { FiscalDocumentChannel } from "./fiscal-documents-storage";
+
+/**
+ * One column of the tax breakdown: a tax code at its rate, or, for a line from
+ * before the tax engine, its one rate (no label or kind).
+ */
+export interface TaxColumn {
+  key: string;
+  label: Wording | null;
+  rate: number;
+  kind: TaxKind | null;
+}
 
 /** A recorded fiscal document as the owner entered it; never verified. */
 export interface RecordedFiscalDocument {
@@ -19,6 +32,7 @@ export interface SalesJournalRow {
   kind: string;
   customerName: string;
   customerTaxId: string;
+  /** Net and tax per tax column, by its key. */
   vatBreakdown: Record<string, { net: number; vat: number }>;
   netAmount: number;
   vatAmount: number;
@@ -42,10 +56,10 @@ export interface ExpenseJournalRow {
   status: string;
 }
 
-/** One currency's output tax per rate against its input tax. */
+/** One currency's output tax per tax column against its input tax. */
 export interface TaxSummary {
   currency: string;
-  sales: Array<{ rate: number; net: number; vat: number }>;
+  sales: Array<TaxColumn & { net: number; vat: number }>;
   salesTotals: { net: number; vat: number; gross: number };
   purchases: { net: number; vat: number; total: number; count: number };
 }

@@ -14,6 +14,14 @@
 // its tax is backed out and the net is the gross minus that tax.
 
 export type TaxKind = "standard" | "reduced" | "zero" | "exempt" | "reverse-charge";
+/** Each tax kind's name, a translation key for t(). */
+export const TAX_KIND_LABELS: Record<TaxKind, string> = {
+  standard: "Standard",
+  reduced: "Reduced",
+  zero: "Zero-rated",
+  exempt: "Exempt",
+  "reverse-charge": "Reverse charge",
+};
 /** Text keyed by language code, as the country presets carry it. */
 export type Wording = Record<string, string>;
 export type TaxCode = { id: string; label: Wording; rate: number; kind: TaxKind; note: Wording; applyOnTop: boolean };

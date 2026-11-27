@@ -156,13 +156,13 @@ describe("totals never mix currencies", () => {
     expect(exp.taxSummary).toEqual([
       {
         currency: "EUR",
-        sales: [{ rate: 20, net: 100, vat: 20 }],
+        sales: [{ key: "20", label: null, rate: 20, kind: null, net: 100, vat: 20 }],
         salesTotals: { net: 100, vat: 20, gross: 120 },
         purchases: { net: 40, vat: 8, total: 48, count: 1 },
       },
       {
         currency: "USD",
-        sales: [{ rate: 20, net: 250, vat: 50 }],
+        sales: [{ key: "20", label: null, rate: 20, kind: null, net: 250, vat: 50 }],
         salesTotals: { net: 250, vat: 50, gross: 300 },
         purchases: { net: 70, vat: 14, total: 84, count: 1 },
       },
