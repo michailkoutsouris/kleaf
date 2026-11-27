@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage } from "./i18n";
+import { en } from "./translations/en";
 
 import {
   billSchema,
@@ -14,7 +16,34 @@ import {
   supplierSchema,
   userPreferencesPatchSchema,
   validateInput,
+  validationIssues,
 } from "@/lib/validation";
+
+describe("validation messages", () => {
+  afterEach(() => setLanguage("en"));
+
+  // Every message a schema here can show is a translation key, so all six languages carry it.
+  it("are all keys of the translation files", () => {
+    const source = readFileSync("src/lib/validation.ts", "utf8");
+    const messages = [...source.matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+      .map(([, text]) => JSON.parse(`"${text}"`) as string)
+      .filter((text) => /^[A-Z].* /.test(text));
+
+    expect([...new Set(messages)].filter((message) => !(message in en))).toEqual([]);
+  });
+
+  it("show in the interface language", () => {
+    setLanguage("de");
+    const issues = validationIssues(customerSchema, {
+      customer_type: "individual",
+      full_name: "Anna Konstantinou",
+      email: "not-an-email",
+      country: "GRC",
+    });
+
+    expect(issues).toContainEqual({ field: "email", message: "Ungültiges E-Mail-Format" });
+  });
+});
 
 describe("serviceAppointmentSchema", () => {
   it("accepts a universal service and staff booking without a vehicle", () => {
