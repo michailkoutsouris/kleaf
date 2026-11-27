@@ -507,6 +507,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
     });
     const quote = await mutate("quotes.upsertQuote", {
       customerId: customer.publicId,
+      language: "en",
       validUntil: "2030-12-31",
       items: [{ catalogItemId: work.id, quantity: 2, unitPrice: 100, vatRate: 24 }],
     });
@@ -540,7 +541,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
     const mailto = new URL(opened[0]);
     expect(mailto.protocol).toBe("mailto:");
     expect(mailto.pathname).toBe("ivan@example.test");
-    // The quote's title is the Greek preset's, in the interface language.
+    // The quote's title is the Greek preset's, in the quote's own language.
     expect(mailto.searchParams.get("subject")).toBe("Quote / Pro-forma invoice QUO-00001 · Κήπος Παπαδόπουλος");
     expect(mailto.searchParams.get("body")).toContain("Hello Иван Петров,");
     expect(mailto.searchParams.get("body")).toContain("Please find attached our quote QUO-00001 for ");
