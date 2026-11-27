@@ -27,6 +27,8 @@ export const priceListsSchemas: Record<string, z.ZodTypeAny> = {
       id: optionalIdArg,
       name: z.string().min(1).max(200),
       adjustmentPercent: z.number().min(-100).max(1000).optional().nullable(),
+      // Left out, a new list takes the business default and an edit keeps the list's.
+      pricesIncludeTax: z.boolean().optional(),
       notes: z.string().max(2000).optional().nullable(),
       items: z.array(tier).max(2000).optional().nullable(),
     })

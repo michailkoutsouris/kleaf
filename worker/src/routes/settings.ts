@@ -81,6 +81,14 @@ export const readTaxSettings = async (db: Db, organizationId: string): Promise<T
   return { taxCodes: taxCodes ?? [], taxGroups: taxGroups ?? [], defaultTaxGroup };
 };
 
+/**
+ * Whether base catalog prices include tax: the business default the country
+ * preset seeded. A business file from before setup asked keeps them
+ * tax-included, as sales always treated them.
+ */
+export const readPricesIncludeTax = async (db: Db, organizationId: string): Promise<boolean> =>
+  readCountrySettings(await findForOrg(db, organizationId)).pricesIncludeTax !== false;
+
 /** A record's tax group as saved: null for none (blank), else a group the business file has (400 otherwise). */
 export async function requireTaxGroup(db: Db, organizationId: string, id: unknown): Promise<string | null> {
   if (id == null || String(id).trim() === "") return null;

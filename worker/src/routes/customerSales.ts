@@ -11,7 +11,6 @@ import {
   findTaxGroup,
   lineTaxGroupId,
   roundMoney,
-  SALE_PRICES_INCLUDE_TAX,
   type LineTax,
 } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
@@ -43,6 +42,7 @@ import {
 import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
 import { mapCustomer } from "./pageData";
+import { resolveCustomerPrices } from "./priceLists";
 import { readTaxSettings } from "./settings";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
@@ -147,6 +147,8 @@ interface PreparedItem {
 /**
  * Checks the lines and runs the tax engine on each: its group is the line's
  * own, else the customer's, else the catalog item's, else the business default.
+ * Its price includes tax or not as the price oracle says for the customer's
+ * list (or, for a catalog price, the business default), at the time of saving.
  */
 async function prepareSaleItems(
   db: Db,
@@ -158,6 +160,7 @@ async function prepareSaleItems(
     throw new HttpError(400, "At least one product/service item is required");
   }
   const taxSettings = await readTaxSettings(db, orgId);
+  const { prices } = await resolveCustomerPrices(db, orgId, customer?.publicId, rawItems);
   const items: PreparedItem[] = [];
   for (const [index, raw] of rawItems.entries()) {
     const catalog = await getProduct(db, orgId, String(raw.catalogItemId));
@@ -172,7 +175,7 @@ async function prepareSaleItems(
     if (amount <= 0) throw new HttpError(400, `Line total must be positive for item #${index + 1}`);
     const groupId = lineTaxGroupId(taxSettings, raw.taxGroupId, customer?.taxGroupId, catalog.taxGroupId);
     if (groupId && !findTaxGroup(taxSettings, groupId)) throw new HttpError(400, `The tax group does not exist: ${groupId}`);
-    const taxed = computeLineTaxes(taxSettings, { amount, pricesIncludeTax: SALE_PRICES_INCLUDE_TAX, taxGroupId: groupId });
+    const taxed = computeLineTaxes(taxSettings, { amount, pricesIncludeTax: prices[index].pricesIncludeTax, taxGroupId: groupId });
     items.push({
       requestedItemId: raw.id,
       requestedStockImpactId: raw.stockImpactId,

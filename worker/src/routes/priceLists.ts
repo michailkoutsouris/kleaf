@@ -24,6 +24,7 @@ import {
   type PriceListItem,
 } from "../local/schema";
 import { HttpError } from "../session";
+import { readPricesIncludeTax } from "./settings";
 import type { LocalRpcHandler } from "./types";
 
 const money = (v: unknown): number => Math.round(Number(v) * 100) / 100;
@@ -84,6 +85,7 @@ function listResponse(row: PriceList, tiers: PriceListItem[]) {
     version: row.version,
     name: row.name,
     adjustmentPercent: row.adjustmentPercent == null ? 0 : Number(row.adjustmentPercent),
+    pricesIncludeTax: row.pricesIncludeTax,
     notes: row.notes,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -158,16 +160,18 @@ const upsertPriceList: LocalRpcHandler = async ({ pool, session, args }) => {
       const now = Date.now();
       const existing = requestedId ? await findList(tx, orgId, requestedId) : null;
       if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Price list not found");
+      const pricesIncludeTax: boolean =
+        args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? (await readPricesIncludeTax(tx, orgId));
       const publicId = existing?.publicId ?? await allocatePublicId("priceLists", async (candidate) => (await findList(tx, orgId, candidate)) !== null);
       // History keeps the tiers with the list, so undoing an edit puts them back (local/reverse.ts).
       const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, orgId, [publicId])).items } : null;
       if (existing) {
         const version = expectedVersion ?? existing.version;
-        const rows = await tx.update(priceLists).set({ ...fields, updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(priceLists.version) }).where(and(eq(priceLists.organizationId, orgId), eq(priceLists.publicId, publicId), eq(priceLists.version, version), isNull(priceLists.deletedAt))).returning();
+        const rows = await tx.update(priceLists).set({ ...fields, pricesIncludeTax, updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(priceLists.version) }).where(and(eq(priceLists.organizationId, orgId), eq(priceLists.publicId, publicId), eq(priceLists.version, version), isNull(priceLists.deletedAt))).returning();
         await resolveConditionalWrite({ updated: rows, expectedVersion: version, loadCurrent: () => findList(tx, orgId, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
         await tx.update(priceListItems).set({ deletedAt: now, deletedByUserId: userId, updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(priceListItems.version) }).where(and(eq(priceListItems.organizationId, orgId), eq(priceListItems.priceListPublicId, publicId), isNull(priceListItems.deletedAt)));
       } else {
-        await tx.insert(priceLists).values({ organizationId: orgId, publicId, ...fields, createdByUserId: userId, createdAt: now, ...buildCreateSyncFields({ now, userId, syncId: args.syncId }) });
+        await tx.insert(priceLists).values({ organizationId: orgId, publicId, ...fields, pricesIncludeTax, createdByUserId: userId, createdAt: now, ...buildCreateSyncFields({ now, userId, syncId: args.syncId }) });
       }
       for (const tier of tiers) {
         const tierPublicId = await allocatePublicId("priceListItems", async () => false);
@@ -204,16 +208,23 @@ const deletePriceList: LocalRpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-/** Price oracle for the sale/quote dialogs: resolve unit prices for a
- *  customer's assigned list across a set of (item, quantity) lines. */
-const resolvePrices: LocalRpcHandler = async ({ db, session, args }) => {
-  const orgId = session.organizationId;
-  const lines = (Array.isArray(args.lines) ? args.lines : []) as Array<{ catalogItemId?: unknown; quantity?: unknown }>;
+/**
+ * Unit prices for a customer's assigned list across a set of (item, quantity)
+ * lines, each saying whether it includes tax: a price the list sets (a tier or
+ * its adjustment) as the list says, the plain catalog price as the business
+ * default says. The sale save takes each line's basis from here too.
+ */
+export async function resolveCustomerPrices(
+  db: LocalDb,
+  orgId: string,
+  rawCustomerId: unknown,
+  lines: Array<{ catalogItemId?: unknown; quantity?: unknown }>,
+) {
   const itemIds = [...new Set(lines.map((l) => safeNormalizePublicId(l.catalogItemId)).filter(Boolean))] as string[];
 
   // Customer → assigned list (both optional; no list ⇒ default prices).
   let list: PriceList | null = null;
-  const customerId = safeNormalizePublicId(args.customerId);
+  const customerId = safeNormalizePublicId(rawCustomerId);
   if (customerId) {
     const custRows = await db
       .select({ priceListId: customers.priceListId })
@@ -243,6 +254,7 @@ const resolvePrices: LocalRpcHandler = async ({ db, session, args }) => {
     tiersByItem.set(t.catalogItemPublicId, arr);
   }
 
+  const catalogPricesIncludeTax = await readPricesIncludeTax(db, orgId);
   const prices = lines.map((l) => {
     const catalogItemId = safeNormalizePublicId(l.catalogItemId) ?? "";
     const quantity = Number(l.quantity) || 1;
@@ -252,7 +264,8 @@ const resolvePrices: LocalRpcHandler = async ({ db, session, args }) => {
       defaultPrice: defaults.get(catalogItemId) ?? null,
       adjustmentPercent: list?.adjustmentPercent == null ? null : Number(list.adjustmentPercent),
     });
-    return { catalogItemId, quantity, ...resolved };
+    const pricesIncludeTax = list && resolved.source !== "default" ? list.pricesIncludeTax : catalogPricesIncludeTax;
+    return { catalogItemId, quantity, ...resolved, pricesIncludeTax };
   });
 
   return {
@@ -260,7 +273,11 @@ const resolvePrices: LocalRpcHandler = async ({ db, session, args }) => {
     priceListName: list?.name ?? null,
     prices,
   };
-};
+}
+
+/** Price oracle for the sale/quote dialogs. */
+const resolvePrices: LocalRpcHandler = async ({ db, session, args }) =>
+  resolveCustomerPrices(db, session.organizationId, args.customerId, Array.isArray(args.lines) ? args.lines : []);
 
 export const priceListHandlers: Record<string, LocalRpcHandler> = {
   "priceLists.listPriceLists": listPriceLists,

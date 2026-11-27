@@ -162,6 +162,13 @@
       "when": 1795628204277,
       "tag": "0022_tax_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1795763146147,
+      "tag": "0023_price_lists_prices_include_tax",
+      "breakpoints": true
     }
   ]
 }
