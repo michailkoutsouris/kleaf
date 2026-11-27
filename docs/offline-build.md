@@ -5,8 +5,8 @@ account, API key or online service is involved at any step. This guide lists
 what you need, how to fetch the dependencies once, and how to build every
 package the repository produces from then on, offline. CI checks it: the
 `Offline build` job fetches the dependencies as below, cuts the network off,
-then installs from the cache with `--offline` and runs `bun run build` and
-`bun run desktop:build`.
+then installs from the cache with `--offline` and runs `bun run build`,
+`bun run desktop:build` and `bun run desktop:package`.
 
 ## What the repository builds today
 
@@ -14,15 +14,11 @@ then installs from the cache with `--offline` and runs `bun run build` and
 | --- | --- | --- |
 | The app's interface (a single-page app) | `bun run build` | `dist/` |
 | The desktop app from source: the interface, the Electron shell and the local service | `bun run desktop:build` | `dist/`, `desktop/build/` and `worker/build/desktop/` |
+| The unsigned installers for this operating system: dmg (and the zip macOS updates from) on macOS, NSIS and MSI on Windows, AppImage, deb and rpm on Linux | `bun run desktop:package` (add `--x64` or `--arm64`) | `desktop/build/release/` |
 
 `bun run desktop` builds the desktop app the same way and starts it with
-Electron. `bun run desktop:package` builds the unsigned dmg, NSIS, MSI,
-AppImage, deb and rpm installers for the current operating system into
-`desktop/build/release/` (ticket #12). This guide and the `Offline build` job
-do not cover it yet: electron-builder fetches its packaging tools on first
-use, and its offline steps still have to be added here. Signed checksums, the
-SBOM and build attestations arrive with ticket #66, which adds its own offline
-steps to this guide when it lands.
+Electron. Signed checksums, the SBOM and build attestations arrive with ticket
+#66, which adds its own offline steps to this guide when it lands.
 
 ## Prerequisites
 
@@ -59,7 +55,26 @@ node node_modules/electron/install.js
 
 The last line downloads the Electron binary for this computer into
 `node_modules/electron/dist/` and into Electron's download cache. From here on
-the repository folder holds everything the build needs.
+the repository folder holds everything the build needs, except the installers'
+tools.
+
+To build installers offline too, package once with network access, for each
+architecture you will build:
+
+```sh
+bun run desktop:package            # this computer's architecture
+bun run desktop:package --x64      # or another one
+```
+
+electron-builder then keeps the Electron zip of each architecture in
+Electron's download cache, and its packaging tools (dmg-builder on macOS, NSIS
+and WiX on Windows, the AppImage tools and fpm on Linux) in its own cache:
+`~/Library/Caches/electron-builder` on macOS, `~/.cache/electron-builder` on
+Linux, `%LOCALAPPDATA%\electron-builder\Cache` on Windows (or the folder in
+`ELECTRON_BUILDER_CACHE`). The Electron zips are checked against the SHA-256
+sums the `electron` package ships, so no checksum file is fetched. Building
+the rpm also needs `rpmbuild` from your distribution (the `rpm-build` or `rpm`
+package).
 
 ### Moving to a computer with no network
 
@@ -72,6 +87,7 @@ caches:
 - Electron's download cache: `~/Library/Caches/electron` on macOS,
   `~/.cache/electron` on Linux, `%LOCALAPPDATA%\electron\Cache` on Windows (or
   the folder in `electron_config_cache` if you set it).
+- For installers, electron-builder's cache (above).
 
 Some packages, such as esbuild and the SQLite module's prebuilds, differ per
 operating system and architecture, which is why the caches only fit a computer
@@ -92,6 +108,7 @@ the network. The Electron installer finds its download in the cache.
 bun run build            # the interface, into dist/
 bun run desktop:build    # the desktop app from source
 bun run desktop          # build it and start it
+bun run desktop:package  # the installers, into desktop/build/release/
 ```
 
 The tests need no network either:

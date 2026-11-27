@@ -78,7 +78,8 @@ describe("project policies", () => {
     expect(guide).toMatch(/^## Prerequisites/m);
     expect(guide).toMatch(/^## Fetch the dependencies once/m);
     expect(guide).toMatch(/^## Build without network access/m);
-    for (const build of ["bun run build", "bun run desktop:build"]) expect(guide).toContain(build);
+    for (const build of ["bun run build", "bun run desktop:build", "bun run desktop:package"]) expect(guide).toContain(build);
+    expect(guide).toMatch(/electron-builder/);
     expectScriptsExist(guide);
   });
 

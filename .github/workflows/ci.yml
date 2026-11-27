@@ -244,6 +244,10 @@ jobs:
           bun install --frozen-lockfile
           bun install --cwd worker --frozen-lockfile
           node node_modules/electron/install.js
+          # electron-builder's packaging tools and the Electron zip go into their caches.
+          sudo apt-get install -y --no-install-recommends rpm
+          bun run desktop:package
+          rm -rf desktop/build/release
       - name: Build every package with no network access
         run: |
           # A network namespace with only loopback: nothing inside can reach the network.
@@ -253,4 +257,6 @@ jobs:
             bun install --cwd worker --frozen-lockfile --offline
             bun run build
             bun run desktop:build
+            bun run desktop:package
+            ls desktop/build/release/*.AppImage desktop/build/release/*.deb desktop/build/release/*.rpm
           '

@@ -8,6 +8,8 @@ import type { Configuration } from "electron-builder";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import electronChecksums from "electron/checksums.json";
+
 import { devDependencies } from "../package.json";
 import { PROJECT_URL } from "../src/lib/project-links";
 import { fuseProblems, isMacBundle, RELEASE_FUSES } from "./fuses";
@@ -42,6 +44,9 @@ const config: Configuration = {
   copyright: `${AUTHOR}, AGPL-3.0-or-later`,
   extraMetadata: { productName: "LM Korvin", description: DESCRIPTION, author: AUTHOR, homepage: PROJECT_URL },
   electronVersion: devDependencies.electron,
+  // The Electron zips' SHA-256 sums as the electron package ships them, so a zip in Electron's
+  // download cache is verified without fetching SHASUMS256.txt: packaging works offline.
+  electronDownload: { checksums: electronChecksums },
   // icon.png is public/favicon.svg (the project's own mark) rendered at 1024 px.
   directories: { app: "desktop/build/app", output: "desktop/build/release", buildResources: "desktop/resources" },
   artifactName: "LM-Korvin-${version}-${os}-${arch}.${ext}",
