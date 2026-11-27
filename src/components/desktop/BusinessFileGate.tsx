@@ -3,19 +3,21 @@
 // create a business file, its recovery key and the backup folder), restoring a
 // backup, or the unlock screen. Lock reloads every window (main process), so
 // the gate is also what a locked window shows.
+//
+// Every gate screen is one layout (GateFrame): a landscape photograph in a
+// dark rounded frame, the screen's title over it and its form in one card.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, ArrowRight, FolderOpen, Loader2, Plus, RotateCcw, Unlock } from "@/components/ui/phosphor-icons";
+import { AlertCircle, ArrowLeft, ArrowRight, FolderOpen, Loader2, Lock, Plus, RotateCcw, Unlock } from "@/components/ui/phosphor-icons";
 import { Spinner } from "@/components/ui/spinner";
-import { Text } from "@/components/ui/typography";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { businessCountries } from "@/lib/business-countries";
 import {
@@ -32,31 +34,91 @@ import { t } from "@/lib/i18n";
 
 const fileName = (path: string) => path.split(/[\\/]/).pop()!.replace(/\.korvin$/, "");
 
-function Screen({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+/** The photograph behind a gate screen (public/backgrounds): setup, unlock, or restoring a backup. */
+type Backdrop = "valley" | "lake" | "coast";
+
+/** First-run setup's steps, in order. */
+const SETUP_STEPS = 4;
+
+/** The gate's layout: a dark window, the photograph in a rounded frame and the screen's content over it. */
+function GateFrame({ backdrop, children }: { backdrop?: Backdrop; children: ReactNode }) {
   // index.html's splash is retired by the app shell, which a gate screen replaces.
   useEffect(() => document.getElementById("boot-loader")?.remove(), []);
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-6">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          {/* Each gate screen is the whole page, so its title is the page's one level-1 heading. */}
-          <Text as="h1" variant="cardTitle" className="text-xl">
-            {title}
-          </Text>
-          {description ? <CardDescription>{description}</CardDescription> : null}
-        </CardHeader>
-        <CardContent className="space-y-4">{children}</CardContent>
-      </Card>
+    <main className="korvin-gate">
+      <div className="korvin-gate-bar">
+        <img src="/logo-dark.svg" alt="LM Korvin" className="h-5 w-auto select-none" draggable={false} />
+      </div>
+      <div className="korvin-gate-frame">
+        {/* Decorative: served from the app bundle, like every asset. */}
+        {backdrop ? <img key={backdrop} src={`/backgrounds/${backdrop}.jpg`} alt="" className="korvin-gate-photo" draggable={false} /> : null}
+        <div className="korvin-gate-stage">{children}</div>
+      </div>
     </main>
+  );
+}
+
+function Screen({
+  title,
+  description,
+  fileLabel,
+  backdrop = "valley",
+  step,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  /** The business file this screen is about, shown at the top of the card. */
+  fileLabel?: string;
+  backdrop?: Backdrop;
+  /** The step of first-run setup this screen is, from 1. */
+  step?: number;
+  children: ReactNode;
+}) {
+  const stepLabel = step ? t("Step {{step}} of {{total}}").replace("{{step}}", String(step)).replace("{{total}}", String(SETUP_STEPS)) : null;
+  return (
+    <GateFrame backdrop={backdrop}>
+      {/* Each gate screen is the whole page, so its title is the page's one level-1 heading. */}
+      <h1 className="korvin-gate-title">{title}</h1>
+      <Card className="korvin-gate-card rounded-xl border-white/10 shadow-xl">
+        {stepLabel ? (
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">{stepLabel}</p>
+            <div className="flex gap-1" aria-hidden="true">
+              {Array.from({ length: SETUP_STEPS }, (_, index) => (
+                <span key={index} className={index < step! ? "h-1 flex-1 rounded-full bg-primary" : "h-1 flex-1 rounded-full bg-secondary"} />
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {fileLabel ? (
+          <p className="flex items-center gap-2 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm font-medium text-card-foreground">
+            <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 break-words">{fileLabel}</span>
+          </p>
+        ) : null}
+        {description ? <p className="text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
+        {children}
+      </Card>
+    </GateFrame>
   );
 }
 
 function ErrorLine({ text }: { text: string | null }) {
   return text ? (
-    <p role="alert" className="text-sm font-medium text-destructive">
-      {text}
+    <p
+      role="alert"
+      className="flex items-start gap-2 rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-[0.8125rem] font-medium leading-snug text-destructive"
+    >
+      <AlertCircle className="mt-px h-4 w-4 shrink-0" />
+      <span>{text}</span>
     </p>
   ) : null;
+}
+
+/** The quieter ways out of a gate screen, under a hairline at the foot of its card. */
+function OtherWays({ children }: { children: ReactNode }) {
+  return <div className="korvin-gate-ways">{children}</div>;
 }
 
 /** Why a business file can't be used by this version, by error code. Nothing in the file was changed. */
@@ -88,7 +150,7 @@ function FileProblemScreen({
   onRetry?: () => void;
 }) {
   return (
-    <Screen title={t(FILE_PROBLEMS[problem.code!])} description={fileName(path)}>
+    <Screen title={t(FILE_PROBLEMS[problem.code!])} fileLabel={fileName(path)} backdrop="lake">
       <ErrorLine text={desktopErrorText(problem)} />
       {problem.code === "BUSINESS_FILE_DAMAGED" ? (
         <Button className="w-full" onClick={onRestore}>
@@ -102,7 +164,7 @@ function FileProblemScreen({
           {t("Try again")}
         </Button>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <OtherWays>
         <Button variant="ghost" onClick={() => void api.open()}>
           <FolderOpen className="h-4 w-4" />
           {t("Open another business file")}
@@ -111,7 +173,7 @@ function FileProblemScreen({
           <Plus className="h-4 w-4" />
           {t("Create a new business file")}
         </Button>
-      </div>
+      </OtherWays>
     </Screen>
   );
 }
@@ -163,7 +225,7 @@ function CreateScreen({
   };
 
   const otherWays = (back?: () => void) => (
-    <div className="flex flex-wrap gap-2">
+    <OtherWays>
       {back ? (
         <Button variant="ghost" onClick={back}>
           <ArrowLeft className="h-4 w-4" />
@@ -178,7 +240,7 @@ function CreateScreen({
         <RotateCcw className="h-4 w-4" />
         {t("Restore a backup")}
       </Button>
-    </div>
+    </OtherWays>
   );
 
   if (step === "country") {
@@ -186,8 +248,9 @@ function CreateScreen({
       <Screen
         title={t("Choose your business country")}
         description={t("Your business currency, taxes and document rules start from this country's preset.")}
+        step={1}
       >
-        <form className="space-y-4" onSubmit={next}>
+        <form className="flex flex-col gap-4" onSubmit={next}>
           <Field>
             <FieldLabel>{t("Business country")}</FieldLabel>
             <Select
@@ -242,8 +305,9 @@ function CreateScreen({
       description={t(
         "Your records are kept in one encrypted business file on this computer. Choose a passphrase to protect it: you need it each time you unlock LM Korvin.",
       )}
+      step={2}
     >
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="flex flex-col gap-4" onSubmit={submit}>
         <Field>
           <FieldLabel htmlFor="new-passphrase">{t("Passphrase")}</FieldLabel>
           <PasswordInput
@@ -312,7 +376,7 @@ function SecretField({
           />
         )}
       </Field>
-      <Button type="button" variant="link" className="px-0" onClick={onToggle}>
+      <Button type="button" variant="link" className="-mt-1 h-auto self-start px-0 py-0.5" onClick={onToggle}>
         {useRecoveryKey ? t("Use the passphrase instead") : t("Use the recovery key instead")}
       </Button>
     </>
@@ -360,15 +424,16 @@ function RestoreScreen({
       description={t(
         "Restoring makes a new business file from a backup, at a place you choose. A business file you already have is never changed.",
       )}
+      backdrop="coast"
     >
       <div className="space-y-2">
         <Button variant="outline" className="w-full" onClick={() => void choose()}>
           <FolderOpen className="h-4 w-4" />
           {t("Choose backup file")}
         </Button>
-        {backupName ? <p className="break-all text-center text-sm text-muted-foreground">{backupName}</p> : null}
+        {backupName ? <p className="break-all text-center text-[0.8125rem] text-muted-foreground">{backupName}</p> : null}
       </div>
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="flex flex-col gap-4" onSubmit={submit}>
         <SecretField
           useRecoveryKey={useRecoveryKey}
           value={secret}
@@ -385,16 +450,27 @@ function RestoreScreen({
           {t("Restore")}
         </Button>
       </form>
-      <Button variant="ghost" onClick={onBack}>
-        <ArrowLeft className="h-4 w-4" />
-        {t("Back")}
-      </Button>
+      <OtherWays>
+        <Button variant="ghost" onClick={onBack}>
+          <ArrowLeft className="h-4 w-4" />
+          {t("Back")}
+        </Button>
+      </OtherWays>
     </Screen>
   );
 }
 
 /** Setup's last step: where automatic backups go. It can be chosen later in Settings. */
-function BackupFolderScreen({ api, onDone }: { api: KorvinDesktop; onDone: () => void }) {
+function BackupFolderScreen({
+  api,
+  onDone,
+  restored,
+}: {
+  api: KorvinDesktop;
+  onDone: () => void;
+  /** Reached by restoring a backup rather than as setup's last step. */
+  restored: boolean;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -417,17 +493,21 @@ function BackupFolderScreen({ api, onDone }: { api: KorvinDesktop; onDone: () =>
       description={t(
         "Each day you close LM Korvin, it writes an encrypted backup of your business file to this folder and keeps the last 14. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.",
       )}
+      backdrop={restored ? "coast" : "valley"}
+      step={restored ? undefined : 4}
     >
       <ErrorLine text={error} />
-      <Button className="w-full" disabled={busy} onClick={() => void choose()}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}
-        {t("Choose backup folder")}
-      </Button>
-      <Button variant="ghost" className="w-full" disabled={busy} onClick={onDone}>
-        <ArrowRight className="h-4 w-4" />
-        {t("Not now")}
-      </Button>
-      <p className="text-sm text-muted-foreground">{t("You can choose or change it later in Settings.")}</p>
+      <div className="space-y-2">
+        <Button className="w-full" disabled={busy} onClick={() => void choose()}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}
+          {t("Choose backup folder")}
+        </Button>
+        <Button variant="outline" className="w-full" disabled={busy} onClick={onDone}>
+          <ArrowRight className="h-4 w-4" />
+          {t("Not now")}
+        </Button>
+      </div>
+      <p className="text-center text-[0.8125rem] text-muted-foreground">{t("You can choose or change it later in Settings.")}</p>
     </Screen>
   );
 }
@@ -435,7 +515,7 @@ function BackupFolderScreen({ api, onDone }: { api: KorvinDesktop; onDone: () =>
 function RecoveryKeyScreen({ recoveryKey, onDone }: { recoveryKey: string; onDone: () => void }) {
   const [stored, setStored] = useState(false);
   return (
-    <Screen title={t("Your recovery key")}>
+    <Screen title={t("Your recovery key")} step={3}>
       <RecoveryKeyPrintout recoveryKey={recoveryKey} stored={stored} onStoredChange={setStored} />
       <Button className="w-full print:hidden" disabled={!stored} onClick={onDone}>
         <ArrowRight className="h-4 w-4" />
@@ -511,8 +591,8 @@ function UnlockScreen({
   }
 
   return (
-    <Screen title={t("Unlock your business file")} description={fileName(path)}>
-      <form className="space-y-4" onSubmit={submit}>
+    <Screen title={t("Unlock your business file")} fileLabel={fileName(path)} backdrop="lake">
+      <form className="flex flex-col gap-4" onSubmit={submit}>
         <SecretField
           useRecoveryKey={useRecoveryKey}
           value={secret}
@@ -535,7 +615,7 @@ function UnlockScreen({
           {t("Unlock")}
         </Button>
       </form>
-      <div className="flex flex-wrap gap-2">
+      <OtherWays>
         <Button variant="ghost" onClick={() => void api.open()}>
           <FolderOpen className="h-4 w-4" />
           {t("Open another business file")}
@@ -544,7 +624,7 @@ function UnlockScreen({
           <Plus className="h-4 w-4" />
           {t("Create a new business file")}
         </Button>
-      </div>
+      </OtherWays>
     </Screen>
   );
 }
@@ -552,7 +632,7 @@ function UnlockScreen({
 export function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNode }) {
   const [status, setStatus] = useState<BusinessFileStatus | null>(null);
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
-  const [screen, setScreen] = useState<"create" | "restore" | "backup-folder" | null>(null);
+  const [screen, setScreen] = useState<"create" | "restore" | "backup-folder" | "restored-backup-folder" | null>(null);
 
   const refresh = useCallback(async () => setStatus((await api.status()).body), [api]);
   useEffect(() => {
@@ -563,9 +643,9 @@ export function DesktopGate({ api, children }: { api: KorvinDesktop; children: R
 
   if (!status) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-background">
-        <Spinner className="size-6 text-muted-foreground" />
-      </main>
+      <GateFrame>
+        <Spinner className="size-6 text-white/70" />
+      </GateFrame>
     );
   }
   if (recoveryKey) {
@@ -579,10 +659,11 @@ export function DesktopGate({ api, children }: { api: KorvinDesktop; children: R
       />
     );
   }
-  if (screen === "backup-folder") {
+  if (screen === "backup-folder" || screen === "restored-backup-folder") {
     return (
       <BackupFolderScreen
         api={api}
+        restored={screen === "restored-backup-folder"}
         onDone={() => {
           // A new business file starts on the dashboard, whatever route the window had.
           window.history.replaceState(null, "", "/");
@@ -597,7 +678,7 @@ export function DesktopGate({ api, children }: { api: KorvinDesktop; children: R
         api={api}
         onBack={() => setScreen(null)}
         onRestored={() => {
-          setScreen("backup-folder");
+          setScreen("restored-backup-folder");
           void refresh();
         }}
       />

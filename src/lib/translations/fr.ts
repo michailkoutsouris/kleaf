@@ -1878,6 +1878,7 @@ export const fr: Record<string, string> = {
   "Financial Settings": "Paramètres financiers",
   "Set the base register amount and the business currency": "Définissez le montant de base de la caisse et la devise de l'entreprise",
   "Business currency": "Devise de l'entreprise",
+  "Step {{step}} of {{total}}": "Étape {{step}} sur {{total}}",
   "Choose your business country": "Choisissez le pays de votre entreprise",
   "Your business currency, taxes and document rules start from this country's preset.": "La devise, les taxes et les règles des documents de votre entreprise partent du préréglage de ce pays.",
   "Business country": "Pays de l'entreprise",

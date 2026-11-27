@@ -970,6 +970,140 @@
       hsl(var(--background));
   }
 
+  /* ── The gate (setup, unlock, restore) ────────────────────────────────
+     A dark window with the brand in a slim bar and, below it, a landscape
+     photograph in a rounded frame. The screen's title sits on the photograph
+     and its form in one card. The frame is dark in both themes; the card
+     follows the theme through the tokens. See DESIGN.md, "The gate". */
+  .korvin-gate {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+    padding: 0 0.5rem 0.5rem;
+    background: #0c0d0f;
+    color: #fff;
+  }
+
+  .korvin-gate-bar {
+    display: flex;
+    height: 3rem;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 0 0.75rem;
+  }
+
+  .korvin-gate-frame {
+    position: relative;
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: #15171a;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    isolation: isolate;
+  }
+
+  .korvin-gate-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The shade: an even veil plus a darker pool behind the title and card, so
+     white text keeps AA whatever the photograph does there, and the picture
+     stays bright towards the edges. */
+  .korvin-gate-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(
+        ellipse 55% 75% at 50% 45%,
+        rgb(8 9 11 / 0.5),
+        rgb(8 9 11 / 0.12) 70%,
+        transparent
+      ),
+      linear-gradient(
+        180deg,
+        rgb(8 9 11 / 0.42),
+        rgb(8 9 11 / 0.22) 45%,
+        rgb(8 9 11 / 0.5)
+      );
+  }
+
+  .korvin-gate-stage {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.75rem;
+    padding: 2.5rem 1.25rem 3.5rem;
+  }
+
+  .korvin-gate-title {
+    max-width: 22ch;
+    color: #fff;
+    font-size: clamp(1.75rem, 1.1rem + 1.7vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow: 0 1px 18px rgb(8 9 11 / 0.45);
+  }
+
+  .korvin-gate-card {
+    /* Roomier controls than the app's compact default: this is the one form on the screen. */
+    --control-h: 2.5rem;
+    --control-px: 0.75rem;
+    display: flex;
+    width: 100%;
+    max-width: 27rem;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  .korvin-gate-ways {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin: 0 -0.5rem -0.5rem;
+    border-top: 1px solid hsl(var(--border));
+    padding: 0.75rem 0 0;
+  }
+
+  .korvin-gate-ways > button {
+    --control-h: 2.125rem;
+    justify-content: flex-start;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .korvin-gate-ways > button:hover {
+    color: hsl(var(--foreground));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .korvin-gate-photo {
+      animation: korvin-page-fade 700ms var(--ease) both;
+    }
+
+    .korvin-gate-title,
+    .korvin-gate-card {
+      /* backwards, not both: no transform is left on the card once it has settled. */
+      animation: korvin-fade-up 420ms var(--ease) backwards;
+    }
+
+    .korvin-gate-card {
+      animation-delay: 60ms;
+    }
+  }
+
   .korvin-page {
     display: flex;
     flex-direction: column;

@@ -219,6 +219,7 @@ export const el: Record<string, string> = {
   "Financial Settings": "Οικονομικές Ρυθμίσεις",
   "Set the base register amount and the business currency": "Ορίστε το βασικό ποσό ταμείου και το νόμισμα της επιχείρησης",
   "Business currency": "Νόμισμα επιχείρησης",
+  "Step {{step}} of {{total}}": "Βήμα {{step}} από {{total}}",
   "Choose your business country": "Επιλέξτε τη χώρα της επιχείρησής σας",
   "Your business currency, taxes and document rules start from this country's preset.": "Το νόμισμα, οι φόροι και οι κανόνες παραστατικών της επιχείρησής σας ξεκινούν από την προεπιλογή αυτής της χώρας.",
   "Business country": "Χώρα επιχείρησης",

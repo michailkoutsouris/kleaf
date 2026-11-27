@@ -2327,6 +2327,7 @@ export const en: Record<string, string> = {
   "Financial Settings": "Financial Settings",
   "Set the base register amount and the business currency": "Set the base register amount and the business currency",
   "Business currency": "Business currency",
+  "Step {{step}} of {{total}}": "Step {{step}} of {{total}}",
   "Choose your business country": "Choose your business country",
   "Your business currency, taxes and document rules start from this country's preset.": "Your business currency, taxes and document rules start from this country's preset.",
   "Business country": "Business country",
