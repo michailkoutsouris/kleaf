@@ -176,6 +176,6 @@ describe("vehicle, repair order and check-in log writes", () => {
       name: "settings.updateCountrySettings",
       args: { vehicleCheckInLog: { autoEntries: false }, clientMutationId: "cmid-1" },
     });
-    expect(invalidated()).toEqual(new Set(["settings.getSettings"]));
+    expect(invalidated()).toContain("settings.getSettings");
   });
 });

@@ -15,6 +15,7 @@ import {
   upsertRpcListRow,
   upsertRpcPageRow,
 } from "@/lib/query-client";
+import { saveSettingsChange } from "@/lib/settings-storage";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
 import { normalizeCurrencyCode } from "@/shared/currency";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
@@ -1453,24 +1454,16 @@ export const deleteCatalogItem = async (
 // Read the settings with useRpcQuery(api.settings.getSettings): they live only in
 // the query cache, which the desktop app keeps in memory.
 
-const SETTINGS_RPC_QUERIES = [
-  "settings.getSettings",
-  "pageData.getCorePageData",
-  "pageData.getDashboardPageData",
-  "pageData.getRegisterClosurePageData",
-] as const;
 
 /** Saves the base register amount and the business currency (none chosen leaves it unchanged). */
 export const saveSettings = async (settings: Settings): Promise<Settings> => {
   const normalizedSettings = normalizeSettingsRecord(settings);
-  const result = await rpcMutation<Settings>(rpcApi.settings.updateSettings, {
+  const result = await saveSettingsChange<Settings>(rpcApi.settings.updateSettings, {
     baseRegisterAmount: normalizedSettings.baseRegisterAmount,
     ...(normalizedSettings.currency ? { currency: normalizedSettings.currency } : {}),
     expectedVersion: normalizedSettings.version,
     syncId: ORGANIZATION_SETTINGS_RECORD_ID,
-    clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(SETTINGS_RPC_QUERIES);
   return normalizeSettingsRecord(result ?? normalizedSettings);
 };
 
@@ -1512,26 +1505,16 @@ export const savePaymentSettings = async (payment: {
   beneficiary: string;
   bic?: string;
 }): Promise<{ payment: { iban: string | null; beneficiary: string | null; bic: string | null } }> => {
-  const result = await rpcMutation<{
-    payment: { iban: string | null; beneficiary: string | null; bic: string | null };
-  }>(rpcApi.settings.updatePaymentSettings, {
+  return saveSettingsChange(rpcApi.settings.updatePaymentSettings, {
     iban: payment.iban,
     beneficiary: payment.beneficiary,
     bic: payment.bic,
-    clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(SETTINGS_RPC_QUERIES);
-  return result;
 };
 
 /** The business time zone (an IANA zone): what today, this month and a business date are for this business file. */
 export const saveBusinessTimeZone = async (timeZone: string): Promise<{ timeZone: string }> => {
-  const result = await rpcMutation<{ timeZone: string }>(rpcApi.settings.updateTimeZone, {
-    timeZone,
-    clientMutationId: createClientMutationId(),
-  });
-  invalidateRpc(SETTINGS_RPC_QUERIES);
-  return result;
+  return saveSettingsChange(rpcApi.settings.updateTimeZone, { timeZone });
 };
 
 // ============ BOOKINGS ============

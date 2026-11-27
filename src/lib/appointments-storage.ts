@@ -5,6 +5,7 @@ import {
   rpcMutation,
 } from "@/lib/rpc-client";
 import type { ScheduleSettings } from "@/lib/appointment-scheduling";
+import { saveSettingsChange } from "@/lib/settings-storage";
 import { APPOINTMENTS_RPC_QUERIES } from "@/lib/vehicles-storage";
 
 // Canonical appointment boundary for appointment-only pages. The underlying
@@ -26,10 +27,5 @@ export {
 export async function saveScheduleSettings(
   changes: Partial<ScheduleSettings> & { timeZone?: string },
 ): Promise<{ schedule: ScheduleSettings; timeZone: string; version: number }> {
-  const saved = await rpcMutation<{ schedule: ScheduleSettings; timeZone: string; version: number }>(
-    rpcApi.settings.updateScheduleSettings,
-    { ...changes, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc([rpcApi.settings.getSettings, ...APPOINTMENTS_RPC_QUERIES]);
-  return saved;
+  return saveSettingsChange<{ schedule: ScheduleSettings; timeZone: string; version: number }>(rpcApi.settings.updateScheduleSettings, changes, APPOINTMENTS_RPC_QUERIES);
 }

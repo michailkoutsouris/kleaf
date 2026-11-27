@@ -11,10 +11,9 @@ import {
 import { MoneyInput } from "@/components/ui/money-input";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { saveProcurementSettings } from "@/lib/settings-storage";
 
 /** Ties the header Save button to the form it lives outside of. */
 const FORM_ID = "po-approval-form";
@@ -41,11 +40,9 @@ export function ProcurementSettingsCard() {
     event.preventDefault();
     setSaving(true);
     try {
-      await rpcMutation(rpcApi.settings.updateProcurementSettings, {
+      await saveProcurementSettings({
         poApprovalThreshold: threshold.trim() === "" ? null : Number(threshold),
-        clientMutationId: createClientMutationId(),
       });
-      invalidateRpc([rpcApi.settings.getSettings]);
       toast({
         title: t("Changes saved"),
         description:
