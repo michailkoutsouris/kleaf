@@ -53,6 +53,7 @@ const countrySettings = {
     z.string().max(16),
     z.object({ invoice: documentKind, receipt: documentKind, creditNote: documentKind, deliveryNote: documentKind, quote: documentKind }),
   ),
+  touristTax: z.object({ label: wording }),
 };
 
 export const settingsSchemas: Record<string, z.ZodTypeAny> = {

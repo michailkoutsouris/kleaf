@@ -45,6 +45,7 @@ const seededFrom = (preset: any) => ({
     notice: preset.documentValidity.notice && { ...preset.documentValidity.notice, on: true },
   },
   documentTitles: preset.documentTitles,
+  touristTax: preset.modules.touristTax,
 });
 
 describe("creating a business file with a business country", () => {
@@ -67,6 +68,10 @@ describe("creating a business file with a business country", () => {
     expect(settings.taxId).toMatchObject({ label: { el: "ΑΦΜ" }, prefix: "EL", format: "^\\d{9}$" });
     expect(settings.documentValidity).toMatchObject({ requiresCertifiedChannel: true, notice: { canTurnOff: false, on: true } });
     expect(settings.documentTitles.el.invoice).toBe("Σημείωμα χρέωσης");
+    // The per-stay tourist tax is the climate resilience fee, in Greek and English.
+    expect(settings.touristTax).toEqual({
+      label: { el: "Τέλος ανθεκτικότητας στην κλιματική κρίση", en: "Climate resilience fee" },
+    });
   });
 
   it("Other stores the currency the owner picked and the neutral defaults, with the neutral notice on", async () => {
@@ -115,6 +120,7 @@ describe("a business file's seeded settings", () => {
       taxId: { label: { en: "Business number" }, prefix: "", format: "^\\d{9}$", checksum: null },
       documentValidity: { requiresCertifiedChannel: false, notice: null },
       documentTitles: { en: titles("Tax invoice") },
+      touristTax: { label: { en: "Municipal accommodation tax" } },
     };
 
     await mutate(service, "settings.updateCountrySettings", changed);

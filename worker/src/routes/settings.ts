@@ -55,6 +55,7 @@ type CountryPreset = {
   taxId: { label: Wording; prefix: string; format: string; checksum: unknown } | null;
   documentValidity: { requiresCertifiedChannel: boolean | null; notice: { text: Wording; canTurnOff: boolean } | null };
   documentTitles: Record<string, Wording>;
+  modules: { touristTax: { label: Wording } };
 };
 const COUNTRY_PRESETS: Record<string, CountryPreset> = presetFile.presets;
 
@@ -68,6 +69,7 @@ const COUNTRY_SETTINGS = [
   "taxId",
   "documentValidity",
   "documentTitles",
+  "touristTax",
 ] as const;
 
 const readCountrySettings = (row: { data?: unknown } | null) => {
@@ -119,6 +121,8 @@ export function countrySettings({ country, currency }: CountrySetup) {
       taxId: taxId && { label: taxId.label, prefix: taxId.prefix, format: taxId.format, checksum: taxId.checksum },
       documentValidity: { requiresCertifiedChannel, notice: notice && { ...notice, on: true } },
       documentTitles: preset.documentTitles,
+      // What the per-stay tourist or city tax is called locally (bookings).
+      touristTax: preset.modules.touristTax,
     },
   };
 }
