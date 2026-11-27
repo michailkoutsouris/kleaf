@@ -2,8 +2,8 @@
 // (spec stories 19, 141 and 142). An older version is its migration chain: the
 // first migrations of worker/drizzle-local, which only ever grows at the end.
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { chmod, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -113,6 +113,12 @@ const customerNames = async (path: string) =>
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
+/** The business file's database and key envelope, byte for byte: what an upgrade may change (its backup record aside). */
+async function records(path: string) {
+  const { [BUSINESS_FILE.backups]: _backupRecord, ...rest } = await fingerprint(path);
+  return rest;
+}
+
 /** A business file this build wrote, with records, an attachment and History, made through dispatch. */
 async function currentBusinessFile() {
   const path = join(await tempFolder(), "Current.korvin");
@@ -198,7 +204,7 @@ describe("opening a business file from an older version", () => {
 
   it("leaves the file at its previous schema version, unchanged and still opening there, when a migration fails part-way", async () => {
     const { path } = await olderBusinessFile(1);
-    const before = await fingerprint(path);
+    const before = await records(path);
     // Every shipped migration succeeds, then a later one changes records and fails.
     const failing = await migrationChain(LATEST, [
       {
@@ -219,7 +225,7 @@ describe("opening a business file from an older version", () => {
       details: { schemaVersion: 1, appSchemaVersion: LATEST + 1 },
     });
     expect(svc.status()).toMatchObject({ path, locked: true, connections: null });
-    expect(await fingerprint(path)).toEqual(before);
+    expect(await records(path)).toEqual(before);
 
     // The version that wrote it still opens it, with every record.
     const previous = service(await migrationChain(1));
@@ -232,7 +238,7 @@ describe("opening a business file from an older version", () => {
 
   it("refuses an upgrade that would leave a record pointing at nothing, and changes nothing", async () => {
     const { path } = await olderBusinessFile(LATEST);
-    const before = await fingerprint(path);
+    const before = await records(path);
     const dangling = await migrationChain(LATEST, [
       {
         tag: "0100_dangling_reference",
@@ -249,7 +255,7 @@ describe("opening a business file from an older version", () => {
       code: "BUSINESS_FILE_UPGRADE_FAILED",
       details: { schemaVersion: LATEST, appSchemaVersion: LATEST + 1 },
     });
-    expect(await fingerprint(path)).toEqual(before);
+    expect(await records(path)).toEqual(before);
   });
 });
 
@@ -315,6 +321,34 @@ describe("a business file LM Korvin can't use", () => {
 
   it("is told apart from a folder that is not a business file at all", async () => {
     await expect(service().open(await tempFolder())).rejects.toMatchObject({ code: "NOT_A_BUSINESS_FILE" });
+  });
+});
+
+describe("upgrading to records that keep their currency", () => {
+  it("gives the sales and register closures made before it the business currency they were made in (SPE-12)", async () => {
+    const before = journal.entries.findIndex((entry) => entry.tag === "0034_record_currency"); // the chain before it
+    const path = join(await tempFolder(), "Pounds.korvin");
+    const older = service(await migrationChain(before));
+    await older.create(path, PASSPHRASE);
+    await older.lock();
+    const db = await inspect(path, { writable: true });
+    db.run("UPDATE settings SET currency = 'GBP'");
+    db.run(
+      `INSERT INTO register_closures (id, organization_id, created_at, public_id, date, cash_sales, card_sales, total_sales, closing_cash)
+       VALUES ('c1', 'local', 0, 'RCL-POUNDS01', '2026-06-01', 10, 0, 10, 10)`,
+    );
+    db.run("INSERT INTO customer_sales (id, organization_id, created_at, public_id, sale_date, amount) VALUES ('s1', 'local', 0, 'SAL-POUNDS01', '2026-06-01', 10)");
+    db.close();
+
+    const svc = service();
+    await svc.open(path);
+    await svc.unlock({ passphrase: PASSPHRASE });
+    await svc.lock();
+    const upgraded = await inspect(path);
+    expect(upgraded.all("SELECT currency FROM register_closures UNION ALL SELECT currency FROM customer_sales")).toEqual([
+      { currency: "GBP" },
+      { currency: "GBP" },
+    ]);
   });
 });
 
@@ -423,6 +457,64 @@ describe("the backup before an upgrade", () => {
     await previous.unlock({ passphrase: PASSPHRASE });
     expect(previous.status().schemaVersion).toBe(1);
   });
+
+  it("is written beside the business file when no backup folder is chosen (SPE-8)", async () => {
+    const { path } = await olderBusinessFile(1);
+    const svc = service();
+    await svc.open(path);
+    const record = await svc.unlock({ passphrase: PASSPHRASE });
+    expect(record).toMatchObject({ ok: true, path: expect.stringMatching(/ before upgrade\.korvin-backup$/) });
+    expect(dirname(record!.path!)).toBe(dirname(path));
+    expect(svc.status().schemaVersion).toBe(LATEST);
+
+    const restorer = service(await migrationChain(1));
+    const restored = join(await tempFolder(), "Before.korvin");
+    await restorer.restore(record!.path!, { passphrase: PASSPHRASE }, restored);
+    expect(restorer.status().schemaVersion).toBe(1);
+  });
+
+  it("goes beside the business file when the backup folder can't be reached (SPE-8)", async () => {
+    const { path } = await olderBusinessFile(1);
+    const older = service(await migrationChain(1));
+    await older.open(path);
+    await older.unlock({ passphrase: PASSPHRASE });
+    const folder = join(await tempFolder(), "External drive");
+    await mkdir(folder);
+    await older.setBackupFolder(folder);
+    await older.lock();
+    await rm(folder, { recursive: true }); // the drive is gone
+
+    const svc = service();
+    await svc.open(path);
+    const record = await svc.unlock({ passphrase: PASSPHRASE });
+    expect(record).toMatchObject({ ok: true });
+    expect(dirname(record!.path!)).toBe(dirname(path));
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "refuses the upgrade when no backup can be written, and the business file stays at its old version (SPE-8)",
+    async () => {
+      const { path } = await olderBusinessFile(1);
+      const before = await records(path);
+      await chmod(dirname(path), 0o555); // nowhere to write the backup
+      onTestFinished(() => chmod(dirname(path), 0o755));
+
+      const svc = service();
+      await svc.open(path);
+      await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
+        code: "BUSINESS_FILE_UPGRADE_FAILED",
+        message: expect.stringContaining("could not back it up"),
+      });
+      expect(svc.status()).toMatchObject({ locked: true, connections: null });
+      await chmod(dirname(path), 0o755);
+      expect(await records(path)).toEqual(before);
+
+      const previous = service(await migrationChain(1));
+      await previous.open(path);
+      await previous.unlock({ passphrase: PASSPHRASE });
+      expect(previous.status().schemaVersion).toBe(1);
+    },
+  );
 
   it("is not written when there is nothing to upgrade", async () => {
     const { path } = await currentBusinessFile();

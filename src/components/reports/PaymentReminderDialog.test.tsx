@@ -62,7 +62,11 @@ describe("the payment reminder", () => {
     expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox", { name: "Document language" }));
-    await user.click(screen.getByRole("option", { name: "Greek" }));
+    // Every interface language, each by its own name (SPE-9).
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Ελληνικά", "English", "Deutsch", "Français", "Español", "Italiano",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Ελληνικά" }));
     expect(useRpcQueryMock).toHaveBeenLastCalledWith("receivables.getReminder", { customerId: "CUS-ACME0001", language: "el" });
     expect(screen.getByText("Υπενθύμιση πληρωμής: υπόλοιπο 550,00 £")).toBeInTheDocument();
   });

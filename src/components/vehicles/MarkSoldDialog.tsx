@@ -41,6 +41,7 @@ import {
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "./EntityPicker";
 import { businessToday } from "@/lib/formats";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
 
 interface MarkSoldDialogProps {
@@ -103,7 +104,7 @@ const MarkSoldDialog = ({
     );
     setSoldAt(businessToday());
     setPaymentMethod("transfer");
-    setLanguage(getLanguage() === "el" ? "el" : "en");
+    setLanguage(getLanguage());
     setNotes("");
     setTaxGroupId(listing?.taxGroupId ?? "");
     setCreatedInvoice(null);
@@ -271,8 +272,11 @@ const MarkSoldDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="el">{t("Greek")}</SelectItem>
-                  <SelectItem value="en">{t("English")}</SelectItem>
+                  {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </Field>

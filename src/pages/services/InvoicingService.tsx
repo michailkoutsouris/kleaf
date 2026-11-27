@@ -120,6 +120,7 @@ const NEXT_DELIVERY_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
 import { api } from "@/lib/rpc-api";
 import type { PaymentSettings } from "@/lib/payment-qr";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale: "Customer sale",
@@ -544,8 +545,11 @@ const InvoicingService = () => {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="el">{t("Greek")}</SelectItem>
-                <SelectItem value="en">{t("English")}</SelectItem>
+                {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           );
@@ -555,10 +559,7 @@ const InvoicingService = () => {
         meta: {
           label: t("Language"),
           variant: "multiSelect",
-          options: [
-            { value: "el", label: t("Greek") },
-            { value: "en", label: t("English") },
-          ],
+          options: DOCUMENT_LANGUAGE_OPTIONS,
         },
       },
       {

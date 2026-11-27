@@ -121,7 +121,10 @@ Read before you change anything:
   record's own currency for a document; `formatMoney(amount, null)` shows a
   plain number, never a made-up currency. A total over records that carry
   their own currency is one total per currency (`formatTotalsByCurrency`), never
-  a sum across currencies. The euro lives only in the country preset data:
+  a sum across currencies. Changing it relabels nothing: customer sales, repair
+  orders, rental agreements and register closures keep the business currency
+  they were made in (`currency`), as purchase orders, bookings and documents do,
+  and a document takes its source's. The euro lives only in the country preset data:
   `tools/currency-literals.test.ts` fails on a euro sign, an `EUR` literal, a
   euro icon or the word euro in UI, handler or desktop code (the EPC payment
   QR's one standard line aside).
@@ -174,10 +177,12 @@ later browser view are thin adapters over it. Its interface is
   followed by `foreign_key_check` and `integrity_check`; any failure rolls it
   all back (`BUSINESS_FILE_UPGRADE_FAILED`, details `{ schemaVersion,
   appSchemaVersion }`), so the file stays at its old version and the version
-  that wrote it still opens it. When a backup folder is chosen, a
-  "before upgrade" backup of the file as it was is written first (never
-  pruned; a failed one doesn't stop the upgrade) and `unlock` returns that
-  attempt. This is the one backup-before-migrate step: the update flow uses
+  that wrote it still opens it. A "before upgrade" backup of the file as it
+  was is written first (never pruned): into the backup folder, or beside the
+  business file when none is chosen or it can't be reached; when neither can
+  be written the upgrade is refused (`BUSINESS_FILE_UPGRADE_FAILED`, nothing
+  changed), so every business file a new version opens is backed up first,
+  not only the one open at Restart to update. `unlock` returns that attempt. This is the one backup-before-migrate step: the update flow uses
   it, not its own. Restore upgrades the staged copy before it becomes a
   business file, so a newer backup is refused before anything is created.
   `createLocalService({ migrationsFolder })` runs another chain (tests make
@@ -188,8 +193,12 @@ later browser view are thin adapters over it. Its interface is
   recovery slots (never a device slot), a `VACUUM INTO` snapshot taken on the
   read connection (still encrypted with the data key, integrity-checked,
   written under a temporary name, flushed, renamed) and a SHA-256. Closing a
-  business file (`lock()`, so also quit and idle lock) writes the day's
-  automatic backup when a folder is chosen and returns that attempt; only the
+  business file (`lock()`, so also quit and idle lock: the last moment the
+  data key is held) writes the day's automatic backup when a folder is chosen
+  and the day has none, the last attempt failed or a call committed a change
+  since this unlock's last one, and returns that attempt (null when none was
+  due). A later automatic backup the same day replaces the earlier one, so the
+  folder keeps one a day holding everything entered before the close; only the
   14 newest automatic backups this file wrote are kept. Restore refuses
   `NOT_A_BACKUP`, `BACKUP_VERSION_UNSUPPORTED`, `BACKUP_DAMAGED` (checksum or
   integrity check) and wrong secrets before creating anything, and always
@@ -461,8 +470,8 @@ catalog item's `vatRate`. A payment is the sale's
 `receivables.getAging` groups what is open by customer and age bucket on the
 business date. `receivables.getReminder({ customerId, language })` is a read
 that prepares a payment reminder (the address on file, a subject and a body
-naming the customer and what they owe, in the document language, `el` or
-`en`) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
+naming the customer and what they owe, in the document language, one of the
+interface's six) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
 email draft (`korvinDesktop.emailDraft` with no document: a `mailto:` draft)
 or prints it as a letter (the `korvin-print-only` sheet). Nothing is sent. The
 Sales page's read is `pageData.getReportsPageData`, and the calendar shows
@@ -552,7 +561,12 @@ issued one (`createCreditNote`: it copies the original's lines, totals and
 customer and references it by `relatedInvoicePublicId`; one per document,
 never for a credit note, a delivery note, a draft or a cancelled document), a
 delivery note with its status (`createDeliveryNote`, `updateDeliveryStatus`),
-the document language and removal. Each create takes `draft: true` to save the document
+the document language and removal. A document (and a quote, by its
+`language`) is in any of the interface's six languages; its fixed wording,
+from the labels it snapshots to the PDF, print, email-draft and reminder
+templates, is `src/shared/document-wording.ts`, one block per language, and
+nothing else hard-codes a language (the amount in words prints only for Greek
+and English, which have number words). Each create takes `draft: true` to save the document
 unnumbered with no issuer details, whatever the business profile holds;
 `invoices.issueInvoice` issues a draft. Issuing (a create without `draft`, or
 `issueInvoice`) needs the business profile's company name, street, city,
@@ -614,7 +628,7 @@ business documents (drafts, cancelled documents and delivery notes stay out;
 credit notes count negative), each with the recorded fiscal documents
 covering it or its sale, under headings saying the owner entered them and
 nothing verified them; a sale with a recorded fiscal document and no
-business document is a row of its own, in the business currency. Nothing the
+business document is a row of its own, in the sale's currency. Nothing the
 web era's transmission stored (the document-type code, its mark) is read.
 Expenses take the business currency when they name none, and the tax summary
 is one block per currency: no total adds two currencies together. Every CSV
@@ -671,8 +685,7 @@ and `desktop/e2e/bookings.spec.ts`.
 expenses (each with its currency, the business currency when it names none),
 the register closures as each day's takings and the settings, and totals
 today, this month and all time on the business date. What is unpaid is never
-added across currencies: `unpaidAmount` is the business currency's and
-`unpaidByCurrency` has one total per currency.
+added across currencies: `unpaidAmounts` has one total per currency.
 `reminders.listReminders` computes Needs attention when it is read, by
 category: low stock (`low_stock`), sales unpaid after 30 days (`receivable`),
 unpaid bills (`bill_due`), appointments within 2 days (`appointment`),
@@ -811,7 +824,9 @@ anything in the product itself:
   and a replayed client mutation id returns the grant without it.
   `revokeGrant` cuts the agent off at its next call; `listGrants` lists the
   live ones with `clientLabel`, what the agent's client last reported about
-  itself, a display label only. Grants are access settings, not in History.
+  itself this run, a display label only, held in the service's memory (an
+  agent's read writes nothing to the business file). Grants are access
+  settings, not in History.
 - *Tools* (`src/local/agent-tools.ts`) keep the old assistant's registry
   shape (`name`, `description`, `input_schema`, `annotations`, `rpc`,
   `buildArgs`). `runAgentTool` checks the token on every call and runs the RPC
@@ -837,7 +852,8 @@ anything in the product itself:
 - *The bridge* `lmk-mcp` (`worker/native/lmk-mcp.c`) is what an agent's
   client starts, with the token as `LMK_GRANT`. It relays to the connector and
   never starts the app. With no app to reach, it lists the tools and answers
-  every call with the locked error itself. `worker/native/build.ts` builds it
+  every call with the locked error itself, and when the app goes away it
+  answers the requests it had relayed and not yet seen answered the same way. `worker/native/build.ts` builds it
   and the addon with `cc` (the test setup and `desktop/build.mjs` run it), and
   the packages ship the bridge as a resource, a second binary to sign (#66).
 - Tests: `worker/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
@@ -853,10 +869,13 @@ anything in the product itself:
 files as `GET /api/files/<id>`, so the SPA
 runs on the local service with the RPC client unchanged. `bun run dev:local`
 (root or `worker/`) opens or creates `worker/dev-business.korvin` (git-ignored;
-`KORVIN_BUSINESS_FILE` and `KORVIN_PASSPHRASE` override it, the default
-passphrase is "development only"; a new one's business country is
+`KORVIN_BUSINESS_FILE` overrides it; a new one's business country is
 `KORVIN_COUNTRY`, Greece by default) and listens on `127.0.0.1:8787`, where
-`bun run dev` proxies `/api`. It runs on Node through `tsx`.
+`bun run dev` proxies `/api`. It runs on Node through `tsx`. It has no
+sign-in or pairing (it is not the deferred browser view), so it serves only a
+business file whose passphrase is public, the development one ("development
+only") or the sample's (`src/local/dev-unlock.ts`), and answers only JSON
+bodies sent to a loopback host name, which a web page elsewhere can't forge.
 
 A business file is a folder: `business.db` (SQLCipher v4 format through
 SQLite3 Multiple Ciphers, which `worker/package.json` installs under the

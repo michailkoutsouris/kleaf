@@ -28,6 +28,7 @@ import type {
   InvoiceRecord,
 } from "@/lib/invoices-storage";
 import { businessToday } from "@/lib/formats";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
 
 type InvoiceDraftValues = {
@@ -91,7 +92,7 @@ const InvoiceDraftDialog = ({
     if (!open) return;
     setCreatedInvoice(null);
     setSubmitting(false);
-    setLanguage(getLanguage() === "el" ? "el" : "en");
+    setLanguage(getLanguage());
     setIssueDate(businessToday());
     setDueDate("");
     setNotes("");
@@ -222,8 +223,11 @@ const InvoiceDraftDialog = ({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="el">{t("Greek")}</SelectItem>
-                      <SelectItem value="en">{t("English")}</SelectItem>
+                      {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </Field>

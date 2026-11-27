@@ -36,6 +36,7 @@ import { openCheckInFor } from "./checkInLog";
 import { customerHandlers } from "./customers";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { mapCustomer } from "./customers";
+import { readBusinessCurrency } from "./settings";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
 type Appointment = typeof serviceAppointments.$inferSelect;
@@ -595,6 +596,7 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
       await tx.insert(repairOrders).values({
         organizationId: orgId,
         publicId: repairOrderPublicId,
+        currency: await readBusinessCurrency(tx, orgId),
         createdAt: now,
         ...buildCreateSyncFields({ now, syncId: args.syncId ?? repairOrderPublicId }),
         vehicleId: existing.vehicleId,

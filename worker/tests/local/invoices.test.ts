@@ -275,6 +275,31 @@ describe("the document language", () => {
   });
 });
 
+describe("a document in any of the interface's languages (SPE-9)", () => {
+  it.each([
+    ["de", { issueDate: "Ausstellungsdatum", grandTotal: "Zu zahlen", paymentMethods: expect.objectContaining({ cash: "Bar" }) }, "Verkaufs-Nr."],
+    ["fr", { issueDate: "Date d'émission", grandTotal: "Montant à payer", paymentMethods: expect.objectContaining({ cash: "Espèces" }) }, "N° de vente"],
+    ["es", { issueDate: "Fecha de emisión", grandTotal: "Importe a pagar", paymentMethods: expect.objectContaining({ cash: "Efectivo" }) }, "N.º de venta"],
+    ["it", { issueDate: "Data di emissione", grandTotal: "Importo dovuto", paymentMethods: expect.objectContaining({ cash: "Contanti" }) }, "N. vendita"],
+  ] as const)("is issued in %s, its fixed wording and source details included", async (language, labels, saleId) => {
+    const { service } = await invoicingFile();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001", language });
+
+    expect(invoice).toMatchObject({ language, labels: expect.objectContaining(labels), sourceMetadata: [{ label: saleId, value: "SAL-INV00001" }] });
+    // And back: relabelled in English, then in Greek.
+    expect(await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, language: "en" })).toMatchObject({
+      sourceMetadata: [{ label: "Sale ID", value: "SAL-INV00001" }],
+    });
+  });
+
+  it("refuses a language the app has no wording for", async () => {
+    const { service } = await invoicingFile();
+    await expect(mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001", language: "pt" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+  });
+});
+
 describe("removing a document", () => {
   it("takes it out of the list and leaves the other documents", async () => {
     const { service } = await invoicingFile();

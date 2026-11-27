@@ -5,7 +5,7 @@
 // check-in entry and completing it closes it (./checkInLog.ts).
 import { and, eq, isNull } from "drizzle-orm";
 
-import { roundMoney } from "../../../src/shared/tax-engine";
+import { roundMoney, spreadDiscount } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId, type PublicIdTableName } from "../lib/publicIds";
@@ -28,7 +28,7 @@ import {
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import { readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
+import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
 import { addSaleToCustomer } from "./customerSales";
 import type { LocalRpcHandler as RpcHandler } from "./types";
@@ -81,12 +81,15 @@ const withItems = async (db: Db, ro: RepairOrder) => ({ ...ro, items: await list
 
 /**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
- * the line's, else the customer's, else the catalog item's (an inventory part
- * carries none), else the business default; its price follows the business
- * default for whether catalog prices include tax.
+ * the line's, else the customer's, else the catalog item's or inventory
+ * part's, else the business default; its price follows the business
+ * default for whether catalog prices include tax. The order's own discount is
+ * spread over the lines before they are taxed (spreadDiscount), so a line
+ * stores what is left of it and its tax on that.
  */
 async function replaceLineItems(db: Db, args: {
   organizationId: string; roPublicId: string; items: Array<Record<string, any>>; now: number; customer: Customer | null;
+  discountAmount: number;
 }) {
   const taxSettings = await readTaxSettings(db, args.organizationId);
   const pricesIncludeTax = await readPricesIncludeTax(db, args.organizationId);
@@ -104,7 +107,10 @@ async function replaceLineItems(db: Db, args: {
       .set(buildDeleteSyncFields({ now: args.now, currentVersion: row.version }))
       .where(eq(repairOrderItems.id, row.id));
   }
-  for (const item of args.items) {
+  const lineAmount = (item: Record<string, any>) =>
+    Math.max(0, roundMoney(Number(item.quantity ?? 0) * Number(item.unitPrice ?? 0) - Number(item.discountAmount ?? 0)));
+  const shares = spreadDiscount(args.items.map(lineAmount), args.discountAmount);
+  for (const [index, item] of args.items.entries()) {
     const product = item.lineType === "labor" && item.productServiceId
       ? await getActive<typeof productsServices.$inferSelect>(db, productsServices, args.organizationId, String(item.productServiceId))
       : null;
@@ -115,8 +121,8 @@ async function replaceLineItems(db: Db, args: {
     if (item.lineType === "part" && item.inventoryItemId && !inv) throw new HttpError(404, "Inventory item not found");
 
     const description = toOptionalString(item.description) || product?.customName || inv?.itemName || "Line item";
-    const amount = Math.max(0, roundMoney(Number(item.quantity ?? 0) * Number(item.unitPrice ?? 0) - Number(item.discountAmount ?? 0)));
-    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId);
+    const amount = roundMoney(lineAmount(item) - shares[index]!);
+    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId);
 
     const publicId = item.id ? normalizePublicId(String(item.id)) : await alloc(db, repairOrderItems, "repairOrderItems", args.organizationId);
     const found = existingByPublic.get(publicId);
@@ -154,13 +160,13 @@ async function replaceLineItems(db: Db, args: {
   }
 }
 
-/** The order's totals are the sums of its rounded lines; its own discount comes off the gross. */
+/** The order's totals are the sums of its rounded lines, which already carry its own discount (replaceLineItems). */
 async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number, now: number) {
   const items = await listLineItems(db, ro.organizationId, ro.publicId);
   const sum = (pick: (item: RepairOrderItem) => number | null) => items.reduce((total, item) => total + Number(pick(item) ?? 0), 0);
   const subtotal = sum((item) => item.netAmount);
   const vat = sum((item) => item.taxAmount);
-  const total = Math.max(0, roundMoney(sum((item) => item.lineTotal) - discountAmount));
+  const total = roundMoney(sum((item) => item.lineTotal));
   const rows = await db.update(repairOrders).set({
     subtotalAmount: roundMoney(subtotal),
     vatAmount: roundMoney(vat),
@@ -300,6 +306,7 @@ export async function insertRepairOrderSale(db: Db, a: {
     ...buildCreateSyncFields({ now }),
     customerId: a.customerPublicId, customerPublicId: a.customerPublicId,
     saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), paymentMethod: a.paymentMethod,
+    currency: a.ro.currency ?? (await readBusinessCurrency(db, a.orgId)),
     notes: `Repair order ${a.ro.publicId}`,
   });
   for (const item of a.items) {
@@ -411,14 +418,14 @@ const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
       });
     } else {
       await tx.insert(repairOrders).values({
-        organizationId: orgId, publicId, createdAt: now,
+        organizationId: orgId, publicId, createdAt: now, currency: await readBusinessCurrency(tx, orgId),
         // A new order is worked on where its vehicle is, unless told otherwise.
         locationId: providedLocationId ?? vehicle.locationId ?? (await resolveRequiredLocation(tx, orgId, undefined)),
         ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }), ...header,
       });
       ro = (await getRO(tx, orgId, publicId))!;
     }
-    await replaceLineItems(tx, { organizationId: orgId, roPublicId: publicId, items, now, customer });
+    await replaceLineItems(tx, { organizationId: orgId, roPublicId: publicId, items, now, customer, discountAmount: Number(args.discountAmount ?? 0) });
     const savedRo = await recalculateTotals(tx, ro, Number(args.discountAmount ?? 0), now);
     if (!existing) {
       await openCheckInFor(tx, session, {

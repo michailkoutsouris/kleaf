@@ -141,6 +141,8 @@ export interface Bill {
    *  use their free-text title (stored in the PO notes), else the id. */
   name?: string;
   amount: number;
+  /** The bill's own currency (ISO 4217); null means the business currency. */
+  currency?: string | null;
   status: "unpaid" | "partially_paid" | "paid";
   paidAmount: number;
   date: string;
@@ -508,6 +510,8 @@ export interface InventoryItem {
   allowNegativeStock: boolean;
   trackingMode?: "serial" | "lot" | null;
   warrantyMonths?: number | null;
+  /** The item's default tax group (settings); null follows the business default. */
+  taxGroupId?: string | null;
   notes?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -2907,6 +2911,7 @@ export const saveInventoryItem = async (
       allowNegativeStock: item.allowNegativeStock,
       trackingMode: item.trackingMode ?? null,
       warrantyMonths: item.warrantyMonths ?? null,
+      taxGroupId: item.taxGroupId,
       notes: item.notes,
       sellable: item.sellableConfig
         ? {

@@ -170,6 +170,8 @@ export const customerSales = sqliteTable(
     paymentStatus: text(),
     paidAmount: money(),
     notes: text(),
+    // The business currency when the record was made (ISO 4217): a later change never relabels it.
+    currency: text(),
   },
   (t) => [
     index("cust_sales_org").on(t.organizationId),
@@ -305,6 +307,8 @@ export const repairOrders = sqliteTable(
     notes: text(),
     isActive: bool(),
     createdByUserId: text(),
+    // The business currency when the record was made (ISO 4217): a later change never relabels it.
+    currency: text(),
   },
   (t) => [
     index("ro_org").on(t.organizationId),
@@ -464,6 +468,8 @@ export const rentalAgreements = sqliteTable(
     notes: text(),
     isActive: bool(),
     createdByUserId: text(),
+    // The business currency when the record was made (ISO 4217): a later change never relabels it.
+    currency: text(),
   },
   (t) => [
     index("rental_org").on(t.organizationId),
@@ -806,6 +812,8 @@ export const inventoryItems = sqliteTable(
     trackingMode: text(), // null | serial | lot
     warrantyMonths: integer(),
     isActive: bool(),
+    // The item's default tax group (settings), as a catalog item has; null follows the business default.
+    taxGroupId: text(),
   },
   (t) => [
     index("inv_items_org").on(t.organizationId),
@@ -1001,6 +1009,8 @@ export const quotes = sqliteTable(
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
     notice: text({ mode: "json" }),
     createdByUserId: text(),
+    // The language the quote is written in (src/shared/document-wording.ts); null reads as Greek.
+    language: text(),
   },
   (t) => [
     index("quotes_org").on(t.organizationId),
@@ -1205,6 +1215,8 @@ export const registerClosures = sqliteTable(
     totalSales: money().notNull(),
     closingCash: money().notNull(),
     notes: text(),
+    // The business currency when the record was made (ISO 4217): a later change never relabels it.
+    currency: text(),
   },
   (t) => [
     index("reg_closures_org").on(t.organizationId),
@@ -1851,8 +1863,8 @@ export const activityLog = sqliteTable(
 /**
  * Permissions for named AI agents to read through the local connector. The
  * token is shown once and only its SHA-256 is kept, so a grant works only on
- * this business file. `clientLabel` is what the agent's client last reported:
- * a display label, never its identity. A revoked grant keeps its row.
+ * this business file. What the agent's client reports about itself is a
+ * display label the service keeps in memory, never stored. A revoked grant keeps its row.
  */
 export const agentGrants = sqliteTable(
   "agent_grants",
@@ -1862,7 +1874,6 @@ export const agentGrants = sqliteTable(
     publicId: text().notNull(), // AGT-XXXXXXXX
     agentName: text().notNull(),
     tokenHash: text().notNull(),
-    clientLabel: text(),
     revokedAt: integer(),
   },
   (t) => [

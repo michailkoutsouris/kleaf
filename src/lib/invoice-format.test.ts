@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { invoiceEmailDraft } from "@/lib/invoice-format";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 
-const invoice = (language: "el" | "en", title: string) =>
+const invoice = (language: InvoiceRecord["language"], title: string) =>
   ({
     publicId: "INV-AAAABBBB",
     documentNumber: "TIM-00007",
@@ -25,6 +25,13 @@ describe("an invoice's email draft", () => {
       subject: "Τιμολόγιο Πώλησης TIM-00007 — Example Workshop Ltd",
       body: "Αγαπητέ/ή Иван Петров,\n\nΕπισυνάπτεται Τιμολόγιο Πώλησης TIM-00007.\n\nExample Workshop Ltd",
     });
+  });
+
+  it("is written in any document language (SPE-9)", () => {
+    expect(invoiceEmailDraft(invoice("it", "Fattura")).body).toBe(
+      "Gentile Иван Петров,\n\nin allegato trova Fattura TIM-00007.\n\nExample Workshop Ltd",
+    );
+    expect(invoiceEmailDraft(invoice("fr", "Facture")).body).toMatch(/^Bonjour Иван Петров,\n\nVeuillez trouver ci-joint Facture TIM-00007\./);
   });
 
   it("leaves the address for the owner to fill in when the customer has none", () => {

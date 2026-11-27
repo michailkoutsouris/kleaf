@@ -40,7 +40,7 @@ import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
 import { mapCustomer } from "./customers";
 import { resolveCustomerPrices } from "./priceLists";
-import { readTaxSettings, taxLine } from "./settings";
+import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
@@ -450,6 +450,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
       customerPublicId: fields.customerPublicId,
       saleDate: fields.saleDate,
       amount: fields.amount,
+      currency: await readBusinessCurrency(tx, orgId),
       paymentMethod: fields.paymentMethod,
       paymentStatus: fields.paymentStatus,
       paidAmount: fields.paidAmount,

@@ -24,6 +24,27 @@ vi.mock("@/hooks/use-organization-currency", () => ({
   }),
 }));
 
+// The business file's tax groups (useTaxSettings reads settings through useRpcQuery).
+vi.mock("@/hooks/use-tax-settings", () => {
+  const settings = {
+    taxCodes: [],
+    taxGroups: [
+      { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
+      { id: "vat-13", label: { en: "VAT 13%" }, codes: [] },
+    ],
+    defaultTaxGroup: "vat-24",
+  };
+  return {
+    useTaxSettings: () => ({
+      settings,
+      loaded: true,
+      language: "en",
+      wording: (w: Record<string, string>) => w?.en ?? "",
+      groupLabel: (id: string | null) => settings.taxGroups.find((group) => group.id === id)?.label.en ?? "No tax",
+    }),
+  };
+});
+
 // LocationSelect reads via useRpcQuery (needs Auth + QueryClient providers this
 // focused unit test doesn't wrap); stub it out.
 vi.mock("@/components/locations/LocationSelect", () => ({
@@ -156,10 +177,10 @@ describe("InventoryItemDialog", () => {
     );
   });
 
-  it("keeps the item's serial or lot tracking and warranty when saving it", async () => {
+  it("keeps the item's serial or lot tracking, warranty and tax group when saving it", async () => {
     getInventorySuppliers.mockResolvedValue([supplierFixture]);
     fetchProductServiceTemplates.mockResolvedValue([templateFixture]);
-    const tracked: InventoryItem = { ...itemFixture, trackingMode: "serial", warrantyMonths: 24 };
+    const tracked: InventoryItem = { ...itemFixture, trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" };
     getInventoryItemById.mockResolvedValue(tracked);
     saveInventoryItem.mockResolvedValue(tracked);
 
@@ -170,7 +191,7 @@ describe("InventoryItemDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: /update item/i }));
 
     await waitFor(() => {
-      expect(saveInventoryItem).toHaveBeenCalledWith(expect.objectContaining({ trackingMode: "serial", warrantyMonths: 24 }));
+      expect(saveInventoryItem).toHaveBeenCalledWith(expect.objectContaining({ trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" }));
     });
   });
 });

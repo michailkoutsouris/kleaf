@@ -253,6 +253,33 @@ describe("the bridge with no app to reach", () => {
   });
 });
 
+describe("the bridge when the app goes away mid-call", () => {
+  it("answers the calls it had relayed with the locked error, so the agent's client never hangs (SPE-27)", async () => {
+    const { service, dir, connector, grant } = await runningApp();
+    const { search, client } = await agent(dir, (await grant()).token);
+    expect((await search()).items).toHaveLength(3);
+
+    // The next call is held inside the app, then the app quits (or its connector is turned off).
+    let reached!: () => void;
+    const inside = new Promise<void>((resolve) => (reached = resolve));
+    const dispatch = service.dispatch;
+    service.dispatch = async (...args) => {
+      reached();
+      await new Promise(() => undefined); // never answers
+      return dispatch(...args);
+    };
+    onTestFinished(() => void (service.dispatch = dispatch));
+    const held = [search(), search({ query: "cup" })];
+    await inside;
+    await connector.stop();
+
+    for (const answer of await Promise.all(held)) expect(answer).toEqual({ error: expect.stringMatching(LOCKED) });
+    // The bridge keeps serving: the next call is answered too.
+    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+    expect((await client.listTools()).tools).toHaveLength(2);
+  }, 20_000);
+});
+
 describe("the local connector", () => {
   it("listens only on a Unix socket in a folder only this OS user can open", async () => {
     const { dir, connector } = await runningApp();

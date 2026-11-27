@@ -379,6 +379,39 @@ describe("automatic backups", () => {
     expect(files).toHaveLength(14 + others.length + 1);
   });
 
+  it("hold what was entered after the day's first lock: a later lock with changes replaces the day's backup (SPE-1)", async () => {
+    let today = new Date(2026, 10, 2, 10, 0, 0);
+    const path = join(await tempFolder(), "Workday.korvin");
+    const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
+    const { recoveryKey } = await service.create(path, PASSPHRASE);
+    onTestFinished(() => service.lock());
+    const folder = await tempFolder();
+    await service.setBackupFolder(folder);
+    const automatic = async () => (await readdir(folder)).filter((name) => name.includes("automatic"));
+
+    // The idle lock at 10:00 writes the day's backup.
+    const morning = await service.lock();
+    expect(morning).toMatchObject({ ok: true, automatic: true });
+
+    // Work after it, then the app closes at 18:00: the day's backup now holds that work, and is still the only one.
+    await service.unlock({ recoveryKey });
+    const afternoon = await saveCustomer(service, "Entered In The Afternoon");
+    today = new Date(2026, 10, 2, 18, 0, 0);
+    const evening = await service.lock();
+    expect(evening).toMatchObject({ ok: true, automatic: true });
+    expect(await automatic()).toEqual([basename(evening!.path!)]);
+    const restored = join(await tempFolder(), "Restored.korvin");
+    await service.restore(evening!.path!, { recoveryKey }, restored);
+    expect((await listCustomers(service)).map((c) => c.publicId)).toEqual([afternoon.publicId]);
+    await service.open(path);
+
+    // A lock with nothing new since writes nothing, and tells nothing.
+    await service.unlock({ recoveryKey });
+    today = new Date(2026, 10, 2, 19, 0, 0);
+    expect(await service.lock()).toBeNull();
+    expect(await automatic()).toEqual([basename(evening!.path!)]);
+  });
+
   it("show in the status when they fail, and the next close tries again", async () => {
     const { service, path, recoveryKey } = await freshBusinessFile();
     const folder = join(await tempFolder(), "External drive");

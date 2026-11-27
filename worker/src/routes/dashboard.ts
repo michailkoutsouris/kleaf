@@ -9,7 +9,7 @@ import { getSettings } from "./settings";
 import { listCoreSuppliers } from "./suppliers";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
-type Expense = { amount: number; paidAmount: number; status: string; currency: string | null };
+type Expense = { amount: number; currency: string | null; paidAmount: number; status: string };
 type ClosureView = { id: string; date: string; cardSales: number; totalSales: number; closingCash: number; openingCash: number; createdAt: number; updatedAt: number | null };
 type DaySale = ReturnType<typeof mapSale>;
 
@@ -30,30 +30,31 @@ function mapSale(c: ClosureView) {
   };
 }
 
-/** What is still unpaid, one total per currency: amounts in two currencies are never added. */
-function unpaidByCurrency(bills: Expense[]) {
+/**
+ * What the bills still owe, one total per currency (a bill keeps its own; one
+ * with none is in the business currency), never added across currencies.
+ */
+function unpaidAmounts(bills: Expense[], businessCurrency: string | null) {
   const totals = new Map<string | null, number>();
   for (const b of bills) {
-    if (b.status !== "paid") totals.set(b.currency, (totals.get(b.currency) ?? 0) + Math.max(0, b.amount - b.paidAmount));
+    if (b.status === "paid") continue;
+    const currency = b.currency ?? businessCurrency;
+    totals.set(currency, (totals.get(currency) ?? 0) + Math.max(0, b.amount - b.paidAmount));
   }
   return [...totals]
     .map(([currency, amount]) => ({ currency, amount: r2(amount) }))
+    .filter(({ amount }) => amount > 0)
     .sort((a, b) => String(a.currency).localeCompare(String(b.currency)));
 }
 
-/**
- * `today` is the business date: today's, this month's and last month's sales are the business time zone's.
- * `unpaidAmount` is the business currency's; `unpaidByCurrency` has every currency's.
- */
-function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, currency: string | null) {
+/** `today` is the business date: today's, this month's and last month's sales are the business time zone's. */
+function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, businessCurrency: string | null) {
   const month = today.slice(0, 7);
   const lastMonth = addMonths(`${month}-01`, -1).slice(0, 7);
   const sum = (rows: DaySale[]) => r2(rows.reduce((s, x) => s + x.totalAmount, 0));
-  const unpaid = unpaidByCurrency(bills);
   return {
     totalBills: bills.length,
-    unpaidAmount: unpaid.find((u) => u.currency === currency)?.amount ?? 0,
-    unpaidByCurrency: unpaid,
+    unpaidAmounts: unpaidAmounts(bills, businessCurrency),
     todaySales: sum(sales.filter((x) => x.date === today)),
     yesterdaySales: sum(sales.filter((x) => x.date === addDays(today, -1))),
     monthSales: sum(sales.filter((x) => x.date.startsWith(month))),

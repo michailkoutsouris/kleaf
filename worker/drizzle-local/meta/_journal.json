@@ -232,6 +232,27 @@
       "when": 1795785797967,
       "tag": "0032_sale_impact_tracking_detail",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1795789048308,
+      "tag": "0033_item_tax_group",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1795789357353,
+      "tag": "0034_record_currency",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1795790570720,
+      "tag": "0035_quote_language",
+      "breakpoints": true
     }
   ]
 }

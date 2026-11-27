@@ -17,7 +17,7 @@ import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from ".
 import { customers, customerSaleItems, customerSales, rentalAgreements, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
-import { readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine, type TaxedLine } from "./settings";
+import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine, type TaxedLine } from "./settings";
 import { addSaleToCustomer } from "./customerSales";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 import { getActive, vehicleHeadline } from "./vehicleSalesListings";
@@ -97,7 +97,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   await db.insert(customerSales).values({
     organizationId: orgId, publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
     customerId: customer.publicId, customerPublicId: customer.publicId,
-    saleDate: returnDate, amount: gross,
+    saleDate: returnDate, amount: gross, currency: existing.currency ?? (await readBusinessCurrency(db, orgId)),
     paymentMethod: a.paymentMethod, notes: `Rental ${existing.publicId} (${vehicleHeadline(vehicle)})`,
   });
   const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems", orgId);
@@ -236,6 +236,7 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
       await tx.insert(rentalAgreements).values({
         organizationId: orgId,
         publicId,
+        currency: await readBusinessCurrency(tx, orgId),
         createdByUserId: userId,
         createdAt: now,
         ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),

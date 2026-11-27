@@ -216,8 +216,8 @@ async function mapPurchaseOrder(
 
 /**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
- * the line's, else the business default (an inventory item carries none); its
- * price follows the business default for whether catalog prices include tax.
+ * the line's, else the inventory item's, else the business default; its price
+ * follows the business default for whether catalog prices include tax.
  */
 async function replaceOrderItems(
   db: Db,
@@ -263,7 +263,7 @@ async function replaceOrderItems(
     const unitPrice = money(it.unitPrice, 0);
     const discountPercent = money(it.discountPercent ?? 0, 0);
     const amount = money(quantityOrdered * unitPrice * (1 - discountPercent / 100), 0);
-    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, it.taxGroupId);
+    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, it.taxGroupId, inv.taxGroupId);
     subtotal += taxed.netAmount;
     taxAmount += taxed.taxAmount;
     total += gross;

@@ -138,4 +138,19 @@ describe("InvoicePreview", () => {
     expect(screen.getByText("Πληρωτέο")).toBeInTheDocument();
     expect(screen.getByText("Τραπεζική μεταφορά")).toBeInTheDocument();
   });
+
+  it("prints a German document's template wording in German, with no Greek or English left in it (SPE-9)", () => {
+    render(
+      <InvoicePreview
+        invoice={{ ...GREEK_INVOICE, language: "de", cancelledAt: Date.UTC(2026, 4, 1) }}
+        scale="compact"
+      />,
+    );
+
+    expect(screen.getByText("STORNIERT")).toBeInTheDocument();
+    expect(screen.queryByText("ΑΚΥΡΩΜΕΝΟ")).not.toBeInTheDocument();
+    expect(screen.queryByText("CANCELLED")).not.toBeInTheDocument();
+    // Greek and English have number words for the total; German shows no line of Greek ones.
+    expect(screen.queryByText(/ολογράφως/)).not.toBeInTheDocument();
+  });
 });

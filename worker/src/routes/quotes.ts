@@ -131,6 +131,7 @@ async function mapQuote(
     notes: quote.notes ?? undefined,
     acceptedSalePublicId: quote.acceptedSalePublicId ?? undefined,
     notice: quote.notice ?? null,
+    language: quote.language ?? "el",
     items,
   };
 }
@@ -249,6 +250,7 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
         issueDate: toOptionalString(args.issueDate) ?? businessToday(session),
         validUntil: toOptionalString(args.validUntil),
         currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? (await readBusinessCurrency(tx, orgId)),
+        language: args.language ?? existing?.language ?? "el",
         notes: toOptionalString(args.notes),
       };
       let base: Quote;

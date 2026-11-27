@@ -4,7 +4,9 @@
 // native save dialogs. Nothing is sent from here.
 //
 //  1. Sales journal: issued business documents (invoices, receipts, credit
-//     notes) with the customer's tax ID and a per-rate net/tax breakdown.
+//     notes) with the customer's tax ID and a net/tax breakdown per tax code
+//     (taxColumns): compound taxes stay apart, and exempt, reverse-charge and
+//     zero-rated sales each keep their own code.
 //     Credit notes count NEGATIVE; drafts, cancelled documents and delivery
 //     notes stay out. Each row carries the recorded fiscal documents (channel,
 //     number, authority mark: entered by the owner, never verified) covering
@@ -13,10 +15,12 @@
 //     (the document-type code, its mark) is read.
 //  2. Expenses journal: purchase orders, header-only expenses included, with
 //     the supplier's tax ID.
-//  3. Tax summary: output tax per rate against input tax, one block per
+//  3. Tax summary: output tax per tax code against input tax, one block per
 //     currency: amounts in different currencies are never added together.
 //  4. Staff hours: the period's worked shifts and each staff member's total.
 import { and, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+
+import type { LineTax, TaxKind, Wording } from "../../../src/shared/tax-engine";
 
 import type { LocalDb as Db } from "../local/database";
 import {
@@ -40,6 +44,31 @@ interface LineItem {
   vatRate?: number;
   netAmount?: number;
   vatAmount?: number;
+  /** The tax codes the line was taxed with (none on a document from before the tax engine). */
+  taxes?: LineTax[];
+}
+
+/**
+ * One column of the tax breakdown: a tax code at its rate (`<code>@<rate>`),
+ * or, for a line from before the tax engine, its one rate (`<rate>`, no label
+ * or kind). A line with no tax at all is under "0".
+ */
+export type TaxColumn = { key: string; label: Wording | null; rate: number; kind: TaxKind | null };
+
+/** The columns a line's taxes go under, each with its tax. */
+function taxColumns(line: LineItem): Array<TaxColumn & { vat: number }> {
+  if (!Array.isArray(line.taxes)) {
+    const rate = Number(line.vatRate ?? 0);
+    return [{ key: String(rate), label: null, rate, kind: null, vat: Number(line.vatAmount ?? 0) }];
+  }
+  if (line.taxes.length === 0) return [{ key: "0", label: null, rate: 0, kind: null, vat: 0 }];
+  return line.taxes.map((tax) => ({
+    key: `${tax.code}@${tax.rate}`,
+    label: tax.label ?? null,
+    rate: tax.rate,
+    kind: tax.kind ?? null,
+    vat: Number(tax.amount ?? 0),
+  }));
 }
 interface Totals {
   netAmount?: number;
@@ -64,7 +93,7 @@ export interface SalesJournalRow {
   kind: string;
   customerName: string;
   customerTaxId: string;
-  /** per-rate breakdown, e.g. { "24": { net, vat }, "13": {…} } */
+  /** Net and tax per tax column (TaxColumn's key), e.g. { "gst@5": { net, vat }, "pst@7": {…} } */
   vatBreakdown: Record<string, { net: number; vat: number }>;
   netAmount: number;
   vatAmount: number;
@@ -88,10 +117,10 @@ export interface ExpenseJournalRow {
   status: string;
 }
 
-/** One currency's output tax per rate against its input tax. */
+/** One currency's output tax per tax column against its input tax. */
 export interface TaxSummary {
   currency: string;
-  sales: Array<{ rate: number; net: number; vat: number }>;
+  sales: Array<TaxColumn & { net: number; vat: number }>;
   salesTotals: { net: number; vat: number; gross: number };
   purchases: { net: number; vat: number; total: number; count: number };
 }
@@ -126,7 +155,7 @@ async function loadRecordedFiscalDocuments(db: Db, orgId: string) {
 /**
  * The period's sales that a recorded fiscal document covers but no issued
  * business document does: their lines as a document would show them, in the
- * business currency (a sale has no currency of its own).
+ * sale's own currency (the business currency it was made in).
  */
 async function undocumentedSales(
   db: Db,
@@ -173,7 +202,7 @@ async function undocumentedSales(
       customer: buildCustomerSnapshot(customerById.get(sale.customerPublicId ?? "") ?? null, "Walk-in customer"),
       lines,
       totals: calculateTotals(lines, { totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount) }),
-      currency,
+      currency: sale.currency ?? currency,
       fiscalDocuments: bySale.get(sale.publicId) ?? [],
     };
   });
@@ -214,7 +243,7 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
   ]);
   const supById = new Map(suppliers.map((s) => [s.publicId, s]));
 
-  const summaries = new Map<string, { rates: Map<number, { net: number; vat: number }>; summary: TaxSummary }>();
+  const summaries = new Map<string, { rates: Map<string, TaxColumn & { net: number; vat: number }>; summary: TaxSummary }>();
   const summaryFor = (currency: string) => {
     let entry = summaries.get(currency);
     if (!entry) {
@@ -256,16 +285,17 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
 
     const breakdown: Record<string, { net: number; vat: number }> = {};
     for (const line of lines) {
-      const rate = Number(line.vatRate ?? 0);
-      const key = String(rate);
-      const cell = breakdown[key] ?? { net: 0, vat: 0 };
-      cell.net = round(cell.net + sign * Number(line.netAmount ?? 0));
-      cell.vat = round(cell.vat + sign * Number(line.vatAmount ?? 0));
-      breakdown[key] = cell;
-      const agg = rates.get(rate) ?? { net: 0, vat: 0 };
-      agg.net = round(agg.net + sign * Number(line.netAmount ?? 0));
-      agg.vat = round(agg.vat + sign * Number(line.vatAmount ?? 0));
-      rates.set(rate, agg);
+      const net = sign * Number(line.netAmount ?? 0);
+      for (const { vat, ...column } of taxColumns(line)) {
+        const cell = breakdown[column.key] ?? { net: 0, vat: 0 };
+        cell.net = round(cell.net + net);
+        cell.vat = round(cell.vat + sign * vat);
+        breakdown[column.key] = cell;
+        const agg = rates.get(column.key) ?? { ...column, net: 0, vat: 0 };
+        agg.net = round(agg.net + net);
+        agg.vat = round(agg.vat + sign * vat);
+        rates.set(column.key, agg);
+      }
     }
 
     const net = sign * Number(totals.netAmount ?? 0);
@@ -324,7 +354,7 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
   const taxSummary: TaxSummary[] = [...summaries.values()]
     .map(({ rates, summary }) => ({
       ...summary,
-      sales: [...rates.entries()].map(([rate, v]) => ({ rate, net: v.net, vat: v.vat })).sort((a, b) => b.rate - a.rate),
+      sales: [...rates.values()].sort((a, b) => b.rate - a.rate || a.key.localeCompare(b.key)),
     }))
     .sort((a, b) => a.currency.localeCompare(b.currency));
 

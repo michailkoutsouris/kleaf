@@ -35,6 +35,7 @@ import {
   type RentalAgreementRecord,
 } from "@/lib/vehicles-storage";
 import { businessToday } from "@/lib/formats";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
 
 interface CloseRentalDialogProps {
@@ -103,7 +104,7 @@ const CloseRentalDialog = ({
     );
     setDamageNotes(rental?.damageNotes ?? "");
     setPaymentMethod("card");
-    setLanguage(getLanguage() === "el" ? "el" : "en");
+    setLanguage(getLanguage());
     setInvoiceNotes("");
     setCreatedInvoice(null);
   }, [open, rental]);
@@ -268,8 +269,11 @@ const CloseRentalDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="el">{t("Greek")}</SelectItem>
-                  <SelectItem value="en">{t("English")}</SelectItem>
+                  {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </Field>

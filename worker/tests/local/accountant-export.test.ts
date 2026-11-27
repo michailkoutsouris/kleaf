@@ -128,7 +128,7 @@ describe("recorded fiscal documents in the sales journal", () => {
     expect(exp.salesRows[2]).toMatchObject({
       issueDate: "2026-06-05",
       customerName: "Walk-in customer",
-      vatBreakdown: { "24": { net: 50, vat: 12 } },
+      vatBreakdown: { "vat-24@24": { net: 50, vat: 12 } },
       netAmount: 50,
       vatAmount: 12,
       grossAmount: 62,
@@ -136,8 +136,63 @@ describe("recorded fiscal documents in the sales journal", () => {
     });
     // 200 + 30 + 50 net, 48 + 7.2 + 12 tax.
     expect(exp.taxSummary).toEqual([
-      expect.objectContaining({ currency: "EUR", sales: [{ rate: 24, net: 280, vat: 67.2 }], salesTotals: { net: 280, vat: 67.2, gross: 347.2 } }),
+      expect.objectContaining({
+        currency: "EUR",
+        sales: [{ key: "vat-24@24", label: { en: "VAT 24%" }, rate: 24, kind: "standard", net: 280, vat: 67.2 }],
+        salesTotals: { net: 280, vat: 67.2, gross: 347.2 },
+      }),
     ]);
+  });
+});
+
+describe("the accountant export's taxes", () => {
+  it("are one column per tax code, so compound taxes stay apart and exempt, reverse-charge and zero-rated sales are told apart (SPE-15)", async () => {
+    const { service } = await freshBusinessFile();
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "CAD" });
+    const code = (id: string, label: string, rate: number, kind = "standard") =>
+      ({ id, label: { en: label }, rate, kind, note: {}, applyOnTop: false });
+    await mutate(service, "settings.updateCountrySettings", {
+      pricesIncludeTax: false,
+      taxCodes: [code("gst", "GST", 5), code("pst", "PST", 7), code("exempt", "Exempt", 0, "exempt"), code("rc", "Reverse charge", 0, "reverse-charge"), code("zero", "Zero", 0, "zero")],
+      taxGroups: [
+        { id: "gst-pst", label: { en: "GST + PST" }, codes: ["gst", "pst"] },
+        { id: "exempt", label: { en: "Exempt" }, codes: ["exempt"] },
+        { id: "rc", label: { en: "Reverse charge" }, codes: ["rc"] },
+        { id: "zero", label: { en: "Zero" }, codes: ["zero"] },
+      ],
+      defaultTaxGroup: "gst-pst",
+    });
+    await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", street: "Main", streetNumber: "1", city: "Vancouver", postalCode: "V5K" });
+    await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    const customer = await mutate(service, "customers.upsertCustomer", { customerType: "business", fullName: "Acme", companyName: "Acme", country: "CAN" });
+    const item = await mutate(service, "catalog.upsertCatalogItem", { customName: "Work", itemType: "service", manualTemplate: { templateName: "Work" } });
+    const sell = async (id: string, taxGroupId: string) => {
+      await mutate(service, "customerSales.upsertCustomerSale", {
+        id, syncId: id, customerId: customer.publicId, date: "2026-06-03", paymentMethod: "cash",
+        items: [{ catalogItemId: item.id, quantity: 1, unitPrice: 100, taxGroupId }],
+      });
+      await mutate(service, "invoices.createCustomerSaleInvoice", { id });
+    };
+    await sell("SAL-TAX00001", "gst-pst");
+    await sell("SAL-TAX00002", "exempt");
+    await sell("SAL-TAX00003", "rc");
+    await sell("SAL-TAX00004", "zero");
+
+    const exp = await call(service, "accountant.getExport", JUNE);
+    expect(exp.salesRows.map((r: any) => r.vatBreakdown)).toEqual([
+      { "gst@5": { net: 100, vat: 5 }, "pst@7": { net: 100, vat: 7 } },
+      { "exempt@0": { net: 100, vat: 0 } },
+      { "rc@0": { net: 100, vat: 0 } },
+      { "zero@0": { net: 100, vat: 0 } },
+    ]);
+    expect(exp.taxSummary[0].sales.map(({ key, label, kind, net, vat }: any) => [key, label.en, kind, net, vat])).toEqual([
+      ["pst@7", "PST", "standard", 100, 7],
+      ["gst@5", "GST", "standard", 100, 5],
+      ["exempt@0", "Exempt", "exempt", 100, 0],
+      ["rc@0", "Reverse charge", "reverse-charge", 100, 0],
+      ["zero@0", "Zero", "zero", 100, 0],
+    ]);
+    expect(exp.taxSummary[0].salesTotals).toEqual({ net: 400, vat: 12, gross: 412 });
   });
 });
 
@@ -157,7 +212,8 @@ describe("the accountant export", () => {
     const [eur] = exp.taxSummary;
     // Net 100 + 50 + 40 − 20; tax 24 + 6.5 + 9.6 − 4.8.
     expect(eur.salesTotals).toEqual({ net: 170, vat: 35.3, gross: 205.3 });
-    expect(eur.sales.find((s: any) => s.rate === 24)).toEqual({ rate: 24, net: 120, vat: 28.8 });
+    // Documents from before the tax engine carry only a rate: their taxes are keyed by it.
+    expect(eur.sales.find((s: any) => s.rate === 24)).toEqual({ key: "24", label: null, rate: 24, kind: null, net: 120, vat: 28.8 });
     expect(exp.expenseRows).toEqual([
       expect.objectContaining({ reference: "POR-ACT00001", supplierName: "Προμηθευτής ΕΠΕ", supplierTaxId: "987654321", currency: "EUR" }),
     ]);

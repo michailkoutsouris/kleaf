@@ -185,7 +185,8 @@ export function createLocalService(
   const now = options.now ?? (() => new Date());
   const migrations = readMigrations(options.migrationsFolder ?? MIGRATIONS_FOLDER);
   let file: { path: string; envelope: KeyEnvelope; backups: BackupState } | null = null;
-  let open: { writer: Connection; reader: Connection } | null = null;
+  /** The open database; `changed` once a call committed a change since this unlock's last automatic backup. */
+  let open: { writer: Connection; reader: Connection; changed?: boolean } | null = null;
   const changeListeners = new Set<(change: LocalChange) => void>();
   /** A recovery slot shown to the person but not stored until they confirm it. */
   let issued: { path: string; slot: RecoverySlot } | null = null;
@@ -197,6 +198,8 @@ export function createLocalService(
    * waits for nothing, so one grant at its limit slows no other caller.
    */
   const agentCalls = new Map<string, number[]>();
+  /** What each grant's agent client last reported about itself this run: a display label only. */
+  const agentLabels = new Map<string, string>();
 
   function limitAgent(grantId: string) {
     const perMinute = options.agentCallsPerMinute ?? AGENT_CALLS_PER_MINUTE;
@@ -247,10 +250,10 @@ export function createLocalService(
 
   /**
    * Opens the writer and the read-only reader, checks the business file and
-   * upgrades it (upgrade.ts). Before an upgrade, when a backup folder is
-   * chosen, a backup of the file as it was goes there ("before upgrade",
-   * never pruned); that attempt is returned, and a failed one doesn't stop the
-   * upgrade, which changes nothing unless it completes. The service never
+   * upgrades it (upgrade.ts). Before an upgrade a backup of the file as it was
+   * is written ("before upgrade", never pruned; see backUpBeforeUpgrade) and
+   * returned; without one the upgrade is refused, and an upgrade changes
+   * nothing unless it completes. The service never
    * keeps the data key: it is zeroed once both connections hold it, so
    * closing them on lock leaves no key in the service.
    */
@@ -275,8 +278,8 @@ export function createLocalService(
     };
     try {
       const version = checkBusinessFile(writer.raw, migrations);
-      const pending = version < migrations.length;
-      const backup = pending && selected.backups.folder ? await backUp({ reader }, selected, "before upgrade") : null;
+      // A new business file (version 0) has nothing to back up before its first migrations.
+      const backup = version > 0 && version < migrations.length ? await backUpBeforeUpgrade({ reader }, selected) : null;
       // A lock while the backup was written wins over this open.
       if (locks !== locksBefore) throw lockedError();
       if (open || file !== selected) {
@@ -293,27 +296,53 @@ export function createLocalService(
   }
 
   /**
-   * Writes a backup of the open database into the backup folder and records
-   * the attempt. An automatic one also prunes the automatic backups beyond
+   * The backup a business file gets before this version upgrades it: into the
+   * backup folder, or beside the business file when none is chosen or it
+   * can't be reached. When neither can be written the upgrade is refused, so
+   * no version ever migrates a business file without a backup first.
+   */
+  async function backUpBeforeUpgrade(connections: { reader: Connection }, selected: NonNullable<typeof file>) {
+    const chosen = selected.backups.folder ? await backUp(connections, selected, "before upgrade") : null;
+    const record = chosen?.ok ? chosen : await backUp(connections, selected, "before upgrade", dirname(selected.path));
+    if (!record.ok) {
+      throw new RpcError({
+        status: 500,
+        code: "BUSINESS_FILE_UPGRADE_FAILED",
+        message: `This version of LM Korvin upgrades the business file only after backing it up, and could not back it up, so nothing was changed. ${record.message}`,
+      });
+    }
+    return record;
+  }
+
+  /**
+   * Writes a backup of the open database into `folder` (the backup folder
+   * unless given) and records the attempt. An automatic one also prunes the automatic backups beyond
    * the newest 14; manual backups and other files are never touched.
    */
   async function backUp(
     connections: { reader: Connection },
     selected: NonNullable<typeof file>,
     kind: "on demand" | "automatic" | "before upgrade",
+    folder = selected.backups.folder,
   ): Promise<BackupRecord> {
     const automatic = kind === "automatic";
     const at = now();
     const state = selected.backups;
     let record: BackupRecord;
     try {
-      if (!state.folder) throw noBackupFolder();
+      if (!folder) throw noBackupFolder();
       const name = `${basename(selected.path).replace(/\.korvin$/, "")} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
-      let target = join(state.folder, name + BACKUP_EXTENSION);
-      for (let n = 2; existsSync(target); n++) target = join(state.folder, `${name} (${n})${BACKUP_EXTENSION}`);
+      let target = join(folder, name + BACKUP_EXTENSION);
+      for (let n = 2; existsSync(target); n++) target = join(folder, `${name} (${n})${BACKUP_EXTENSION}`);
       await writeBackup(connections.reader, selected.envelope, target, at);
       record = { at: at.toISOString(), ok: true, automatic, path: target };
       if (automatic) {
+        // One automatic backup a day: a later one that day replaces it, once it is written.
+        const earlier = state.automatic.at(-1);
+        if (earlier && localDay(new Date(earlier.at)) === localDay(at)) {
+          state.automatic.pop();
+          await rm(earlier.path, { force: true }).catch(() => undefined);
+        }
         state.automatic.push({ path: target, at: record.at });
         while (state.automatic.length > AUTOMATIC_BACKUPS_KEPT) {
           await rm(state.automatic.shift()!.path, { force: true }).catch(() => undefined);
@@ -331,8 +360,12 @@ export function createLocalService(
 
   /**
    * Drops access at once, then closes the database when no write transaction
-   * is running. Closing first writes the day's automatic backup, if a backup
-   * folder is chosen and none was written today; it returns that attempt.
+   * is running. Closing is the last moment the data key is held, so it first
+   * writes the day's automatic backup when a backup folder is chosen and the
+   * day has none yet, the last attempt failed, or something changed since this
+   * unlock's last one (which then replaces the day's backup, so the folder
+   * keeps one a day and it holds everything entered before the close). It
+   * returns that attempt, or null when none was due.
    */
   async function lock(): Promise<BackupRecord | null> {
     const closing = open;
@@ -343,8 +376,14 @@ export function createLocalService(
     if (!closing) return null;
     return exclusive(async () => {
       try {
-        const latest = selected?.backups.automatic.at(-1);
-        const due = selected?.backups.folder && (!latest || localDay(new Date(latest.at)) !== localDay(now()));
+        if (!selected?.backups.folder) return null;
+        const { automatic, last } = selected.backups;
+        const latest = automatic.at(-1);
+        const due =
+          closing.changed ||
+          !latest ||
+          localDay(new Date(latest.at)) !== localDay(now()) ||
+          (last?.automatic && !last.ok);
         return due ? await backUp(closing, selected, "automatic") : null;
       } finally {
         closing.reader.raw.close();
@@ -573,7 +612,7 @@ export function createLocalService(
      * grant or opening another business file cuts its agent off at the next
      * call. Each grant may make AGENT_CALLS_PER_MINUTE calls in any minute;
      * past that it is RATE_LIMITED. `clientLabel`, what the agent's client
-     * reports about itself, is kept only as the grant's display label.
+     * reports about itself, is kept in memory only as the grant's display label.
      */
     async authorizeAgent(token: string, clientLabel?: string | null): Promise<{ grantId: string; changeSource: ChangeSource }> {
       const current = open;
@@ -603,14 +642,11 @@ export function createLocalService(
       }
       limitAgent(grant.publicId);
       const changeSource: ChangeSource = `mcp:${grant.agentName}`;
-      const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
-      if (label && label !== grant.clientLabel) {
-        await writePool(current.writer)
-          .transaction((tx) => tx.update(agentGrants).set({ clientLabel: label }).where(eq(agentGrants.id, grant.id)))
-          .then(
-            () => announce({ rpc: "agentGrants.listGrants", changeSource }),
-            (error) => console.error("[local service] an agent's client label could not be saved:", error),
-          );
+      const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200);
+      // In memory: an agent's read writes nothing to the file. A new label refreshes the grants list on screen.
+      if (label && agentLabels.get(grant.publicId) !== label) {
+        agentLabels.set(grant.publicId, label);
+        announce({ rpc: "agentGrants.listGrants", changeSource });
       }
       return { grantId: grant.publicId, changeSource };
     },
@@ -661,6 +697,7 @@ export function createLocalService(
         userId: null,
         changeSource,
         timeZone: await readBusinessTimeZone(current.reader.db, LOCAL_ORGANIZATION_ID),
+        agentLabels,
       };
       let committed = false;
       const writes = writePool(current.writer);
@@ -688,7 +725,10 @@ export function createLocalService(
         throw toRpcError(error, `[local service] ${name}`);
       } finally {
         // Also after a failure: a handler may have committed before it threw.
-        if (committed) announce({ rpc: name, changeSource });
+        if (committed) {
+          current.changed = true;
+          announce({ rpc: name, changeSource });
+        }
       }
     },
   };

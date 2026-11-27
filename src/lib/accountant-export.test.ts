@@ -58,13 +58,13 @@ const data: AccountantExport = {
   taxSummary: [
     {
       currency: "EUR",
-      sales: [{ rate: 24, net: 200, vat: 48 }],
+      sales: [{ key: "24", label: null, rate: 24, kind: null, net: 200, vat: 48 }],
       salesTotals: { net: 200, vat: 48, gross: 248 },
       purchases: { net: 40, vat: 8, total: 48, count: 1 },
     },
     {
       currency: "USD",
-      sales: [{ rate: 20, net: -50, vat: -10 }],
+      sales: [{ key: "20", label: null, rate: 20, kind: null, net: -50, vat: -10 }],
       salesTotals: { net: -50, vat: -10, gross: -60 },
       purchases: { net: 0, vat: 0, total: 0, count: 0 },
     },
@@ -128,7 +128,7 @@ describe("the accountant export's CSV files", () => {
 
   it("total the tax summary per currency, never across two", () => {
     expect(file("tax-summary")).toEqual([
-      ["Currency", "Section", "Rate", "Net", "VAT"],
+      ["Currency", "Section", "Tax", "Net", "VAT"],
       ["EUR", "Sales (output)", "24%", "200", "48"],
       ["EUR", "Sales total", "", "200", "48"],
       ["EUR", "Purchases (input)", "", "40", "8"],
@@ -140,6 +140,32 @@ describe("the accountant export's CSV files", () => {
     ]);
     expect(file("expenses")[0]).toContain("Currency");
     expect(file("expenses")[1]).toEqual(["2026-06-08", "POR-00001", "Προμηθευτής ΕΠΕ", "987654321", "40", "8", "0", "0", "48", "EUR", "paid", "received"]);
+  });
+
+  it("keep each tax code apart: compound taxes in their own columns, exempt and reverse-charge sales told from zero-rated ones (SPE-15)", () => {
+    const column = (key: string, label: string, rate: number, kind: "standard" | "zero" | "exempt" | "reverse-charge") =>
+      ({ key, label: { en: label }, rate, kind });
+    const columns = [column("gst@5", "GST", 5, "standard"), column("pst@7", "PST", 7, "standard"), column("ex@0", "Exempt", 0, "exempt"), column("rc@0", "Reverse charge", 0, "reverse-charge"), column("z@0", "Zero", 0, "zero")];
+    const row = (documentNumber: string, vatBreakdown: Record<string, { net: number; vat: number }>) =>
+      ({ ...data.salesRows[0], documentNumber, vatBreakdown, fiscalDocuments: [] });
+    const input: AccountantExport = {
+      ...data,
+      salesRows: [
+        row("INV-1", { "gst@5": { net: 100, vat: 5 }, "pst@7": { net: 100, vat: 7 } }),
+        row("INV-2", { "ex@0": { net: 100, vat: 0 } }),
+        row("INV-3", { "rc@0": { net: 100, vat: 0 } }),
+        row("INV-4", { "z@0": { net: 100, vat: 0 } }),
+      ],
+      taxSummary: [{ ...data.taxSummary[0], sales: columns.map((c) => ({ ...c, net: 100, vat: c.rate })) }],
+    };
+
+    expect(file("sales", comma, input)[0].slice(5, 15)).toEqual([
+      "Net PST 7%", "VAT PST 7%", "Net GST 5%", "VAT GST 5%", "Net Exempt", "VAT Exempt",
+      "Net Reverse charge", "VAT Reverse charge", "Net Zero (Zero-rated)", "VAT Zero (Zero-rated)",
+    ]);
+    expect(file("tax-summary", comma, input).slice(1, 6).map((r) => r.slice(2, 3))).toEqual([
+      ["GST 5%"], ["PST 7%"], ["Exempt"], ["Reverse charge"], ["Zero (Zero-rated)"],
+    ]);
   });
 
   it("name the staff member on each shift of the hours file", () => {

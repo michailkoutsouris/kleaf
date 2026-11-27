@@ -12,7 +12,7 @@ import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from ".
 import { customerSales, registerClosures, type RegisterClosure as Closure } from "../local/schema";
 import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import { settingsHandlers } from "./settings";
+import { readBusinessCurrency, settingsHandlers } from "./settings";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
 // The money columns round to the cent on save; a missing amount is 0.
@@ -314,11 +314,13 @@ const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
               "registerClosures",
               async (candidate) => Boolean(await getClosureByPublicId(tx, orgId, candidate)),
             );
+        const currency = await readBusinessCurrency(tx, orgId);
         await insertMappingDuplicate(() =>
           tx.insert(registerClosures).values({
             organizationId: orgId,
             publicId,
             createdAt: now,
+            currency,
             locationId: targetLocationId,
             ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
             ...payload,
