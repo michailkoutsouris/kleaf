@@ -26,7 +26,7 @@ import {
 import { autoUpdater, DebUpdater, RpmUpdater } from "electron-updater";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { url as inspectorUrl } from "node:inspector";
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -36,6 +36,7 @@ import { businessFileArgument, isBusinessFile } from "./command-line";
 import { mailtoUrl, parseEmailDraft } from "./email-draft";
 import { pickLanguage, translate } from "./messages";
 import { createIdleLock, isPersonInput } from "./idle-lock";
+import { createJsonFile } from "./json-file";
 import { createRemember } from "./keyring";
 import {
   applyNetworkPolicy,
@@ -129,20 +130,9 @@ type DesktopSettings = {
 /** The local connector for agents (MCP); Windows has none until its named pipe and peer checks land (#60). */
 const CONNECTOR_SUPPORTED = process.platform !== "win32";
 
-const settingsFile = () => join(app.getPath("userData"), "desktop-settings.json");
-
-async function readSettings(): Promise<DesktopSettings> {
-  const text = await readFile(settingsFile(), "utf8").catch(() => "{}");
-  try {
-    return JSON.parse(text) ?? {};
-  } catch {
-    return {};
-  }
-}
-
-async function saveSettings(change: DesktopSettings) {
-  await writeFile(settingsFile(), JSON.stringify({ ...(await readSettings()), ...change }), { mode: 0o600 });
-}
+const settings = createJsonFile<DesktopSettings>(join(app.getPath("userData"), "desktop-settings.json"));
+const readSettings = settings.read;
+const saveSettings = settings.update;
 
 /** The interface language of the main process's dialogs and notification: the window's (menu labels stay English). */
 let language = "en";
