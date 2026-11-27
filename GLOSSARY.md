@@ -42,8 +42,16 @@ _Avoid_: holiday, absence (when meaning the rule)
 ### Vehicles
 
 **Vehicle check-in log**  
-The record of each vehicle's arrival at the premises and its departure. A new repair order opens an entry on its own while automatic entries are on (the Greek preset's default); walk-ins are checked in by hand. Nothing in it is transmitted.  
+The record of each vehicle's arrival at the premises and its departure. A new repair order or rental agreement opens an entry on its own while automatic entries are on (the Greek preset's default); walk-ins are checked in by hand. Nothing in it is transmitted.  
 _Avoid_: client registry, digital client registry, πελατολόγιο
+
+**Rental agreement**  
+A rental-fleet vehicle rented to a customer by the day, from pickup to return. Closing it on the vehicle's return (or invoicing it) records its sale once and completes it.  
+_Avoid_: booking (that is an accommodation stay)
+
+**Vehicle sales listing**  
+A dealer-stock vehicle offered for sale, with its asking price. Marking it sold (or invoicing it) records the sale once and makes the vehicle the buyer's.  
+_Avoid_: ad, advert
 
 ### Purchasing
 
