@@ -133,6 +133,13 @@ describe("the payment reminder", () => {
     expect(spaced(greek.body)).toContain("ανεξόφλητο υπόλοιπο 550,00 £");
   });
 
+  it("writes the amount with its currency's own decimals, as the app's money format does (STA-19)", async () => {
+    const { service, acme } = await receivablesFile();
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "JPY" });
+    const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
+    expect(english.subject).toBe("Payment reminder: ¥550 outstanding");
+  });
+
   it("is prepared for a customer with no email too, for a printed letter", async () => {
     const { service, beta } = await receivablesFile();
     expect(await call(service, "receivables.getReminder", { customerId: beta.publicId, language: "en" })).toMatchObject({
