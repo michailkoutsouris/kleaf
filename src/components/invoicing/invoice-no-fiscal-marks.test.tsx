@@ -102,6 +102,28 @@ function expectUnmarked(text: string) {
   for (const code of TYPE_CODES) expect(text).not.toMatch(code);
 }
 
+// Runs before any Greek document renders: fontkit caches glyphs process-wide, and a
+// glyph first laid out in a Greek document can lose its ToUnicode entry, so pdfText
+// would drop letters it reads back. The drawn PDF is unaffected.
+// No QR code of any kind, not even a bank's payment QR (spec: no app-issued
+// document prints a QR code). The account and the RF reference print as text.
+describe("a payable document with the business's bank account set", () => {
+  const account = { iban: "DE89 3704 0044 0532 0130 00", beneficiary: "Example Cafe Ltd", bic: null };
+  const payable = { ...invoice("en"), currency: "EUR", totals: { ...invoice("en").totals, currency: "EUR" } } as InvoiceRecord;
+
+  it("prints the account and the payment reference as text, and no QR code", async () => {
+    const pdf = Buffer.from(await (await renderDocumentPdf(payable, account)).arrayBuffer());
+    const sheet = renderToStaticMarkup(<InvoicePreview invoice={payable} paymentSettings={account} />);
+
+    for (const text of [pdfText(pdf).text, sheet]) {
+      expect(text).toContain("DE89 3704 0044 0532 0130 00");
+      expect(text).toContain("RF");
+    }
+    expect(pdf.toString("latin1")).not.toMatch(/\/Subtype\s*\/Image/);
+    expect(sheet).not.toContain("<svg");
+  });
+});
+
 describe.each(["el", "en"] as const)("a business document for a sale with a recorded fiscal document (%s)", (language) => {
   it("saves a PDF with no authority mark, no tax-authority QR code and no fiscal document-type code", async () => {
     const pdf = Buffer.from(await (await renderDocumentPdf(invoice(language), null)).arrayBuffer());
@@ -119,25 +141,6 @@ describe.each(["el", "en"] as const)("a business document for a sale with a reco
     expect(sheet).toContain("Espresso");
     expect(sheet).toContain("ALP-00001");
     expectUnmarked(sheet);
-    expect(sheet).not.toContain("<svg");
-  });
-});
-
-// No QR code of any kind, not even a bank's payment QR (spec: no app-issued
-// document prints a QR code). The account and the RF reference print as text.
-describe("a payable document with the business's bank account set", () => {
-  const account = { iban: "DE89 3704 0044 0532 0130 00", beneficiary: "Example Cafe Ltd", bic: null };
-  const payable = { ...invoice("en"), currency: "EUR", totals: { ...invoice("en").totals, currency: "EUR" } } as InvoiceRecord;
-
-  it("prints the account and the payment reference as text, and no QR code", async () => {
-    const pdf = Buffer.from(await (await renderDocumentPdf(payable, account)).arrayBuffer());
-    const sheet = renderToStaticMarkup(<InvoicePreview invoice={payable} paymentSettings={account} />);
-
-    for (const text of [pdfText(pdf).text, sheet]) {
-      expect(text).toContain("DE89 3704 0044 0532 0130 00");
-      expect(text).toContain("RF");
-    }
-    expect(pdf.toString("latin1")).not.toMatch(/\/Subtype\s*\/Image/);
     expect(sheet).not.toContain("<svg");
   });
 });

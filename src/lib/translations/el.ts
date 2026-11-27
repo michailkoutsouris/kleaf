@@ -2776,7 +2776,6 @@ export const el: Record<string, string> = {
   "Vehicle listing": "Αγγελία οχήματος",
   // blocker kinds (returned by the reversal engine)
   sale: "πώληση",
-  "POS sale": "πώληση POS",
   "repair order": "εντολή επισκευής",
   appointment: "ραντεβού",
   "vehicle sale": "πώληση οχήματος",
@@ -3487,8 +3486,6 @@ export const el: Record<string, string> = {
   "Item name is required for a new item": "Το όνομα είναι υποχρεωτικό για νέο είδος",
   "This item already has stock movements, so its stock is left as it is": "Αυτό το είδος έχει ήδη κινήσεις αποθέματος, οπότε το απόθεμά του μένει ως έχει",
   "This item is serial/lot-tracked, so its stock is left as it is": "Αυτό το είδος παρακολουθείται με σειριακό αριθμό ή παρτίδα, οπότε το απόθεμά του μένει ως έχει",
-  "Please find attached our quote {{id}} for {{total}}, valid until {{date}}.": "Σας επισυνάπτουμε την προσφορά μας {{id}} ύψους {{total}}, με ισχύ έως {{date}}.",
-  "Please find attached our quote {{id}} for {{total}}.": "Σας επισυνάπτουμε την προσφορά μας {{id}} ύψους {{total}}.",
   "For the customer": "Για τον πελάτη",
   "The quote was saved and a draft opened in your mail app.": "Η προσφορά αποθηκεύτηκε και άνοιξε ένα πρόχειρο στην εφαρμογή email σας.",
   "Tax codes": "Κωδικοί φόρου",
