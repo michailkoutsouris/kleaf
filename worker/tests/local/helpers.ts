@@ -7,6 +7,7 @@ import { onTestFinished } from "vitest";
 import { openConnection } from "../../src/local/database";
 import { ARGON2_FLOOR, parseEnvelope, unwrapWithPassphrase } from "../../src/local/envelope";
 import { BUSINESS_FILE, createLocalService } from "../../src/local/service";
+import type { CountrySetup } from "../../src/routes/settings";
 
 export const PASSPHRASE = "correct horse battery staple";
 
@@ -20,13 +21,14 @@ export async function tempFolder() {
 }
 
 /**
- * A fresh, unlocked business file in a temp folder. The passphrase slot uses
- * the RFC 9106 floor instead of a calibrated cost, so each test stays fast.
+ * A fresh, unlocked business file in a temp folder, with `setup`'s business
+ * country when given. The passphrase slot uses the RFC 9106 floor instead of
+ * a calibrated cost, so each test stays fast.
  */
-export async function freshBusinessFile(options: ServiceOptions = {}) {
+export async function freshBusinessFile(options: ServiceOptions = {}, setup?: CountrySetup) {
   const path = join(await tempFolder(), "Test business.korvin");
   const service = createLocalService({ argon2: ARGON2_FLOOR, ...options });
-  const { recoveryKey } = await service.create(path, PASSPHRASE);
+  const { recoveryKey } = await service.create(path, PASSPHRASE, setup);
   onTestFinished(() => service.lock());
   return { service, path, recoveryKey };
 }

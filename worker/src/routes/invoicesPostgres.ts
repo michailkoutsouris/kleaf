@@ -34,23 +34,73 @@ import type { Env } from "../types";
 import {
   buildCustomerSnapshot,
   buildIssuerSnapshot,
-  buildLabels,
   buildResponse,
   calculateTotals,
-  DOCUMENT_SERIES,
-  goodsKindForCustomer,
+  documentLabels,
   lineFromGross,
-  MYDATA_DOC_TYPES,
   normalizeDate,
   opt,
   roundMoney,
-  serviceKindForCustomer,
-  type DocumentKind,
   type Language,
   type LineSnapshot,
   type PaymentMethod,
 } from "./invoices";
 import type { RpcHandler } from "./types";
+
+export type DocumentKind =
+  | "sales_invoice" | "retail_receipt" | "service_invoice"
+  | "vehicle_sales_invoice" | "rental_invoice"
+  | "apy" | "credit_note" | "delivery_note";
+
+// ── Greek document plumbing (web era) ───────────────────────────────────────
+// The business file issues five kinds of business document (./invoices.ts);
+// these eight Greek kinds and fixed series remain only for the documents still
+// on Postgres until their modules move.
+// Every document kind belongs to a SERIES (σειρά) with its own unbroken
+// sequential numbering, and maps to a myDATA document-type code (Α.1138/2020
+// annex). Kinds that are legally the same document share a series/counter
+// (e.g. a vehicle sale IS a Τιμολόγιο Πώλησης).
+const DOCUMENT_SERIES: Record<DocumentKind, string> = {
+  sales_invoice: "TIM",
+  vehicle_sales_invoice: "TIM",
+  service_invoice: "TPY",
+  rental_invoice: "TPY",
+  retail_receipt: "ALP",
+  apy: "APY",
+  credit_note: "PT",
+  delivery_note: "DA",
+};
+
+const MYDATA_DOC_TYPES: Record<DocumentKind, string> = {
+  sales_invoice: "1.1", // Τιμολόγιο Πώλησης
+  vehicle_sales_invoice: "1.1",
+  service_invoice: "2.1", // Τιμολόγιο Παροχής Υπηρεσιών
+  rental_invoice: "2.1",
+  retail_receipt: "11.1", // ΑΛΠ
+  apy: "11.2", // ΑΠΥ
+  credit_note: "5.1", // Συσχετιζόμενο Πιστωτικό — retail originals override to 11.4
+  delivery_note: "9.3", // Δελτίο Αποστολής
+};
+
+const LEGACY_TITLES: Record<Language, Record<DocumentKind, string>> = {
+  en: { sales_invoice: "Sales Invoice", retail_receipt: "Retail Receipt", service_invoice: "Service Invoice", vehicle_sales_invoice: "Vehicle Sales Invoice", rental_invoice: "Rental Invoice", apy: "Service Receipt", credit_note: "Credit Note", delivery_note: "Delivery Note" },
+  el: { sales_invoice: "Τιμολόγιο Πώλησης", retail_receipt: "Απόδειξη Λιανικής", service_invoice: "Τιμολόγιο Παροχής Υπηρεσιών", vehicle_sales_invoice: "Τιμολόγιο Πώλησης Οχήματος", rental_invoice: "Τιμολόγιο Μίσθωσης", apy: "Απόδειξη Παροχής Υπηρεσιών", credit_note: "Πιστωτικό Τιμολόγιο", delivery_note: "Δελτίο Αποστολής" },
+};
+const buildLabels = (language: Language, kind: DocumentKind) => ({ ...documentLabels(language), title: LEGACY_TITLES[language][kind] });
+
+const isBusinessCustomer = (c: { customerType?: string | null; companyName?: string | null } | null): boolean =>
+  c?.customerType === "business" || Boolean(c?.companyName);
+
+const serviceKindForCustomer = (
+  c: { customerType?: string | null; companyName?: string | null } | null,
+  businessKind: "service_invoice" | "rental_invoice",
+): DocumentKind => (isBusinessCustomer(c) ? businessKind : "apy");
+
+const goodsKindForCustomer = (
+  c: { customerType?: string | null; companyName?: string | null } | null,
+  businessKind: "sales_invoice" | "vehicle_sales_invoice",
+): DocumentKind => (isBusinessCustomer(c) ? businessKind : "retail_receipt");
+
 
 type Invoice = typeof invoices.$inferSelect;
 type Customer = typeof customers.$inferSelect;

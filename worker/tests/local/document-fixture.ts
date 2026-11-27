@@ -1,0 +1,46 @@
+// The business file the business document suites start from.
+import type { LocalService } from "../../src/local/service";
+import { freshBusinessFile } from "./helpers";
+
+export const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  service.dispatch(name, args, "desktop") as Promise<any>;
+
+export const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
+  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+
+export const PROFILE = { companyName: "Κήπος ΑΕ", taxId: "094014201", street: "Ερμού", streetNumber: "1", city: "Αθήνα", postalCode: "10563" };
+
+/**
+ * A Greek-preset business file with its business profile (none with
+ * `profile: false`), a business customer Acme, an individual Jane and a
+ * Consulting service at 100.
+ */
+export async function documentsFile({ profile = true } = {}) {
+  const file = await freshBusinessFile({}, { country: "GR" });
+  const { service } = file;
+  if (profile) await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
+  await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+  const business = await mutate(service, "customers.upsertCustomer", { customerType: "business", fullName: "Acme", companyName: "Acme", country: "GRC" });
+  const individual = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane Roe", country: "GRC" });
+  const consulting = await mutate(service, "catalog.upsertCatalogItem", {
+    customName: "Consulting",
+    defaultPrice: 100,
+    itemType: "service",
+    manualTemplate: { templateName: "Consulting" },
+  });
+  let sales = 0;
+  /** A sale of one hour of consulting, dated `date`. */
+  const sale = async (customer: { publicId: string }, date = "2026-03-01") => {
+    const id = `SAL-SER${String(++sales).padStart(5, "0")}`;
+    await mutate(service, "customerSales.upsertCustomerSale", {
+      id,
+      syncId: id,
+      customerId: customer.publicId,
+      date,
+      paymentMethod: "cash",
+      items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }],
+    });
+    return { id };
+  };
+  return { ...file, business, individual, consulting, sale };
+}

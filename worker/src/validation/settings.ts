@@ -1,6 +1,7 @@
 // Argument schemas for worker/src/routes/settings.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; the handler keeps its own
 // "must be a positive number" check and currency normalization.
+import { DOCUMENT_KINDS } from "../../../src/shared/business-documents";
 import { normalizeCurrencyCode } from "../lib/normalize";
 import { isTimeZone } from "../lib/zonedDateTime";
 import { idArg, money, mutationBase, noArgs, z } from "./common";
@@ -134,6 +135,15 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
   // Any of the settings the country preset seeded; each one given replaces it.
   "settings.updateCountrySettings": z
     .object({ ...mutationBase, ...z.object(countrySettings).partial().shape })
+    .passthrough(),
+  // One kind's document series: its prefix (letters, digits and - / . _; empty for none) and yearly restart.
+  "settings.saveDocumentSeries": z
+    .object({
+      ...mutationBase,
+      kind: z.enum(DOCUMENT_KINDS),
+      prefix: z.string().trim().max(16).regex(/^[\p{L}\p{N}/._-]*$/u, "Use letters, digits and - / . _ only"),
+      yearlyReset: z.boolean(),
+    })
     .passthrough(),
   // One tax code or group, added or replacing the one with its id.
   "settings.saveTaxCode": z.object({ ...mutationBase, ...taxCode }).passthrough(),

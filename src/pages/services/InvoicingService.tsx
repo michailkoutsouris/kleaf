@@ -10,8 +10,9 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  Check,
   ClipboardList,
   Download,
   Coins,
@@ -86,12 +87,11 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/csv-export";
 import { desktop, desktopErrorText, mailtoHref } from "@/lib/desktop";
-import { formatInvoiceDate, formatInvoiceMoney, getInvoiceFileName, invoiceEmailDraft } from "@/lib/invoice-format";
+import { DOCUMENT_KIND_LABELS, formatInvoiceDate, formatInvoiceMoney, getInvoiceFileName, invoiceEmailDraft } from "@/lib/invoice-format";
+import { BUSINESS_PROFILE_PATH, issueFailureToast } from "@/components/invoicing/issue-failure";
 import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import type {
-  InvoiceDocumentKind,
-  InvoiceLabels,
   InvoiceLanguage,
   InvoiceRecord,
   InvoiceSourceType,
@@ -99,6 +99,8 @@ import type {
 import {
   createCreditNote,
   deleteInvoice,
+  invoiceDisplayNumber,
+  issueInvoice,
   updateDeliveryStatus,
   updateInvoiceLanguage,
   type DeliveryStatus,
@@ -128,181 +130,10 @@ const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale_delivery: "Delivery note",
 };
 
-const DOCUMENT_KIND_LABELS: Record<InvoiceDocumentKind, string> = {
-  sales_invoice: "Sales invoice",
-  retail_receipt: "Retail receipt",
-  service_invoice: "Service invoice",
-  vehicle_sales_invoice: "Vehicle sales invoice",
-  rental_invoice: "Rental invoice",
-  apy: "Service receipt",
-  credit_note: "Credit note",
-  delivery_note: "Delivery note",
-};
-
-const INVOICE_LABELS: Record<
-  InvoiceLanguage,
-  Record<InvoiceDocumentKind, InvoiceLabels>
-> = {
-  en: {
-    sales_invoice: buildInvoiceLabels("en", "Sales Invoice"),
-    retail_receipt: buildInvoiceLabels("en", "Retail Receipt"),
-    service_invoice: buildInvoiceLabels("en", "Service Invoice"),
-    vehicle_sales_invoice: buildInvoiceLabels("en", "Vehicle Sales Invoice"),
-    rental_invoice: buildInvoiceLabels("en", "Rental Invoice"),
-    apy: buildInvoiceLabels("en", "Service Receipt"),
-    credit_note: buildInvoiceLabels("en", "Credit Note"),
-    delivery_note: buildInvoiceLabels("en", "Delivery Note"),
-  },
-  el: {
-    sales_invoice: buildInvoiceLabels("el", "Τιμολόγιο Πώλησης"),
-    retail_receipt: buildInvoiceLabels("el", "Απόδειξη Λιανικής"),
-    service_invoice: buildInvoiceLabels("el", "Τιμολόγιο Παροχής Υπηρεσιών"),
-    vehicle_sales_invoice: buildInvoiceLabels(
-      "el",
-      "Τιμολόγιο Πώλησης Οχήματος",
-    ),
-    rental_invoice: buildInvoiceLabels("el", "Τιμολόγιο Μίσθωσης"),
-    apy: buildInvoiceLabels("el", "Απόδειξη Παροχής Υπηρεσιών"),
-    credit_note: buildInvoiceLabels("el", "Πιστωτικό Τιμολόγιο"),
-    delivery_note: buildInvoiceLabels("el", "Δελτίο Αποστολής"),
-  },
-};
-
-const SOURCE_METADATA_LABELS: Record<
-  string,
-  Record<InvoiceLanguage, string>
-> = {
-  "Sale ID": { en: "Sale ID", el: "Αρ. πώλησης" },
-  "Αρ. πώλησης": { en: "Sale ID", el: "Αρ. πώλησης" },
-  "Repair order ID": { en: "Repair order ID", el: "Αρ. εντολής" },
-  "Αρ. εντολής": { en: "Repair order ID", el: "Αρ. εντολής" },
-  "Listing ID": { en: "Listing ID", el: "Αρ. καταχώρισης" },
-  "Αρ. καταχώρισης": { en: "Listing ID", el: "Αρ. καταχώρισης" },
-  "Rental ID": { en: "Rental ID", el: "Αρ. μίσθωσης" },
-  "Αρ. μίσθωσης": { en: "Rental ID", el: "Αρ. μίσθωσης" },
-  Vehicle: { en: "Vehicle", el: "Όχημα" },
-  Όχημα: { en: "Vehicle", el: "Όχημα" },
-  Plate: { en: "Plate", el: "Πινακίδα" },
-  Πινακίδα: { en: "Plate", el: "Πινακίδα" },
-  "Rental period": { en: "Rental period", el: "Περίοδος μίσθωσης" },
-  "Περίοδος μίσθωσης": { en: "Rental period", el: "Περίοδος μίσθωσης" },
-  "Pickup mileage": { en: "Pickup mileage", el: "Χλμ. παραλαβής" },
-  "Χλμ. παραλαβής": { en: "Pickup mileage", el: "Χλμ. παραλαβής" },
-  "Return mileage": { en: "Return mileage", el: "Χλμ. επιστροφής" },
-  "Χλμ. επιστροφής": { en: "Return mileage", el: "Χλμ. επιστροφής" },
-  VIN: { en: "VIN", el: "VIN" },
-};
-
-function buildInvoiceLabels(
-  language: InvoiceLanguage,
-  title: string,
-): InvoiceLabels {
-  const shared =
-    language === "en"
-      ? {
-          invoiceNumber: "Document No.",
-          issueDate: "Issue date",
-          dueDate: "Due date",
-          issuer: "Issuer",
-          customer: "Customer",
-          contactName: "Contact",
-          taxId: "VAT / Tax ID",
-          taxOffice: "Tax office",
-          gemi: "GEMI",
-          profession: "Profession",
-          address: "Address",
-          description: "Description",
-          quantity: "Qty",
-          unit: "Unit",
-          unitPrice: "Unit price",
-          discount: "Discount",
-          vatRate: "VAT",
-          net: "Net",
-          vat: "VAT amount",
-          gross: "Total",
-          subtotal: "Net subtotal",
-          totalVat: "VAT total",
-          grandTotal: "Amount due",
-          paymentMethod: "Payment method",
-          notes: "Notes",
-          sourceMetadata: "Source details",
-          currency: "Currency",
-          paymentMethods: {
-            cash: "Cash",
-            card: "Card",
-            transfer: "Bank transfer",
-            other: "Other",
-          },
-        }
-      : {
-          invoiceNumber: "Αρ. παραστατικού",
-          issueDate: "Ημερομηνία έκδοσης",
-          dueDate: "Ημερομηνία λήξης",
-          issuer: "Εκδότης",
-          customer: "Πελάτης",
-          contactName: "Επαφή",
-          taxId: "ΑΦΜ",
-          taxOffice: "ΔΟΥ",
-          gemi: "ΓΕΜΗ",
-          profession: "Επάγγελμα",
-          address: "Διεύθυνση",
-          description: "Περιγραφή",
-          quantity: "Ποσ.",
-          unit: "Μον.",
-          unitPrice: "Τιμή μον.",
-          discount: "Έκπτωση",
-          vatRate: "ΦΠΑ",
-          net: "Καθαρή αξία",
-          vat: "Ποσό ΦΠΑ",
-          gross: "Σύνολο",
-          subtotal: "Καθαρή αξία",
-          totalVat: "Σύνολο ΦΠΑ",
-          grandTotal: "Πληρωτέο",
-          paymentMethod: "Τρόπος πληρωμής",
-          notes: "Σημειώσεις",
-          sourceMetadata: "Στοιχεία πηγής",
-          currency: "Νόμισμα",
-          paymentMethods: {
-            cash: "Μετρητά",
-            card: "Κάρτα",
-            transfer: "Τραπεζική μεταφορά",
-            other: "Άλλο",
-          },
-        };
-
-  return { ...shared, title };
-}
-
-// Retail credit notes (myDATA 11.4) carry a distinct legal title; the server
-// stamps it on the stored labels, so re-derive it when switching languages.
-const RETAIL_CREDIT_TITLES: Record<InvoiceLanguage, string> = {
-  en: "Retail Credit Note",
-  el: "Πιστωτικό Λιανικής",
-};
-
-function translateInvoice(
-  invoice: InvoiceRecord,
-  language: InvoiceLanguage,
-): InvoiceRecord {
-  const labels = INVOICE_LABELS[language][invoice.documentKind];
-  const isRetailCredit =
-    invoice.documentKind === "credit_note" && invoice.mydataDocType === "11.4";
-  return {
-    ...invoice,
-    language,
-    labels: isRetailCredit
-      ? { ...labels, title: RETAIL_CREDIT_TITLES[language] }
-      : labels,
-    sourceMetadata: invoice.sourceMetadata?.map((item) => ({
-      ...item,
-      label: SOURCE_METADATA_LABELS[item.label]?.[language] ?? item.label,
-    })),
-  };
-}
-
 const InvoicingService = () => {
   const { currencyCode: businessCurrency } = useOrganizationCurrency();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [languageOverrides, setLanguageOverrides] = useState<
     Record<string, InvoiceLanguage>
@@ -374,11 +205,11 @@ const InvoicingService = () => {
   const selectedPublicId = searchParams.get("invoice");
   const hasResolved = invoicesData !== undefined;
 
-  const getDisplayInvoice = (invoice: InvoiceRecord) =>
-    translateInvoice(
-      invoice,
-      languageOverrides[invoice.publicId] ?? invoice.language,
-    );
+  // The language picked while its change is saving; the wording comes from the saved document.
+  const getDisplayInvoice = (invoice: InvoiceRecord): InvoiceRecord => ({
+    ...invoice,
+    language: languageOverrides[invoice.publicId] ?? invoice.language,
+  });
 
   const metrics = useMemo(() => {
     // One total per currency: invoices in different currencies are never added together.
@@ -474,14 +305,10 @@ const InvoicingService = () => {
       ...current,
       [invoice.publicId]: language,
     }));
-    setPreviewInvoice((current) =>
-      current?.publicId === invoice.publicId
-        ? translateInvoice(invoice, language)
-        : current,
-    );
     setLanguageUpdatingId(invoice.publicId);
     try {
-      await updateInvoiceLanguage(invoice.publicId, language);
+      const saved = await updateInvoiceLanguage(invoice.publicId, language);
+      setPreviewInvoice((current) => (current?.publicId === invoice.publicId ? saved : current));
       toast({
         title: t("Invoice language updated"),
         description: t("The invoice language has been updated."),
@@ -491,11 +318,6 @@ const InvoicingService = () => {
         ...current,
         [invoice.publicId]: previousLanguage,
       }));
-      setPreviewInvoice((current) =>
-        current?.publicId === invoice.publicId
-          ? translateInvoice(invoice, previousLanguage)
-          : current,
-      );
       toast({
         title: t("Couldn't update invoice language"),
         description:
@@ -529,6 +351,15 @@ const InvoicingService = () => {
     }
   };
 
+  const handleIssue = async (invoice: InvoiceRecord) => {
+    try {
+      const saved = await issueInvoice(invoice.publicId);
+      toast({ title: t("Document issued"), description: invoiceDisplayNumber(saved) });
+    } catch (error) {
+      toast(issueFailureToast(t("Couldn't issue the document"), error, () => navigate(BUSINESS_PROFILE_PATH)));
+    }
+  };
+
   const handleCreditNote = async () => {
     if (!pendingCredit) return;
     setCrediting(true);
@@ -540,14 +371,7 @@ const InvoicingService = () => {
       });
       setPendingCredit(null);
     } catch (error) {
-      toast({
-        title: t("Couldn't issue the credit note"),
-        description:
-          error instanceof Error
-            ? error.message
-            : t("Please try again."),
-        variant: "destructive",
-      });
+      toast(issueFailureToast(t("Couldn't issue the credit note"), error, () => navigate(BUSINESS_PROFILE_PATH)));
     } finally {
       setCrediting(false);
     }
@@ -597,8 +421,9 @@ const InvoicingService = () => {
             <DataTableTextStack>
               <span className="flex items-center gap-2">
                 <DataTableCodeText>
-                  {invoice.publicId}
+                  {invoiceDisplayNumber(invoice)}
                 </DataTableCodeText>
+                {invoice.documentNumber == null ? <Badge variant="outline">{t("Draft")}</Badge> : null}
                 {invoice.cancelledAt ? (
                   <Badge variant="destructive">{t("Cancelled")}</Badge>
                 ) : null}
@@ -745,9 +570,9 @@ const InvoicingService = () => {
         meta: {
           label: t("Document kind"),
           variant: "multiSelect",
-          options: Object.entries(DOCUMENT_KIND_LABELS).map(
-            ([value, label]) => ({ value, label: t(label) }),
-          ),
+          options: Object.entries(DOCUMENT_KIND_LABELS)
+            .filter(([value]) => value !== "quote")
+            .map(([value, label]) => ({ value, label: t(label) })),
         },
         enableSorting: false,
         enableHiding: false,
@@ -781,15 +606,22 @@ const InvoicingService = () => {
         header: () => <span className="sr-only">{t("Actions")}</span>,
         cell: ({ row }) => {
           const invoice = row.original;
+          // A draft goes to the customer once it is issued.
+          const draft = invoice.documentNumber == null;
           return (
             <div className="flex items-center justify-end gap-1">
+              {draft ? (
+                <DataTableIconActionButton aria-label={t("Issue")} title={t("Issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
+                  <Check className="h-4 w-4" />
+                </DataTableIconActionButton>
+              ) : null}
               <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
                 <Eye className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Save PDF")} title={t("Save PDF")} onClick={() => void handleDownload(invoice)} disabled={downloadingId === invoice.publicId}>
+              <DataTableIconActionButton aria-label={t("Save PDF")} title={t("Save PDF")} onClick={() => void handleDownload(invoice)} disabled={draft || downloadingId === invoice.publicId}>
                 <Download className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Print")} title={t("Print")} onClick={() => setPrinting(getDisplayInvoice(invoice))}>
+              <DataTableIconActionButton aria-label={t("Print")} title={t("Print")} onClick={() => setPrinting(getDisplayInvoice(invoice))} disabled={draft}>
                 <Printer className="h-4 w-4" />
               </DataTableIconActionButton>
               {invoice.documentKind === "delivery_note" ? (
@@ -809,14 +641,14 @@ const InvoicingService = () => {
               >
                 <ClipboardList className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Email draft")} title={t("Email draft")} onClick={() => void handleEmailDraft(invoice)} disabled={downloadingId === invoice.publicId}>
+              <DataTableIconActionButton aria-label={t("Email draft")} title={t("Email draft")} onClick={() => void handleEmailDraft(invoice)} disabled={draft || downloadingId === invoice.publicId}>
                 <Mail className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Issue credit note")}
                 title={t("Issue credit note")}
                 onClick={() => setPendingCredit(invoice)}
-                disabled={invoice.documentKind === "credit_note" || invoice.documentKind === "delivery_note" || creditedPublicIds.has(invoice.publicId) || invoice.cancelledAt != null}
+                disabled={draft || invoice.documentKind === "credit_note" || invoice.documentKind === "delivery_note" || creditedPublicIds.has(invoice.publicId) || invoice.cancelledAt != null}
               >
                 <Undo2 className="h-4 w-4" />
               </DataTableIconActionButton>

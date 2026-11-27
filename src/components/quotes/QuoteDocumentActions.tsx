@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { t } from "@/lib/i18n";
 import { quoteDocument, type IssuerProfile, type QuoteDocument } from "@/lib/quote-document";
 import type { QuoteRecord } from "@/lib/quotes-storage";
+import type { DocumentTitles } from "@/shared/business-documents";
 
 const renderPdf = async (quote: QuoteDocument) => (await import("@/components/quotes/QuotePdf")).renderQuotePdf(quote);
 
@@ -18,8 +19,16 @@ function Party({ title, party }: { title: string; party: QuoteDocument["business
   );
 }
 
-export function QuoteDocumentActions({ quote, profile }: { quote: QuoteRecord; profile?: IssuerProfile | null }) {
-  const document = quoteDocument(quote, profile);
+export function QuoteDocumentActions({
+  quote,
+  profile,
+  titles,
+}: {
+  quote: QuoteRecord;
+  profile?: IssuerProfile | null;
+  titles?: DocumentTitles | null;
+}) {
+  const document = quoteDocument(quote, profile, titles);
   const { labels } = document;
   return (
     <DocumentActions

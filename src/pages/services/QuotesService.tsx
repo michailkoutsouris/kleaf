@@ -261,7 +261,7 @@ const QuotesService = () => {
         cell: ({ row }) => (
           <>
             <DataTableCodeText className="text-foreground">
-              {row.original.id}
+              {row.original.documentNumber ?? row.original.id}
             </DataTableCodeText>
             {row.original.acceptedSalePublicId ? (
               <DataTableSecondaryText>
@@ -277,6 +277,7 @@ const QuotesService = () => {
           const quote = row.original;
           return (
             quote.id.toLowerCase().includes(query) ||
+            (quote.documentNumber ?? "").toLowerCase().includes(query) ||
             (quote.customerName ?? "").toLowerCase().includes(query) ||
             (quote.itemNames ?? []).some((name) =>
               name.toLowerCase().includes(query),

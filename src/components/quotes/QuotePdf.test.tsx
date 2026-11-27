@@ -4,6 +4,7 @@
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import presetFile from "../../../data/country-presets.json";
 import { setFormatOverride } from "@/lib/formats";
 import { quoteDocument } from "@/lib/quote-document";
 import { readPdf } from "@/test/pdf-text";
@@ -26,6 +27,7 @@ describe("the quote PDF", () => {
     const document = quoteDocument(
       {
         id: "QUO-AAAA1111",
+        documentNumber: "QUO-00001",
         customerPublicId: "CUS-AAAA1111",
         customerName: "Иван Петров",
         customerEmail: "ivan@example.test",
@@ -44,6 +46,7 @@ describe("the quote PDF", () => {
         ],
       },
       { companyName: "Κήπος Παπαδόπουλος", street: "Ermou", streetNumber: "10", postalCode: "10563", city: "Athens", taxId: "EL094014201" },
+      presetFile.presets.GR.documentTitles,
     );
 
     const blob = await renderQuotePdf(document);
@@ -57,7 +60,7 @@ describe("the quote PDF", () => {
     const text = pdf.text.replace(/\s+/g, " ");
 
     for (const drawn of [
-      "Quote QUO-AAAA1111",
+      "Quote / Pro-forma invoice QUO-00001",
       "Κήπος Παπαδόπουλος",
       "Ermou 10, 10563 Athens",
       "Tax ID EL094014201",

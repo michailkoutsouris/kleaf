@@ -926,7 +926,8 @@ export type CustomerSaleItemStockImpact = typeof customerSaleItemStockImpacts.$i
 
 /**
  * Quotes/pro-formas (QUO-): draft → sent → accepted or declined. Accepting one
- * converts it into a customer sale, which `accepted_sale_public_id` names.
+ * converts it into a customer sale, which `accepted_sale_public_id` names. A
+ * quote is numbered in the quote series when it is first saved.
  */
 export const quotes = sqliteTable(
   "quotes",
@@ -946,11 +947,17 @@ export const quotes = sqliteTable(
     total: money(),
     notes: text(),
     acceptedSalePublicId: text(), // SAL- once accepted
+    series: text(),
+    sequenceNumber: integer(),
+    documentNumber: text(),
     createdByUserId: text(),
   },
   (t) => [
     index("quotes_org").on(t.organizationId),
     uniqueIndex("quotes_public").on(t.organizationId, t.publicId),
+    uniqueIndex("quotes_series_number")
+      .on(t.organizationId, t.series, t.sequenceNumber)
+      .where(sql`series is not null`),
     index("quotes_customer").on(t.organizationId, t.customerPublicId),
     foreignKey({
       name: "quotes_customer_fk",

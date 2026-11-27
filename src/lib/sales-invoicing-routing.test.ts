@@ -206,6 +206,24 @@ describe("invoice creators server-authoritative routing", () => {
     expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(INVOICE_QUERIES));
   });
 
+  it("sends the owner's choice of invoice or receipt, and a draft, as given", async () => {
+    rpcMutationMock.mockResolvedValue({ publicId: "INV-1" });
+    const { createCustomerSaleInvoice } = await import("./invoices-storage");
+
+    await createCustomerSaleInvoice("SAL-1", { kind: "receipt", draft: true });
+    expect(rpcMutationMock.mock.calls[0][1]).toEqual({ id: "SAL-1", kind: "receipt", draft: true, clientMutationId: "cmid-test" });
+  });
+
+  it("issues a draft with its id and a mutation id, refreshing the documents", async () => {
+    rpcMutationMock.mockResolvedValue({ publicId: "INV-1", documentNumber: "INV-00001" });
+    const { issueInvoice } = await import("./invoices-storage");
+
+    await issueInvoice("INV-1");
+    expect(rpcMutationMock.mock.calls[0]).toEqual(["invoices.issueInvoice", { id: "INV-1", clientMutationId: "cmid-test" }]);
+    expect(upsertRpcListRowMock).toHaveBeenCalledWith("invoices.listInvoices", expect.objectContaining({ documentNumber: "INV-00001" }));
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(INVOICE_QUERIES));
+  });
+
   it("routes createCreditNote with the credited invoice and a mutation id", async () => {
     rpcMutationMock.mockResolvedValue({ publicId: "INV-2", relatedInvoicePublicId: "INV-1" });
     const { createCreditNote } = await import("./invoices-storage");
@@ -233,8 +251,10 @@ describe("invoice creators server-authoritative routing", () => {
     await storage.updateDeliveryStatus("INV-3", "delivered");
     await storage.updateInvoiceLanguage("INV-1", "en");
     await storage.deleteInvoice("INV-2");
+    await storage.issueInvoice("INV-4");
+    await storage.issueInvoice("INV-4");
     const ids = rpcMutationMock.mock.calls.map(([, args]) => args.clientMutationId);
-    expect(new Set(ids).size).toBe(8);
+    expect(new Set(ids).size).toBe(10);
     for (const call of invalidateRpcMock.mock.calls) {
       expect(call[0]).toEqual(expect.arrayContaining(INVOICE_QUERIES));
     }

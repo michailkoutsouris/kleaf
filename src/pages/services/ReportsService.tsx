@@ -38,6 +38,7 @@ import {
   type CustomerSaleRecord,
 } from "@/lib/storage";
 import { createCustomerSaleInvoice } from "@/lib/invoices-storage";
+import { saleDocumentKind } from "@/shared/business-documents";
 import { DeliveryNoteDialog } from "@/components/invoicing/DeliveryNoteDialog";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
@@ -556,6 +557,12 @@ const SalesService = () => {
           open={invoiceDialog.open}
           onClose={() => setInvoiceDialog({ open: false, sale: null })}
           title={t("Send for invoicing")}
+          allowDraft
+          documentKind={(() => {
+            // The customer's type pre-selects invoice or receipt; the owner can switch it.
+            const customer = customers.find((c) => c.id === invoiceDialog.sale?.customerId);
+            return saleDocumentKind(customer ? { customerType: customer.customer_type, companyName: customer.company_name } : null);
+          })()}
           description={t(
             "Confirm the invoice details before generating the saved invoice snapshot.",
           )}
@@ -600,24 +607,26 @@ const SalesService = () => {
         <FiscalDocumentsDialog open onClose={() => setFiscalFor(null)} target={{ saleId: fiscalFor.id }} subject={fiscalFor.id} />
       ) : null}
 
-      <DeliveryNoteDialog
-        open={deliveryDialog.open}
-        onClose={() => setDeliveryDialog({ open: false, sale: null })}
-        saleId={deliveryDialog.sale?.id ?? null}
-        saleSummary={
-          deliveryDialog.sale ? (
-            <div className="space-y-1">
-              <div className="font-medium">
-                {deliveryDialog.sale.customerName || t("Unknown customer")}
+      {deliveryDialog.open ? (
+        <DeliveryNoteDialog
+          open={deliveryDialog.open}
+          onClose={() => setDeliveryDialog({ open: false, sale: null })}
+          saleId={deliveryDialog.sale?.id ?? null}
+          saleSummary={
+            deliveryDialog.sale ? (
+              <div className="space-y-1">
+                <div className="font-medium">
+                  {deliveryDialog.sale.customerName || t("Unknown customer")}
+                </div>
+                <div className="text-muted-foreground">
+                  {deliveryDialog.sale.id} ·{" "}
+                  {deliveryDialog.sale.items?.length ?? 0} {t("items")}
+                </div>
               </div>
-              <div className="text-muted-foreground">
-                {deliveryDialog.sale.id} ·{" "}
-                {deliveryDialog.sale.items?.length ?? 0} {t("items")}
-              </div>
-            </div>
-          ) : null
-        }
-      />
+            ) : null
+          }
+        />
+      ) : null}
     </>
   );
 };

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { QuoteActionsDialog } from "@/components/quotes/QuoteActionsDialog";
 import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
+import type { DocumentTitles } from "@/shared/business-documents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,6 +77,13 @@ export function QuoteDetailDialog({
   // The issuer details the quote's PDF, email draft and printout carry.
   const { data: profile } = useRpcQuery<IssuerProfile | null>(
     api.businessProfile.getBusinessProfile,
+    {},
+    { enabled: open },
+  );
+
+  // The document titles (the country preset's) the quote's title comes from.
+  const { data: settings } = useRpcQuery<{ documentTitles?: DocumentTitles | null }>(
+    api.settings.getSettings,
     {},
     { enabled: open },
   );
@@ -272,7 +280,7 @@ export function QuoteDetailDialog({
           ) : null}
 
           {full ? (
-            <QuoteDocumentActions quote={{ ...view, items, customerEmail }} profile={profile} />
+            <QuoteDocumentActions quote={{ ...view, items, customerEmail }} profile={profile} titles={settings?.documentTitles} />
           ) : null}
         </div>
 

@@ -63,10 +63,10 @@ const invoice = (language: "el" | "en") =>
   ({
     id: "INV-AAAABBBB",
     publicId: "INV-AAAABBBB",
-    documentNumber: "TIM-00001",
+    documentNumber: "INV-00001",
     sourceType: "customer_sale",
     sourcePublicId: "SAL-AAAABBBB",
-    documentKind: "sales_invoice",
+    documentKind: "invoice",
     template: "vercel_light",
     language,
     issueDate: "2026-11-25",
@@ -76,7 +76,7 @@ const invoice = (language: "el" | "en") =>
     customerSnapshot: { name: "Иван Петров", address: "Οδός Ερμού 1" },
     lineItems: [line("SLI-1", "Widget repair", 10), line("SLI-2", "Συντήρηση λέβητα", 20), line("SLI-3", "Ремонт двигателя", 30)],
     totals: { netAmount: 60, vatAmount: 0, discountAmount: 0, grossAmount: 60, payableAmount: 60, currency: "GBP" },
-    labels: { ...LABELS, title: language === "el" ? "Τιμολόγιο Πώλησης" : "Sales Invoice" },
+    labels: { ...LABELS, title: language === "el" ? "Σημείωμα χρέωσης" : "Statement of charges" },
     createdAt: 1_764_028_800_000,
   }) as unknown as InvoiceRecord;
 
@@ -89,6 +89,18 @@ describe("the invoice PDF", () => {
     for (const name of ["Иван Петров", "Οδός Ερμού 1", "Widget repair", "Συντήρηση λέβητα", "Ремонт двигателя"]) {
       expect(text).toContain(name);
     }
+  });
+
+  it("prints the issuer details the document was issued with and the title it carries", async () => {
+    const issued = {
+      ...invoice("el"),
+      documentNumber: "INV-00001",
+      issuerSnapshot: { name: "Κήπος ΑΕ", taxId: "094014201", address: "Ερμού 1", city: "Αθήνα", postalCode: "10563" },
+      labels: { ...LABELS, title: "Σημείωμα χρέωσης" },
+    } as InvoiceRecord;
+    const { text } = pdfText(Buffer.from(await (await renderInvoicePdf(issued)).arrayBuffer()));
+
+    for (const detail of ["Σημείωμα χρέωσης INV-00001", "Κήπος ΑΕ", "094014201", "Ερμού 1", "Αθήνα"]) expect(text).toContain(detail);
   });
 
   it("would show a name in a script its font lacks as missing glyphs", async () => {

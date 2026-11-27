@@ -7,8 +7,9 @@
 // (./invoicesPostgres.ts) until those modules move, and share the document
 // plumbing below. Nothing is emailed: the window saves the PDF and opens a
 // mailto draft.
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
+import { documentTitle, saleDocumentKind, type BusinessDocumentKind } from "../../../src/shared/business-documents";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { RpcError } from "../lib/rpc-error";
@@ -23,7 +24,6 @@ import {
   customerSaleItems,
   customerSales,
   invoices,
-  invoiceSequences,
   repairOrders,
   vehicles,
   type BusinessProfile,
@@ -31,59 +31,15 @@ import {
   type Invoice,
 } from "../local/schema";
 import { HttpError } from "../session";
+import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
 import { readBusinessCurrency } from "./settings";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
 export type Language = "el" | "en";
-export type DocumentKind =
-  | "sales_invoice" | "retail_receipt" | "service_invoice"
-  | "vehicle_sales_invoice" | "rental_invoice"
-  | "apy" | "credit_note" | "delivery_note";
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
 
-// ── Greek document plumbing ─────────────────────────────────────────────────
-// Every document kind belongs to a SERIES (σειρά) with its own unbroken
-// sequential numbering, and maps to a myDATA document-type code (Α.1138/2020
-// annex). Kinds that are legally the same document share a series/counter
-// (e.g. a vehicle sale IS a Τιμολόγιο Πώλησης).
-export const DOCUMENT_SERIES: Record<DocumentKind, string> = {
-  sales_invoice: "TIM",
-  vehicle_sales_invoice: "TIM",
-  service_invoice: "TPY",
-  rental_invoice: "TPY",
-  retail_receipt: "ALP",
-  apy: "APY",
-  credit_note: "PT",
-  delivery_note: "DA",
-};
-
-export const MYDATA_DOC_TYPES: Record<DocumentKind, string> = {
-  sales_invoice: "1.1", // Τιμολόγιο Πώλησης
-  vehicle_sales_invoice: "1.1",
-  service_invoice: "2.1", // Τιμολόγιο Παροχής Υπηρεσιών
-  rental_invoice: "2.1",
-  retail_receipt: "11.1", // ΑΛΠ
-  apy: "11.2", // ΑΠΥ
-  credit_note: "5.1", // Συσχετιζόμενο Πιστωτικό — retail originals override to 11.4
-  delivery_note: "9.3", // Δελτίο Αποστολής
-};
-
-// Transport purposes (myDATA movePurpose codes).
-const DELIVERY_PURPOSES: Record<string, number> = {
-  sale: 1,
-  return: 5,
-  storage: 6,
-  internal_transfer: 8,
-};
-
-const RETAIL_KINDS = new Set<DocumentKind>(["retail_receipt", "apy"]);
-
-/** myDATA code for a credit note, which depends on what it credits:
- *  5.1 (associated credit invoice) for B2B invoices, 11.4 (retail credit) for
- *  retail receipts/ΑΠΥ. */
-const creditNoteMydataType = (creditedKind: DocumentKind): string =>
-  RETAIL_KINDS.has(creditedKind) ? "11.4" : "5.1";
+const DELIVERY_PURPOSES = new Set(["sale", "return", "storage", "internal_transfer"]);
 
 export interface LineSnapshot {
   id: string; description: string; quantity: number; unit: string;
@@ -103,7 +59,8 @@ export function buildResponse<T extends { publicId: string }>(row: T) {
 /** The business profile's issuer details; empty when the owner has not saved one. */
 type IssuerDetails = Partial<Pick<BusinessProfile, "companyName" | "taxId" | "taxOffice" | "gemiNumber" | "gemiOffice" | "businessProfession" | "street" | "streetNumber" | "city" | "postalCode" | "region">>;
 
-export function buildIssuerSnapshot(org: IssuerDetails) {
+/** `country`: the business country's two-letter code (the Postgres documents are all Greek). */
+export function buildIssuerSnapshot(org: IssuerDetails, country: string | undefined = "GR") {
   const street = [org.street, org.streetNumber].filter(Boolean).join(" ").trim() || undefined;
   return {
     name: org.companyName || "",
@@ -116,7 +73,7 @@ export function buildIssuerSnapshot(org: IssuerDetails) {
     city: org.city || undefined,
     postalCode: org.postalCode || undefined,
     region: org.region || undefined,
-    country: "GR",
+    country,
   };
 }
 
@@ -144,17 +101,21 @@ export function buildCustomerSnapshot(customer: CustomerDetails | null, fallback
   };
 }
 
-export function buildLabels(language: Language, kind: DocumentKind) {
+/** A document's fixed wording in its language, apart from the title. */
+export function documentLabels(language: Language) {
   const shared = language === "en"
     ? { invoiceNumber: "Document No.", issueDate: "Issue date", dueDate: "Due date", issuer: "Issuer", customer: "Customer", contactName: "Contact", taxId: "VAT / Tax ID", taxOffice: "Tax office", gemi: "GEMI", profession: "Profession", address: "Address", description: "Description", quantity: "Qty", unit: "Unit", unitPrice: "Unit price", discount: "Discount", vatRate: "VAT", net: "Net", vat: "VAT amount", gross: "Total", subtotal: "Net subtotal", totalVat: "VAT total", grandTotal: "Amount due", paymentMethod: "Payment method", notes: "Notes", sourceMetadata: "Source details", currency: "Currency" }
     : { invoiceNumber: "Αρ. παραστατικού", issueDate: "Ημερομηνία έκδοσης", dueDate: "Ημερομηνία λήξης", issuer: "Εκδότης", customer: "Πελάτης", contactName: "Επαφή", taxId: "ΑΦΜ", taxOffice: "ΔΟΥ", gemi: "ΓΕΜΗ", profession: "Επάγγελμα", address: "Διεύθυνση", description: "Περιγραφή", quantity: "Ποσ.", unit: "Μον.", unitPrice: "Τιμή μον.", discount: "Έκπτωση", vatRate: "ΦΠΑ", net: "Καθαρή αξία", vat: "Ποσό ΦΠΑ", gross: "Σύνολο", subtotal: "Καθαρή αξία", totalVat: "Σύνολο ΦΠΑ", grandTotal: "Πληρωτέο", paymentMethod: "Τρόπος πληρωμής", notes: "Σημειώσεις", sourceMetadata: "Στοιχεία πηγής", currency: "Νόμισμα" };
-  const titles: Record<DocumentKind, string> = language === "en"
-    ? { sales_invoice: "Sales Invoice", retail_receipt: "Retail Receipt", service_invoice: "Service Invoice", vehicle_sales_invoice: "Vehicle Sales Invoice", rental_invoice: "Rental Invoice", apy: "Service Receipt", credit_note: "Credit Note", delivery_note: "Delivery Note" }
-    : { sales_invoice: "Τιμολόγιο Πώλησης", retail_receipt: "Απόδειξη Λιανικής", service_invoice: "Τιμολόγιο Παροχής Υπηρεσιών", vehicle_sales_invoice: "Τιμολόγιο Πώλησης Οχήματος", rental_invoice: "Τιμολόγιο Μίσθωσης", apy: "Απόδειξη Παροχής Υπηρεσιών", credit_note: "Πιστωτικό Τιμολόγιο", delivery_note: "Δελτίο Αποστολής" };
   const paymentMethods: Record<PaymentMethod, string> = language === "en"
     ? { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" }
     : { cash: "Μετρητά", card: "Κάρτα", transfer: "Τραπεζική μεταφορά", other: "Άλλο" };
-  return { ...shared, title: titles[kind], paymentMethods };
+  return { ...shared, paymentMethods };
+}
+
+/** A document's wording: its title from the business file's document titles (the country preset's), the rest in its language. */
+async function buildLabels(db: Db, organizationId: string, language: Language, kind: BusinessDocumentKind) {
+  const { titles } = await readDocumentSettings(db, organizationId);
+  return { ...documentLabels(language), title: documentTitle(titles, kind, language) };
 }
 
 function translateSourceMetadataLabels(metadata: Array<{ label: string; value: string }> | undefined, language: Language) {
@@ -216,27 +177,6 @@ export function lineFromNet(a: { id: string; description: string; quantity?: num
   };
 }
 
-const isBusinessCustomer = (c: Pick<Customer, "customerType" | "companyName"> | null): boolean =>
-  c?.customerType === "business" || Boolean(c?.companyName);
-
-/**
- * Greek document selection: the counterparty decides the document family.
- * Businesses get invoices (τιμολόγια — myDATA 1.1/2.1); individuals get retail
- * documents (ΑΛΠ 11.1 for goods, ΑΠΥ 11.2 for services).
- */
-const documentKindForCustomer = (c: Customer | null): DocumentKind =>
-  isBusinessCustomer(c) ? "sales_invoice" : "retail_receipt";
-
-export const serviceKindForCustomer = (
-  c: Pick<Customer, "customerType" | "companyName"> | null,
-  businessKind: "service_invoice" | "rental_invoice",
-): DocumentKind => (isBusinessCustomer(c) ? businessKind : "apy");
-
-export const goodsKindForCustomer = (
-  c: Pick<Customer, "customerType" | "companyName"> | null,
-  businessKind: "sales_invoice" | "vehicle_sales_invoice",
-): DocumentKind => (isBusinessCustomer(c) ? businessKind : "retail_receipt");
-
 // ── reads on the business file ─────────────────────────────────────────────
 
 async function loadBusinessProfile(db: Db, orgId: string): Promise<IssuerDetails> {
@@ -292,11 +232,10 @@ async function loadSale(db: Db, orgId: string, salePublicId: string, expectedVer
 
 interface BuildArgs {
   session: LocalSession;
-  org: IssuerDetails;
   sourceType: string;
   sourcePublicId: string;
   sourceSalePublicId?: string;
-  documentKind: DocumentKind;
+  documentKind: BusinessDocumentKind;
   language?: Language;
   issueDate?: string;
   dueDate?: string;
@@ -314,30 +253,44 @@ interface BuildArgs {
   clientMutationId?: string;
   /** Credit notes: publicId of the credited invoice. */
   relatedInvoicePublicId?: string;
-  /** Credit notes: 11.4 for retail originals (default comes from the kind map). */
-  mydataDocTypeOverride?: string;
-  /** Credit notes crediting retail docs: "Πιστωτικό Λιανικής" title override. */
-  titleOverride?: string;
   /** Credit notes copy the ORIGINAL document's customer snapshot verbatim
    *  (snapshot semantics — the counterparty as invoiced, not as edited since). */
   customerSnapshotOverride?: unknown;
   /** Delivery notes: transport data (plate, addresses, purpose, dispatch). */
   deliveryDetails?: unknown;
+  /** Saved unnumbered, without issuer details, for the owner to issue later. */
+  draft?: boolean;
 }
 
-/** The series' next document number, allocated in one statement. */
-async function allocateDocumentNumber(db: Db, organizationId: string, series: string) {
-  const now = Date.now();
-  const [row] = await db
-    .insert(invoiceSequences)
-    .values({ organizationId, series, lastNumber: 1, createdAt: now })
-    .onConflictDoUpdate({
-      target: [invoiceSequences.organizationId, invoiceSequences.series],
-      set: { lastNumber: sql`${invoiceSequences.lastNumber} + 1`, updatedAt: now },
-    })
-    .returning({ lastNumber: invoiceSequences.lastNumber });
-  const sequenceNumber = Number(row!.lastNumber);
-  return { series, sequenceNumber, documentNumber: `${series}-${String(sequenceNumber).padStart(5, "0")}` };
+const ISSUER_DETAILS = { companyName: "company name", taxId: "tax ID", street: "street", city: "city", postalCode: "postal code" } as const;
+
+/**
+ * The business profile, refused while it lacks a detail an issued document
+ * prints: the name, address, city and postal code, and the tax ID where the
+ * business country has one (its preset's tax-ID format, in settings).
+ */
+async function requireIssuer(db: Db, organizationId: string) {
+  const profile = await loadBusinessProfile(db, organizationId);
+  const { hasTaxId, country } = await readDocumentSettings(db, organizationId);
+  const missing = (Object.keys(ISSUER_DETAILS) as Array<keyof typeof ISSUER_DETAILS>).filter(
+    (field) => (field !== "taxId" || hasTaxId) && !profile[field]?.trim(),
+  );
+  if (missing.length > 0) {
+    throw new RpcError({
+      status: 409,
+      code: "BUSINESS_PROFILE_INCOMPLETE",
+      message: `Fill in the business profile before issuing: ${missing.map((field) => ISSUER_DETAILS[field]).join(", ")}`,
+      details: { missing },
+    });
+  }
+  return { profile, country };
+}
+
+/** What issuing writes: the next number in the kind's series for the document's date, and the issuer details as they are now. */
+async function issueFields(db: Db, organizationId: string, kind: BusinessDocumentKind, issueDate: string) {
+  const { profile, country } = await requireIssuer(db, organizationId);
+  const issuer = buildIssuerSnapshot(profile, country);
+  return { ...(await allocateDocumentNumber(db, organizationId, kind, issueDate)), issuerSnapshot: issuer };
 }
 
 async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
@@ -352,30 +305,26 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     currency: args.currency,
   };
   const publicId = await allocatePublicId("invoices", async (c) => (await getInvoiceByPublicId(db, orgId, c)) != null);
-  const numbering = await allocateDocumentNumber(db, orgId, DOCUMENT_SERIES[args.documentKind]);
-  const labels = buildLabels(language, args.documentKind);
-  if (args.titleOverride) labels.title = args.titleOverride;
+  const issueDate = normalizeDate(args.issueDate, businessToday(args.session));
+  const issue = args.draft ? { issuerSnapshot: {} } : await issueFields(db, orgId, args.documentKind, issueDate);
+  const labels = await buildLabels(db, orgId, language, args.documentKind);
   await db.insert(invoices).values({
     organizationId: orgId,
     publicId,
-    series: numbering.series,
-    sequenceNumber: numbering.sequenceNumber,
-    documentNumber: numbering.documentNumber,
+    ...issue,
     createdAt: now,
     ...buildCreateSyncFields({ now, syncId: args.syncId }),
     sourceType: args.sourceType,
     sourcePublicId: args.sourcePublicId,
     sourceSalePublicId: args.sourceSalePublicId,
     documentKind: args.documentKind,
-    mydataDocType: args.mydataDocTypeOverride ?? MYDATA_DOC_TYPES[args.documentKind],
     relatedInvoicePublicId: args.relatedInvoicePublicId,
     template: "vercel_light",
     language,
-    issueDate: normalizeDate(args.issueDate, businessToday(args.session)),
+    issueDate,
     dueDate: opt(args.dueDate),
     currency: args.currency,
     paymentMethod: args.paymentMethod,
-    issuerSnapshot: buildIssuerSnapshot(args.org),
     customerSnapshot: args.customerSnapshotOverride ?? buildCustomerSnapshot(args.customer, args.customerFallbackName),
     lineItems: args.lineItems,
     totals,
@@ -482,7 +431,7 @@ const updateInvoiceLanguage: RpcHandler = async ({ pool, session, args }) =>
     const sourceMetadata = translateSourceMetadataLabels(inv.sourceMetadata as Array<{ label: string; value: string }> | undefined, language);
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
       language,
-      labels: buildLabels(language, inv.documentKind as DocumentKind),
+      labels: await buildLabels(tx, session.organizationId, language, inv.documentKind as BusinessDocumentKind),
       ...(sourceMetadata ? { sourceMetadata } : {}),
     });
     return issued(buildResponse(updated));
@@ -514,9 +463,9 @@ const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) =>
         })
       : [lineFromGross({ id: sale.publicId, description: `Customer sale ${sale.publicId}`, grossAmount: Number(sale.amount ?? 0) })];
     const result = await insertInvoiceSnapshot(tx, {
-      session, org: await loadBusinessProfile(tx, orgId),
+      session, draft: args.draft === true,
       sourceType: "customer_sale", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,
-      documentKind: documentKindForCustomer(customer), language: args.language,
+      documentKind: (args.kind as "invoice" | "receipt" | undefined) ?? saleDocumentKind(customer), language: args.language,
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, dueDate: args.dueDate,
       currency, paymentMethod: sale.paymentMethod as PaymentMethod | undefined,
       customer, customerFallbackName: "Walk-in customer", lineItems: lines,
@@ -626,10 +575,10 @@ const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => 
     const en = args.language === "en";
     const lines = source.items.map(repairLine);
     const result = await insertInvoiceSnapshot(tx, {
-      session, org: await loadBusinessProfile(tx, orgId),
+      session, draft: args.draft === true,
       sourceType: "vehicle_repair_order", sourcePublicId: repairOrder.publicId,
       sourceSalePublicId: repairOrder.customerSalePublicId ?? undefined,
-      documentKind: serviceKindForCustomer(source.customer, "service_invoice"),
+      documentKind: saleDocumentKind(source.customer),
       language: args.language, issueDate, dueDate: args.dueDate, currency, paymentMethod,
       customer: source.customer, lineItems: lines,
       sourceMetadata: [
@@ -652,10 +601,10 @@ const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => 
 };
 
 /**
- * Πιστωτικό τιμολόγιο — a credit note that fully credits an issued document.
- * A new numbered document in the ΠΤ series referencing the original
- * (relatedInvoicePublicId). One active credit note per document; amounts
- * mirror the original (the document type conveys direction — lines stay positive).
+ * A credit note that fully credits an issued document: a new document in the
+ * credit note series referencing the original (relatedInvoicePublicId). One
+ * active credit note per document; amounts mirror the original (the kind
+ * conveys direction, so lines stay positive).
  */
 const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
   runOrgMutation({ pool, ...mutation(session, "invoices.createCreditNote", args) }, async ({ tx, expectedVersion }) => {
@@ -671,19 +620,17 @@ const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
     if (original.documentKind === "credit_note") throw new HttpError(409, "A credit note cannot be credited");
     if (original.documentKind === "delivery_note") throw new HttpError(409, "Delivery notes cannot be credited");
     if (original.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be credited");
+    if (original.documentNumber == null) throw new HttpError(409, "Issue the document before crediting it");
     const existing = await findActiveInvoiceBySource(tx, orgId, "invoice_credit", original.publicId);
     if (existing) return issued(buildResponse(existing));
     const language = (args.language as Language | undefined) ?? (original.language as Language);
-    const creditedKind = original.documentKind as DocumentKind;
     const lines = original.lineItems as LineSnapshot[];
     const originalTotals = original.totals as { grossAmount?: number };
     const result = await insertInvoiceSnapshot(tx, {
-      session, org: await loadBusinessProfile(tx, orgId),
+      session, draft: args.draft === true,
       sourceType: "invoice_credit",
       sourcePublicId: original.publicId,
       documentKind: "credit_note",
-      mydataDocTypeOverride: creditNoteMydataType(creditedKind),
-      titleOverride: RETAIL_KINDS.has(creditedKind) ? (language === "en" ? "Retail Credit Note" : "Πιστωτικό Λιανικής") : undefined,
       relatedInvoicePublicId: original.publicId,
       customerSnapshotOverride: original.customerSnapshot,
       customer: null,
@@ -705,8 +652,8 @@ const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
   });
 
 /**
- * Δελτίο Αποστολής — a numbered transport document (DA series, myDATA 9.3)
- * issued BEFORE goods move, from a customer sale. Lines carry quantities
+ * A delivery note: a transport document in the delivery note series, issued
+ * before goods move, from a customer sale. Lines carry quantities
  * only (no money). One active delivery note per sale. Transport data lives
  * in deliveryDetails; status lifecycle issued → in_transit → delivered.
  */
@@ -729,12 +676,12 @@ const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
         }))
       : [{ id: sale.publicId, description: `Customer sale ${sale.publicId}`, quantity: 1, unit: "pcs" }]
     ).map((line) => ({ ...line, unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0 }));
-    const purpose = typeof args.purpose === "string" && args.purpose in DELIVERY_PURPOSES ? args.purpose : "sale";
+    const purpose = typeof args.purpose === "string" && DELIVERY_PURPOSES.has(args.purpose) ? args.purpose : "sale";
     const issuerStreet = [org.street, org.streetNumber].filter(Boolean).join(" ").trim();
     const defaultLoading = [issuerStreet, org.postalCode, org.city].filter(Boolean).join(", ");
     const defaultUnloading = [customer?.address, customer?.postalCode, customer?.city].filter(Boolean).join(", ");
     const result = await insertInvoiceSnapshot(tx, {
-      session, org,
+      session, draft: args.draft === true,
       sourceType: "customer_sale_delivery", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,
       documentKind: "delivery_note", language: args.language,
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, currency, customer,
@@ -756,6 +703,17 @@ const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
     return issued(result);
   });
 };
+
+/** Issues a draft: numbers it in its kind's series and copies the issuer details onto it. An issued document comes back unchanged. */
+const issueInvoice: RpcHandler = async ({ pool, session, args }) =>
+  runOrgMutation({ pool, ...mutation(session, "invoices.issueInvoice", args) }, async ({ tx, expectedVersion }) => {
+    const inv = await getInvoiceByPublicId(tx, session.organizationId, args.id);
+    if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
+    if (inv.documentNumber != null) return issued(buildResponse(inv));
+    if (inv.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be issued");
+    const fields = await issueFields(tx, session.organizationId, inv.documentKind as BusinessDocumentKind, inv.issueDate);
+    return issued(buildResponse(await updateInvoice(tx, session, args, inv, expectedVersion, fields)));
+  });
 
 const updateDeliveryStatus: RpcHandler = async ({ pool, session, args }) =>
   runOrgMutation({ pool, ...mutation(session, "invoices.updateDeliveryStatus", args) }, async ({ tx, expectedVersion }) => {
@@ -779,6 +737,7 @@ export const invoiceHandlers: Record<string, RpcHandler> = {
   "invoices.createRepairOrderInvoice": createRepairOrderInvoice,
   "invoices.createCreditNote": createCreditNote,
   "invoices.createDeliveryNote": createDeliveryNote,
+  "invoices.issueInvoice": issueInvoice,
   "invoices.updateDeliveryStatus": updateDeliveryStatus,
 };
 
@@ -789,5 +748,6 @@ export const invoiceMutations = [
   "invoices.createRepairOrderInvoice",
   "invoices.createCreditNote",
   "invoices.createDeliveryNote",
+  "invoices.issueInvoice",
   "invoices.updateDeliveryStatus",
 ];

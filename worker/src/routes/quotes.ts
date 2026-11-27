@@ -16,6 +16,7 @@ import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from ".
 import { customers, productsServices, quoteItems, quotes, roundTo, type Quote, type QuoteItem } from "../local/schema";
 import { HttpError } from "../session";
 import { createSale } from "./customerSales";
+import { allocateDocumentNumber } from "./documentSeries";
 import { readBusinessCurrency } from "./settings";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
@@ -110,6 +111,7 @@ async function mapQuote(
   return {
     itemNames: itemNames ?? items?.map((i) => i.name) ?? [],
     id: quote.publicId,
+    documentNumber: quote.documentNumber ?? undefined,
     customerPublicId: quote.customerPublicId ?? null,
     customerName,
     customerEmail,
@@ -242,7 +244,8 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
           .returning();
         base = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getQuote(tx, orgId, publicId), safeCurrent });
       } else {
-        await tx.insert(quotes).values({ organizationId: orgId, publicId, createdAt: now, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }), ...header });
+        const numbering = await allocateDocumentNumber(tx, orgId, "quote", header.issueDate);
+        await tx.insert(quotes).values({ organizationId: orgId, publicId, createdAt: now, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }), ...header, ...numbering });
         base = (await getQuote(tx, orgId, publicId))!;
       }
       const totals = await replaceItems(tx, orgId, publicId, args.items as unknown[]);

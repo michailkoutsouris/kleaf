@@ -596,8 +596,8 @@ export function applyReverse(
 
   if (entry.entity_type === "customer_sale") {
     reverseSale(tx, organizationId, entry, desc, entityBefore, now);
-  } else if (entry.entity_type === "invoice" && entry.action === "create") {
-    // A numbered document is never deleted from its series: undoing its creation cancels it.
+  } else if (entry.entity_type === "invoice" && (entry.action === "create" || isIssue(entry))) {
+    // A numbered document is never deleted from its series: undoing its creation or its issue cancels it.
     if (entityBefore && entityBefore.cancelled_at == null) {
       tx.run(sql`
         UPDATE invoices SET ${list([sql`cancelled_at = ${now}`, sql`cancelled_by_user_id = NULL`, ...touched(columnsOf(tx, "invoices"), now)])}
@@ -634,6 +634,10 @@ export function applyReverse(
   recordReverse(tx, organizationId, entry, changeSource, now, entityBefore, entityAfter);
   return { reversed: true };
 }
+
+/** A draft's issue: the update that gave the document its number. */
+const isIssue = (entry: ActivityEntryRow) =>
+  entry.action === "update" && entry.before?.document_number == null && entry.after?.document_number != null;
 
 /** Marks the entry undone and records the undo in History, attributed to `changeSource`. */
 function recordReverse(

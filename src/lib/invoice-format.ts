@@ -1,6 +1,16 @@
 import { formatDate, formatNumber, NUMERIC_DATE, numberFormat } from "@/lib/formats";
 import { formatMoney } from "@/shared/currency";
 import type { InvoiceLanguage, InvoiceRecord } from "@/lib/invoices-storage";
+import type { BusinessDocumentKind } from "@/shared/business-documents";
+
+/** Each kind of business document's name in the interface (English keys for t()). */
+export const DOCUMENT_KIND_LABELS: Record<BusinessDocumentKind, string> = {
+  invoice: "Invoice",
+  receipt: "Receipt",
+  credit_note: "Credit note",
+  delivery_note: "Delivery note",
+  quote: "Quote / pro-forma",
+};
 
 // A business document formats in its own language, whatever the computer's locale.
 
