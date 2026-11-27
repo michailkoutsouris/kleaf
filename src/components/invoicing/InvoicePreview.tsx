@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { QRCodeSVG } from "qrcode.react";
 import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
 import { noticeText } from "@/shared/business-documents";
+import { printedTaxes } from "@/shared/tax-engine";
 
 interface InvoicePreviewProps {
   invoice: InvoiceRecord;
@@ -233,7 +234,9 @@ const InvoicePreview = ({
           <div className="text-right">{isDeliveryNote ? "" : template.total}</div>
         </div>
         <div className="flex-1">
-          {invoice.lineItems.map((item) => (
+          {invoice.lineItems.map((item) => {
+            const taxes = printedTaxes(item.taxes, invoice.language);
+            return (
             <div
               key={item.id}
               className="grid grid-cols-[minmax(0,1fr)_72px_104px_104px] border-b border-[#f3f4f6] px-6 py-4 text-[12px]"
@@ -247,9 +250,17 @@ const InvoicePreview = ({
                 ) : null}
                 {!isDeliveryNote ? (
                   <p className="mt-1 text-[11px] leading-4 text-[#6b7280]">
-                    {labels.vatRate} {item.vatRate.toFixed(2)}%
+                    {/* A document from before the tax engine keeps its single rate. */}
+                    {taxes.label || `${labels.vatRate} ${item.vatRate.toFixed(2)}%`}
                   </p>
                 ) : null}
+                {!isDeliveryNote
+                  ? taxes.notes.map((note) => (
+                      <p key={note} className="mt-1 text-[11px] leading-4 text-[#6b7280]">
+                        {note}
+                      </p>
+                    ))
+                  : null}
               </div>
               <div className="text-right tabular-nums text-[#374151]">
                 {item.quantity} {item.unit}
@@ -261,7 +272,8 @@ const InvoicePreview = ({
                 {isDeliveryNote ? "" : formatInvoiceMoney(item.grossAmount, currency, invoice.language)}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

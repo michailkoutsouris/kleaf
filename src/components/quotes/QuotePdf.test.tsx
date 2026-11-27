@@ -20,6 +20,9 @@ vi.mock("@react-pdf/renderer", async (importOriginal) => {
 
 afterEach(() => setFormatOverride(null));
 
+/** The GB preset's VAT 20% code as each line saved it. */
+const VAT_20 = { code: "vat-20", label: { en: "VAT 20%" }, rate: 20, kind: "standard" as const, note: { en: "" }, applyOnTop: false, amount: 20 };
+
 describe("the quote PDF", () => {
   it("shows the business profile, the customer, the lines, the totals and the validity, every name in its own script", async () => {
     setFormatOverride("en-GB");
@@ -40,9 +43,9 @@ describe("the quote PDF", () => {
         discountAmount: 0,
         total: 360,
         items: [
-          { name: "Garden design", quantity: 1, unitPrice: 100, discountAmount: 0, vatRate: 20, lineTotal: 120 },
-          { name: "Κηπουρική εργασία", quantity: 1, unitPrice: 100, discountAmount: 0, vatRate: 20, lineTotal: 120 },
-          { name: "Садовые работы", quantity: 1, unitPrice: 100, discountAmount: 0, vatRate: 20, lineTotal: 120 },
+          { name: "Garden design", quantity: 1, unitPrice: 100, discountAmount: 0, lineTotal: 120, taxGroupId: "vat-20", netAmount: 100, taxAmount: 20, taxes: [VAT_20] },
+          { name: "Κηπουρική εργασία", quantity: 1, unitPrice: 100, discountAmount: 0, lineTotal: 120, taxGroupId: "vat-20", netAmount: 100, taxAmount: 20, taxes: [VAT_20] },
+          { name: "Садовые работы", quantity: 1, unitPrice: 100, discountAmount: 0, lineTotal: 120, taxGroupId: "vat-20", netAmount: 100, taxAmount: 20, taxes: [VAT_20] },
         ],
       },
       { companyName: "Κήπος Παπαδόπουλος", street: "Ermou", streetNumber: "10", postalCode: "10563", city: "Athens", taxId: "EL094014201" },
@@ -69,6 +72,7 @@ describe("the quote PDF", () => {
       "Garden design",
       "Κηπουρική εργασία",
       "Садовые работы",
+      "VAT 20%",
       "Subtotal £300.00",
       "VAT £60.00",
       "Total £360.00",
