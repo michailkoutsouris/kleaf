@@ -16,60 +16,70 @@
         {
           "id": "vat-20",
           "label": {
-            "de": "USt. 20%"
+            "de": "USt. 20%",
+            "en": "VAT 20%"
           },
           "rate": 20,
           "kind": "standard",
           "note": {
-            "de": ""
+            "de": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-13",
           "label": {
-            "de": "USt. 13%"
+            "de": "USt. 13%",
+            "en": "VAT 13%"
           },
           "rate": 13,
           "kind": "reduced",
           "note": {
-            "de": ""
+            "de": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-10",
           "label": {
-            "de": "USt. 10%"
+            "de": "USt. 10%",
+            "en": "VAT 10%"
           },
           "rate": 10,
           "kind": "reduced",
           "note": {
-            "de": ""
+            "de": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "de": "Innergemeinschaftliche Lieferung"
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "de": "Innergemeinschaftliche Lieferung: steuerfrei nach Art. 138 Richtlinie 2006/112/EG"
+            "de": "Innergemeinschaftliche Lieferung: steuerfrei nach Art. 138 Richtlinie 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers"
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers"
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -78,7 +88,8 @@
         {
           "id": "vat-20",
           "label": {
-            "de": "USt. 20%"
+            "de": "USt. 20%",
+            "en": "VAT 20%"
           },
           "codes": [
             "vat-20"
@@ -87,7 +98,8 @@
         {
           "id": "vat-13",
           "label": {
-            "de": "USt. 13%"
+            "de": "USt. 13%",
+            "en": "VAT 13%"
           },
           "codes": [
             "vat-13"
@@ -96,7 +108,8 @@
         {
           "id": "vat-10",
           "label": {
-            "de": "USt. 10%"
+            "de": "USt. 10%",
+            "en": "VAT 10%"
           },
           "codes": [
             "vat-10"
@@ -105,7 +118,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "de": "Innergemeinschaftliche Lieferung"
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -114,7 +128,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers"
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -138,7 +153,8 @@
       ],
       "taxId": {
         "label": {
-          "de": "UID-Nummer"
+          "de": "UID-Nummer",
+          "en": "VAT number (UID)"
         },
         "prefix": "AT",
         "format": "^U\\d{8}$",
@@ -172,17 +188,26 @@
           "creditNote": "Rechnungskorrektur",
           "deliveryNote": "Lieferschein",
           "quote": "Angebot / Proformarechnung"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Corrected invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "de": "Ortstaxe"
+            "de": "Ortstaxe",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "de": "Fahrzeugannahme-Protokoll"
+            "de": "Fahrzeugannahme-Protokoll",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -206,13 +231,15 @@
           "id": "vat-21",
           "label": {
             "nl": "Btw 21%",
-            "fr": "TVA 21%"
+            "fr": "TVA 21%",
+            "en": "VAT 21%"
           },
           "rate": 21,
           "kind": "standard",
           "note": {
             "nl": "",
-            "fr": ""
+            "fr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -220,13 +247,15 @@
           "id": "vat-12",
           "label": {
             "nl": "Btw 12%",
-            "fr": "TVA 12%"
+            "fr": "TVA 12%",
+            "en": "VAT 12%"
           },
           "rate": 12,
           "kind": "reduced",
           "note": {
             "nl": "",
-            "fr": ""
+            "fr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -234,13 +263,15 @@
           "id": "vat-6",
           "label": {
             "nl": "Btw 6%",
-            "fr": "TVA 6%"
+            "fr": "TVA 6%",
+            "en": "VAT 6%"
           },
           "rate": 6,
           "kind": "reduced",
           "note": {
             "nl": "",
-            "fr": ""
+            "fr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -248,13 +279,15 @@
           "id": "exempt-intra-eu",
           "label": {
             "nl": "Intracommunautaire levering",
-            "fr": "Livraison intracommunautaire"
+            "fr": "Livraison intracommunautaire",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
             "nl": "Intracommunautaire levering: vrijgesteld van btw, artikel 138 Richtlijn 2006/112/EG",
-            "fr": "Livraison intracommunautaire: exonération de TVA, article 138 de la directive 2006/112/CE"
+            "fr": "Livraison intracommunautaire: exonération de TVA, article 138 de la directive 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
@@ -262,13 +295,15 @@
           "id": "reverse-charge",
           "label": {
             "nl": "Btw verlegd",
-            "fr": "Autoliquidation"
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
             "nl": "Btw verlegd",
-            "fr": "Autoliquidation"
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -278,7 +313,8 @@
           "id": "vat-21",
           "label": {
             "nl": "Btw 21%",
-            "fr": "TVA 21%"
+            "fr": "TVA 21%",
+            "en": "VAT 21%"
           },
           "codes": [
             "vat-21"
@@ -288,7 +324,8 @@
           "id": "vat-12",
           "label": {
             "nl": "Btw 12%",
-            "fr": "TVA 12%"
+            "fr": "TVA 12%",
+            "en": "VAT 12%"
           },
           "codes": [
             "vat-12"
@@ -298,7 +335,8 @@
           "id": "vat-6",
           "label": {
             "nl": "Btw 6%",
-            "fr": "TVA 6%"
+            "fr": "TVA 6%",
+            "en": "VAT 6%"
           },
           "codes": [
             "vat-6"
@@ -308,7 +346,8 @@
           "id": "exempt-intra-eu",
           "label": {
             "nl": "Intracommunautaire levering",
-            "fr": "Livraison intracommunautaire"
+            "fr": "Livraison intracommunautaire",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -318,7 +357,8 @@
           "id": "reverse-charge",
           "label": {
             "nl": "Btw verlegd",
-            "fr": "Autoliquidation"
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -343,7 +383,8 @@
       "taxId": {
         "label": {
           "nl": "Btw-nummer",
-          "fr": "Numéro de TVA"
+          "fr": "Numéro de TVA",
+          "en": "VAT number"
         },
         "prefix": "BE",
         "format": "^[01]\\d{9}$",
@@ -396,19 +437,28 @@
           "creditNote": "Note de crédit",
           "deliveryNote": "Bon de livraison",
           "quote": "Devis / Facture pro forma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
             "nl": "Verblijfsbelasting",
-            "fr": "Taxe de séjour"
+            "fr": "Taxe de séjour",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
             "nl": "Register voertuigontvangst",
-            "fr": "Registre d'entrée des véhicules"
+            "fr": "Registre d'entrée des véhicules",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -430,48 +480,56 @@
         {
           "id": "vat-20",
           "label": {
-            "bg": "ДДС 20%"
+            "bg": "ДДС 20%",
+            "en": "VAT 20%"
           },
           "rate": 20,
           "kind": "standard",
           "note": {
-            "bg": ""
+            "bg": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-9",
           "label": {
-            "bg": "ДДС 9%"
+            "bg": "ДДС 9%",
+            "en": "VAT 9%"
           },
           "rate": 9,
           "kind": "reduced",
           "note": {
-            "bg": ""
+            "bg": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "bg": "Вътреобщностна доставка"
+            "bg": "Вътреобщностна доставка",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "bg": "Вътреобщностна доставка: освободена от ДДС, чл. 138 от Директива 2006/112/ЕО"
+            "bg": "Вътреобщностна доставка: освободена от ДДС, чл. 138 от Директива 2006/112/ЕО",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "bg": "Обратно начисляване"
+            "bg": "Обратно начисляване",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "bg": "Обратно начисляване"
+            "bg": "Обратно начисляване",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -480,7 +538,8 @@
         {
           "id": "vat-20",
           "label": {
-            "bg": "ДДС 20%"
+            "bg": "ДДС 20%",
+            "en": "VAT 20%"
           },
           "codes": [
             "vat-20"
@@ -489,7 +548,8 @@
         {
           "id": "vat-9",
           "label": {
-            "bg": "ДДС 9%"
+            "bg": "ДДС 9%",
+            "en": "VAT 9%"
           },
           "codes": [
             "vat-9"
@@ -498,7 +558,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "bg": "Вътреобщностна доставка"
+            "bg": "Вътреобщностна доставка",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -507,7 +568,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "bg": "Обратно начисляване"
+            "bg": "Обратно начисляване",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -536,7 +598,8 @@
       ],
       "taxId": {
         "label": {
-          "bg": "ИН по ДДС"
+          "bg": "ИН по ДДС",
+          "en": "VAT number"
         },
         "prefix": "BG",
         "format": "^\\d{9,10}$",
@@ -570,17 +633,26 @@
           "creditNote": "Кредитно известие",
           "deliveryNote": "Стокова разписка",
           "quote": "Оферта / Проформа фактура"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "bg": "Туристически данък"
+            "bg": "Туристически данък",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "bg": "Дневник за приемане на превозни средства"
+            "bg": "Дневник за приемане на превозни средства",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -840,60 +912,70 @@
         {
           "id": "vat-21",
           "label": {
-            "cs": "DPH 21%"
+            "cs": "DPH 21%",
+            "en": "VAT 21%"
           },
           "rate": 21,
           "kind": "standard",
           "note": {
-            "cs": ""
+            "cs": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-12",
           "label": {
-            "cs": "DPH 12%"
+            "cs": "DPH 12%",
+            "en": "VAT 12%"
           },
           "rate": 12,
           "kind": "reduced",
           "note": {
-            "cs": ""
+            "cs": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-0",
           "label": {
-            "cs": "DPH 0%"
+            "cs": "DPH 0%",
+            "en": "VAT 0%"
           },
           "rate": 0,
           "kind": "zero",
           "note": {
-            "cs": ""
+            "cs": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "cs": "Dodání zboží do jiného členského státu"
+            "cs": "Dodání zboží do jiného členského státu",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "cs": "Dodání zboží do jiného členského státu: osvobozeno od DPH, čl. 138 směrnice 2006/112/ES"
+            "cs": "Dodání zboží do jiného členského státu: osvobozeno od DPH, čl. 138 směrnice 2006/112/ES",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "cs": "Daň odvede zákazník"
+            "cs": "Daň odvede zákazník",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "cs": "Daň odvede zákazník"
+            "cs": "Daň odvede zákazník",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -902,7 +984,8 @@
         {
           "id": "vat-21",
           "label": {
-            "cs": "DPH 21%"
+            "cs": "DPH 21%",
+            "en": "VAT 21%"
           },
           "codes": [
             "vat-21"
@@ -911,7 +994,8 @@
         {
           "id": "vat-12",
           "label": {
-            "cs": "DPH 12%"
+            "cs": "DPH 12%",
+            "en": "VAT 12%"
           },
           "codes": [
             "vat-12"
@@ -920,7 +1004,8 @@
         {
           "id": "vat-0",
           "label": {
-            "cs": "DPH 0%"
+            "cs": "DPH 0%",
+            "en": "VAT 0%"
           },
           "codes": [
             "vat-0"
@@ -929,7 +1014,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "cs": "Dodání zboží do jiného členského státu"
+            "cs": "Dodání zboží do jiného členského státu",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -938,7 +1024,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "cs": "Daň odvede zákazník"
+            "cs": "Daň odvede zákazník",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -962,7 +1049,8 @@
       ],
       "taxId": {
         "label": {
-          "cs": "DIČ"
+          "cs": "DIČ",
+          "en": "Tax ID (DIČ)"
         },
         "prefix": "CZ",
         "format": "^\\d{8,10}$",
@@ -996,17 +1084,26 @@
           "creditNote": "Dobropis",
           "deliveryNote": "Dodací list",
           "quote": "Nabídka / Proforma faktura"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "cs": "Poplatek z pobytu"
+            "cs": "Poplatek z pobytu",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "cs": "Kniha příjmu vozidel"
+            "cs": "Kniha příjmu vozidel",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -1028,48 +1125,56 @@
         {
           "id": "vat-19",
           "label": {
-            "de": "USt. 19%"
+            "de": "USt. 19%",
+            "en": "VAT 19%"
           },
           "rate": 19,
           "kind": "standard",
           "note": {
-            "de": ""
+            "de": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-7",
           "label": {
-            "de": "USt. 7%"
+            "de": "USt. 7%",
+            "en": "VAT 7%"
           },
           "rate": 7,
           "kind": "reduced",
           "note": {
-            "de": ""
+            "de": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "de": "Innergemeinschaftliche Lieferung"
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "de": "Innergemeinschaftliche Lieferung: steuerfrei nach Art. 138 Richtlinie 2006/112/EG"
+            "de": "Innergemeinschaftliche Lieferung: steuerfrei nach Art. 138 Richtlinie 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers"
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers"
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -1078,7 +1183,8 @@
         {
           "id": "vat-19",
           "label": {
-            "de": "USt. 19%"
+            "de": "USt. 19%",
+            "en": "VAT 19%"
           },
           "codes": [
             "vat-19"
@@ -1087,7 +1193,8 @@
         {
           "id": "vat-7",
           "label": {
-            "de": "USt. 7%"
+            "de": "USt. 7%",
+            "en": "VAT 7%"
           },
           "codes": [
             "vat-7"
@@ -1096,7 +1203,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "de": "Innergemeinschaftliche Lieferung"
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -1105,7 +1213,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers"
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -1129,7 +1238,8 @@
       ],
       "taxId": {
         "label": {
-          "de": "USt-IdNr."
+          "de": "USt-IdNr.",
+          "en": "VAT ID (USt-IdNr.)"
         },
         "prefix": "DE",
         "format": "^\\d{9}$",
@@ -1163,17 +1273,26 @@
           "creditNote": "Rechnungskorrektur",
           "deliveryNote": "Lieferschein",
           "quote": "Angebot / Proformarechnung"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "de": "Kurtaxe"
+            "de": "Kurtaxe",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "de": "Fahrzeugannahme-Protokoll"
+            "de": "Fahrzeugannahme-Protokoll",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -1195,48 +1314,56 @@
         {
           "id": "vat-25",
           "label": {
-            "da": "Moms 25%"
+            "da": "Moms 25%",
+            "en": "VAT 25%"
           },
           "rate": 25,
           "kind": "standard",
           "note": {
-            "da": ""
+            "da": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-0",
           "label": {
-            "da": "Moms 0%"
+            "da": "Moms 0%",
+            "en": "VAT 0%"
           },
           "rate": 0,
           "kind": "zero",
           "note": {
-            "da": ""
+            "da": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "da": "Varesalg til andre EU-lande"
+            "da": "Varesalg til andre EU-lande",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "da": "Varesalg til andre EU-lande: momsfritaget, artikel 138 i direktiv 2006/112/EF"
+            "da": "Varesalg til andre EU-lande: momsfritaget, artikel 138 i direktiv 2006/112/EF",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "da": "Omvendt betalingspligt"
+            "da": "Omvendt betalingspligt",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "da": "Omvendt betalingspligt"
+            "da": "Omvendt betalingspligt",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -1245,7 +1372,8 @@
         {
           "id": "vat-25",
           "label": {
-            "da": "Moms 25%"
+            "da": "Moms 25%",
+            "en": "VAT 25%"
           },
           "codes": [
             "vat-25"
@@ -1254,7 +1382,8 @@
         {
           "id": "vat-0",
           "label": {
-            "da": "Moms 0%"
+            "da": "Moms 0%",
+            "en": "VAT 0%"
           },
           "codes": [
             "vat-0"
@@ -1263,7 +1392,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "da": "Varesalg til andre EU-lande"
+            "da": "Varesalg til andre EU-lande",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -1272,7 +1402,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "da": "Omvendt betalingspligt"
+            "da": "Omvendt betalingspligt",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -1296,7 +1427,8 @@
       ],
       "taxId": {
         "label": {
-          "da": "CVR-nummer"
+          "da": "CVR-nummer",
+          "en": "CVR number"
         },
         "prefix": "DK",
         "format": "^\\d{8}$",
@@ -1330,17 +1462,26 @@
           "creditNote": "Kreditnota",
           "deliveryNote": "Følgeseddel",
           "quote": "Tilbud / Proformafaktura"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "da": "Turistskat"
+            "da": "Turistskat",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "da": "Log over modtagne køretøjer"
+            "da": "Log over modtagne køretøjer",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -1362,48 +1503,56 @@
         {
           "id": "vat-24",
           "label": {
-            "et": "KM 24%"
+            "et": "KM 24%",
+            "en": "VAT 24%"
           },
           "rate": 24,
           "kind": "standard",
           "note": {
-            "et": ""
+            "et": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-9",
           "label": {
-            "et": "KM 9%"
+            "et": "KM 9%",
+            "en": "VAT 9%"
           },
           "rate": 9,
           "kind": "reduced",
           "note": {
-            "et": ""
+            "et": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "et": "Ühendusesisene kaubatarne"
+            "et": "Ühendusesisene kaubatarne",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "et": "Ühendusesisene kaubatarne: käibemaksust vabastatud, direktiivi 2006/112/EÜ artikkel 138"
+            "et": "Ühendusesisene kaubatarne: käibemaksust vabastatud, direktiivi 2006/112/EÜ artikkel 138",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "et": "Pöördmaksustamine"
+            "et": "Pöördmaksustamine",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "et": "Pöördmaksustamine"
+            "et": "Pöördmaksustamine",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -1412,7 +1561,8 @@
         {
           "id": "vat-24",
           "label": {
-            "et": "KM 24%"
+            "et": "KM 24%",
+            "en": "VAT 24%"
           },
           "codes": [
             "vat-24"
@@ -1421,7 +1571,8 @@
         {
           "id": "vat-9",
           "label": {
-            "et": "KM 9%"
+            "et": "KM 9%",
+            "en": "VAT 9%"
           },
           "codes": [
             "vat-9"
@@ -1430,7 +1581,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "et": "Ühendusesisene kaubatarne"
+            "et": "Ühendusesisene kaubatarne",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -1439,7 +1591,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "et": "Pöördmaksustamine"
+            "et": "Pöördmaksustamine",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -1463,7 +1616,8 @@
       ],
       "taxId": {
         "label": {
-          "et": "KMKR number"
+          "et": "KMKR number",
+          "en": "VAT number (KMKR)"
         },
         "prefix": "EE",
         "format": "^\\d{9}$",
@@ -1497,17 +1651,26 @@
           "creditNote": "Kreeditarve",
           "deliveryNote": "Saateleht",
           "quote": "Hinnapakkumine / Ettemaksuarve"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "et": "Turismimaks"
+            "et": "Turismimaks",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "et": "Sõidukite vastuvõtu logi"
+            "et": "Sõidukite vastuvõtu logi",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -1529,60 +1692,70 @@
         {
           "id": "vat-21",
           "label": {
-            "es": "IVA 21%"
+            "es": "IVA 21%",
+            "en": "VAT 21%"
           },
           "rate": 21,
           "kind": "standard",
           "note": {
-            "es": ""
+            "es": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-10",
           "label": {
-            "es": "IVA 10%"
+            "es": "IVA 10%",
+            "en": "VAT 10%"
           },
           "rate": 10,
           "kind": "reduced",
           "note": {
-            "es": ""
+            "es": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-4",
           "label": {
-            "es": "IVA 4%"
+            "es": "IVA 4%",
+            "en": "VAT 4%"
           },
           "rate": 4,
           "kind": "reduced",
           "note": {
-            "es": ""
+            "es": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "es": "Entrega intracomunitaria"
+            "es": "Entrega intracomunitaria",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "es": "Entrega intracomunitaria: exenta de IVA, artículo 138 Directiva 2006/112/CE"
+            "es": "Entrega intracomunitaria: exenta de IVA, artículo 138 Directiva 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "es": "Inversión del sujeto pasivo"
+            "es": "Inversión del sujeto pasivo",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "es": "Inversión del sujeto pasivo"
+            "es": "Inversión del sujeto pasivo",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -1591,7 +1764,8 @@
         {
           "id": "vat-21",
           "label": {
-            "es": "IVA 21%"
+            "es": "IVA 21%",
+            "en": "VAT 21%"
           },
           "codes": [
             "vat-21"
@@ -1600,7 +1774,8 @@
         {
           "id": "vat-10",
           "label": {
-            "es": "IVA 10%"
+            "es": "IVA 10%",
+            "en": "VAT 10%"
           },
           "codes": [
             "vat-10"
@@ -1609,7 +1784,8 @@
         {
           "id": "vat-4",
           "label": {
-            "es": "IVA 4%"
+            "es": "IVA 4%",
+            "en": "VAT 4%"
           },
           "codes": [
             "vat-4"
@@ -1618,7 +1794,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "es": "Entrega intracomunitaria"
+            "es": "Entrega intracomunitaria",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -1627,7 +1804,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "es": "Inversión del sujeto pasivo"
+            "es": "Inversión del sujeto pasivo",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -1651,7 +1829,8 @@
       ],
       "taxId": {
         "label": {
-          "es": "NIF-IVA"
+          "es": "NIF-IVA",
+          "en": "VAT number (NIF-IVA)"
         },
         "prefix": "ES",
         "format": "^([A-Z]\\d{7}[A-Z0-9]|\\d{8}[A-Z])$",
@@ -1697,17 +1876,26 @@
           "creditNote": "Factura rectificativa",
           "deliveryNote": "Albarán",
           "quote": "Presupuesto / Factura proforma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Simplified invoice",
+          "creditNote": "Corrective invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "es": "Tasa turística"
+            "es": "Tasa turística",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "es": "Registro de entrada de vehículos"
+            "es": "Registro de entrada de vehículos",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -1731,13 +1919,15 @@
           "id": "vat-25-5",
           "label": {
             "fi": "ALV 25,5%",
-            "sv": "Moms 25,5%"
+            "sv": "Moms 25,5%",
+            "en": "VAT 25.5%"
           },
           "rate": 25.5,
           "kind": "standard",
           "note": {
             "fi": "",
-            "sv": ""
+            "sv": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -1745,13 +1935,15 @@
           "id": "vat-13-5",
           "label": {
             "fi": "ALV 13,5%",
-            "sv": "Moms 13,5%"
+            "sv": "Moms 13,5%",
+            "en": "VAT 13.5%"
           },
           "rate": 13.5,
           "kind": "reduced",
           "note": {
             "fi": "",
-            "sv": ""
+            "sv": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -1759,13 +1951,15 @@
           "id": "vat-10",
           "label": {
             "fi": "ALV 10%",
-            "sv": "Moms 10%"
+            "sv": "Moms 10%",
+            "en": "VAT 10%"
           },
           "rate": 10,
           "kind": "reduced",
           "note": {
             "fi": "",
-            "sv": ""
+            "sv": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -1773,13 +1967,15 @@
           "id": "exempt-intra-eu",
           "label": {
             "fi": "Yhteisömyynti",
-            "sv": "Gemenskapsintern leverans"
+            "sv": "Gemenskapsintern leverans",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
             "fi": "Yhteisömyynti: arvonlisäverosta vapautettu, direktiivin 2006/112/EY 138 artikla",
-            "sv": "Gemenskapsintern leverans: undantagen från moms, artikel 138 direktiv 2006/112/EG"
+            "sv": "Gemenskapsintern leverans: undantagen från moms, artikel 138 direktiv 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
@@ -1787,13 +1983,15 @@
           "id": "reverse-charge",
           "label": {
             "fi": "Käännetty verovelvollisuus",
-            "sv": "Omvänd betalningsskyldighet"
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
             "fi": "Käännetty verovelvollisuus",
-            "sv": "Omvänd betalningsskyldighet"
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -1803,7 +2001,8 @@
           "id": "vat-25-5",
           "label": {
             "fi": "ALV 25,5%",
-            "sv": "Moms 25,5%"
+            "sv": "Moms 25,5%",
+            "en": "VAT 25.5%"
           },
           "codes": [
             "vat-25-5"
@@ -1813,7 +2012,8 @@
           "id": "vat-13-5",
           "label": {
             "fi": "ALV 13,5%",
-            "sv": "Moms 13,5%"
+            "sv": "Moms 13,5%",
+            "en": "VAT 13.5%"
           },
           "codes": [
             "vat-13-5"
@@ -1823,7 +2023,8 @@
           "id": "vat-10",
           "label": {
             "fi": "ALV 10%",
-            "sv": "Moms 10%"
+            "sv": "Moms 10%",
+            "en": "VAT 10%"
           },
           "codes": [
             "vat-10"
@@ -1833,7 +2034,8 @@
           "id": "exempt-intra-eu",
           "label": {
             "fi": "Yhteisömyynti",
-            "sv": "Gemenskapsintern leverans"
+            "sv": "Gemenskapsintern leverans",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -1843,7 +2045,8 @@
           "id": "reverse-charge",
           "label": {
             "fi": "Käännetty verovelvollisuus",
-            "sv": "Omvänd betalningsskyldighet"
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -1868,7 +2071,8 @@
       "taxId": {
         "label": {
           "fi": "ALV-tunniste",
-          "sv": "Momsregistreringsnummer"
+          "sv": "Momsregistreringsnummer",
+          "en": "VAT number"
         },
         "prefix": "FI",
         "format": "^\\d{8}$",
@@ -1909,19 +2113,28 @@
           "creditNote": "Kreditfaktura",
           "deliveryNote": "Följesedel",
           "quote": "Offert / Proformafaktura"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
             "fi": "Turistivero",
-            "sv": "Turistskatt"
+            "sv": "Turistskatt",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
             "fi": "Ajoneuvojen vastaanottoloki",
-            "sv": "Logg för fordonsmottagning"
+            "sv": "Logg för fordonsmottagning",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -1943,72 +2156,84 @@
         {
           "id": "vat-20",
           "label": {
-            "fr": "TVA 20%"
+            "fr": "TVA 20%",
+            "en": "VAT 20%"
           },
           "rate": 20,
           "kind": "standard",
           "note": {
-            "fr": ""
+            "fr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-10",
           "label": {
-            "fr": "TVA 10%"
+            "fr": "TVA 10%",
+            "en": "VAT 10%"
           },
           "rate": 10,
           "kind": "reduced",
           "note": {
-            "fr": ""
+            "fr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-5-5",
           "label": {
-            "fr": "TVA 5,5%"
+            "fr": "TVA 5,5%",
+            "en": "VAT 5.5%"
           },
           "rate": 5.5,
           "kind": "reduced",
           "note": {
-            "fr": ""
+            "fr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-2-1",
           "label": {
-            "fr": "TVA 2,1%"
+            "fr": "TVA 2,1%",
+            "en": "VAT 2.1%"
           },
           "rate": 2.1,
           "kind": "reduced",
           "note": {
-            "fr": ""
+            "fr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "fr": "Livraison intracommunautaire"
+            "fr": "Livraison intracommunautaire",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "fr": "Livraison intracommunautaire: exonération de TVA, article 138 de la directive 2006/112/CE"
+            "fr": "Livraison intracommunautaire: exonération de TVA, article 138 de la directive 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "fr": "Autoliquidation"
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "fr": "Autoliquidation"
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -2017,7 +2242,8 @@
         {
           "id": "vat-20",
           "label": {
-            "fr": "TVA 20%"
+            "fr": "TVA 20%",
+            "en": "VAT 20%"
           },
           "codes": [
             "vat-20"
@@ -2026,7 +2252,8 @@
         {
           "id": "vat-10",
           "label": {
-            "fr": "TVA 10%"
+            "fr": "TVA 10%",
+            "en": "VAT 10%"
           },
           "codes": [
             "vat-10"
@@ -2035,7 +2262,8 @@
         {
           "id": "vat-5-5",
           "label": {
-            "fr": "TVA 5,5%"
+            "fr": "TVA 5,5%",
+            "en": "VAT 5.5%"
           },
           "codes": [
             "vat-5-5"
@@ -2044,7 +2272,8 @@
         {
           "id": "vat-2-1",
           "label": {
-            "fr": "TVA 2,1%"
+            "fr": "TVA 2,1%",
+            "en": "VAT 2.1%"
           },
           "codes": [
             "vat-2-1"
@@ -2053,7 +2282,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "fr": "Livraison intracommunautaire"
+            "fr": "Livraison intracommunautaire",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -2062,7 +2292,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "fr": "Autoliquidation"
+            "fr": "Autoliquidation",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -2086,7 +2317,8 @@
       ],
       "taxId": {
         "label": {
-          "fr": "Numéro de TVA intracommunautaire"
+          "fr": "Numéro de TVA intracommunautaire",
+          "en": "VAT number"
         },
         "prefix": "FR",
         "format": "^[A-Z0-9]{2}\\d{9}$",
@@ -2132,17 +2364,26 @@
           "creditNote": "Avoir",
           "deliveryNote": "Bon de livraison",
           "quote": "Devis / Facture pro forma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "fr": "Taxe de séjour"
+            "fr": "Taxe de séjour",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "fr": "Registre d'entrée des véhicules"
+            "fr": "Registre d'entrée des véhicules",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -2695,60 +2936,70 @@
         {
           "id": "vat-25",
           "label": {
-            "hr": "PDV 25%"
+            "hr": "PDV 25%",
+            "en": "VAT 25%"
           },
           "rate": 25,
           "kind": "standard",
           "note": {
-            "hr": ""
+            "hr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-13",
           "label": {
-            "hr": "PDV 13%"
+            "hr": "PDV 13%",
+            "en": "VAT 13%"
           },
           "rate": 13,
           "kind": "reduced",
           "note": {
-            "hr": ""
+            "hr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-5",
           "label": {
-            "hr": "PDV 5%"
+            "hr": "PDV 5%",
+            "en": "VAT 5%"
           },
           "rate": 5,
           "kind": "reduced",
           "note": {
-            "hr": ""
+            "hr": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "hr": "Isporuka unutar Europske unije"
+            "hr": "Isporuka unutar Europske unije",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "hr": "Isporuka unutar Europske unije: oslobođeno PDV-a, članak 138. Direktive 2006/112/EZ"
+            "hr": "Isporuka unutar Europske unije: oslobođeno PDV-a, članak 138. Direktive 2006/112/EZ",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "hr": "Prijenos porezne obveze"
+            "hr": "Prijenos porezne obveze",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "hr": "Prijenos porezne obveze"
+            "hr": "Prijenos porezne obveze",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -2757,7 +3008,8 @@
         {
           "id": "vat-25",
           "label": {
-            "hr": "PDV 25%"
+            "hr": "PDV 25%",
+            "en": "VAT 25%"
           },
           "codes": [
             "vat-25"
@@ -2766,7 +3018,8 @@
         {
           "id": "vat-13",
           "label": {
-            "hr": "PDV 13%"
+            "hr": "PDV 13%",
+            "en": "VAT 13%"
           },
           "codes": [
             "vat-13"
@@ -2775,7 +3028,8 @@
         {
           "id": "vat-5",
           "label": {
-            "hr": "PDV 5%"
+            "hr": "PDV 5%",
+            "en": "VAT 5%"
           },
           "codes": [
             "vat-5"
@@ -2784,7 +3038,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "hr": "Isporuka unutar Europske unije"
+            "hr": "Isporuka unutar Europske unije",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -2793,7 +3048,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "hr": "Prijenos porezne obveze"
+            "hr": "Prijenos porezne obveze",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -2817,7 +3073,8 @@
       ],
       "taxId": {
         "label": {
-          "hr": "OIB"
+          "hr": "OIB",
+          "en": "Tax ID (OIB)"
         },
         "prefix": "HR",
         "format": "^\\d{11}$",
@@ -2857,17 +3114,26 @@
           "creditNote": "Knjižno odobrenje",
           "deliveryNote": "Otpremnica",
           "quote": "Ponuda / Predračun"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "hr": "Boravišna pristojba"
+            "hr": "Boravišna pristojba",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "hr": "Evidencija prijema vozila"
+            "hr": "Evidencija prijema vozila",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -2889,60 +3155,70 @@
         {
           "id": "vat-27",
           "label": {
-            "hu": "ÁFA 27%"
+            "hu": "ÁFA 27%",
+            "en": "VAT 27%"
           },
           "rate": 27,
           "kind": "standard",
           "note": {
-            "hu": ""
+            "hu": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-18",
           "label": {
-            "hu": "ÁFA 18%"
+            "hu": "ÁFA 18%",
+            "en": "VAT 18%"
           },
           "rate": 18,
           "kind": "reduced",
           "note": {
-            "hu": ""
+            "hu": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-5",
           "label": {
-            "hu": "ÁFA 5%"
+            "hu": "ÁFA 5%",
+            "en": "VAT 5%"
           },
           "rate": 5,
           "kind": "reduced",
           "note": {
-            "hu": ""
+            "hu": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "hu": "Közösségen belüli termékértékesítés"
+            "hu": "Közösségen belüli termékértékesítés",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "hu": "Közösségen belüli termékértékesítés: áfamentes, a 2006/112/EK irányelv 138. cikke"
+            "hu": "Közösségen belüli termékértékesítés: áfamentes, a 2006/112/EK irányelv 138. cikke",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "hu": "Fordított adózás"
+            "hu": "Fordított adózás",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "hu": "Fordított adózás"
+            "hu": "Fordított adózás",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -2951,7 +3227,8 @@
         {
           "id": "vat-27",
           "label": {
-            "hu": "ÁFA 27%"
+            "hu": "ÁFA 27%",
+            "en": "VAT 27%"
           },
           "codes": [
             "vat-27"
@@ -2960,7 +3237,8 @@
         {
           "id": "vat-18",
           "label": {
-            "hu": "ÁFA 18%"
+            "hu": "ÁFA 18%",
+            "en": "VAT 18%"
           },
           "codes": [
             "vat-18"
@@ -2969,7 +3247,8 @@
         {
           "id": "vat-5",
           "label": {
-            "hu": "ÁFA 5%"
+            "hu": "ÁFA 5%",
+            "en": "VAT 5%"
           },
           "codes": [
             "vat-5"
@@ -2978,7 +3257,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "hu": "Közösségen belüli termékértékesítés"
+            "hu": "Közösségen belüli termékértékesítés",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -2987,7 +3267,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "hu": "Fordított adózás"
+            "hu": "Fordított adózás",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -3011,7 +3292,8 @@
       ],
       "taxId": {
         "label": {
-          "hu": "Közösségi adószám"
+          "hu": "Közösségi adószám",
+          "en": "Community VAT number"
         },
         "prefix": "HU",
         "format": "^\\d{8}$",
@@ -3051,17 +3333,26 @@
           "creditNote": "Helyesbítő számla",
           "deliveryNote": "Szállítólevél",
           "quote": "Árajánlat / Díjbekérő"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Corrective invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "hu": "Idegenforgalmi adó"
+            "hu": "Idegenforgalmi adó",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "hu": "Járműátvételi napló"
+            "hu": "Járműátvételi napló",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -3319,72 +3610,84 @@
         {
           "id": "vat-22",
           "label": {
-            "it": "IVA 22%"
+            "it": "IVA 22%",
+            "en": "VAT 22%"
           },
           "rate": 22,
           "kind": "standard",
           "note": {
-            "it": ""
+            "it": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-10",
           "label": {
-            "it": "IVA 10%"
+            "it": "IVA 10%",
+            "en": "VAT 10%"
           },
           "rate": 10,
           "kind": "reduced",
           "note": {
-            "it": ""
+            "it": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-5",
           "label": {
-            "it": "IVA 5%"
+            "it": "IVA 5%",
+            "en": "VAT 5%"
           },
           "rate": 5,
           "kind": "reduced",
           "note": {
-            "it": ""
+            "it": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-4",
           "label": {
-            "it": "IVA 4%"
+            "it": "IVA 4%",
+            "en": "VAT 4%"
           },
           "rate": 4,
           "kind": "reduced",
           "note": {
-            "it": ""
+            "it": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "it": "Cessione intracomunitaria"
+            "it": "Cessione intracomunitaria",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "it": "Cessione intracomunitaria: non imponibile IVA, art. 138 direttiva 2006/112/CE"
+            "it": "Cessione intracomunitaria: non imponibile IVA, art. 138 direttiva 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "it": "Inversione contabile"
+            "it": "Inversione contabile",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "it": "Inversione contabile"
+            "it": "Inversione contabile",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -3393,7 +3696,8 @@
         {
           "id": "vat-22",
           "label": {
-            "it": "IVA 22%"
+            "it": "IVA 22%",
+            "en": "VAT 22%"
           },
           "codes": [
             "vat-22"
@@ -3402,7 +3706,8 @@
         {
           "id": "vat-10",
           "label": {
-            "it": "IVA 10%"
+            "it": "IVA 10%",
+            "en": "VAT 10%"
           },
           "codes": [
             "vat-10"
@@ -3411,7 +3716,8 @@
         {
           "id": "vat-5",
           "label": {
-            "it": "IVA 5%"
+            "it": "IVA 5%",
+            "en": "VAT 5%"
           },
           "codes": [
             "vat-5"
@@ -3420,7 +3726,8 @@
         {
           "id": "vat-4",
           "label": {
-            "it": "IVA 4%"
+            "it": "IVA 4%",
+            "en": "VAT 4%"
           },
           "codes": [
             "vat-4"
@@ -3429,7 +3736,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "it": "Cessione intracomunitaria"
+            "it": "Cessione intracomunitaria",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -3438,7 +3746,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "it": "Inversione contabile"
+            "it": "Inversione contabile",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -3462,7 +3771,8 @@
       ],
       "taxId": {
         "label": {
-          "it": "Partita IVA"
+          "it": "Partita IVA",
+          "en": "VAT number (Partita IVA)"
         },
         "prefix": "IT",
         "format": "^\\d{11}$",
@@ -3507,17 +3817,26 @@
           "creditNote": "Nota di credito",
           "deliveryNote": "Documento di trasporto",
           "quote": "Preventivo / Fattura proforma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "it": "Imposta di soggiorno"
+            "it": "Imposta di soggiorno",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "it": "Registro accettazione veicoli"
+            "it": "Registro accettazione veicoli",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -3539,60 +3858,70 @@
         {
           "id": "vat-21",
           "label": {
-            "lt": "PVM 21%"
+            "lt": "PVM 21%",
+            "en": "VAT 21%"
           },
           "rate": 21,
           "kind": "standard",
           "note": {
-            "lt": ""
+            "lt": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-12",
           "label": {
-            "lt": "PVM 12%"
+            "lt": "PVM 12%",
+            "en": "VAT 12%"
           },
           "rate": 12,
           "kind": "reduced",
           "note": {
-            "lt": ""
+            "lt": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-5",
           "label": {
-            "lt": "PVM 5%"
+            "lt": "PVM 5%",
+            "en": "VAT 5%"
           },
           "rate": 5,
           "kind": "reduced",
           "note": {
-            "lt": ""
+            "lt": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "lt": "Prekių tiekimas į kitą valstybę narę"
+            "lt": "Prekių tiekimas į kitą valstybę narę",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "lt": "Prekių tiekimas į kitą valstybę narę: neapmokestinama PVM, Direktyvos 2006/112/EB 138 straipsnis"
+            "lt": "Prekių tiekimas į kitą valstybę narę: neapmokestinama PVM, Direktyvos 2006/112/EB 138 straipsnis",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "lt": "Atvirkštinis apmokestinimas"
+            "lt": "Atvirkštinis apmokestinimas",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "lt": "Atvirkštinis apmokestinimas"
+            "lt": "Atvirkštinis apmokestinimas",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -3601,7 +3930,8 @@
         {
           "id": "vat-21",
           "label": {
-            "lt": "PVM 21%"
+            "lt": "PVM 21%",
+            "en": "VAT 21%"
           },
           "codes": [
             "vat-21"
@@ -3610,7 +3940,8 @@
         {
           "id": "vat-12",
           "label": {
-            "lt": "PVM 12%"
+            "lt": "PVM 12%",
+            "en": "VAT 12%"
           },
           "codes": [
             "vat-12"
@@ -3619,7 +3950,8 @@
         {
           "id": "vat-5",
           "label": {
-            "lt": "PVM 5%"
+            "lt": "PVM 5%",
+            "en": "VAT 5%"
           },
           "codes": [
             "vat-5"
@@ -3628,7 +3960,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "lt": "Prekių tiekimas į kitą valstybę narę"
+            "lt": "Prekių tiekimas į kitą valstybę narę",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -3637,7 +3970,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "lt": "Atvirkštinis apmokestinimas"
+            "lt": "Atvirkštinis apmokestinimas",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -3661,7 +3995,8 @@
       ],
       "taxId": {
         "label": {
-          "lt": "PVM mokėtojo kodas"
+          "lt": "PVM mokėtojo kodas",
+          "en": "VAT number"
         },
         "prefix": "LT",
         "format": "^(\\d{9}|\\d{12})$",
@@ -3695,17 +4030,26 @@
           "creditNote": "Kreditinė sąskaita faktūra",
           "deliveryNote": "Važtaraštis",
           "quote": "Komercinis pasiūlymas / Išankstinė sąskaita"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "lt": "Turistų mokestis"
+            "lt": "Turistų mokestis",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "lt": "Transporto priemonių priėmimo žurnalas"
+            "lt": "Transporto priemonių priėmimo žurnalas",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -3729,13 +4073,15 @@
           "id": "vat-17",
           "label": {
             "fr": "TVA 17%",
-            "de": "USt. 17%"
+            "de": "USt. 17%",
+            "en": "VAT 17%"
           },
           "rate": 17,
           "kind": "standard",
           "note": {
             "fr": "",
-            "de": ""
+            "de": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -3743,13 +4089,15 @@
           "id": "vat-14",
           "label": {
             "fr": "TVA 14%",
-            "de": "USt. 14%"
+            "de": "USt. 14%",
+            "en": "VAT 14%"
           },
           "rate": 14,
           "kind": "reduced",
           "note": {
             "fr": "",
-            "de": ""
+            "de": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -3757,13 +4105,15 @@
           "id": "vat-8",
           "label": {
             "fr": "TVA 8%",
-            "de": "USt. 8%"
+            "de": "USt. 8%",
+            "en": "VAT 8%"
           },
           "rate": 8,
           "kind": "reduced",
           "note": {
             "fr": "",
-            "de": ""
+            "de": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -3771,13 +4121,15 @@
           "id": "vat-3",
           "label": {
             "fr": "TVA 3%",
-            "de": "USt. 3%"
+            "de": "USt. 3%",
+            "en": "VAT 3%"
           },
           "rate": 3,
           "kind": "reduced",
           "note": {
             "fr": "",
-            "de": ""
+            "de": "",
+            "en": ""
           },
           "applyOnTop": false
         },
@@ -3785,13 +4137,15 @@
           "id": "exempt-intra-eu",
           "label": {
             "fr": "Livraison intracommunautaire",
-            "de": "Innergemeinschaftliche Lieferung"
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
             "fr": "Livraison intracommunautaire: exonération de TVA, article 138 de la directive 2006/112/CE",
-            "de": "Innergemeinschaftliche Lieferung: steuerfrei nach Art. 138 Richtlinie 2006/112/EG"
+            "de": "Innergemeinschaftliche Lieferung: steuerfrei nach Art. 138 Richtlinie 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
@@ -3799,13 +4153,15 @@
           "id": "reverse-charge",
           "label": {
             "fr": "Autoliquidation",
-            "de": "Steuerschuldnerschaft des Leistungsempfängers"
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
             "fr": "Autoliquidation",
-            "de": "Steuerschuldnerschaft des Leistungsempfängers"
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -3815,7 +4171,8 @@
           "id": "vat-17",
           "label": {
             "fr": "TVA 17%",
-            "de": "USt. 17%"
+            "de": "USt. 17%",
+            "en": "VAT 17%"
           },
           "codes": [
             "vat-17"
@@ -3825,7 +4182,8 @@
           "id": "vat-14",
           "label": {
             "fr": "TVA 14%",
-            "de": "USt. 14%"
+            "de": "USt. 14%",
+            "en": "VAT 14%"
           },
           "codes": [
             "vat-14"
@@ -3835,7 +4193,8 @@
           "id": "vat-8",
           "label": {
             "fr": "TVA 8%",
-            "de": "USt. 8%"
+            "de": "USt. 8%",
+            "en": "VAT 8%"
           },
           "codes": [
             "vat-8"
@@ -3845,7 +4204,8 @@
           "id": "vat-3",
           "label": {
             "fr": "TVA 3%",
-            "de": "USt. 3%"
+            "de": "USt. 3%",
+            "en": "VAT 3%"
           },
           "codes": [
             "vat-3"
@@ -3855,7 +4215,8 @@
           "id": "exempt-intra-eu",
           "label": {
             "fr": "Livraison intracommunautaire",
-            "de": "Innergemeinschaftliche Lieferung"
+            "de": "Innergemeinschaftliche Lieferung",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -3865,7 +4226,8 @@
           "id": "reverse-charge",
           "label": {
             "fr": "Autoliquidation",
-            "de": "Steuerschuldnerschaft des Leistungsempfängers"
+            "de": "Steuerschuldnerschaft des Leistungsempfängers",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -3890,7 +4252,8 @@
       "taxId": {
         "label": {
           "fr": "Numéro d'identification TVA",
-          "de": "USt-IdNr."
+          "de": "USt-IdNr.",
+          "en": "VAT number"
         },
         "prefix": "LU",
         "format": "^\\d{8}$",
@@ -3931,19 +4294,28 @@
           "creditNote": "Rechnungskorrektur",
           "deliveryNote": "Lieferschein",
           "quote": "Angebot / Proformarechnung"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
             "fr": "Taxe de séjour",
-            "de": "Aufenthaltstaxe"
+            "de": "Aufenthaltstaxe",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
             "fr": "Registre d'entrée des véhicules",
-            "de": "Fahrzeugannahme-Protokoll"
+            "de": "Fahrzeugannahme-Protokoll",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -3965,60 +4337,70 @@
         {
           "id": "vat-21",
           "label": {
-            "lv": "PVN 21%"
+            "lv": "PVN 21%",
+            "en": "VAT 21%"
           },
           "rate": 21,
           "kind": "standard",
           "note": {
-            "lv": ""
+            "lv": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-12",
           "label": {
-            "lv": "PVN 12%"
+            "lv": "PVN 12%",
+            "en": "VAT 12%"
           },
           "rate": 12,
           "kind": "reduced",
           "note": {
-            "lv": ""
+            "lv": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-5",
           "label": {
-            "lv": "PVN 5%"
+            "lv": "PVN 5%",
+            "en": "VAT 5%"
           },
           "rate": 5,
           "kind": "reduced",
           "note": {
-            "lv": ""
+            "lv": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "lv": "Preču piegāde Kopienas iekšienē"
+            "lv": "Preču piegāde Kopienas iekšienē",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "lv": "Preču piegāde Kopienas iekšienē: atbrīvota no PVN, Direktīvas 2006/112/EK 138. pants"
+            "lv": "Preču piegāde Kopienas iekšienē: atbrīvota no PVN, Direktīvas 2006/112/EK 138. pants",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "lv": "Nodokļa apgrieztā maksāšana"
+            "lv": "Nodokļa apgrieztā maksāšana",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "lv": "Nodokļa apgrieztā maksāšana"
+            "lv": "Nodokļa apgrieztā maksāšana",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -4027,7 +4409,8 @@
         {
           "id": "vat-21",
           "label": {
-            "lv": "PVN 21%"
+            "lv": "PVN 21%",
+            "en": "VAT 21%"
           },
           "codes": [
             "vat-21"
@@ -4036,7 +4419,8 @@
         {
           "id": "vat-12",
           "label": {
-            "lv": "PVN 12%"
+            "lv": "PVN 12%",
+            "en": "VAT 12%"
           },
           "codes": [
             "vat-12"
@@ -4045,7 +4429,8 @@
         {
           "id": "vat-5",
           "label": {
-            "lv": "PVN 5%"
+            "lv": "PVN 5%",
+            "en": "VAT 5%"
           },
           "codes": [
             "vat-5"
@@ -4054,7 +4439,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "lv": "Preču piegāde Kopienas iekšienē"
+            "lv": "Preču piegāde Kopienas iekšienē",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -4063,7 +4449,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "lv": "Nodokļa apgrieztā maksāšana"
+            "lv": "Nodokļa apgrieztā maksāšana",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -4087,7 +4474,8 @@
       ],
       "taxId": {
         "label": {
-          "lv": "PVN reģistrācijas numurs"
+          "lv": "PVN reģistrācijas numurs",
+          "en": "VAT registration number"
         },
         "prefix": "LV",
         "format": "^\\d{11}$",
@@ -4127,17 +4515,26 @@
           "creditNote": "Kredītrēķins",
           "deliveryNote": "Pavadzīme",
           "quote": "Piedāvājums / Avansa rēķins"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "lv": "Tūrisma nodeva"
+            "lv": "Tūrisma nodeva",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "lv": "Transportlīdzekļu pieņemšanas žurnāls"
+            "lv": "Transportlīdzekļu pieņemšanas žurnāls",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -4397,48 +4794,56 @@
         {
           "id": "vat-21",
           "label": {
-            "nl": "Btw 21%"
+            "nl": "Btw 21%",
+            "en": "VAT 21%"
           },
           "rate": 21,
           "kind": "standard",
           "note": {
-            "nl": ""
+            "nl": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-9",
           "label": {
-            "nl": "Btw 9%"
+            "nl": "Btw 9%",
+            "en": "VAT 9%"
           },
           "rate": 9,
           "kind": "reduced",
           "note": {
-            "nl": ""
+            "nl": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "nl": "Intracommunautaire levering"
+            "nl": "Intracommunautaire levering",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "nl": "Intracommunautaire levering: vrijgesteld van btw, artikel 138 Richtlijn 2006/112/EG"
+            "nl": "Intracommunautaire levering: vrijgesteld van btw, artikel 138 Richtlijn 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "nl": "Btw verlegd"
+            "nl": "Btw verlegd",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "nl": "Btw verlegd"
+            "nl": "Btw verlegd",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -4447,7 +4852,8 @@
         {
           "id": "vat-21",
           "label": {
-            "nl": "Btw 21%"
+            "nl": "Btw 21%",
+            "en": "VAT 21%"
           },
           "codes": [
             "vat-21"
@@ -4456,7 +4862,8 @@
         {
           "id": "vat-9",
           "label": {
-            "nl": "Btw 9%"
+            "nl": "Btw 9%",
+            "en": "VAT 9%"
           },
           "codes": [
             "vat-9"
@@ -4465,7 +4872,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "nl": "Intracommunautaire levering"
+            "nl": "Intracommunautaire levering",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -4474,7 +4882,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "nl": "Btw verlegd"
+            "nl": "Btw verlegd",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -4498,7 +4907,8 @@
       ],
       "taxId": {
         "label": {
-          "nl": "Btw-identificatienummer"
+          "nl": "Btw-identificatienummer",
+          "en": "VAT number"
         },
         "prefix": "NL",
         "format": "^[A-Z0-9+*]{12}$",
@@ -4532,17 +4942,26 @@
           "creditNote": "Creditnota",
           "deliveryNote": "Pakbon",
           "quote": "Offerte / Pro-formafactuur"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "nl": "Toeristenbelasting"
+            "nl": "Toeristenbelasting",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "nl": "Register voertuigontvangst"
+            "nl": "Register voertuigontvangst",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -4564,60 +4983,70 @@
         {
           "id": "vat-23",
           "label": {
-            "pl": "VAT 23%"
+            "pl": "VAT 23%",
+            "en": "VAT 23%"
           },
           "rate": 23,
           "kind": "standard",
           "note": {
-            "pl": ""
+            "pl": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-8",
           "label": {
-            "pl": "VAT 8%"
+            "pl": "VAT 8%",
+            "en": "VAT 8%"
           },
           "rate": 8,
           "kind": "reduced",
           "note": {
-            "pl": ""
+            "pl": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-5",
           "label": {
-            "pl": "VAT 5%"
+            "pl": "VAT 5%",
+            "en": "VAT 5%"
           },
           "rate": 5,
           "kind": "reduced",
           "note": {
-            "pl": ""
+            "pl": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "pl": "Wewnątrzwspólnotowa dostawa towarów"
+            "pl": "Wewnątrzwspólnotowa dostawa towarów",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "pl": "Wewnątrzwspólnotowa dostawa towarów: zwolnione z VAT, art. 138 dyrektywy 2006/112/WE"
+            "pl": "Wewnątrzwspólnotowa dostawa towarów: zwolnione z VAT, art. 138 dyrektywy 2006/112/WE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "pl": "Odwrotne obciążenie"
+            "pl": "Odwrotne obciążenie",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "pl": "Odwrotne obciążenie"
+            "pl": "Odwrotne obciążenie",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -4626,7 +5055,8 @@
         {
           "id": "vat-23",
           "label": {
-            "pl": "VAT 23%"
+            "pl": "VAT 23%",
+            "en": "VAT 23%"
           },
           "codes": [
             "vat-23"
@@ -4635,7 +5065,8 @@
         {
           "id": "vat-8",
           "label": {
-            "pl": "VAT 8%"
+            "pl": "VAT 8%",
+            "en": "VAT 8%"
           },
           "codes": [
             "vat-8"
@@ -4644,7 +5075,8 @@
         {
           "id": "vat-5",
           "label": {
-            "pl": "VAT 5%"
+            "pl": "VAT 5%",
+            "en": "VAT 5%"
           },
           "codes": [
             "vat-5"
@@ -4653,7 +5085,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "pl": "Wewnątrzwspólnotowa dostawa towarów"
+            "pl": "Wewnątrzwspólnotowa dostawa towarów",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -4662,7 +5095,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "pl": "Odwrotne obciążenie"
+            "pl": "Odwrotne obciążenie",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -4686,7 +5120,8 @@
       ],
       "taxId": {
         "label": {
-          "pl": "NIP"
+          "pl": "NIP",
+          "en": "Tax ID (NIP)"
         },
         "prefix": "PL",
         "format": "^\\d{10}$",
@@ -4732,17 +5167,26 @@
           "creditNote": "Faktura korygująca",
           "deliveryNote": "Dowód dostawy",
           "quote": "Oferta / Faktura proforma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Corrective invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "pl": "Opłata miejscowa"
+            "pl": "Opłata miejscowa",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "pl": "Rejestr przyjęć pojazdów"
+            "pl": "Rejestr przyjęć pojazdów",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -4764,60 +5208,70 @@
         {
           "id": "vat-23",
           "label": {
-            "pt": "IVA 23%"
+            "pt": "IVA 23%",
+            "en": "VAT 23%"
           },
           "rate": 23,
           "kind": "standard",
           "note": {
-            "pt": ""
+            "pt": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-13",
           "label": {
-            "pt": "IVA 13%"
+            "pt": "IVA 13%",
+            "en": "VAT 13%"
           },
           "rate": 13,
           "kind": "reduced",
           "note": {
-            "pt": ""
+            "pt": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-6",
           "label": {
-            "pt": "IVA 6%"
+            "pt": "IVA 6%",
+            "en": "VAT 6%"
           },
           "rate": 6,
           "kind": "reduced",
           "note": {
-            "pt": ""
+            "pt": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "pt": "Transmissão intracomunitária"
+            "pt": "Transmissão intracomunitária",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "pt": "Transmissão intracomunitária: isenta de IVA, artigo 138.º Diretiva 2006/112/CE"
+            "pt": "Transmissão intracomunitária: isenta de IVA, artigo 138.º Diretiva 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "pt": "Autoliquidação"
+            "pt": "Autoliquidação",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "pt": "Autoliquidação"
+            "pt": "Autoliquidação",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -4826,7 +5280,8 @@
         {
           "id": "vat-23",
           "label": {
-            "pt": "IVA 23%"
+            "pt": "IVA 23%",
+            "en": "VAT 23%"
           },
           "codes": [
             "vat-23"
@@ -4835,7 +5290,8 @@
         {
           "id": "vat-13",
           "label": {
-            "pt": "IVA 13%"
+            "pt": "IVA 13%",
+            "en": "VAT 13%"
           },
           "codes": [
             "vat-13"
@@ -4844,7 +5300,8 @@
         {
           "id": "vat-6",
           "label": {
-            "pt": "IVA 6%"
+            "pt": "IVA 6%",
+            "en": "VAT 6%"
           },
           "codes": [
             "vat-6"
@@ -4853,7 +5310,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "pt": "Transmissão intracomunitária"
+            "pt": "Transmissão intracomunitária",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -4862,7 +5320,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "pt": "Autoliquidação"
+            "pt": "Autoliquidação",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -4886,7 +5345,8 @@
       ],
       "taxId": {
         "label": {
-          "pt": "NIF"
+          "pt": "NIF",
+          "en": "Tax ID (NIF)"
         },
         "prefix": "PT",
         "format": "^\\d{9}$",
@@ -4932,17 +5392,26 @@
           "creditNote": "Nota de crédito",
           "deliveryNote": "Guia de remessa",
           "quote": "Orçamento / Fatura pró-forma"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Simplified invoice",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "pt": "Taxa turística"
+            "pt": "Taxa turística",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "pt": "Registo de entrada de viaturas"
+            "pt": "Registo de entrada de viaturas",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -4964,48 +5433,56 @@
         {
           "id": "vat-21",
           "label": {
-            "ro": "TVA 21%"
+            "ro": "TVA 21%",
+            "en": "VAT 21%"
           },
           "rate": 21,
           "kind": "standard",
           "note": {
-            "ro": ""
+            "ro": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-11",
           "label": {
-            "ro": "TVA 11%"
+            "ro": "TVA 11%",
+            "en": "VAT 11%"
           },
           "rate": 11,
           "kind": "reduced",
           "note": {
-            "ro": ""
+            "ro": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "ro": "Livrare intracomunitară"
+            "ro": "Livrare intracomunitară",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "ro": "Livrare intracomunitară: scutită de TVA, art. 138 Directiva 2006/112/CE"
+            "ro": "Livrare intracomunitară: scutită de TVA, art. 138 Directiva 2006/112/CE",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "ro": "Taxare inversă"
+            "ro": "Taxare inversă",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "ro": "Taxare inversă"
+            "ro": "Taxare inversă",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -5014,7 +5491,8 @@
         {
           "id": "vat-21",
           "label": {
-            "ro": "TVA 21%"
+            "ro": "TVA 21%",
+            "en": "VAT 21%"
           },
           "codes": [
             "vat-21"
@@ -5023,7 +5501,8 @@
         {
           "id": "vat-11",
           "label": {
-            "ro": "TVA 11%"
+            "ro": "TVA 11%",
+            "en": "VAT 11%"
           },
           "codes": [
             "vat-11"
@@ -5032,7 +5511,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "ro": "Livrare intracomunitară"
+            "ro": "Livrare intracomunitară",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -5041,7 +5521,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "ro": "Taxare inversă"
+            "ro": "Taxare inversă",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -5065,7 +5546,8 @@
       ],
       "taxId": {
         "label": {
-          "ro": "Cod de înregistrare în scopuri de TVA"
+          "ro": "Cod de înregistrare în scopuri de TVA",
+          "en": "VAT registration code"
         },
         "prefix": "RO",
         "format": "^\\d{2,10}$",
@@ -5105,17 +5587,26 @@
           "creditNote": "Factură de stornare",
           "deliveryNote": "Aviz de însoțire a mărfii",
           "quote": "Ofertă / Factură proformă"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Reversal invoice",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "ro": "Taxă hotelieră"
+            "ro": "Taxă hotelieră",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "ro": "Registru de primire a vehiculelor"
+            "ro": "Registru de primire a vehiculelor",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -5137,60 +5628,70 @@
         {
           "id": "vat-25",
           "label": {
-            "sv": "Moms 25%"
+            "sv": "Moms 25%",
+            "en": "VAT 25%"
           },
           "rate": 25,
           "kind": "standard",
           "note": {
-            "sv": ""
+            "sv": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-12",
           "label": {
-            "sv": "Moms 12%"
+            "sv": "Moms 12%",
+            "en": "VAT 12%"
           },
           "rate": 12,
           "kind": "reduced",
           "note": {
-            "sv": ""
+            "sv": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-6",
           "label": {
-            "sv": "Moms 6%"
+            "sv": "Moms 6%",
+            "en": "VAT 6%"
           },
           "rate": 6,
           "kind": "reduced",
           "note": {
-            "sv": ""
+            "sv": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "sv": "Gemenskapsintern leverans"
+            "sv": "Gemenskapsintern leverans",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "sv": "Gemenskapsintern leverans: undantagen från moms, artikel 138 direktiv 2006/112/EG"
+            "sv": "Gemenskapsintern leverans: undantagen från moms, artikel 138 direktiv 2006/112/EG",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "sv": "Omvänd betalningsskyldighet"
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "sv": "Omvänd betalningsskyldighet"
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -5199,7 +5700,8 @@
         {
           "id": "vat-25",
           "label": {
-            "sv": "Moms 25%"
+            "sv": "Moms 25%",
+            "en": "VAT 25%"
           },
           "codes": [
             "vat-25"
@@ -5208,7 +5710,8 @@
         {
           "id": "vat-12",
           "label": {
-            "sv": "Moms 12%"
+            "sv": "Moms 12%",
+            "en": "VAT 12%"
           },
           "codes": [
             "vat-12"
@@ -5217,7 +5720,8 @@
         {
           "id": "vat-6",
           "label": {
-            "sv": "Moms 6%"
+            "sv": "Moms 6%",
+            "en": "VAT 6%"
           },
           "codes": [
             "vat-6"
@@ -5226,7 +5730,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "sv": "Gemenskapsintern leverans"
+            "sv": "Gemenskapsintern leverans",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -5235,7 +5740,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "sv": "Omvänd betalningsskyldighet"
+            "sv": "Omvänd betalningsskyldighet",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -5259,7 +5765,8 @@
       ],
       "taxId": {
         "label": {
-          "sv": "Momsregistreringsnummer"
+          "sv": "Momsregistreringsnummer",
+          "en": "VAT registration number"
         },
         "prefix": "SE",
         "format": "^\\d{12}$",
@@ -5293,17 +5800,26 @@
           "creditNote": "Kreditfaktura",
           "deliveryNote": "Följesedel",
           "quote": "Offert / Proformafaktura"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "sv": "Turistskatt"
+            "sv": "Turistskatt",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "sv": "Logg för fordonsmottagning"
+            "sv": "Logg för fordonsmottagning",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -5325,60 +5841,70 @@
         {
           "id": "vat-22",
           "label": {
-            "sl": "DDV 22%"
+            "sl": "DDV 22%",
+            "en": "VAT 22%"
           },
           "rate": 22,
           "kind": "standard",
           "note": {
-            "sl": ""
+            "sl": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-9-5",
           "label": {
-            "sl": "DDV 9,5%"
+            "sl": "DDV 9,5%",
+            "en": "VAT 9.5%"
           },
           "rate": 9.5,
           "kind": "reduced",
           "note": {
-            "sl": ""
+            "sl": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-5",
           "label": {
-            "sl": "DDV 5%"
+            "sl": "DDV 5%",
+            "en": "VAT 5%"
           },
           "rate": 5,
           "kind": "reduced",
           "note": {
-            "sl": ""
+            "sl": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "sl": "Dobava blaga znotraj Unije"
+            "sl": "Dobava blaga znotraj Unije",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "sl": "Dobava blaga znotraj Unije: oproščeno DDV, člen 138 Direktive 2006/112/ES"
+            "sl": "Dobava blaga znotraj Unije: oproščeno DDV, člen 138 Direktive 2006/112/ES",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "sl": "Obrnjena davčna obveznost"
+            "sl": "Obrnjena davčna obveznost",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "sl": "Obrnjena davčna obveznost"
+            "sl": "Obrnjena davčna obveznost",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -5387,7 +5913,8 @@
         {
           "id": "vat-22",
           "label": {
-            "sl": "DDV 22%"
+            "sl": "DDV 22%",
+            "en": "VAT 22%"
           },
           "codes": [
             "vat-22"
@@ -5396,7 +5923,8 @@
         {
           "id": "vat-9-5",
           "label": {
-            "sl": "DDV 9,5%"
+            "sl": "DDV 9,5%",
+            "en": "VAT 9.5%"
           },
           "codes": [
             "vat-9-5"
@@ -5405,7 +5933,8 @@
         {
           "id": "vat-5",
           "label": {
-            "sl": "DDV 5%"
+            "sl": "DDV 5%",
+            "en": "VAT 5%"
           },
           "codes": [
             "vat-5"
@@ -5414,7 +5943,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "sl": "Dobava blaga znotraj Unije"
+            "sl": "Dobava blaga znotraj Unije",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -5423,7 +5953,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "sl": "Obrnjena davčna obveznost"
+            "sl": "Obrnjena davčna obveznost",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -5447,7 +5978,8 @@
       ],
       "taxId": {
         "label": {
-          "sl": "Identifikacijska številka za DDV"
+          "sl": "Identifikacijska številka za DDV",
+          "en": "VAT ID number"
         },
         "prefix": "SI",
         "format": "^\\d{8}$",
@@ -5492,17 +6024,26 @@
           "creditNote": "Dobropis",
           "deliveryNote": "Dobavnica",
           "quote": "Ponudba / Predračun"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "sl": "Turistična taksa"
+            "sl": "Turistična taksa",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "sl": "Dnevnik sprejema vozil"
+            "sl": "Dnevnik sprejema vozil",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }
@@ -5524,60 +6065,70 @@
         {
           "id": "vat-23",
           "label": {
-            "sk": "DPH 23%"
+            "sk": "DPH 23%",
+            "en": "VAT 23%"
           },
           "rate": 23,
           "kind": "standard",
           "note": {
-            "sk": ""
+            "sk": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-19",
           "label": {
-            "sk": "DPH 19%"
+            "sk": "DPH 19%",
+            "en": "VAT 19%"
           },
           "rate": 19,
           "kind": "reduced",
           "note": {
-            "sk": ""
+            "sk": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "vat-5",
           "label": {
-            "sk": "DPH 5%"
+            "sk": "DPH 5%",
+            "en": "VAT 5%"
           },
           "rate": 5,
           "kind": "reduced",
           "note": {
-            "sk": ""
+            "sk": "",
+            "en": ""
           },
           "applyOnTop": false
         },
         {
           "id": "exempt-intra-eu",
           "label": {
-            "sk": "Dodanie tovaru do iného členského štátu"
+            "sk": "Dodanie tovaru do iného členského štátu",
+            "en": "Intra-Community supply"
           },
           "rate": 0,
           "kind": "exempt",
           "note": {
-            "sk": "Dodanie tovaru do iného členského štátu: oslobodené od DPH, čl. 138 smernice 2006/112/ES"
+            "sk": "Dodanie tovaru do iného členského štátu: oslobodené od DPH, čl. 138 smernice 2006/112/ES",
+            "en": "Intra-Community supply: VAT exempt, Article 138 Directive 2006/112/EC"
           },
           "applyOnTop": false
         },
         {
           "id": "reverse-charge",
           "label": {
-            "sk": "Prenesenie daňovej povinnosti"
+            "sk": "Prenesenie daňovej povinnosti",
+            "en": "Reverse charge"
           },
           "rate": 0,
           "kind": "reverse-charge",
           "note": {
-            "sk": "Prenesenie daňovej povinnosti"
+            "sk": "Prenesenie daňovej povinnosti",
+            "en": "Reverse charge"
           },
           "applyOnTop": false
         }
@@ -5586,7 +6137,8 @@
         {
           "id": "vat-23",
           "label": {
-            "sk": "DPH 23%"
+            "sk": "DPH 23%",
+            "en": "VAT 23%"
           },
           "codes": [
             "vat-23"
@@ -5595,7 +6147,8 @@
         {
           "id": "vat-19",
           "label": {
-            "sk": "DPH 19%"
+            "sk": "DPH 19%",
+            "en": "VAT 19%"
           },
           "codes": [
             "vat-19"
@@ -5604,7 +6157,8 @@
         {
           "id": "vat-5",
           "label": {
-            "sk": "DPH 5%"
+            "sk": "DPH 5%",
+            "en": "VAT 5%"
           },
           "codes": [
             "vat-5"
@@ -5613,7 +6167,8 @@
         {
           "id": "exempt-intra-eu",
           "label": {
-            "sk": "Dodanie tovaru do iného členského štátu"
+            "sk": "Dodanie tovaru do iného členského štátu",
+            "en": "Intra-Community supply"
           },
           "codes": [
             "exempt-intra-eu"
@@ -5622,7 +6177,8 @@
         {
           "id": "reverse-charge",
           "label": {
-            "sk": "Prenesenie daňovej povinnosti"
+            "sk": "Prenesenie daňovej povinnosti",
+            "en": "Reverse charge"
           },
           "codes": [
             "reverse-charge"
@@ -5646,7 +6202,8 @@
       ],
       "taxId": {
         "label": {
-          "sk": "IČ DPH"
+          "sk": "IČ DPH",
+          "en": "VAT ID (IČ DPH)"
         },
         "prefix": "SK",
         "format": "^\\d{10}$",
@@ -5680,17 +6237,26 @@
           "creditNote": "Dobropis",
           "deliveryNote": "Dodací list",
           "quote": "Cenová ponuka / Proforma faktúra"
+        },
+        "en": {
+          "invoice": "Invoice",
+          "receipt": "Receipt",
+          "creditNote": "Credit note",
+          "deliveryNote": "Delivery note",
+          "quote": "Quote / Pro-forma invoice"
         }
       },
       "modules": {
         "touristTax": {
           "label": {
-            "sk": "Daň za ubytovanie"
+            "sk": "Daň za ubytovanie",
+            "en": "Tourist tax"
           }
         },
         "vehicleCheckInLog": {
           "label": {
-            "sk": "Kniha príjmu vozidiel"
+            "sk": "Kniha príjmu vozidiel",
+            "en": "Vehicle check-in log"
           },
           "autoEntries": false
         }

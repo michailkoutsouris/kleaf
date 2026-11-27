@@ -11,7 +11,7 @@ import { setLanguage } from "@/lib/i18n";
 const toast = vi.fn();
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }), toast: (...args: unknown[]) => toast(...args) }));
 
-const STATE: UpdateState = { supported: true, on: true, lastCheck: null, ready: null };
+const STATE: UpdateState = { on: true, lastCheck: null, ready: null };
 
 /** The preload API (desktop/preload.ts) as far as updates go, starting at `state`. */
 function fakeDesktop(state: Partial<UpdateState> = {}, restartReply = { status: 200, body: null as unknown }) {
@@ -43,14 +43,6 @@ describe("the update check setting", () => {
     await user.click(toggle);
     expect(mocks.setUpdateCheck).toHaveBeenCalledWith(false);
     await waitFor(() => expect(toggle).not.toBeChecked());
-  });
-
-  it("can't be turned on in a copy installed from the MSI package", async () => {
-    const { api } = fakeDesktop({ supported: false, on: false });
-    render(<UpdateSettingsCard api={api} />);
-
-    await waitFor(() => expect(screen.getByRole("switch", { name: "Check for updates automatically" })).toBeDisabled());
-    expect(screen.getByText("This copy was installed from the MSI package. A newer MSI package updates it.")).toBeInTheDocument();
   });
 });
 

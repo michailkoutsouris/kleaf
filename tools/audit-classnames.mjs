@@ -80,7 +80,7 @@ const RAW_DIALOG_ALLOWED = new Set(["src/components/CommandPalette.tsx"]);
 // actionable. Re-review before extending this list.
 const KNOWN_EXCEPTIONS = new Set([
   "src/pages/services/CalendarService.tsx", // toolbar month title, not a section header
-  "src/components/ConvexErrorBoundary.tsx", // standalone full-page error surface
+  "src/components/AppErrorBoundary.tsx", // standalone full-page error surface
 ]);
 
 const findings = [];

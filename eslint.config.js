@@ -45,11 +45,9 @@ export default tseslint.config(
   {
     ignores: [
       "dist",
-      "dist-console",
-      "dist-site",
       "desktop/build",
       "test-results",
-      // Cloudflare Worker is a separate workspace (own tsconfig + lint/typecheck).
+      // worker/ (the local service and its handlers) is a separate workspace with its own tsconfig and typecheck.
       "worker",
     ],
   },

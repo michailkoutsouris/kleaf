@@ -27,9 +27,8 @@ const isUpdateName = (name: string) => UPDATE_HOSTS.some((host) => name === host
 /**
  * Whether `attempt` goes to the update host: a lookup of one of its names (a
  * search domain may follow), the blocked resolver's refusal of a lookup, or a
- * connection to port 443 of one of `addresses`. On macOS a lookup is a
- * connection to mDNSResponder, which does not show the name; the connection
- * that follows it does show the address.
+ * connection to port 443 of one of `addresses`. A macOS lookup (a connection
+ * to mDNSResponder) shows no name: updateHostAttempts judges those over the run.
  */
 export function toUpdateHost(attempt: string, addresses: Set<string>) {
   const query = attempt.match(/ (?:A|AAAA|HTTPS)\? (\S+?)\.? \(\d+\)$/);
@@ -43,9 +42,31 @@ export function toUpdateHost(attempt: string, addresses: Set<string>) {
 
   const macConnect = attempt.match(/ connect family=(\d+) port=(\d+) ip4=(\S+) ip6=(\S+) path=(.*)$/);
   if (macConnect) {
-    const [, family, port, ip4, ip6, path] = macConnect;
-    if (family === "1") return path === "/var/run/mDNSResponder";
-    return port === "443" && addresses.has(family === "2" ? ip4 : ip6);
+    const [, family, port, ip4, ip6] = macConnect;
+    return family !== "1" && port === "443" && addresses.has(family === "2" ? ip4 : ip6);
   }
   return false;
+}
+
+const isMacLookup = (attempt: string) => / connect family=1 .* path=\/var\/run\/mDNSResponder$/.test(attempt);
+const macProcess = (attempt: string) => attempt.match(/\[(\d+)\] connect /)?.[1];
+
+/**
+ * The attempts of a run that go to the update host. A macOS lookup (a
+ * connection to mDNSResponder) shows no name, so a process's lookups pass only
+ * up to the number of its connections to the update host; DTrace's per-CPU
+ * buffers may print them out of order, so order is not used. Every other line
+ * is judged on its own; Linux's ICMP refusal of a lookup passes because the
+ * refused query is its own line, judged by name.
+ */
+export function updateHostAttempts(attempts: string[], addresses: Set<string>) {
+  const allowed = attempts.filter((attempt) => toUpdateHost(attempt, addresses));
+  const budget = new Map<string | undefined, number>();
+  for (const attempt of allowed) budget.set(macProcess(attempt), (budget.get(macProcess(attempt)) ?? 0) + 1);
+  return attempts.filter((attempt) => {
+    if (!isMacLookup(attempt)) return allowed.includes(attempt);
+    const left = budget.get(macProcess(attempt)) ?? 0;
+    budget.set(macProcess(attempt), left - 1);
+    return left > 0;
+  });
 }

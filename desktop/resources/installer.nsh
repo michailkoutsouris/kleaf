@@ -1,7 +1,7 @@
 ; The NSIS installer's additions (desktop/electron-builder.config.ts, nsis.include).
 ; On Windows a business file is a folder ending in .korvin, and Explorer gives
 ; file types to files only, so folders with that name get an "Open in LM Korvin"
-; verb instead (story 18). The MSI writes the same keys (msiProjectCreated).
+; verb instead (story 18).
 
 !macro customInstall
   WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\LMKorvin.Open" "" "Open in LM Korvin"

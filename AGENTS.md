@@ -85,7 +85,8 @@ Read before you change anything:
   (and from `i18n.before-split.json`). It also pins every Greek and English
   string to its pre-split text. A new language is a new file there, registered in
   `translationTable`, in `LANGUAGES` (its own name and its native-speaker review)
-  and in the boot script's `shipped` list in `index.html`. The language picker marks
+  and in the boot script's `shipped` list in `public/boot.js` (`src/lib/i18n.test.ts`
+  fails while that list and `LANGUAGES` differ). The language picker marks
   a language beta while its `LANGUAGES` review is `pending`. When a native speaker's
   corrections are merged, replace that entry with `reviewed`, naming the reviewer
   and the date. Until the person picks one (in the sidebar's Settings menu, kept
@@ -1018,8 +1019,9 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   write commits, then installs. It runs on its own session
   (`UPDATE_PARTITION`), which `applyUpdatePolicy` limits to the update host's
   endpoints (`isUpdateRequest`) while the check is on and strips identifying
-  headers; turning the check off aborts the updater's requests. A copy
-  installed from the MSI package never checks. `KORVIN_UPDATE_FEED` (loopback
+  headers; turning the check off aborts the updater's requests. Every package
+  updates itself: Windows ships NSIS only, never an MSI, for that reason.
+  `KORVIN_UPDATE_FEED` (loopback
   only, and never in a release: only from source or in the test build) points
   it at a test's fake release feed.
 - Opening or creating another business file closes every other window and
@@ -1030,8 +1032,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   managers give file types to files only, so there it stays a folder with the
   app's icon and type name (see "Local service") and an "Open in LM Korvin"
   action (`docs/packaging-spike.md`, item 1). The NSIS installer
-  (`desktop/resources/installer.nsh`) and the MSI (a component added in
-  `desktop/electron-builder.config.ts`) write the Explorer verb
+  (`desktop/resources/installer.nsh`) writes the Explorer verb
   `Directory\shell\LMKorvin.Open` for folders named `*.korvin`. On Linux the
   desktop entry lists `inode/directory`, so Files and Dolphin offer the app
   under "Open With" for every folder. Uninstalling removes both.
@@ -1041,7 +1042,12 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   handed over to the running app by a second start. A path with no key
   envelope is refused with a message before anything is closed; File > Open
   Business File… and Finder get the same check.
-- Menu labels are English for now.
+- The main process's dialogs, OS notification and IPC replies go through its
+  own `t()` (`desktop/messages.ts`, the window's translation files), in the
+  interface language each page reports (`korvinDesktop.setLanguage`, also kept
+  in `desktop-settings.json` for dialogs shown before a window opens).
+  `desktop/messages.test.ts` fails for a string there with no English key.
+  Menu labels are English for now.
 
 `bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
 it from source. The service bundle goes to `worker/build/desktop/` so its
@@ -1054,7 +1060,7 @@ desktop/build.mjs desktop/build/app` stages the app with the repository's
 layout (the service bundled apart from the SQLite addon, `dist/`,
 `worker/drizzle-local/`, the addon's JavaScript and prebuilds), then
 electron-builder (`desktop/electron-builder.config.ts`) makes unsigned dmg (+ the
-zip macOS updates from), NSIS + MSI or AppImage + deb + rpm installers in
+zip macOS updates from), NSIS or AppImage + deb + rpm installers in
 `desktop/build/release/`, with the GitHub Releases update metadata
 (`latest*.yml`, and `app-update.yml` inside each package). The
 addon is never rebuilt, is unpacked from the ASAR archive, and each target

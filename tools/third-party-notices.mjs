@@ -100,29 +100,23 @@ async function spaPackages() {
 /** Packages the desktop shell bundles, and those the service bundle loads from worker/node_modules. */
 async function desktopPackages() {
   const { build } = await import("esbuild");
-  const common = { bundle: true, platform: "node", target: "node22", write: false, metafile: true, logLevel: "silent", absWorkingDir: ROOT };
+  const { desktopBundles } = await import("../desktop/bundles.mjs");
   const dirs = new Set();
-  for (const entry of ["desktop/main.ts", "desktop/preload.ts"]) {
-    const { metafile } = await build({ ...common, entryPoints: [entry], format: "cjs", external: ["electron"], outfile: "out.cjs" });
+  // As run from source: the service's packages stay external, each listed with its dependencies.
+  for (const options of desktopBundles(".", false)) {
+    const { metafile } = await build({ ...options, write: false, metafile: true, logLevel: "silent", absWorkingDir: ROOT });
     for (const input of Object.keys(metafile.inputs)) {
       const dir = packageDirOf(join(ROOT, input));
       if (dir) dirs.add(dir);
     }
+    if (!options.packages) continue; // the main process and preload: electron is the runtime, not a shipped package
+    const builtins = new Set(builtinModules);
+    for (const output of Object.values(metafile.outputs))
+      for (const { path, external } of output.imports) {
+        const name = path.split("/").slice(0, path.startsWith("@") ? 2 : 1).join("/");
+        if (external && !path.startsWith("node:") && !builtins.has(name)) addWithDependencies(join(ROOT, "worker"), name, dirs);
+      }
   }
-  // Same options as desktop/build.mjs: every package stays external and loads at run time.
-  const { metafile } = await build({
-    ...common,
-    entryPoints: ["desktop/service-process.ts"],
-    format: "esm",
-    packages: "external",
-    outfile: "worker/build/desktop/service.mjs",
-  });
-  const builtins = new Set(builtinModules);
-  for (const output of Object.values(metafile.outputs))
-    for (const { path, external } of output.imports) {
-      const name = path.split("/").slice(0, path.startsWith("@") ? 2 : 1).join("/");
-      if (external && !path.startsWith("node:") && !builtins.has(name)) addWithDependencies(join(ROOT, "worker"), name, dirs);
-    }
   return dirs;
 }
 

@@ -93,6 +93,15 @@ describe("language switching", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it("tells the desktop shell, whose own dialogs follow it", () => {
+    const setDesktopLanguage = vi.fn();
+    vi.stubGlobal("korvinDesktop", { setLanguage: setDesktopLanguage });
+
+    setLanguage("fr");
+
+    expect(setDesktopLanguage).toHaveBeenCalledWith("fr");
+  });
+
   // The computer's preferred languages (navigator.languages) apply only until
   // a language is chosen; a computer language that doesn't ship falls back to English.
   it.each([
@@ -141,6 +150,11 @@ describe("the boot script", () => {
     expect(localStorage.getItem("language")).toBe(lang);
     expect(sessionStorage.getItem("language")).toBe(lang);
     expect(document.documentElement.lang).toBe(lang);
+  });
+
+  it("knows exactly the shipped languages", () => {
+    const shipped = JSON.parse(bootScript.match(/var shipped = (\[[^\]]*\]);/)?.[1] ?? "[]");
+    expect(shipped).toEqual(Object.keys(LANGUAGES));
   });
 
   it("stores no language until one is chosen, so the computer's language applies", () => {

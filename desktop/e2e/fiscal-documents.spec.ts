@@ -6,7 +6,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -47,20 +47,19 @@ test("the owner records a fiscal document from the sale and from the business do
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
-  const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
-  await mutate("businessProfile.saveBusinessProfile", PROFILE);
-  await mutate("locations.upsertLocation", { name: "Cafe", type: "store" });
-  const customer = await mutate("customers.upsertCustomer", { customerType: "individual", fullName: "Eleni Fiscal", country: "GRC" });
-  const coffee = await mutate("catalog.upsertCatalogItem", { customName: "Coffee", defaultPrice: 3, itemType: "service", manualTemplate: { templateName: "Coffee" } });
+  await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+  await mutate(page, "locations.upsertLocation", { name: "Cafe", type: "store" });
+  const customer = await mutate(page, "customers.upsertCustomer", { customerType: "individual", fullName: "Eleni Fiscal", country: "GRC" });
+  const coffee = await mutate(page, "catalog.upsertCatalogItem", { customName: "Coffee", defaultPrice: 3, itemType: "service", manualTemplate: { templateName: "Coffee" } });
   const sale = { id: "SAL-FISC0001" };
-  await mutate("customerSales.upsertCustomerSale", {
+  await mutate(page, "customerSales.upsertCustomerSale", {
     id: sale.id,
     customerId: customer.publicId,
     date: "2026-11-20",
     paymentMethod: "cash",
     items: [{ catalogItemId: coffee.id, quantity: 2, unitPrice: 3 }],
   });
-  const invoice = await mutate("invoices.createCustomerSaleInvoice", { id: sale.id });
+  const invoice = await mutate(page, "invoices.createCustomerSaleInvoice", { id: sale.id });
 
   // From the sale it covers, on the Sales page.
   await goTo(page, "/operations/sales");

@@ -4,7 +4,7 @@
  * synthetically, but the symptom is well defined: typing in the bookings
  * search field while the local-first projection briefly carries a
  * malformed row caused `parseDateString(booking.check_in_date)` (or other
- * row accessors) to throw, propagating to ConvexErrorBoundary.
+ * row accessors) to throw, propagating to AppErrorBoundary.
  *
  * The hardening fix in `BookingsTable.tsx`:
  *  - widen `parseDateString` to accept `unknown`, returning null for

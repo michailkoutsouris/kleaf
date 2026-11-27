@@ -29,11 +29,10 @@ function updateFound(version: string) {
   return { result: { isUpdateAvailable: true, updateInfo: { version }, downloadPromise, cancellationToken }, settle, cancellationToken };
 }
 
-function setUp({ saved = {} as UpdateSettings, updater = fakeUpdater(), supported = true, prepare = async () => null as null | { code: string; message: string } } = {}) {
+function setUp({ saved = {} as UpdateSettings, updater = fakeUpdater(), prepare = async () => null as null | { code: string; message: string } } = {}) {
   const settings = { ...saved };
   const options = {
     updater,
-    supported,
     settings: {
       read: vi.fn(async () => ({ ...settings })),
       save: vi.fn(async (change: UpdateSettings) => void Object.assign(settings, change)),
@@ -74,13 +73,9 @@ describe("when LM Korvin checks for updates", () => {
     expect((await updates.state()).on).toBe(false);
   });
 
-  it("never checks a copy installed from the MSI package, which a newer MSI package updates", async () => {
-    const { updates, updater } = setUp({ supported: false });
-    await updates.start();
-    await vi.advanceTimersByTimeAsync(2 * DAY);
-
-    expect(updater.checkForUpdates).not.toHaveBeenCalled();
-    expect(await updates.state()).toMatchObject({ supported: false, on: false });
+  it("has no copy that can't check: every package updates itself (SPE-24)", async () => {
+    const { updates } = setUp();
+    expect(await updates.state()).toEqual({ on: true, lastCheck: null, ready: null });
   });
 
   it("records when the last check ran and whether it reached the release feed", async () => {
@@ -187,7 +182,8 @@ describe("Restart to update", () => {
     found.settle.resolve();
     await vi.waitFor(async () => expect((await updates.state()).ready).toBe("2.0.0"));
 
-    expect(await updates.restart()).toEqual({ status: 409, body: refusal });
+    // The same error reply as every other preload call: its status, code and message.
+    expect(await updates.restart()).toEqual({ status: 409, body: { status: 409, ...refusal } });
     expect(updater.quitAndInstall).not.toHaveBeenCalled();
     expect((await updates.state()).ready).toBe("2.0.0");
   });

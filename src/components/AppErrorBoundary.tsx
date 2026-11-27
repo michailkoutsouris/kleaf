@@ -18,7 +18,7 @@ interface State {
  * Catches render errors (e.g. a malformed RPC payload) so the app keeps
  * rendering instead of showing a blank screen.
  */
-export class ConvexErrorBoundary extends Component<Props, State> {
+export class AppErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, error: null };
 
   static getDerivedStateFromError(error: Error): State {
@@ -27,7 +27,7 @@ export class ConvexErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.warn(
-      "[ConvexErrorBoundary] Caught error:",
+      "[AppErrorBoundary] Caught error:",
       error.message,
       info.componentStack,
     );

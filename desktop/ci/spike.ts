@@ -36,10 +36,10 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 import { fuseProblems, makeTestBuild } from "../fuses";
-import { toUpdateHost, updateHostAddresses } from "./egress";
+import { updateHostAddresses, updateHostAttempts } from "./egress";
+import { MEASUREMENTS, recordMeasurements as record } from "./measurements";
 
 const RELEASE = "desktop/build/release";
-const MEASUREMENTS = "test-results/measurements";
 const platform = process.platform;
 const target = `${platform}-${process.arch}`;
 const KEPT = join(MEASUREMENTS, `installed-${target}.txt`);
@@ -52,12 +52,6 @@ const run = (command: string, args: string[], options: SpawnSyncOptions = {}) =>
 const sudo = (args: string[]) => run("sudo", args);
 const ps = (script: string) => execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" });
 
-async function record(values: Record<string, unknown>) {
-  await mkdir(MEASUREMENTS, { recursive: true });
-  const file = join(MEASUREMENTS, `${target}.json`);
-  const current = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
-  await writeFile(file, JSON.stringify({ ...current, ...values }, null, 2));
-}
 
 // ── offline: blocked and monitored ──────────────────────────────────────────
 
@@ -201,7 +195,7 @@ async function offlineChecked(command: string[], label: string, { app, updates =
   if (control.attempts.length === 0) throw new Error("The egress monitor saw nothing from the control attempt; it would miss the app's too.");
   const result = await offline(command, { app });
   const addresses = updates ? await updateHostAddresses() : new Set<string>();
-  const toUpdate = result.attempts.filter((attempt) => updates && toUpdateHost(attempt, addresses));
+  const toUpdate = updates ? updateHostAttempts(result.attempts, addresses) : [];
   const elsewhere = result.attempts.filter((attempt) => !toUpdate.includes(attempt));
   const file = join(MEASUREMENTS, `egress-${target}.json`);
   const runs = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
@@ -314,7 +308,7 @@ const installOffline = (label: string, command: string[], { blocked }: { blocked
   offlineChecked(command, `install ${label}`, { app: blocked ?? command[0] });
 
 function releasePackages() {
-  const packages = readdirSync(RELEASE).filter((name) => /\.(dmg|exe|msi|AppImage|deb|rpm)$/.test(name));
+  const packages = readdirSync(RELEASE).filter((name) => /\.(dmg|exe|AppImage|deb|rpm)$/.test(name));
   if (packages.length === 0) throw new Error(`No packages in ${RELEASE}`);
   return packages;
 }
@@ -326,7 +320,7 @@ const find = (ext: string) => {
   return join(process.cwd(), RELEASE, name);
 };
 
-/** Where the Windows installers put the app's executable, once it is there. */
+/** Where the NSIS installer puts the app's executable, once it is there. */
 const windowsExe = () => {
   const local = process.env.LOCALAPPDATA!;
   return [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
@@ -380,19 +374,8 @@ async function install() {
     await smoke(kept, "dmg", { updates: false });
   } else if (platform === "win32") {
     const where = windowsExe;
-    const msiexec = "C:\\Windows\\System32\\msiexec.exe";
-    const msi = find(".msi");
-    // cmd's start /wait: the installers are GUI programs, which cmd would not wait for.
-    const msiLog = join(process.cwd(), MEASUREMENTS, `msi-install-${target}.log`);
-    await installOffline("msi", ["start", "/wait", '""', msiexec, "/i", `"${msi}"`, "/qn", "/norestart", "/l*v", `"${msiLog}"`], { blocked: msiexec });
-    installed.msi = where() ?? "";
-    if (!installed.msi) throw new Error("The MSI installed no LM Korvin.exe");
-    openActions.msi = expectOpenAction("msi", true);
-    await checkInstalledFuses(installed.msi, "msi");
-    await smoke(installed.msi, "msi");
-    run(msiexec, ["/x", msi, "/qn", "/norestart"]);
-    expectOpenAction("msi uninstall", false);
     const nsis = find(".exe");
+    // cmd's start /wait: the installer is a GUI program, which cmd would not wait for.
     await installOffline("nsis", ["start", "/wait", '""', `"${nsis}"`, "/S"], { blocked: nsis });
     // The NSIS installer may return before its files are all in place.
     for (let i = 0; i < 60 && !where(); i++) await new Promise((resolve) => setTimeout(resolve, 1_000));

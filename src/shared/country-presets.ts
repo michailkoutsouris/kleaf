@@ -86,7 +86,8 @@ function compiles(pattern: string) {
 
 function crossCheck(preset: CountryPreset): string[] {
   const problems: string[] = [];
-  const { languages } = preset.locale;
+  // English too: a document in a language the preset lacks falls back to English, never to a third language.
+  const languages = [...new Set([...preset.locale.languages, "en"])];
   const covers = (where: string, wording: Record<string, string>, required = languages) => {
     const missing = required.filter((language) => !wording[language]?.trim());
     if (missing.length) problems.push(`${where} has no wording for ${missing.join(", ")}`);
@@ -127,7 +128,7 @@ function crossCheck(preset: CountryPreset): string[] {
   if (requiresCertifiedChannel !== false && !notice) problems.push("needs notice wording");
   if (notice) {
     // A non-fiscal notice is bilingual (local + English) and stays on; the neutral one can be turned off.
-    covers("notice", notice.text, requiresCertifiedChannel ? [...new Set([...languages, "en"])] : languages);
+    covers("notice", notice.text);
     if (notice.canTurnOff !== (requiresCertifiedChannel === null)) {
       problems.push("only the neutral notice (no known rule) can be turned off");
     }

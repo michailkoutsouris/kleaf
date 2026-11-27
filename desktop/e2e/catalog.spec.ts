@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, workspace } from "./app";
+import { choose, createBusinessFile, goTo, launch, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -36,17 +36,12 @@ async function openCatalog(name: string) {
   await expect(page.getByRole("heading", { name: "Products & Services" }).first()).toBeVisible();
 }
 
-async function choose(page: Page, combobox: ReturnType<Page["getByRole"]>, option: string) {
-  await combobox.click();
-  await page.getByRole("option", { name: option, exact: true }).click();
-}
-
 async function addManualItem(name: string, itemType: string, unit?: string) {
   await page.getByRole("button", { name: "Add manual item" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add to catalog" });
   await dialog.getByRole("textbox", { name: /Display name/ }).fill(name);
-  await choose(page, dialog.getByRole("combobox", { name: "Item type" }), itemType);
-  if (unit) await choose(page, dialog.getByRole("combobox", { name: "Unit label" }), unit);
+  await choose(dialog.getByRole("combobox", { name: "Item type" }), itemType);
+  if (unit) await choose(dialog.getByRole("combobox", { name: "Unit label" }), unit);
   await dialog.getByRole("button", { name: "Add Catalog Item" }).click();
   await expect(dialog).toBeHidden();
   await expect(row(page, name)).toBeVisible();
@@ -136,7 +131,7 @@ test("the owner builds a bundle from catalog items", async () => {
   await row(page, "Wash and cut").getByRole("button", { name: "Edit catalog item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit catalog item" });
   await edit.getByRole("tab", { name: "Bundle items" }).click();
-  await choose(page, edit.getByRole("combobox", { name: "Child catalog item" }), "Shampoo");
+  await choose(edit.getByRole("combobox", { name: "Child catalog item" }), "Shampoo");
   await edit.getByRole("button", { name: "Add bundle item" }).click();
   await expect(edit.getByRole("row").filter({ hasText: "Shampoo" })).toBeVisible();
   await edit.getByRole("button", { name: "Cancel" }).click();

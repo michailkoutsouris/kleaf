@@ -108,14 +108,14 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   expect(failures).toEqual([]);
 });
 
-test("a business file whose country has no wording in the interface language gets the neutral label", async () => {
+test("a business file from another country words its tourist tax in the interface language", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  // Germany's preset words the tax in German only; the English interface shows the neutral label.
+  // Germany's preset words the tax in German and English; the English interface takes the English.
   await createBusinessFile(app, page, join(space.dir, "Ortstaxe Test.korvin"), undefined, { country: "Germany" });
   await goTo(page, "/operations/accommodation");
   await page.getByRole("button", { name: "Add Booking" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add Booking" });
   await dialog.getByRole("tab", { name: "Reservation" }).click();
-  await expect(dialog.getByLabel("Tourist or city tax")).toBeVisible();
+  await expect(dialog.getByLabel("Tourist tax", { exact: true })).toBeVisible();
 });

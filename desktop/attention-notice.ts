@@ -3,9 +3,9 @@
 // it is empty. Later unlocks in the same run stay quiet. The notification is
 // the operating system's own: nothing leaves the computer.
 
-/** The notification's text; the main process's messages are English for now. */
-export const attentionText = (count: number) =>
-  count === 1 ? "1 item needs attention" : `${count} items need attention`;
+/** The notification's text, through the main process's `t`. */
+export const attentionText = (count: number, t: (key: string) => string) =>
+  count === 1 ? t("1 item needs attention") : t("{{count}} items need attention").replace("{{count}}", String(count));
 
 export function createAttentionNotice({ count, show }: { count: () => Promise<number>; show: (count: number) => void }) {
   let unlockedOnce = false;

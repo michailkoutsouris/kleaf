@@ -2,7 +2,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { addCustomer, createBusinessFile, goTo, launch, workspace } from "./app";
+import { addCustomer, choose, createBusinessFile, goTo, launch, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -27,11 +27,6 @@ const rpc = (name: string, args: Record<string, unknown>) =>
       }).then(async (response) => ({ status: response.status, body: await response.json() })),
     [name, args] as const,
   );
-
-async function choose(combobox: ReturnType<Page["getByRole"]>, option: string) {
-  await combobox.click();
-  await page.getByRole("option", { name: option, exact: true }).click();
-}
 
 /** Opens the one customer's edit dialog (the page shows cards), picks `priceList` and saves. */
 async function assignPriceList(priceList: string) {

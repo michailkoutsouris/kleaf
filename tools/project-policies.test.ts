@@ -78,7 +78,8 @@ describe("project policies", () => {
     expect(guide).toMatch(/^## Prerequisites/m);
     expect(guide).toMatch(/^## Fetch the dependencies once/m);
     expect(guide).toMatch(/^## Build without network access/m);
-    for (const build of ["bun run build", "bun run desktop:build"]) expect(guide).toContain(build);
+    for (const build of ["bun run build", "bun run desktop:build", "bun run desktop:package"]) expect(guide).toContain(build);
+    expect(guide).toMatch(/electron-builder/);
     expectScriptsExist(guide);
   });
 
@@ -108,6 +109,13 @@ describe("project policies", () => {
     expect(slots).toEqual(["passphrase", "recovery", "keyring"]);
     for (const slot of slots) expect(model).toMatch(new RegExp(`^### The ${slot} (key )?slot`, "m"));
     expect(model).toMatch(/^### Device unlock/m);
+  });
+
+  it("no policy or comment denies the automatic update check (ADR-0004)", () => {
+    const denials = /no automatic update|never contacts/i;
+    const files = ["SECURITY.md", "docs/encryption-threat-model.md", "src/lib/project-links.ts", "README.md", "CONTRIBUTING.md"];
+    expect(files.filter((file) => denials.test(read(file)))).toEqual([]);
+    for (const file of ["SECURITY.md", "docs/encryption-threat-model.md"]) expect(read(file), file).toContain("docs/updates.md");
   });
 
   it("REUSE metadata gives the fonts the copyright lines their OFL notice ships with", () => {

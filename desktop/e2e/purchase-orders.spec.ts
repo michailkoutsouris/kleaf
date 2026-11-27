@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -22,15 +22,7 @@ test.afterEach(async () => {
 const row = (text: string) => page.getByRole("row").filter({ hasText: text });
 
 /** One RPC from the window, as the app makes it. */
-const rpc = (name: string, args: Record<string, unknown> = {}) =>
-  page.evaluate(
-    ([name, args]) =>
-      fetch(`/api/rpc/${name}`, {
-        method: "POST",
-        body: JSON.stringify({ ...args, clientMutationId: crypto.randomUUID() }),
-      }).then((response) => response.json()),
-    [name, args] as const,
-  );
+const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, name, args);
 
 const stock = async (id: string) => ((await rpc("inventory.getInventoryItem", { id })) as { currentStock: number }).currentStock;
 

@@ -36,10 +36,9 @@ export const mailtoHref = ({ to, subject, body }: Pick<EmailDraft, "to" | "subje
 /**
  * Automatic updates (desktop/updates.ts): `on` is the setting, `lastCheck` the
  * last check of the release feed, `ready` a downloaded version waiting for
- * Restart to update. `supported` is false for a copy installed from the MSI package.
+ * Restart to update.
  */
 export type UpdateState = {
-  supported: boolean;
   on: boolean;
   lastCheck: { at: string; ok: boolean } | null;
   ready: string | null;
@@ -54,6 +53,8 @@ export type KorvinDesktop = {
   /** The computer's locale for formats (Electron's app.getSystemLocale()), e.g. "de-DE". */
   systemLocale: string;
   status(): Promise<DesktopReply<BusinessFileStatus>>;
+  /** The interface language, for the shell's own dialogs and notification. */
+  setLanguage(language: string): void;
   /** Asks where to save the new business file, seeded from its country preset; null when the person cancels. */
   create(passphrase: string, setup: CountrySetup): Promise<DesktopReply<{ recoveryKey: string } | DesktopError> | null>;
   /** Asks which business file to open; the window then reloads. */

@@ -4,7 +4,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -22,9 +22,8 @@ test.afterEach(async () => {
 test("the owner renames a seeded tax code in Settings, and a sale line shows its group's tax", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Taxes Test.korvin"));
-  const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
-  await mutate("locations.upsertLocation", { name: "Shop", type: "store" });
-  await mutate("catalog.upsertCatalogItem", {
+  await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
+  await mutate(page, "catalog.upsertCatalogItem", {
     customName: "Book",
     defaultPrice: 10.6,
     itemType: "product",

@@ -12,12 +12,12 @@
 // nothing. Both have to hold, since getSelectedStorageBackend() follows the
 // desktop name, not whether a keyring daemon answers
 // (docs/offline-research/native-unlock.md §4, encrypted-local-database.md §5).
-import { readFile, rename, writeFile } from "node:fs/promises";
-
 import type { SafeStorage } from "electron";
 
+import { createJsonFile } from "./json-file";
+import { refuse as refused, type Reply } from "./reply";
+
 export type SafeStorageApi = Pick<SafeStorage, "getSelectedStorageBackend" | "encryptStringAsync" | "decryptStringAsync">;
-type Reply = { status: number; body: unknown };
 type Call = (request: { op: string } & Record<string, unknown>) => Promise<Reply>;
 /** A business file's keyring entry: which keyring encrypted the secret, and the encrypted secret (base64). */
 type Entry = { keyring: string; secret: string };
@@ -25,10 +25,6 @@ type Entry = { keyring: string; secret: string };
 const REAL_KEYRINGS = ["gnome_libsecret", "kwallet", "kwallet5", "kwallet6"];
 const KEYRING_TAGS = ["v11", "v12"];
 
-const refused = (status: number, code: string, message: string): Reply => ({
-  status,
-  body: { status, code, message },
-});
 const unavailable = (status = 409) => refused(status, "KEYRING_UNAVAILABLE", "Your desktop keyring is locked or not available.");
 const OK: Reply = { status: 200, body: null };
 
@@ -56,18 +52,8 @@ export function createRemember({
     return tag && KEYRING_TAGS.includes(tag) ? `${backend}/${tag}` : null;
   }
 
-  async function readEntries(): Promise<Record<string, Entry>> {
-    try {
-      return JSON.parse(await readFile(file, "utf8")) ?? {};
-    } catch {
-      return {};
-    }
-  }
-
-  async function saveEntries(entries: Record<string, Entry>) {
-    await writeFile(`${file}.tmp`, JSON.stringify(entries, null, 2), { mode: 0o600, flush: true });
-    await rename(`${file}.tmp`, file);
-  }
+  const entries = createJsonFile<Record<string, Entry>>(file);
+  const readEntries = entries.read;
 
   /** The service's selected business file and whether its envelope has a keyring slot. */
   const selected = async () => (await call({ op: "status" })).body as { path: string | null; keyringSlot: boolean };
@@ -90,7 +76,7 @@ export function createRemember({
       if (reply.status !== 200) return reply;
       try {
         const secret = await safeStorage.encryptStringAsync((reply.body as { keyringSecret: string }).keyringSecret);
-        await saveEntries({ ...(await readEntries()), [path]: { keyring, secret: secret.toString("base64") } });
+        await entries.update({ [path]: { keyring, secret: secret.toString("base64") } });
         return OK;
       } catch (error) {
         console.error("[desktop] the keyring entry could not be saved:", error);
@@ -105,7 +91,7 @@ export function createRemember({
       const reply = await call({ op: "removeKeyringSlot" });
       if (reply.status !== 200 || !path) return reply;
       const { [path]: _deleted, ...rest } = await readEntries();
-      await saveEntries(rest);
+      await entries.write(rest);
       return OK;
     },
 
