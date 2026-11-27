@@ -29,6 +29,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { bookingSchema, validateInput } from "@/lib/validation";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 
 // Helper function to safely parse and format date strings
@@ -75,7 +76,7 @@ const BookingDialog = ({
   const [numGuests, setNumGuests] = useState("");
   const [totalPrice, setTotalPrice] = useState("");
   const [currency, setCurrency] = useState<string | null>(null);
-  const [environmentTax, setEnvironmentTax] = useState("");
+  const [touristTax, setTouristTax] = useState("");
   const [guestServiceFee, setGuestServiceFee] = useState("");
   const [hostServiceFee, setHostServiceFee] = useState("");
   const [grossRevenue, setGrossRevenue] = useState("");
@@ -84,6 +85,7 @@ const BookingDialog = ({
 
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const touristTaxLabel = useTouristTaxLabel();
 
   useEffect(() => {
     if (booking) {
@@ -108,7 +110,7 @@ const BookingDialog = ({
       setNumGuests(booking.num_guests?.toString() || "");
       setTotalPrice(booking.total_price?.toString() || "");
       setCurrency(booking.currency || organizationCurrency);
-      setEnvironmentTax(booking.environment_tax?.toString() || "");
+      setTouristTax(booking.tourist_tax?.toString() || "");
       setGuestServiceFee(booking.guest_service_fee?.toString() || "");
       setHostServiceFee(booking.host_service_fee?.toString() || "");
       setGrossRevenue(booking.gross_revenue?.toString() || "");
@@ -129,7 +131,7 @@ const BookingDialog = ({
       setNumGuests("");
       setTotalPrice("");
       setCurrency(organizationCurrency);
-      setEnvironmentTax("");
+      setTouristTax("");
       setGuestServiceFee("");
       setHostServiceFee("");
       setGrossRevenue("");
@@ -175,7 +177,7 @@ const BookingDialog = ({
         num_guests: numGuests ? parseInt(numGuests, 10) : 1,
         total_price: totalPrice ? parseFloat(totalPrice) : 0,
         currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
-        environment_tax: environmentTax ? parseFloat(environmentTax) : 0,
+        tourist_tax: touristTax ? parseFloat(touristTax) : 0,
         guest_service_fee: guestServiceFee
           ? parseFloat(guestServiceFee)
           : undefined,
@@ -210,7 +212,7 @@ const BookingDialog = ({
         num_guests: validation.data.num_guests,
         total_price: validation.data.total_price,
         currency: validation.data.currency,
-        environment_tax: validation.data.environment_tax,
+        tourist_tax: validation.data.tourist_tax,
         guest_service_fee: validation.data.guest_service_fee,
         host_service_fee: validation.data.host_service_fee,
         gross_revenue: validation.data.gross_revenue,
@@ -228,8 +230,8 @@ const BookingDialog = ({
       toast({
         title: booking ? t("Booking updated") : t("Booking saved"),
         description: booking
-          ? `${t("The booking has been updated successfully.")} ${t("Customer, catalog, and sales records will sync automatically.")}`
-          : `${t("The booking has been saved successfully.")} ${t("Customer, catalog, and sales records will sync automatically.")}`,
+          ? t("The booking has been updated successfully.")
+          : t("The booking has been saved successfully."),
       });
 
       onUpdate();
@@ -419,16 +421,16 @@ const BookingDialog = ({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="environmentTax">{t("Environment Tax")}</FieldLabel>
+                  <FieldLabel htmlFor="touristTax">{touristTaxLabel}</FieldLabel>
                   <MoneyInput
-                    id="environmentTax"
+                    id="touristTax"
                     currencyCode={currency}
                     min="0"
                     max="99999999.99"
                     step="0.01"
-                    value={environmentTax}
-                    onChange={(e) => setEnvironmentTax(e.target.value)}
-                    placeholder={t("Enter environment tax")}
+                    value={touristTax}
+                    onChange={(e) => setTouristTax(e.target.value)}
+                    placeholder={t("Enter the tax for this stay")}
                   />
                 </Field>
               </div>

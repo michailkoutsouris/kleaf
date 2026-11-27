@@ -45,6 +45,7 @@ beforeAll(() => {
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
 
 const goodBooking: Booking = {
   id: "BKG-OK01",
@@ -59,7 +60,7 @@ const goodBooking: Booking = {
   num_nights: 2,
   num_guests: 2,
   total_price: 240,
-  environment_tax: 3,
+  tourist_tax: 3,
   net_amount: 237,
   guest_service_fee: 0,
   host_service_fee: 0,

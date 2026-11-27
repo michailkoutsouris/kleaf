@@ -1614,17 +1614,15 @@ export interface Booking {
   total_price: number;
   currency?: string;
   net_amount?: number;
-  environment_tax: number;
+  /** The per-stay tourist or city tax: one amount per booking. */
+  tourist_tax: number;
   guest_service_fee?: number;
   host_service_fee?: number;
   gross_revenue?: number;
   booking_status?: string;
   booking_date: string;
-  mydataIncomeSubmitted?: boolean;
-  mydataTaxSubmitted?: boolean;
   created_at: string;
   updated_at?: string;
-  synced_at?: string;
 }
 
 
@@ -1646,7 +1644,7 @@ type ConvexBookingRow = {
   totalPrice: number;
   currency?: string;
   netAmount?: number;
-  environmentTax?: number;
+  touristTax?: number;
   guestServiceFee?: number;
   hostServiceFee?: number;
   grossRevenue?: number;
@@ -1654,13 +1652,13 @@ type ConvexBookingRow = {
   bookingDate?: string;
   createdAt: number;
   updatedAt?: number;
-  syncedAt?: number;
 };
 
 const bookingBootstrapChecks = new Set<string>();
 const bookingBootstrapPromises = new Map<string, Promise<void>>();
 
-const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
+/** A booking as the local service returns it, in the window's shape. */
+export const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
   id: row.publicId,
   store_id: 0,
   platform: row.platform ?? "airbnb",
@@ -1680,7 +1678,7 @@ const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
   total_price: Number(row.totalPrice ?? 0),
   currency: normalizeCurrencyCode(row.currency),
   net_amount: Number(row.netAmount ?? row.totalPrice ?? 0),
-  environment_tax: Number(row.environmentTax ?? 0),
+  tourist_tax: Number(row.touristTax ?? 0),
   guest_service_fee: row.guestServiceFee,
   host_service_fee: row.hostServiceFee,
   gross_revenue: row.grossRevenue,
@@ -1689,7 +1687,6 @@ const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
     row.bookingDate ?? businessDate(row.createdAt),
   created_at: new Date(row.createdAt).toISOString(),
   updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
-  synced_at: row.syncedAt ? new Date(row.syncedAt).toISOString() : undefined,
 });
 
 const decodeBase64Download = (
@@ -1768,9 +1765,12 @@ const getBookings = async (): Promise<Booking[]> => {
   }
 };
 
+// What a booking write changes: the booking list and page, the stay on the calendar, History.
 const BOOKING_RPC_QUERIES = [
   "bookings.listBookings",
   "pageData.getAccommodationPageData",
+  "calendar.listCalendarPageData",
+  "activity.list",
 ] as const;
 
 export const saveBooking = async (
@@ -1806,7 +1806,7 @@ export const saveBooking = async (
           bookingData.net_amount !== undefined
             ? Number(bookingData.net_amount)
             : Number(bookingData.total_price || 0),
-        environmentTax: Number(bookingData.environment_tax || 0),
+        touristTax: Number(bookingData.tourist_tax || 0),
         guestServiceFee:
           bookingData.guest_service_fee !== undefined
             ? Number(bookingData.guest_service_fee)
@@ -1822,9 +1822,6 @@ export const saveBooking = async (
         bookingStatus: bookingData.booking_status || "confirmed",
         bookingDate:
           bookingData.booking_date || businessToday(),
-        syncedAt: bookingData.synced_at
-          ? Date.parse(bookingData.synced_at)
-          : undefined,
       });
       // Write-through: upsertBooking returns the same shape as listBookings
       // (both build via `{ ...row, id: publicId }`), so it matches the cached
@@ -1868,7 +1865,7 @@ export const updateBooking = async (
           bookingData.net_amount !== undefined
             ? Number(bookingData.net_amount)
             : Number(bookingData.total_price || 0),
-        environmentTax: Number(bookingData.environment_tax || 0),
+        touristTax: Number(bookingData.tourist_tax || 0),
         guestServiceFee:
           bookingData.guest_service_fee !== undefined
             ? Number(bookingData.guest_service_fee)
@@ -1884,9 +1881,6 @@ export const updateBooking = async (
         bookingStatus: bookingData.booking_status || "confirmed",
         bookingDate:
           bookingData.booking_date || businessToday(),
-        syncedAt: bookingData.synced_at
-          ? Date.parse(bookingData.synced_at)
-          : undefined,
       });
       upsertRpcPageRow("pageData.getAccommodationPageData", "bookings", saved);
       invalidateRpc(BOOKING_RPC_QUERIES);

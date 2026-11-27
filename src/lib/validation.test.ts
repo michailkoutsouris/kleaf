@@ -9,7 +9,6 @@ import {
   inventoryCategorySchema,
   inventorySupplierProfileSchema,
   personnelSchema,
-  platformCredentialSchema,
   purchaseOrderStatusUpdateSchema,
   serviceAppointmentSchema,
   supplierSchema,
@@ -154,7 +153,7 @@ describe("bookingSchema", () => {
         num_guests: 2,
         total_price: 150,
         currency: "EUR",
-        environment_tax: 8,
+        tourist_tax: 8,
       }),
     ).toThrow("Check-out date must be after check-in date");
   });
@@ -171,7 +170,7 @@ describe("bookingSchema", () => {
       num_guests: 2,
       total_price: 150,
       currency: "EUR",
-      environment_tax: 8,
+      tourist_tax: 8,
     });
 
     expect(parsed.guest_phone).toBeUndefined();
@@ -250,30 +249,6 @@ describe("userPreferencesPatchSchema", () => {
     expect(() => userPreferencesPatchSchema.parse({})).toThrow(
       "At least one preference must be provided",
     );
-  });
-});
-
-describe("platformCredentialSchema", () => {
-  it("requires an iCal URL for Booking.com integrations", () => {
-    expect(() =>
-      platformCredentialSchema.parse({
-        platform: "booking_com",
-        credential_name: "Downtown Apartment",
-        sync_enabled: true,
-        sync_frequency_hours: 6,
-      }),
-    ).toThrow("iCal feed URL is required for Booking.com integrations");
-  });
-
-  it("allows Airbnb credentials without an iCal URL", () => {
-    const parsed = platformCredentialSchema.parse({
-      platform: "airbnb",
-      credential_name: "Airbnb Inbox",
-      sync_enabled: false,
-      sync_frequency_hours: 1,
-    });
-
-    expect(parsed.platform).toBe("airbnb");
   });
 });
 

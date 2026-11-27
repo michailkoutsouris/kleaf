@@ -45,11 +45,7 @@ export const el: Record<string, string> = {
   "Collapse recurring expenses": "Σύμπτυξη επαναλαμβανόμενων εξόδων",
   "Expand recurring expenses": "Ανάπτυξη επαναλαμβανόμενων εξόδων",
   "Failed to regenerate backup codes": "Αποτυχία αναδημιουργίας κωδικών εφεδρείας",
-  "Failed to load credentials": "Αποτυχία φόρτωσης διαπιστευτηρίων",
-  "Airbnb credential not found": "Το διαπιστευτήριο Airbnb δεν βρέθηκε",
   "No sales recorded in this quarter.": "Δεν έχουν καταγραφεί πωλήσεις για αυτό το τρίμηνο.",
-  "Please review integration details": "Παρακαλώ ελέγξτε τα στοιχεία ενσωμάτωσης",
-  "Manage booking data, platform sync and accommodation operations.": "Διαχείριση δεδομένων κρατήσεων, συγχρονισμού πλατφορμών και λειτουργιών καταλυμάτων.",
   "Create your organization first to unlock inventory items, categories and stock movement tracking.": "Δημιουργήστε πρώτα τον οργανισμό σας για να ξεκλειδώσετε είδη αποθήκης, κατηγορίες και παρακολούθηση κινήσεων αποθέματος.",
   "Drag to resize this column. Double-click to auto-fit.": "Σύρετε για αλλαγή μεγέθους αυτής της στήλης. Διπλό κλικ για αυτόματη προσαρμογή.",
   "Drag to resize this row. Double-click to auto-fit.": "Σύρετε για αλλαγή μεγέθους αυτής της γραμμής. Διπλό κλικ για αυτόματη προσαρμογή.",
@@ -109,8 +105,6 @@ export const el: Record<string, string> = {
   "Invalid supplier payment method": "Μη έγκυρη μέθοδος πληρωμής προμηθευτή",
   "Invalid supplier payment terms": "Μη έγκυροι όροι πληρωμής προμηθευτή",
   "Invalid stock movement type": "Μη έγκυρος τύπος κίνησης αποθέματος",
-  "Invalid platform": "Μη έγκυρη πλατφόρμα",
-  "Invalid Gmail sync interval": "Μη έγκυρο διάστημα συγχρονισμού Gmail",
   "POS amount cannot be negative": "Το ποσό POS δεν μπορεί να είναι αρνητικό",
   "Total amount cannot be negative": "Το συνολικό ποσό δεν μπορεί να είναι αρνητικό",
   "Register amount cannot be negative": "Το ποσό ταμείου δεν μπορεί να είναι αρνητικό",
@@ -161,24 +155,6 @@ export const el: Record<string, string> = {
   "Last name must not exceed 100 characters": "Το επώνυμο δεν πρέπει να υπερβαίνει τους 100 χαρακτήρες",
   "All password fields are required": "Όλα τα πεδία κωδικού είναι υποχρεωτικά",
   "Password too long": "Ο κωδικός είναι πολύ μεγάλος",
-  "Integration name is required": "Το όνομα ενσωμάτωσης είναι υποχρεωτικό",
-  "Integration name must not exceed 200 characters": "Το όνομα ενσωμάτωσης δεν πρέπει να υπερβαίνει τους 200 χαρακτήρες",
-  "API key is too long": "Το κλειδί API είναι πολύ μεγάλο",
-  "API secret is too long": "Το μυστικό API είναι πολύ μεγάλο",
-  "API endpoint must not exceed 2000 characters": "Το τελικό σημείο API δεν πρέπει να υπερβαίνει τους 2000 χαρακτήρες",
-  "Invalid API endpoint URL": "Μη έγκυρο URL τελικού σημείου API",
-  "Property ID must not exceed 100 characters": "Το ID ακινήτου δεν πρέπει να υπερβαίνει τους 100 χαρακτήρες",
-  "Hotel or property ID must not exceed 100 characters": "Το ID ξενοδοχείου ή ακινήτου δεν πρέπει να υπερβαίνει τους 100 χαρακτήρες",
-  "Invalid iCal feed URL": "Μη έγκυρο URL τροφοδοσίας iCal",
-  "Sync frequency must be a whole number": "Η συχνότητα συγχρονισμού πρέπει να είναι ακέραιος αριθμός",
-  "Sync frequency must be at least 1 hour": "Η συχνότητα συγχρονισμού πρέπει να είναι τουλάχιστον 1 ώρα",
-  "Sync frequency must not exceed 168 hours": "Η συχνότητα συγχρονισμού δεν πρέπει να υπερβαίνει τις 168 ώρες",
-  "Sync lookback must be a whole number": "Το εύρος αναδρομικού συγχρονισμού πρέπει να είναι ακέραιος αριθμός",
-  "Sync lookback cannot be negative": "Το εύρος αναδρομικού συγχρονισμού δεν μπορεί να είναι αρνητικό",
-  "Sync lookback is too large": "Το εύρος αναδρομικού συγχρονισμού είναι πολύ μεγάλο",
-  "Sync lookahead must be a whole number": "Το εύρος μελλοντικού συγχρονισμού πρέπει να είναι ακέραιος αριθμός",
-  "Sync lookahead cannot be negative": "Το εύρος μελλοντικού συγχρονισμού δεν μπορεί να είναι αρνητικό",
-  "Sync lookahead is too large": "Το εύρος μελλοντικού συγχρονισμού είναι πολύ μεγάλο",
   "VIN must be 17 characters": "Ο VIN πρέπει να είναι 17 χαρακτήρες",
   "License plate must not exceed 15 characters": "Η πινακίδα δεν πρέπει να υπερβαίνει τους 15 χαρακτήρες",
   "Invalid ownership type": "Μη έγκυρος τύπος κυριότητας",
@@ -1008,13 +984,9 @@ export const el: Record<string, string> = {
   Error: "Σφάλμα",
   "Couldn't save changes": "Δεν ήταν δυνατή η αποθήκευση",
   "Couldn't delete": "Δεν ήταν δυνατή η διαγραφή",
-  "Couldn't connect": "Δεν ήταν δυνατή η σύνδεση",
   "Couldn't load data": "Δεν ήταν δυνατή η φόρτωση",
   "Something went wrong": "Κάτι πήγε στραβά",
   "Changes saved": "Αλλαγές αποθηκεύτηκαν",
-  "Credential saved": "Διαπιστευτήριο αποθηκεύτηκε",
-  "Credential removed": "Διαπιστευτήριο αφαιρέθηκε",
-  "Gmail disconnected": "Gmail αποσυνδέθηκε",
   "Passkey added": "Κλειδί πρόσβασης προστέθηκε",
   "Passkey removed": "Κλειδί πρόσβασης αφαιρέθηκε",
   "Session revoked": "Συνεδρία ανακλήθηκε",
@@ -1067,7 +1039,6 @@ export const el: Record<string, string> = {
   "This passkey will be permanently removed. You won't be able to use it to sign in.":
     "Το κλειδί πρόσβασης θα αφαιρεθεί οριστικά. Δεν θα μπορείτε να το χρησιμοποιήσετε για σύνδεση.",
   "Couldn't download": "Αδυναμία λήψης",
-  "Couldn't disconnect": "Αδυναμία αποσύνδεσης",
   "Are you sure you want to delete this supplier? This action cannot be undone.":
     "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτόν τον προμηθευτή; Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
   "This action cannot be undone. The bill will be permanently deleted.":
@@ -1272,7 +1243,7 @@ export const el: Record<string, string> = {
     "Διαχείριση κρατήσεων Airbnb/Booking.com και υποβολής φόρων",
   "Total Bookings": "Σύνολο Κρατήσεων",
   "Pending Tax Submissions": "Εκκρεμείς Υποβολές Φόρου",
-  "Environment Tax": "Φόρος Διαμονής",
+  "Tourist or city tax": "Τουριστικός ή δημοτικός φόρος",
   Bookings: "Κρατήσεις",
   "View and manage your accommodation bookings":
     "Δείτε και διαχειριστείτε τις κρατήσεις καταλύματός σας",
@@ -1348,8 +1319,6 @@ export const el: Record<string, string> = {
     "Η κράτηση έχει ενημερωθεί με επιτυχία.",
   "The booking has been removed successfully.":
     "Η κράτηση έχει αφαιρεθεί με επιτυχία.",
-  "Customer, catalog, and sales records will sync automatically.":
-    "Οι εγγραφές πελάτη, καταλόγου και πωλήσεων θα συγχρονιστούν αυτόματα.",
   "Are you sure you want to delete this booking?":
     "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτή την κράτηση;",
   "Failed to save booking. Please try again.":
@@ -1376,7 +1345,6 @@ export const el: Record<string, string> = {
   "Enter number of nights": "Εισάγετε αριθμό διανυκτερεύσεων",
   "Enter number of guests": "Εισάγετε αριθμό επισκεπτών",
   "Enter total amount": "Εισάγετε συνολικό ποσό",
-  "Enter environment tax amount": "Εισάγετε ποσό φόρου διαμονής",
   "Enter guest service fee": "Εισάγετε προμήθεια επισκέπτη",
   "Enter host service fee": "Εισάγετε προμήθεια οικοδεσπότη",
   "Enter gross revenue": "Εισάγετε ακαθάριστα έσοδα",
@@ -2346,37 +2314,19 @@ export const el: Record<string, string> = {
   "Enter API secret (if required)": "Εισάγετε το μυστικό API (εάν απαιτείται)",
   "Hotel ID": "ID Ξενοδοχείου",
   "e.g., 123456": "π.χ., 123456",
-  "Property ID": "ID Ακινήτου",
   "e.g., 12345678": "π.χ., 12345678",
   "iCal URL": "URL iCal",
   "Get this from your Airbnb calendar export settings":
     "Λάβετε αυτό από τις ρυθμίσεις εξαγωγής ημερολογίου Airbnb",
   "Enable automatic sync": "Ενεργοποίηση αυτόματου συγχρονισμού",
-  "Sync Frequency (hours)": "Συχνότητα Συγχρονισμού (ώρες)",
   "Every 15 minutes": "Κάθε 15 λεπτά",
   "Every 30 minutes": "Κάθε 30 λεπτά",
-  "Every hour": "Κάθε ώρα",
   "Every 2 hours": "Κάθε 2 ώρες",
-  "Every 3 hours": "Κάθε 3 ώρες",
   "Every 6 hours": "Κάθε 6 ώρες",
-  "Every 12 hours": "Κάθε 12 ώρες",
   "Once daily": "Μία φορά την ημέρα",
   "Once a day": "Μία φορά την ημέρα",
   "Failed to load platform credentials":
     "Αποτυχία φόρτωσης διαπιστευτηρίων πλατφόρμας",
-  "Credential added successfully": "Το διαπιστευτήριο προστέθηκε επιτυχώς",
-  "Credential updated successfully": "Το διαπιστευτήριο ενημερώθηκε επιτυχώς",
-  "Failed to save credential": "Αποτυχία αποθήκευσης διαπιστευτηρίου",
-  "Are you sure you want to delete this credential?":
-    "Είστε βέβαιοι ότι θέλετε να διαγράψετε αυτό το διαπιστευτήριο;",
-  "Credential deleted successfully": "Το διαπιστευτήριο διαγράφηκε επιτυχώς",
-  "Failed to delete credential": "Αποτυχία διαγραφής διαπιστευτηρίου",
-  "An unexpected error occurred. Please try again or refresh the page.":
-    "Παρουσιάστηκε μη αναμενόμενο σφάλμα. Δοκιμάστε ξανά ή ανανεώστε τη σελίδα.",
-  "Connection Test": "Δοκιμή Σύνδεσης",
-  "Connection successful!": "Επιτυχής σύνδεση!",
-  "Connection Failed": "Αποτυχία Σύνδεσης",
-  "Unable to connect to platform": "Αδυναμία σύνδεσης με την πλατφόρμα",
   "Sync Started": "Ξεκίνησε Συγχρονισμός",
   "Syncing platforms...": "Συγχρονισμός πλατφορμών...",
   "Sync Failed": "Αποτυχία Συγχρονισμού",
@@ -2386,103 +2336,37 @@ export const el: Record<string, string> = {
   "Gmail Integration": "Ενσωμάτωση Gmail",
   "Connect Gmail to automatically enrich booking data":
     "Συνδέστε το Gmail για αυτόματο εμπλουτισμό δεδομένων κράτησης",
-  "Connect Gmail": "Σύνδεση Gmail",
   "Disconnect Gmail": "Αποσύνδεση Gmail",
   "Gmail connected": "Το Gmail συνδέθηκε",
   "Gmail not connected": "Το Gmail δεν είναι συνδεδεμένο",
   "Last Gmail sync": "Τελευταίος συγχρονισμός Gmail",
   "Sync Gmail Now": "Συγχρονισμός Gmail Τώρα",
   "Gmail Sync Settings": "Ρυθμίσεις Συγχρονισμού Gmail",
-  "Sync Interval": "Διάστημα Συγχρονισμού",
-  "Every 5 minutes": "Κάθε 5 λεπτά",
   "Gmail Sync Interval": "Διάστημα Συγχρονισμού Gmail",
-  "How often to check for new Airbnb confirmation emails":
-    "Πόσο συχνά να ελέγχονται νέα email επιβεβαίωσης Airbnb",
   "Automatically sync Gmail": "Αυτόματος συγχρονισμός Gmail",
   "Enable automatic Gmail synchronization":
     "Ενεργοποίηση αυτόματου συγχρονισμού Gmail",
   "Gmail sync started": "Ξεκίνησε ο συγχρονισμός Gmail",
   "Syncing Gmail...": "Συγχρονισμός Gmail...",
-  "Gmail sync completed": "Ολοκληρώθηκε ο συγχρονισμός Gmail",
   "Gmail synced successfully": "Το Gmail συγχρονίστηκε επιτυχώς",
-  "Gmail sync failed": "Αποτυχία συγχρονισμού Gmail",
-  "Failed to sync Gmail": "Αποτυχία συγχρονισμού Gmail",
-  "Gmail disconnected successfully": "Το Gmail αποσυνδέθηκε επιτυχώς",
-  "Failed to disconnect Gmail": "Αποτυχία αποσύνδεσης Gmail",
-  "Are you sure you want to disconnect Gmail?":
-    "Είστε σίγουροι ότι θέλετε να αποσυνδέσετε το Gmail;",
-  "This will stop automatic email syncing.":
-    "Αυτό θα σταματήσει τον αυτόματο συγχρονισμό email.",
   "emails processed": "emails επεξεργάστηκαν",
   "bookings enriched": "κρατήσεις εμπλουτίστηκαν",
-  Connected: "Συνδεδεμένο",
-  "Not connected": "Μη συνδεδεμένο",
   "Gmail Status": "Κατάσταση Gmail",
-  "Interval updated": "Το διάστημα ενημερώθηκε",
-  "Gmail sync interval updated successfully":
-    "Το διάστημα συγχρονισμού Gmail ενημερώθηκε επιτυχώς",
-  "Failed to update interval": "Αποτυχία ενημέρωσης διαστήματος",
   "Enriched from email": "Εμπλουτίστηκε από email",
-  "How it works": "Πώς λειτουργεί",
-  "Connect your Gmail account using Google OAuth":
-    "Συνδέστε τον λογαριασμό Gmail σας χρησιμοποιώντας Google OAuth",
-  "We'll scan for Airbnb confirmation emails automatically":
-    "Θα σαρώνουμε αυτόματα τα email επιβεβαίωσης Airbnb",
-  "Booking details are extracted and saved to your database":
-    "Οι λεπτομέρειες κράτησης εξάγονται και αποθηκεύονται στη βάση δεδομένων σας",
-  "All financial data, guest info, and dates are captured":
-    "Όλα τα οικονομικά δεδομένα, οι πληροφορίες επισκεπτών και οι ημερομηνίες καταγράφονται",
-  "Enter a friendly name (e.g., Downtown Apartment)":
-    "Εισάγετε ένα φιλικό όνομα (π.χ., Διαμέρισμα Κέντρου)",
-  "Hotel/Property ID": "ID Ξενοδοχείου/Ακινήτου",
-  "iCal Feed URL": "URL Τροφοδοσίας iCal",
-  "Enable Auto-Sync": "Ενεργοποίηση Αυτόματου Συγχρονισμού",
   "Loading bookings...": "Φόρτωση κρατήσεων...",
   "Test Connection": "Δοκιμή Σύνδεσης",
-  "Test Credential": "Δοκιμή Διαπιστευτηρίου",
-  "Edit Credential": "Επεξεργασία Διαπιστευτηρίου",
-  "Delete Credential": "Διαγραφή Διαπιστευτηρίου",
   "Go back": "Επιστροφή",
   Refresh: "Ανανέωση",
   "Copy to clipboard": "Αντιγραφή στο πρόχειρο",
   "Previous month": "Προηγούμενος μήνας",
   "Next month": "Επόμενος μήνας",
-  "Airbnb Integration": "Ενσωμάτωση Airbnb",
   "Airbnb Gmail Integration": "Ενσωμάτωση Airbnb Gmail",
-  "Booking.com Integration": "Ενσωμάτωση Booking.com",
   "All Bookings": "Όλες οι Κρατήσεις",
-  "Edit Booking.com Integration": "Επεξεργασία Ενσωμάτωσης Booking.com",
-  "Add Booking.com Integration": "Προσθήκη Ενσωμάτωσης Booking.com",
-  "Configure your Booking.com iCal feed settings":
-    "Ρυθμίστε τις ρυθμίσεις τροφοδοσίας iCal του Booking.com",
   "Guest Information": "Πληροφορίες Επισκέπτη",
   "Booking Details": "Λεπτομέρειες Κράτησης",
   "Financial Details": "Οικονομικές Λεπτομέρειες",
-  "Gmail Account": "Λογαριασμός Gmail",
-  "Enter Booking.com hotel ID": "Εισάγετε το ID ξενοδοχείου Booking.com",
-  "Enter iCal feed URL for calendar sync":
-    "Εισάγετε το URL τροφοδοσίας iCal για συγχρονισμό ημερολογίου",
-  "Get this from your Booking.com extranet under Calendar sync":
-    "Αποκτήστε το από το extranet του Booking.com κάτω από Συγχρονισμός Ημερολογίου",
-  "Manage Booking.com iCal connections":
-    "Διαχείριση συνδέσεων iCal Booking.com",
-  "No Booking.com integrations configured":
-    "Δεν έχουν ρυθμιστεί ενσωματώσεις Booking.com",
-  "Add a Booking.com iCal feed to sync your reservations":
-    "Προσθέστε μια τροφοδοσία iCal Booking.com για συγχρονισμό των κρατήσεών σας",
-  "Integration Name": "Όνομα Ενσωμάτωσης",
-  "Sync Enabled": "Συγχρονισμός Ενεργός",
-  "Last Used": "Τελευταία Χρήση",
-  "Connect your Gmail account to automatically parse Airbnb booking confirmation emails":
-    "Συνδέστε τον λογαριασμό Gmail σας για αυτόματη ανάλυση email επιβεβαίωσης κράτησης Airbnb",
-  "Last sync": "Τελευταίος συγχρονισμός",
-  "Sync Now": "Συγχρονισμός Τώρα",
-  Disconnect: "Αποσύνδεση",
   "Accommodation Service": "Υπηρεσία Καταλυμάτων",
-  "Manage your accommodation bookings and platform integrations":
-    "Διαχείριση κρατήσεων καταλυμάτων και ενσωματώσεων πλατφόρμας",
-  "Add Booking.com": "Προσθήκη Booking.com",
-  "Enter environment tax": "Εισάγετε φόρο περιβάλλοντος",
+  "Enter the tax for this stay": "Εισάγετε τον φόρο για αυτή τη διαμονή",
   "Enter cleaning fee": "Εισάγετε τέλος καθαρισμού",
   "Enter service fee": "Εισάγετε τέλος υπηρεσίας",
   "Enter platform fee": "Εισάγετε τέλος πλατφόρμας",
@@ -3128,16 +3012,11 @@ export const el: Record<string, string> = {
     '" θα αφαιρεθεί οριστικά. Δεν θα μπορείτε πλέον να συνδεθείτε με αυτό.',
   "6 one-time recovery codes for emergency access":
     "6 κωδικοί μίας χρήσης για πρόσβαση έκτακτης ανάγκης",
-  "Accommodation data and integrations are currently unavailable.":
-    "Τα δεδομένα διαμονής και οι διασυνδέσεις δεν είναι διαθέσιμα αυτή τη στιγμή.",
-  "Active Integrations": "Ενεργές Διασυνδέσεις",
   "Active Items": "Ενεργά Είδη",
   "Add Inventory Item": "Προσθήκη Είδους Αποθέματος",
   "Add Passkey": "Προσθήκη Passkey",
   "Add categories to organize your inventory items":
     "Προσθέστε κατηγορίες για να οργανώσετε τα είδη αποθέματος",
-  "Add your first booking or connect integrations to start importing reservations.":
-    "Προσθέστε την πρώτη κράτηση ή συνδέστε διασυνδέσεις για να ξεκινήσετε εισαγωγή κρατήσεων.",
   "Add your first customer to start tracking relationships and sales history.":
     "Προσθέστε τον πρώτο πελάτη για να ξεκινήσετε παρακολούθηση σχέσεων και ιστορικού πωλήσεων.",
   "Add your first supplier to start building procurement workflows.":
@@ -3236,7 +3115,6 @@ export const el: Record<string, string> = {
   "Failed to add item": "Αποτυχία προσθήκης είδους",
   "Failed to add passkey": "Αποτυχία προσθήκης passkey",
   "Failed to adjust stock": "Αποτυχία προσαρμογής αποθέματος",
-  "Failed to connect Gmail": "Αποτυχία σύνδεσης Gmail",
   "Failed to delete category": "Αποτυχία διαγραφής κατηγορίας",
   "Failed to delete item": "Αποτυχία διαγραφής είδους",
   "Failed to delete passkey": "Αποτυχία διαγραφής passkey",
@@ -3271,8 +3149,6 @@ export const el: Record<string, string> = {
   "In Stock": "Σε Απόθεμα",
   Initial: "Αρχικό",
   Insights: "Στατιστικά",
-  "Invalid Gmail OAuth redirect URL":
-    "Μη έγκυρο URL ανακατεύθυνσης Gmail OAuth",
   "Invalid username": "Μη έγκυρο όνομα χρήστη",
   "Inventory Categories": "Κατηγορίες Αποθέματος",
   "Inventory Value": "Αξία Αποθέματος",
@@ -3308,7 +3184,6 @@ export const el: Record<string, string> = {
   "New Stock": "Νέο Απόθεμα",
   "New Stock Level": "Νέο Επίπεδο Αποθέματος",
   "New stock": "Νέο απόθεμα",
-  No: "Όχι",
   "No bills have been recorded yet.":
     "Δεν έχουν καταχωρηθεί ακόμη λογαριασμοί.",
   "No bookings available": "Δεν υπάρχουν διαθέσιμες κρατήσεις",
@@ -3462,7 +3337,6 @@ export const el: Record<string, string> = {
     "Προμηθευτές, ημερήσιες πωλήσεις και λογαριασμοί σε μία προβολή",
   "Switch between high-level revenue signals and granular customer transaction history.":
     "Εναλλαγή μεταξύ συνοπτικών ενδείξεων εσόδων και αναλυτικού ιστορικού συναλλαγών πελατών.",
-  "Sync completed successfully": "Ο συγχρονισμός ολοκληρώθηκε επιτυχώς",
   Synced: "Συγχρονισμένο",
   "The booking you are editing was deleted by another session.":
     "Η κράτηση που επεξεργάζεστε διαγράφηκε από άλλη συνεδρία.",
@@ -3524,7 +3398,6 @@ export const el: Record<string, string> = {
   "Verify Authenticator": "Επαλήθευση Authenticator",
   "View and manage your customer profiles and purchase history.":
     "Προβάλετε και διαχειριστείτε τα προφίλ πελατών και το ιστορικό αγορών.",
-  Yes: "Ναι",
   "e.g. MacBook Touch ID, YubiKey": "π.χ. MacBook Touch ID, YubiKey",
   "e.g., ITEM-001": "π.χ., ITEM-001",
   "e.g., Warehouse A, Shelf B3": "π.χ., Αποθήκη A, Ράφι B3",
@@ -5371,10 +5244,6 @@ export const el: Record<string, string> = {
     "Η εγγραφή απέτυχε. Παρακαλώ ανανεώστε τη σελίδα και δοκιμάστε ξανά.",
   "Create your organization first to unlock bookings and platform integrations.":
     "Δημιουργήστε πρώτα τον οργανισμό σας για να ξεκλειδώσετε κρατήσεις και ενσωματώσεις πλατφορμών.",
-  "Collapse Booking.com Integration": "Σύμπτυξη ενσωμάτωσης Booking.com",
-  "Expand Booking.com Integration": "Ανάπτυξη ενσωμάτωσης Booking.com",
-  "Collapse Airbnb Integration": "Σύμπτυξη ενσωμάτωσης Airbnb",
-  "Expand Airbnb Integration": "Ανάπτυξη ενσωμάτωσης Airbnb",
   "Loading bookings": "Φόρτωση κρατήσεων",
   "Booking records are being prepared.":
     "Προετοιμάζονται οι εγγραφές κρατήσεων.",

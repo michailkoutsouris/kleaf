@@ -35,6 +35,7 @@ import {
 import { businessDate, formatDate } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
@@ -74,6 +75,7 @@ interface BookingsTableProps {
 
 const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
   const { toast } = useToast();
+  const touristTaxLabel = useTouristTaxLabel();
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     bookingId: string | number | null;
@@ -165,7 +167,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
               if (term.includes(".")) {
                 return [
                   booking.total_price,
-                  booking.environment_tax,
+                  booking.tourist_tax,
                   booking.net_amount,
                   booking.guest_service_fee,
                   booking.host_service_fee,
@@ -176,7 +178,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
               }
               return [
                 Math.floor(Number(booking.total_price || 0)),
-                Math.floor(Number(booking.environment_tax || 0)),
+                Math.floor(Number(booking.tourist_tax || 0)),
                 Math.floor(Number(booking.net_amount || 0)),
                 booking.num_nights,
                 booking.num_guests,
@@ -309,15 +311,15 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
         meta: { label: t("Nights") },
       },
       ...[
-        ["total", "total_price", "Total Paid by Guest"],
-        ["tax", "environment_tax", "Environment Tax"],
-        ["net", "net_amount", "Host Earnings"],
+        ["total", "total_price", t("Total Paid by Guest")],
+        ["tax", "tourist_tax", touristTaxLabel],
+        ["net", "net_amount", t("Host Earnings")],
       ].map(([id, key, label]) => ({
         id,
         accessorFn: (booking: Booking) => Number(booking[key as keyof Booking] || 0),
         header: ({ column }) => (
           <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t(label)} />
+            <DataTableColumnHeader column={column} label={label} />
           </div>
         ),
         cell: ({ row }) => (
@@ -327,7 +329,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
             </DataTableAmountText>
           </div>
         ),
-        meta: { label: t(label) },
+        meta: { label },
       })) as ColumnDef<Booking>[],
       {
         id: "platform",
@@ -375,7 +377,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
     });
 
     return defs;
-  }, [bookings, onEdit]);
+  }, [bookings, onEdit, touristTaxLabel]);
 
   const table = useReactTable({
     data: bookings,

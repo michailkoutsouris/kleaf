@@ -595,13 +595,9 @@ export const en: Record<string, string> = {
   Error: "Error",
   "Couldn't save changes": "Couldn't save changes",
   "Couldn't delete": "Couldn't delete",
-  "Couldn't connect": "Couldn't connect",
   "Couldn't load data": "Couldn't load data",
   "Something went wrong": "Something went wrong",
   "Changes saved": "Changes saved",
-  "Credential saved": "Credential saved",
-  "Credential removed": "Credential removed",
-  "Gmail disconnected": "Gmail disconnected",
   "Passkey added": "Passkey added",
   "Passkey removed": "Passkey removed",
   "Session revoked": "Session revoked",
@@ -654,7 +650,6 @@ export const en: Record<string, string> = {
   "This passkey will be permanently removed. You won't be able to use it to sign in.":
     "This passkey will be permanently removed. You won't be able to use it to sign in.",
   "Couldn't download": "Couldn't download",
-  "Couldn't disconnect": "Couldn't disconnect",
   "Are you sure you want to delete this supplier? This action cannot be undone.":
     "Are you sure you want to delete this supplier? This action cannot be undone.",
   "This action cannot be undone. The bill will be permanently deleted.":
@@ -814,7 +809,7 @@ export const en: Record<string, string> = {
     "Manage Airbnb/Booking.com bookings and tax submissions",
   "Total Bookings": "Total Bookings",
   "Pending Tax Submissions": "Pending Tax Submissions",
-  "Environment Tax": "Environment Tax",
+  "Tourist or city tax": "Tourist or city tax",
   Bookings: "Bookings",
   "View and manage your accommodation bookings":
     "View and manage your accommodation bookings",
@@ -892,8 +887,6 @@ export const en: Record<string, string> = {
     "The booking has been updated successfully.",
   "The booking has been removed successfully.":
     "The booking has been removed successfully.",
-  "Customer, catalog, and sales records will sync automatically.":
-    "Customer, catalog, and sales records will sync automatically.",
   "Are you sure you want to delete this booking?":
     "Are you sure you want to delete this booking?",
   "Failed to save booking. Please try again.":
@@ -919,7 +912,6 @@ export const en: Record<string, string> = {
   "Enter number of nights": "Enter number of nights",
   "Enter number of guests": "Enter number of guests",
   "Enter total amount": "Enter total amount",
-  "Enter environment tax amount": "Enter environment tax amount",
   "Enter guest service fee": "Enter guest service fee",
   "Enter host service fee": "Enter host service fee",
   "Enter gross revenue": "Enter gross revenue",
@@ -1754,36 +1746,18 @@ export const en: Record<string, string> = {
   "Enter API secret (if required)": "Enter API secret (if required)",
   "Hotel ID": "Hotel ID",
   "e.g., 123456": "e.g., 123456",
-  "Property ID": "Property ID",
   "e.g., 12345678": "e.g., 12345678",
   "iCal URL": "iCal URL",
   "Get this from your Airbnb calendar export settings":
     "Get this from your Airbnb calendar export settings",
   "Enable automatic sync": "Enable automatic sync",
-  "Sync Frequency (hours)": "Sync Frequency (hours)",
   "Every 15 minutes": "Every 15 minutes",
   "Every 30 minutes": "Every 30 minutes",
-  "Every hour": "Every hour",
   "Every 2 hours": "Every 2 hours",
-  "Every 3 hours": "Every 3 hours",
   "Every 6 hours": "Every 6 hours",
-  "Every 12 hours": "Every 12 hours",
   "Once daily": "Once daily",
   "Once a day": "Once a day",
   "Failed to load platform credentials": "Failed to load platform credentials",
-  "Credential added successfully": "Credential added successfully",
-  "Credential updated successfully": "Credential updated successfully",
-  "Failed to save credential": "Failed to save credential",
-  "Are you sure you want to delete this credential?":
-    "Are you sure you want to delete this credential?",
-  "Credential deleted successfully": "Credential deleted successfully",
-  "Failed to delete credential": "Failed to delete credential",
-  "An unexpected error occurred. Please try again or refresh the page.":
-    "An unexpected error occurred. Please try again or refresh the page.",
-  "Connection Test": "Connection Test",
-  "Connection successful!": "Connection successful!",
-  "Connection Failed": "Connection Failed",
-  "Unable to connect to platform": "Unable to connect to platform",
   "Sync Started": "Sync Started",
   "Syncing platforms...": "Syncing platforms...",
   "Sync Failed": "Sync Failed",
@@ -1793,102 +1767,37 @@ export const en: Record<string, string> = {
   "Gmail Integration": "Gmail Integration",
   "Connect Gmail to automatically enrich booking data":
     "Connect Gmail to automatically enrich booking data",
-  "Connect Gmail": "Connect Gmail",
   "Disconnect Gmail": "Disconnect Gmail",
   "Gmail connected": "Gmail connected",
   "Gmail not connected": "Gmail not connected",
   "Last Gmail sync": "Last Gmail sync",
   "Sync Gmail Now": "Sync Gmail Now",
   "Gmail Sync Settings": "Gmail Sync Settings",
-  "Sync Interval": "Sync Interval",
-  "Every 5 minutes": "Every 5 minutes",
   "Gmail Sync Interval": "Gmail Sync Interval",
-  "How often to check for new Airbnb confirmation emails":
-    "How often to check for new Airbnb confirmation emails",
   "Automatically sync Gmail": "Automatically sync Gmail",
   "Enable automatic Gmail synchronization":
     "Enable automatic Gmail synchronization",
   "Gmail sync started": "Gmail sync started",
   "Syncing Gmail...": "Syncing Gmail...",
-  "Gmail sync completed": "Gmail sync completed",
   "Gmail synced successfully": "Gmail synced successfully",
-  "Gmail sync failed": "Gmail sync failed",
-  "Failed to sync Gmail": "Failed to sync Gmail",
-  "Gmail disconnected successfully": "Gmail disconnected successfully",
-  "Failed to disconnect Gmail": "Failed to disconnect Gmail",
-  "Are you sure you want to disconnect Gmail?":
-    "Are you sure you want to disconnect Gmail?",
-  "This will stop automatic email syncing.":
-    "This will stop automatic email syncing.",
   "emails processed": "emails processed",
   "bookings enriched": "bookings enriched",
-  Connected: "Connected",
-  "Not connected": "Not connected",
   "Gmail Status": "Gmail Status",
-  "Interval updated": "Interval updated",
-  "Gmail sync interval updated successfully":
-    "Gmail sync interval updated successfully",
-  "Failed to update interval": "Failed to update interval",
   "Enriched from email": "Enriched from email",
-  "How it works": "How it works",
-  "Connect your Gmail account using Google OAuth":
-    "Connect your Gmail account using Google OAuth",
-  "We'll scan for Airbnb confirmation emails automatically":
-    "We'll scan for Airbnb confirmation emails automatically",
-  "Booking details are extracted and saved to your database":
-    "Booking details are extracted and saved to your database",
-  "All financial data, guest info, and dates are captured":
-    "All financial data, guest info, and dates are captured",
-  "Enter a friendly name (e.g., Downtown Apartment)":
-    "Enter a friendly name (e.g., Downtown Apartment)",
-  "Hotel/Property ID": "Hotel/Property ID",
-  "iCal Feed URL": "iCal Feed URL",
-  "Enable Auto-Sync": "Enable Auto-Sync",
   "Loading bookings...": "Loading bookings...",
   "Test Connection": "Test Connection",
-  "Test Credential": "Test Credential",
-  "Edit Credential": "Edit Credential",
-  "Delete Credential": "Delete Credential",
   "Go back": "Go back",
   Refresh: "Refresh",
   "Copy to clipboard": "Copy to clipboard",
   "Previous month": "Previous month",
   "Next month": "Next month",
-  "Airbnb Integration": "Airbnb Integration",
   "Airbnb Gmail Integration": "Airbnb Gmail Integration",
-  "Booking.com Integration": "Booking.com Integration",
   "All Bookings": "All Bookings",
-  "Edit Booking.com Integration": "Edit Booking.com Integration",
-  "Add Booking.com Integration": "Add Booking.com Integration",
-  "Configure your Booking.com iCal feed settings":
-    "Configure your Booking.com iCal feed settings",
   "Guest Information": "Guest Information",
   "Booking Details": "Booking Details",
   "Financial Details": "Financial Details",
-  "Gmail Account": "Gmail Account",
-  "Enter Booking.com hotel ID": "Enter Booking.com hotel ID",
-  "Enter iCal feed URL for calendar sync":
-    "Enter iCal feed URL for calendar sync",
-  "Get this from your Booking.com extranet under Calendar sync":
-    "Get this from your Booking.com extranet under Calendar sync",
-  "Manage Booking.com iCal connections": "Manage Booking.com iCal connections",
-  "No Booking.com integrations configured":
-    "No Booking.com integrations configured",
-  "Add a Booking.com iCal feed to sync your reservations":
-    "Add a Booking.com iCal feed to sync your reservations",
-  "Integration Name": "Integration Name",
-  "Sync Enabled": "Sync Enabled",
-  "Last Used": "Last Used",
-  "Connect your Gmail account to automatically parse Airbnb booking confirmation emails":
-    "Connect your Gmail account to automatically parse Airbnb booking confirmation emails",
-  "Last sync": "Last sync",
-  "Sync Now": "Sync Now",
-  Disconnect: "Disconnect",
   "Accommodation Service": "Accommodation Service",
-  "Manage your accommodation bookings and platform integrations":
-    "Manage your accommodation bookings and platform integrations",
-  "Add Booking.com": "Add Booking.com",
-  "Enter environment tax": "Enter environment tax",
+  "Enter the tax for this stay": "Enter the tax for this stay",
   "Enter cleaning fee": "Enter cleaning fee",
   "Enter service fee": "Enter service fee",
   "Enter platform fee": "Enter platform fee",
@@ -2524,16 +2433,11 @@ export const en: Record<string, string> = {
     '" will be permanently removed. You will no longer be able to sign in with it.',
   "6 one-time recovery codes for emergency access":
     "6 one-time recovery codes for emergency access",
-  "Accommodation data and integrations are currently unavailable.":
-    "Accommodation data and integrations are currently unavailable.",
-  "Active Integrations": "Active Integrations",
   "Active Items": "Active Items",
   "Add Inventory Item": "Add Inventory Item",
   "Add Passkey": "Add Passkey",
   "Add categories to organize your inventory items":
     "Add categories to organize your inventory items",
-  "Add your first booking or connect integrations to start importing reservations.":
-    "Add your first booking or connect integrations to start importing reservations.",
   "Add your first customer to start tracking relationships and sales history.":
     "Add your first customer to start tracking relationships and sales history.",
   "Add your first supplier to start building procurement workflows.":
@@ -2628,7 +2532,6 @@ export const en: Record<string, string> = {
   "Failed to add item": "Failed to add item",
   "Failed to add passkey": "Failed to add passkey",
   "Failed to adjust stock": "Failed to adjust stock",
-  "Failed to connect Gmail": "Failed to connect Gmail",
   "Failed to delete category": "Failed to delete category",
   "Failed to delete item": "Failed to delete item",
   "Failed to delete passkey": "Failed to delete passkey",
@@ -2663,7 +2566,6 @@ export const en: Record<string, string> = {
   "In Stock": "In Stock",
   Initial: "Initial",
   Insights: "Insights",
-  "Invalid Gmail OAuth redirect URL": "Invalid Gmail OAuth redirect URL",
   "Invalid username": "Invalid username",
   "Inventory Categories": "Inventory Categories",
   "Inventory Value": "Inventory Value",
@@ -2699,7 +2601,6 @@ export const en: Record<string, string> = {
   "New Stock": "New Stock",
   "New Stock Level": "New Stock Level",
   "New stock": "New stock",
-  No: "No",
   "No bills have been recorded yet.": "No bills have been recorded yet.",
   "No bookings available": "No bookings available",
   "No category": "No category",
@@ -2847,7 +2748,6 @@ export const en: Record<string, string> = {
     "Suppliers, daily sales and bills in one view",
   "Switch between high-level revenue signals and granular customer transaction history.":
     "Switch between high-level revenue signals and granular customer transaction history.",
-  "Sync completed successfully": "Sync completed successfully",
   Synced: "Synced",
   "The booking you are editing was deleted by another session.":
     "The booking you are editing was deleted by another session.",
@@ -2910,7 +2810,6 @@ export const en: Record<string, string> = {
   "Verify Authenticator": "Verify Authenticator",
   "View and manage your customer profiles and purchase history.":
     "View and manage your customer profiles and purchase history.",
-  Yes: "Yes",
   "Your profile has been updated successfully.":
     "Your profile has been updated successfully.",
   "e.g. MacBook Touch ID, YubiKey": "e.g. MacBook Touch ID, YubiKey",
@@ -3972,10 +3871,6 @@ export const en: Record<string, string> = {
     "Signup failed. Please refresh the page and try again.",
   "Create your organization first to unlock bookings and platform integrations.":
     "Create your organization first to unlock bookings and platform integrations.",
-  "Collapse Booking.com Integration": "Collapse Booking.com Integration",
-  "Expand Booking.com Integration": "Expand Booking.com Integration",
-  "Collapse Airbnb Integration": "Collapse Airbnb Integration",
-  "Expand Airbnb Integration": "Expand Airbnb Integration",
   "Loading bookings": "Loading bookings",
   "Booking records are being prepared.": "Booking records are being prepared.",
   "Create your organization first to start building customer records and sales history.":
@@ -4167,12 +4062,7 @@ export const en: Record<string, string> = {
   "Collapse recurring expenses": "Collapse recurring expenses",
   "Expand recurring expenses": "Expand recurring expenses",
   "Failed to regenerate backup codes": "Failed to regenerate backup codes",
-  "Failed to load credentials": "Failed to load credentials",
-  "Airbnb credential not found": "Airbnb credential not found",
   "No sales recorded in this quarter.": "No sales recorded in this quarter.",
-  "Please review integration details": "Please review integration details",
-  "Manage booking data, platform sync and accommodation operations.":
-    "Manage booking data, platform sync and accommodation operations.",
   "Create your organization first to unlock inventory items, categories and stock movement tracking.":
     "Create your organization first to unlock inventory items, categories and stock movement tracking.",
   "Drag to resize this column. Double-click to auto-fit.":
@@ -4253,8 +4143,6 @@ export const en: Record<string, string> = {
   "Invalid supplier payment method": "Invalid supplier payment method",
   "Invalid supplier payment terms": "Invalid supplier payment terms",
   "Invalid stock movement type": "Invalid stock movement type",
-  "Invalid platform": "Invalid platform",
-  "Invalid Gmail sync interval": "Invalid Gmail sync interval",
   "POS amount cannot be negative": "POS amount cannot be negative",
   "Total amount cannot be negative": "Total amount cannot be negative",
   "Register amount cannot be negative": "Register amount cannot be negative",
@@ -4321,33 +4209,6 @@ export const en: Record<string, string> = {
     "Last name must not exceed 100 characters",
   "All password fields are required": "All password fields are required",
   "Password too long": "Password too long",
-  "Integration name is required": "Integration name is required",
-  "Integration name must not exceed 200 characters":
-    "Integration name must not exceed 200 characters",
-  "API key is too long": "API key is too long",
-  "API secret is too long": "API secret is too long",
-  "API endpoint must not exceed 2000 characters":
-    "API endpoint must not exceed 2000 characters",
-  "Invalid API endpoint URL": "Invalid API endpoint URL",
-  "Property ID must not exceed 100 characters":
-    "Property ID must not exceed 100 characters",
-  "Hotel or property ID must not exceed 100 characters":
-    "Hotel or property ID must not exceed 100 characters",
-  "Invalid iCal feed URL": "Invalid iCal feed URL",
-  "Sync frequency must be a whole number":
-    "Sync frequency must be a whole number",
-  "Sync frequency must be at least 1 hour":
-    "Sync frequency must be at least 1 hour",
-  "Sync frequency must not exceed 168 hours":
-    "Sync frequency must not exceed 168 hours",
-  "Sync lookback must be a whole number":
-    "Sync lookback must be a whole number",
-  "Sync lookback cannot be negative": "Sync lookback cannot be negative",
-  "Sync lookback is too large": "Sync lookback is too large",
-  "Sync lookahead must be a whole number":
-    "Sync lookahead must be a whole number",
-  "Sync lookahead cannot be negative": "Sync lookahead cannot be negative",
-  "Sync lookahead is too large": "Sync lookahead is too large",
   "VIN must be 17 characters": "VIN must be 17 characters",
   "License plate must not exceed 15 characters":
     "License plate must not exceed 15 characters",
