@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -142,7 +142,10 @@ describe("CustomerDialog local-first submit", () => {
         full_name: "Instant Customer",
       }),
     );
-    expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
+    // While it saves, the button keeps its name, reports busy and takes no second click.
+    const saving = within(screen.getByRole("dialog")).getByRole("button", { name: "Add Customer" });
+    expect(saving).toBeDisabled();
+    expect(saving).toHaveAttribute("aria-busy", "true");
     expect(onClose).not.toHaveBeenCalled();
 
     resolveLocalCommit({

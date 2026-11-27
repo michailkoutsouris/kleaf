@@ -266,17 +266,24 @@ const CustomersTable = ({
     });
   };
 
-  const confirmDelete = async ({ cascade }: { cascade: boolean }) => {
-    if (!deleteDialog.customerId) return;
+  // The row being deleted steps back at once (DataTable's pending rows) and
+  // stays so until the list is read again without it; a refusal brings it back.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
 
+  const confirmDelete = async ({ cascade }: { cascade: boolean }) => {
+    const customerId = deleteDialog.customerId;
+    if (!customerId) return;
+
+    setPendingRowIds(new Set([customerId]));
     try {
-      await deleteCustomer(deleteDialog.customerId, cascade);
+      await deleteCustomer(customerId, cascade);
       toast({
         title: t("Changes saved"),
         description: t("Customer deleted successfully"),
       });
       onUpdate();
     } catch {
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete"),
         description: t("Failed to delete customer"),
@@ -870,6 +877,7 @@ const CustomersTable = ({
         <DataTable
           table={customerTable}
           summaryLabel={t("customers")}
+          pendingRowIds={pendingRowIds}
           onRowClick={(customer) => navigate(getCustomerDetailPath(customer.id))}
         >
           {toolbar}

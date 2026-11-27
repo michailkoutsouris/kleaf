@@ -1,19 +1,12 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
-  Building2,
   CalendarDays,
-  ChevronRight,
-  Landmark,
-  Mail,
-  NotebookPen,
   Pencil,
-  Phone,
   ShoppingCart,
   Sparkles,
   X,
-  type LucideIcon,
 } from "@/components/ui/phosphor-icons";
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
@@ -50,7 +43,6 @@ import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { updateCustomerAvatar, type Customer, type CustomerSaleRecord } from "@/lib/storage";
-import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
 import { formatPhoneDisplayValue, normalizePhoneToE164 } from "@/shared/phone";
 
