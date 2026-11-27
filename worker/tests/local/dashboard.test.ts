@@ -75,4 +75,33 @@ describe("the dashboard's page data", () => {
     ]);
     expect(dashboard.settings).toMatchObject({ baseRegisterAmount: 100 });
   });
+
+  it("never adds up unpaid expenses in two currencies (STA-16)", async () => {
+    const { service } = await freshBusinessFile();
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
+    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Landlord" });
+    const expense = (subtotal: number, currency?: string) =>
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, subtotal, ...(currency ? { currency } : {}) });
+    const rent = await expense(800);
+    const hosting = await expense(30, "USD");
+    await expense(20, "USD");
+
+    const dashboard = await call(service, "pageData.getDashboardPageData");
+
+    expect(dashboard.metrics).toMatchObject({
+      totalBills: 3,
+      unpaidAmount: 800, // the business currency's
+      unpaidByCurrency: [
+        { currency: "EUR", amount: 800 },
+        { currency: "USD", amount: 50 },
+      ],
+    });
+    expect(dashboard.bills).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: rent.id, currency: "EUR" }),
+        expect.objectContaining({ id: hosting.id, currency: "USD" }),
+      ]),
+    );
+  });
 });

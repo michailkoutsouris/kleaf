@@ -9,7 +9,7 @@ import { settingsHandlers } from "./settings";
 import { supplierHandlers } from "./suppliers";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
-type Bill = { amount: number; paidAmount: number; status: string };
+type Bill = { amount: number; paidAmount: number; status: string; currency: string | null };
 type ClosureView = { id: string; date: string; cardSales: number; totalSales: number; closingCash: number; openingCash: number; createdAt: number; updatedAt: number | null };
 type DaySale = ReturnType<typeof mapSale>;
 
@@ -30,14 +30,30 @@ function mapSale(c: ClosureView) {
   };
 }
 
-/** `today` is the business date: today's, this month's and last month's sales are the business time zone's. */
-function dashboardMetrics(bills: Bill[], sales: DaySale[], today: string) {
+/** What is still unpaid, one total per currency: amounts in two currencies are never added. */
+function unpaidByCurrency(bills: Bill[]) {
+  const totals = new Map<string | null, number>();
+  for (const b of bills) {
+    if (b.status !== "paid") totals.set(b.currency, (totals.get(b.currency) ?? 0) + Math.max(0, b.amount - b.paidAmount));
+  }
+  return [...totals]
+    .map(([currency, amount]) => ({ currency, amount: r2(amount) }))
+    .sort((a, b) => String(a.currency).localeCompare(String(b.currency)));
+}
+
+/**
+ * `today` is the business date: today's, this month's and last month's sales are the business time zone's.
+ * `unpaidAmount` is the business currency's; `unpaidByCurrency` has every currency's.
+ */
+function dashboardMetrics(bills: Bill[], sales: DaySale[], today: string, currency: string | null) {
   const month = today.slice(0, 7);
   const lastMonth = addMonths(`${month}-01`, -1).slice(0, 7);
   const sum = (rows: DaySale[]) => r2(rows.reduce((s, x) => s + x.totalAmount, 0));
+  const unpaid = unpaidByCurrency(bills);
   return {
     totalBills: bills.length,
-    unpaidAmount: r2(bills.reduce((s, b) => (b.status === "paid" ? s : s + Math.max(0, b.amount - b.paidAmount)), 0)),
+    unpaidAmount: unpaid.find((u) => u.currency === currency)?.amount ?? 0,
+    unpaidByCurrency: unpaid,
     todaySales: sum(sales.filter((x) => x.date === today)),
     yesterdaySales: sum(sales.filter((x) => x.date === addDays(today, -1))),
     monthSales: sum(sales.filter((x) => x.date.startsWith(month))),
@@ -62,7 +78,7 @@ const getDashboardPageData: RpcHandler = async (ctx) => {
     bills,
     sales,
     settings: { baseRegisterAmount: settings.baseRegisterAmount, currency: settings.currency },
-    metrics: dashboardMetrics(bills, sales, businessToday(ctx.session)),
+    metrics: dashboardMetrics(bills, sales, businessToday(ctx.session), settings.currency),
   };
 };
 
