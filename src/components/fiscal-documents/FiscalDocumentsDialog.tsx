@@ -106,7 +106,6 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <FormDialogShell
-        module="invoicing"
         title={t("Recorded fiscal documents")}
         description={
           <>

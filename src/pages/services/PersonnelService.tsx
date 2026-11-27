@@ -13,7 +13,6 @@ import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import PersonnelTable from "@/components/personnel/PersonnelTable";
 import { ShiftsSection } from "@/components/personnel/ShiftsSection";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -137,15 +136,11 @@ const PersonnelService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.personnel}
-        kicker={t("Manage active personnel and workforce compliance")}
         title={t("Working Personnel")}
-        description={t("Personnel directory, official ESCO titles, employment details, and compliance-ready records.")}
         showInitialSkeleton={isInitialLoading}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
           />
         }
         metrics={

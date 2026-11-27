@@ -166,7 +166,6 @@ export function BillDetailDialog({
         actions={[]}
       >
         <FormDialogShell
-          module="suppliers-orders"
           contentClassName="sm:max-w-2xl"
           allowDismiss
         >
@@ -191,7 +190,6 @@ export function BillDetailDialog({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="suppliers-orders"
         contentClassName="sm:max-w-2xl"
         allowDismiss
         title={

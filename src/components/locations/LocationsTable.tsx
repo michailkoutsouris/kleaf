@@ -40,7 +40,6 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTableCodeText } from "@/components/ui/data-table-content";
-import { ACTION_ACCENTS } from "@/components/ui/actions-dialog";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { LOCATION_TYPE_LABELS } from "@/components/locations/LocationDialog";
 import { copyText } from "@/lib/desktop";
@@ -62,19 +61,19 @@ const typeLabel = (type: string) =>
   t(LOCATION_TYPE_LABELS[type as LocationType] ?? type);
 
 /* ── Type chips ────────────────────────────────────────────────────────
-   Colour lives on the chip only (ACTION_ACCENTS vocabulary); the same
-   icons feed the faceted filter options. */
+   A location's type is not a status, so its chip is neutral: the icon
+   tells the types apart. The same icons feed the faceted filter options. */
 
 const TYPE_CHIP: Record<
   LocationType,
-  { icon: ComponentType<{ className?: string }>; accent: string }
+  { icon: ComponentType<{ className?: string }> }
 > = {
-  warehouse: { icon: Warehouse, accent: ACTION_ACCENTS.amber },
-  store: { icon: Storefront, accent: ACTION_ACCENTS.sky },
-  office: { icon: Building2, accent: ACTION_ACCENTS.violet },
-  garage: { icon: Car, accent: ACTION_ACCENTS.indigo },
-  site: { icon: MapPin, accent: ACTION_ACCENTS.emerald },
-  other: { icon: BuildingApartment, accent: ACTION_ACCENTS.slate },
+  warehouse: { icon: Warehouse },
+  store: { icon: Storefront },
+  office: { icon: Building2 },
+  garage: { icon: Car },
+  site: { icon: MapPin },
+  other: { icon: BuildingApartment },
 };
 
 /* ── Main table (DiceUI data-table composition, locations preview) ──── */
@@ -183,7 +182,7 @@ const LocationsTable = ({
         cell: ({ row }) => {
           const chip = TYPE_CHIP[row.original.type] ?? TYPE_CHIP.other;
           return (
-            <Badge icon={chip.icon} className={chip.accent}>
+            <Badge variant="secondary" icon={chip.icon}>
               {typeLabel(row.original.type)}
             </Badge>
           );

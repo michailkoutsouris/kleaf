@@ -81,7 +81,6 @@ export function TrackingDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <FormDialogShell
-        module="inventory"
         title={mode === "lot" ? t("Lot register") : t("Serial register")}
         description={`${item.name} (${item.sku})`}
         contentClassName="sm:max-w-2xl"

@@ -150,7 +150,6 @@ export function LocationDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <FormDialogShell
-        module="locations"
         title={location ? t("Edit location") : t("New location")}
         description={t("Warehouses, stores, offices and other business sites.")}
         contentClassName="sm:max-w-xl"

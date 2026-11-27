@@ -684,7 +684,6 @@ const RepairOrderDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="vehicles"
         contentClassName="max-w-4xl"
         title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}
       >

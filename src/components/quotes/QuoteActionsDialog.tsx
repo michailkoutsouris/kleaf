@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import {
-  ACTION_ACCENTS,
+  ACTION_TONES,
   ActionsDialog,
   type ActionsDialogOption,
 } from "@/components/ui/actions-dialog";
@@ -89,7 +89,7 @@ export function QuoteActionsDialog({
         {
           key: "send",
           icon: PaperPlaneRight,
-          accent: ACTION_ACCENTS.sky,
+          accent: ACTION_TONES.info,
           title: t("Mark as sent"),
           description: t("Record that you sent this quote to the customer."),
           enabled: status === "draft",
@@ -99,7 +99,7 @@ export function QuoteActionsDialog({
         {
           key: "accept",
           icon: CheckCircle2,
-          accent: ACTION_ACCENTS.emerald,
+          accent: ACTION_TONES.success,
           title: t("Accept & convert to sale"),
           description: t("Accept the quote and create a sale from its lines."),
           enabled: editable,
@@ -109,7 +109,7 @@ export function QuoteActionsDialog({
         {
           key: "decline",
           icon: CircleOff,
-          accent: ACTION_ACCENTS.rose,
+          accent: ACTION_TONES.danger,
           title: t("Mark as declined"),
           description: t("Record that the customer declined this quote."),
           enabled: editable,
@@ -128,7 +128,6 @@ export function QuoteActionsDialog({
     <ActionsDialog
       open={open}
       onClose={onClose}
-      module="quotes"
       loading={!quote}
       busy={busy}
       title={t("Quote actions")}

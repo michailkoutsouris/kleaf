@@ -8,7 +8,6 @@ import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -354,15 +353,11 @@ const SalesService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.sales}
-        kicker={t("Revenue and customer transactions")}
         title={t("Sales")}
-        description={t("Monitor revenue, transaction volume, and customer purchase history in one place.")}
         showInitialSkeleton={showInitialSkeleton}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
           />
         }
         metrics={

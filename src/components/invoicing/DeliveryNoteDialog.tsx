@@ -105,7 +105,6 @@ export function DeliveryNoteDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <FormDialogShell
-        module="invoicing"
         title={t("Issue delivery note")}
         description={t(
           "A numbered transport document issued before the goods move.",

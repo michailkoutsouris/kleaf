@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { ACTION_TONES } from "@/components/ui/actions-dialog";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -134,8 +135,8 @@ export function NeedsAttentionCard() {
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border ${
                         r.severity === "warning"
-                          ? "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-500"
-                          : "border-[rgb(var(--korvin-page-accent-rgb)_/_0.2)] bg-[rgb(var(--korvin-page-accent-rgb)_/_0.1)] text-[rgb(var(--korvin-page-accent-rgb))]"
+                          ? ACTION_TONES.warning
+                          : ACTION_TONES.neutral
                       }`}
                     >
                       <Icon className="h-4 w-4" />

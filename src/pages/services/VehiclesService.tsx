@@ -10,7 +10,6 @@ import {
 
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -284,19 +283,11 @@ const VehiclesService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.vehicles}
-        kicker={t(
-          "Service shop, garage, dealership and rentals — in one operation",
-        )}
         title={t("Vehicles")}
-        description={t(
-          "Manage vehicles, repair orders, appointments, sales listings and rentals",
-        )}
         showInitialSkeleton={isInitialLoading}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
           />
         }
         metrics={

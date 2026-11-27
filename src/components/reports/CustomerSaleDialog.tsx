@@ -557,7 +557,6 @@ const CustomerSaleDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="sales"
         contentClassName="max-w-4xl"
         title={sale ? t("Edit Customer Sale") : t("Record Customer Sale")}
       >

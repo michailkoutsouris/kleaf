@@ -141,7 +141,6 @@ export function ExportReportsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <FormDialogShell
-        module="reports"
         title={t("Export reports")}
         description={t("Only saved reports can be exported")}
         contentClassName="sm:max-w-lg"

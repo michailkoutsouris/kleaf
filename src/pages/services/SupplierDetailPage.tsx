@@ -39,7 +39,6 @@ import {
   getSupplierTypeMeta,
 } from "@/components/suppliers/supplier-ui";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -304,7 +303,6 @@ const SupplierDetailPage = () => {
   if (!hasValidSupplierId) {
     return (
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.suppliersOrders}
         title={t("Suppliers & Orders")}
         breadcrumbs={breadcrumb}
         showFatalError
@@ -323,7 +321,6 @@ const SupplierDetailPage = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.suppliersOrders}
         breadcrumbs={breadcrumb}
         title={
           supplier ? (
@@ -385,8 +382,6 @@ const SupplierDetailPage = () => {
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
-            contentHeightClassName="h-[540px]"
           />
         }
         showFatalError={

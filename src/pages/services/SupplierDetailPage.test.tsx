@@ -39,7 +39,6 @@ vi.mock("@/components/ui/value-line-bar-chart", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: { "suppliers-orders": "none" },
   ServicePageShell: ({ title, children, showFatalError, fatalErrorTitle }: { title?: ReactNode; children?: ReactNode; showFatalError?: boolean; fatalErrorTitle?: ReactNode }) => (
     <div>
       <h1>{title}</h1>

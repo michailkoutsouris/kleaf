@@ -37,7 +37,6 @@ import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -365,17 +364,11 @@ const InventoryService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.inventory}
-        kicker={t("Manage your inventory items and stock levels")}
         title={t("Inventory")}
-        description={t(
-          "Stock visibility, movement history and replenishment actions are preserved with clearer card grouping.",
-        )}
         showInitialSkeleton={showInitialSkeleton}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={5}
-            metricsGridClassName="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
           />
         }
         metrics={

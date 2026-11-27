@@ -215,7 +215,6 @@ export default function ClosureDialog({
       <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
         <FormDialogShell
           title={closure ? t("Edit closure") : t("Add closure")}
-          titleIcon={<PauseCircle />}
           contentClassName="max-w-2xl"
         >
           <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">

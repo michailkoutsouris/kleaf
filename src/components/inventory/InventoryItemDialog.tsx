@@ -624,7 +624,6 @@ const InventoryItemDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="inventory"
         contentClassName="max-w-4xl"
         title={item ? t("Edit Inventory Item") : t("Add Inventory Item")}
       >

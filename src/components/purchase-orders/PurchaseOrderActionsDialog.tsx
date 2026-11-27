@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from "react";
 
 import {
-  ACTION_ACCENTS,
+  ACTION_TONES,
   ActionsDialog,
   type ActionsDialogOption,
 } from "@/components/ui/actions-dialog";
@@ -62,42 +62,42 @@ interface PurchaseOrderActionsDialogProps {
 const STATUS_ACTIONS: Array<{
   target: PurchaseOrderStatus;
   icon: ComponentType<{ className?: string }>;
-  color: keyof typeof ACTION_ACCENTS;
+  color: keyof typeof ACTION_TONES;
   title: string;
   description: string;
 }> = [
   {
     target: "pending",
     icon: PaperPlaneRight,
-    color: "amber",
+    color: "warning",
     title: "Mark as pending",
     description: "Move the order into the pending queue.",
   },
   {
     target: "approved",
     icon: CheckCircle2,
-    color: "emerald",
+    color: "success",
     title: "Mark as approved",
     description: "Approve the order so it can be placed and received.",
   },
   {
     target: "ordered",
     icon: PaperPlaneRight,
-    color: "sky",
+    color: "info",
     title: "Mark as ordered",
     description: "Record that the order was placed with the supplier.",
   },
   {
     target: "closed",
     icon: CheckCircle2,
-    color: "indigo",
+    color: "info",
     title: "Close order",
     description: "Close a fully received order.",
   },
   {
     target: "draft",
     icon: ArrowLeft,
-    color: "slate",
+    color: "neutral",
     title: "Return to draft",
     description: "Send the order back to draft for edits.",
   },
@@ -129,7 +129,7 @@ export function PurchaseOrderActionsDialog({
         {
           key: "approve",
           icon: ShieldCheck,
-          accent: ACTION_ACCENTS.emerald,
+          accent: ACTION_TONES.success,
           title: t("Approve order"),
           description: t(
             "Approve this order so it can advance and receive stock.",
@@ -143,7 +143,7 @@ export function PurchaseOrderActionsDialog({
         {
           key: "receive",
           icon: PackageCheck,
-          accent: ACTION_ACCENTS.violet,
+          accent: ACTION_TONES.neutral,
           title: t("Receive items"),
           description: t("Record received quantities and add the stock."),
           enabled: canReceive,
@@ -157,7 +157,7 @@ export function PurchaseOrderActionsDialog({
     ? STATUS_ACTIONS.map((action) => ({
         key: `status-${action.target}`,
         icon: action.icon,
-        accent: ACTION_ACCENTS[action.color],
+        accent: ACTION_TONES[action.color],
         title: t(action.title),
         description: t(action.description),
         enabled: availableStatuses.includes(action.target),
@@ -180,7 +180,6 @@ export function PurchaseOrderActionsDialog({
     <ActionsDialog
       open={open}
       onClose={onClose}
-      module="suppliers-orders"
       loading={!order}
       busy={busy}
       title={t("Order actions")}

@@ -149,7 +149,6 @@ const InvoiceDraftDialog = ({
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
       <FormDialogShell
-        module="invoicing"
         title={createdInvoice ? (createdInvoice.documentNumber ? t("Invoice created") : t("Draft saved")) : title}
         description={
           createdInvoice

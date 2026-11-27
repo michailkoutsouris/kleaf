@@ -324,7 +324,6 @@ const RentalAgreementDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="vehicles"
         contentClassName="max-w-3xl"
         title={isEdit ? t("Edit Rental") : t("Add Rental")}
       >

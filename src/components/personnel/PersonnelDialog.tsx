@@ -265,7 +265,6 @@ const PersonnelDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="personnel"
         contentClassName="max-w-3xl"
         title={personnel ? t("Edit Personnel") : t("Add Personnel")}
       >

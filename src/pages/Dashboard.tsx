@@ -12,9 +12,7 @@ import {
   TrendingUp,
 } from "@/components/ui/phosphor-icons";
 
-import { useSetPageBackground } from "@/context/PageBackgroundContext";
 import PageTransition from "@/components/PageTransition";
-import { NEUTRAL_PAGE_ACCENT } from "@/components/services/ServicePageShell";
 import { businessTodayDate, formatDate, formatLocale, numberFormat, useBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
@@ -25,7 +23,8 @@ import {
   type Supplier,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { PageHeader } from "@/components/ui/glass";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -429,10 +428,6 @@ const DashboardSkeleton = () => (
 );
 
 const Dashboard = () => {
-  // Layout is hoisted above the routes (App.tsx); register the page accent
-  // through the page-background context so the persistent <main> picks it up.
-  useSetPageBackground(NEUTRAL_PAGE_ACCENT);
-
   const { data: businessProfile } = useRpcQuery<BusinessProfile>(
     api.businessProfile.getBusinessProfile,
   );
@@ -709,10 +704,8 @@ const Dashboard = () => {
     <>
       <PageTransition>
         <div className="korvin-page">
-          <PageHeader
-            description={t("Overview of your business metrics")}
-            title={greeting}
-          />
+          <PageHeader title={t("Dashboard")} />
+          <SectionHeader title={greeting} description={t("Overview of your business metrics")} />
 
           {/* Errors are handled by Convex provider */}
 

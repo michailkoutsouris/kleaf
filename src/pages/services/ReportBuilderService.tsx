@@ -17,7 +17,6 @@ import {
 import { ExportReportsDialog } from "@/components/reports/ExportReportsDialog";
 import { SaveReportDialog } from "@/components/reports/SaveReportDialog";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -489,10 +488,7 @@ export default function ReportBuilderService() {
 
   return (
     <ServicePageShell
-      backgroundClassName={OPERATION_PAGE_ACCENTS.reports}
-      kicker={t("Operations")}
       title={t("Reports")}
-      description={t("Build charts and export from your business data")}
       showInitialSkeleton={catalogLoading && !catalog}
       initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
       metrics={

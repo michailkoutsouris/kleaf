@@ -45,7 +45,6 @@ import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { Badge } from "@/components/ui/badge";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -687,17 +686,11 @@ const InvoicingService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.invoicing}
-        kicker={t("Generated invoice documents")}
         title={t("Invoicing")}
-        description={t(
-          "Preview, download and remove generated invoice snapshots.",
-        )}
         showInitialSkeleton={isInitialLoading}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
           />
         }
         metrics={

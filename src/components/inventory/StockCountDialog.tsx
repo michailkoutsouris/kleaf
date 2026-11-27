@@ -95,7 +95,6 @@ const StockCountDialog = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <FormDialogShell
-        module="inventory"
         contentClassName="max-w-xl"
         title={t("Stock Count")}
         description={

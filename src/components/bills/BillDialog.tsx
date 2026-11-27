@@ -208,7 +208,6 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="invoicing"
         contentClassName="max-w-xl"
         title={bill ? t("Edit Bill") : t("Add Bill")}
       >

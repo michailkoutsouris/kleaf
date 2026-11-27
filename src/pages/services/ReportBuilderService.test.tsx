@@ -39,7 +39,6 @@ vi.mock("@/components/services/ServicePageShell", () => ({
     </div>
   ),
   ServicePageInitialSkeleton: () => <div data-testid="skeleton" />,
-  OPERATION_PAGE_ACCENTS: { reports: "" },
 }));
 
 import ReportBuilderService from "@/pages/services/ReportBuilderService";

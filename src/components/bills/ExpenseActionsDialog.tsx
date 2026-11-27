@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from "react";
 
 import {
-  ACTION_ACCENTS,
+  ACTION_TONES,
   ActionsDialog,
 } from "@/components/ui/actions-dialog";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -39,21 +39,21 @@ const OPTIONS: Array<{
   {
     value: "unpaid",
     icon: CircleOff,
-    accent: ACTION_ACCENTS.rose,
+    accent: ACTION_TONES.danger,
     title: "Mark as unpaid",
     description: "Nothing has been paid yet.",
   },
   {
     value: "partially_paid",
     icon: Wallet,
-    accent: ACTION_ACCENTS.amber,
+    accent: ACTION_TONES.warning,
     title: "Mark as partially paid",
     description: "Record the amount paid so far.",
   },
   {
     value: "paid",
     icon: CheckCircle2,
-    accent: ACTION_ACCENTS.emerald,
+    accent: ACTION_TONES.success,
     title: "Mark as paid",
     description: "The expense is fully paid.",
   },
@@ -151,7 +151,6 @@ export function ExpenseActionsDialog({
     <ActionsDialog
       open={open}
       onClose={onClose}
-      module="suppliers-orders"
       loading={!bill}
       busy={saving}
       title={t("Manage payment")}

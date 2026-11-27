@@ -67,7 +67,6 @@ import {
   type QuoteStatus,
 } from "@/lib/quotes-storage";
 
-const QUOTES_ACCENT = "korvin-page-accent korvin-page-accent-quotes";
 
 const STATUS_LABELS: Record<QuoteStatus, string> = {
   draft: "Draft",
@@ -475,17 +474,11 @@ const QuotesService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={QUOTES_ACCENT}
-        kicker={t("Sales offers")}
         title={t("Quotes")}
-        description={t(
-          "Prepare price offers for customers and convert accepted ones into sales.",
-        )}
         showInitialSkeleton={isPending}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
           />
         }
         metrics={

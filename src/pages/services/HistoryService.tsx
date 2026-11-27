@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -499,16 +498,7 @@ const HistoryService = () => {
 
   return (
     <ServicePageShell
-      kicker={
-        entries.length > 0
-          ? `${entries.length} ${entries.length === 1 ? t("action") : t("actions")}`
-          : undefined
-      }
       title={t("History")}
-      description={t(
-        "Every action taken in your organization. Owners and admins can reverse a change when nothing depends on it.",
-      )}
-      backgroundClassName={OPERATION_PAGE_ACCENTS.history}
       showInitialSkeleton={isInitialLoading && entries.length === 0}
       initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
       metrics={

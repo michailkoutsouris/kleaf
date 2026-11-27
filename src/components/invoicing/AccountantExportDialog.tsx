@@ -76,7 +76,6 @@ export function AccountantExportDialog({
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
       <FormDialogShell
-        module="invoicing"
         title={t("Accountant export")}
         description={t("Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.")}
         contentClassName="sm:max-w-2xl"

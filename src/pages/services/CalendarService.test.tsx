@@ -72,9 +72,6 @@ vi.mock("@/hooks/use-toast", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: {
-    calendar: "calendar-accent",
-  },
   ServicePageShell: ({
     metrics,
     children,

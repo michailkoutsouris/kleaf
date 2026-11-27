@@ -394,7 +394,6 @@ const AppointmentDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="appointments"
         contentClassName="max-w-2xl"
         title={isEdit ? t("Edit Appointment") : t("Add Appointment")}
       >

@@ -49,9 +49,6 @@ vi.mock("@/components/DeleteConfirmDialog", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: {
-    productsServices: "none",
-  },
   ServicePageShell: ({
     metrics,
     children,

@@ -57,7 +57,6 @@ import {
 } from "@/components/ui/collapsible";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -898,12 +897,7 @@ const ProductsServices = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.productsServices}
-        kicker={t("Catalog and template management")}
         title={t("Products & Services")}
-        description={t(
-          "Browse official template references, then curate your own catalog for fast POS entry.",
-        )}
         showInitialSkeleton={showInitialSkeleton}
         initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
         metrics={

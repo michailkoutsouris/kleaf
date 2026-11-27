@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/settings-panel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PageHeader } from "@/components/ui/glass";
+import { PageHeader } from "@/components/ui/page-header";
 import { formatMoney } from "@/shared/currency";
 
 const EMPTY_PROFILE: BusinessProfile = {

@@ -367,7 +367,6 @@ export default function RecurringExpensesPanel({
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <FormDialogShell
-          module="suppliers-orders"
           contentClassName="max-w-3xl"
           title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
         >

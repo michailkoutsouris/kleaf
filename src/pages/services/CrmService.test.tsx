@@ -51,7 +51,6 @@ vi.mock("@/components/customers/CustomerDialog", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: { crm: "" },
   ServicePageInitialSkeleton: () => null,
   ServicePageShell: ({ metrics, children }: { metrics?: ReactNode; children?: ReactNode }) => (
     <div>

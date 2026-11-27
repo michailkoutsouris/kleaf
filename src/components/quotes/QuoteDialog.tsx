@@ -343,7 +343,6 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="quotes"
         contentClassName="sm:max-w-3xl"
         title={quote ? t("Edit quote") : t("New quote")}
         description={t("A sales offer you can convert into a sale once accepted.")}

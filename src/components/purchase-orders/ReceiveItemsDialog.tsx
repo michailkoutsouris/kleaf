@@ -277,7 +277,6 @@ const ReceiveItemsDialog = ({
       onOpenChange={onClose}
     >
       <FormDialogShell
-        module="suppliers-orders"
         contentClassName="max-w-3xl"
         title={
           <span className="flex items-center gap-2">

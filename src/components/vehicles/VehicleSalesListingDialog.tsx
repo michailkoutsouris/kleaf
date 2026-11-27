@@ -259,7 +259,6 @@ const VehicleSalesListingDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="vehicles"
         contentClassName="max-w-3xl"
         title={isEdit ? t("Edit Listing") : t("Add Listing")}
       >

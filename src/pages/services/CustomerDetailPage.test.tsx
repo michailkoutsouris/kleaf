@@ -46,9 +46,6 @@ vi.mock("@/components/ui/value-line-bar-chart", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: {
-    customers: "none",
-  },
   ServicePageShell: ({
     breadcrumbs,
     title,

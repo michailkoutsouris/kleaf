@@ -254,7 +254,6 @@ const BookingDialog = ({
       onOpenChange={onClose}
     >
       <FormDialogShell
-        module="accommodation"
         contentClassName="max-w-3xl"
         title={booking ? t("Edit Booking") : t("Add Booking")}
       >

@@ -10,7 +10,6 @@ import { useSearchParams } from "react-router-dom";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -214,7 +213,6 @@ function NewLeadActivityDialog({
 
   return (
     <FormDialogShell
-      module="crm"
       title={t("New activity")}
       contentClassName="sm:max-w-xl"
     >
@@ -656,15 +654,11 @@ export default function CrmService() {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.crm}
-        kicker={t("Track sales leads through the pipeline")}
         title={t("CRM")}
-        description={t("Leads, follow-ups and an activity log — from first contact to customer.")}
         showInitialSkeleton={isPending}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
           />
         }
         metrics={
@@ -1078,7 +1072,6 @@ export default function CrmService() {
       >
         {form ? (
           <FormDialogShell
-            module="crm"
             title={form.id ? t("Edit lead") : t("New lead")}
             contentClassName="max-w-2xl"
           >
@@ -1312,7 +1305,6 @@ export default function CrmService() {
       >
         {timelineLead ? (
           <FormDialogShell
-            module="crm"
             title={timelineLead.title}
             description={`${t("Activity log")} · ${t(
               PIPELINE.find((item) => item.stage === timelineLead.stage)?.label ??

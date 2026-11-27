@@ -107,7 +107,6 @@ const StockTransferDialog = ({
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <FormDialogShell
-        module="inventory"
         title={t("Transfer stock")}
         description={`${item.name} (${item.sku})`}
         contentClassName="sm:max-w-lg"

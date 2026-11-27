@@ -317,7 +317,6 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <FormDialogShell
-        module={kind.module}
         title={t(kind.title)}
         description={t(
           "Choose a CSV file (UTF-8, separated by commas or semicolons) or an Excel workbook (.xlsx) of up to {{size}} MB and {{rows}} rows. Its first row must name the columns.",

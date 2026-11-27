@@ -534,7 +534,6 @@ const PurchaseOrderDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="suppliers-orders"
         contentClassName="max-w-4xl"
         title={
           isEditing

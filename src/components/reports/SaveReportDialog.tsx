@@ -39,7 +39,6 @@ export function SaveReportDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <FormDialogShell
-        module="reports"
         title={isEditing ? t("Update report") : t("Save report")}
         description={t("Report configuration")}
         contentClassName="sm:max-w-lg"

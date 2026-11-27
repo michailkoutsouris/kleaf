@@ -159,7 +159,6 @@ export function PurchaseOrderDetailDialog({
         actions={[]}
       >
         <FormDialogShell
-          module="suppliers-orders"
           contentClassName="sm:max-w-2xl"
           allowDismiss
         >
@@ -212,7 +211,6 @@ export function PurchaseOrderDetailDialog({
       actions={actions}
     >
       <FormDialogShell
-        module="suppliers-orders"
         contentClassName="sm:max-w-2xl"
         allowDismiss
         title={

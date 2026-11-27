@@ -37,9 +37,6 @@ vi.mock("@/components/reports/CustomerSaleDialog", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: {
-    sales: "none",
-  },
   ServicePageShell: ({
     metrics,
     children,

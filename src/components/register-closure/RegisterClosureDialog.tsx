@@ -366,7 +366,6 @@ const RegisterClosureDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="register-closure"
         title={isEdit ? t("Edit Register Closure") : t("New Register Closure")}
         contentClassName="sm:max-w-2xl"
       >

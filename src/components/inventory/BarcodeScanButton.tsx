@@ -215,7 +215,6 @@ const BarcodeScannerDialog = ({
       }}
     >
       <FormDialogShell
-        module="inventory"
         contentClassName="max-w-md"
         title={t("Scan barcode")}
         description={t("Point the camera at the barcode.")}

@@ -166,7 +166,6 @@ const MarkSoldDialog = ({
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
       <FormDialogShell
-        module="vehicles"
         title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
         description={
           createdInvoice

@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/phosphor-icons";
 
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -272,7 +271,6 @@ const VehicleDetailPage = () => {
   if (isInitialLoading || !data) {
     return (
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.vehicles}
         title={t("Vehicle")}
         showInitialSkeleton
         initialSkeleton={
@@ -285,11 +283,10 @@ const VehicleDetailPage = () => {
   if (!vehicle) {
     return (
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.vehicles}
         title={t("Vehicle not found")}
-        description={t("This vehicle may have been deleted.")}
       >
-        <Button variant="outline" onClick={() => navigate("/operations/vehicles")}>
+        <p className="text-sm text-muted-foreground">{t("This vehicle may have been deleted.")}</p>
+        <Button variant="outline" className="self-start" onClick={() => navigate("/operations/vehicles")}>
           <ArrowLeft className="h-4 w-4" />
           {t("Back to Vehicles")}
         </Button>
@@ -300,9 +297,7 @@ const VehicleDetailPage = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.vehicles}
         breadcrumbs={breadcrumb}
-        kicker={translateLabel(VEHICLE_OWNERSHIP_LABELS, vehicle.ownership)}
         title={formatVehicleHeadline(vehicle) || vehicle.publicId}
         description={
           [vehicle.licensePlate, vehicle.vin]

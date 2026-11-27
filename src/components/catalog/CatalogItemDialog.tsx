@@ -606,7 +606,6 @@ const CatalogItemDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="products-services"
         contentClassName="max-w-2xl"
         title={headerTitle}
       >

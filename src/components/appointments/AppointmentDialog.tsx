@@ -420,7 +420,6 @@ export default function AppointmentDialog({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="appointments"
         contentClassName="max-w-3xl"
         title={appointment ? t("Edit Appointment") : t("Add Appointment")}
       >

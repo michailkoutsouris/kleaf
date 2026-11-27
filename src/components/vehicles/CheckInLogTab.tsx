@@ -399,7 +399,6 @@ export function CheckInLogTab() {
         onOpenChange={(next) => (!next ? setDialogOpen(false) : undefined)}
       >
         <FormDialogShell
-          module="vehicles"
           title={t("Check in a vehicle")}
           description={t(
             "Record a vehicle arriving: a walk-in wash, parking, or an arrival a repair order did not record.",

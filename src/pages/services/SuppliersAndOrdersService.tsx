@@ -36,7 +36,6 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -309,12 +308,7 @@ const SuppliersAndOrdersService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.suppliersOrders}
-        kicker={t("Manage suppliers and purchase orders")}
         title={t("Suppliers & Orders")}
-        description={t(
-          "Manage your suppliers and purchase orders, and track the expenses, payments, and recurring bills that pay them — all from this page.",
-        )}
         showInitialSkeleton={showInitialSkeleton}
         initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
         metrics={

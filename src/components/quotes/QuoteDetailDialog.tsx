@@ -107,7 +107,7 @@ export function QuoteDetailDialog({
         onOpenChange={(o) => (!o ? onClose() : undefined)}
         actions={[]}
       >
-        <FormDialogShell module="quotes" contentClassName="sm:max-w-2xl" allowDismiss>
+        <FormDialogShell contentClassName="sm:max-w-2xl" allowDismiss>
           <div className="korvin-dialog-empty p-6 text-sm">{t("Loading…")}</div>
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
@@ -151,7 +151,6 @@ export function QuoteDetailDialog({
       actions={actions}
     >
       <FormDialogShell
-        module="quotes"
         contentClassName="sm:max-w-2xl"
         allowDismiss
         title={

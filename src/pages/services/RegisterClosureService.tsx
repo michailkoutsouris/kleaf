@@ -33,9 +33,6 @@ import { formatMoney } from "@/shared/currency";
 import { businessToday, formatLocale } from "@/lib/formats";
 import { api } from "@/lib/rpc-api";
 
-const REGISTER_CLOSURE_ACCENT =
-  "korvin-page-accent korvin-page-accent-register-closure";
-
 interface RegisterClosureMetricProjection {
   key:
     | "totalCashSales"
@@ -268,17 +265,11 @@ const RegisterClosureService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={REGISTER_CLOSURE_ACCENT}
-        kicker={t("Daily register reconciliation")}
         title={t("Register Closure")}
-        description={t(
-          "Record and reconcile daily register closings against recorded sales.",
-        )}
         showInitialSkeleton={showInitialSkeleton}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
           />
         }
         metrics={

@@ -22,9 +22,6 @@ vi.mock("@/components/bookings/BookingDialog", () => ({
 
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: {
-    accommodation: "none",
-  },
   ServicePageShell: ({
     metrics,
     children,

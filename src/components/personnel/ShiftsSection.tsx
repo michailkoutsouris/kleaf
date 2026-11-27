@@ -215,7 +215,6 @@ export function ShiftsSection({
       <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
         {dialog ? (
           <FormDialogShell
-            module="personnel"
             title={dialog.id ? t("Edit shift") : t("Add shift")}
             description={t("Worked hours are computed from start/end minus the break.")}
             contentClassName="sm:max-w-lg"

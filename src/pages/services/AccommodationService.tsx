@@ -15,7 +15,6 @@ import { EmptyState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -86,17 +85,12 @@ const AccommodationService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.accommodation}
-        kicker={t("View and manage your accommodation bookings")}
         title={t("Accommodation")}
-        description={t("Manage accommodation bookings")}
         onRetry={() => void refetch()}
         showInitialSkeleton={isLoading}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={2}
-            metricsGridClassName="korvin-metric-grid"
-            contentHeightClassName="h-[300px]"
           />
         }
         showFatalError={isError && data === undefined}

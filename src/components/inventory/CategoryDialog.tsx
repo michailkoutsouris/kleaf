@@ -103,7 +103,6 @@ const CategoryDialog = ({
       }}
     >
       <FormDialogShell
-        module="inventory"
         contentClassName="max-w-xl"
         title={category ? t("Edit Category") : t("New Category")}
       >

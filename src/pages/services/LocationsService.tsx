@@ -32,7 +32,6 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import type { LocationRecord, LocationType } from "@/lib/locations-storage";
 
-const LOCATIONS_ACCENT = "korvin-page-accent korvin-page-accent-locations";
 
 interface LocationMetricProjection {
   key: "total" | "warehouses" | "stores" | "default";
@@ -166,17 +165,11 @@ const LocationsService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={LOCATIONS_ACCENT}
-        kicker={t("Warehouse & site management")}
         title={t("Locations")}
-        description={t(
-          "Warehouses, stores and business sites. Every product, service, person and order belongs to one.",
-        )}
         showInitialSkeleton={showInitialSkeleton}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
           />
         }
         metrics={

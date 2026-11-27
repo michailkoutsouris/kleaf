@@ -411,7 +411,6 @@ const SupplierDialog = ({
       onOpenChange={onClose}
     >
       <FormDialogShell
-        module="suppliers-orders"
         contentClassName="max-w-4xl"
         title={supplier ? t("Edit Supplier") : t("Add Supplier")}
       >

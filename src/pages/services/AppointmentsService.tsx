@@ -15,7 +15,6 @@ import { StaffClosuresSettings } from "@/components/appointments/StaffClosuresSe
 import { PersonnelAvailabilitySection } from "@/components/personnel/PersonnelAvailabilitySection";
 import { ScheduleSettingsCard } from "@/components/appointments/ScheduleSettingsCard";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -251,10 +250,7 @@ const AppointmentsService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.appointments}
-        kicker={t("Staff scheduling")}
         title={t("Appointments")}
-        description={t("Manage staff availability, services and appointments")}
         showInitialSkeleton={
           (appointmentsInitialLoading ||
             productsInitialLoading ||
@@ -264,7 +260,6 @@ const AppointmentsService = () => {
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
           />
         }
         metrics={

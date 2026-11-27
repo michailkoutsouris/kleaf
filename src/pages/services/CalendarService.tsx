@@ -21,7 +21,6 @@ import interactionPlugin from "@fullcalendar/interaction";
 import { Link } from "react-router-dom";
 
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -2252,15 +2251,11 @@ const CalendarService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.calendar}
-        kicker={t("Operations schedule")}
         title={t("Calendar")}
-        description={t("Plan and review operational dates across every module.")}
         showInitialSkeleton={isInitialLoading && !hasResolved}
         initialSkeleton={
           <ServicePageInitialSkeleton
             metricsCount={4}
-            contentHeightClassName="h-[520px]"
           />
         }
         metrics={

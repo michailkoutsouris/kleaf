@@ -164,7 +164,6 @@ const CoreSupplierDialog = ({
       }}
     >
       <FormDialogShell
-        module="suppliers-orders"
         title={dialogTitle}
         contentClassName="max-w-xl"
       >
