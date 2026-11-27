@@ -1,14 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { de } from "./translations/de";
-import { el } from "./translations/el";
-import { en } from "./translations/en";
-import { es } from "./translations/es";
-import { fr } from "./translations/fr";
-import { it } from "./translations/it";
-
-// One file per language under ./translations, keyed by the English source text.
-const translationTable = { el, en, de, fr, es, it };
+import { translationTable } from "./translations";
 
 export type Language = keyof typeof translationTable;
 
@@ -42,6 +34,8 @@ const applyLanguageToDocument = (lang: Language): void => {
 
   document.documentElement.lang = lang;
   document.documentElement.setAttribute("data-language", lang);
+  // The desktop shell's own dialogs and notification follow it (desktop/messages.ts).
+  (globalThis as { korvinDesktop?: { setLanguage?(language: string): void } }).korvinDesktop?.setLanguage?.(lang);
 };
 
 // The first of the computer's preferred languages that ships, e.g. "de" for de-AT.

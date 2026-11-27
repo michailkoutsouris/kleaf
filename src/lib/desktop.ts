@@ -51,6 +51,8 @@ export type KorvinDesktop = {
   /** The computer's locale for formats (Electron's app.getSystemLocale()), e.g. "de-DE". */
   systemLocale: string;
   status(): Promise<DesktopReply<BusinessFileStatus>>;
+  /** The interface language, for the shell's own dialogs and notification. */
+  setLanguage(language: string): void;
   /** Asks where to save the new business file, seeded from its country preset; null when the person cancels. */
   create(passphrase: string, setup: CountrySetup): Promise<DesktopReply<{ recoveryKey: string } | DesktopError> | null>;
   /** Asks which business file to open; the window then reloads. */

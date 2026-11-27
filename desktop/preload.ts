@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   // Read once, synchronously, so the first render already formats in it.
   systemLocale: ipcRenderer.sendSync("korvin:system-locale") as string,
   status: () => ipcRenderer.invoke("korvin:status"),
+  setLanguage: (language: string) => ipcRenderer.send("korvin:language", language),
   create: (passphrase: string, setup: { country: string; currency?: string | null }) =>
     ipcRenderer.invoke("korvin:create", passphrase, setup),
   open: () => ipcRenderer.invoke("korvin:open"),

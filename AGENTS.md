@@ -1002,7 +1002,12 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   handed over to the running app by a second start. A path with no key
   envelope is refused with a message before anything is closed; File > Open
   Business File… and Finder get the same check.
-- Menu labels are English for now.
+- The main process's dialogs, OS notification and IPC replies go through its
+  own `t()` (`desktop/messages.ts`, the window's translation files), in the
+  interface language each page reports (`korvinDesktop.setLanguage`, also kept
+  in `desktop-settings.json` for dialogs shown before a window opens).
+  `desktop/messages.test.ts` fails for a string there with no English key.
+  Menu labels are English for now.
 
 `bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
 it from source. The service bundle goes to `worker/build/desktop/` so its

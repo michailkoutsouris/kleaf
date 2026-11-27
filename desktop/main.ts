@@ -34,6 +34,7 @@ import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idl
 import { attentionText, createAttentionNotice } from "./attention-notice";
 import { businessFileArgument, isBusinessFile } from "./command-line";
 import { mailtoUrl, parseEmailDraft } from "./email-draft";
+import { pickLanguage, translate } from "./messages";
 import { createIdleLock, isPersonInput } from "./idle-lock";
 import { createRemember } from "./keyring";
 import {
@@ -117,7 +118,13 @@ function call(request: ServiceRequest): Promise<Reply> {
 
 // ── settings saved on this computer ─────────────────────────────────────────
 
-type DesktopSettings = { lastBusinessFile?: string; idlePeriodMinutes?: number; localConnector?: boolean } & UpdateSettings;
+type DesktopSettings = {
+  lastBusinessFile?: string;
+  idlePeriodMinutes?: number;
+  localConnector?: boolean;
+  /** The interface language the window last reported, for dialogs shown before a window has. */
+  language?: string;
+} & UpdateSettings;
 
 /** The local connector for agents (MCP); Windows has none until its named pipe and peer checks land (#60). */
 const CONNECTOR_SUPPORTED = process.platform !== "win32";
@@ -136,6 +143,10 @@ async function readSettings(): Promise<DesktopSettings> {
 async function saveSettings(change: DesktopSettings) {
   await writeFile(settingsFile(), JSON.stringify({ ...(await readSettings()), ...change }), { mode: 0o600 });
 }
+
+/** The interface language of the main process's dialogs and notification: the window's (menu labels stay English). */
+let language = "en";
+const t = (key: string) => translate(language, key);
 
 const lastBusinessFile = async () => (await readSettings()).lastBusinessFile;
 const rememberBusinessFile = (path: string) => saveSettings({ lastBusinessFile: path });
@@ -211,8 +222,8 @@ async function reportBackupFailure(reply: Reply) {
   if (reply.status !== 200 || record?.ok !== false) return;
   const options = {
     type: "warning" as const,
-    message: "The automatic backup failed",
-    detail: `${record.message ?? ""}\n\nYour records are safe in the business file. Settings shows the last backup.`,
+    message: t("The automatic backup failed"),
+    detail: `${t(record.message ?? "")}\n\n${t("Your records are safe in the business file. Settings shows the last backup.")}`,
   };
   const win = focusedOrFirst();
   await (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options));
@@ -220,7 +231,7 @@ async function reportBackupFailure(reply: Reply) {
 
 async function openBusinessFile(win: BrowserWindow) {
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title: "Open a business file",
+    title: t("Open a business file"),
     properties: ["openDirectory"],
   });
   if (canceled || !filePaths[0]) return;
@@ -230,8 +241,8 @@ async function openBusinessFile(win: BrowserWindow) {
 /** Refuses a path that is not a business file, before anything is closed. */
 function refuseNotBusinessFile(path: string) {
   dialog.showErrorBox(
-    "This is not a business file",
-    `${path}\n\nLM Korvin opens only business files: the folders ending in .korvin that it creates.`,
+    t("This is not a business file"),
+    `${path}\n\n${t("LM Korvin opens only business files: the folders ending in .korvin that it creates.")}`,
   );
 }
 
@@ -244,7 +255,7 @@ async function openBusinessFileAt(win: BrowserWindow, path: string) {
   await reportBackupFailure(await call({ op: "lock" }));
   const reply = await call({ op: "open", path });
   if (reply.status === 200) await rememberBusinessFile(path);
-  else dialog.showErrorBox("This business file can't be opened", (reply.body as { message?: string }).message ?? "");
+  else dialog.showErrorBox(t("This business file can't be opened"), t((reply.body as { message?: string }).message ?? ""));
   closeOthers(win);
   void win.loadURL(`${ORIGIN}/`); // a route of the previous file means nothing in this one
 }
@@ -323,8 +334,8 @@ function createUpdater() {
     installFailed: (detail) => {
       const options = {
         type: "warning" as const,
-        message: "The update could not be installed",
-        detail: `${detail}\n\nLM Korvin keeps running this version. Your records are safe in the business file.`,
+        message: t("The update could not be installed"),
+        detail: `${detail}\n\n${t("LM Korvin keeps running this version. Your records are safe in the business file.")}`,
       };
       const win = focusedOrFirst();
       void (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options));
@@ -413,7 +424,7 @@ const attentionNotice = createAttentionNotice({
     return (reply.body as { counts: { total: number } }).counts.total;
   },
   show: (count) => {
-    if (Notification.isSupported()) new Notification({ title: "LM Korvin", body: attentionText(count) }).show();
+    if (Notification.isSupported()) new Notification({ title: "LM Korvin", body: attentionText(count, t) }).show();
   },
 });
 
@@ -442,6 +453,14 @@ function registerIpc() {
     event.returnValue = app.getSystemLocale();
   });
   ipcMain.handle("korvin:status", (event) => (fromApp(event), status()));
+  // The interface language, reported by every page as it loads and whenever the person changes it.
+  ipcMain.on("korvin:language", (event, value: unknown) => {
+    if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`) || typeof value !== "string") return;
+    const next = pickLanguage([value]);
+    if (next === language) return;
+    language = next;
+    void saveSettings({ language });
+  });
 
   ipcMain.handle("korvin:create", async (event, passphrase: unknown, setup: unknown) => {
     const win = fromApp(event);
@@ -450,8 +469,8 @@ function registerIpc() {
     const { country, currency } = (setup ?? {}) as { country?: unknown; currency?: unknown };
     if (typeof country !== "string") return invalid("Choose a business country.");
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
-      title: "Create a business file",
-      buttonLabel: "Create",
+      title: t("Create a business file"),
+      buttonLabel: t("Create"),
       defaultPath: join(app.getPath("documents"), "My business.korvin"),
     });
     if (canceled || !filePath) return null;
@@ -510,8 +529,8 @@ function registerIpc() {
   ipcMain.handle("korvin:choose-backup-folder", async (event) => {
     const win = fromApp(event);
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: "Choose a backup folder",
-      buttonLabel: "Choose",
+      title: t("Choose a backup folder"),
+      buttonLabel: t("Choose"),
       properties: ["openDirectory", "createDirectory"],
     });
     if (canceled || !filePaths[0]) return null;
@@ -523,9 +542,9 @@ function registerIpc() {
   ipcMain.handle("korvin:choose-backup", async (event) => {
     const win = fromApp(event);
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: "Choose a backup to restore",
+      title: t("Choose a backup to restore"),
       properties: ["openFile"],
-      filters: [{ name: "LM Korvin backups", extensions: ["korvin-backup"] }],
+      filters: [{ name: t("LM Korvin backups"), extensions: ["korvin-backup"] }],
     });
     if (canceled || !filePaths[0]) return null;
     chosenBackups.set(event.sender.id, filePaths[0]);
@@ -539,8 +558,8 @@ function registerIpc() {
     const checked = unlockSecret(secret);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
-      title: "Save the restored business file",
-      buttonLabel: "Restore",
+      title: t("Save the restored business file"),
+      buttonLabel: t("Restore"),
       defaultPath: join(app.getPath("documents"), "Restored business.korvin"),
     });
     if (canceled || !filePath) return null;
@@ -673,6 +692,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
+    language = pickLanguage([(await readSettings()).language, ...app.getPreferredSystemLanguages()]);
     if (launchFile && !isBusinessFile(launchFile)) refuseNotBusinessFile(launchFile);
     else if (launchFile) await rememberBusinessFile(launchFile);
     protocol.handle("app", async (request) => {
