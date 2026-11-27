@@ -89,6 +89,20 @@ describe("saving a sale", () => {
     await mutate(service, "activity.reverse", { id: edit.id });
     expect([await purchases(), await bobsPurchases()]).toEqual([30, 0]);
   });
+
+  it("makes a big spender a VIP, and undoing the sale takes the segment back by the same rule (STA-5)", async () => {
+    const { service, customer, widget, consulting } = await salesFile();
+    const segment = async () => (await call(service, "customers.getCustomer", { id: customer.publicId })).customerSegment;
+    await mutate(service, "customerSales.upsertCustomerSale", {
+      ...widgetSale(widget, customer.publicId, 1),
+      items: [{ catalogItemId: consulting.id, quantity: 21, unitPrice: 50 }],
+    });
+    expect(await segment()).toBe("vip");
+
+    const created = (await call(service, "activity.list")).entries.find((e: any) => e.entityType === "customer_sale" && e.action === "create");
+    await mutate(service, "activity.reverse", { id: created.id });
+    expect(await segment()).toBe("new");
+  });
 });
 
 /** The sale movements on an item, oldest first: quantity and stock after. */

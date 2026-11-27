@@ -6,6 +6,7 @@
 // undo can restore both (../local/reverse.ts).
 import { and, eq } from "drizzle-orm";
 
+import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { roundMoney, type LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
@@ -46,14 +47,6 @@ import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from ".
 type Product = typeof productsServices.$inferSelect;
 type PaymentStatus = "paid" | "partial" | "unpaid";
 
-const REGULAR_VISITS = 5;
-const VIP_PURCHASES = 1000;
-function deriveCustomerSegment(totalPurchases: number, totalVisits: number) {
-  if (totalVisits <= 0) return "new";
-  if (totalPurchases > VIP_PURCHASES) return "vip";
-  if (totalVisits >= REGULAR_VISITS) return "regular";
-  return "new";
-}
 
 const money = (v: unknown, fallback = 0) => {
   const n = Number(v);
