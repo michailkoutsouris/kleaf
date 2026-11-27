@@ -7,8 +7,9 @@ import { activityLog } from "./schema";
 
 /**
  * Logs a create/update/delete from inside a mutation handler. Idempotent on
- * (organization, clientMutationId, entity, action); best-effort, so a logging
- * failure never breaks the change it records.
+ * (organization, clientMutationId, entity, action). It writes in the change's
+ * own transaction and a failure throws, so no change is saved without the
+ * History entry that can undo it (as imports.ts writes its summary entry).
  */
 export async function logEntityActivity(
   ctx: { db: LocalDb; session: LocalSession; args: Record<string, any> },
@@ -20,23 +21,19 @@ export async function logEntityActivity(
   },
 ): Promise<void> {
   const row = input.after ?? input.before ?? null;
-  try {
-    await ctx.db
-      .insert(activityLog)
-      .values({
-        organizationId: ctx.session.organizationId,
-        createdAt: Date.now(),
-        changeSource: ctx.session.changeSource,
-        action: input.action,
-        entityType: input.entityType,
-        entityPublicId: row?.publicId ?? null,
-        entityLabel: activityLabel(input.entityType, row) || null,
-        before: toSnakeRow(input.before),
-        after: toSnakeRow(input.after),
-        clientMutationId: ctx.args?.clientMutationId || null,
-      })
-      .onConflictDoNothing();
-  } catch (err) {
-    console.error("[activity] logEntityActivity failed:", err);
-  }
+  await ctx.db
+    .insert(activityLog)
+    .values({
+      organizationId: ctx.session.organizationId,
+      createdAt: Date.now(),
+      changeSource: ctx.session.changeSource,
+      action: input.action,
+      entityType: input.entityType,
+      entityPublicId: row?.publicId ?? null,
+      entityLabel: activityLabel(input.entityType, row) || null,
+      before: toSnakeRow(input.before),
+      after: toSnakeRow(input.after),
+      clientMutationId: ctx.args?.clientMutationId || null,
+    })
+    .onConflictDoNothing();
 }
