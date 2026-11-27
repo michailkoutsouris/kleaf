@@ -12,5 +12,3 @@ RESEND_API_KEY=""
 FRONTEND_URL="http://localhost:8080"
 CORS_ORIGINS="http://localhost:8080,http://127.0.0.1:8080"
 # RESEND_FROM_* are non-secret → set them in wrangler.jsonc `vars`.
-
-MYDATA_ENABLED=true

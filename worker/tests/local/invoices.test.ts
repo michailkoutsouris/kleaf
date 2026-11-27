@@ -286,16 +286,6 @@ describe("removing a document", () => {
     expect(await call(service, "invoices.getInvoice", { id: invoice.id })).toBeNull();
     expect((await call(service, "invoices.listInvoices")).map((d: any) => d.documentNumber).sort()).toEqual(["ALP-00001", "DA-00001", "PT-00001"]);
   });
-
-  it("is refused while it is registered with the tax authority", async () => {
-    const { service, path } = await invoicingFile();
-    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
-    (await inspect(path, { writable: true })).run("UPDATE invoices SET mydata_mark = '400001', mydata_status = 'submitted'");
-
-    await expect(mutate(service, "invoices.deleteInvoice", { id: invoice.id })).rejects.toMatchObject({
-      message: "This document is registered with myDATA — cancel the transmission first",
-    });
-  });
 });
 
 describe("History", () => {

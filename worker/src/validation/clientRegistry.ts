@@ -27,11 +27,4 @@ export const clientRegistrySchemas: Record<string, z.ZodTypeAny> = {
   "clientRegistry.deleteEntry": z
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
-  "clientRegistry.submitEntry": z
-    .object({
-      ...mutationBase,
-      id: idArg,
-      issuerVatNumber: z.string().max(20).optional().nullable(),
-    })
-    .passthrough(),
 };

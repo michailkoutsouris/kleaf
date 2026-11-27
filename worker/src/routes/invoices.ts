@@ -448,11 +448,6 @@ const deleteInvoice: RpcHandler = async ({ pool, session, args }) =>
     if (!inv) throw new HttpError(404, "Invoice not found");
     const result = { success: true };
     if (inv.deletedAt != null) return { result, entityKinds: ["invoices"], touchedSyncIds: [String(inv.syncId ?? inv.publicId)] };
-    // A document registered with ΑΑΔΕ can't just vanish from the books — cancel
-    // it at myDATA first, then remove.
-    if (inv.mydataMark && inv.mydataStatus === "submitted") {
-      throw new HttpError(409, "This document is registered with myDATA — cancel the transmission first");
-    }
     const now = Date.now();
     const rows = await tx.update(invoices).set({
       deletedAt: now,
@@ -468,7 +463,7 @@ const deleteInvoice: RpcHandler = async ({ pool, session, args }) =>
       updated: rows,
       expectedVersion: expectedVersion ?? inv.version,
       loadCurrent: () => getInvoiceByPublicId(tx, session.organizationId, inv.publicId),
-      safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, mydataStatus: record.mydataStatus, deletedAt: record.deletedAt }),
+      safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }),
     });
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "invoice", before: inv, after: null });
     return { result, entityKinds: ["invoices"], touchedSyncIds: [String(inv.syncId ?? inv.publicId)] };

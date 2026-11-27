@@ -17,8 +17,7 @@
     "SYNC_ENFORCE_ORG_HEADER": "false",
     "APP_VERSION": "dev",
     "FRONTEND_URL": "http://localhost:8080",
-    "CORS_ORIGINS": "http://localhost:8080,http://127.0.0.1:8080",
-    "MYDATA_ENABLED": "false"
+    "CORS_ORIGINS": "http://localhost:8080,http://127.0.0.1:8080"
   },
   // Frontend: the built Vite SPA is served as Workers Static Assets from the
   // SAME Worker as the API (single origin, no CORS).

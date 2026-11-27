@@ -17,6 +17,7 @@ export const PUBLIC_ID_PREFIXES = {
   customerSaleItems: "SLI",
   customerSaleItemStockImpacts: "SSI",
   invoices: "INV",
+  fiscalDocuments: "FDC",
   inventorySuppliers: "SUP",
   inventorySupplierContacts: "SPC",
   inventoryCategories: "CTG",

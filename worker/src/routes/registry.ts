@@ -35,7 +35,7 @@ import { pageDataHandlers } from "./pageData";
 import { purchaseOrderHandlers, purchaseOrderMutations } from "./purchaseOrders";
 import { locationHandlers, locationMutations } from "./locations";
 import { clientRegistryHandlers, clientRegistryMutations } from "./clientRegistry";
-import { mydataHandlers, mydataMutations } from "./mydata";
+import { fiscalDocumentHandlers, fiscalDocumentMutations } from "./fiscalDocuments";
 import { receivablesHandlers } from "./receivables";
 import { quoteHandlers, quoteMutations } from "./quotes";
 import { reportHandlers, reportMutations } from "./reports";
@@ -72,7 +72,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...bookingHandlers,
   ...pageDataHandlers,
   ...reminderHandlers,
-  ...mydataHandlers,
   ...clientRegistryHandlers,
   ...reportHandlers,
   ...scheduleHandlers,
@@ -107,6 +106,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...recurringExpenseHandlers,
   ...quoteHandlers,
   ...invoiceHandlers,
+  ...fiscalDocumentHandlers,
   ...registerClosureHandlers,
 };
 
@@ -154,7 +154,7 @@ export const MUTATION_NAMES = new Set<string>([
   ...bookingMutations,
   ...recurringExpenseMutations,
   ...locationMutations,
-  ...mydataMutations,
+  ...fiscalDocumentMutations,
   ...clientRegistryMutations,
   ...quoteMutations,
   ...reportMutations,

@@ -41,6 +41,13 @@ describe("external-effects registry", () => {
     expect(registry).not.toMatch(/emailInvoice/);
   });
 
+  it("has no tax-authority transmission left: recorded fiscal documents are entered by the owner", () => {
+    const registered = Object.keys({ ...rpcHandlers, ...localRpcHandlers });
+    expect(registered.filter((name) => /^mydata\.|submitEntry/.test(name))).toEqual([]);
+    expect(section("RPC audit")).not.toMatch(/`mydata`|submitInvoice|cancelInvoice|saveCredentials|listTransmissions|submitEntry/);
+    expect(registered).toEqual(expect.arrayContaining(["fiscalDocuments.upsertFiscalDocument", "fiscalDocuments.deleteFiscalDocument"]));
+  });
+
   it("audits every custom endpoint", () => {
     const src = join(__dirname, "../src");
     const endpoints = readdirSync(src, { recursive: true, encoding: "utf8" })

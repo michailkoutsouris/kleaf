@@ -9,11 +9,7 @@ import { repairOrderHandlers } from "../src/routes/repairOrders";
 import { vehicleHandlers } from "../src/routes/vehicles";
 import type { Env } from "../src/types";
 
-const env = {
-  DATABASE_URL: process.env.DATABASE_URL,
-  MYDATA_ENABLED: "true",
-  MYDATA_MOCK: "true",
-} as Env;
+const env = { DATABASE_URL: process.env.DATABASE_URL } as Env;
 const db = getDb(env);
 const sql = getSql(env);
 const orgId = `crg-org-${Date.now()}`;
@@ -79,32 +75,10 @@ check("manual exit", typeof exited.exitedAt === "number");
 const exitedAgain = await call("clientRegistry.recordExit", { id: manual.id, clientMutationId: "x2" });
 check("exit idempotent (same timestamp)", exitedAgain.exitedAt === exited.exitedAt);
 
-// ── AADE transmission (mock) ──
-const submitted = await call("clientRegistry.submitEntry", { id: manual.id, issuerVatNumber: "123456789", clientMutationId: "s1" });
-check("submit → dclId", submitted.status === "submitted" && /^DCL/.test(submitted.dclId));
-const submittedAgain = await call("clientRegistry.submitEntry", { id: manual.id, clientMutationId: "s2" });
-check("re-submit idempotent", submittedAgain.dclId === submitted.dclId);
-
-// transmitted entries cannot be deleted
-let delBlocked = false;
-try { await call("clientRegistry.deleteEntry", { id: manual.id, clientMutationId: "d1" }); }
-catch (e: any) { delBlocked = /cannot be deleted/.test(e.message); }
-check("transmitted entry delete blocked", delBlocked);
-
-// untransmitted entries delete fine
+// ── delete ──
 const disposable = await call("clientRegistry.registerEntry", { vehiclePlate: "TMP-0001", entryType: "parking", clientMutationId: "m2" });
-check("delete untransmitted", (await call("clientRegistry.deleteEntry", { id: disposable.id, clientMutationId: "d2" })).success === true);
+check("delete entry", (await call("clientRegistry.deleteEntry", { id: disposable.id, clientMutationId: "d2" })).success === true);
 check("deleted gone from list", !(await entries()).some((e: any) => e.id === disposable.id));
-
-// kill switch
-let killed = false;
-try {
-  await clientRegistryHandlers["clientRegistry.submitEntry"]({
-    db, env: { ...env, MYDATA_ENABLED: "false" } as Env, auth: null as never,
-    headers: new Headers(), session, args: { id: manual.id, clientMutationId: "s3" },
-  });
-} catch (e: any) { killed = /not enabled/.test(e.message); }
-check("kill switch blocks submit", killed);
 
 // ── cleanup ──
 await sql`DELETE FROM client_registry_entries WHERE organization_id = ${orgId}`;

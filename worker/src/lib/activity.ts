@@ -276,6 +276,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     blockRefs: [
       { table: "invoices", column: "source_sale_public_id", label: "invoice" },
       { table: "invoices", column: "source_public_id", label: "invoice" },
+      { table: "fiscal_documents", column: "customer_sale_public_id", label: "recorded fiscal document" },
     ],
     cascadeRefs: [],
   },
@@ -320,6 +321,15 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     ],
     cascadeRefs: [{ table: "repair_order_items", column: "repair_order_id" }],
     selfBlock: { column: "status", blockedValues: ["invoiced"], label: "invoiced repair order" },
+  },
+  fiscal_document: {
+    type: "fiscal_document",
+    table: "fiscal_documents",
+    // Entered by the owner and never verified: undo restores the record as it was.
+    reversible: true,
+    label: (r) => firstOf(r.documentNumber, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
   },
   recurring_expense: {
     type: "recurring_expense",
