@@ -28,6 +28,7 @@ describe("repository hygiene", () => {
       /^public\/(airbnb_icon|booking_icon)\.png$/,
       /^public\/maps\//,
       /lordicon/i,
+      /^public\/(_headers|robots\.txt)$/, // web hosting: static-asset headers, crawler rules
     ];
     expect(tracked.filter((path) => excluded.some((rule) => rule.test(path)))).toEqual([]);
   });
@@ -136,6 +137,13 @@ describe("repository hygiene", () => {
     const code = tracked.filter((path) => /^(src|worker\/src|desktop)\/.*\.(tsx?|json)$/.test(path) && !/\.(test|spec)\.tsx?$/.test(path));
     const schedules = /SchedulesSection|schedules-storage|\bschedules\.(listSchedules|saveSchedule|deleteSchedule|runNow)\b|runDueSchedules|reportSchedules|report_schedules|\bscheduled\s*[:(]\s*async/;
     expect(code.filter((path) => schedules.test(read(path)))).toEqual([]);
+  });
+
+  it("keeps hosted-era names out of the root configs and the app's code", () => {
+    const configs = ["eslint.config.js", "vite.config.ts", "index.html", "tools/audit-classnames.mjs"];
+    const hosted = /convex|docker|cloudflare|dist-(site|console)|googlebot|robots/i;
+    expect(configs.filter((file) => hosted.test(read(file)))).toEqual([]);
+    expect(tracked.filter((path) => /^src\/.*convex/i.test(path))).toEqual([]);
   });
 
   it("keeps hosted-era operational details out of the agent instructions", () => {

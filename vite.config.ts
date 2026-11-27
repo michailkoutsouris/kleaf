@@ -23,8 +23,7 @@ export default defineConfig(({ mode }) => {
     process.env.VITE_API_PROXY_TARGET ||
     "http://127.0.0.1:8787";
 
-  // APP_VERSION from .env — the single canonical version source.
-  // process.env covers Docker builds (ARG→ENV); loadEnv covers local dev (.env file).
+  // APP_VERSION: from the environment (a release build sets it), else a local .env file.
   const appVersion = process.env.APP_VERSION || env.APP_VERSION || "dev";
 
   return {

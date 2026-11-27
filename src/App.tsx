@@ -28,7 +28,7 @@ import {
 } from "@/context/UserPreferencesSyncContext";
 import { UniversalLoaderProvider } from "@/context/UniversalLoaderContext";
 import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
-import { ConvexErrorBoundary } from "@/components/ConvexErrorBoundary";
+import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
@@ -109,7 +109,7 @@ const RouteChunkFallback = () => (
  */
 const AppLayoutRoute = () => {
   return (
-    <ConvexErrorBoundary>
+    <AppErrorBoundary>
       <Layout>
         {/* Inner boundary: a lazy page chunk suspends here, keeping the
             sidebar/navbar shell mounted instead of bubbling to the outer
@@ -118,7 +118,7 @@ const AppLayoutRoute = () => {
           <Outlet />
         </Suspense>
       </Layout>
-    </ConvexErrorBoundary>
+    </AppErrorBoundary>
   );
 };
 
@@ -325,7 +325,7 @@ const PreferenceAwareAppShell = () => {
   return (
     <KeyboardMacroProvider>
       <RpcConflictDialog />
-      <ConvexErrorBoundary>
+      <AppErrorBoundary>
         <PageActionsProvider>
           <PageBackgroundProvider>
             <ScrollToTop />
@@ -333,7 +333,7 @@ const PreferenceAwareAppShell = () => {
             <AppRoutes />
           </PageBackgroundProvider>
         </PageActionsProvider>
-      </ConvexErrorBoundary>
+      </AppErrorBoundary>
     </KeyboardMacroProvider>
   );
 };

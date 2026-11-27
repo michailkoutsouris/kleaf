@@ -42,7 +42,7 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 // Helper function to safely parse and format date strings. Accepts `unknown`
 // so a transient local-first projection that briefly carries a non-string
 // date (Date object, timestamp, null, undefined) cannot throw the entire
-// bookings table into the ConvexErrorBoundary "Unable to load this section"
+// bookings table into the AppErrorBoundary "Unable to load this section"
 // state — repro path observed once during the 2026-05-14 live validation,
 // hardened here so a single malformed row no longer tears down the page.
 const parseDateString = (dateStr: unknown): string | null => {
