@@ -12,16 +12,18 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
-import { customers, rentalAgreements, vehicles } from "../local/schema";
+import { customers, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { catalogHandlers } from "./catalog";
 import { customerHandlers } from "./customers";
 import { inventoryHandlers } from "./inventory";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { mapCustomer } from "./pageData";
+import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 
 type Vehicle = typeof vehicles.$inferSelect;
 
@@ -298,24 +300,22 @@ function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; app
 }
 
 /**
- * The Vehicles page's read: vehicles, repair orders, appointments, rentals,
- * the customers, catalog and inventory items its dialogs pick from, and the
- * metrics. Sales listings have no table on the business file until "Rentals
- * and vehicle sales listings on SQLite", so they are none.
+ * The Vehicles page's read: vehicles, repair orders, appointments, sales
+ * listings, rentals, the customers, catalog and inventory items its dialogs
+ * pick from, and the metrics.
  */
 const getVehiclesPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
   const run = (handler: RpcHandler, args: Record<string, unknown> = {}) => handler({ ...ctx, args }) as Promise<any[]>;
-  const [vehicleRows, repairOrders, appointments, rentalRows, customerRows, productsServices, inventoryItems] = await Promise.all([
+  const [vehicleRows, repairOrders, appointments, listings, rentals, customerRows, productsServices, inventoryItems] = await Promise.all([
     run(listVehicles),
     run(repairOrderHandlers["repairOrders.listRepairOrders"]),
     run(serviceAppointmentHandlers["serviceAppointments.listServiceAppointments"]),
-    ctx.db.select().from(rentalAgreements).where(and(eq(rentalAgreements.organizationId, ctx.session.organizationId), isNull(rentalAgreements.deletedAt))),
+    run(vehicleSalesListingHandlers["vehicleSalesListings.listVehicleSalesListings"]),
+    run(rentalAgreementHandlers["rentalAgreements.listRentalAgreements"]),
     run(customerHandlers["customers.listCustomers"]),
     run(catalogHandlers["catalog.listCatalogItems"]),
     run(inventoryHandlers["inventory.listInventoryItems"]),
   ]);
-  const rentals = rentalRows.filter((r) => r.isActive !== false).map((r) => ({ ...r, id: r.publicId }));
-  const listings: unknown[] = [];
   return {
     vehicles: vehicleRows, repairOrders, appointments, listings, rentals,
     customers: customerRows.map(mapCustomer),

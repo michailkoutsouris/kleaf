@@ -337,6 +337,15 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         table: "rental_agreements",
         where: "organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND agreement_status IN ('reserved','active','overdue')",
       },
+      // A sold listing (like a completed rental) is history that can't be
+      // deleted, so it never blocks: the vehicle is then the buyer's.
+      {
+        key: "sales_listing",
+        label: "vehicle sales listing",
+        kind: "manual",
+        table: "vehicle_sales_listings",
+        where: "organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND listing_status <> 'sold'",
+      },
     ],
   },
 };

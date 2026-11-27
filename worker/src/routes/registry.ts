@@ -12,7 +12,6 @@ import { customerSaleHandlers, customerSaleMutations } from "./customerSales";
 import { fileHandlers } from "./files";
 import { inventoryHandlers, inventoryMutations } from "./inventory";
 import { invoiceHandlers, invoiceMutations } from "./invoices";
-import { invoicePostgresHandlers, invoicePostgresMutations } from "./invoicesPostgres";
 import {
   registerClosureHandlers,
   registerClosureMutations,
@@ -59,9 +58,6 @@ import type { LocalRpcHandler, RpcHandler } from "./types";
 // the client uses in getMutationReference() (src/lib/local-sync.ts) and
 // convexQuery references. Phase 4 grows this map toward all 173 functions.
 export const rpcHandlers: Record<string, RpcHandler> = {
-  ...invoicePostgresHandlers,
-  ...vehicleSalesListingHandlers,
-  ...rentalAgreementHandlers,
   ...pageDataHandlers,
   ...reportHandlers,
   ...accountantHandlers,
@@ -99,6 +95,8 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...registerClosureHandlers,
   ...vehicleHandlers,
   ...repairOrderHandlers,
+  ...vehicleSalesListingHandlers,
+  ...rentalAgreementHandlers,
   ...checkInLogHandlers,
   ...bookingHandlers,
   ...dashboardHandlers,
@@ -138,7 +136,6 @@ export const MUTATION_NAMES = new Set<string>([
   ...customerSaleMutations,
   ...registerClosureMutations,
   ...invoiceMutations,
-  ...invoicePostgresMutations,
   ...vehicleMutations,
   ...serviceAppointmentMutations,
   ...repairOrderMutations,

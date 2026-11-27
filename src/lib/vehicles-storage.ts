@@ -23,6 +23,15 @@ const VEHICLES_RPC_QUERIES = ["pageData.getVehiclesPageData", "vehicles.listVehi
 export const CHECK_IN_LOG_RPC_QUERIES = ["checkInLog.listEntries"] as const;
 /** A repair order's write: the vehicles page, and the check-in entry a new order opens. */
 const REPAIR_ORDER_RPC_QUERIES = [...VEHICLES_RPC_QUERIES, ...CHECK_IN_LOG_RPC_QUERIES];
+/** A sales listing's write: the vehicles page, the listing and rental lists and the calendar that shows them. */
+export const LISTING_RPC_QUERIES = [
+  ...VEHICLES_RPC_QUERIES,
+  "vehicleSalesListings.listVehicleSalesListings",
+  "rentalAgreements.listRentalAgreements",
+  "calendar.listCalendarPageData",
+];
+/** A rental's write: what a listing's refreshes, and the check-in entry a new rental opens. */
+export const RENTAL_RPC_QUERIES = [...LISTING_RPC_QUERIES, ...CHECK_IN_LOG_RPC_QUERIES];
 /** What an appointment change can alter: the pages that list appointments, a staff member's free slots and the calendar. */
 export const APPOINTMENTS_RPC_QUERIES = [
   "pageData.getVehiclesPageData",
@@ -741,7 +750,7 @@ export async function saveVehicleSalesListing(
     { ...args, clientMutationId: createClientMutationId() },
   );
   upsertRpcPageRow("pageData.getVehiclesPageData", "listings", saved);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(LISTING_RPC_QUERIES);
   return saved;
 }
 
@@ -751,7 +760,7 @@ export async function deleteVehicleSalesListing(id: string) {
     { id, clientMutationId: createClientMutationId() },
   );
   removeRpcPageRow("pageData.getVehiclesPageData", "listings", id);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(LISTING_RPC_QUERIES);
   return saved;
 }
 
@@ -764,22 +773,7 @@ export async function updateVehicleSalesListingStatus(
     rpcApi.vehicleSalesListings.updateVehicleSalesListingStatus,
     { id, listingStatus, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
-  return saved;
-}
-
-async function markVehicleSalesListingSold(args: {
-  id: string;
-  soldToCustomerId: string;
-  soldPrice: number;
-  soldAt: string;
-  paymentMethod: CustomerSalePaymentMethod;
-}) {
-  const saved = await rpcMutation<VehicleSalesListingRecord>(
-    rpcApi.vehicleSalesListings.markVehicleSalesListingSold,
-    { ...args, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(LISTING_RPC_QUERIES);
   return saved;
 }
 
@@ -829,7 +823,7 @@ export async function saveRentalAgreement(
     { ...args, clientMutationId: createClientMutationId() },
   );
   upsertRpcPageRow("pageData.getVehiclesPageData", "rentals", saved);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(RENTAL_RPC_QUERIES);
   return saved;
 }
 
@@ -839,7 +833,7 @@ export async function deleteRentalAgreement(id: string) {
     { id, clientMutationId: createClientMutationId() },
   );
   removeRpcPageRow("pageData.getVehiclesPageData", "rentals", id);
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(RENTAL_RPC_QUERIES);
   return saved;
 }
 
@@ -852,22 +846,6 @@ export async function updateRentalAgreementStatus(
     rpcApi.rentalAgreements.updateRentalAgreementStatus,
     { id, agreementStatus, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
-  return saved;
-}
-
-async function closeRentalAgreement(args: {
-  id: string;
-  actualReturnAt: string;
-  returnMileage?: number;
-  finalAmount?: number;
-  damageNotes?: string;
-  paymentMethod: CustomerSalePaymentMethod;
-}) {
-  const saved = await rpcMutation<RentalAgreementRecord>(
-    rpcApi.rentalAgreements.closeRentalAgreement,
-    { ...args, clientMutationId: createClientMutationId() },
-  );
-  invalidateRpc(VEHICLES_RPC_QUERIES);
+  invalidateRpc(RENTAL_RPC_QUERIES);
   return saved;
 }

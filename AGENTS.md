@@ -484,7 +484,7 @@ missing-glyph boxes) for tests. Tests: `worker/tests/local/quotes.test.ts`,
 and 80). A business document is one of five kinds (`DOCUMENT_KINDS` in
 `src/shared/business-documents.ts`): invoice, receipt, credit note, delivery
 note and quote/pro-forma; the web era's eight Greek kinds and fixed series
-(`TIM`, `ALP`, …) live on only in `routes/invoicesPostgres.ts`. Each kind
+(`TIM`, `ALP`, …) are gone. Each kind
 numbers from its own document series: the owner's prefix and an optional
 yearly restart, kept in settings `documentSeries` (`settings.getSettings`
 returns all five, defaults `INV`, `RCT`, `CRN`, `DLN`, `QUO`;
@@ -524,9 +524,8 @@ document numbers unique per series and one live document per source, so a
 repeated client mutation id or sale returns the document it issued and uses
 no new number. A repair order's invoice (`createRepairOrderInvoice`) is
 issued with the order's sale in the same write transaction (see "Vehicles,
-repair orders and the vehicle check-in log" below). The vehicle sale and rental
-invoices stay on Postgres (`routes/invoicesPostgres.ts`) until those modules
-move. Nothing is emailed: the Invoicing page's Save PDF is a download (the native save dialog),
+repair orders and the vehicle check-in log" below), and so are a vehicle sale's
+and a rental's (see "Rental agreements and vehicle sales listings"). Nothing is emailed: the Invoicing page's Save PDF is a download (the native save dialog),
 Print puts the invoice preview on the `korvin-print-only` sheet, and Email
 draft hands the PDF and a draft naming the document (`invoiceEmailDraft` in
 `src/lib/invoice-format.ts`, in the document's language) to
@@ -640,8 +639,8 @@ calendar (`CLS-`: title, colour, shown by default). `calendar.upsertCalendar`
 and `calendar.deleteCalendar` edit local calendars, and an event saved with
 `newCalendarTitle` creates one; a local calendar with live events refuses
 deletion (`DELETE_BLOCKED`). The projection shows records only from modules
-on the business file (customers, sales, register closures, appointments and
-bookings so far). Leads (`LED-`) move through new,
+on the business file (customers, sales, register closures, appointments,
+bookings, rentals and sales listings so far). Leads (`LED-`) move through new,
 contacted, offer, won and lost, each stage change logged as a lead activity
 (`LDA-`); `crm.convertLead` creates one customer (a repeated conversion
 returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
@@ -683,9 +682,8 @@ and the confirmation case in `desktop/e2e/offline.spec.ts`.
 **Vehicles, repair orders and the vehicle check-in log** (`routes/vehicles.ts`,
 `routes/repairOrders.ts`, `routes/checkInLog.ts`; VEH-, ROR- with lines ROI-,
 VCI-; spec stories 104-106) run on the business file, with the Vehicles page's
-read (`pageData.getVehiclesPageData`; sales listings are none until "Rentals
-and vehicle sales listings on SQLite"). A vehicle change writes the vehicle
-alone. A repair order or converted appointment without a location takes the
+read (`pageData.getVehiclesPageData`, rentals and sales listings included). A
+vehicle change writes the vehicle alone. A repair order or converted appointment without a location takes the
 vehicle's. Completing an order (`completeRepairOrder`) takes each part line out
 of stock once, an `out` movement referencing the order (serials FIFO, lots
 FEFO), and marks the line consumed; an edit keeps a consumed line consumed.
@@ -699,14 +697,41 @@ Greek digital client registry, whose submission is deleted): while the
 automatic-entries setting is on (`settings.vehicleCheckInLog.autoEntries`,
 seeded from the country preset's `modules.vehicleCheckInLog`, on for Greece
 only, changed with `settings.updateCountrySettings`), a new repair order,
-converted appointments included, opens one entry, and completing the order
-closes it; walk-ins are added, closed and deleted by hand
+converted appointments included, or rental agreement opens one entry, and
+completing the order or closing the rental closes it; walk-ins are added, closed and deleted by hand
 (`checkInLog.addEntry`, `closeEntry`, `deleteEntry`). History undo of a repair
 order's edit puts its lines back (`SNAPSHOT_LINES` in `src/local/reverse.ts`);
 undoing its creation takes its automatic check-in entry with it; a completed
 or invoiced order is not undone. Tests: `worker/tests/local/vehicles.test.ts`,
 `repair-orders.test.ts`, `check-in-log.test.ts`, `vehicle-history.test.ts`,
 `src/lib/workshop-routing.test.ts` and `desktop/e2e/vehicles.spec.ts`.
+
+**Rental agreements and vehicle sales listings** (`routes/rentalAgreements.ts`,
+`routes/vehicleSalesListings.ts`; RNT-, VSL-; groundwork for spec story 107)
+run on the business file. A rental rents a rental-fleet vehicle to a customer
+by the day (its total is the days, rounded up, times the daily rate); creating
+one opens its check-in entry under the automatic-entries setting, as a repair
+order does. Closing it (`closeRentalAgreement`, or
+`invoices.createVehicleRentalInvoice`, which issues the document too; both
+through `returnRental`) records its customer sale, the return mileage and the
+rental completed and paid, and closes the check-in entry. A listing offers a
+dealer-stock vehicle for sale; marking it sold (`markVehicleSalesListingSold`,
+or `invoices.createVehicleSaleInvoice`; both through `sellListing`) records the
+sale and makes the vehicle the buyer's. A rental with a sale or a listing with
+a sale is closed or sold once: a repeated client mutation id, or a second
+request, records no second sale, invoice or document number. Their invoices are
+an invoice or a receipt by the customer's type, still at a forced 0% tax until
+"Every business document uses the tax engine" (#45). Listing and rental CRUD
+creates no repair order, appointment or stock movement. A vehicle with a
+reserved, active or overdue rental or an unsold listing refuses deletion
+(manual blockers); a completed rental or sold listing can't be deleted, so it
+never blocks. Changes are in History (closing and selling too) and undo there
+until the rental is completed or the listing sold; undoing a rental's creation
+takes its check-in entry with it. The Vehicles calendar shows a rental from
+pickup to return and a listing's acquired, listed and sold dates. Tests:
+`worker/tests/local/listings-rentals.test.ts`, the rental and listing case in
+`calendar.test.ts`, `src/lib/rentals-routing.test.ts` and
+`desktop/e2e/rentals-listings.spec.ts`.
 
 **Agent access** (spec stories 125-137, ADR-0005). An AI agent the person runs
 reads the open business file through the local connector, never through

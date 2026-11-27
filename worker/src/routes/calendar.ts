@@ -14,7 +14,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
-import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, serviceAppointments, vehicles } from "../local/schema";
+import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 import { dateInTimeZone } from "../lib/zonedDateTime";
@@ -208,13 +208,15 @@ const safeCalendar = (row: CalendarSourceRow) => ({ ...buildCustomCalendarSource
 
 const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
   const orgId = session.organizationId;
-  const [customerRows, saleRows, closureRows, bookingRows, appointmentRows, vehicleRows, customCalendarRows, customEventRows] = await Promise.all([
+  const [customerRows, saleRows, closureRows, bookingRows, appointmentRows, vehicleRows, rentalRows, listingRows, customCalendarRows, customEventRows] = await Promise.all([
     db.select().from(customers).where(eq(customers.organizationId, orgId)),
     db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
     db.select().from(registerClosures).where(eq(registerClosures.organizationId, orgId)),
     db.select().from(bookings).where(eq(bookings.organizationId, orgId)),
     db.select().from(serviceAppointments).where(eq(serviceAppointments.organizationId, orgId)),
     db.select().from(vehicles).where(eq(vehicles.organizationId, orgId)),
+    db.select().from(rentalAgreements).where(eq(rentalAgreements.organizationId, orgId)),
+    db.select().from(vehicleSalesListings).where(eq(vehicleSalesListings.organizationId, orgId)),
     db.select().from(calendarSources).where(eq(calendarSources.organizationId, orgId)),
     db.select().from(calendarEvents).where(eq(calendarEvents.organizationId, orgId)),
   ]);
@@ -247,6 +249,20 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
     const vehicle = appointment.vehiclePublicId ? vehicleByPublicId.get(appointment.vehiclePublicId) : undefined;
     const who = vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : appointment.customerName;
     pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "vehicles", title: who ? `Appointment · ${who}` : "Appointment", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", sourceRoute: "/operations/appointments", status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
+  }
+  const vehicleTitle = (publicId: string | null) => {
+    const vehicle = publicId ? vehicleByPublicId.get(publicId) : undefined;
+    return vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : "Vehicle";
+  };
+  for (const rental of rentalRows.filter(activeRow)) {
+    pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", title: `Rental · ${vehicleTitle(rental.vehiclePublicId)}`, start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", sourceRoute: "/operations/vehicles?tab=invoicing", status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });
+  }
+  for (const listing of listingRows.filter(activeRow)) {
+    const title = vehicleTitle(listing.vehiclePublicId);
+    const entry = { allDay: true, editable: false, source: "operation" as const, recordId: listing.publicId, recordTable: "vehicleSalesListings", sourceRoute: "/operations/vehicles?tab=invoicing", status: listing.listingStatus ?? undefined };
+    pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:acquisition`, calendarId: "vehicles", title: `Acquired · ${title}`, start: listing.acquisitionDate ?? "", amount: listing.acquisitionCost ?? undefined });
+    pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:listed`, calendarId: "vehicles", title: `Listed · ${title}`, start: listing.listedAt ?? "", amount: listing.askingPrice ?? undefined });
+    pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:sold`, calendarId: "vehicles", title: `Sold · ${title}`, start: listing.soldAt ?? "", amount: listing.soldPrice ?? undefined });
   }
   const calendarIds = new Set(calendars.map((c) => c.id));
   for (const customEvent of customEventRows.filter(activeRow)) {

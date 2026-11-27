@@ -164,6 +164,51 @@ describe("the projection of other modules", () => {
       }),
     ]);
   });
+
+  it("shows a live rental's period and a live listing's dates on the Vehicles calendar", async () => {
+    const { service } = await freshBusinessFile();
+    await write(service, "locations.upsertLocation", { name: "Lot", type: "site" });
+    const customer = await write(service, "customers.upsertCustomer", { fullName: "Renter", country: "GRC" });
+    const fleet = await write(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500", licensePlate: "KHO-5678" });
+    const stock = await write(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4" });
+    const rentalArgs = { vehicleId: fleet.id, customerId: customer.publicId, pickupAt: "2026-08-01T09:00", expectedReturnAt: "2026-08-03T09:00", dailyRate: 40 };
+    const rental = await write(service, "rentalAgreements.upsertRentalAgreement", rentalArgs);
+    const cancelled = await write(service, "rentalAgreements.upsertRentalAgreement", rentalArgs);
+    await write(service, "rentalAgreements.deleteRentalAgreement", { id: cancelled.id });
+    const listing = await write(service, "vehicleSalesListings.upsertVehicleSalesListing", {
+      vehicleId: stock.id,
+      listingStatus: "draft",
+      acquisitionDate: "2026-07-20",
+      acquisitionCost: 8000,
+      askingPrice: 11000,
+    });
+
+    expect((await page(service)).events.filter((e) => e.calendarId === "vehicles")).toEqual([
+      expect.objectContaining({
+        id: `vehicle-listing:${listing.id}:acquisition`,
+        title: "Acquired · Audi A4",
+        start: "2026-07-20",
+        allDay: true,
+        recordId: listing.id,
+        sourceRoute: "/operations/vehicles?tab=invoicing",
+        status: "draft",
+        amount: 8000,
+      }),
+      expect.objectContaining({
+        id: `rental-agreement:${rental.id}`,
+        title: "Rental · Fiat 500 KHO-5678",
+        start: "2026-08-01T09:00",
+        end: "2026-08-03T09:00",
+        allDay: false,
+        editable: false,
+        source: "operation",
+        recordId: rental.id,
+        sourceRoute: "/operations/vehicles?tab=invoicing",
+        status: "reserved",
+        amount: 80,
+      }),
+    ]);
+  });
 });
 
 describe("local calendars", () => {

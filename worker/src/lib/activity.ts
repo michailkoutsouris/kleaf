@@ -221,18 +221,23 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   vehicle_sales_listing: {
     type: "vehicle_sales_listing",
     table: "vehicle_sales_listings",
+    // Reversible until the vehicle is sold: the sale recorded a customer sale.
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
+    selfBlock: { column: "listing_status", blockedValues: ["sold"], label: "sold vehicle sales listing" },
   },
   rental_agreement: {
     type: "rental_agreement",
     table: "rental_agreements",
+    // Reversible until it is completed (closing it recorded a customer sale).
+    // Its automatic check-in entry goes and comes back with it.
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
-    cascadeRefs: [],
+    cascadeRefs: [{ table: "vehicle_check_ins", column: "related_public_id" }],
+    selfBlock: { column: "agreement_status", blockedValues: ["completed"], label: "completed rental agreement" },
   },
   booking: {
     type: "booking",

@@ -1,7 +1,7 @@
 // The vehicle check-in log on the business file: a vehicle's arrival and
 // departure. With the automatic-entries setting on (settings.data
-// vehicleCheckInLog, seeded by the country preset), creating a repair order
-// opens an entry and completing it closes it; walk-ins are added by hand. It
+// vehicleCheckInLog, seeded by the country preset), creating a repair order or
+// a rental opens an entry and completing it closes it; walk-ins are added by hand. It
 // replaces the web-era digital client registry and never transmits anything.
 import { and, desc, eq, isNull } from "drizzle-orm";
 
@@ -16,7 +16,7 @@ import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 
 type Entry = typeof vehicleCheckIns.$inferSelect;
-type RelatedRecord = { relatedEntityType: "repair_order"; relatedPublicId: string };
+type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedPublicId: string };
 
 const entryResponse = (row: Entry) => ({ ...row, id: row.publicId });
 
@@ -59,14 +59,14 @@ async function insertEntry(db: Db, organizationId: string, values: Omit<typeof v
 }
 
 /**
- * Opens the automatic entry of a business record (a repair order's create),
+ * Opens the automatic entry of a business record (a repair order's or rental's create),
  * while the setting is on and the vehicle has a plate. One live entry per
  * record. The record's own History entry covers it.
  */
 export async function openCheckInFor(
   db: Db,
   session: LocalSession,
-  args: RelatedRecord & { vehiclePlate: string | null | undefined; vehiclePublicId: string; customerPublicId: string | null; entryType: "service" },
+  args: RelatedRecord & { vehiclePlate: string | null | undefined; vehiclePublicId: string; customerPublicId: string | null; entryType: "service" | "rental" },
 ) {
   const plate = args.vehiclePlate?.trim();
   if (!plate || !(await autoEntriesOn(db, session.organizationId))) return;
@@ -82,7 +82,7 @@ export async function openCheckInFor(
   });
 }
 
-/** Closes the open entry of a business record (a repair order's completion), whatever the setting is now. */
+/** Closes the open entry of a business record (a repair order's or rental's completion), whatever the setting is now. */
 export async function closeCheckInFor(db: Db, session: LocalSession, related: RelatedRecord) {
   const entry = await findLiveRelated(db, session.organizationId, related);
   if (!entry || entry.checkedOutAt != null) return;

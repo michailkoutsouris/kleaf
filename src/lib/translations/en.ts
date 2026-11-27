@@ -3584,6 +3584,7 @@ export const en: Record<string, string> = {
   "open repair order": "open repair order",
   "upcoming appointment": "upcoming appointment",
   "active rental agreement": "active rental agreement",
+  "vehicle sales listing": "vehicle sales listing",
   "Resolve these first — they can't be removed automatically":
     "Resolve these first — they can't be removed automatically",
   "These would also be removed:": "These would also be removed:",
@@ -5221,6 +5222,8 @@ export const en: Record<string, string> = {
   "received stock": "received stock",
   "consumed part": "consumed part",
   "invoiced repair order": "invoiced repair order",
+  "completed rental agreement": "completed rental agreement",
+  "sold vehicle sales listing": "sold vehicle sales listing",
   "Scan barcode": "Scan barcode",
   "Point the camera at the barcode.": "Point the camera at the barcode.",
   "Starting camera…": "Starting camera…",

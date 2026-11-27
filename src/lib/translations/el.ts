@@ -4799,6 +4799,7 @@ export const el: Record<string, string> = {
   "open repair order": "ανοιχτή εντολή επισκευής",
   "upcoming appointment": "επερχόμενο ραντεβού",
   "active rental agreement": "ενεργή συμφωνία ενοικίασης",
+  "vehicle sales listing": "αγγελία πώλησης οχήματος",
   "Resolve these first — they can't be removed automatically":
     "Επιλύστε πρώτα αυτά — δεν μπορούν να αφαιρεθούν αυτόματα",
   "These would also be removed:": "Θα αφαιρεθούν επίσης:",
@@ -4903,6 +4904,8 @@ export const el: Record<string, string> = {
   "received stock": "παραληφθέν απόθεμα",
   "consumed part": "αναλωμένο ανταλλακτικό",
   "invoiced repair order": "τιμολογημένη εντολή επισκευής",
+  "completed rental agreement": "ολοκληρωμένη συμφωνία ενοικίασης",
+  "sold vehicle sales listing": "αγγελία πώλησης οχήματος που πουλήθηκε",
   // Barcode camera scanner (inventory dialogs)
   "Scan barcode": "Σάρωση barcode",
   "Point the camera at the barcode.": "Στρέψτε την κάμερα στο barcode.",
