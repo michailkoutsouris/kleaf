@@ -8,6 +8,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { documentTitle, saleDocumentKind, type BusinessDocumentKind } from "../../../src/shared/business-documents";
+import { DOCUMENT_LANGUAGES, documentWording, isDocumentLanguage, type DocumentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -39,7 +40,7 @@ import { readBusinessCurrency } from "./settings";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 import { getActive, getListing, sellListing, vehicleHeadline } from "./vehicleSalesListings";
 
-export type Language = "el" | "en";
+export type Language = DocumentLanguage;
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
 
 const DELIVERY_PURPOSES = new Set(["sale", "return", "storage", "internal_transfer"]);
@@ -120,15 +121,10 @@ export function buildCustomerSnapshot(customer: CustomerDetails | null, fallback
   };
 }
 
-/** A document's fixed wording in its language, apart from the title. */
+/** A document's fixed wording in its language, apart from the title (src/shared/document-wording.ts). */
 export function documentLabels(language: Language) {
-  const shared = language === "en"
-    ? { invoiceNumber: "Document No.", issueDate: "Issue date", dueDate: "Due date", issuer: "Issuer", customer: "Customer", contactName: "Contact", taxId: "VAT / Tax ID", taxOffice: "Tax office", gemi: "GEMI", profession: "Profession", address: "Address", description: "Description", quantity: "Qty", unit: "Unit", unitPrice: "Unit price", discount: "Discount", vatRate: "VAT", net: "Net", vat: "VAT amount", gross: "Total", subtotal: "Net subtotal", totalVat: "VAT total", grandTotal: "Amount due", paymentMethod: "Payment method", notes: "Notes", sourceMetadata: "Source details", currency: "Currency" }
-    : { invoiceNumber: "Αρ. παραστατικού", issueDate: "Ημερομηνία έκδοσης", dueDate: "Ημερομηνία λήξης", issuer: "Εκδότης", customer: "Πελάτης", contactName: "Επαφή", taxId: "ΑΦΜ", taxOffice: "ΔΟΥ", gemi: "ΓΕΜΗ", profession: "Επάγγελμα", address: "Διεύθυνση", description: "Περιγραφή", quantity: "Ποσ.", unit: "Μον.", unitPrice: "Τιμή μον.", discount: "Έκπτωση", vatRate: "ΦΠΑ", net: "Καθαρή αξία", vat: "Ποσό ΦΠΑ", gross: "Σύνολο", subtotal: "Καθαρή αξία", totalVat: "Σύνολο ΦΠΑ", grandTotal: "Πληρωτέο", paymentMethod: "Τρόπος πληρωμής", notes: "Σημειώσεις", sourceMetadata: "Στοιχεία πηγής", currency: "Νόμισμα" };
-  const paymentMethods: Record<PaymentMethod, string> = language === "en"
-    ? { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" }
-    : { cash: "Μετρητά", card: "Κάρτα", transfer: "Τραπεζική μεταφορά", other: "Άλλο" };
-  return { ...shared, paymentMethods };
+  const { labels, paymentMethods } = documentWording(language);
+  return { ...labels, paymentMethods };
 }
 
 /** A document's wording: its title from the business file's document titles (the country preset's), the rest in its language. */
@@ -137,21 +133,18 @@ async function buildLabels(db: Db, organizationId: string, language: Language, k
   return { ...documentLabels(language), title: documentTitle(titles, kind, language) };
 }
 
+/** A source detail's label (in any document language) in `language`; one the wording doesn't know stays as it is. */
 function translateSourceMetadataLabels(metadata: Array<{ label: string; value: string }> | undefined, language: Language) {
   if (!metadata?.length) return metadata;
-  const m: Record<string, { en: string; el: string }> = {
-    "Sale ID": { en: "Sale ID", el: "Αρ. πώλησης" }, "Αρ. πώλησης": { en: "Sale ID", el: "Αρ. πώλησης" },
-    "Repair order ID": { en: "Repair order ID", el: "Αρ. εντολής" }, "Αρ. εντολής": { en: "Repair order ID", el: "Αρ. εντολής" },
-    "Listing ID": { en: "Listing ID", el: "Αρ. καταχώρισης" }, "Αρ. καταχώρισης": { en: "Listing ID", el: "Αρ. καταχώρισης" },
-    "Rental ID": { en: "Rental ID", el: "Αρ. μίσθωσης" }, "Αρ. μίσθωσης": { en: "Rental ID", el: "Αρ. μίσθωσης" },
-    Vehicle: { en: "Vehicle", el: "Όχημα" }, "Όχημα": { en: "Vehicle", el: "Όχημα" },
-    Plate: { en: "Plate", el: "Πινακίδα" }, "Πινακίδα": { en: "Plate", el: "Πινακίδα" },
-    "Rental period": { en: "Rental period", el: "Περίοδος μίσθωσης" }, "Περίοδος μίσθωσης": { en: "Rental period", el: "Περίοδος μίσθωσης" },
-    "Pickup mileage": { en: "Pickup mileage", el: "Χλμ. παραλαβής" }, "Χλμ. παραλαβής": { en: "Pickup mileage", el: "Χλμ. παραλαβής" },
-    "Return mileage": { en: "Return mileage", el: "Χλμ. επιστροφής" }, "Χλμ. επιστροφής": { en: "Return mileage", el: "Χλμ. επιστροφής" },
-    VIN: { en: "VIN", el: "VIN" },
-  };
-  return metadata.map((i) => ({ ...i, label: m[i.label]?.[language] ?? i.label }));
+  const keyOf = new Map<string, keyof ReturnType<typeof documentWording>["source"]>();
+  for (const each of DOCUMENT_LANGUAGES) {
+    for (const [key, label] of Object.entries(documentWording(each).source)) keyOf.set(label, key as never);
+  }
+  const target = documentWording(language).source;
+  return metadata.map((i) => {
+    const key = keyOf.get(i.label);
+    return { ...i, label: key ? target[key] : i.label };
+  });
 }
 
 /**
@@ -337,7 +330,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
   if (existing) return buildResponse(existing);
 
   const now = Date.now();
-  const language = args.language ?? "el";
+  const language: Language = isDocumentLanguage(args.language) ? args.language : "el";
   const totals = {
     ...calculateTotals(args.lineItems, { totalOverride: args.totalOverride, extraDiscountAmount: args.extraDiscountAmount }),
     currency: args.currency,
@@ -512,7 +505,7 @@ const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) =>
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, dueDate: args.dueDate,
       currency, paymentMethod: sale.paymentMethod as PaymentMethod | undefined,
       customer, customerFallbackName: "Walk-in customer", lineItems: lines,
-      sourceMetadata: [{ label: args.language === "en" ? "Sale ID" : "Αρ. πώλησης", value: sale.publicId }],
+      sourceMetadata: [{ label: documentWording(args.language).source.saleId, value: sale.publicId }],
       notes: args.notes ?? sale.notes ?? undefined,
       totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount),
       syncId: args.syncId, clientMutationId: args.clientMutationId,
@@ -604,7 +597,7 @@ const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => 
     const paymentMethod = (args.paymentMethod ?? "cash") as PaymentMethod;
     const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, businessToday(session));
     const repairOrder = await ensureRepairOrderSale(tx, session, args, { ...source, customer: source.customer, paymentMethod, issueDate });
-    const en = args.language === "en";
+    const w = documentWording(args.language).source;
     const lines = source.items.map(repairLine);
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
@@ -614,10 +607,10 @@ const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => 
       language: args.language, issueDate, dueDate: args.dueDate, currency, paymentMethod,
       customer: source.customer, lineItems: lines,
       sourceMetadata: [
-        { label: en ? "Repair order ID" : "Αρ. εντολής", value: repairOrder.publicId },
-        { label: en ? "Vehicle" : "Όχημα", value: vehicleHeadline(source.vehicle) },
-        ...(source.vehicle?.vin ? [{ label: "VIN", value: source.vehicle.vin }] : []),
-        ...(source.vehicle?.licensePlate ? [{ label: en ? "Plate" : "Πινακίδα", value: source.vehicle.licensePlate }] : []),
+        { label: w.repairOrderId, value: repairOrder.publicId },
+        { label: w.vehicle, value: vehicleHeadline(source.vehicle) },
+        ...(source.vehicle?.vin ? [{ label: w.vin, value: source.vehicle.vin }] : []),
+        ...(source.vehicle?.licensePlate ? [{ label: w.plate, value: source.vehicle.licensePlate }] : []),
       ],
       notes: args.notes ?? repairOrder.notes ?? undefined,
       totalOverride: Number(repairOrder.totalAmount ?? calculateTotals(lines).grossAmount),
@@ -669,7 +662,7 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
     const currency = await loadCurrency(tx, orgId);
     const soldPrice = Number(listing.soldPrice ?? 0);
     const sold = await recordedSaleLine(tx, orgId, listing.customerSalePublicId);
-    const en = args.language === "en";
+    const w = documentWording(args.language).source;
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "vehicle_sale_listing", sourcePublicId: listing.publicId,
@@ -682,10 +675,10 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
         unitPrice: soldPrice, notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined,
       }],
       sourceMetadata: [
-        { label: en ? "Listing ID" : "Αρ. καταχώρισης", value: listing.publicId },
-        { label: en ? "Vehicle" : "Όχημα", value: vehicleHeadline(vehicle) },
+        { label: w.listingId, value: listing.publicId },
+        { label: w.vehicle, value: vehicleHeadline(vehicle) },
         ...(vehicle.vin ? [{ label: "VIN", value: vehicle.vin }] : []),
-        ...(vehicle.licensePlate ? [{ label: en ? "Plate" : "Πινακίδα", value: vehicle.licensePlate }] : []),
+        ...(vehicle.licensePlate ? [{ label: w.plate, value: vehicle.licensePlate }] : []),
       ],
       notes: args.notes ?? listing.description ?? undefined, totalOverride: sold.amount,
       syncId: args.syncId, clientMutationId: args.clientMutationId,
@@ -725,7 +718,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
     const rentalDays = dayCount(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
     const rented = await recordedSaleLine(tx, orgId, rental.customerSalePublicId);
     const currency = await loadCurrency(tx, orgId, rental.currency);
-    const en = args.language === "en";
+    const w = documentWording(args.language).source;
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "vehicle_rental", sourcePublicId: rental.publicId,
@@ -735,15 +728,15 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
       currency, paymentMethod, customer,
       lineItems: [{
         ...rented.line, id: rental.publicId, description: `${vehicleHeadline(vehicle)} rental`, quantity: rentalDays,
-        unit: en ? "days" : "ημ.",
+        unit: w.days,
         unitPrice: roundMoney(rented.line.unitPrice / rentalDays), notes: rental.damageNotes ?? undefined,
       }],
       sourceMetadata: [
-        { label: en ? "Rental ID" : "Αρ. μίσθωσης", value: rental.publicId },
-        { label: en ? "Vehicle" : "Όχημα", value: vehicleHeadline(vehicle) },
-        { label: en ? "Rental period" : "Περίοδος μίσθωσης", value: `${rental.pickupAt} - ${rental.actualReturnAt ?? rental.expectedReturnAt}` },
-        ...(typeof rental.pickupMileage === "number" ? [{ label: en ? "Pickup mileage" : "Χλμ. παραλαβής", value: String(rental.pickupMileage) }] : []),
-        ...(typeof rental.returnMileage === "number" ? [{ label: en ? "Return mileage" : "Χλμ. επιστροφής", value: String(rental.returnMileage) }] : []),
+        { label: w.rentalId, value: rental.publicId },
+        { label: w.vehicle, value: vehicleHeadline(vehicle) },
+        { label: w.rentalPeriod, value: `${rental.pickupAt} - ${rental.actualReturnAt ?? rental.expectedReturnAt}` },
+        ...(typeof rental.pickupMileage === "number" ? [{ label: w.pickupMileage, value: String(rental.pickupMileage) }] : []),
+        ...(typeof rental.returnMileage === "number" ? [{ label: w.returnMileage, value: String(rental.returnMileage) }] : []),
       ],
       notes: args.notes ?? rental.notes ?? undefined, totalOverride: rented.amount,
       syncId: args.syncId, clientMutationId: args.clientMutationId,
@@ -796,7 +789,7 @@ const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
       paymentMethod: (original.paymentMethod as PaymentMethod | null) ?? undefined,
       lineItems: lines,
       sourceMetadata: [{
-        label: language === "en" ? "Credits document" : "Πιστώνει παραστατικό",
+        label: documentWording(language).source.creditsDocument,
         value: original.documentNumber ?? original.publicId,
       }],
       notes: args.notes,
@@ -842,7 +835,7 @@ const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
       documentKind: "delivery_note", language: args.language,
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, currency, customer,
       customerFallbackName: "Walk-in customer", lineItems: lines,
-      sourceMetadata: [{ label: args.language === "en" ? "Sale ID" : "Αρ. πώλησης", value: sale.publicId }],
+      sourceMetadata: [{ label: documentWording(args.language).source.saleId, value: sale.publicId }],
       notes: args.notes ?? undefined, totalOverride: 0,
       deliveryDetails: {
         vehiclePlate: opt(args.vehiclePlate) ?? null,

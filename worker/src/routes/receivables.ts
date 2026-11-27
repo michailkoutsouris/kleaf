@@ -4,6 +4,7 @@
 // email draft in their own mail app or prints it as a letter. Nothing is sent.
 import { and, eq } from "drizzle-orm";
 
+import { documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
 import { safeNormalizePublicId } from "../lib/publicIds";
 import { businessToday } from "../lib/zonedDateTime";
 import type { LocalDb as Db } from "../local/database";
@@ -113,20 +114,6 @@ async function businessCurrency(db: Db, orgId: string) {
   return row?.currency ?? null;
 }
 
-/** The reminder's wording in each document language. */
-const REMINDER_TEXT = {
-  en: {
-    subject: (amount: string) => `Payment reminder: ${amount} outstanding`,
-    body: (name: string, amount: string) =>
-      `Dear ${name},\n\nOur records show an outstanding balance of ${amount}. We would appreciate settlement at your earliest convenience.\n\nThank you.`,
-  },
-  el: {
-    subject: (amount: string) => `Υπενθύμιση πληρωμής: υπόλοιπο ${amount}`,
-    body: (name: string, amount: string) =>
-      `Αγαπητέ/ή ${name},\n\nΑπό τα στοιχεία μας προκύπτει ανεξόφλητο υπόλοιπο ${amount}. Παρακαλούμε για την τακτοποίησή του.\n\nΕυχαριστούμε.`,
-  },
-};
-
 /**
  * Prepares one customer's payment reminder in the document language: the
  * address on file (or none, for a letter), a subject and a body naming the
@@ -151,7 +138,8 @@ const getReminder: RpcHandler = async ({ db, session, args }) => {
   const outstanding = round(sales.reduce((sum, sale) => sum + outstandingOf(sale), 0));
   if (outstanding <= 0) throw new HttpError(409, "This customer has no outstanding balance");
 
-  const language = args.language === "el" ? "el" : "en";
+  const language = args.language as DocumentLanguage;
+  const wording = documentWording(language).reminder;
   const currency = await businessCurrency(db, orgId);
   const amount = new Intl.NumberFormat(language, {
     minimumFractionDigits: 2,
@@ -166,8 +154,8 @@ const getReminder: RpcHandler = async ({ db, session, args }) => {
     outstanding,
     currency,
     language,
-    subject: REMINDER_TEXT[language].subject(amount),
-    body: REMINDER_TEXT[language].body(name, amount),
+    subject: wording.subject(amount),
+    body: wording.body(name, amount),
   };
 };
 
