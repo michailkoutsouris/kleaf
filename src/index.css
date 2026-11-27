@@ -39,7 +39,6 @@
     --accent: 219 81% 52.5%;
     --accent-foreground: 0 0% 100%;
     --accent-soft: 220 100% 94.7%;
-    --korvin-page-accent-rgb: 36 104 232;
     --primary: var(--accent);
     --primary-foreground: var(--accent-foreground);
     --primary-hover: 220 80% 45%;
@@ -55,15 +54,7 @@
     --ring: var(--accent);
     --focus: var(--ring);
 
-    --bg: var(--background);
-    --bg-pattern: 220 10% 93.9%;
-    --surface-1: var(--card);
-    --surface-2: 210 10% 96.1%;
-    --surface-3: 220 10% 93.9%;
     --overlay: 220 9% 6.9%;
-    --text: var(--foreground);
-    --muted: var(--muted-foreground);
-    --faint: 216 10% 45%;
 
     /* Elevation is for things that float (menus, dialogs); surfaces at rest
        get a hairline. Shadows are blue-tinted and faint, never neutral grey. */
@@ -75,9 +66,27 @@
     --shadow-soft-xl:
       0 4px 12px rgb(28 40 64 / 0.08), 0 24px 48px -12px rgb(28 40 64 / 0.18);
 
-    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Motion. Durations: instant is press feedback, fast a hover or a small
+       state change, med a surface arriving (popover, dialog, toast, page),
+       slow a large move (the sidebar). Easings: out for what arrives, in for
+       what leaves, in-out for what moves, spring for the one overshoot. */
+    --dur-instant: 90ms;
     --dur-fast: 150ms;
     --dur-med: 220ms;
+    --dur-slow: 320ms;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-out: var(--ease);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+    /* The shell: a 48px top bar (the window's title bar), a 240px sidebar that
+       folds to a rail, and content that is fluid up to 1600px. */
+    --topbar-h: 3rem;
+    --sidebar-w: 15rem;
+    --sidebar-rail-w: 3.5rem;
+    --content-max: 100rem;
+    --content-narrow: 56rem;
 
     /* Compact density on a 4px grid. */
     --layout-pad: clamp(1rem, 2.1vw, 1.75rem);
@@ -87,15 +96,6 @@
     --table-cell-py: 0.375rem;
     --table-cell-px: 0.75rem;
     --toolbar-gap: 0.5rem;
-
-    --sidebar-background: var(--background);
-    --sidebar-foreground: var(--foreground);
-    --sidebar-primary: var(--primary);
-    --sidebar-primary-foreground: var(--primary-foreground);
-    --sidebar-accent: var(--secondary);
-    --sidebar-accent-foreground: var(--secondary-foreground);
-    --sidebar-border: var(--border);
-    --sidebar-ring: var(--ring);
 
     --warning-foreground: 32 80% 28%;
     --warning-border: 40 82% 72%;
@@ -107,10 +107,6 @@
     --chart-4: 0 72% 50%;
     --chart-5: 262 60% 52%;
 
-    --auth-bg: 214 60% 96%;
-    --auth-surface: 0 0% 100%;
-    --auth-border: 216 24% 82%;
-    --auth-grid: 218 24% 28%;
   }
 
   @media (max-width: 1023px) {
@@ -146,7 +142,6 @@
     --accent: 219 87% 63.9%;
     --accent-foreground: 220 9% 6.9%;
     --accent-soft: 219 60% 18%;
-    --korvin-page-accent-rgb: 83 139 243;
     --primary-hover: 219 90% 70%;
     --destructive: 0 80% 64%;
     --destructive-foreground: 220 9% 6.9%;
@@ -159,15 +154,7 @@
     --border-strong: 217 12% 28%;
     --ring: var(--accent);
 
-    --bg: var(--background);
-    --bg-pattern: 216 10% 20%;
-    --surface-1: var(--card);
-    --surface-2: 220 8% 14.9%;
-    --surface-3: 216 10% 20%;
     --overlay: 220 9% 4%;
-    --text: var(--foreground);
-    --muted: var(--muted-foreground);
-    --faint: 216 10% 56%;
 
     --shadow-soft-sm: 0 1px 2px rgb(0 0 0 / 0.3);
     --shadow-soft:
@@ -187,10 +174,6 @@
     --chart-4: 0 78% 61%;
     --chart-5: 262 60% 62%;
 
-    --auth-bg: 240 10% 2%;
-    --auth-surface: 240 8% 5%;
-    --auth-border: 0 0% 100%;
-    --auth-grid: 0 0% 100%;
   }
 
   html,
@@ -305,17 +288,17 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: hsl(var(--surface-2));
+    background: hsl(var(--background));
   }
 
   ::-webkit-scrollbar-thumb {
-    border: 2px solid hsl(var(--surface-2));
+    border: 2px solid hsl(var(--background));
     border-radius: 999px;
-    background: hsl(var(--surface-3));
+    background: hsl(var(--border-strong));
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--border-strong));
+    background: hsl(var(--muted-foreground) / 0.6);
   }
 
   /* During theme transition: fade scrollbar out so it doesn't snap.
@@ -331,104 +314,6 @@
 }
 
 @layer components {
-  .korvin-shell-bg {
-    position: relative;
-    color: hsl(var(--foreground));
-  }
-
-  .korvin-shell-main {
-    width: 100%;
-    border: 0;
-    background: transparent;
-  }
-
-  .korvin-page-accent {
-    --korvin-page-accent-rgb: 59 130 246;
-    background-image: radial-gradient(
-      900px 420px at 0% 0%,
-      rgb(var(--korvin-page-accent-rgb) / 0.14) 0%,
-      rgb(var(--korvin-page-accent-rgb) / 0.09) 22%,
-      rgb(var(--korvin-page-accent-rgb) / 0.05) 40%,
-      rgb(var(--korvin-page-accent-rgb) / 0.02) 58%,
-      transparent 76%
-    );
-    background-position: left top;
-    background-repeat: no-repeat;
-  }
-
-  .korvin-page-accent-neutral {
-    --korvin-page-accent-rgb: 156 156 164;
-  }
-
-  .korvin-page-accent-operations {
-    --korvin-page-accent-rgb: 59 130 246;
-  }
-
-  .korvin-page-accent-accommodation {
-    --korvin-page-accent-rgb: 16 185 129;
-  }
-
-  .korvin-page-accent-inventory {
-    --korvin-page-accent-rgb: 245 158 11;
-  }
-
-  .korvin-page-accent-products-services {
-    --korvin-page-accent-rgb: 139 92 246;
-  }
-
-  .korvin-page-accent-customers {
-    --korvin-page-accent-rgb: 6 182 212;
-  }
-
-  .korvin-page-accent-crm {
-    --korvin-page-accent-rgb: 217 70 239;
-  }
-
-  .korvin-page-accent-personnel {
-    --korvin-page-accent-rgb: 20 184 166;
-  }
-
-  .korvin-page-accent-locations {
-    --korvin-page-accent-rgb: 132 204 22;
-  }
-
-  .korvin-page-accent-invoicing {
-    --korvin-page-accent-rgb: 14 165 233;
-  }
-  .korvin-page-accent-quotes {
-    --korvin-page-accent-rgb: 234 179 8;
-  }
-
-  .korvin-page-accent-sales {
-    --korvin-page-accent-rgb: 244 63 94;
-  }
-
-  .korvin-page-accent-suppliers-orders {
-    --korvin-page-accent-rgb: 249 115 22;
-  }
-
-  .korvin-page-accent-register-closure {
-    --korvin-page-accent-rgb: 34 197 94;
-  }
-
-  .korvin-page-accent-vehicles {
-    --korvin-page-accent-rgb: 99 102 241;
-  }
-
-  .korvin-page-accent-appointments {
-    --korvin-page-accent-rgb: 217 119 6;
-  }
-
-  .korvin-page-accent-calendar {
-    --korvin-page-accent-rgb: 190 24 93;
-  }
-  .korvin-page-accent-reports {
-    --korvin-page-accent-rgb: 20 184 166;
-  }
-  .korvin-page-accent-history {
-    --korvin-page-accent-rgb: 100 116 139;
-  }
-
   .korvin-calendar-shell {
     --fc-border-color: hsl(var(--border));
     --fc-page-bg-color: hsl(var(--card));
@@ -809,167 +694,6 @@
     background-color: hsl(var(--primary) / 0.12);
   }
 
-  .korvin-user-menu-trigger:has(.korvin-user-notification-button:hover) {
-    background: transparent;
-    color: inherit;
-  }
-
-  /* ── Login / signup background ───────────────────────────────────────
-     Animated, but ONLY through the two pseudo-elements: the header and the
-     form card sit in `relative z-10` layers above them, so nothing here can
-     move, resize or reflow the page's own content. Pure CSS — the auth pages
-     load before the app bundle is warm, so there is no script and no extra
-     dependency on the critical path.
-
-       ::before — the ledger grid, drifting one tile every 24s, with a soft
-                  band of light sweeping down through it.
-       ::after  — two slow blooms (accent + a cool violet) orbiting off-centre.
-
-     `overflow: clip` keeps the oversized ::after from adding a scrollbar
-     without turning the wrapper into a scroll container. Animations are
-     transform / background-position only, and live on pseudo-elements rather
-     than the page container (see CLAUDE.md on stale GPU rasters). */
-  .korvin-login-bg {
-    position: relative;
-    isolation: isolate;
-    overflow: clip;
-    background:
-      radial-gradient(
-        900px 450px at 50% -5%,
-        hsl(212 100% 55% / 0.13),
-        transparent 70%
-      ),
-      radial-gradient(
-        500px 350px at 85% 100%,
-        hsl(212 100% 55% / 0.06),
-        transparent 60%
-      ),
-      hsl(var(--auth-bg));
-  }
-
-  .korvin-login-bg::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(
-        to right,
-        hsl(var(--auth-grid) / 0.05) 1px,
-        transparent 1px
-      ),
-      linear-gradient(
-        to bottom,
-        hsl(var(--auth-grid) / 0.05) 1px,
-        transparent 1px
-      ),
-      /* The sweep: a 260px band of accent light travelling top to bottom. */
-      linear-gradient(
-        to bottom,
-        transparent,
-        hsl(212 100% 58% / 0.075) 45%,
-        hsl(212 100% 58% / 0.075) 55%,
-        transparent
-      );
-    background-size:
-      48px 48px,
-      48px 48px,
-      100% 260px;
-    background-repeat: repeat, repeat, no-repeat;
-    background-position:
-      0 0,
-      0 0,
-      0 -260px;
-    mask-image: radial-gradient(
-      ellipse 65% 50% at 50% 30%,
-      black 15%,
-      transparent 100%
-    );
-    animation: korvin-auth-grid 24s linear infinite;
-  }
-
-  .korvin-login-bg::after {
-    content: "";
-    position: absolute;
-    /* Oversized so the orbit never exposes an edge; clipped by the wrapper. */
-    inset: -25%;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        32% 28% at 32% 30%,
-        hsl(212 100% 56% / 0.11),
-        transparent 72%
-      ),
-      radial-gradient(
-        26% 24% at 70% 66%,
-        hsl(262 72% 60% / 0.07),
-        transparent 72%
-      );
-    filter: blur(24px);
-    animation: korvin-auth-aurora 28s ease-in-out infinite alternate;
-  }
-
-  .dark .korvin-login-bg::after {
-    background:
-      radial-gradient(
-        32% 28% at 32% 30%,
-        hsl(212 100% 60% / 0.16),
-        transparent 72%
-      ),
-      radial-gradient(
-        26% 24% at 70% 66%,
-        hsl(262 80% 64% / 0.1),
-        transparent 72%
-      );
-  }
-
-  @keyframes korvin-auth-grid {
-    from {
-      background-position:
-        0 0,
-        0 0,
-        0 -260px;
-    }
-    to {
-      /* Exactly one tile, so the grid loop is seamless. */
-      background-position:
-        48px 48px,
-        48px 48px,
-        0 calc(100% + 260px);
-    }
-  }
-
-  @keyframes korvin-auth-aurora {
-    0% {
-      transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1);
-    }
-    50% {
-      transform: translate3d(3%, 2%, 0) rotate(9deg) scale(1.06);
-    }
-    100% {
-      transform: translate3d(-2%, 4%, 0) rotate(-7deg) scale(0.98);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .korvin-login-bg::before,
-    .korvin-login-bg::after {
-      animation: none;
-    }
-  }
-
-  .korvin-login-loading {
-    background:
-      radial-gradient(
-        680px 340px at 8% 0%,
-        hsl(var(--accent) / 0.16),
-        transparent 68%
-      ),
-      hsl(var(--background));
-  }
-
   /* ── The gate (setup, unlock, restore) ────────────────────────────────
      A dark window with the brand in a slim bar and, below it, a landscape
      photograph in a rounded frame. The screen's title sits on the photograph
@@ -986,10 +710,18 @@
 
   .korvin-gate-bar {
     display: flex;
-    height: 3rem;
+    height: var(--topbar-h);
     flex-shrink: 0;
     align-items: center;
-    padding: 0 0.75rem;
+    justify-content: space-between;
+    /* The gate's own edge padding is 0.5rem; the window controls reach the corner. */
+    margin: 0 -0.5rem;
+    padding: 0 0 0 1.25rem;
+  }
+
+  /* macOS: the traffic lights own the bar's left corner; the logo sits after them. */
+  .korvin-gate-bar[data-traffic-lights] {
+    padding-left: 5.25rem;
   }
 
   .korvin-gate-frame {
@@ -1022,9 +754,9 @@
     z-index: -1;
     background:
       radial-gradient(
-        ellipse 55% 75% at 50% 45%,
-        rgb(8 9 11 / 0.5),
-        rgb(8 9 11 / 0.12) 70%,
+        ellipse 55% 80% at 50% 38%,
+        rgb(8 9 11 / 0.58),
+        rgb(8 9 11 / 0.14) 70%,
         transparent
       ),
       linear-gradient(
@@ -1035,14 +767,26 @@
       );
   }
 
+  /* The heading block (title and intro) starts in the upper part of the
+     frame; the card follows after a clear gap, so the two read as a heading
+     and the thing it heads, not as one stack. */
   .korvin-gate-stage {
     display: flex;
     width: 100%;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 1.75rem;
-    padding: 2.5rem 1.25rem 3.5rem;
+    gap: clamp(2rem, 5.5vh, 3.25rem);
+    overflow-y: auto;
+    padding: clamp(2rem, 9vh, 6rem) 1.25rem 3rem;
+  }
+
+  .korvin-gate-heading {
+    display: flex;
+    max-width: 34rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.875rem;
+    text-align: center;
   }
 
   .korvin-gate-title {
@@ -1052,9 +796,19 @@
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: -0.025em;
-    text-align: center;
     text-wrap: balance;
     text-shadow: 0 1px 18px rgb(8 9 11 / 0.45);
+  }
+
+  /* The intro under the title: the only running text on the photograph, over
+     the shade's darkest pool. */
+  .korvin-gate-intro {
+    max-width: 30rem;
+    color: rgb(255 255 255 / 0.92);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+    text-shadow: 0 1px 12px rgb(8 9 11 / 0.7);
   }
 
   .korvin-gate-card {
@@ -1093,7 +847,7 @@
       animation: korvin-page-fade 700ms var(--ease) both;
     }
 
-    .korvin-gate-title,
+    .korvin-gate-heading,
     .korvin-gate-card {
       /* backwards, not both: no transform is left on the card once it has settled. */
       animation: korvin-fade-up 420ms var(--ease) backwards;
@@ -1115,17 +869,16 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: hsl(var(--faint));
+    color: hsl(var(--muted-foreground));
   }
 
   .section-change {
     margin-top: 1rem;
   }
 
-  .section-bottom-header {
-    margin-bottom: 0.5rem;
-  }
-
+  /* A page's heading inside the page (a detail page's record name, or any
+     page rendered outside the shell). In the shell, a list page's title is
+     the top bar's (.korvin-topbar-title). */
   .korvin-header-title {
     font-family: var(--font-heading);
     font-size: 1.375rem;
@@ -1135,19 +888,30 @@
     text-wrap: balance;
   }
 
+  .korvin-topbar-title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    letter-spacing: -0.015em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Page widths: fluid up to --content-max; settings and step-by-step pages
+     keep to a readable column. */
+  .korvin-page[data-width="narrow"] {
+    max-width: var(--content-narrow);
+  }
+
   .korvin-panel {
     position: relative;
     border-radius: var(--radius-lg);
     border: 1px solid hsl(var(--border));
-    background: hsl(var(--surface-1));
+    background: hsl(var(--card));
     box-shadow: var(--shadow-soft-sm);
     overflow: hidden;
-  }
-
-  /* Ledger-sheet tables sit open on their page — the surface itself carries
-     no fill. (The class stays as a hook for per-page overrides.) */
-  .korvin-table-surface {
-    background-color: transparent;
   }
 
   /* The list-table frame carries the SAME opaque surface the pinned cells
@@ -1269,31 +1033,6 @@
     }
   }
 
-  .korvin-subtle {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--border));
-    background: hsl(var(--surface-2));
-  }
-
-  .korvin-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--toolbar-gap);
-    padding: 0.75rem;
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--border));
-    background: hsl(var(--surface-2));
-  }
-
-  .korvin-helper {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--accent) / 0.3);
-    background: hsl(var(--accent) / 0.08);
-    color: hsl(var(--muted));
-    padding: 0.75rem 0.85rem;
-    font-size: 0.85rem;
-  }
-
   /* A control in focus: cobalt edge plus a soft halo, in place of the outline. */
   .korvin-field-control:focus,
   .korvin-field-control:focus-visible,
@@ -1374,11 +1113,14 @@
     );
   }
 
-  .korvin-search-clear {
+  /* Two classes: the icon button is `relative` for its hit area, and this must win. */
+  .korvin-search-field .korvin-search-clear {
+    /* Centred by its margins, so the button's press transform stays its own. */
     position: absolute;
     right: var(--korvin-search-accessory-inset);
-    top: 50%;
-    transform: translateY(-50%);
+    top: 0;
+    bottom: 0;
+    margin-block: auto;
   }
 
   .korvin-search-shortcut {
@@ -1402,7 +1144,7 @@
   .korvin-dialog-surface {
     border-radius: var(--radius-md);
     border: 1px solid hsl(var(--border));
-    background: hsl(var(--surface-2));
+    background: hsl(var(--background));
   }
 
   .korvin-dialog-empty {
@@ -1410,17 +1152,6 @@
     border: 1px dashed hsl(var(--border-strong) / 0.7);
     background: hsl(var(--secondary) / 0.4);
     color: hsl(var(--muted-foreground));
-  }
-
-  .korvin-dialog-link {
-    color: hsl(var(--primary));
-    font-size: 0.875rem;
-    text-decoration: none;
-  }
-
-  .korvin-dialog-link:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 
   .korvin-dialog-status-positive {
@@ -1453,37 +1184,10 @@
     background: hsl(var(--secondary));
   }
 
-  .korvin-icon-action-danger {
-    color: hsl(var(--destructive));
-  }
-
-  .korvin-icon-action-danger:hover {
-    color: hsl(var(--destructive));
-    background: hsl(var(--destructive) / 0.1);
-  }
-
-  .korvin-icon-action-accent {
-    color: hsl(var(--primary));
-  }
-
-  .korvin-icon-action-accent:hover {
-    color: hsl(var(--primary));
-    background: hsl(var(--primary) / 0.1);
-  }
-
   .korvin-icon-chip {
     border-radius: var(--radius-md);
     border: 1px solid hsl(var(--border-strong) / 0.7);
     background: hsl(var(--secondary) / 0.72);
-  }
-
-  .korvin-danger-nav-action {
-    color: hsl(var(--destructive));
-  }
-
-  .korvin-danger-nav-action:hover {
-    color: hsl(var(--destructive-foreground));
-    background: hsl(var(--destructive));
   }
 
   .korvin-dialog-rating-active {
@@ -1593,14 +1297,6 @@
     color: hsl(var(--destructive));
   }
 
-  .korvin-dialog-divider-top {
-    border-top: 1px solid hsl(var(--border));
-  }
-
-  .korvin-dialog-divider-bottom {
-    border-bottom: 1px solid hsl(var(--border));
-  }
-
   [data-korvin-dialog-content="true"] {
     border-color: hsl(var(--border));
     background: hsl(var(--card));
@@ -1664,33 +1360,6 @@
     height: 0;
   }
 
-  /* Visible HORIZONTAL scrollbar (for side-by-side sidecar dialogs that overflow
-     the screen), vertical scrollbar hidden — keeps the app's clean look on y. */
-  .korvin-scrollbar-x {
-    scrollbar-width: thin; /* Firefox can't target one axis; thin is unobtrusive */
-    scrollbar-color: hsl(var(--muted-foreground) / 0.55) transparent;
-  }
-  .korvin-scrollbar-x::-webkit-scrollbar {
-    height: 10px; /* horizontal bar thickness */
-    width: 0; /* hide the vertical bar */
-  }
-  .korvin-scrollbar-x::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .korvin-scrollbar-x::-webkit-scrollbar-thumb {
-    background-color: hsl(var(--muted-foreground) / 0.5);
-    background-clip: content-box;
-    border: 2px solid transparent;
-    border-radius: 9999px;
-  }
-  .korvin-scrollbar-x::-webkit-scrollbar-thumb:hover {
-    background-color: hsl(var(--muted-foreground) / 0.8);
-  }
-
-  .text-balance {
-    text-wrap: balance;
-  }
-
   .contain-paint {
     content-visibility: auto;
     contain-intrinsic-size: auto 400px;
@@ -1701,18 +1370,6 @@
     font-feature-settings: "tnum";
   }
 
-  .text-faint {
-    color: hsl(var(--faint));
-  }
-
-  .korvin-enter {
-    animation: korvin-page-fade 500ms var(--ease) both;
-    will-change: opacity;
-  }
-
-  .korvin-ease-smooth {
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
 }
 
 @keyframes korvin-page-fade {
@@ -1737,20 +1394,244 @@
   }
 }
 
-@keyframes korvin-section-rise {
+/* ── Motion ──────────────────────────────────────────────────────────── *
+ * The named transitions (DESIGN.md, "Motion"). Each animates transform   *
+ * and opacity only, ends with no transform left on the element, and      *
+ * never delays input: what leaves stops taking the pointer at once.      *
+ * The reduced-motion rule at the end of this file switches them all off. */
+
+/* A page arriving in the shell. */
+.korvin-page-in {
+  animation: korvin-page-in var(--dur-med) var(--ease-out) backwards;
+}
+
+@keyframes korvin-page-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 28px, 0) scale3d(0.992, 0.992, 1);
+    transform: translate3d(0, 6px, 0);
   }
+}
 
-  60% {
-    opacity: 1;
+/* Popovers, menus, selects and tooltips grow out of the control that opened
+   them: Radix hands the popper its trigger's position as the origin. */
+.korvin-pop {
+  transform-origin: var(--radix-popper-transform-origin, center);
+}
+
+.korvin-pop:is(
+    [data-state="open"],
+    [data-state="delayed-open"],
+    [data-state="instant-open"]
+  ) {
+  animation: korvin-pop-in var(--dur-fast) var(--ease-out);
+}
+
+.korvin-pop[data-state="closed"] {
+  animation: korvin-pop-out var(--dur-instant) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+@keyframes korvin-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
+}
 
+@keyframes korvin-pop-out {
   to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
+    opacity: 0;
+    transform: scale(0.98);
   }
+}
+
+/* A dialog arrives from the direction of what opened it (--korvin-from-x/y,
+   set by useOpenedFrom) and settles in the centre; it leaves faster than it
+   came. For the centred dialog, whose resting transform is the centring
+   translate. */
+.korvin-dialog-pop[data-state="open"] {
+  animation: korvin-dialog-in var(--dur-med) var(--ease-out);
+}
+
+.korvin-dialog-pop[data-state="closed"] {
+  animation: korvin-dialog-out var(--dur-fast) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+@keyframes korvin-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%)
+      translate(var(--korvin-from-x, 0px), var(--korvin-from-y, 10px))
+      scale(0.96);
+  }
+}
+
+@keyframes korvin-dialog-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.98);
+  }
+}
+
+/* The dim behind a dialog or sheet. */
+.korvin-overlay[data-state="open"] {
+  animation: korvin-page-fade var(--dur-med) var(--ease-out);
+}
+
+.korvin-overlay[data-state="closed"] {
+  animation: korvin-fade-out var(--dur-fast) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+@keyframes korvin-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A row that was not in the list a moment ago: it fades in under an accent
+   wash that drains away, so the eye finds what was just added. */
+.korvin-row-in > td {
+  animation: korvin-row-in 1200ms var(--ease-out);
+}
+
+@keyframes korvin-row-in {
+  from {
+    background-color: hsl(var(--accent-soft));
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    background-color: hsl(var(--accent-soft));
+  }
+}
+
+/* A row whose removal is on its way to the business file: it steps back at
+   once and stops taking clicks; the list drops it when the save returns. */
+tr[data-row-pending="true"] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Skeletons: the shape of what is loading, under a slow sheen. */
+.korvin-skeleton {
+  border-radius: var(--radius-sm);
+  background-color: hsl(var(--secondary));
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    hsl(var(--card) / 0.7) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: korvin-shimmer 1600ms linear infinite;
+}
+
+@keyframes korvin-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .korvin-skeleton {
+    animation: none;
+    background-image: none;
+  }
+}
+
+/* ── The window's own title bar ──────────────────────────────────────── *
+ * The window has no native frame: the top bar, the sidebar's head and   *
+ * the gate's logo bar are what the person drags it by. Every control in *
+ * them, and every layer that can open over them, opts back out, or the  *
+ * OS would take its clicks as a drag.                                   */
+.korvin-drag {
+  -webkit-app-region: drag;
+}
+
+.korvin-drag
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [role="menuitem"],
+    [role="combobox"],
+    [tabindex]
+  ),
+.korvin-no-drag,
+[role="dialog"],
+[role="alertdialog"],
+[data-radix-popper-content-wrapper],
+[data-korvin-tip] {
+  -webkit-app-region: no-drag;
+}
+
+/* Minimise, maximise and close, where the OS draws none (Windows, Linux). */
+.korvin-window-control {
+  display: inline-flex;
+  width: 2.875rem;
+  height: var(--topbar-h);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: hsl(var(--muted-foreground));
+  outline-offset: -3px;
+  transition:
+    background-color var(--dur-instant) var(--ease-out),
+    color var(--dur-instant) var(--ease-out);
+}
+
+.korvin-window-control:hover {
+  background-color: hsl(var(--foreground) / 0.08);
+  color: hsl(var(--foreground));
+}
+
+.korvin-window-control:active {
+  background-color: hsl(var(--foreground) / 0.14);
+}
+
+.korvin-window-control[data-control="close"]:hover {
+  background-color: #c42b1c;
+  color: #fff;
+}
+
+.korvin-window-control[data-control="close"]:active {
+  background-color: #a52317;
+  color: #fff;
+}
+
+/* The gate is dark in both themes. */
+.korvin-gate .korvin-window-control {
+  color: rgb(255 255 255 / 0.72);
+}
+
+.korvin-gate .korvin-window-control:not([data-control="close"]):hover {
+  background-color: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+/* The one tooltip (TooltipLayer): names an icon-only button on hover or focus. */
+.korvin-tip {
+  max-width: 16rem;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--foreground));
+  padding: 0.25rem 0.5rem;
+  color: hsl(var(--background));
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: var(--shadow-soft);
+  animation: korvin-pop-in var(--dur-fast) var(--ease-out);
 }
 
 /* ── Theme transition (View Transitions API) ────────────────────────── *

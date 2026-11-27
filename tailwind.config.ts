@@ -26,15 +26,7 @@ export default {
         mono: ["var(--font-mono)"],
       },
       colors: {
-        bg: "hsl(var(--bg) / <alpha-value>)",
-        "bg-pattern": "hsl(var(--bg-pattern) / <alpha-value>)",
-        "surface-1": "hsl(var(--surface-1) / <alpha-value>)",
-        "surface-2": "hsl(var(--surface-2) / <alpha-value>)",
-        "surface-3": "hsl(var(--surface-3) / <alpha-value>)",
         overlay: "hsl(var(--overlay) / <alpha-value>)",
-        text: "hsl(var(--text) / <alpha-value>)",
-        mutedText: "hsl(var(--muted) / <alpha-value>)",
-        faint: "hsl(var(--faint) / <alpha-value>)",
         border: "hsl(var(--border) / <alpha-value>)",
         "border-strong": "hsl(var(--border-strong) / <alpha-value>)",
         input: "hsl(var(--input) / <alpha-value>)",
@@ -84,16 +76,6 @@ export default {
           DEFAULT: "hsl(var(--danger) / <alpha-value>)",
           foreground: "hsl(var(--destructive-foreground) / <alpha-value>)",
         },
-        sidebar: {
-          DEFAULT: "hsl(var(--sidebar-background) / <alpha-value>)",
-          foreground: "hsl(var(--sidebar-foreground) / <alpha-value>)",
-          primary: "hsl(var(--sidebar-primary) / <alpha-value>)",
-          "primary-foreground": "hsl(var(--sidebar-primary-foreground) / <alpha-value>)",
-          accent: "hsl(var(--sidebar-accent) / <alpha-value>)",
-          "accent-foreground": "hsl(var(--sidebar-accent-foreground) / <alpha-value>)",
-          border: "hsl(var(--sidebar-border) / <alpha-value>)",
-          ring: "hsl(var(--sidebar-ring) / <alpha-value>)",
-        },
       },
       // A control's edge is a hairline one step stronger than a card's; its fill stays --input.
       borderColor: {
@@ -114,10 +96,15 @@ export default {
       },
       transitionTimingFunction: {
         korvin: "var(--ease)",
+        "korvin-in": "var(--ease-in)",
+        "korvin-in-out": "var(--ease-in-out)",
+        "korvin-spring": "var(--ease-spring)",
       },
       transitionDuration: {
+        instant: "var(--dur-instant)",
         fast: "var(--dur-fast)",
         med: "var(--dur-med)",
+        slow: "var(--dur-slow)",
       },
       keyframes: {
         "fade-in-up": {
@@ -128,32 +115,10 @@ export default {
           from: { opacity: "0" },
           to: { opacity: "1" },
         },
-        "dialog-in-center": {
-          from: {
-            opacity: "0",
-            transform: "translate(-50%, -50%) scale(0.96)",
-          },
-          to: {
-            opacity: "1",
-            transform: "translate(-50%, -50%) scale(1)",
-          },
-        },
-        "dialog-out-center": {
-          from: {
-            opacity: "1",
-            transform: "translate(-50%, -50%) scale(1)",
-          },
-          to: {
-            opacity: "0",
-            transform: "translate(-50%, -50%) scale(0.96)",
-          },
-        },
       },
       animation: {
         "fade-in-up": "fade-in-up var(--dur-med) var(--ease)",
         "fade-in": "fade-in var(--dur-fast) var(--ease)",
-        "dialog-in-center": "dialog-in-center var(--dur-fast) var(--ease)",
-        "dialog-out-center": "dialog-out-center var(--dur-fast) var(--ease)",
       },
     },
   },
