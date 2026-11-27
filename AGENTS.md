@@ -174,10 +174,12 @@ later browser view are thin adapters over it. Its interface is
   followed by `foreign_key_check` and `integrity_check`; any failure rolls it
   all back (`BUSINESS_FILE_UPGRADE_FAILED`, details `{ schemaVersion,
   appSchemaVersion }`), so the file stays at its old version and the version
-  that wrote it still opens it. When a backup folder is chosen, a
-  "before upgrade" backup of the file as it was is written first (never
-  pruned; a failed one doesn't stop the upgrade) and `unlock` returns that
-  attempt. This is the one backup-before-migrate step: the update flow uses
+  that wrote it still opens it. A "before upgrade" backup of the file as it
+  was is written first (never pruned): into the backup folder, or beside the
+  business file when none is chosen or it can't be reached; when neither can
+  be written the upgrade is refused (`BUSINESS_FILE_UPGRADE_FAILED`, nothing
+  changed), so every business file a new version opens is backed up first,
+  not only the one open at Restart to update. `unlock` returns that attempt. This is the one backup-before-migrate step: the update flow uses
   it, not its own. Restore upgrades the staged copy before it becomes a
   business file, so a newer backup is refused before anything is created.
   `createLocalService({ migrationsFolder })` runs another chain (tests make

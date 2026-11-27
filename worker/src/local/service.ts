@@ -250,10 +250,10 @@ export function createLocalService(
 
   /**
    * Opens the writer and the read-only reader, checks the business file and
-   * upgrades it (upgrade.ts). Before an upgrade, when a backup folder is
-   * chosen, a backup of the file as it was goes there ("before upgrade",
-   * never pruned); that attempt is returned, and a failed one doesn't stop the
-   * upgrade, which changes nothing unless it completes. The service never
+   * upgrades it (upgrade.ts). Before an upgrade a backup of the file as it was
+   * is written ("before upgrade", never pruned; see backUpBeforeUpgrade) and
+   * returned; without one the upgrade is refused, and an upgrade changes
+   * nothing unless it completes. The service never
    * keeps the data key: it is zeroed once both connections hold it, so
    * closing them on lock leaves no key in the service.
    */
@@ -278,8 +278,8 @@ export function createLocalService(
     };
     try {
       const version = checkBusinessFile(writer.raw, migrations);
-      const pending = version < migrations.length;
-      const backup = pending && selected.backups.folder ? await backUp({ reader }, selected, "before upgrade") : null;
+      // A new business file (version 0) has nothing to back up before its first migrations.
+      const backup = version > 0 && version < migrations.length ? await backUpBeforeUpgrade({ reader }, selected) : null;
       // A lock while the backup was written wins over this open.
       if (locks !== locksBefore) throw lockedError();
       if (open || file !== selected) {
@@ -296,24 +296,44 @@ export function createLocalService(
   }
 
   /**
-   * Writes a backup of the open database into the backup folder and records
-   * the attempt. An automatic one also prunes the automatic backups beyond
+   * The backup a business file gets before this version upgrades it: into the
+   * backup folder, or beside the business file when none is chosen or it
+   * can't be reached. When neither can be written the upgrade is refused, so
+   * no version ever migrates a business file without a backup first.
+   */
+  async function backUpBeforeUpgrade(connections: { reader: Connection }, selected: NonNullable<typeof file>) {
+    const chosen = selected.backups.folder ? await backUp(connections, selected, "before upgrade") : null;
+    const record = chosen?.ok ? chosen : await backUp(connections, selected, "before upgrade", dirname(selected.path));
+    if (!record.ok) {
+      throw new RpcError({
+        status: 500,
+        code: "BUSINESS_FILE_UPGRADE_FAILED",
+        message: `This version of LM Korvin upgrades the business file only after backing it up, and could not back it up, so nothing was changed. ${record.message}`,
+      });
+    }
+    return record;
+  }
+
+  /**
+   * Writes a backup of the open database into `folder` (the backup folder
+   * unless given) and records the attempt. An automatic one also prunes the automatic backups beyond
    * the newest 14; manual backups and other files are never touched.
    */
   async function backUp(
     connections: { reader: Connection },
     selected: NonNullable<typeof file>,
     kind: "on demand" | "automatic" | "before upgrade",
+    folder = selected.backups.folder,
   ): Promise<BackupRecord> {
     const automatic = kind === "automatic";
     const at = now();
     const state = selected.backups;
     let record: BackupRecord;
     try {
-      if (!state.folder) throw noBackupFolder();
+      if (!folder) throw noBackupFolder();
       const name = `${basename(selected.path).replace(/\.korvin$/, "")} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
-      let target = join(state.folder, name + BACKUP_EXTENSION);
-      for (let n = 2; existsSync(target); n++) target = join(state.folder, `${name} (${n})${BACKUP_EXTENSION}`);
+      let target = join(folder, name + BACKUP_EXTENSION);
+      for (let n = 2; existsSync(target); n++) target = join(folder, `${name} (${n})${BACKUP_EXTENSION}`);
       await writeBackup(connections.reader, selected.envelope, target, at);
       record = { at: at.toISOString(), ok: true, automatic, path: target };
       if (automatic) {
