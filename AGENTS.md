@@ -1118,6 +1118,11 @@ The client trusts the server. A correct flow:
   one (deterministic ids replay stale server receipts). Await the result; surface
   errors via toast. Client-generated publicIds (e.g. `createClientPublicId("CUS")`)
   are fine; the server treats them as idempotency hints.
+- **Edits carry their version:** a record the window edits comes with its
+  `version`, and the save sends it as `expectedVersion`, so an edit made on a
+  version another window already changed is refused (`VERSION_CONFLICT`, which
+  `RpcConflictDialog` shows) instead of overwriting it. Tests:
+  `src/lib/version-routing.test.ts`, `worker/tests/local/concurrency.test.ts`.
 - **Optimistic UI** is opt-in per latency-sensitive interaction via TanStack
   `onMutate`/rollback, not a global default. Most dialog saves just await + spinner.
 

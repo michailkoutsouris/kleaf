@@ -22,6 +22,8 @@ export const LOCATION_TYPES: LocationType[] = [
 ];
 
 export interface LocationRecord {
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   id: string;
   publicId: string;
   name: string;
@@ -42,6 +44,8 @@ export interface LocationRecord {
 }
 
 export interface LocationSavePayload {
+  /** An edit: the version the record was opened at. */
+  version?: number;
   id?: string | null;
   name: string;
   code?: string | null;
@@ -79,6 +83,7 @@ export async function saveLocation(
       email: payload.email,
       notes: payload.notes,
       isDefault: payload.isDefault,
+      ...(payload.version != null ? { expectedVersion: payload.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );

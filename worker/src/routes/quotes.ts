@@ -131,6 +131,7 @@ async function mapQuote(
     notes: quote.notes ?? undefined,
     acceptedSalePublicId: quote.acceptedSalePublicId ?? undefined,
     notice: quote.notice ?? null,
+    version: quote.version,
     items,
   };
 }

@@ -127,6 +127,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
 
 interface LeadForm {
   id?: string;
+  version?: number;
   customerId: string;
   title: string;
   contactName: string;
@@ -161,6 +162,7 @@ const isClosedStage = (stage: LeadStage) => stage === "won" || stage === "lost";
 
 const formFromLead = (lead: LeadRecord): LeadForm => ({
   id: lead.id,
+  version: lead.version,
   customerId: lead.customerId ?? "",
   title: lead.title,
   contactName: lead.contactName ?? "",
@@ -487,6 +489,7 @@ export default function CrmService() {
     try {
       await saveLead({
         id: form.id,
+        version: form.version,
         customerId: form.customerId || null,
         title: form.title.trim(),
         contactName: form.contactName.trim() || undefined,

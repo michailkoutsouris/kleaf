@@ -380,6 +380,8 @@ export interface InventorySupplierContact {
 
 export interface InventorySupplier {
   id: string;
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   name: string;
   legalName?: string;
   avatarUrl?: string | null;
@@ -485,6 +487,8 @@ export interface InventoryStockCount {
 
 export interface InventoryItem {
   id: string;
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   sku: string;
   barcode?: string;
   name: string;
@@ -2696,6 +2700,7 @@ export const saveInventorySupplier = async (
         isPrimary: contact.isPrimary,
         notes: contact.notes,
       })),
+      ...(supplier.version != null ? { expectedVersion: supplier.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );
@@ -2883,6 +2888,7 @@ export const saveInventoryItem = async (
         minimumOrderQty: supplier.minimumOrderQty,
         isPreferred: supplier.isPreferred,
       })),
+      ...(item.version != null ? { expectedVersion: item.version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );

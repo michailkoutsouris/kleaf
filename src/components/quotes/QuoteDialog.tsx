@@ -238,6 +238,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     try {
       const saved = await saveQuote({
         id: quote?.id,
+        version: quote?.version,
         customerId: customerId || undefined,
         validUntil: validUntil || undefined,
         notes: notes.trim() || undefined,

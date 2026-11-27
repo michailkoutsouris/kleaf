@@ -481,6 +481,7 @@ const InventoryItemDialog = ({
 
       const itemData = {
         id: item?.id,
+        version: item?.version,
         sku: validation.data.sku,
         barcode: validation.data.barcode,
         name: validation.data.name,

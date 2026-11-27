@@ -316,6 +316,7 @@ const SupplierDialog = ({
 
       const supplierData: Partial<InventorySupplier> = {
         id: supplier?.id,
+        version: supplier?.version,
         name: validation.data.name,
         legalName: validation.data.legalName,
         taxId: validation.data.taxId,
