@@ -376,7 +376,7 @@ const StockMovementsTable = ({ itemId, refreshNonce }: StockMovementsTableProps)
       table={table}
       summaryLabel={
         serverError
-          ? `${t("movements")} · ${t("Showing local inventory data while sync retries.")}`
+          ? `${t("movements")} · ${t("This list couldn't be refreshed. It shows what was loaded last.")}`
           : t("movements")
       }
     >

@@ -21,6 +21,7 @@ import {
   desktop,
   desktopErrorText,
   MIN_PASSPHRASE_LENGTH,
+  succeeded,
   type KeyringSettings,
   type KorvinDesktop,
 } from "@/lib/desktop";
@@ -42,7 +43,7 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
   const onClose = () => setOpen(null);
 
   useEffect(() => {
-    void api.keyringSettings().then((reply) => setKeyring(reply.body));
+    void api.keyringSettings().then((reply) => succeeded(reply) && setKeyring(reply.body));
   }, [api]);
 
   const forget = async () => {
@@ -295,7 +296,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
     setBusy(true);
     try {
       const reply = await api.revealKey(passphrase);
-      if (reply.status === 200) setDatabaseKey((reply.body as { databaseKey: string }).databaseKey);
+      if (succeeded(reply)) setDatabaseKey(reply.body.databaseKey);
       else toast({ title: t("Couldn't reveal the key"), description: desktopErrorText(reply.body), variant: "destructive" });
     } finally {
       setBusy(false);

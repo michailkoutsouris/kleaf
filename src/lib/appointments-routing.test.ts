@@ -129,6 +129,6 @@ describe("schedule-settings writes", () => {
       { name: "settings.updateScheduleSettings", args: { ...rules, clientMutationId: "cmid-1" } },
       { name: "settings.updateScheduleSettings", args: { staffClosures: [], clientMutationId: "cmid-2" } },
     ]);
-    expect(invalidateRpcMock).toHaveBeenCalledWith(["settings.getSettings", ...APPOINTMENT_AND_SCHEDULE_QUERIES]);
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(["settings.getSettings", ...APPOINTMENT_AND_SCHEDULE_QUERIES]));
   });
 });

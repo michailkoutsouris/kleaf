@@ -86,7 +86,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/csv-export";
-import { desktop, desktopErrorText, mailtoHref } from "@/lib/desktop";
+import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
 import { DOCUMENT_KIND_LABELS, formatInvoiceDate, formatInvoiceMoney, getInvoiceFileName, invoiceEmailDraft } from "@/lib/invoice-format";
 import { BUSINESS_PROFILE_PATH, issueFailureToast } from "@/components/invoicing/issue-failure";
 import { formatTotalsByCurrency } from "@/shared/currency";
@@ -118,7 +118,7 @@ const NEXT_DELIVERY_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
   delivered: null,
 };
 import { api } from "@/lib/rpc-api";
-import type { PaymentSettings } from "@/lib/payment-qr";
+import type { PaymentSettings } from "@/lib/payment-details";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
@@ -285,8 +285,8 @@ const InvoicingService = () => {
         return;
       }
       const reply = await desktop.emailDraft({ ...draft, fileName, data: new Uint8Array(await pdf.arrayBuffer()) });
-      if (reply.status !== 200) throw new Error(desktopErrorText(reply.body));
-      if ((reply.body as { saved: boolean }).saved) {
+      if (!succeeded(reply)) throw new Error(desktopErrorText(reply.body));
+      if (reply.body.saved) {
         toast({ title: t("The document was saved and a draft opened in your mail app.") });
       }
     });

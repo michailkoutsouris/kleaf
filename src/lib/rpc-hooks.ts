@@ -1,6 +1,5 @@
 // TanStack Query bindings for the RPC transport. There is no sign-in: every
-// call runs as the fixed local owner, so queries are always enabled and keyed
-// in the one (unnamed) organization scope.
+// call runs as the fixed local owner, so a query is keyed by its RPC and args.
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationOptions, UseQueryOptions } from "@tanstack/react-query";
@@ -14,18 +13,8 @@ export { createClientMutationId };
 
 type RpcArgs = Record<string, unknown>;
 
-export function rpcQueryKey(
-  fnRef: unknown,
-  organizationId: string | null | undefined,
-  args?: RpcArgs,
-) {
-  return [
-    "rpc",
-    "org",
-    organizationId ?? "none",
-    String(fnRef),
-    args ?? {},
-  ] as const;
+export function rpcQueryKey(fnRef: unknown, args?: RpcArgs) {
+  return ["rpc", String(fnRef), args ?? {}] as const;
 }
 
 type RpcQueryOptions<TData> = Omit<
@@ -40,7 +29,7 @@ export function useRpcQuery<TData = unknown>(
 ) {
   return useQuery<TData, Error, TData, readonly unknown[]>({
     ...options,
-    queryKey: rpcQueryKey(fnRef, null, args),
+    queryKey: rpcQueryKey(fnRef, args),
     queryFn: ({ signal }) => rpcQuery<TData>(fnRef, args, { signal }),
   });
 }
@@ -66,7 +55,7 @@ export function useRpcMutation<
       await Promise.all(
         (invalidates ?? []).map((name) =>
           queryClient.invalidateQueries({
-            queryKey: ["rpc", "org", "none", String(name)],
+            queryKey: ["rpc", String(name)],
           }),
         ),
       );

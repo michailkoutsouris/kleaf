@@ -11,9 +11,9 @@ import { setLanguage } from "@/lib/i18n";
 afterEach(() => queryClient.clear());
 
 describe("RpcConflictDialog", () => {
-  it("reloads the current values when the conflicting write came from the one unnamed scope", async () => {
+  it("reloads the current values", async () => {
     setLanguage("en");
-    const key = rpcQueryKey("customers.listCustomers", null, {});
+    const key = rpcQueryKey("customers.listCustomers");
     queryClient.setQueryData(key, []);
     render(<RpcConflictDialog />);
 
@@ -24,7 +24,6 @@ describe("RpcConflictDialog", () => {
             rpcName: "customers.upsertCustomer",
             draft: { fullName: "Maria Example" },
             error: new RpcError({ status: 409, code: "VERSION_CONFLICT", message: "changed" }),
-            organizationId: null,
           },
         }),
       );

@@ -80,7 +80,9 @@ Read before you change anything:
   UI text adds its key to all six language files in the same change**, with a real
   translation and the English text's `{{name}}`/`{name}` placeholders unchanged.
   `src/lib/i18n.test.ts` fails when a language lacks an English key, has one English
-  doesn't, or drops or renames a placeholder. It also pins every Greek and English
+  doesn't, or drops or renames a placeholder, and for a key no string literal in
+  the code uses: a change that removes UI text removes its key from all six files
+  (and from `i18n.before-split.json`). It also pins every Greek and English
   string to its pre-split text. A new language is a new file there, registered in
   `translationTable`, in `LANGUAGES` (its own name and its native-speaker review)
   and in the boot script's `shipped` list in `index.html`. The language picker marks
@@ -126,8 +128,7 @@ Read before you change anything:
   they were made in (`currency`), as purchase orders, bookings and documents do,
   and a document takes its source's. The euro lives only in the country preset data:
   `tools/currency-literals.test.ts` fails on a euro sign, an `EUR` literal, a
-  euro icon or the word euro in UI, handler or desktop code (the EPC payment
-  QR's one standard line aside).
+  euro icon or the word euro in UI, handler or desktop code.
 
 ### Source of truth
 
@@ -606,8 +607,10 @@ undoing a sale's recording waits while one covers it. The window
 (`FiscalDocumentsDialog`, from the Sales and Invoicing rows) labels every
 record "Entered by you, not verified", and no wording says a tax authority
 confirmed it. The app's own business documents never print an authority mark,
-a tax-authority QR code or a fiscal document-type code (`mydataDocType`, which
-new documents no longer store, is never printed): `renderDocumentPdf` makes the PDF the
+a QR code of any kind or a fiscal document-type code (`mydataDocType`, which
+new documents no longer store, is never printed); a payable document prints
+the business's bank account (Settings > Bank account) and its RF payment
+reference as text (`documentPayment`, `src/lib/payment-details.ts`): `renderDocumentPdf` makes the PDF the
 Invoicing page saves and emails, and Print shows the same document on the
 print sheet (`InvoicePreview`). Tests:
 `worker/tests/local/fiscal-documents.test.ts`,
@@ -1154,6 +1157,11 @@ The client trusts the server. A correct flow:
   one (deterministic ids replay stale server receipts). Await the result; surface
   errors via toast. Client-generated publicIds (e.g. `createClientPublicId("CUS")`)
   are fine; the server treats them as idempotency hints.
+- **Edits carry their version:** a record the window edits comes with its
+  `version`, and the save sends it as `expectedVersion`, so an edit made on a
+  version another window already changed is refused (`VERSION_CONFLICT`, which
+  `RpcConflictDialog` shows) instead of overwriting it. Tests:
+  `src/lib/version-routing.test.ts`, `worker/tests/local/concurrency.test.ts`.
 - **Optimistic UI** is opt-in per latency-sensitive interaction via TanStack
   `onMutate`/rollback, not a global default. Most dialog saves just await + spinner.
 
@@ -1302,6 +1310,10 @@ dialog still saves `vatRate` (the group's tax on a net of 100) for the
 documents #45 moves onto the engine. Tests: `worker/tests/local/taxes.test.ts`,
 `src/lib/taxes-routing.test.ts`, `src/components/settings/TaxSettingsCard.test.tsx`.
 
+New customers and suppliers start in the business country, and a phone typed
+without its country code is read as one of its numbers (`businessCountryAlpha3`
+/ `businessCountryAlpha2` in `src/lib/business-countries.ts`, kept on the
+setting by `useBusinessCountrySync`; none for Other).
 The customer and supplier forms check a tax ID against the preset of the
 record's country (`taxIdWarning`, `src/lib/tax-id-warning.ts`, on this
 computer only). A mismatch shows a warning naming the preset's tax-ID label and

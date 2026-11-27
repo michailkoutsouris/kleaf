@@ -28,6 +28,7 @@ describe("repository hygiene", () => {
       /^public\/(airbnb_icon|booking_icon)\.png$/,
       /^public\/maps\//,
       /lordicon/i,
+      /^src\/pages\/PrivacyPolicy\.tsx$/, // the hosted service's policy: accounts, Gmail, "our servers"
     ];
     expect(tracked.filter((path) => excluded.some((rule) => rule.test(path)))).toEqual([]);
   });

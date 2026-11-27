@@ -24,7 +24,7 @@ import {
   previewCustomerImport,
   previewOpeningStockImport,
   previewSupplierImport,
-  type CustomerImportRowError as ImportRowError,
+  type ImportRowError,
   type ImportPreview,
   type ImportRequest,
   type ImportResult,
@@ -66,10 +66,7 @@ export const CUSTOMER_IMPORT: ImportKind = {
   imported: "Customers imported",
   added: "Customers added: {{count}}. You can undo the import from History.",
   failed: "Couldn't import customers",
-  preview: async (request) => {
-    const { customers, errors } = await previewCustomerImport(request);
-    return { records: customers, errors };
-  },
+  preview: previewCustomerImport,
   run: importCustomers,
   formErrors: ({ records }) =>
     records.flatMap(({ row, ...c }) =>

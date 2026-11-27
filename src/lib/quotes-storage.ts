@@ -27,6 +27,8 @@ export type QuoteLine = {
 };
 
 export type QuoteRecord = {
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   id: string;
   /** Its number in the quote series, given when it was first saved. */
   documentNumber?: string;
@@ -53,6 +55,8 @@ export type QuoteRecord = {
 };
 
 export type QuoteSavePayload = {
+  /** An edit: the version the record was opened at. */
+  version?: number;
   id?: string;
   customerId?: string;
   issueDate?: string;
@@ -82,6 +86,7 @@ export async function saveQuote(payload: QuoteSavePayload): Promise<QuoteRecord>
     language: payload.language,
     notes: payload.notes,
     items: payload.items,
+    ...(payload.version != null ? { expectedVersion: payload.version } : {}),
     clientMutationId: createClientMutationId(),
   });
   invalidateRpc(QUOTE_QUERIES);

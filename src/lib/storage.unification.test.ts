@@ -6,17 +6,9 @@ const invalidateRpcMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
-  class RpcAuthUnavailableError extends Error {
-    sessionExpired: boolean;
-    constructor(message = "Authentication is unavailable", sessionExpired = false) {
-      super(message);
-      this.sessionExpired = sessionExpired;
-    }
-  }
   return {
     rpcApi: api,
     isRpcConfigured: true,
-    RpcAuthUnavailableError,
     createClientMutationId: () => "cmid-test",
     rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),

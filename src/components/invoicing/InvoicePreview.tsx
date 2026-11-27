@@ -3,14 +3,14 @@ import type { InvoicePartySnapshot, InvoiceRecord } from "@/lib/invoices-storage
 import {
   formatInvoiceDate,
   formatInvoiceMoney,
+  formatInvoicePercent,
   formatInvoiceTotalInWords,
   getInvoicePaymentLabel,
   getInvoiceSerialNumber,
   getInvoiceTotalInWordsLabel,
 } from "@/lib/invoice-format";
 import { cn } from "@/lib/utils";
-import { QRCodeSVG } from "qrcode.react";
-import { buildDocumentQrs, type PaymentSettings } from "@/lib/payment-qr";
+import { documentPayment, type PaymentSettings } from "@/lib/payment-details";
 import { noticeText } from "@/shared/business-documents";
 import { printedTaxes } from "@/shared/tax-engine";
 import { documentWording } from "@/shared/document-wording";
@@ -19,7 +19,7 @@ interface InvoicePreviewProps {
   invoice: InvoiceRecord;
   className?: string;
   scale?: "page" | "compact";
-  /** Org payment identifiers — enables the IRIS/SEPA QR + RF reference. */
+  /** The business's bank account: a payable document prints it with its RF reference. */
   paymentSettings?: PaymentSettings | null;
 }
 
@@ -114,7 +114,7 @@ const InvoicePreview = ({
     : [];
   const isCancelled = Boolean(invoice.cancelledAt);
   const cancelledLabel = template.cancelled;
-  const qrs = buildDocumentQrs(invoice, paymentSettings);
+  const payment = documentPayment(invoice, paymentSettings);
   const notice = noticeText(invoice.notice, invoice.language);
 
   return (
@@ -225,7 +225,7 @@ const InvoicePreview = ({
                 {!isDeliveryNote ? (
                   <p className="mt-1 text-[11px] leading-4 text-[#6b7280]">
                     {/* A document from before the tax engine keeps its single rate. */}
-                    {taxes.label || `${labels.vatRate} ${item.vatRate.toFixed(2)}%`}
+                    {taxes.label || `${labels.vatRate} ${formatInvoicePercent(item.vatRate, invoice.language)}`}
                   </p>
                 ) : null}
                 {!isDeliveryNote
@@ -286,18 +286,20 @@ const InvoicePreview = ({
                 ))}
               </dl>
             ) : null}
-            {qrs.payment ? (
-              <div className="flex gap-5 pt-1">
-                <figure className="flex flex-col items-center gap-1">
-                  <QRCodeSVG value={qrs.payment.payload} size={72} />
-                  <figcaption className="text-[9px] text-[#6b7280]">
-                    {template.payByQr}
-                  </figcaption>
-                  <span className="text-[9px] tabular-nums text-[#6b7280]">
-                    {qrs.payment.rf}
-                  </span>
-                </figure>
-              </div>
+            {payment ? (
+              <dl className="space-y-1">
+                {[
+                  { label: "IBAN", value: payment.iban },
+                  { label: template.beneficiary, value: payment.beneficiary },
+                  ...(payment.bic ? [{ label: "BIC", value: payment.bic }] : []),
+                  { label: template.paymentReference, value: payment.rf },
+                ].map((row) => (
+                  <div key={row.label} className="grid grid-cols-[120px_minmax(0,1fr)] gap-3">
+                    <dt>{row.label}</dt>
+                    <dd className="tabular-nums text-[#374151]">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
             ) : null}
             {invoice.notes ? (
               <p className="whitespace-pre-wrap text-[#4b5563]">{invoice.notes}</p>

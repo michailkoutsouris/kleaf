@@ -49,6 +49,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatLocale } from "@/lib/formats";
+import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { updateCustomerAvatar, type Customer, type CustomerSaleRecord } from "@/lib/storage";
@@ -116,7 +117,7 @@ function mapCustomerRecord(row: CustomerQueryRecord): Customer {
     address: row.address ?? null,
     city: row.city ?? null,
     postal_code: row.postalCode ?? null,
-    country: row.country ?? "GRC",
+    country: row.country || businessCountryAlpha3(),
     customer_since: row.customerSince ?? toIsoOrNow(row.createdAt),
     last_purchase_date: row.lastPurchaseDate ?? null,
     total_purchases: Number(row.totalPurchases ?? 0),

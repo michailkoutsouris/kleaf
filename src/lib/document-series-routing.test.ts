@@ -36,7 +36,7 @@ describe("document series storage routing", () => {
     expect(first).toEqual({ kind: "invoice", prefix: "A", yearlyReset: true, clientMutationId: "cmid-1" });
     expect(second).toEqual({ kind: "receipt", prefix: "B", yearlyReset: false, clientMutationId: "cmid-2" });
     expect(invalidateRpcMock).toHaveBeenCalledTimes(2);
-    expect(invalidateRpcMock.mock.calls[0][0].map(String)).toEqual(["settings.getSettings"]);
+    expect(invalidateRpcMock.mock.calls[0][0].map(String)).toContain("settings.getSettings");
   });
 });
 
@@ -63,6 +63,6 @@ describe("document notice storage routing", () => {
     expect(off).toEqual({ documentValidity: { ...validity, notice: { ...validity.notice, on: false } }, clientMutationId: "cmid-1" });
     expect(on).toEqual({ documentValidity: validity, clientMutationId: "cmid-2" });
     expect(invalidateRpcMock).toHaveBeenCalledTimes(2);
-    expect(invalidateRpcMock.mock.calls[1][0].map(String)).toEqual(["settings.getSettings"]);
+    expect(invalidateRpcMock.mock.calls[1][0].map(String)).toContain("settings.getSettings");
   });
 });

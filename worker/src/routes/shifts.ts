@@ -40,6 +40,7 @@ export function shiftResponse(row: WorkShift, personName?: string) {
     notes: row.notes,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    version: row.version,
   };
 }
 

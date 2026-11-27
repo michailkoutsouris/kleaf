@@ -28,6 +28,11 @@ export function formatInvoiceMoney(
   return formatMoney(value, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2, locale: language });
 }
 
+/** A tax rate (24 for 24%) in the document's language. */
+export function formatInvoicePercent(rate: number, language: InvoiceLanguage = "el") {
+  return formatNumber(rate / 100, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }, language);
+}
+
 export function formatInvoiceDate(
   value: string | undefined,
   language: InvoiceLanguage = "el",

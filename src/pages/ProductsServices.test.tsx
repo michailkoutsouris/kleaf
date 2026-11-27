@@ -364,6 +364,14 @@ describe("/operations/products-services", () => {
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
   });
 
+  it("keeps the rows it loaded last when a refresh fails, and says so", async () => {
+    setRpcResponses({ catalogError: new Error("The business file is locked.") });
+    render(<ProductsServices />);
+
+    expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
+    expect(screen.getByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();
+  });
+
   it("shows the route skeleton instead of empty states before the first page-data result resolves", () => {
     setRpcResponses({
       pageData: undefined,

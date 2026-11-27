@@ -58,4 +58,14 @@ const LoadingState = ({ label = t("Loading..."), density, className, ...props }:
   </div>
 );
 
-export { EmptyState, LoadingState };
+/** Above a list whose refresh failed: it still shows the rows loaded last. */
+const StaleDataNotice = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
+  <p
+    className={cn("rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground", className)}
+    {...props}
+  >
+    {t("This list couldn't be refreshed. It shows what was loaded last.")}
+  </p>
+);
+
+export { EmptyState, LoadingState, StaleDataNotice };

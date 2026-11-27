@@ -8,10 +8,10 @@ import { useToast } from "@/hooks/use-toast";
 import { formatDate } from "@/lib/formats";
 import {
   desktop,
+  desktopErrorText,
   showRestoreScreen,
   type BackupRecord,
   type BackupStatus,
-  type DesktopError,
   type KorvinDesktop,
 } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
@@ -43,7 +43,7 @@ function BackupSettings({ api }: { api: KorvinDesktop }) {
       else {
         toast({
           title: t("The backup failed"),
-          description: t((reply.body as DesktopError).message ?? ""),
+          description: desktopErrorText(reply.body),
           variant: "destructive",
         });
       }
@@ -60,7 +60,7 @@ function BackupSettings({ api }: { api: KorvinDesktop }) {
       if (reply && reply.status !== 200) {
         toast({
           title: t("Couldn't change the backup folder"),
-          description: t((reply.body as DesktopError).message ?? ""),
+          description: desktopErrorText(reply.body),
           variant: "destructive",
         });
       }

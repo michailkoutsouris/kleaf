@@ -33,7 +33,7 @@ import { createReplenishmentDraft } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
@@ -434,9 +434,7 @@ const InventoryService = () => {
           </div>
 
           {inventoryServerError ? (
-            <p className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground">
-              {t("Showing local inventory data while sync retries.")}
-            </p>
+            <StaleDataNotice />
           ) : null}
 
           <TabsContent value="items" className="space-y-4">

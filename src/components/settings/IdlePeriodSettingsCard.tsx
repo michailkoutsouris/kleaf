@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
 import {
+  desktopErrorText,
   IDLE_PERIOD_MINUTES,
-  type DesktopError,
   type KorvinDesktop,
 } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
@@ -51,10 +51,7 @@ export function IdlePeriodSettingsCard({ api }: { api: KorvinDesktop }) {
       else
         toast({
           title: t("Couldn't save changes"),
-          description: t(
-            (reply.body as DesktopError | null)?.message ||
-              "Something went wrong. Please try again.",
-          ),
+          description: desktopErrorText(reply.body),
           variant: "destructive",
         });
     } finally {

@@ -31,7 +31,7 @@ describe("customer import preview", () => {
     });
 
     expect(result.errors).toEqual([]);
-    expect(result.customers).toEqual([
+    expect(result.records).toEqual([
       expect.objectContaining({ row: 2, fullName: "Anna Konstantinou", email: "anna@example.com", country: "GRC", notes: null }),
       expect.objectContaining({ row: 3, fullName: "Bertil Lund", email: "bertil@example.com", country: "SWE", notes: null }),
     ]);
@@ -56,7 +56,7 @@ describe("customer import preview", () => {
       mapping: { fullName: 0, country: 1, taxId: 2 },
     });
 
-    expect(result.customers.map((c: { row: number }) => c.row)).toEqual([2]);
+    expect(result.records.map((c: { row: number }) => c.row)).toEqual([2]);
     expect(result.errors).toEqual([
       { row: 3, field: "fullName", message: "Customer name is required" },
       { row: 5, field: "country", message: "Customer country is invalid" },

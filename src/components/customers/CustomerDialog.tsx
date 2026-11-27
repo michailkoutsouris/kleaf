@@ -21,6 +21,7 @@ import { Info, Phone, SlidersHorizontal, X, Save, Plus } from "@/components/ui/p
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
 import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
@@ -67,7 +68,7 @@ const CustomerDialog = ({
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState("GRC");
+  const [country, setCountry] = useState(businessCountryAlpha3);
   const [preferredContact, setPreferredContact] = useState<
     "email" | "phone" | "sms"
   >("email");
@@ -128,7 +129,7 @@ const CustomerDialog = ({
         setAddress("");
         setCity("");
         setPostalCode("");
-        setCountry("GRC");
+        setCountry(businessCountryAlpha3());
         setPreferredContact("email");
         setMarketingConsent(false);
         setNotes("");
@@ -377,7 +378,7 @@ const CustomerDialog = ({
                   if (patch.address !== undefined) setAddress(patch.address);
                   if (patch.city !== undefined) setCity(patch.city);
                   if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
-                  if (patch.country !== undefined) setCountry(patch.country || "GRC");
+                  if (patch.country !== undefined) setCountry(patch.country || businessCountryAlpha3());
                 }}
                 countryRequired
               />

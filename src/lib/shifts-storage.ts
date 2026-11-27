@@ -5,6 +5,8 @@ import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { invalidateRpc } from "@/lib/query-client";
 
 export interface ShiftRecord {
+  /** The version this record was loaded at: a save on an older one is refused. */
+  version?: number;
   id: string;
   personnelId: string;
   personName: string | null;
@@ -17,6 +19,8 @@ export interface ShiftRecord {
 }
 
 export interface ShiftSavePayload {
+  /** An edit: the version the record was opened at. */
+  version?: number;
   /** Set when editing an existing shift. */
   id?: string;
   personnelId: string;
@@ -29,9 +33,10 @@ export interface ShiftSavePayload {
 
 const SHIFT_RPC_QUERIES = [rpcApi.shifts.listShifts];
 
-export async function saveShift(payload: ShiftSavePayload): Promise<ShiftRecord> {
+export async function saveShift({ version, ...payload }: ShiftSavePayload): Promise<ShiftRecord> {
   const saved = await rpcMutation<ShiftRecord>(rpcApi.shifts.upsertShift, {
     ...payload,
+    ...(version != null ? { expectedVersion: version } : {}),
     clientMutationId: createClientMutationId(),
   });
   invalidateRpc(SHIFT_RPC_QUERIES);

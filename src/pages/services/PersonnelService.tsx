@@ -20,7 +20,7 @@ import {
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -180,9 +180,7 @@ const PersonnelService = () => {
         <section className="space-y-4 section-change">
           <SectionHeader title={t("Team roster")} />
           {personnelServerError && personnel.length > 0 ? (
-            <p className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground">
-              {t("Showing local personnel data while sync retries.")}
-            </p>
+            <StaleDataNotice />
           ) : null}
           {hasResolvedPersonnelPage && personnel.length === 0 ? (
             <Card>

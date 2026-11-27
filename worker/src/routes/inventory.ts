@@ -383,6 +383,7 @@ function itemBase(
     notes: item.storageNotes ?? undefined,
     createdAt: iso(item.createdAt),
     updatedAt: iso(item.updatedAt ?? item.createdAt),
+    version: item.version,
     lowStock: item.trackStock === false ? false : currentStock <= reorderPoint,
     isSellable: Boolean(lc && lc.isActive !== false),
     linkedCatalogItemId: lc?.publicId ?? undefined,

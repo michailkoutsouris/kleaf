@@ -37,6 +37,7 @@ function weekOf(anchor: Date): { from: string; to: string } {
 
 interface DialogState {
   id?: string;
+  version?: number;
   personnelId: string;
   date: string;
   startTime: string;
@@ -81,6 +82,7 @@ export function ShiftsSection({
     try {
       await saveShift({
         id: dialog.id,
+        version: dialog.version,
         personnelId: dialog.personnelId,
         date: dialog.date,
         startTime: dialog.startTime,
@@ -178,6 +180,7 @@ export function ShiftsSection({
                       onClick={() =>
                         setDialog({
                           id: shift.id,
+                          version: shift.version,
                           personnelId: shift.personnelId,
                           date: shift.date,
                           startTime: shift.startTime,

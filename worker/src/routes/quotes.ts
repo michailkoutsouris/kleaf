@@ -132,6 +132,7 @@ async function mapQuote(
     acceptedSalePublicId: quote.acceptedSalePublicId ?? undefined,
     notice: quote.notice ?? null,
     language: quote.language ?? "el",
+    version: quote.version,
     items,
   };
 }
