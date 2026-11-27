@@ -23,6 +23,9 @@ vi.mock("@/components/locations/LocationSelect", () => ({
   LocationSelect: () => <div data-testid="location-select" />,
 }));
 
+// The business file's tax groups come over RPC; this picker test runs with none loaded.
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
+
 vi.mock("@/lib/storage", async () => {
   const actual = await vi.importActual<typeof import("@/lib/storage")>(
     "@/lib/storage",

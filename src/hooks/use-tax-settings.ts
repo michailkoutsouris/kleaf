@@ -1,7 +1,7 @@
-import { useLanguage } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { pickWording, type TaxSettings, type Wording } from "@/shared/tax-engine";
+import { computeLineTaxes, lineTaxGroupId, pickWording, roundMoney, type TaxSettings, type Wording } from "@/shared/tax-engine";
 
 /**
  * The business file's tax codes, tax groups and default group (from
@@ -16,12 +16,26 @@ export function useTaxSettings() {
     taxGroups: data?.taxGroups ?? [],
     defaultTaxGroup: data?.defaultTaxGroup ?? null,
   };
+  const wording = (text: Wording | null | undefined) => pickWording(text, language);
   return {
     settings,
     // A business file from before setup asked keeps them tax-included, as the local service does.
     pricesIncludeTax: data?.pricesIncludeTax !== false,
     loaded: data !== undefined,
     language,
-    wording: (text: Wording | null | undefined) => pickWording(text, language),
+    wording,
+    /** A tax group's name in the interface language, or "No tax" for none. */
+    groupLabel: (id: string | null) => wording(settings.taxGroups?.find((group) => group.id === id)?.label) || t("No tax"),
+    /**
+     * A document line's taxes as the local service saves them: its group is
+     * the first of `groups` that names one (line, customer, item), else the
+     * business default.
+     */
+    lineTaxes: (amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) =>
+      computeLineTaxes(settings, {
+        amount: Math.max(0, roundMoney(amount)),
+        pricesIncludeTax,
+        taxGroupId: lineTaxGroupId(settings, ...groups),
+      }),
   };
 }

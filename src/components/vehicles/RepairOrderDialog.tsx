@@ -33,7 +33,9 @@ import {
   TabbedFormShell,
 } from "@/components/ui/tabbed-form-shell";
 import { Textarea } from "@/components/ui/textarea";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
@@ -63,12 +65,13 @@ import {
   formatVehicleHeadline,
 } from "./vehicle-ui";
 import { businessToday } from "@/lib/formats";
+import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
 
 type ProductServiceOption = {
   publicId: string;
   customName: string;
   defaultPrice?: number;
-  vatRate?: number;
+  taxGroupId?: string | null;
 };
 
 type InventoryItemOption = {
@@ -104,7 +107,8 @@ type LineFormShape = {
   quantity: string;
   unitPrice: string;
   discountAmount: string;
-  vatRate: string;
+  /** The line's own tax group; "" takes the automatic one. */
+  taxGroupId: string;
   notes: string;
 };
 
@@ -116,7 +120,7 @@ const emptyLine: LineFormShape = {
   quantity: "1",
   unitPrice: "0",
   discountAmount: "0",
-  vatRate: "24",
+  taxGroupId: "",
   notes: "",
 };
 
@@ -138,6 +142,7 @@ const RepairOrderDialog = ({
 }: RepairOrderDialogProps) => {
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
+  const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const isEdit = Boolean(repairOrder);
   const [submitting, setSubmitting] = useState(false);
 
@@ -334,7 +339,7 @@ const RepairOrderDialog = ({
               quantity: String(item.quantity ?? 1),
               unitPrice: String(item.unitPrice ?? 0),
               discountAmount: String(item.discountAmount ?? 0),
-              vatRate: String(item.vatRate ?? 0),
+              taxGroupId: item.taxGroupId ?? "",
               notes: item.notes ?? "",
             })),
       );
@@ -395,26 +400,30 @@ const RepairOrderDialog = ({
     }
   }, [vehicleId, allVehicles, repairOrder, customerId, mileageAtService]);
 
-  const totals = useMemo(() => {
-    let subtotal = 0;
-    let vatTotal = 0;
-    for (const line of lines) {
-      const qty = toNumber(line.quantity);
-      const price = toNumber(line.unitPrice);
-      const disc = toNumber(line.discountAmount);
-      const vat = toNumber(line.vatRate);
-      const lineSubtotal = Math.max(0, qty * price - disc);
-      subtotal += lineSubtotal;
-      vatTotal += lineSubtotal * (vat / 100);
-    }
-    const discount = toNumber(discountAmount);
-    const total = Math.max(0, subtotal + vatTotal - discount);
+  // Each line through the tax engine as the local service saves it: its group
+  // is the line's, else the customer's, else the catalog item's, else the
+  // business default; its price follows the business default basis.
+  const customerTaxGroup = allCustomers.find((c) => c.id === customerId)?.tax_group_id;
+  const productTaxGroup = (line: LineFormShape) =>
+    line.lineType === "labor" ? allProducts.find((ps) => ps.publicId === line.productServiceId)?.taxGroupId : undefined;
+  const automaticTaxGroup = (line: LineFormShape) => lineTaxGroupId(taxSettings, customerTaxGroup, productTaxGroup(line));
+  const totals = (() => {
+    const taxed = lines.map((line) =>
+      lineTaxes(
+        toNumber(line.quantity) * toNumber(line.unitPrice) - toNumber(line.discountAmount),
+        pricesIncludeTax,
+        line.taxGroupId,
+        customerTaxGroup,
+        productTaxGroup(line),
+      ),
+    );
+    // Totals are the sums of the rounded lines; the order's own discount comes off the gross.
     return {
-      subtotal: Math.round(subtotal * 100) / 100,
-      vat: Math.round(vatTotal * 100) / 100,
-      total: Math.round(total * 100) / 100,
+      subtotal: roundMoney(taxed.reduce((sum, l) => sum + l.net, 0)),
+      vat: roundMoney(taxed.reduce((sum, l) => sum + l.tax, 0)),
+      total: Math.max(0, roundMoney(taxed.reduce((sum, l) => sum + l.gross, 0) - toNumber(discountAmount))),
     };
-  }, [lines, discountAmount]);
+  })();
 
   const updateLine = (index: number, patch: Partial<LineFormShape>) => {
     setLines((prev) => {
@@ -441,10 +450,6 @@ const RepairOrderDialog = ({
         typeof found?.defaultPrice === "number"
           ? String(found.defaultPrice)
           : lines[index].unitPrice,
-      vatRate:
-        typeof found?.vatRate === "number"
-          ? String(found.vatRate)
-          : lines[index].vatRate,
     });
   };
 
@@ -499,7 +504,7 @@ const RepairOrderDialog = ({
         quantity: toNumber(line.quantity),
         unitPrice: toNumber(line.unitPrice),
         discountAmount: toNumber(line.discountAmount),
-        vatRate: toNumber(line.vatRate),
+        taxGroupId: line.taxGroupId || undefined,
         notes: line.notes.trim() || undefined,
       }))
       .filter(
@@ -646,7 +651,7 @@ const RepairOrderDialog = ({
                       publicId: created.id,
                       customName: created.customName,
                       defaultPrice: created.defaultPrice,
-                      vatRate: created.vatRate,
+                      taxGroupId: created.taxGroupId,
                     },
                   ],
             );
@@ -920,7 +925,7 @@ const RepairOrderDialog = ({
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">
-                        {t("VAT Amount")}
+                        {t("Tax")}
                       </span>
                       <span className="font-mono tabular-nums">
                         {formatVehicleCurrency(totals.vat, currencyCode)}
@@ -1079,19 +1084,12 @@ const RepairOrderDialog = ({
                           />
                         </Field>
                         <Field className="md:col-span-3">
-                          <FieldLabel>{t("VAT %")}</FieldLabel>
-                          <Input
-                            type="number"
-                            inputMode="decimal"
-                            min="0"
-                            max="100"
-                            step="0.01"
-                            value={line.vatRate}
-                            onChange={(event) =>
-                              updateLine(index, {
-                                vatRate: event.target.value,
-                              })
-                            }
+                          <FieldLabel htmlFor={`repair-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                          <TaxGroupSelect
+                            id={`repair-line-tax-group-${index}`}
+                            value={line.taxGroupId}
+                            onChange={(taxGroupId) => updateLine(index, { taxGroupId })}
+                            inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(line))}`}
                           />
                         </Field>
                       </div>

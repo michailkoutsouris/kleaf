@@ -20,7 +20,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { X, Check, Eye } from "@/components/ui/phosphor-icons";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
 import { getLanguage, t } from "@/lib/i18n";
 import {
@@ -72,6 +74,9 @@ const MarkSoldDialog = ({
     useState<CustomerSalePaymentMethod>("transfer");
   const [language, setLanguage] = useState<InvoiceLanguage>("el");
   const [notes, setNotes] = useState("");
+  /** The sale's tax group, starting from the listing's; "" takes the buyer's, else the business default. */
+  const [taxGroupId, setTaxGroupId] = useState("");
+  const { settings: taxSettings, groupLabel } = useTaxSettings();
 
   const customerOptions = useMemo(
     () =>
@@ -100,6 +105,7 @@ const MarkSoldDialog = ({
     setPaymentMethod("transfer");
     setLanguage(getLanguage() === "el" ? "el" : "en");
     setNotes("");
+    setTaxGroupId(listing?.taxGroupId ?? "");
     setCreatedInvoice(null);
   }, [open, listing]);
 
@@ -110,6 +116,7 @@ const MarkSoldDialog = ({
       soldToCustomerId: customerId,
       soldPrice: Number(soldPrice),
       soldAt,
+      taxGroupId: taxGroupId || null,
     });
     if (!validation.success || !validation.data) {
       toast({
@@ -128,6 +135,7 @@ const MarkSoldDialog = ({
         soldAt: validation.data.soldAt,
         issueDate: validation.data.soldAt,
         paymentMethod,
+        taxGroupId: validation.data.taxGroupId ?? null,
         notes: notes.trim() || undefined,
       });
       setCreatedInvoice(invoice);
@@ -211,6 +219,17 @@ const MarkSoldDialog = ({
                 step="0.01"
                 value={soldPrice}
                 onChange={(event) => setSoldPrice(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="mark-sold-tax-group">{t("Tax group")}</FieldLabel>
+              <TaxGroupSelect
+                id="mark-sold-tax-group"
+                value={taxGroupId}
+                onChange={setTaxGroupId}
+                inheritLabel={`${t("Automatic")}: ${groupLabel(
+                  customers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
+                )}`}
               />
             </Field>
             <DatePickerField
