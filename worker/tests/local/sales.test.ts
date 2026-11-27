@@ -90,6 +90,19 @@ describe("saving a sale", () => {
     expect([await purchases(), await bobsPurchases()]).toEqual([30, 0]);
   });
 
+  it("lists a sale's lines in the order they were entered, not by their ids", async () => {
+    const { service, customer, widget, consulting } = await salesFile();
+    await mutate(service, "customerSales.upsertCustomerSale", {
+      ...widgetSale(widget, customer.publicId, 1),
+      items: [
+        { id: "SLI-ZZZZ0001", catalogItemId: consulting.id, quantity: 1, unitPrice: 50 },
+        { id: "SLI-AAAA0002", catalogItemId: widget.id, quantity: 1, unitPrice: 10 },
+      ],
+    });
+    const [sale] = await call(service, "customerSales.listCustomerSales");
+    expect(sale.items.map((line: any) => line.id)).toEqual(["SLI-ZZZZ0001", "SLI-AAAA0002"]);
+  });
+
   it("makes a big spender a VIP, and undoing the sale takes the segment back by the same rule (STA-5)", async () => {
     const { service, customer, widget, consulting } = await salesFile();
     const segment = async () => (await call(service, "customers.getCustomer", { id: customer.publicId })).customerSegment;

@@ -4,7 +4,7 @@
 // the customer's running totals in the same write transaction as the sale and
 // its History entry, whose snapshots carry the lines and stock impacts so an
 // undo can restore both (../local/reverse.ts).
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { roundMoney, type LineTax } from "../../../src/shared/tax-engine";
@@ -537,7 +537,8 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
   const orgId = session.organizationId;
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
-    db.select().from(customerSaleItems).where(eq(customerSaleItems.organizationId, orgId)),
+    // In the order the lines were written (rowid), which is the order they were entered.
+    db.select().from(customerSaleItems).where(eq(customerSaleItems.organizationId, orgId)).orderBy(sql`rowid`),
     db.select().from(customers).where(eq(customers.organizationId, orgId)),
     db.select().from(customerSaleItemStockImpacts).where(eq(customerSaleItemStockImpacts.organizationId, orgId)),
   ]);
@@ -578,7 +579,6 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
         paidAmount: Number(sale.paidAmount ?? sale.amount ?? 0),
         notes: sale.notes ?? undefined,
         items: lines
-          .sort((l, r) => l.publicId.localeCompare(r.publicId))
           .map((i) => ({
             id: i.publicId,
             catalogItemId: i.productServicePublicId ?? "",
