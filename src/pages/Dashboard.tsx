@@ -109,7 +109,8 @@ type PaymentMethodDatum = {
 
 type DashboardMetrics = {
   totalBills: number;
-  unpaidAmount: number;
+  /** What the bills still owe, one total per currency: never added across currencies. */
+  unpaidAmounts: Array<{ currency: string | null; amount: number }>;
   todaySales: number;
   yesterdaySales: number;
   monthSales: number;
@@ -536,12 +537,19 @@ const Dashboard = () => {
     );
     const lastMonthKey = toMonthKey(lastMonthDate);
 
-    const unpaidAmount = bills.reduce((sum, bill) => {
-      if (bill.status === "paid") return sum;
-      return (
-        sum + Math.max(0, clampMoney(bill.amount) - clampMoney(bill.paidAmount))
+    const unpaidByCurrency = new Map<string | null, number>();
+    for (const bill of bills) {
+      if (bill.status === "paid") continue;
+      const currency = bill.currency ?? currencyCode ?? null;
+      unpaidByCurrency.set(
+        currency,
+        (unpaidByCurrency.get(currency) ?? 0) +
+          Math.max(0, clampMoney(bill.amount) - clampMoney(bill.paidAmount)),
       );
-    }, 0);
+    }
+    const unpaidAmounts = [...unpaidByCurrency]
+      .map(([currency, amount]) => ({ currency, amount }))
+      .filter(({ amount }) => amount > 0);
 
     const todaySales = sales
       .filter((sale) => sale.date === todayKey)
@@ -566,14 +574,14 @@ const Dashboard = () => {
 
     return {
       totalBills: bills.length,
-      unpaidAmount,
+      unpaidAmounts,
       todaySales,
       yesterdaySales,
       monthSales,
       lastMonthSales,
       allTimeIncome,
     };
-  }, [bills, dashboardData?.metrics, sales, businessTimeZone]);
+  }, [bills, dashboardData?.metrics, sales, businessTimeZone, currencyCode]);
 
   const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale]);
 
@@ -828,7 +836,15 @@ const Dashboard = () => {
                       title={t("Outstanding payments")}
                       value={
                         <span className="font-mono tabular-nums">
-                          {formatMoney(metrics.unpaidAmount)}
+                          {metrics.unpaidAmounts.length === 0
+                            ? formatMoney(0)
+                            : metrics.unpaidAmounts
+                                .map(({ currency, amount }) =>
+                                  currency && currency !== currencyCode
+                                    ? numberFormat({ style: "currency", currency }).format(clampMoney(amount))
+                                    : formatMoney(amount),
+                                )
+                                .join(" · ")}
                         </span>
                       }
                       icon={Coins}

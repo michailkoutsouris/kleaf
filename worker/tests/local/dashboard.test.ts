@@ -63,16 +63,36 @@ describe("the dashboard's page data", () => {
 
     expect(dashboard.metrics).toMatchObject({
       totalBills: 1,
-      unpaidAmount: 62,
+      unpaidAmounts: [{ currency: null, amount: 62 }],
       allTimeIncome: 100,
       todaySales: 20,
     });
     expect(dashboard.suppliers).toEqual([expect.objectContaining({ id: supplier.id, name: "Acme" })]);
-    expect(dashboard.bills).toEqual([expect.objectContaining({ id: order.id, amount: 62, status: "unpaid" })]);
+    expect(dashboard.bills).toEqual([expect.objectContaining({ id: order.id, amount: 62, currency: null, status: "unpaid" })]);
     expect(dashboard.sales).toEqual([
       expect.objectContaining({ date: today, totalAmount: 20, posAmount: 0, registerAmount: 120, openingCash: 100 }),
       expect.objectContaining({ date: "2026-07-15", totalAmount: 80, posAmount: 50, registerAmount: 130, openingCash: 100 }),
     ]);
     expect(dashboard.settings).toMatchObject({ baseRegisterAmount: 100 });
+  });
+});
+
+describe("the dashboard's unpaid bills", () => {
+  it("are totalled per currency, never added across currencies (SPE-19)", async () => {
+    const { service } = await freshBusinessFile({}, { country: "GB" });
+    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
+    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });
+    const bill = (amount: number, currency?: string) =>
+      mutate(service, "purchaseOrders.upsertCoreSupplierOrder", { supplierId: supplier.id, date: "2026-11-04", amount, status: "unpaid", currency });
+    await bill(100);
+    await bill(40, "EUR");
+    await bill(10);
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" }); // the GBP bills stay GBP
+
+    const { metrics } = await call(service, "pageData.getDashboardPageData");
+    expect(metrics.unpaidAmounts).toEqual([
+      { currency: "EUR", amount: 40 },
+      { currency: "GBP", amount: 110 },
+    ]);
   });
 });

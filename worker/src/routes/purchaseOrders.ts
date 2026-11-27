@@ -392,6 +392,7 @@ const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
           // An order with lines is named by its id; an expense by its title (the notes).
           name: itemCount > 0 ? o.publicId : o.notes || o.publicId,
           amount,
+          currency: normalizeCurrencyCode(o.currency),
           paidAmount: computePaidAmount(ps, amount, o.paidAmount ?? undefined, ps === "paid" ? amount : 0),
           status: paymentStatusToCoreBill(ps),
           date: o.orderDate ?? isoDate(o.createdAt),

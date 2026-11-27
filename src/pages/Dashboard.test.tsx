@@ -14,13 +14,23 @@ vi.mock("@/components/PageTransition", () => ({
 
 // Two days of sales: the business's 30 November and its 1 December.
 const sale = (date: string, totalAmount: number) => ({ id: date, date, posAmount: 0, totalAmount, registerAmount: totalAmount });
+const page = vi.hoisted(() => ({ bills: [] as unknown[] }));
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (name: string) =>
     name === "pageData.getDashboardPageData"
-      ? { data: { bills: [], suppliers: [], sales: [sale("2026-11-30", 120), sale("2026-12-01", 45)] }, isPending: false }
+      ? { data: { bills: page.bills, suppliers: [], sales: [sale("2026-11-30", 120), sale("2026-12-01", 45)] }, isPending: false }
       : { data: undefined, isPending: false },
 }));
 
+const renderDashboard = () =>
+  render(
+    <TooltipProvider>
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>
+    </TooltipProvider>,
+  );
+const tileText = (title: string) => screen.getByText(title).closest("[data-slot], div")!.parentElement!.textContent;
 const todaysSales = () => screen.getByText("Today's Sales").closest("[data-slot], div")!.parentElement!.textContent;
 
 describe("the dashboard's today", () => {
@@ -53,5 +63,23 @@ describe("the dashboard's today", () => {
     );
 
     expect(todaysSales()).toContain(amount);
+  });
+});
+
+describe("the dashboard's outstanding payments", () => {
+  afterEach(() => {
+    page.bills = [];
+    setFormatOverride(null);
+  });
+
+  it("are one amount per currency, never added across currencies (SPE-19)", () => {
+    setFormatOverride("en-US");
+    const bill = (id: string, amount: number, currency: string | null) => ({ id, supplierId: "SUP-1", amount, currency, paidAmount: 0, status: "unpaid", date: "2026-11-01" });
+    page.bills = [bill("POR-1", 100, null), bill("POR-2", 40, "EUR"), bill("POR-3", 10, "GBP")];
+    renderDashboard();
+    const text = tileText("Outstanding payments");
+    expect(text).toContain("£110.00");
+    expect(text).toContain("€40.00");
+    expect(text).not.toContain("150");
   });
 });

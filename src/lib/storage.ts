@@ -141,6 +141,8 @@ export interface Bill {
    *  use their free-text title (stored in the PO notes), else the id. */
   name?: string;
   amount: number;
+  /** The bill's own currency (ISO 4217); null means the business currency. */
+  currency?: string | null;
   status: "unpaid" | "partially_paid" | "paid";
   paidAmount: number;
   date: string;
