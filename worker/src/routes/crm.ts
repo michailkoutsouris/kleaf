@@ -9,6 +9,7 @@
 //    open leads whose follow-up date is on or before a given day.
 import { and, eq, isNull } from "drizzle-orm";
 
+import { normalizeCountryToAlpha3 } from "../lib/geo";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
@@ -17,6 +18,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { customers, leadActivities, leads, type Lead, type LeadActivity } from "../local/schema";
 import { HttpError } from "../session";
+import { readDocumentSettings } from "./documentSeries";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 export const LEAD_STAGES = ["new", "contacted", "offer", "won", "lost"] as const;
@@ -453,7 +455,8 @@ const convertLead: RpcHandler = async ({ pool, session, args }) => {
           companyName: lead.companyName,
           phone: lead.phone,
           email: lead.email,
-          country: "GRC",
+          // The business country (Other has none), as the customer form defaults it.
+          country: normalizeCountryToAlpha3((await readDocumentSettings(tx, orgId)).country) ?? null,
           customerSegment: "new",
           preferredContactMethod: "phone",
           marketingConsent: false,

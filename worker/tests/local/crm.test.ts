@@ -103,6 +103,21 @@ describe("converting a lead", () => {
   });
 });
 
+describe("a customer converted from a lead", () => {
+  it.each([
+    ["DE", "DEU"],
+    ["GB", "GBR"],
+    ["OTHER", null],
+  ])("is in the business country (%s), not Greece (SPE-18)", async (country, expected) => {
+    const { service, path } = await freshBusinessFile({}, { country, currency: "EUR" });
+    const lead = await write(service, "crm.upsertLead", FLEET);
+    const converted = await write(service, "crm.convertLead", { id: lead.id });
+
+    const db = await inspect(path);
+    expect(db.all("SELECT country FROM customers WHERE public_id = ?", converted.customerId)).toEqual([{ country: expected }]);
+  });
+});
+
 describe("due follow-ups", () => {
   it("are the open leads whose next follow-up falls on or before the given date, soonest first", async () => {
     const { service } = await freshBusinessFile();
