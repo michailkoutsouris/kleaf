@@ -4771,4 +4771,9 @@ export const fr: Record<string, string> = {
 
   // A list whose refresh failed (StaleDataNotice)
   "This list couldn't be refreshed. It shows what was loaded last.": "Cette liste n'a pas pu être actualisée. Elle affiche ce qui a été chargé en dernier.",
+
+  // Appointment durations (AppointmentDurationsSettings)
+  "Appointment durations": "Durées des rendez-vous",
+  "Appointment durations saved": "Durées des rendez-vous enregistrées",
+  "Save durations": "Enregistrer les durées",
 };

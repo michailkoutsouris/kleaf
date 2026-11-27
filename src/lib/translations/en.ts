@@ -5910,4 +5910,9 @@ export const en: Record<string, string> = {
 
   // A list whose refresh failed (StaleDataNotice)
   "This list couldn't be refreshed. It shows what was loaded last.": "This list couldn't be refreshed. It shows what was loaded last.",
+
+  // Appointment durations (AppointmentDurationsSettings)
+  "Appointment durations": "Appointment durations",
+  "Appointment durations saved": "Appointment durations saved",
+  "Save durations": "Save durations",
 };

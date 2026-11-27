@@ -6036,4 +6036,9 @@ export const el: Record<string, string> = {
 
   // A list whose refresh failed (StaleDataNotice)
   "This list couldn't be refreshed. It shows what was loaded last.": "Η λίστα δεν μπόρεσε να ανανεωθεί. Δείχνει ό,τι φορτώθηκε τελευταία.",
+
+  // Appointment durations (AppointmentDurationsSettings)
+  "Appointment durations": "Διάρκειες ραντεβού",
+  "Appointment durations saved": "Οι διάρκειες ραντεβού αποθηκεύτηκαν",
+  "Save durations": "Αποθήκευση διαρκειών",
 };
