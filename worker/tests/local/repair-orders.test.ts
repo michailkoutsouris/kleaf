@@ -121,6 +121,27 @@ describe("repair orders on the business file", () => {
     expect((await refused(mutate(service, "repairOrders.deleteRepairOrder", { id: order.id }))).message).toMatch(/cannot be deleted/);
   });
 
+  it("under the Greek preset's defaults the line prices include VAT: a 50 service and a 10 part total 60, of which 11.62 is VAT", async () => {
+    // The desktop vehicles e2e's order: catalog prices follow the preset's "prices include tax" and its 24% default group.
+    const { service } = await freshBusinessFile({}, { country: "GR" });
+    await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
+    await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
+    const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Nikos Papadopoulos", country: "GRC" });
+    const vehicle = await mutate(service, "vehicles.upsertVehicle", { make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerPublicId: customer.publicId });
+    const part = await mutate(service, "inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5, sellingPrice: 10 });
+    const service50 = await mutate(service, "catalog.upsertCatalogItem", { customName: "Brake service", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Brake service" } });
+
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId: vehicle.id,
+      customerId: customer.publicId,
+      status: "in_progress",
+      items: lines(service50.id, part.id, 1),
+    });
+    // 50 / 1.24 = 40.32 and 10 / 1.24 = 8.06 net, per line; the order's net is their sum.
+    expect(order).toMatchObject({ subtotalAmount: 48.38, vatAmount: 11.62, totalAmount: 60 });
+    expect(order.items.map((item: any) => [item.lineTotal, item.netAmount, item.taxAmount])).toEqual([[50, 40.32, 9.68], [10, 8.06, 1.94]]);
+  });
+
   it("an order invoiced without being completed takes its parts out when invoiced", async () => {
     const { service, stock, count, customerId, vehicleId, partId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", {
