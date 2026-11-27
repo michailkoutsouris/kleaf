@@ -9,6 +9,13 @@ const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
   .split("\0")
   .filter((path) => path && existsSync(path));
 const read = (path: string) => readFileSync(path, "utf8");
+const manifests = tracked.filter((path) => path.endsWith("package.json"));
+const lockfiles = tracked.filter((path) => path.endsWith("bun.lock"));
+/** A manifest's dependency and devDependency names. */
+const dependencyNames = (manifest: string) => {
+  const { dependencies = {}, devDependencies = {} } = JSON.parse(read(manifest));
+  return Object.keys({ ...dependencies, ...devDependencies });
+};
 
 describe("repository hygiene", () => {
   it("leaves out the hosted-era surfaces, tooling and artefacts", () => {
@@ -40,7 +47,6 @@ describe("repository hygiene", () => {
     // REUSE keeps the texts of the licences the files use in LICENSES/, the project's own among them.
     expect(tracked).toContain("LICENSES/AGPL-3.0-or-later.txt");
 
-    const manifests = tracked.filter((path) => path.endsWith("package.json"));
     expect(manifests).toContain("package.json");
     for (const manifest of manifests) {
       expect({ manifest, license: JSON.parse(read(manifest)).license }).toEqual({
@@ -61,12 +67,11 @@ describe("repository hygiene", () => {
 
     // The AI provider SDK, and SheetJS 0.18.5, which only the assistant used.
     const removed = ["@anthropic-ai/sdk", "xlsx"];
-    for (const manifest of tracked.filter((path) => path.endsWith("package.json"))) {
-      const { dependencies = {}, devDependencies = {} } = JSON.parse(read(manifest));
-      const names = Object.keys({ ...dependencies, ...devDependencies });
+    for (const manifest of manifests) {
+      const names = dependencyNames(manifest);
       expect({ manifest, removed: names.filter((name) => removed.includes(name)) }).toEqual({ manifest, removed: [] });
     }
-    for (const lockfile of tracked.filter((path) => path.endsWith("bun.lock"))) {
+    for (const lockfile of lockfiles) {
       expect({ lockfile, sdk: /"(@anthropic-ai\/sdk|xlsx)@/.test(read(lockfile)) }).toEqual({ lockfile, sdk: false });
     }
 
@@ -77,7 +82,7 @@ describe("repository hygiene", () => {
 
   it("ships no FullCalendar Premium: no staff timeline packages and no scheduler licence key", () => {
     const premium = /"@fullcalendar\/(resource|resource-[a-z-]+|premium-common|scrollgrid|timeline)(@|")/;
-    for (const manifest of tracked.filter((path) => path.endsWith("package.json") || path.endsWith("bun.lock"))) {
+    for (const manifest of [...manifests, ...lockfiles]) {
       expect({ manifest, premium: premium.test(read(manifest)) }).toEqual({ manifest, premium: false });
     }
     // Tests may name the removed view, e.g. to check a stale cached choice falls back.
@@ -108,12 +113,11 @@ describe("repository hygiene", () => {
 
   it("reports nothing and polls nothing: no error reporting, bot challenge, web-era version poll, persisted cache or realtime hub", () => {
     const removed = /sentry|turnstile|^idb-keyval$|^@tanstack\/(query-async-storage-persister|react-query-persist-client)$/i;
-    for (const manifest of tracked.filter((path) => path.endsWith("package.json"))) {
-      const { dependencies = {}, devDependencies = {}, trustedDependencies = [] } = JSON.parse(read(manifest));
-      const names = [...Object.keys({ ...dependencies, ...devDependencies }), ...trustedDependencies];
+    for (const manifest of manifests) {
+      const names = [...dependencyNames(manifest), ...(JSON.parse(read(manifest)).trustedDependencies ?? [])];
       expect({ manifest, removed: names.filter((name) => removed.test(name)) }).toEqual({ manifest, removed: [] });
     }
-    for (const lockfile of tracked.filter((path) => path.endsWith("bun.lock"))) {
+    for (const lockfile of lockfiles) {
       expect({ lockfile, packages: read(lockfile).match(/"@sentry\/[^"@]+@|turnstile[^"]*@|"idb-keyval@|persist-client[^"]*@/gi) }).toEqual({ lockfile, packages: null });
     }
 
@@ -169,16 +173,16 @@ describe("repository hygiene", () => {
     expect(tracked.filter((path) => hosted.some((rule) => rule.test(path)))).toEqual([]);
 
     const removed = /^(@neondatabase\/|@cloudflare\/|wrangler$|neonctl$|pg$|postgres$|@types\/pg$|@types\/ws$|ws$|miniflare$)/;
-    for (const manifest of tracked.filter((path) => path.endsWith("package.json"))) {
-      const { dependencies = {}, devDependencies = {}, scripts = {} } = JSON.parse(read(manifest));
-      const names = Object.keys({ ...dependencies, ...devDependencies });
+    for (const manifest of manifests) {
+      const names = dependencyNames(manifest);
+      const { scripts = {} } = JSON.parse(read(manifest));
       expect({ manifest, removed: names.filter((name) => removed.test(name)) }).toEqual({ manifest, removed: [] });
       const hostedScripts = Object.entries(scripts as Record<string, string>).filter(
         ([name, command]) => /deploy|db:(migrate|push|check)|sync-feed/.test(name) || /wrangler|drizzle-kit (migrate|push)|neonctl/.test(command),
       );
       expect({ manifest, hostedScripts }).toEqual({ manifest, hostedScripts: [] });
     }
-    for (const lockfile of tracked.filter((path) => path.endsWith("bun.lock"))) {
+    for (const lockfile of lockfiles) {
       expect({ lockfile, packages: read(lockfile).match(/"(@neondatabase\/[^"@]+|@cloudflare\/[^"@]+|wrangler|workerd|neonctl|miniflare|pg|postgres)@/g) }).toEqual({
         lockfile,
         packages: null,
@@ -202,12 +206,11 @@ describe("repository hygiene", () => {
 
   it("sends no email: no delivery code, provider SDK or provider configuration", () => {
     const providers = /^(resend|nodemailer|@sendgrid\/.*|mailgun.*|postmark|@aws-sdk\/client-ses.*|emailjs.*)$/;
-    for (const manifest of tracked.filter((path) => path.endsWith("package.json"))) {
-      const { dependencies = {}, devDependencies = {} } = JSON.parse(read(manifest));
-      const names = Object.keys({ ...dependencies, ...devDependencies });
+    for (const manifest of manifests) {
+      const names = dependencyNames(manifest);
       expect({ manifest, providers: names.filter((name) => providers.test(name)) }).toEqual({ manifest, providers: [] });
     }
-    for (const lockfile of tracked.filter((path) => path.endsWith("bun.lock"))) {
+    for (const lockfile of lockfiles) {
       expect({ lockfile, providers: read(lockfile).match(/"(resend|nodemailer|postmark)@/g) }).toEqual({ lockfile, providers: null });
     }
     const code = tracked.filter(
