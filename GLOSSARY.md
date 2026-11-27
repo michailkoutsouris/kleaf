@@ -39,6 +39,12 @@ _Avoid_: booking page, online booking
 Time a staff member is off, one-off or repeating weekly or monthly, all day or by hours. It removes their slots from the internal schedule.  
 _Avoid_: holiday, absence (when meaning the rule)
 
+### Vehicles
+
+**Vehicle check-in log**  
+The record of each vehicle's arrival at the premises and its departure. A new repair order opens an entry on its own while automatic entries are on (the Greek preset's default); walk-ins are checked in by hand. Nothing in it is transmitted.  
+_Avoid_: client registry, digital client registry, πελατολόγιο
+
 ### Purchasing
 
 **Expense**  
