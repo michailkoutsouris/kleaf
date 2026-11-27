@@ -55,7 +55,7 @@ const KINDS = [
   ["delivery_note", "9.3"],
 ] as const;
 
-const invoice = (language: "el" | "en", [documentKind, mydataDocType]: (typeof KINDS)[number] = KINDS[0], notice: DocumentNotice = null) =>
+const invoice = (language: "el" | "en", [documentKind, mydataDocType]: readonly [string, string] = KINDS[0], notice: DocumentNotice = null) =>
   ({
     id: "INV-AAAA1111",
     publicId: "INV-AAAA1111",
