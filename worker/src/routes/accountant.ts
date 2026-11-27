@@ -136,22 +136,21 @@ async function undocumentedSales(
   bySale: Map<string, RecordedFiscalDocument[]>,
   currency: string,
 ): Promise<JournalEntry[]> {
-  const saleIds = [...bySale.keys()];
+  const sales = (await db.select().from(customerSales).where(and(
+    eq(customerSales.organizationId, orgId),
+    isNull(customerSales.deletedAt),
+    gte(customerSales.saleDate, from),
+    lte(customerSales.saleDate, to),
+  ))).filter((sale) => bySale.has(sale.publicId));
+  const saleIds = sales.map((sale) => sale.publicId);
   if (saleIds.length === 0) return [];
-  const [documented, sales, items] = await Promise.all([
+  const [documented, items] = await Promise.all([
     db.select({ saleId: invoices.sourceSalePublicId, kind: invoices.documentKind }).from(invoices).where(and(
       eq(invoices.organizationId, orgId),
       inArray(invoices.sourceSalePublicId, saleIds),
       isNull(invoices.deletedAt),
       isNull(invoices.cancelledAt),
       isNotNull(invoices.documentNumber),
-    )),
-    db.select().from(customerSales).where(and(
-      eq(customerSales.organizationId, orgId),
-      inArray(customerSales.publicId, saleIds),
-      isNull(customerSales.deletedAt),
-      gte(customerSales.saleDate, from),
-      lte(customerSales.saleDate, to),
     )),
     db.select().from(customerSaleItems).where(and(
       eq(customerSaleItems.organizationId, orgId),
