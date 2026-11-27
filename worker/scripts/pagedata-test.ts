@@ -1,5 +1,6 @@
-// Direct handler test for pageData projections (Dashboard/Reports/etc.). The
-// Expenses tab's (getCorePageData) runs on the business file: tests/local/expenses.test.ts.
+// Direct handler test for pageData projections (Reports etc.). The Expenses
+// tab's (getCorePageData) runs on the business file: tests/local/expenses.test.ts;
+// the dashboard's too: tests/local/dashboard.test.ts.
 //   DATABASE_URL=... bun scripts/pagedata-test.ts
 import { getDb } from "../src/db/client";
 import { bookingHandlers } from "../src/routes/bookings";
@@ -42,12 +43,6 @@ const svc = await call("catalog.upsertCatalogItem", { customName: "Consulting", 
 await call("customerSales.upsertCustomerSale", { customerId: cust.publicId, date: "2026-07-15", paymentMethod: "cash", items: [{ catalogItemId: svc.id, quantity: 1, unitPrice: 200 }], clientMutationId: "s1" });
 await call("vehicles.upsertVehicle", { ownership: "dealer_stock", make: "VW", model: "Golf", clientMutationId: "v1" });
 await call("bookings.upsertBooking", { platform: "airbnb", guestName: "Guest", guestEmail: "g@x.com", checkInDate: "2026-08-01", checkOutDate: "2026-08-03", numNights: 2, numGuests: 1, totalPrice: 200, environmentTax: 4, bookingDate: "2026-07-01", clientMutationId: "bk1" });
-
-// ── Dashboard ─────────────────────────────────────────────────────────────
-const dash = await call("pageData.getDashboardPageData");
-check("dashboard totalBills 1", dash.metrics.totalBills === 1);
-check("dashboard allTimeIncome 80", dash.metrics.allTimeIncome === 80, String(dash.metrics.allTimeIncome));
-check("dashboard unpaidAmount > 0", dash.metrics.unpaidAmount > 0);
 
 // ── Reports ───────────────────────────────────────────────────────────────
 const reports = await call("pageData.getReportsPageData");

@@ -1,25 +1,11 @@
-import { eq } from "drizzle-orm";
-import type { Db } from "../db/client";
-import {
-  customerSales,
-  inventorySuppliers,
-  purchaseOrderItems,
-  purchaseOrders,
-  registerClosures,
-  settings,
-} from "../db/schema";
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../lib/geo";
-import { normalizeCurrencyCode } from "../lib/normalize";
 import { bookingHandlers } from "./bookings";
-import { buildRegisterClosureViews } from "./registerClosures";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
 import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 import { vehicleHandlers } from "./vehicles";
 import type { RpcCtx, RpcHandler } from "./types";
-import { addDays, addMonths, businessToday, dateInTimeZone, sessionTimeZone, startOfDayInTimeZone } from "../lib/zonedDateTime";
-
-const DEFAULT_BASE_REGISTER_AMOUNT = 100;
+import { addDays, dateInTimeZone, sessionTimeZone, startOfDayInTimeZone } from "../lib/zonedDateTime";
 
 // Handlers this page-data layer composes (no registry import → no cycle).
 // Customers, suppliers, settings, the catalog, inventory, purchase orders and
@@ -28,7 +14,8 @@ const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 // page's read moved with the catalog (routes/catalog.ts), the procurement
 // page's and the Expenses tab's with purchase orders (routes/purchaseOrders.ts),
 // the Sales page's with customer sales (routes/customerSales.ts), the Register
-// Closure page's with register closures (routes/registerClosures.ts).
+// Closure page's with register closures (routes/registerClosures.ts), the
+// dashboard's to routes/dashboard.ts.
 const HANDLERS: Record<string, RpcHandler> = {
   ...vehicleHandlers,
   ...repairOrderHandlers,
@@ -43,10 +30,6 @@ const run = <T>(ctx: RpcCtx, name: string, args: Record<string, unknown> = {}): 
 // ── helpers ─────────────────────────────────────────────────────────────────
 const numberOrZero = (v: unknown) => { const n = Number(v ?? 0); return Number.isFinite(n) ? n : 0; };
 const roundMoney = (v: number) => Math.round(numberOrZero(v) * 100) / 100;
-const sanitizeMoney = (v: number | undefined | null, fallback = 0) => {
-  const n = Number(v);
-  return Number.isNaN(n) || !Number.isFinite(n) ? roundMoney(fallback) : roundMoney(n);
-};
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 // Lenient phone normalization (parity with src/shared toCompatiblePhone): prefer
 // E.164, else fall back to the trimmed value, dropping prefix-only/empty.
@@ -59,39 +42,6 @@ function toCompatiblePhone(value: unknown, ctx: PhoneContext = {}): string | und
   return next;
 }
 
-function computeCoreBillPaidAmount(status: "unpaid" | "partial" | "paid", totalAmount: number, nextPaidAmount: number | undefined | null, fallbackPaidAmount = 0) {
-  if (status === "paid") return sanitizeMoney(totalAmount, totalAmount);
-  if (status === "unpaid") return 0;
-  const normalized = sanitizeMoney(nextPaidAmount, fallbackPaidAmount);
-  return Math.max(0, Math.min(sanitizeMoney(totalAmount, 0), normalized));
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapSupplier(row: any) {
-  return {
-    id: row.id, name: row.name, taxId: row.taxId ?? "", phone: toCompatiblePhone(row.phone, { defaultCountryAlpha2: "GR" }),
-    email: row.email || undefined, createdAt: new Date(row.createdAt).toISOString(),
-    updatedAt: new Date(row.updatedAt ?? row.createdAt).toISOString(), version: row.version ?? 1,
-  };
-}
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapBill(row: any) {
-  return {
-    id: row.id, supplierId: row.supplierId ?? 0, amount: Number(row.amount ?? 0), status: row.status ?? "unpaid",
-    name: row.name ?? String(row.id ?? ""),
-    paidAmount: Number(row.paidAmount ?? 0), date: row.date ?? "", createdAt: new Date(row.createdAt).toISOString(),
-    updatedAt: new Date(row.updatedAt ?? row.createdAt).toISOString(), version: row.version ?? 1,
-    hasItemLines: Boolean(row.hasItemLines), orderStatus: row.orderStatus,
-  };
-}
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapSale(row: any) {
-  return {
-    id: row.id, date: row.date, posAmount: Number(row.cardSales ?? 0), totalAmount: Number(row.totalSales ?? 0),
-    registerAmount: Number(row.closingCash ?? 0), openingCash: row.openingCash != null ? Number(row.openingCash) : undefined,
-    createdAt: new Date(row.createdAt).toISOString(), updatedAt: new Date(row.updatedAt ?? row.createdAt).toISOString(), version: 1,
-  };
-}
 /** A customer row in the snake_case shape the pages read. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapCustomer(row: any) {
@@ -106,46 +56,6 @@ export function mapCustomer(row: any) {
     preferred_contact_method: row.preferredContactMethod ?? "email", marketing_consent: Boolean(row.marketingConsent),
     notes: row.notes ?? null, is_active: row.isActive !== false, created_at: new Date(row.createdAt).toISOString(),
     updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(), created_by: 0, version: 1,
-  };
-}
-
-type CoreSupplier = ReturnType<typeof mapSupplier>;
-type CoreBill = ReturnType<typeof mapBill>;
-type CoreSale = ReturnType<typeof mapSale>;
-
-function calculateCoreMetrics(suppliers: CoreSupplier[], bills: CoreBill[], sales: CoreSale[], baseRegisterAmount: number) {
-  const paidAmount = roundMoney(bills.reduce((s, b) => s + numberOrZero(b.paidAmount), 0));
-  const outstandingAmount = roundMoney(bills.reduce((s, b) => s + Math.max(0, numberOrZero(b.amount) - numberOrZero(b.paidAmount)), 0));
-  const totalRevenue = roundMoney(sales.reduce((s, x) => s + numberOrZero(x.totalAmount), 0));
-  const totalPos = roundMoney(sales.reduce((s, x) => s + numberOrZero(x.posAmount), 0));
-  const totalCash = roundMoney(sales.reduce((s, x) => s + Math.max(0, numberOrZero(x.totalAmount) - numberOrZero(x.posAmount)), 0));
-  const totalCashVariance = roundMoney(sales.reduce((s, x) => {
-    const openingCash = numberOrZero(x.openingCash ?? baseRegisterAmount);
-    const cashSales = Math.max(0, numberOrZero(x.totalAmount) - numberOrZero(x.posAmount));
-    return s + Math.max(0, numberOrZero(x.registerAmount) - (openingCash + cashSales));
-  }, 0));
-  return {
-    suppliersTab: { supplierCount: suppliers.length, outstandingAmount, paidAmount, billCount: bills.length },
-    salesTab: { totalRevenue, totalPos, totalCash, totalCashVariance },
-    billsTab: { outstandingAmount, paidAmount, billCount: bills.length, supplierCount: suppliers.length },
-  };
-}
-
-/** `today` is the business date: today's, this month's and last month's sales are the business time zone's. */
-function calculateDashboardMetrics(bills: CoreBill[], sales: CoreSale[], today: string) {
-  const todayKey = today;
-  const yesterdayKey = addDays(today, -1);
-  const currentMonthKey = today.slice(0, 7);
-  const lastMonthKey = addMonths(`${currentMonthKey}-01`, -1).slice(0, 7);
-  const sum = (rows: CoreSale[]) => roundMoney(rows.reduce((s, x) => s + numberOrZero(x.totalAmount), 0));
-  return {
-    totalBills: bills.length,
-    unpaidAmount: roundMoney(bills.reduce((s, b) => b.status === "paid" ? s : s + Math.max(0, numberOrZero(b.amount) - numberOrZero(b.paidAmount)), 0)),
-    todaySales: sum(sales.filter((x) => x.date === todayKey)),
-    yesterdaySales: sum(sales.filter((x) => x.date === yesterdayKey)),
-    monthSales: sum(sales.filter((x) => x.date.startsWith(currentMonthKey))),
-    lastMonthSales: sum(sales.filter((x) => x.date.startsWith(lastMonthKey))),
-    allTimeIncome: sum(sales),
   };
 }
 
@@ -184,83 +94,7 @@ function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; app
   };
 }
 
-// ── core/dashboard direct rows ───────────────────────────────────────────────
-async function getCorePageRows(db: Db, orgId: string, timeZone: string) {
-  const [supplierRows, orderRows, orderItemRows, closureRows, saleRows, settingsRows] = await Promise.all([
-    db.select().from(inventorySuppliers).where(eq(inventorySuppliers.organizationId, orgId)),
-    db.select().from(purchaseOrders).where(eq(purchaseOrders.organizationId, orgId)),
-    db.select().from(purchaseOrderItems).where(eq(purchaseOrderItems.organizationId, orgId)),
-    db.select().from(registerClosures).where(eq(registerClosures.organizationId, orgId)),
-    db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
-    db.select().from(settings).where(eq(settings.organizationId, orgId)).limit(1),
-  ]);
-  const settingsRow = settingsRows[0] ?? null;
-  const supplierByPublicId = new Map(supplierRows.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s] as const));
-  const itemCountByOrder = new Map<string, number>();
-  for (const item of orderItemRows) {
-    if (item.deletedAt != null || !item.purchaseOrderId) continue;
-    itemCountByOrder.set(item.purchaseOrderId, (itemCountByOrder.get(item.purchaseOrderId) ?? 0) + 1);
-  }
-
-  const coreSuppliers = supplierRows
-    .filter((s) => s.deletedAt == null)
-    .slice().sort((l, r) => (l.companyName ?? "").localeCompare(r.companyName ?? ""))
-    .map((s) => ({ id: s.publicId, name: s.companyName, taxId: s.taxId ?? "", phone: toCompatiblePhone(s.phone, { country: s.country ?? undefined }), email: s.email ?? undefined, createdAt: s.createdAt, updatedAt: s.updatedAt ?? s.createdAt, version: s.version ?? 1 }));
-
-  const orderDateKey = (o: typeof orderRows[number]) => o.orderDate ?? dateInTimeZone(timeZone, Number(o.createdAt));
-  const coreBills = orderRows
-    .filter((o) => o.deletedAt == null && o.status !== "cancelled")
-    .sort((l, r) => orderDateKey(r).localeCompare(orderDateKey(l)) || Number(r.updatedAt ?? r.createdAt) - Number(l.updatedAt ?? l.createdAt) || r.publicId.localeCompare(l.publicId))
-    .map((o) => {
-      const supplier = o.supplierId ? supplierByPublicId.get(o.supplierId) : undefined;
-      const amount = Number(o.totalAmount ?? 0);
-      const paymentStatus = (o.paymentStatus ?? "unpaid") as "unpaid" | "partial" | "paid";
-      const itemCount = itemCountByOrder.get(o.publicId) ?? 0;
-      // Expense title: item-based orders are named by their PO id; header-only
-      // expenses use their free-text title (stored in notes), else the id.
-      const name = itemCount > 0 ? o.publicId : (o.notes || o.publicId);
-      return {
-        id: o.publicId, supplierId: supplier?.publicId ?? "", amount, name,
-        paidAmount: computeCoreBillPaidAmount(paymentStatus, amount, o.paidAmount, paymentStatus === "paid" ? amount : 0),
-        status: paymentStatus === "paid" ? "paid" : paymentStatus === "partial" ? "partially_paid" : "unpaid",
-        date: orderDateKey(o), createdAt: o.createdAt, updatedAt: o.updatedAt ?? o.createdAt, version: o.version ?? 1,
-        hasItemLines: itemCount > 0, orderStatus: o.status ?? "draft",
-      };
-    });
-
-  // Reconciliation semantics (warnings, aggregates, suggestions) live in ONE
-  // place — the registerClosures route — so the list handler and this page
-  // aggregate can never drift apart. Also carries locationId through.
-  const { items: closureItems, suggestions } = buildRegisterClosureViews(
-    closureRows,
-    saleRows,
-  );
-
-  const coreSettings = typeof settingsRow?.deletedAt === "number"
-    ? { baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT, currency: null }
-    : { baseRegisterAmount: Number(settingsRow?.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT), currency: normalizeCurrencyCode(settingsRow?.currency) };
-
-  return { suppliers: coreSuppliers, bills: coreBills, closureData: { items: closureItems, suggestions }, settings: coreSettings };
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function buildCorePagePayload(rows: { suppliers: any[]; bills: any[]; closureData: { items: any[] }; settings: any }) {
-  const mappedSuppliers = rows.suppliers.map(mapSupplier);
-  const mappedBills = rows.bills.map(mapBill);
-  const mappedSales = rows.closureData.items.map(mapSale);
-  const baseRegisterAmount = numberOrZero(rows.settings?.baseRegisterAmount) || DEFAULT_BASE_REGISTER_AMOUNT;
-  return {
-    suppliers: mappedSuppliers, bills: mappedBills, sales: mappedSales, settings: rows.settings,
-    metrics: calculateCoreMetrics(mappedSuppliers, mappedBills, mappedSales, baseRegisterAmount),
-  };
-}
-
 // ── handlers ─────────────────────────────────────────────────────────────────
-const getDashboardPageData: RpcHandler = async (ctx) => {
-  const core = buildCorePagePayload(await getCorePageRows(ctx.db, ctx.session.organizationId, sessionTimeZone(ctx.session)));
-  return { ...core, metrics: calculateDashboardMetrics(core.bills, core.sales, businessToday(ctx.session)) };
-};
-
 const getCustomerServicePageData: RpcHandler = async (ctx) => {
   const stats = await run(ctx, "customers.getCustomerStats");
   return { customers: [], stats, metrics: calculateCustomerServiceMetrics(stats) };
@@ -298,7 +132,6 @@ const getAccommodationPageData: RpcHandler = async (ctx) => {
 };
 
 export const pageDataHandlers: Record<string, RpcHandler> = {
-  "pageData.getDashboardPageData": getDashboardPageData,
   "pageData.getCustomerServicePageData": getCustomerServicePageData,
   "pageData.getPersonnelPageData": getPersonnelPageData,
   "pageData.getInventoryPageData": getInventoryPageData,

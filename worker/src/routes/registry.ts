@@ -32,6 +32,7 @@ import {
   productCatalogLinkMutations,
 } from "./productCatalogLinks";
 import { pageDataHandlers } from "./pageData";
+import { dashboardHandlers } from "./dashboard";
 import { purchaseOrderHandlers, purchaseOrderMutations } from "./purchaseOrders";
 import { locationHandlers, locationMutations } from "./locations";
 import { clientRegistryHandlers, clientRegistryMutations } from "./clientRegistry";
@@ -71,7 +72,6 @@ export const rpcHandlers: Record<string, RpcHandler> = {
   ...rentalAgreementHandlers,
   ...bookingHandlers,
   ...pageDataHandlers,
-  ...reminderHandlers,
   ...mydataHandlers,
   ...clientRegistryHandlers,
   ...reportHandlers,
@@ -108,6 +108,8 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...quoteHandlers,
   ...invoiceHandlers,
   ...registerClosureHandlers,
+  ...dashboardHandlers,
+  ...reminderHandlers,
 };
 
 const registeredHandlers: Record<string, unknown> = { ...rpcHandlers, ...localRpcHandlers };

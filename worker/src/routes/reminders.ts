@@ -1,22 +1,26 @@
-// Derived "needs attention" reminders — computed on demand from live data, no
-// cron/materialization. Covers low stock, overdue customer receivables, unpaid
-// supplier bills, upcoming appointments, and due recurring expenses.
-import { and, eq } from "drizzle-orm";
+// The dashboard's "Needs attention" list on the business file, computed on
+// demand from live records (nothing runs on a timer): low stock, overdue
+// customer receivables, unpaid supplier bills, upcoming appointments, due
+// recurring expenses, lots expiring with stock left and due CRM follow-ups.
+import { and, eq, isNull } from "drizzle-orm";
+
+import { addDays, businessToday } from "../lib/zonedDateTime";
 import {
   customerSales,
   customers,
   inventoryItems,
+  inventoryLots,
   purchaseOrders,
   recurringExpenses,
   serviceAppointments,
-} from "../db/schema";
-import type { RpcHandler } from "./types";
-import { addDays, businessToday } from "../lib/zonedDateTime";
+} from "../local/schema";
+import { listDueFollowUps } from "./crm";
+import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Severity = "info" | "warning";
 interface Reminder {
   id: string;
-  category: "low_stock" | "receivable" | "bill_due" | "appointment" | "recurring_due";
+  category: "low_stock" | "receivable" | "bill_due" | "appointment" | "recurring_due" | "expiring_lot" | "follow_up";
   severity: Severity;
   title: string;
   detail: string;
@@ -35,29 +39,31 @@ const num = (v: unknown) => {
 const RECEIVABLE_OVERDUE_DAYS = 30;
 const APPOINTMENT_HORIZON_DAYS = 2;
 const RECURRING_HORIZON_DAYS = 7;
+const LOT_EXPIRY_HORIZON_DAYS = 30;
 
 const listReminders: RpcHandler = async ({ db, session }) => {
   const orgId = session.organizationId;
   const today = businessToday(session);
   const daysFromNow = (n: number) => addDays(today, n);
 
-  const [items, sales, orders, appts, recurring, customerRows] = await Promise.all([
-    db.select().from(inventoryItems).where(eq(inventoryItems.organizationId, orgId)),
-    db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
-    db.select().from(purchaseOrders).where(eq(purchaseOrders.organizationId, orgId)),
-    db.select().from(serviceAppointments).where(eq(serviceAppointments.organizationId, orgId)),
-    db.select().from(recurringExpenses).where(eq(recurringExpenses.organizationId, orgId)),
-    db.select().from(customers).where(eq(customers.organizationId, orgId)),
+  const [items, sales, orders, appts, recurring, customerRows, lots, followUps] = await Promise.all([
+    db.select().from(inventoryItems).where(and(eq(inventoryItems.organizationId, orgId), isNull(inventoryItems.deletedAt))),
+    db.select().from(customerSales).where(and(eq(customerSales.organizationId, orgId), isNull(customerSales.deletedAt))),
+    db.select().from(purchaseOrders).where(and(eq(purchaseOrders.organizationId, orgId), isNull(purchaseOrders.deletedAt))),
+    db.select().from(serviceAppointments).where(and(eq(serviceAppointments.organizationId, orgId), isNull(serviceAppointments.deletedAt))),
+    db.select().from(recurringExpenses).where(and(eq(recurringExpenses.organizationId, orgId), isNull(recurringExpenses.deletedAt))),
+    db.select().from(customers).where(and(eq(customers.organizationId, orgId), isNull(customers.deletedAt))),
+    db.select().from(inventoryLots).where(and(eq(inventoryLots.organizationId, orgId), isNull(inventoryLots.deletedAt))),
+    listDueFollowUps(db, orgId, today),
   ]);
 
-  const customerName = new Map(
-    customerRows.filter((c) => c.deletedAt == null).map((c) => [c.publicId, c.fullName]),
-  );
+  const customerName = new Map(customerRows.map((c) => [c.publicId, c.fullName]));
+  const itemName = new Map(items.map((i) => [i.publicId, i.itemName]));
   const reminders: Reminder[] = [];
 
   // Low stock: tracked, active, at or below minimum.
   for (const it of items) {
-    if (it.deletedAt != null || it.isActive === false || it.trackStock === false) continue;
+    if (it.isActive === false || it.trackStock === false) continue;
     const min = num(it.minimumStock);
     if (min <= 0) continue;
     const stock = num(it.currentStock);
@@ -76,7 +82,6 @@ const listReminders: RpcHandler = async ({ db, session }) => {
   // Overdue receivables: unpaid/partial customer sales older than N days.
   const overdueBefore = daysFromNow(-RECEIVABLE_OVERDUE_DAYS);
   for (const sale of sales) {
-    if (sale.deletedAt != null) continue;
     const status = sale.paymentStatus ?? "paid";
     if (status === "paid") continue;
     const saleDate = sale.saleDate ?? "";
@@ -92,12 +97,13 @@ const listReminders: RpcHandler = async ({ db, session }) => {
       entityId: sale.publicId,
       amount: outstanding,
       date: saleDate,
+      meta: { customerId: sale.customerPublicId ?? "" },
     });
   }
 
   // Unpaid supplier bills.
   for (const order of orders) {
-    if (order.deletedAt != null || order.status === "cancelled") continue;
+    if (order.status === "cancelled") continue;
     const status = order.paymentStatus ?? "unpaid";
     if (status === "paid") continue;
     const outstanding = Math.max(0, num(order.totalAmount) - num(order.paidAmount));
@@ -117,15 +123,15 @@ const listReminders: RpcHandler = async ({ db, session }) => {
   // Upcoming appointments (today .. +horizon), not cancelled/completed.
   const apptHorizon = daysFromNow(APPOINTMENT_HORIZON_DAYS);
   for (const ap of appts) {
-    if (ap.deletedAt != null) continue;
+    if (ap.source === "closure") continue;
     if (ap.status === "cancelled" || ap.status === "completed" || ap.status === "no_show") continue;
-    const start = (ap.scheduledStart ?? "").slice(0, 10);
-    if (!start || start < today || start > apptHorizon) continue;
+    const start = ap.scheduledStart.slice(0, 10); // a business date and time
+    if (start < today || start > apptHorizon) continue;
     reminders.push({
       id: `appointment:${ap.publicId}`,
       category: "appointment",
       severity: "info",
-      title: ap.appointmentType ?? ap.publicId,
+      title: ap.customerName || ap.appointmentType,
       detail: `Appointment ${start === today ? "today" : `on ${start}`}`,
       entityId: ap.publicId,
       date: start,
@@ -135,7 +141,7 @@ const listReminders: RpcHandler = async ({ db, session }) => {
   // Recurring expenses due within the horizon (or overdue).
   const recurringHorizon = daysFromNow(RECURRING_HORIZON_DAYS);
   for (const rec of recurring) {
-    if (rec.deletedAt != null || rec.isActive === false) continue;
+    if (rec.isActive === false) continue;
     if (rec.nextDueDate > recurringHorizon) continue;
     const overdue = rec.nextDueDate < today;
     reminders.push({
@@ -148,6 +154,36 @@ const listReminders: RpcHandler = async ({ db, session }) => {
       amount: num(rec.amount),
       date: rec.nextDueDate,
       meta: { overdue },
+    });
+  }
+
+  // Lots with stock left that expired or expire within the horizon; the record is their item.
+  const lotHorizon = daysFromNow(LOT_EXPIRY_HORIZON_DAYS);
+  for (const lot of lots) {
+    if (!lot.expiryDate || num(lot.quantityRemaining) <= 0 || lot.expiryDate > lotHorizon) continue;
+    const expired = lot.expiryDate < today;
+    reminders.push({
+      id: `expiring_lot:${lot.publicId}`,
+      category: "expiring_lot",
+      severity: expired ? "warning" : "info",
+      title: itemName.get(lot.inventoryItemId) ?? lot.inventoryItemId,
+      detail: `Lot ${lot.lotNumber} (${num(lot.quantityRemaining)}) ${expired ? "expired" : "expires"} on ${lot.expiryDate}`,
+      entityId: lot.inventoryItemId,
+      date: lot.expiryDate,
+      meta: { lotNumber: lot.lotNumber, quantity: num(lot.quantityRemaining), expired },
+    });
+  }
+
+  // Open leads whose follow-up date is today or earlier.
+  for (const lead of followUps) {
+    reminders.push({
+      id: `follow_up:${lead.id}`,
+      category: "follow_up",
+      severity: "info",
+      title: lead.title,
+      detail: `Follow up on ${lead.nextFollowUpAt}`,
+      entityId: lead.id,
+      date: lead.nextFollowUpAt ?? undefined,
     });
   }
 
