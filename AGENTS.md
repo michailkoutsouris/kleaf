@@ -382,8 +382,8 @@ item's location when none is given; `inventory.listCountDueItems` (Inventory
 > Counts due) lists active stocked untracked items never counted or not in
 90 days. Tests: `worker/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
 `src/lib/tracking-routing.test.ts` and `desktop/e2e/tracking.spec.ts`;
-`worker/scripts/tracking-test.ts` keeps the sale and expiring-lots digest
-cases until those modules are ported.
+`worker/scripts/tracking-test.ts` keeps the cases of customer sales of tracked
+items until those are ported.
 
 Purchase orders (`routes/purchaseOrders.ts`, POR- with lines POI-) run on the
 business file with their receipts, the Expenses tab's header-only orders
@@ -415,8 +415,7 @@ replays it), with a History entry for each. The window opens the recurring
 expenses card when one is due and marks it. Tests:
 `worker/tests/local/expenses.test.ts`, `recurring-expenses.test.ts`, the
 header-only cases in `purchase-orders.test.ts`, `src/lib/expenses-routing.test.ts`
-and `desktop/e2e/expenses.spec.ts`. `reminders.listReminders` still reads
-recurring expenses on Postgres until "Dashboard and Needs attention on SQLite".
+and `desktop/e2e/expenses.spec.ts`.
 
 **Customer sales and receivables** (`routes/customerSales.ts`,
 `routes/receivables.ts`; sales SAL-, lines SLI-, stock impacts SSI-) run on the
@@ -508,11 +507,33 @@ business currency and totals) reconcile against the day's customer sales: a
 date with one closure checks it against the day's totals and expected cash, a
 date with several checks the day's declared totals and each drawer's own
 arithmetic; suggestions are the dates with sales and no closure at all.
-Closures are on the Register Closure calendar. The dashboard read
-(`pageData.getDashboardPageData`) still reads closures on Postgres until
-"Dashboard and Needs attention on SQLite". Tests:
+Closures are on the Register Closure calendar and are the dashboard's daily
+takings. Tests:
 `worker/tests/local/register-closures.test.ts`, the closure case in
 `calendar.test.ts` and `desktop/e2e/register-closures.spec.ts`.
+
+**The dashboard and Needs attention** (`routes/dashboard.ts`,
+`routes/reminders.ts`, spec stories 110-111) run on the business file.
+`pageData.getDashboardPageData` reads the Expenses tab's suppliers and bills,
+the register closures as each day's takings and the settings, and totals
+today, this month and all time on the business date.
+`reminders.listReminders` computes Needs attention when it is read, by
+category: low stock (`low_stock`), sales unpaid after 30 days (`receivable`),
+unpaid bills (`bill_due`), appointments within 2 days (`appointment`),
+recurring expenses due within 7 days (`recurring_due`), lots with stock left
+that expire within 30 days or have expired (`expiring_lot`, the record being
+their item) and open leads whose follow-up is today or earlier (`follow_up`).
+Nothing runs on a timer and nothing is emailed: the scheduled report emails,
+alert digests, their settings and the Worker's cron entry point are gone. The
+card opens an expiring lot's item with its lot register
+(`/operations/inventory?lots=<ITM->`), a due follow-up's lead to edit
+(`/operations/crm?lead=<LED->`) and an overdue sale's customer. After the
+first unlock of a run the desktop shell shows one OS notification saying how
+many items need attention (`desktop/attention-notice.ts`), none when the list
+is empty, and none for later unlocks. Tests:
+`worker/tests/local/dashboard.test.ts`, `needs-attention.test.ts`,
+`src/components/dashboard/NeedsAttentionCard.test.tsx`,
+`desktop/attention-notice.test.ts` and `desktop/e2e/dashboard.spec.ts`.
 
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
 run on the business file. A staff member is an ordinary record and grants no
