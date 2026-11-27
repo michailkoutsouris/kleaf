@@ -4,7 +4,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -32,13 +32,12 @@ test("the owner closes the register against the day's sales, edits the closure, 
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
-  const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
 
   // Today's sales, in the business time zone: 30 in cash and 50 by card.
   const { timeZone } = await rpc(page, "settings.getSettings");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
-  const store = await mutate("locations.upsertLocation", { name: "Main Store", type: "store" });
-  const consulting = await mutate("catalog.upsertCatalogItem", {
+  const store = await mutate(page, "locations.upsertLocation", { name: "Main Store", type: "store" });
+  const consulting = await mutate(page, "catalog.upsertCatalogItem", {
     customName: "Consulting",
     defaultPrice: 1,
     itemType: "service",
@@ -48,7 +47,7 @@ test("the owner closes the register against the day's sales, edits the closure, 
     [30, "cash"],
     [50, "card"],
   ]) {
-    await mutate("customerSales.upsertCustomerSale", { date: today, paymentMethod, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice }] });
+    await mutate(page, "customerSales.upsertCustomerSale", { date: today, paymentMethod, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice }] });
   }
 
   // The dialog reconciles live against the day's sales while the owner types.

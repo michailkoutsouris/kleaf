@@ -7,22 +7,7 @@ import { join } from "node:path";
 
 import { pdfText } from "../../src/test/pdf-text";
 
-import {
-  addCustomer,
-  answerBackupFolderStep,
-  answerOpenDialog,
-  answerSaveDialog,
-  appProcesses,
-  clickMenu,
-  createBusinessFile,
-  goTo,
-  internetSockets,
-  launch,
-  PASSPHRASE,
-  rpc,
-  unlock,
-  workspace,
-} from "./app";
+import { addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rpc, unlock, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -330,9 +315,8 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
 test("an appointment confirmation is saved as a PDF, sent as an email draft and printed, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Confirmation Test.korvin"));
-    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
-    const location = await mutate("locations.upsertLocation", { name: "Studio", type: "office" });
-    const topic = await mutate("catalog.upsertCatalogItem", {
+    const location = await mutate(page, "locations.upsertLocation", { name: "Studio", type: "office" });
+    const topic = await mutate(page, "catalog.upsertCatalogItem", {
       customName: "Consultation",
       defaultPrice: 50,
       itemType: "service",
@@ -340,17 +324,17 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
       appointmentDurationMinutes: 60,
       manualTemplate: { categoryCode: "96.02", categoryLabel: "Personal services", templateName: "Consultation" },
     });
-    const staff = await mutate("personnel.upsertPersonnel", {
+    const staff = await mutate(page, "personnel.upsertPersonnel", {
       firstName: "Alex",
       lastName: "Staff",
       employmentType: "full_time",
       employmentStatus: "active",
       locationId: location.publicId,
     });
-    const customer = await mutate("customers.upsertCustomer", { fullName: "Μαρία Παπαδοπούλου", email: "maria@example.test", country: "GRC" });
+    const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Μαρία Παπαδοπούλου", email: "maria@example.test", country: "GRC" });
     const tomorrow = new Date(Date.now() + 86_400_000);
     const day = [tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-    await mutate("serviceAppointments.upsertServiceAppointment", {
+    await mutate(page, "serviceAppointments.upsertServiceAppointment", {
       personnelId: staff.publicId,
       serviceId: topic.id,
       customerId: customer.publicId,
@@ -419,18 +403,17 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
         failures.push(`${response.status()} ${response.url()}`);
       }
     });
-    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
-    await mutate("locations.upsertLocation", { name: "Workshop", type: "garage" });
-    const steel = await mutate("inventory.upsertInventoryItem", { sku: "STEEL", name: "Steel", currentStock: 100 });
-    const widget = await mutate("catalog.upsertCatalogItem", {
+    await mutate(page, "locations.upsertLocation", { name: "Workshop", type: "garage" });
+    const steel = await mutate(page, "inventory.upsertInventoryItem", { sku: "STEEL", name: "Steel", currentStock: 100 });
+    const widget = await mutate(page, "catalog.upsertCatalogItem", {
       customName: "Widget",
       defaultPrice: 10,
       itemType: "product",
       isMadeInHouse: true,
       manualTemplate: { templateName: "Widget" },
     });
-    await mutate("productComponents.upsertProductComponent", { productId: widget.id, inventoryItemId: steel.id, quantityRequired: 2 });
-    await mutate("customers.upsertCustomer", { fullName: "Acme Ltd", email: "ar@acme.example", country: "GBR" });
+    await mutate(page, "productComponents.upsertProductComponent", { productId: widget.id, inventoryItemId: steel.id, quantityRequired: 2 });
+    await mutate(page, "customers.upsertCustomer", { fullName: "Acme Ltd", email: "ar@acme.example", country: "GBR" });
 
     // Record an unpaid sale of 3 widgets through the sale dialog.
     await goTo(page, "/operations/sales");
@@ -494,18 +477,17 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
 test("a quote is saved as a PDF, sent as an email draft and printed, and accepted into a sale, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Quote Test.korvin"));
-    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
-    await mutate("locations.upsertLocation", { name: "Garden", type: "site" });
-    await mutate("businessProfile.saveBusinessProfile", { companyName: "Κήπος Παπαδόπουλος", city: "Athens" });
-    const customer = await mutate("customers.upsertCustomer", { fullName: "Иван Петров", email: "ivan@example.test", country: "GRC" });
-    const work = await mutate("catalog.upsertCatalogItem", {
+    await mutate(page, "locations.upsertLocation", { name: "Garden", type: "site" });
+    await mutate(page, "businessProfile.saveBusinessProfile", { companyName: "Κήπος Παπαδόπουλος", city: "Athens" });
+    const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Иван Петров", email: "ivan@example.test", country: "GRC" });
+    const work = await mutate(page, "catalog.upsertCatalogItem", {
       customName: "Κηπουρική εργασία",
       defaultPrice: 100,
       vatRate: 24,
       itemType: "service",
       manualTemplate: { templateName: "Κηπουρική εργασία" },
     });
-    const quote = await mutate("quotes.upsertQuote", {
+    const quote = await mutate(page, "quotes.upsertQuote", {
       customerId: customer.publicId,
       validUntil: "2030-12-31",
       items: [{ catalogItemId: work.id, quantity: 2, unitPrice: 100, vatRate: 24 }],
@@ -594,16 +576,15 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
         failures.push(`${response.status()} ${response.url()}`);
       }
     });
-    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
-    await mutate("locations.upsertLocation", { name: "Workshop", type: "garage" });
-    await mutate("businessProfile.saveBusinessProfile", PROFILE);
-    const customer = await mutate("customers.upsertCustomer", { customerType: "business", fullName: "Иван Петров", email: "ivan@example.test", country: "BGR" });
+    await mutate(page, "locations.upsertLocation", { name: "Workshop", type: "garage" });
+    await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+    const customer = await mutate(page, "customers.upsertCustomer", { customerType: "business", fullName: "Иван Петров", email: "ivan@example.test", country: "BGR" });
     const lines = ["Widget repair", "Συντήρηση λέβητα", "Ремонт двигателя"];
     const items = [];
     for (const name of lines) {
-      items.push(await mutate("catalog.upsertCatalogItem", { customName: name, defaultPrice: 10, itemType: "service", manualTemplate: { templateName: name } }));
+      items.push(await mutate(page, "catalog.upsertCatalogItem", { customName: name, defaultPrice: 10, itemType: "service", manualTemplate: { templateName: name } }));
     }
-    await mutate("customerSales.upsertCustomerSale", {
+    await mutate(page, "customerSales.upsertCustomerSale", {
       customerId: customer.publicId,
       date: "2026-11-02",
       paymentMethod: "cash",
@@ -695,12 +676,11 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
 test("a receipt, a delivery note and a credit note are each saved as a PDF, printed and drafted as an email, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Documents Test.korvin"));
-    const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
-    await mutate("locations.upsertLocation", { name: "Workshop", type: "garage" });
-    await mutate("businessProfile.saveBusinessProfile", PROFILE);
-    const customer = await mutate("customers.upsertCustomer", { fullName: "Мария Иванова", email: "maria@example.test", country: "GRC" });
-    const item = await mutate("catalog.upsertCatalogItem", { customName: "Επισκευή λέβητα", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Επισκευή λέβητα" } });
-    await mutate("customerSales.upsertCustomerSale", {
+    await mutate(page, "locations.upsertLocation", { name: "Workshop", type: "garage" });
+    await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+    const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Мария Иванова", email: "maria@example.test", country: "GRC" });
+    const item = await mutate(page, "catalog.upsertCatalogItem", { customName: "Επισκευή λέβητα", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Επισκευή λέβητα" } });
+    await mutate(page, "customerSales.upsertCustomerSale", {
       customerId: customer.publicId,
       date: "2026-11-02",
       paymentMethod: "cash",

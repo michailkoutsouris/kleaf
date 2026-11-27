@@ -1,4 +1,4 @@
-import { _electron as electron, expect, type ElectronApplication, type Page } from "@playwright/test";
+import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from "@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -327,3 +327,13 @@ export const rpc = <T = any>(page: Page, name: string, args: Record<string, unkn
     { name, args },
   ) as Promise<T>;
 
+
+/** Calls a mutating RPC from the window with a fresh clientMutationId, as every submit does. */
+export const mutate = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
+  rpc<T>(page, name, { ...args, clientMutationId: crypto.randomUUID() });
+
+/** Opens `combobox` and picks the option named exactly `option`. */
+export async function choose(combobox: Locator, option: string | RegExp) {
+  await combobox.click();
+  await combobox.page().getByRole("option", { name: option, exact: true }).click();
+}

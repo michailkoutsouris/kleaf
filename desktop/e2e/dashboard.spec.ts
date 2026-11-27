@@ -6,7 +6,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { clickMenu, createBusinessFile, goTo, launch, mutate, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -22,18 +22,7 @@ test.afterEach(async () => {
 });
 
 /** One RPC from the window, as the app makes it. */
-const rpc = (name: string, args: Record<string, unknown> = {}) =>
-  page.evaluate(
-    async ([name, args]) => {
-      const response = await fetch(`/api/rpc/${name}`, {
-        method: "POST",
-        body: JSON.stringify({ ...args, clientMutationId: crypto.randomUUID() }),
-      });
-      if (!response.ok) throw new Error(`${name}: ${response.status} ${await response.text()}`);
-      return response.json();
-    },
-    [name, args] as const,
-  );
+const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, name, args);
 
 /** The business date `days` from today, in the business file's time zone. */
 async function businessDay(days: number) {

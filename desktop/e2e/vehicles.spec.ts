@@ -6,7 +6,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -42,12 +42,11 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
-  const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
-  await mutate("businessProfile.saveBusinessProfile", PROFILE);
-  await mutate("locations.upsertLocation", { name: "Garage", type: "garage" });
-  const customer = await mutate("customers.upsertCustomer", { fullName: "Nikos Papadopoulos", country: "GRC" });
-  const part = await mutate("inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5, sellingPrice: 10 });
-  await mutate("catalog.upsertCatalogItem", { customName: "Brake service", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Brake service" } });
+  await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+  await mutate(page, "locations.upsertLocation", { name: "Garage", type: "garage" });
+  const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Nikos Papadopoulos", country: "GRC" });
+  const part = await mutate(page, "inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5, sellingPrice: 10 });
+  await mutate(page, "catalog.upsertCatalogItem", { customName: "Brake service", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Brake service" } });
   const stock = async () => (await rpc(page, "inventory.getInventoryItem", { id: part.id })).currentStock;
 
   // A customer's vehicle, through its dialog.

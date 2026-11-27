@@ -6,7 +6,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Korvin Motors", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -46,13 +46,12 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
-  const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { clientMutationId: crypto.randomUUID(), ...args });
-  await mutate("businessProfile.saveBusinessProfile", PROFILE);
-  await mutate("locations.upsertLocation", { name: "Lot", type: "site" });
-  const customer = await mutate("customers.upsertCustomer", { customerType: "business", fullName: "Acme Ltd", companyName: "Acme Ltd", country: "GRC" });
-  const fleet = await mutate("vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500", licensePlate: "KHO-5678" });
-  const stock = await mutate("vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4", year: 2021 });
-  await mutate("vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Skoda", model: "Octavia" });
+  await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+  await mutate(page, "locations.upsertLocation", { name: "Lot", type: "site" });
+  const customer = await mutate(page, "customers.upsertCustomer", { customerType: "business", fullName: "Acme Ltd", companyName: "Acme Ltd", country: "GRC" });
+  const fleet = await mutate(page, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500", licensePlate: "KHO-5678" });
+  const stock = await mutate(page, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4", year: 2021 });
+  await mutate(page, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Skoda", model: "Octavia" });
 
   // A three-day rental of the Fiat, through its dialog.
   await goTo(page, "/operations/vehicles?tab=invoicing");

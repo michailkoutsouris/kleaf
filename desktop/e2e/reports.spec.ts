@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { answerSaveDialog, createBusinessFile, goTo, launch, rpc, workspace } from "./app";
+import { answerSaveDialog, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -22,7 +22,6 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-const mutate = (name: string, args: Record<string, unknown>) => rpc(page, name, { ...args, clientMutationId: crypto.randomUUID() });
 
 test("a report over seeded records renders its chart, is saved and exports as PDF and CSV where the owner chooses", async () => {
   ({ app, page } = await launch(space.userData));
@@ -31,10 +30,10 @@ test("a report over seeded records renders its chart, is saved and exports as PD
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
   });
-  await mutate("locations.upsertLocation", { name: "Shop", type: "store" });
-  const supplier = await mutate("inventory.upsertInventorySupplier", { name: "Utility Co" });
+  await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
+  const supplier = await mutate(page, "inventory.upsertInventorySupplier", { name: "Utility Co" });
   const expense = (orderDate: string, subtotal: number, notes: string) =>
-    mutate("purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, items: [], subtotal, orderDate, notes });
+    mutate(page, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, items: [], subtotal, orderDate, notes });
   await expense("2026-05-04", 120.4, "Electricity, May");
   await expense("2026-06-03", 80, "Electricity, June");
   const downloads = join(space.dir, "downloads");
