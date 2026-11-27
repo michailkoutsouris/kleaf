@@ -391,7 +391,8 @@ mutation id or count id (`syncId`), refuse tracked items and take the counted
 item's location when none is given; `inventory.listCountDueItems` (Inventory
 > Counts due) lists active stocked untracked items never counted or not in
 90 days. Tests: `worker/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
-`src/lib/tracking-routing.test.ts` and `desktop/e2e/tracking.spec.ts`.
+`src/lib/tracking-routing.test.ts`, the tracked-sale case in
+`src/lib/sales-invoicing-routing.test.ts` and `desktop/e2e/tracking.spec.ts`.
 
 Purchase orders (`routes/purchaseOrders.ts`, POR- with lines POI-) run on the
 business file with their receipts, the Expenses tab's header-only orders

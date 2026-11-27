@@ -3669,6 +3669,8 @@ export const es: Record<string, string> = {
   "Lot number": "Número de lote",
   "Expiry date": "Fecha de caducidad",
   "Add lot": "Añadir lote",
+  "Leave empty to sell the oldest serials first": "Déjelo vacío para vender primero los números de serie más antiguos",
+  "Leave empty to take the earliest-expiring lots first": "Déjelo vacío para tomar primero los lotes que caducan antes",
   "One per line: lot number x quantity": "Uno por línea: número de lote x cantidad",
   "Serial register": "Registro de números de serie",
   "Lot register": "Registro de lotes",

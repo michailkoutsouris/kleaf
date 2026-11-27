@@ -408,6 +408,11 @@ describe("a customer sale of tracked items", () => {
     expect(serials()).toEqual({ A1: "in_stock", A2: "sold", A3: "sold" });
     expect(lots()).toEqual({ "L-AUG": 5, "L-SEP": 3 });
     expect(stock()).toEqual({ "LOT-1": 8, "SER-1": 1 });
+    // The catalog says which lines ask for serials or lots.
+    expect((await call(service, "catalog.listCatalogItems")).map((c: any) => [c.customName, c.trackingMode])).toEqual([
+      ["Camera (retail)", "serial"],
+      ["Oil (retail)", "lot"],
+    ]);
     const [listed] = await call(service, "customerSales.listCustomerSales");
     expect(listed.items).toEqual([
       expect.objectContaining({ serials: ["A3", "A2"] }),

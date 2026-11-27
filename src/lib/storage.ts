@@ -201,6 +201,9 @@ export interface CustomerSaleItemRecord {
   unitLabel?: string | null;
   categoryCode?: string | null;
   categoryLabel?: string | null;
+  /** The serials or lots the line took of a tracked item. */
+  serials?: string[];
+  lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;
 }
 
 interface CustomerSaleItemStockImpact {
@@ -260,6 +263,8 @@ export interface StoreCatalogItem {
   compositionType?: "inventory_components" | "bundle" | "none";
   componentCount?: number;
   locationId?: string | null;
+  /** Set when a sale line of it takes one serial- or lot-tracked item, whose units the line may name. */
+  trackingMode?: "serial" | "lot" | null;
 }
 
 export interface CatalogItemFormValues {
@@ -956,6 +961,8 @@ export const CUSTOMER_SALE_RPC_QUERIES = [
   "inventory.getInventoryItem",
   "inventory.listStockMovements",
   "inventory.listLowStockItems",
+  "tracking.listSerials",
+  "tracking.listLots",
 ] as const;
 
 export const getCustomerSales = async (): Promise<CustomerSaleRecord[]> =>
@@ -1122,6 +1129,9 @@ type CustomerSaleMutationPayload = {
     /** Only when the line overrides the customer's and the item's group. */
     taxGroupId?: string;
     notes?: string;
+    /** The serials or lots the line takes of the tracked item it sells (else the oldest go first). */
+    serials?: string[];
+    lots?: Array<{ lotNumber: string; quantity: number }>;
       }>;
 };
 
@@ -1164,6 +1174,8 @@ export const saveCustomerSale = async (
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
       ...(item.taxGroupId ? { taxGroupId: item.taxGroupId } : {}),
+      ...(item.serials?.length ? { serials: item.serials } : {}),
+      ...(item.lots?.length ? { lots: item.lots } : {}),
       notes: item.notes || undefined,
       stockImpactId: options.stockImpactIds?.[index],
       stockMovementId: options.stockMovementIds?.[index],
@@ -1203,6 +1215,8 @@ export const updateCustomerSale = async (
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
       ...(item.taxGroupId ? { taxGroupId: item.taxGroupId } : {}),
+      ...(item.serials?.length ? { serials: item.serials } : {}),
+      ...(item.lots?.length ? { lots: item.lots } : {}),
       notes: item.notes || undefined,
       stockImpactId: options.stockImpactIds?.[index],
       stockMovementId: options.stockMovementIds?.[index],

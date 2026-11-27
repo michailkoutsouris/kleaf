@@ -114,3 +114,74 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   expect(stockCount.items.map((i) => i.varianceQuantity)).toEqual([-3]);
   expect(failures).toEqual([]);
 });
+
+test("the owner sells chosen serials and lots through the sale dialog, and undoing the sale in History puts them back", async () => {
+  test.setTimeout(120_000);
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Tracked Sales Test.korvin"));
+  const failures: string[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
+  });
+  await rpc("locations.upsertLocation", { name: "Shop", type: "store" });
+  const camera = await rpc("inventory.upsertInventoryItem", { sku: "CAM-1", name: "Camera", currentStock: 0, trackingMode: "serial", warrantyMonths: 12 });
+  await rpc("inventory.createStockMovement", { itemId: camera.id, movementType: "in", quantity: 3, serials: ["SN-1", "SN-2", "SN-3"] });
+  const oil = await rpc("inventory.upsertInventoryItem", { sku: "OIL-1", name: "Oil", currentStock: 0, trackingMode: "lot" });
+  await rpc("inventory.createStockMovement", {
+    itemId: oil.id,
+    movementType: "in",
+    quantity: 10,
+    lots: [
+      { lotNumber: "L-A", quantity: 5, expiryDate: "2027-01-31" },
+      { lotNumber: "L-B", quantity: 5, expiryDate: "2027-06-30" },
+    ],
+  });
+  // Each sold through a catalog product that takes one unit per unit sold.
+  for (const [name, item] of [["Camera (retail)", camera], ["Oil (retail)", oil]] as const) {
+    const product = await rpc("catalog.upsertCatalogItem", { customName: name, defaultPrice: 50, itemType: "product", isMadeInHouse: true, manualTemplate: { templateName: name } });
+    await rpc("productComponents.upsertProductComponent", { productId: product.id, inventoryItemId: item.id, quantityRequired: 1 });
+  }
+  const serialStatus = async () =>
+    Object.fromEntries(((await rpc("tracking.listSerials", { itemId: camera.id })) as Array<{ serialNumber: string; status: string }>).map((s) => [s.serialNumber, s.status]));
+  const lotsLeft = async () =>
+    Object.fromEntries(((await rpc("tracking.listLots", { itemId: oil.id, includeEmpty: true })) as Array<{ lotNumber: string; quantityRemaining: number }>).map((l) => [l.lotNumber, l.quantityRemaining]));
+
+  // Two cameras by serial number and three litres from the later-expiring lot.
+  await goTo(page, "/operations/sales");
+  await page.getByRole("button", { name: "Record Sale" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
+  await expect(dialog.getByRole("combobox", { name: "Catalog item *" })).toHaveText("Camera (retail)");
+  await dialog.getByRole("spinbutton").first().fill("2");
+  await dialog.getByRole("textbox", { name: "Serial numbers" }).fill("SN-3\nSN-1");
+  await dialog.getByRole("button", { name: "Add item" }).click();
+  await choose(dialog.getByRole("combobox", { name: "Catalog item *" }).nth(1), "Oil (retail)");
+  await dialog.getByRole("spinbutton").nth(3).fill("3");
+  await dialog.getByRole("button", { name: "Add lot" }).click();
+  await dialog.getByRole("textbox", { name: "Lot number", exact: true }).fill("L-B");
+  await dialog.getByRole("spinbutton", { name: "Quantity", exact: true }).fill("3");
+  await dialog.getByRole("button", { name: "Add Sale" }).click();
+  await expect(dialog).toBeHidden();
+
+  expect(await serialStatus()).toEqual({ "SN-1": "sold", "SN-2": "in_stock", "SN-3": "sold" });
+  expect(await lotsLeft()).toEqual({ "L-A": 5, "L-B": 2 });
+  const [sale] = await rpc("customerSales.listCustomerSales", {});
+  expect(sale.items.map((line: { serials?: string[]; lots?: Array<{ lotNumber: string }> }) => line.serials ?? line.lots?.map((l) => l.lotNumber))).toEqual([
+    ["SN-3", "SN-1"],
+    ["L-B"],
+  ]);
+
+  // Undoing the sale in History puts exactly those units back.
+  await goTo(page, "/operations/history");
+  await page
+    .locator("div")
+    .filter({ has: page.getByText("Created · Sale", { exact: true }) })
+    .filter({ has: page.getByRole("button", { name: "Reverse" }) })
+    .last()
+    .getByRole("button", { name: "Reverse" })
+    .click();
+  await page.getByRole("dialog", { name: "Reverse action?" }).getByRole("button", { name: "Reverse" }).click();
+  await expect.poll(serialStatus).toEqual({ "SN-1": "in_stock", "SN-2": "in_stock", "SN-3": "in_stock" });
+  expect(await lotsLeft()).toEqual({ "L-A": 5, "L-B": 5 });
+  expect(await rpc("customerSales.listCustomerSales", {})).toEqual([]);
+  expect(failures).toEqual([]);
+});

@@ -140,6 +140,36 @@ describe("customer sales server-authoritative routing", () => {
     expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(SALE_QUERIES));
   });
 
+  it("sends the serials and lots a line chose, on a save and an edit, and refreshes the registers", async () => {
+    createClientMutationIdMock.mockImplementation(() => crypto.randomUUID());
+    rpcMutationMock.mockResolvedValue({ success: true });
+    const { saveCustomerSale, updateCustomerSale } = await import("./storage");
+    const sale = {
+      customerId: null,
+      date: "2026-07-12",
+      paymentMethod: "cash",
+      items: [
+        { catalogItemId: "PSV-CAM", quantity: 2, unitPrice: 200, discountAmount: 0, serials: ["SN-2", "SN-1"] },
+        { catalogItemId: "PSV-OIL", quantity: 3, unitPrice: 30, discountAmount: 0, lots: [{ lotNumber: "L-1", quantity: 3 }] },
+        { catalogItemId: "PSV-1", quantity: 1, unitPrice: 10, discountAmount: 0 },
+      ],
+    };
+
+    await saveCustomerSale(sale);
+    await updateCustomerSale("SAL-1", sale);
+
+    const [[, saved], [, edited]] = rpcMutationMock.mock.calls;
+    for (const args of [saved, edited]) {
+      expect(args.items[0].serials).toEqual(["SN-2", "SN-1"]);
+      expect(args.items[1].lots).toEqual([{ lotNumber: "L-1", quantity: 3 }]);
+      expect(args.items[2]).not.toHaveProperty("serials");
+      expect(args.items[2]).not.toHaveProperty("lots");
+    }
+    expect(saved.clientMutationId).not.toBe(edited.clientMutationId);
+    expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(["tracking.listSerials", "tracking.listLots"]));
+    createClientMutationIdMock.mockImplementation(() => "cmid-test");
+  });
+
   it("routes deleteCustomerSale with id and mutation id only", async () => {
     rpcMutationMock.mockResolvedValue({ success: true });
     const { deleteCustomerSale } = await import("./storage");

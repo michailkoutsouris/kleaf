@@ -63,6 +63,24 @@ type DraftSaleItem = {
   /** "" lets the customer's or the item's group apply. */
   taxGroupId: string;
   notes: string;
+  /** A tracked item's chosen units: serial numbers one per line, or lots with their quantities. */
+  serials: string;
+  lots: Array<{ lotNumber: string; quantity: string }>;
+};
+
+/** The units a line chose of its tracked item, as the sale saves them (none: the oldest go first). */
+const chosenUnits = (row: DraftSaleItem, trackingMode: StoreCatalogItem["trackingMode"]) => {
+  if (trackingMode === "serial") {
+    const serials = row.serials.split(/[\n,;]+/).map((serial) => serial.trim()).filter(Boolean);
+    return serials.length ? { serials } : {};
+  }
+  if (trackingMode === "lot") {
+    const lots = row.lots
+      .filter((lot) => lot.lotNumber.trim() && Number(lot.quantity) > 0)
+      .map((lot) => ({ lotNumber: lot.lotNumber.trim(), quantity: Number(lot.quantity) }));
+    return lots.length ? { lots } : {};
+  }
+  return {};
 };
 
 interface CustomerSaleDialogProps {
@@ -157,6 +175,9 @@ const CustomerSaleDialog = ({
           // The group the line was saved with stays its own.
           taxGroupId: item.taxGroupId ?? "",
           notes: item.notes ?? "",
+          // The units the line took stay chosen, so an edit sells the same ones.
+          serials: (item.serials ?? []).join("\n"),
+          lots: (item.lots ?? []).map((lot) => ({ lotNumber: lot.lotNumber, quantity: String(lot.quantity) })),
         }));
         setItemRows(mappedItems);
       } else {
@@ -225,6 +246,8 @@ const CustomerSaleDialog = ({
       discountAmount: number;
       taxGroupId?: string;
       notes?: string;
+      serials?: string[];
+      lots?: Array<{ lotNumber: string; quantity: number }>;
     }> = [];
 
     try {
@@ -293,13 +316,14 @@ const CustomerSaleDialog = ({
         throw new Error(validation.error || t("Invalid line item data"));
       }
 
-      preparedItems = validation.data.items.map((item) => ({
+      preparedItems = validation.data.items.map((item, index) => ({
         catalogItemId: item.catalogItemId,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         discountAmount: item.discountAmount,
         taxGroupId: item.taxGroupId,
         notes: item.notes,
+        ...chosenUnits(itemRows[index], catalogMap.get(item.catalogItemId)?.trackingMode),
       }));
     } catch (error) {
       const message =
@@ -394,6 +418,8 @@ const CustomerSaleDialog = ({
       catalogItemId: value,
       unitPrice: defaults ? defaults.defaultPrice.toString() : "",
       discountAmount: "0",
+      serials: "",
+      lots: [],
     });
     const row = itemRows[index];
     resolveRowPrice(index, value, Number(row?.quantity) || 1);
@@ -836,6 +862,67 @@ const CustomerSaleDialog = ({
                     </Field>
                   </div>
 
+                  {catalog?.trackingMode === "serial" ? (
+                    <Field>
+                      <FieldLabel htmlFor={`sale-line-serials-${index}`}>{t("Serial numbers")}</FieldLabel>
+                      <Textarea
+                        id={`sale-line-serials-${index}`}
+                        value={row.serials}
+                        onChange={(e) => updateItemRow(index, { serials: e.target.value })}
+                        placeholder={t("One serial per line, matching the quantity")}
+                        rows={2}
+                      />
+                      <p className="text-xs text-muted-foreground">{t("Leave empty to sell the oldest serials first")}</p>
+                    </Field>
+                  ) : null}
+                  {catalog?.trackingMode === "lot" ? (
+                    <div className="space-y-2">
+                      <FieldLabel>{t("Lot allocations")}</FieldLabel>
+                      {row.lots.map((lot, lotIndex) => {
+                        const setLot = (updates: Partial<DraftSaleItem["lots"][number]>) =>
+                          updateItemRow(index, { lots: row.lots.map((l, i) => (i === lotIndex ? { ...l, ...updates } : l)) });
+                        return (
+                          <div key={lotIndex} className="grid grid-cols-[1fr_88px_auto] items-center gap-2">
+                            <Input
+                              value={lot.lotNumber}
+                              onChange={(e) => setLot({ lotNumber: e.target.value })}
+                              placeholder={t("Lot number")}
+                              aria-label={t("Lot number")}
+                            />
+                            <Input
+                              type="number"
+                              min={0}
+                              step="any"
+                              value={lot.quantity}
+                              onChange={(e) => setLot({ quantity: e.target.value })}
+                              placeholder={t("Qty")}
+                              aria-label={t("Quantity")}
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => updateItemRow(index, { lots: row.lots.filter((_, i) => i !== lotIndex) })}
+                              aria-label={t("Remove line")}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        );
+                      })}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => updateItemRow(index, { lots: [...row.lots, { lotNumber: "", quantity: row.quantity }] })}
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        {t("Add lot")}
+                      </Button>
+                      <p className="text-xs text-muted-foreground">{t("Leave empty to take the earliest-expiring lots first")}</p>
+                    </div>
+                  ) : null}
+
                   <SummaryStack className="space-y-1">
                     <SummaryStackRow
                       label={t("Tax")}
@@ -886,4 +973,6 @@ const createDraftItem = (catalog?: StoreCatalogItem): DraftSaleItem => ({
   discountAmount: "0",
   taxGroupId: "",
   notes: "",
+  serials: "",
+  lots: [],
 });
