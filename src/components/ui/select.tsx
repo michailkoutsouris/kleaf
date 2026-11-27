@@ -78,7 +78,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-[70] max-h-96 overflow-hidden rounded-md border border-border-strong/80 bg-popover text-popover-foreground shadow-lg",
+        "korvin-pop relative z-[70] max-h-96 overflow-hidden rounded-md border border-border-strong/80 bg-popover text-popover-foreground shadow-lg",
         position === "popper" &&
           // Size to the widest item (content), never narrower than the trigger,
           // capped at a logical max (and never past the viewport edge).

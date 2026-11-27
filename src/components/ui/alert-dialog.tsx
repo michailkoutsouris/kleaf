@@ -3,6 +3,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants, type ButtonProps } from "@/components/ui/button";
+import { DIALOG_OVERLAY_CLASS } from "@/components/ui/dialog";
 import {
   handleDialogKeyDown,
   useDialogKeyFallback,
@@ -20,7 +21,7 @@ const AlertDialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-white/55 backdrop-blur-md dark:bg-overlay/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      DIALOG_OVERLAY_CLASS, "z-50",
       className
     )}
     {...props}
@@ -78,7 +79,7 @@ const AlertDialogContent = React.forwardRef<
           }
         }}
         className={cn(
-          "fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-5 text-foreground shadow-xl outline-none duration-fast data-[state=open]:animate-dialog-in-center data-[state=closed]:animate-dialog-out-center",
+          "korvin-dialog-pop fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-5 text-foreground shadow-xl outline-none duration-fast",
           className
         )}
         {...props}

@@ -6,7 +6,7 @@ type VerticalScrollFadesProps = {
   children: React.ReactNode;
   className?: string;
   viewportClassName?: string;
-  surface?: "background" | "card" | "sidebar";
+  surface?: "background" | "card";
 };
 
 type VerticalScrollEdges = {
@@ -19,7 +19,6 @@ const EDGE_THRESHOLD = 1;
 const FADE_SURFACE_CLASSES = {
   background: "via-background/70 from-background",
   card: "via-card/70 from-card",
-  sidebar: "via-sidebar/70 from-sidebar",
 } as const;
 
 function VerticalScrollFades({

@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/dialog";
 import { useInSidecarLayout } from "@/components/ui/dialog-sidecar";
 import { Separator } from "@/components/ui/separator";
-import type { OperationModuleId } from "@/lib/operation-modules";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -27,11 +26,6 @@ interface FormDialogShellProps {
   headerClassName?: string;
   bodyClassName?: string;
   scrollBody?: boolean;
-  /** Operation module whose icon (tinted with that page's gradient accent) is
-   *  shown beside the title. */
-  module?: OperationModuleId;
-  /** Explicit title icon when no `module` maps (e.g. settings dialogs). */
-  titleIcon?: ReactNode;
   /** Allow closing by clicking outside / pressing Escape. Add/edit forms keep
    *  this false so the only way out is the Cancel/Close button (avoids losing a
    *  half-filled form to a stray click). */

@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { SectionHeader } from "@/components/ui/section-header";
+import { PageSection } from "@/components/ui/section-header";
 import { cn } from "@/lib/utils";
 
 /* ── THE settings surface ─────────────────────────────────────────────
@@ -23,30 +23,8 @@ const SettingsStack = React.forwardRef<
 ));
 SettingsStack.displayName = "SettingsStack";
 
-// `title` is our slot (any node), not the HTML tooltip attribute.
-type SettingsSectionProps = Omit<
-  React.HTMLAttributes<HTMLElement>,
-  "title"
-> & {
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  /** Section-level actions (e.g. a Save button), right-aligned in the header. */
-  actions?: React.ReactNode;
-};
-
-const SettingsSection = React.forwardRef<HTMLElement, SettingsSectionProps>(
-  ({ title, description, actions, className, children, ...props }, ref) => (
-    <section ref={ref} className={cn("space-y-3", className)} {...props}>
-      <SectionHeader
-        title={title}
-        description={description}
-        actions={actions}
-      />
-      {children}
-    </section>
-  ),
-);
-SettingsSection.displayName = "SettingsSection";
+/** A settings section is a page section: a `SectionHeader` over one panel. */
+const SettingsSection = PageSection;
 
 const SettingsPanel = React.forwardRef<
   HTMLDivElement,

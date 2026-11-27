@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
    ICON + LABEL. Every variant carries a default icon so existing callers
    get the unified format without changes; pass `icon` for a specific
    glyph (e.g. a module or type icon) or `icon={null}` for icon-less
-   content such as numeric count badges. Colour can be overridden through
-   `className` (e.g. the ACTION_ACCENTS tints). */
+   content such as numeric count badges. A badge takes colour only for
+   status: the variants are the semantic tones, and none is a module's. */
 
 const badgeVariants = cva(
   "inline-flex select-none items-center gap-1 whitespace-nowrap rounded-sm border font-medium transition-colors duration-fast [&_svg]:shrink-0",

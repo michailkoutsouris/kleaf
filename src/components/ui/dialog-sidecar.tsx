@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import { Button } from "@/components/ui/button";
 import {
+  DIALOG_OVERLAY_CLASS,
   isInteractionInFloatingLayer,
   restoreDialogFocus,
 } from "@/components/ui/dialog";
@@ -196,8 +197,8 @@ export function DialogSidecarHost({
             // pane overflows; horizontally when the host + a second pane don't
             // fit side by side — but that overflow is navigated via the edge
             // arrows below, not a scrollbar. Panes keep their natural size.
-            "korvin-scrollbar-hidden fixed inset-0 z-50 overflow-auto bg-white/55 backdrop-blur-md dark:bg-overlay/60",
-            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+            DIALOG_OVERLAY_CLASS,
+            "korvin-scrollbar-hidden z-50 overflow-auto",
           )}
         >
           {/* `w-max min-w-full`: at least the viewport (so a single dialog that
@@ -264,7 +265,7 @@ export function DialogSidecarHost({
                 "flex-col items-center gap-4 md:flex-row md:items-center md:gap-5",
                 // Translate-free open/close (the card is flex-centred now, so the
                 // old translate(-50%,-50%) keyframes would shove it mid-animation).
-                "duration-fast data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+                "korvin-pop",
               )}
             >
           {/* Host form pane — desktop: first column; mobile: last row. */}

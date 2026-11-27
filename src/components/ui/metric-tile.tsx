@@ -2,11 +2,14 @@ import * as React from "react";
 import type { LucideIcon } from "@/components/ui/phosphor-icons";
 
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 type MetricTileProps = {
   title: string;
   value: React.ReactNode;
+  /** The figure is still loading: its place holds a skeleton, the label stays. */
+  loading?: boolean;
   icon?: LucideIcon;
   className?: string;
   iconContainerClassName?: string;
@@ -16,6 +19,7 @@ type MetricTileProps = {
 const MetricTile = ({
   title,
   value,
+  loading = false,
   icon: Icon,
   className,
   iconContainerClassName,
@@ -46,12 +50,16 @@ const MetricTile = ({
           {/* A label, not a heading: tiles sit under the page title and would skip a level. */}
           <p className="text-[0.8125rem] font-medium text-muted-foreground">{title}</p>
           {Icon ? (
-            <div className={cn("text-[rgb(var(--korvin-page-accent-rgb))]", iconContainerClassName)}>
+            <div className={cn("text-muted-foreground", iconContainerClassName)}>
               <Icon className="h-4 w-4" />
             </div>
           ) : null}
         </div>
-        <p className="text-[1.375rem] font-semibold leading-7 tracking-[-0.02em]">{value}</p>
+        {loading ? (
+          <Skeleton className="my-1 h-5 w-20" />
+        ) : (
+          <p className="text-[1.375rem] font-semibold leading-7 tracking-[-0.02em]">{value}</p>
+        )}
       </CardContent>
     </Card>
   );

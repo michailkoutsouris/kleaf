@@ -37,4 +37,26 @@ const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps>(
 
 SectionHeader.displayName = "SectionHeader";
 
-export { SectionHeader };
+type PageSectionProps = Omit<React.HTMLAttributes<HTMLElement>, "title"> & {
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  /** Section-level actions (Add, Save), right-aligned in the header. */
+  actions?: React.ReactNode;
+};
+
+/**
+ * A titled part of a page: a `SectionHeader` over its content. Detail pages
+ * are a stack of these (a related list, a chart, a block of facts); settings
+ * pages use it as `SettingsSection`.
+ */
+const PageSection = React.forwardRef<HTMLElement, PageSectionProps>(
+  ({ title, description, actions, className, children, ...props }, ref) => (
+    <section ref={ref} className={cn("space-y-3", className)} {...props}>
+      <SectionHeader title={title} description={description} actions={actions} />
+      {children}
+    </section>
+  ),
+);
+PageSection.displayName = "PageSection";
+
+export { PageSection, SectionHeader };

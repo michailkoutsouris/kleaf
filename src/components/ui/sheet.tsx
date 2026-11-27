@@ -2,6 +2,7 @@ import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
+import { DIALOG_OVERLAY_CLASS } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 const Sheet = SheetPrimitive.Root;
@@ -18,7 +19,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-[100] bg-white/55 backdrop-blur-md dark:bg-overlay/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      DIALOG_OVERLAY_CLASS, "z-[100]",
       className
     )}
     {...props}
@@ -28,7 +29,7 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-[100] gap-4 overflow-y-auto overscroll-contain border border-border-strong/80 bg-card p-5 text-foreground shadow-xl transition ease-korvin data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+  "korvin-no-drag fixed z-[100] gap-4 overflow-y-auto overscroll-contain border border-border bg-card p-5 text-foreground shadow-xl transition ease-korvin data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-med data-[state=closed]:duration-fast",
   {
     variants: {
       side: {

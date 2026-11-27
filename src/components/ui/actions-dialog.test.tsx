@@ -3,7 +3,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  ACTION_ACCENTS,
+  ACTION_TONES,
   ActionsDialog,
 } from "@/components/ui/actions-dialog";
 import { Check, CircleOff } from "@/components/ui/phosphor-icons";
@@ -26,14 +26,14 @@ function Harness({ onSubmit }: { onSubmit: () => void }) {
             {
               key: "approve",
               icon: Check,
-              accent: ACTION_ACCENTS.emerald,
+              accent: ACTION_TONES.success,
               title: "Approve",
               description: "Approve the order.",
             },
             {
               key: "decline",
               icon: CircleOff,
-              accent: ACTION_ACCENTS.rose,
+              accent: ACTION_TONES.danger,
               title: "Decline",
               description: "Decline the order.",
               enabled: false,

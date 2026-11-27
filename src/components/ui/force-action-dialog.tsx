@@ -5,6 +5,7 @@ import {
   handleDialogKeyDown,
   useDialogKeyFallback,
 } from "@/components/ui/form-dialog-shell";
+import { DIALOG_OVERLAY_CLASS } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,7 +37,7 @@ const ForceActionDialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-[90] bg-white/55 backdrop-blur-md dark:bg-overlay/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      DIALOG_OVERLAY_CLASS, "z-[90]",
       className,
     )}
     {...props}
@@ -111,7 +112,7 @@ const ForceActionDialogContent = React.forwardRef<
           }
         }}
         className={cn(
-          "korvin-scrollbar-hidden fixed left-[50%] top-[50%] z-[90] grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-4 text-foreground shadow-xl outline-none duration-fast sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)] data-[state=open]:animate-dialog-in-center data-[state=closed]:animate-dialog-out-center",
+          "korvin-dialog-pop korvin-scrollbar-hidden fixed left-[50%] top-[50%] z-[90] grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-4 text-foreground shadow-xl outline-none duration-fast sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)]",
           className,
         )}
         {...props}
