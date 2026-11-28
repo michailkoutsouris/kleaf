@@ -9,11 +9,11 @@ import { useEffect, useState } from "react";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Check, Eye, Key, KeyRound, Loader2, X } from "@/components/ui/phosphor-icons";
+import { Check, Eye, Key, KeyRound, X } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -49,64 +49,86 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
   const forget = async () => {
     const reply = await api.forgetOnThisComputer();
     if (reply.status === 200) setKeyring({ offered: true, on: false });
-    else toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
+    else
+      toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
   };
-  const action = (name: DialogName, icon: React.ReactNode, label: string) => (
-    <Button variant="outline" size="settings-action" onClick={() => setOpen(name)}>
+  // A danger action (a new recovery key, the database key) reads in the danger colour.
+  const action = (name: DialogName, icon: React.ReactNode, label: string, danger = false) => (
+    <Button
+      variant="outline"
+      size="settings-action"
+      className={danger ? "korvin-dialog-danger-action" : undefined}
+      onClick={() => setOpen(name)}
+    >
       <SettingsButtonContent icon={icon} label={label} showLabelOnMobile />
     </Button>
   );
 
   return (
-    <SettingsSection
-      title={t("Business file security")}
-      description={t("The passphrase and the recovery key protect your business file on this computer.")}
-    >
-      <SettingsPanel>
-        <SettingsRow
-          title={t("Passphrase")}
-          description={t("Change the passphrase you unlock with. If you forgot it, the recovery key proves it's you.")}
-        >
-          {action("passphrase", <Key className="h-4 w-4" />, t("Change passphrase"))}
-        </SettingsRow>
-        <SettingsRow
-          title={t("Recovery key")}
-          description={t("Retire the old recovery key, for example if a printout was lost.")}
-        >
-          {action("recovery", <KeyRound className="h-4 w-4" />, t("Issue new recovery key"))}
-        </SettingsRow>
-        <SettingsRow
-          title={t("Database key (advanced)")}
-          description={t("For opening your business file in standard SQLCipher tools.")}
-        >
-          {action("reveal", <Eye className="h-4 w-4" />, t("Reveal database key"))}
-        </SettingsRow>
-        {keyring?.offered ? (
+    <>
+      <SettingsSection
+        title={t("Business file security")}
+        description={t("The passphrase and the recovery key protect your business file on this computer.")}
+      >
+        <SettingsPanel>
           <SettingsRow
-            title={t("Remember on this computer")}
+            title={t("Passphrase")}
             description={t(
-              "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.",
+              "Change the passphrase you unlock with. If you forgot it, the recovery key proves it's you.",
             )}
           >
-            <Switch
-              aria-label={t("Remember on this computer")}
-              checked={keyring.on}
-              onCheckedChange={(on) => (on ? setOpen("remember") : void forget())}
-            />
+            {action("passphrase", <Key className="h-4 w-4" />, t("Change passphrase"))}
           </SettingsRow>
-        ) : null}
-      </SettingsPanel>
+          {keyring?.offered ? (
+            <SettingsRow
+              title={t("Remember on this computer")}
+              description={t(
+                "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.",
+              )}
+            >
+              <Switch
+                aria-label={t("Remember on this computer")}
+                checked={keyring.on}
+                onCheckedChange={(on) => (on ? setOpen("remember") : void forget())}
+              />
+            </SettingsRow>
+          ) : null}
+        </SettingsPanel>
+      </SettingsSection>
 
-      {/* Each dialog mounts only while open, so nothing typed or shown outlives it. */}
-      <Dialog open={open !== null} onOpenChange={(value) => !value && onClose()}>
-        {open === "passphrase" ? <ChangePassphraseDialog api={api} onClose={onClose} /> : null}
-        {open === "recovery" ? <NewRecoveryKeyDialog api={api} onClose={onClose} /> : null}
-        {open === "reveal" ? <RevealKeyDialog api={api} onClose={onClose} /> : null}
-        {open === "remember" ? (
-          <RememberDialog api={api} onClose={onClose} onRemembered={() => setKeyring({ offered: true, on: true })} />
-        ) : null}
-      </Dialog>
-    </SettingsSection>
+      {/* Apart from the rest: each replaces or exposes the key that opens the business file, and asks for the passphrase first. */}
+      <SettingsSection
+        title={t("Recovery key and database key")}
+        description={t(
+          "These change or show the keys that open your business file. Each asks for your passphrase first.",
+        )}
+      >
+        <SettingsPanel>
+          <SettingsRow
+            title={t("Recovery key")}
+            description={t("Retire the old recovery key, for example if a printout was lost.")}
+          >
+            {action("recovery", <KeyRound className="h-4 w-4" />, t("Issue new recovery key"), true)}
+          </SettingsRow>
+          <SettingsRow
+            title={t("Database key (advanced)")}
+            description={t("For opening your business file in standard SQLCipher tools.")}
+          >
+            {action("reveal", <Eye className="h-4 w-4" />, t("Reveal database key"), true)}
+          </SettingsRow>
+        </SettingsPanel>
+
+        {/* Each dialog mounts only while open, so nothing typed or shown outlives it. */}
+        <Dialog open={open !== null} onOpenChange={(value) => !value && onClose()}>
+          {open === "passphrase" ? <ChangePassphraseDialog api={api} onClose={onClose} /> : null}
+          {open === "recovery" ? <NewRecoveryKeyDialog api={api} onClose={onClose} /> : null}
+          {open === "reveal" ? <RevealKeyDialog api={api} onClose={onClose} /> : null}
+          {open === "remember" ? (
+            <RememberDialog api={api} onClose={onClose} onRemembered={() => setKeyring({ offered: true, on: true })} />
+          ) : null}
+        </Dialog>
+      </SettingsSection>
+    </>
   );
 }
 
@@ -119,14 +141,31 @@ function CancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => v
   );
 }
 
-const BusyIcon = ({ busy, icon }: { busy: boolean; icon: React.ReactNode }) =>
-  busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{icon}</>;
-
-function PassphraseField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {
+function PassphraseField({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <PasswordInput id={id} autoComplete="off" value={value} onChange={(event) => onChange(event.target.value)} />
+      <PasswordInput
+        id={id}
+        autoComplete="off"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+      />
+      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
     </Field>
   );
 }
@@ -138,15 +177,28 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
   const [next, setNext] = useState("");
   const [repeated, setRepeated] = useState("");
   const [busy, setBusy] = useState(false);
+  // The new passphrase is checked here, under its field; the current one only by the business file.
+  const [errors, setErrors] = useState<{ next?: string; repeated?: string }>({});
   const fail = (description: string) =>
     toast({ title: t("Couldn't change the passphrase"), description, variant: "destructive" });
 
   const submit = async () => {
-    if (next.length < MIN_PASSPHRASE_LENGTH) return fail(t("Use at least 8 characters."));
-    if (next !== repeated) return fail(t("The passphrases do not match."));
+    const refused = {
+      next: next.length < MIN_PASSPHRASE_LENGTH ? t("Use at least 8 characters.") : undefined,
+      repeated:
+        next.length >= MIN_PASSPHRASE_LENGTH && next !== repeated ? t("The passphrases do not match.") : undefined,
+    };
+    setErrors(refused);
+    if (refused.next || refused.repeated) {
+      document.getElementById(refused.next ? "next-passphrase" : "repeat-next-passphrase")?.focus();
+      return;
+    }
     setBusy(true);
     try {
-      const reply = await api.changePassphrase(useRecoveryKey ? { recoveryKey: current } : { passphrase: current }, next);
+      const reply = await api.changePassphrase(
+        useRecoveryKey ? { recoveryKey: current } : { passphrase: current },
+        next,
+      );
       if (reply.status !== 200) return fail(desktopErrorText(reply.body));
       toast({
         title: t("Passphrase changed"),
@@ -168,7 +220,9 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
     >
       <div className="space-y-4">
         <Field>
-          <FieldLabel htmlFor="current-secret">{useRecoveryKey ? t("Recovery key") : t("Current passphrase")}</FieldLabel>
+          <FieldLabel htmlFor="current-secret">
+            {useRecoveryKey ? t("Recovery key") : t("Current passphrase")}
+          </FieldLabel>
           {useRecoveryKey ? (
             <Input
               id="current-secret"
@@ -196,13 +250,31 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
             {useRecoveryKey ? t("Use the passphrase instead") : t("Use the recovery key instead")}
           </Button>
         </Field>
-        <PassphraseField id="next-passphrase" label={t("New passphrase")} value={next} onChange={setNext} />
-        <PassphraseField id="repeat-next-passphrase" label={t("Repeat the new passphrase")} value={repeated} onChange={setRepeated} />
+        <PassphraseField
+          id="next-passphrase"
+          label={t("New passphrase")}
+          value={next}
+          onChange={(value) => {
+            setNext(value);
+            setErrors({});
+          }}
+          error={errors.next}
+        />
+        <PassphraseField
+          id="repeat-next-passphrase"
+          label={t("Repeat the new passphrase")}
+          value={repeated}
+          onChange={(value) => {
+            setRepeated(value);
+            setErrors((current) => ({ ...current, repeated: undefined }));
+          }}
+          error={errors.repeated}
+        />
       </div>
       <FormDialogFooter>
         <CancelButton onClose={onClose} busy={busy} />
-        <Button onClick={() => void submit()} disabled={busy || !current || !next}>
-          <BusyIcon busy={busy} icon={<Check className="h-4 w-4" />} />
+        <Button onClick={() => void submit()} disabled={!current || !next} loading={busy}>
+          <Check className="h-4 w-4" />
           {t("Change passphrase")}
         </Button>
       </FormDialogFooter>
@@ -222,7 +294,11 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
     try {
       const reply = await call();
       if (reply.status === 200) return done(reply.body);
-      toast({ title: t("Couldn't issue a new recovery key"), description: desktopErrorText(reply.body), variant: "destructive" });
+      toast({
+        title: t("Couldn't issue a new recovery key"),
+        description: desktopErrorText(reply.body),
+        variant: "destructive",
+      });
     } finally {
       setBusy(false);
     }
@@ -258,8 +334,8 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
         <PassphraseField id="recovery-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
         <FormDialogFooter>
           <CancelButton onClose={onClose} busy={busy} />
-          <Button onClick={() => void issue()} disabled={busy || !passphrase}>
-            <BusyIcon busy={busy} icon={<KeyRound className="h-4 w-4" />} />
+          <Button onClick={() => void issue()} disabled={!passphrase} loading={busy}>
+            <KeyRound className="h-4 w-4" />
             {t("Issue new recovery key")}
           </Button>
         </FormDialogFooter>
@@ -276,8 +352,8 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
       <RecoveryKeyPrintout recoveryKey={recoveryKey} stored={stored} onStoredChange={setStored} />
       <FormDialogFooter>
         <CancelButton onClose={onClose} busy={busy} />
-        <Button onClick={() => void confirm()} disabled={busy || !stored}>
-          <BusyIcon busy={busy} icon={<Check className="h-4 w-4" />} />
+        <Button onClick={() => void confirm()} disabled={!stored} loading={busy}>
+          <Check className="h-4 w-4" />
           {t("Confirm")}
         </Button>
       </FormDialogFooter>
@@ -297,7 +373,12 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
     try {
       const reply = await api.revealKey(passphrase);
       if (succeeded(reply)) setDatabaseKey(reply.body.databaseKey);
-      else toast({ title: t("Couldn't reveal the key"), description: desktopErrorText(reply.body), variant: "destructive" });
+      else
+        toast({
+          title: t("Couldn't reveal the key"),
+          description: desktopErrorText(reply.body),
+          variant: "destructive",
+        });
     } finally {
       setBusy(false);
     }
@@ -320,8 +401,8 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
         </div>
         <FormDialogFooter>
           <CancelButton onClose={onClose} busy={busy} />
-          <Button onClick={() => void reveal()} disabled={busy || !passphrase}>
-            <BusyIcon busy={busy} icon={<Eye className="h-4 w-4" />} />
+          <Button onClick={() => void reveal()} disabled={!passphrase} loading={busy}>
+            <Eye className="h-4 w-4" />
             {t("Reveal key")}
           </Button>
         </FormDialogFooter>
@@ -334,10 +415,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
     <FormDialogShell title={t("Database key")} contentClassName="sm:max-w-lg">
       <div className="space-y-4">
         {warning}
-        <p
-          aria-label={t("Database key")}
-          className="korvin-secret-text text-sm"
-        >
+        <p aria-label={t("Database key")} className="korvin-secret-text text-sm">
           {literal}
         </p>
         <p className="text-sm text-muted-foreground">
@@ -345,9 +423,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
             "To open your business file in SQLCipher tools: lock LM Korvin, copy business.db out of the business file folder, open the copy, and run this before anything else. It uses the SQLCipher 4 settings, the default.",
           )}
         </p>
-        <p className="korvin-secret-text text-xs">
-          {`PRAGMA key = "${literal}";`}
-        </p>
+        <p className="korvin-secret-text text-xs">{`PRAGMA key = "${literal}";`}</p>
       </div>
       <FormDialogFooter>
         <CancelButton onClose={onClose} label={t("Close")} />
@@ -366,7 +442,11 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
     try {
       const reply = await api.rememberOnThisComputer(passphrase);
       if (reply.status !== 200) {
-        return toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
+        return toast({
+          title: t("Couldn't save changes"),
+          description: desktopErrorText(reply.body),
+          variant: "destructive",
+        });
       }
       onRemembered();
       onClose();
@@ -392,8 +472,8 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
       </div>
       <FormDialogFooter>
         <CancelButton onClose={onClose} busy={busy} />
-        <Button onClick={() => void turnOn()} disabled={busy || !passphrase}>
-          <BusyIcon busy={busy} icon={<Check className="h-4 w-4" />} />
+        <Button onClick={() => void turnOn()} disabled={!passphrase} loading={busy}>
+          <Check className="h-4 w-4" />
           {t("Turn on")}
         </Button>
       </FormDialogFooter>

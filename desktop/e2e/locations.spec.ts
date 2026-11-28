@@ -128,7 +128,6 @@ test("settings and the business profile survive lock and restart", async () => {
   await createBusinessFile(app, page, join(space.dir, "Settings Test.korvin"));
   await goTo(page, "/settings/organization");
 
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("textbox", { name: "Company Name" }).fill("Example Workshop Ltd");
   await page.getByRole("textbox", { name: "City", exact: true }).fill("Patras");
   await page.getByRole("button", { name: "Save details" }).click();

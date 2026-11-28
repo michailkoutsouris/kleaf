@@ -2,9 +2,6 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-const SETTINGS_MOBILE_ICON_BUTTON_CLASS =
-  "max-sm:h-[var(--control-h)] max-sm:w-[var(--control-h)] max-sm:min-w-[var(--control-h)] max-sm:shrink-0 max-sm:px-0";
-
 interface SettingsButtonContentProps {
   icon: ReactNode;
   label: ReactNode;
@@ -33,4 +30,4 @@ const SettingsButtonContent = ({
   );
 };
 
-export { SettingsButtonContent, SETTINGS_MOBILE_ICON_BUTTON_CLASS };
+export { SettingsButtonContent };

@@ -37,7 +37,8 @@ describe("Business profile settings", () => {
         <OrganizationSettings />
       </MemoryRouter>,
     );
-    await user.click(screen.getByRole("button", { name: "Edit" }));
+    // The fields are editable at once; Save is enabled by the first change.
+    expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
 
     const typed = {
       companyName: ["Company Name", "Example Trading Ltd"],

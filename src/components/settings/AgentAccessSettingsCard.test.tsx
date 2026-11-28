@@ -81,6 +81,9 @@ describe("Agent access settings", () => {
     expect(screen.getByText("Claude Desktop")).toBeInTheDocument();
     expect(screen.getByText(/claude-ai 0\.14\.1/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Revoke Claude Desktop" }));
+    // Revoking is confirmed first.
+    expect(revokeAgentGrantMock).not.toHaveBeenCalled();
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Revoke" }));
 
     expect(revokeAgentGrantMock).toHaveBeenCalledWith("AGT-TEST0001");
   });
