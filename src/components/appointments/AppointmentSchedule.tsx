@@ -962,7 +962,8 @@ function ScheduleGrid({
 
   return (
     <div className="korvin-schedule-frame">
-      <div className="korvin-schedule-scroll">
+      {/* A tab stop of its own, so the keyboard can scroll the day. */}
+      <div className="korvin-schedule-scroll" tabIndex={0} role="region" aria-label={t("Schedule")}>
         <div
           className="korvin-schedule-grid"
           style={{
@@ -995,7 +996,8 @@ function ScheduleGrid({
                       style={{ "--staff-color": color } as React.CSSProperties}
                       aria-hidden="true"
                     />
-                    <span className="min-w-0">
+                    {/* A narrow column cuts the name: the tooltip gives it whole. */}
+                    <span className="min-w-0" data-tip={column.person.preferredName || column.person.fullName}>
                       <strong>
                         {column.person.preferredName || column.person.fullName}
                       </strong>

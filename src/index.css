@@ -183,6 +183,13 @@
     min-height: 100%;
   }
 
+  /* In the app shell, a page long enough to scroll keeps the same width as one
+     that does not, so the content and top-bar actions never shift sideways
+     between pages. (The gate is full-bleed and has no scrollbar to reserve.) */
+  html:has(#main) {
+    scrollbar-gutter: stable;
+  }
+
   body {
     margin: 0;
     font-family: var(--font-body);
@@ -1512,7 +1519,8 @@ a:hover .korvin-animated-plus-mark {
 }
 
 .korvin-calendar-shell .fc .fc-day-today .fc-col-header-cell-cushion {
-  color: hsl(var(--primary));
+  /* Text on today's tint: the deeper accent keeps 4.5:1 in both themes. */
+  color: hsl(var(--primary-hover));
   font-weight: 600;
 }
 

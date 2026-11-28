@@ -4,6 +4,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 import { cn } from "@/lib/utils";
 import { buttonVariants, type ButtonProps } from "@/components/ui/button";
 import { DIALOG_OVERLAY_CLASS } from "@/components/ui/dialog";
+import { useReturnFocus } from "@/components/ui/return-focus";
 import {
   handleDialogKeyDown,
   useDialogKeyFallback,
@@ -33,7 +34,8 @@ AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
 const AlertDialogContent = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, onOpenAutoFocus, onKeyDown, ...props }, ref) => {
+>(({ className, onOpenAutoFocus, onCloseAutoFocus, onKeyDown, ...props }, ref) => {
+  const returnFocus = useReturnFocus();
   const contentRef =
     React.useRef<React.ElementRef<typeof AlertDialogPrimitive.Content>>(null);
 
@@ -68,6 +70,7 @@ const AlertDialogContent = React.forwardRef<
         // default; Tab reaches Cancel; Escape still closes. Radix's own default
         // (focus the cancel button) made Enter cancel every confirmation.
         onOpenAutoFocus={(event) => {
+          returnFocus.remember();
           onOpenAutoFocus?.(event);
           if (event.defaultPrevented) return;
           const action = contentRef.current?.querySelector<HTMLElement>(
@@ -77,6 +80,10 @@ const AlertDialogContent = React.forwardRef<
             event.preventDefault();
             action.focus();
           }
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented) returnFocus.restore(event);
         }}
         className={cn(
           "korvin-dialog-pop fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-5 text-foreground shadow-xl outline-none duration-fast",

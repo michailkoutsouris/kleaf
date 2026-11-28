@@ -5,6 +5,7 @@ import { CheckIcon, ChevronDown, Coins } from "@/components/ui/phosphor-icons";
 import { useLocation } from "react-router-dom";
 
 import { CommandGroup, CommandItem } from "@/components/ui/command";
+import { useFieldLabelId } from "@/components/ui/field";
 import { SearchableCommandPopover } from "@/components/ui/searchable-command-popover";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -86,6 +87,7 @@ export const CurrencySelect = React.forwardRef<
   ) => {
     const location = useLocation();
     const [open, setOpen] = React.useState(false);
+    const fieldLabelId = useFieldLabelId();
     const localizedOptions = React.useMemo<CurrencyOption[]>(
       () =>
         currencies.map((currency) => ({
@@ -137,6 +139,7 @@ export const CurrencySelect = React.forwardRef<
             disabled={disabled}
             role="combobox"
             aria-expanded={open}
+            aria-labelledby={props["aria-label"] ? undefined : fieldLabelId}
             className={cn(
               "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-muted-foreground/50 focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
               small && "h-8 px-3 text-xs",

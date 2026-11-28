@@ -298,6 +298,8 @@ export function DataTable<TData>({
               const tableRow = (
                 <TableRow
                   key={row.id}
+                  // Lets a dialog opened from this row find its button again if the row re-rendered (ui/return-focus.ts).
+                  data-row-id={row.id}
                   data-state={row.getIsSelected() && "selected"}
                   data-row-pending={pendingRowIds?.has(row.id) || undefined}
                   aria-busy={pendingRowIds?.has(row.id) || undefined}

@@ -137,7 +137,7 @@ export function NeedsAttentionCard() {
       </CardHeader>
       <CardContent>
         {isPending && !data ? (
-          <div aria-busy="true" className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+          <div aria-busy="true" className="grid gap-x-8 gap-y-3 xl:grid-cols-2">
             {Array.from({ length: 4 }, (_, index) => (
               <Skeleton key={index} className="h-4" />
             ))}
@@ -148,7 +148,8 @@ export function NeedsAttentionCard() {
             {t("All clear — nothing needs your attention.")}
           </p>
         ) : (
-          <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+          // Side by side only where a row's detail (amount, date) still fits beside its title.
+          <div className="grid gap-x-8 gap-y-5 xl:grid-cols-2">
             {groups.map((group) => {
               const open = openGroups.has(group.key);
               const shown = open ? group.reminders : group.reminders.slice(0, GROUP_PREVIEW);

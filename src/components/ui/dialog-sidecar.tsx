@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { ChevronLeft, ChevronRight } from "@/components/ui/phosphor-icons";
 import { AnimatedIcon } from "@/components/ui/animated-action-icon";
+import { useReturnFocus } from "@/components/ui/return-focus";
 import { Separator } from "@/components/ui/separator";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -74,6 +75,7 @@ export function DialogSidecarHost({
   // enclosing sidecar already provides the pane layout context.
   const nestedInSidecar = useInSidecarLayout() !== null;
   const [activeId, setActiveId] = React.useState<string | null>(null);
+  const returnFocus = useReturnFocus();
   const activeAction = actions.find((action) => action.id === activeId) ?? null;
   const closeSecondary = React.useCallback(() => setActiveId(null), []);
 
@@ -233,6 +235,8 @@ export function DialogSidecarHost({
                 );
               }}
               onEscapeKeyDown={(event) => event.preventDefault()}
+              onOpenAutoFocus={returnFocus.remember}
+              onCloseAutoFocus={returnFocus.restore}
               // This Content is a click-focusable (tabindex=-1) flex CONTAINER
               // around the panes — clicking the gap between/around them would
               // move focus onto it, off the panes. The key fallback keeps
@@ -264,6 +268,9 @@ export function DialogSidecarHost({
                 // Side by side from 1280px; narrower, the quick-add buttons sit
                 // above the host and a related dialog takes the host's place.
                 "flex-col items-center gap-4 xl:flex-row xl:items-center xl:gap-5",
+                // Narrower, the quick-add strip (44px and its 16px gap) sits above
+                // the host: the host pane leaves room for it so its footer stays on screen.
+                actions.length > 0 && !secondaryOpen && "max-xl:[--sidecar-strip-h:3.75rem]",
                 // Translate-free open/close (the card is flex-centred now, so the
                 // old translate(-50%,-50%) keyframes would shove it mid-animation).
                 "korvin-pop",

@@ -67,7 +67,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
@@ -686,22 +686,25 @@ export default function ReportBuilderService() {
                   );
                 })}
               </TabsList>
+              {/* The chart is the selected tab's panel, so each tab names what it controls. */}
+              <TabsContent value={state?.chartType ?? "bar"} className="mt-0">
+                <CardContent className={cn("p-4 transition-opacity duration-fast", isFetching && result && "opacity-60")}>
+                  {resultLoading ? (
+                    <Skeleton role="status" aria-label={t("Loading")} className="h-[360px] w-full" />
+                  ) : resultError && !result ? (
+                    <DataTableErrorState onRetry={() => void reloadResult()} />
+                  ) : hasRows && result ? (
+                    <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} />
+                  ) : (
+                    <EmptyState
+                      icon={<StaticModuleIcon module="reports" />}
+                      title={t("No data for this report")}
+                      description={t("Adjust the filters or date range and try again.")}
+                    />
+                  )}
+                </CardContent>
+              </TabsContent>
             </Tabs>
-            <CardContent className={cn("p-4 transition-opacity duration-fast", isFetching && result && "opacity-60")}>
-              {resultLoading ? (
-                <Skeleton role="status" aria-label={t("Loading")} className="h-[360px] w-full" />
-              ) : resultError && !result ? (
-                <DataTableErrorState onRetry={() => void reloadResult()} />
-              ) : hasRows && result ? (
-                <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} />
-              ) : (
-                <EmptyState
-                  icon={<StaticModuleIcon module="reports" />}
-                  title={t("No data for this report")}
-                  description={t("Adjust the filters or date range and try again.")}
-                />
-              )}
-            </CardContent>
           </Card>
         </section>
       </div>

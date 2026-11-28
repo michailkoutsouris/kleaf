@@ -106,7 +106,7 @@ function VerticalScrollFades({
         aria-hidden="true"
         data-vertical-scroll-fade="top"
         className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 z-20 h-7 bg-gradient-to-b to-transparent transition-opacity duration-200 ease-korvin",
+          "pointer-events-none absolute inset-x-0 top-0 z-20 h-7 bg-gradient-to-b to-transparent transition-opacity duration-fast ease-korvin",
           FADE_SURFACE_CLASSES[surface],
           edges.top ? "opacity-100" : "opacity-0",
         )}
@@ -115,7 +115,7 @@ function VerticalScrollFades({
         aria-hidden="true"
         data-vertical-scroll-fade="bottom"
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 z-20 h-7 bg-gradient-to-t to-transparent transition-opacity duration-200 ease-korvin",
+          "pointer-events-none absolute inset-x-0 bottom-0 z-20 h-7 bg-gradient-to-t to-transparent transition-opacity duration-fast ease-korvin",
           FADE_SURFACE_CLASSES[surface],
           edges.bottom ? "opacity-100" : "opacity-0",
         )}

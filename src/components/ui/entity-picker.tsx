@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
+import { useFieldLabelId } from "@/components/ui/field";
 import { Check, ChevronsUpDown } from "@/components/ui/phosphor-icons";
 import { SearchableCommandPopover } from "@/components/ui/searchable-command-popover";
 import { t } from "@/lib/i18n";
@@ -59,6 +60,8 @@ export function EntityPicker({
   describedBy,
 }: EntityPickerProps) {
   const [open, setOpen] = useState(false);
+  // A combobox is not named by its text: a bare FieldLabel above it names it.
+  const fieldLabelId = useFieldLabelId();
   const selected = options.find((option) => option.value === value);
 
   return (
@@ -81,6 +84,7 @@ export function EntityPicker({
             id={id}
             disabled={disabled}
             aria-expanded={open}
+            aria-labelledby={fieldLabelId}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
             className={cn(

@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface ColorInputProps {
@@ -26,7 +27,8 @@ const ColorInput = React.forwardRef<HTMLInputElement, ColorInputProps>(
         value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
-        aria-label={ariaLabel}
+        // The FieldLabel points at the hex field; the swatch needs its own name.
+        aria-label={ariaLabel ?? t("Color")}
         tabIndex={-1}
         className="h-[var(--control-h)] w-10 shrink-0 cursor-pointer rounded-md border border-input bg-input p-1 disabled:cursor-not-allowed disabled:opacity-50"
       />

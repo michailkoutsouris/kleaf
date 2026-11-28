@@ -230,7 +230,7 @@ const useDialogKeyFallback = (
 
 // ── Footer key hints ────────────────────────────────────────────────────────
 const KEY_HINT_CLASS =
-  "pointer-events-none -my-1 hidden h-[1.15rem] min-w-[1.15rem] select-none items-center justify-center rounded border border-current/30 px-1 font-body text-[0.65rem] font-medium leading-none opacity-60 sm:inline-flex";
+  "pointer-events-none -my-1 hidden h-[1.15rem] min-w-[1.15rem] select-none items-center justify-center rounded border border-current/30 px-1 font-body text-[0.65rem] font-medium leading-none opacity-75 sm:inline-flex";
 
 const DialogKeyHint = ({ children }: { children: ReactNode }) => (
   <kbd aria-hidden="true" className={KEY_HINT_CLASS}>
@@ -398,7 +398,7 @@ const FormDialogShell = ({
           // behaviour) — the `-2rem`/`-3rem` accounts for the host overlay's
           // p-4/sm:p-6 padding (which gives the shadow room) so the card + its
           // padding still fit the screen without a second, page-level scrollbar.
-          "korvin-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden overscroll-contain rounded-xl border border-border bg-card p-5 text-foreground shadow-xl w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)]",
+          "korvin-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden overscroll-contain rounded-xl border border-border bg-card p-5 text-foreground shadow-xl w-[calc(100vw-2rem)] max-h-[calc(100dvh_-_2rem_-_var(--sidecar-strip-h,0px))] sm:max-h-[calc(100dvh_-_3rem_-_var(--sidecar-strip-h,0px))]",
           // Each dialog keeps its ORIGINAL size (its own contentClassName) even
           // as a sidecar pane. When a second pane opens beside it and the two
           // don't fit, the host overlay scrolls horizontally (desktop); on

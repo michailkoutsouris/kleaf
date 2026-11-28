@@ -530,36 +530,32 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
   return (
     // modal: opening the filter freezes page scroll behind it.
     <Popover open={open} onOpenChange={setOpen} modal>
-      <PopoverTrigger asChild>
-        <Button variant="outline" className="gap-2 border-dashed">
-          {active ? (
-            <span
-              role="button"
-              aria-label={`${t("Clear")} ${title}`}
-              tabIndex={0}
-              onClick={clear}
-              className="rounded-sm opacity-70 transition-opacity hover:opacity-100"
-            >
-              <X className="h-4 w-4" />
-            </span>
-          ) : (
-            <PlusCircle className="h-4 w-4" />
-          )}
-          {title}
-          {active ? (
-            <>
-              <Separator orientation="vertical" className="mx-0.5 h-4" />
-              <Badge
-                variant="secondary"
-                icon={null}
-                className="rounded-sm px-1 font-mono font-normal tabular-nums"
-              >
-                {formatValue(value[0])} — {formatValue(value[1])}
-              </Badge>
-            </>
-          ) : null}
-        </Button>
-      </PopoverTrigger>
+      <div className="relative inline-flex">
+        <PopoverTrigger asChild>
+          <Button variant="outline" className="gap-2 border-dashed">
+            {active ? (
+              // Holds the place of the clear button drawn over it (FilterClearButton).
+              <span aria-hidden="true" className="h-4 w-4 shrink-0" />
+            ) : (
+              <PlusCircle className="h-4 w-4" />
+            )}
+            {title}
+            {active ? (
+              <>
+                <Separator orientation="vertical" className="mx-0.5 h-4" />
+                <Badge
+                  variant="secondary"
+                  icon={null}
+                  className="rounded-sm px-1 font-mono font-normal tabular-nums"
+                >
+                  {formatValue(value[0])} — {formatValue(value[1])}
+                </Badge>
+              </>
+            ) : null}
+          </Button>
+        </PopoverTrigger>
+        {active ? <FilterClearButton label={`${t("Clear")} ${title}`} onClick={() => clear()} /> : null}
+      </div>
       <PopoverContent
         align="start"
         className="z-[70] w-72 max-w-[calc(100vw-1rem)] rounded-md border border-border-strong/80 bg-popover p-3 text-popover-foreground shadow-lg"
@@ -643,62 +639,58 @@ function FacetedFilterControl({
   return (
     // modal: opening the filter freezes page scroll behind it.
     <Popover open={open} onOpenChange={setOpen} modal>
-      <PopoverTrigger asChild>
-        {/* Dashed border marks an "add a filter" affordance, distinct from
-            the solid Search / Columns buttons. */}
-        <Button variant="outline" className="gap-2 border-dashed">
-          {selected.size > 0 ? (
-            <span
-              role="button"
-              aria-label={`${t("Clear")} ${title}`}
-              tabIndex={0}
-              onClick={handleReset}
-              className="rounded-sm opacity-70 transition-opacity hover:opacity-100"
-            >
-              <X className="h-4 w-4" />
-            </span>
-          ) : (
-            <PlusCircle className="h-4 w-4" />
-          )}
-          {title}
-          {selected.size > 0 ? (
-            <>
-              <Separator orientation="vertical" className="mx-0.5 h-4" />
-              <div className="hidden items-center gap-1 lg:flex">
-                {selected.size > 2 ? (
-                  <Badge
-                    variant="secondary"
-                    icon={null}
-                    className="rounded-sm px-1 font-normal"
-                  >
-                    {selected.size} {t("selected")}
-                  </Badge>
-                ) : (
-                  options
-                    .filter((option) => selected.has(option.value))
-                    .map((option) => (
-                      <Badge
-                        key={option.value}
-                        variant="secondary"
-                        icon={null}
-                        className="rounded-sm px-1 font-normal"
-                      >
-                        {option.label}
-                      </Badge>
-                    ))
-                )}
-              </div>
-              <Badge
-                variant="secondary"
-                icon={null}
-                className="rounded-sm px-1 font-normal lg:hidden"
-              >
-                {selected.size}
-              </Badge>
-            </>
-          ) : null}
-        </Button>
-      </PopoverTrigger>
+      <div className="relative inline-flex">
+        <PopoverTrigger asChild>
+          {/* Dashed border marks an "add a filter" affordance, distinct from
+              the solid Search / Columns buttons. */}
+          <Button variant="outline" className="gap-2 border-dashed">
+            {selected.size > 0 ? (
+              // Holds the place of the clear button drawn over it (FilterClearButton).
+              <span aria-hidden="true" className="h-4 w-4 shrink-0" />
+            ) : (
+              <PlusCircle className="h-4 w-4" />
+            )}
+            {title}
+            {selected.size > 0 ? (
+              <>
+                <Separator orientation="vertical" className="mx-0.5 h-4" />
+                <div className="hidden items-center gap-1 lg:flex">
+                  {selected.size > 2 ? (
+                    <Badge
+                      variant="secondary"
+                      icon={null}
+                      className="rounded-sm px-1 font-normal"
+                    >
+                      {selected.size} {t("selected")}
+                    </Badge>
+                  ) : (
+                    options
+                      .filter((option) => selected.has(option.value))
+                      .map((option) => (
+                        <Badge
+                          key={option.value}
+                          variant="secondary"
+                          icon={null}
+                          className="rounded-sm px-1 font-normal"
+                        >
+                          {option.label}
+                        </Badge>
+                      ))
+                  )}
+                </div>
+                <Badge
+                  variant="secondary"
+                  icon={null}
+                  className="rounded-sm px-1 font-normal lg:hidden"
+                >
+                  {selected.size}
+                </Badge>
+              </>
+            ) : null}
+          </Button>
+        </PopoverTrigger>
+        {selected.size > 0 ? <FilterClearButton label={`${t("Clear")} ${title}`} onClick={() => handleReset()} /> : null}
+      </div>
       {/* Universal dropdown surface — same as DropdownMenuContent. */}
       <PopoverContent
         align="start"
@@ -751,6 +743,22 @@ function FacetedFilterControl({
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** Clears a faceted filter from its trigger: a button of its own drawn over the
+ *  trigger's leading icon, so no control sits inside the trigger button. */
+function FilterClearButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      data-tip={label}
+      onClick={onClick}
+      className="absolute inset-y-0 left-0 flex w-10 items-center justify-center rounded-l-md text-foreground/70 transition-colors duration-fast ease-korvin hover:text-foreground"
+    >
+      <X className="h-4 w-4" />
+    </button>
   );
 }
 

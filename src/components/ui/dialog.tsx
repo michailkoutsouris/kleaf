@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import { setOpenedFrom } from "@/lib/opened-from";
 import { cn } from "@/lib/utils";
+import { useReturnFocus } from "@/components/ui/return-focus";
 
 const SCROLL_FADE_THRESHOLD = 1;
 
@@ -206,9 +207,10 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => {
+>(({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
   // The dialog arrives from the direction of what opened it (lib/opened-from.ts).
   const { fadeState, setScrollRef } = useDialogScrollFades(ref, setOpenedFrom);
+  const returnFocus = useReturnFocus();
 
   return (
     <DialogPortal>
@@ -216,6 +218,14 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={setScrollRef}
         data-korvin-dialog-content="true"
+        onOpenAutoFocus={(event) => {
+          returnFocus.remember();
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented) returnFocus.restore(event);
+        }}
         className={cn(
           "korvin-dialog-pop korvin-scrollbar-hidden fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-5 text-foreground shadow-xl outline-none sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)]",
           className,
@@ -229,14 +239,14 @@ const DialogContent = React.forwardRef<
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-200 ease-korvin",
+            "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-fast ease-korvin",
             fadeState.showTopFade ? "opacity-100" : "opacity-0",
           )}
         />
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-200 ease-korvin",
+            "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-fast ease-korvin",
             fadeState.showBottomFade ? "opacity-100" : "opacity-0",
           )}
         />
@@ -323,14 +333,14 @@ const DialogScrollBody = React.forwardRef<
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-200 ease-korvin",
+          "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-fast ease-korvin",
           fadeState.showTopFade ? "opacity-100" : "opacity-0",
         )}
       />
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-200 ease-korvin",
+          "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-fast ease-korvin",
           fadeState.showBottomFade ? "opacity-100" : "opacity-0",
         )}
       />

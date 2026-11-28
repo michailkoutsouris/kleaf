@@ -130,7 +130,8 @@ const NavLinkItem = memo(function NavLinkItem({
       data-tip={rail ? label : undefined}
       className={cn(
         // 30px rows a pixel apart; the ::before fills the gap, so each link is a 32px target.
-        "relative flex h-[1.875rem] shrink-0 items-center rounded-md border text-[0.8125rem] font-medium transition-[background-color,border-color,color] duration-fast ease-korvin before:absolute before:-inset-y-px before:inset-x-0 before:content-['']",
+        // scroll-my-8: scrolled into view, the current page clears the sidebar's 28px edge fade.
+        "relative flex h-[1.875rem] shrink-0 scroll-my-8 items-center rounded-md border text-[0.8125rem] font-medium transition-[background-color,border-color,color] duration-fast ease-korvin before:absolute before:-inset-y-px before:inset-x-0 before:content-['']",
         rail ? "w-9 justify-center" : "min-w-0 gap-2.5 px-2",
         active
           ? "border-border bg-card font-semibold text-foreground shadow-xs"
@@ -586,7 +587,9 @@ const Layout = ({ children }: LayoutProps) => {
               className={cn(
                 // Every action is one control height, whatever size its page gave it.
                 "flex shrink-0 items-center gap-2 [&_button]:h-[var(--control-h)] [&_button]:shrink-0 [&_button_svg]:shrink-0",
-                !ownWindowControls && "pr-[var(--layout-pad)]",
+                // Past --content-max the page is centred: its actions end where the page does
+                // (100% is the bar less its 0.5rem leading padding).
+                !ownWindowControls && "pr-[calc(max(0px,(100%_+_0.5rem_-_var(--content-max))/2)_+_var(--layout-pad))]",
               )}
             >
               {pageActions}

@@ -346,7 +346,7 @@ const BookingDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Reservation")}>
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-4 md:grid-cols-2">
                 <div data-field="checkIn" data-field-invalid={errors.checkIn ? "true" : undefined} className="grid gap-1.5">
                   <DatePickerField
                     label={t("Check-in")}
@@ -375,6 +375,9 @@ const BookingDialog = ({
                   {errors.checkOut ? <FieldError>{errors.checkOut}</FieldError> : null}
                 </div>
 
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="numNights">{t("Nights")}</FieldLabel>
                   <Input
@@ -388,9 +391,7 @@ const BookingDialog = ({
                     placeholder={t("Enter number of nights")}
                   />
                 </Field>
-              </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="numGuests">{t("Number of Guests")}</FieldLabel>
                   <Input

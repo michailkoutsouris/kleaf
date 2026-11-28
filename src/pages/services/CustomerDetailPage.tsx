@@ -438,7 +438,7 @@ const CustomerDetailPage = () => {
             </section>
 
             {/* ── The record's facts ───────────────────────────── */}
-            <section className="grid gap-4 lg:grid-cols-3">
+            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <Card>
                 <CardHeader>
                   <CardTitle>{t("Business details")}</CardTitle>
@@ -466,7 +466,7 @@ const CustomerDetailPage = () => {
                         label: t("Email"),
                         value: (
                           <>
-                            <span className="min-w-0 truncate">{customer.email || notRecorded}</span>
+                            <span className="min-w-0 [overflow-wrap:anywhere]">{customer.email || notRecorded}</span>
                             {customer.preferred_contact_method === "email" ? consentBadge : null}
                           </>
                         ),

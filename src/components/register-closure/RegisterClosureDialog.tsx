@@ -404,7 +404,7 @@ const RegisterClosureDialog = ({
       <FormDialogShell
         title={isEdit ? t("Edit Register Closure") : t("New Register Closure")}
         // Narrow enough that its New location button still fits beside it in a 1024px window.
-        contentClassName="sm:max-w-2xl"
+        contentClassName="sm:max-w-3xl"
       >
         {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
             resets a value whose option has not loaded yet (the location). The footer's

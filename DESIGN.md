@@ -105,9 +105,12 @@ alignment from one content column per page. Every value is a token.
 - *Error prevention and contextual feedback*: a wrong field says so under
   itself; a destructive action is separated from the rest and confirmed; a
   refused save is a toast with the reason.
-- *User control*: Cancel is always there; a dialog with a half-filled form
-  does not close on a stray click; the sidebar, its groups, the theme and the
-  corners are the person's choice and are remembered on this computer.
+- *User control*: Cancel is always there; when a dialog closes, focus goes
+  back to the button that opened it (`ui/return-focus.ts`, built into
+  `DialogContent`, `AlertDialogContent` and the sidecar host); a dialog with a
+  half-filled form does not close on a stray click; the sidebar, its groups,
+  the theme and the corners are the person's choice and are remembered on
+  this computer.
 
 **Technical UX.** WCAG AA contrast in both themes; one focus ring; full
 keyboard reach (skip link, arrow keys in the sidebar, Tab order follows the
@@ -495,7 +498,7 @@ Checklist:
   metrics={<div className="korvin-metric-grid">…</div>}
 >
   <section>…a chart or a related list…</section>
-  <section className="grid gap-4 lg:grid-cols-3">
+  <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
     <Card><CardHeader><CardTitle>{t("Business details")}</CardTitle></CardHeader>
       <CardContent><FactList items={[…]} /></CardContent></Card>
   </section>
@@ -515,7 +518,8 @@ Checklist:
 4. `metrics`: four tiles at most, across the page.
 5. Sections follow: related lists as tables (`DataTable hidePagination` for
    short ones) under a `PageSection` title, facts as `FactList` in a `Card`
-   with a `CardTitle`. No icon, watermark or tint per fact row.
+   with a `CardTitle`, two cards across below a 1280px window and three from
+   there, so a value (an email) is never cut in a 1024px window. No icon, watermark or tint per fact row.
 6. Loading is `DetailSkeleton` (the default once `breadcrumbs` is passed); a
    missing record is `showFatalError` with a button back to the list.
 

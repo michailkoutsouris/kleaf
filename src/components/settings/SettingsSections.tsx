@@ -68,6 +68,7 @@ const SettingsCashRegisterSection = ({
         >
           <CurrencySelect
             id="organizationCurrency"
+            aria-label={t("Business currency")}
             value={currency ?? undefined}
             onValueChange={onCurrencyChange}
             disabled={savingBaseAmount}
