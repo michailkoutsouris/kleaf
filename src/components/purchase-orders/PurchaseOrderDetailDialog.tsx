@@ -198,7 +198,6 @@ export function PurchaseOrderDetailDialog({
       >
         <FactList
           items={[
-            { label: t("Supplier"), value: view.supplierName ?? t("Unknown supplier") },
             ...(view.supplierEmail ? [{ label: t("Email"), value: view.supplierEmail }] : []),
             ...(view.supplierPhone ? [{ label: t("Phone"), value: view.supplierPhone }] : []),
             { label: t("Order date"), value: view.orderDate ? formatDate(view.orderDate) : "—" },
