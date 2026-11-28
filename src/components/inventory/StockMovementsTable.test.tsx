@@ -61,4 +61,15 @@ describe("StockMovementsTable", () => {
     expect(await screen.findByRole("columnheader", { name: "Item" })).toBeInTheDocument();
     expect(screen.getByText("LOT-101").closest("tr")).toHaveTextContent("Olive Oil");
   });
+
+  it("signs a movement by where the stock went, not by how the quantity was stored", async () => {
+    useRpcQueryMock.mockReturnValue({
+      data: [{ id: "MOV-OUT00001", movementType: "out", quantity: 1, stockBefore: 29, stockAfter: 28 }],
+      isPending: false,
+      error: null,
+    });
+    render(<StockMovementsTable />);
+
+    expect(await screen.findByRole("cell", { name: "-1" })).toBeInTheDocument();
+  });
 });

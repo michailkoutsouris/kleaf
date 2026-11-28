@@ -1034,7 +1034,10 @@ const InventoryItemDialog = ({
             ) : null}
           </FieldSection>
 
-          <FieldSection title={`${t("Suppliers")} (${suppliers.length})`}>
+          <FieldSection
+            title={`${t("Suppliers")} (${suppliers.length})`}
+            description={t("Link suppliers to this inventory item")}
+          >
             {isLoadingDetails ? (
               <div className="space-y-2" aria-busy="true">
                 <Skeleton className="h-[var(--control-h)] w-full" />
@@ -1042,7 +1045,7 @@ const InventoryItemDialog = ({
               </div>
             ) : (
               <EditableCollectionSection
-                description={t("Link suppliers to this inventory item")}
+                headerClassName="justify-end"
                 action={
                   <Button
                     type="button"
