@@ -3,27 +3,29 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { FieldLabel } from "@/components/ui/field";
+import { ColorInput } from "@/components/ui/color-input";
+import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
+  CalendarClock,
   ChevronDown,
   Plus,
   Save,
   Trash2,
 } from "@/components/ui/phosphor-icons";
-import { SectionHeader } from "@/components/ui/section-header";
+import { SettingsEmptyState, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
 import {
   normalizeStaffWorkingHours,
   weeklyWorkingMinutes,
   type StaffWorkingHours,
 } from "@/lib/appointment-scheduling";
+import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
   updatePersonnel,
   type Personnel,
 } from "@/lib/storage";
-import { cn } from "@/lib/utils";
 
 const WEEKDAYS = [
   ["1", "Monday", "Mon"],
@@ -130,21 +132,19 @@ export function PersonnelAvailabilitySection({
   };
 
   return (
-    <section className="space-y-4 section-change">
-      <SectionHeader
-        title={t("Working hours")}
-        description={t(
-          "Set recurring working hours, breaks and personal schedule exceptions for each staff member.",
-        )}
-      />
-
+    <SettingsSection
+      title={t("Working hours")}
+      description={t(
+        "Set recurring working hours, breaks and personal schedule exceptions for each staff member.",
+      )}
+    >
+      {activePersonnel.length === 0 ? (
+        <SettingsEmptyState icon={CalendarClock}>
+          {t("Add an active staff member to configure appointment availability.")}
+        </SettingsEmptyState>
+      ) : (
       <div className="korvin-staff-schedule-table">
-        {activePersonnel.length === 0 ? (
-          <div className="p-4 text-sm text-muted-foreground">
-            {t("Add an active staff member to configure appointment availability.")}
-          </div>
-        ) : (
-          activePersonnel.map((person) => {
+        {activePersonnel.map((person) => {
             const open = expandedId === person.id;
             return (
               <div key={person.id} className="korvin-staff-schedule-row">
@@ -155,10 +155,8 @@ export function PersonnelAvailabilitySection({
                   onClick={() => toggle(person)}
                 >
                   <span
-                    className="korvin-staff-schedule-color"
-                    style={{
-                      backgroundColor: person.calendarColor || "#3b82f6",
-                    }}
+                    className="korvin-schedule-dot"
+                    style={{ "--staff-color": person.calendarColor || "#3b82f6" } as React.CSSProperties}
                     aria-hidden="true"
                   />
                   <span className="min-w-0 text-left">
@@ -170,17 +168,12 @@ export function PersonnelAvailabilitySection({
                   <span className="korvin-staff-schedule-summary">
                     {summary(person)}
                   </span>
-                  <ChevronDown
-                    className={cn(
-                      "h-4 w-4 transition-transform",
-                      open && "rotate-180",
-                    )}
-                  />
+                  <ChevronDown className="h-4 w-4" />
                 </button>
 
                 {open ? (
                   <div className="korvin-staff-schedule-editor">
-                    <div className="space-y-2">
+                    <div>
                       <div className="korvin-staff-schedule-labels">
                         <span>{t("Day")}</span>
                         <span>{t("Start")}</span>
@@ -191,21 +184,15 @@ export function PersonnelAvailabilitySection({
                       {WEEKDAYS.map(([key, label]) => {
                         const day = hours[key];
                         return (
-                          <div
-                            key={key}
-                            className={cn(
-                              "korvin-staff-schedule-day",
-                              day.enabled && "is-active",
-                            )}
-                          >
-                            <label className="flex items-center gap-2 text-sm font-medium">
+                          <div key={key} className="korvin-staff-schedule-day">
+                            <label className="flex cursor-pointer items-center gap-2">
                               <Checkbox
                                 checked={day.enabled}
                                 onCheckedChange={(checked) =>
                                   updateDay(key, { enabled: checked === true })
                                 }
                               />
-                              {t(label)}
+                              <span className="text-[0.8125rem] font-medium">{t(label)}</span>
                             </label>
                             <Input
                               type="time"
@@ -252,14 +239,14 @@ export function PersonnelAvailabilitySection({
                       })}
                     </div>
 
-                    <div className="korvin-staff-schedule-section">
-                      <div>
-                        <p className="font-medium">{t("Special staff schedule")}</p>
-                        <p className="text-xs text-muted-foreground">
+                    <div className="grid gap-3">
+                      <div className="space-y-1">
+                        <h3 className="text-[0.8125rem] font-semibold">{t("Special staff schedule")}</h3>
+                        <FieldHint>
                           {t(
                             "Override this person's regular hours or mark a personal day off.",
                           )}
-                        </p>
+                        </FieldHint>
                       </div>
                       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_8rem_8rem_auto] lg:items-center">
                         <DatePickerField
@@ -268,14 +255,14 @@ export function PersonnelAvailabilitySection({
                           onChange={setOverrideDate}
                           placeholder={t("Pick a date")}
                         />
-                        <label className="flex items-center gap-2 text-sm">
+                        <label className="flex cursor-pointer items-center gap-2">
                           <Checkbox
                             checked={overrideEnabled}
                             onCheckedChange={(checked) =>
                               setOverrideEnabled(checked === true)
                             }
                           />
-                          {t("Working")}
+                          <span className="text-[0.8125rem]">{t("Working")}</span>
                         </label>
                         <Input
                           type="time"
@@ -303,16 +290,17 @@ export function PersonnelAvailabilitySection({
                           {t("Add")}
                         </Button>
                       </div>
-                      <div className="grid gap-2 md:grid-cols-2">
+                      {Object.keys(hours).some((key) => key.startsWith("date:")) ? (
+                      <ul className="divide-y divide-border rounded-md border border-border">
                         {Object.entries(hours)
                           .filter(([key]) => key.startsWith("date:"))
                           .map(([key, day]) => (
-                            <div
+                            <li
                               key={key}
-                              className="flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm"
+                              className="flex items-center justify-between gap-3 py-1 pl-3 pr-1 text-[0.8125rem]"
                             >
-                              <span>
-                                {key.slice(5)} · {day.enabled
+                              <span className="tabular-nums">
+                                {formatDate(new Date(`${key.slice(5)}T12:00:00`), { dateStyle: "medium" })} · {day.enabled
                                   ? `${day.start}–${day.end}`
                                   : t("Day off")}
                               </span>
@@ -333,42 +321,36 @@ export function PersonnelAvailabilitySection({
                               >
                                 <Trash2 />
                               </Button>
-                            </div>
+                            </li>
                           ))}
-                      </div>
+                      </ul>
+                      ) : null}
                     </div>
 
-                    <div className="korvin-staff-schedule-section">
-                      <div className="max-w-xs space-y-2">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                      <Field className="w-auto">
                         <FieldLabel htmlFor={`staff-color-${person.id}`}>
                           {t("Calendar color")}
                         </FieldLabel>
-                        <Input
+                        <ColorInput
                           id={`staff-color-${person.id}`}
-                          type="color"
                           value={color}
-                          onChange={(event) => setColor(event.target.value)}
-                          className="h-10 w-full"
+                          onChange={setColor}
+                          className="w-44"
                         />
-                      </div>
+                      </Field>
+                      <Button type="button" onClick={() => void save()} loading={saving}>
+                        <Save />
+                        {t("Save staff schedule")}
+                      </Button>
                     </div>
-
-                    <Button
-                      type="button"
-                      className="w-full"
-                      onClick={() => void save()}
-                      disabled={saving}
-                    >
-                      <Save />
-                      {saving ? t("Saving...") : t("Save staff schedule")}
-                    </Button>
                   </div>
                 ) : null}
               </div>
             );
-          })
-        )}
+          })}
       </div>
-    </section>
+      )}
+    </SettingsSection>
   );
 }

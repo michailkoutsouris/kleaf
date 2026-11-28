@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -12,12 +12,9 @@ import {
 import {
   CheckCircle2,
   CircleOff,
-  Mail,
   PauseCircle,
   Pencil,
-  Phone,
   Trash2,
-  UsersRound,
   type LucideIcon,
 } from "@/components/ui/phosphor-icons";
 
@@ -29,16 +26,13 @@ import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-p
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTableDateText,
   DataTablePlaceholder,
   DataTablePrimaryText,
-  DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate as formatLocaleDate } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
@@ -77,11 +71,12 @@ const formatPhoneHref = (phone: string) =>
 
 const statusBadgeConfig: Record<
   PersonnelStatus,
-  { icon: LucideIcon; variant: "success" | "warning" | "secondary" }
+  { icon: LucideIcon; variant: "warning" | "secondary" | "outline" }
 > = {
-  active: { icon: CheckCircle2, variant: "success" },
+  // The common status is neutral; colour is for the one that needs a look.
+  active: { icon: CheckCircle2, variant: "secondary" },
   on_leave: { icon: PauseCircle, variant: "warning" },
-  offboarded: { icon: CircleOff, variant: "secondary" },
+  offboarded: { icon: CircleOff, variant: "outline" },
 };
 
 const PersonnelTable = ({
@@ -95,6 +90,10 @@ const PersonnelTable = ({
     name: string | null;
   }>({ open: false, id: null, name: null });
   const [isDeleting, setIsDeleting] = useState(false);
+  // The row being deleted steps back at once and stays so until the list is
+  // read again without it; a refusal brings it back.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => setPendingRowIds(new Set()), [personnel]);
 
   const language = getLanguage();
 
@@ -103,6 +102,7 @@ const PersonnelTable = ({
       return;
     }
     setIsDeleting(true);
+    setPendingRowIds(new Set([deleteDialog.id]));
     try {
       await deletePersonnel(deleteDialog.id);
       toast({
@@ -111,6 +111,7 @@ const PersonnelTable = ({
       });
       setDeleteDialog({ open: false, id: null, name: null });
     } catch {
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete record"),
         description: t("Failed to delete personnel record"),
@@ -137,14 +138,7 @@ const PersonnelTable = ({
           <DataTableColumnHeader column={column} label={t("Personnel")} />
         ),
         cell: ({ row }) => (
-          <DataTableTextStack>
-            <DataTablePrimaryText>{row.original.fullName}</DataTablePrimaryText>
-            <DataTableSecondaryText>
-              {row.original.taxId
-                ? `${t("Tax ID")}: ${row.original.taxId}`
-                : t("No Tax ID")}
-            </DataTableSecondaryText>
-          </DataTableTextStack>
+          <DataTablePrimaryText>{row.original.fullName}</DataTablePrimaryText>
         ),
         sortingFn: (a, b) => byFullName(a.original, b.original),
         // The toolbar's text filter replicates the previous multi-field
@@ -186,37 +180,41 @@ const PersonnelTable = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Official Title")} />
         ),
-        cell: ({ row }) => {
-          const person = row.original;
-          return (
-            <div className="max-w-[22rem]">
-              <DataTableTextStack>
-                <div className="flex min-w-0 items-center gap-2">
-                  <Badge variant="secondary">{t(person.employmentType)}</Badge>
-                  <DataTablePrimaryText className="min-w-0 flex-1">
-                    {titleOf(person)}
-                  </DataTablePrimaryText>
-                </div>
-                {person.officialTitleCode || person.iscoCode ? (
-                  <DataTableSecondaryText>
-                    ESCO {person.officialTitleCode} · ISCO-08 {person.iscoCode}
-                  </DataTableSecondaryText>
-                ) : null}
-              </DataTableTextStack>
-            </div>
-          );
-        },
+        cell: ({ row }) =>
+          titleOf(row.original) ? (
+            <div className="max-w-[18rem] truncate">{titleOf(row.original)}</div>
+          ) : (
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
         sortingFn: (a, b) =>
           titleOf(a.original).localeCompare(titleOf(b.original)) ||
           byFullName(a.original, b.original),
-        // The old "Employment Type" filter section: the type badge lives in
-        // this column, so its faceted filter matches on employmentType.
-        filterFn: (row, _columnId, value) => {
-          const selected = value as PersonnelEmploymentType[] | undefined;
-          return (
-            !selected?.length || selected.includes(row.original.employmentType)
-          );
-        },
+        meta: { label: t("Official Title") },
+      },
+      {
+        id: "titleCode",
+        accessorFn: (person) => person.officialTitleCode ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("ESCO code")} />
+        ),
+        cell: ({ row }) =>
+          row.original.officialTitleCode || row.original.iscoCode ? (
+            <DataTableCodeText>
+              ESCO {row.original.officialTitleCode} · ISCO-08 {row.original.iscoCode}
+            </DataTableCodeText>
+          ) : (
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
+        meta: { label: t("ESCO code") },
+      },
+      {
+        id: "employmentType",
+        accessorKey: "employmentType",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Employment Type")} />
+        ),
+        cell: ({ row }) => t(row.original.employmentType),
+        filterFn: arrIncludesExact,
         meta: {
           label: t("Employment Type"),
           variant: "multiSelect",
@@ -233,18 +231,7 @@ const PersonnelTable = ({
           <DataTableColumnHeader column={column} label={t("Department")} />
         ),
         cell: ({ row }) =>
-          row.original.department ? (
-            <DataTableTextStack>
-              <DataTablePrimaryText>
-                {row.original.department}
-              </DataTablePrimaryText>
-              <DataTableSecondaryText>
-                {row.original.workLocation || t("No location")}
-              </DataTableSecondaryText>
-            </DataTableTextStack>
-          ) : (
-            <DataTablePlaceholder>{t("Not Set")}</DataTablePlaceholder>
-          ),
+          row.original.department || <DataTablePlaceholder>—</DataTablePlaceholder>,
         sortingFn: (a, b) =>
           (a.original.department ?? "").localeCompare(
             b.original.department ?? "",
@@ -255,29 +242,14 @@ const PersonnelTable = ({
         id: "employment",
         accessorKey: "employmentStatus",
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Employment")} />
+          <DataTableColumnHeader column={column} label={t("Status")} />
         ),
         cell: ({ row }) => {
-          const person = row.original;
-          const config = statusBadgeConfig[person.employmentStatus];
-          const Icon = config.icon;
+          const config = statusBadgeConfig[row.original.employmentStatus];
           return (
-            <div className="flex flex-col items-start gap-1.5">
-              <Badge variant={config.variant} icon={Icon}>
-                {t(person.employmentStatus)}
-              </Badge>
-              <DataTableSecondaryText>
-                {person.payType ? t(person.payType) : t("Not Set")}
-              </DataTableSecondaryText>
-            </div>
-          );
-        },
-        sortingFn: (a, b) => {
-          const key = (person: Personnel) =>
-            `${t(person.employmentStatus)} ${person.payType ? t(person.payType) : ""}`;
-          return (
-            key(a.original).localeCompare(key(b.original)) ||
-            byFullName(a.original, b.original)
+            <Badge variant={config.variant} icon={config.icon}>
+              {t(row.original.employmentStatus)}
+            </Badge>
           );
         },
         filterFn: arrIncludesExact,
@@ -292,64 +264,71 @@ const PersonnelTable = ({
         },
       },
       {
-        id: "contact",
-        accessorFn: (person) => person.email ?? person.phone ?? "",
-        header: () => <span>{t("Contact")}</span>,
-        cell: ({ row }) => {
-          const person = row.original;
-          return person.email || person.phone ? (
-            <div className="flex min-w-0 flex-col items-start gap-1">
-              {person.email ? (
-                <a
-                  href={`mailto:${person.email}`}
-                  onClick={(event) => event.stopPropagation()}
-                  className="inline-flex max-w-full items-center gap-2 whitespace-nowrap text-[0.9rem] font-medium leading-5 text-foreground transition-colors hover:text-primary"
-                >
-                  <Mail className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  <span className="truncate">{person.email}</span>
-                </a>
-              ) : null}
-              {person.phone ? (
-                <a
-                  href={formatPhoneHref(person.phone)}
-                  onClick={(event) => event.stopPropagation()}
-                  className="inline-flex max-w-full items-center gap-2 whitespace-nowrap text-[0.9rem] font-medium leading-5 text-foreground transition-colors hover:text-primary"
-                >
-                  <Phone className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  <span className="truncate">{person.phone}</span>
-                </a>
-              ) : null}
-            </div>
+        id: "email",
+        accessorFn: (person) => person.email ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Email")} />
+        ),
+        cell: ({ row }) =>
+          row.original.email ? (
+            <a
+              href={`mailto:${row.original.email}`}
+              onClick={(event) => event.stopPropagation()}
+              className="hover:text-primary hover:underline"
+            >
+              {row.original.email}
+            </a>
           ) : (
-            <DataTablePlaceholder>{t("No contact")}</DataTablePlaceholder>
-          );
-        },
-        enableSorting: false,
-        meta: { label: t("Contact") },
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
+        meta: { label: t("Email") },
       },
       {
-        id: "dates",
-        accessorFn: (person) => person.startDate ?? "",
-        header: () => <span>{t("Dates")}</span>,
-        cell: ({ row }) => {
-          const person = row.original;
-          return person.startDate || person.endDate ? (
-            <DataTableTextStack>
-              <DataTableDateText>
-                {formatDate(person.startDate)}
-              </DataTableDateText>
-              {person.endDate ? (
-                <DataTableSecondaryText>
-                  {t("Ends")} {formatDate(person.endDate)}
-                </DataTableSecondaryText>
-              ) : null}
-            </DataTableTextStack>
+        id: "phone",
+        accessorFn: (person) => person.phone ?? "",
+        header: () => <span>{t("Phone")}</span>,
+        cell: ({ row }) =>
+          row.original.phone ? (
+            <a
+              href={formatPhoneHref(row.original.phone)}
+              onClick={(event) => event.stopPropagation()}
+              className="tabular-nums hover:text-primary hover:underline"
+            >
+              {row.original.phone}
+            </a>
           ) : (
-            <DataTableCodeText>-</DataTableCodeText>
-          );
-        },
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
         enableSorting: false,
-        meta: { label: t("Dates") },
+        meta: { label: t("Phone") },
+      },
+      {
+        id: "startDate",
+        accessorFn: (person) => person.startDate ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Start Date")} />
+        ),
+        cell: ({ row }) =>
+          row.original.startDate ? (
+            <DataTableDateText>{formatDate(row.original.startDate)}</DataTableDateText>
+          ) : (
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
+        meta: { label: t("Start Date") },
+      },
+      {
+        id: "endDate",
+        accessorFn: (person) => person.endDate ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("End Date")} />
+        ),
+        cell: ({ row }) =>
+          row.original.endDate ? (
+            <DataTableDateText>{formatDate(row.original.endDate)}</DataTableDateText>
+          ) : (
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
+        meta: { label: t("End Date") },
       },
     ];
 
@@ -357,7 +336,7 @@ const PersonnelTable = ({
       id: "actions",
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-1">
+        <DataTableRowActions>
           <DataTableIconActionButton
             type="button"
             aria-label={t("Edit Personnel")}
@@ -379,7 +358,7 @@ const PersonnelTable = ({
           >
             <Trash2 className="h-4 w-4" />
           </DataTableIconActionButton>
-        </div>
+        </DataTableRowActions>
       ),
       enableSorting: false,
       enableHiding: false,
@@ -397,6 +376,8 @@ const PersonnelTable = ({
       sorting: [{ id: "personnel", desc: false }],
       pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
       columnPinning: { right: ["actions"] },
+      // One click away in Columns: what is rarely needed at a glance.
+      columnVisibility: { email: false, endDate: false },
     },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -406,19 +387,13 @@ const PersonnelTable = ({
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (personnel.length === 0) {
-    return (
-      <DataTableZeroState
-        icon={<UsersRound className="h-10 w-10" />}
-        title={t("No personnel found")}
-        description={t("Adjust your search or filters.")}
-      />
-    );
-  }
-
   return (
     <>
-      <DataTable table={table} summaryLabel={t("Personnel").toLowerCase()}>
+      <DataTable
+        table={table}
+        summaryLabel={t("Personnel").toLowerCase()}
+        pendingRowIds={pendingRowIds}
+      >
         <DataTableToolbar table={table} />
       </DataTable>
 

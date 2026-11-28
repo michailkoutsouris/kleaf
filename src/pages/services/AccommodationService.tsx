@@ -1,19 +1,18 @@
 import { useState, useEffect, useMemo } from "react";
 import { formatNumber } from "@/lib/formats";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
-import { Plus, Loader2, AlertTriangle, FileText, CheckCircle2 } from "@/components/ui/phosphor-icons";
+import { Plus, FileText, CheckCircle2 } from "@/components/ui/phosphor-icons";
 import { type Booking, mapConvexBooking } from "@/lib/storage";
 import BookingsTable from "@/components/bookings/BookingsTable";
 import BookingDialog from "@/components/bookings/BookingDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { EmptyState } from "@/components/ui/state";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { SectionHeader } from "@/components/ui/section-header";
 import {
   ServicePageInitialSkeleton,
   ServicePageShell,
@@ -74,28 +73,23 @@ const AccommodationService = () => {
   };
 
   useSetPageActions(
-    <>
-      <Button onClick={handleAddBooking}>
-        <AnimatedAddIcon />
-        {t("Add Booking")}
-      </Button>
-    </>
+    <Button onClick={handleAddBooking}>
+      <AnimatedAddIcon />
+      {t("Add Booking")}
+    </Button>,
   );
 
+  // The list recipe (DESIGN.md): title and action in the top bar, tiles, then
+  // the table with its own toolbar; each state has one home.
   return (
     <>
       <ServicePageShell
         title={t("Accommodation")}
         onRetry={() => void refetch()}
         showInitialSkeleton={isLoading}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={2}
-          />
-        }
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={2} />}
         showFatalError={isError && data === undefined}
         fatalErrorTitle={t("Failed to load bookings. Please try again.")}
-        fatalErrorIcon={<AlertTriangle className="h-5 w-5" />}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
@@ -119,40 +113,22 @@ const AccommodationService = () => {
           </div>
         }
       >
-        <div className="space-y-4 section-change">
-          <SectionHeader title={t("Reservation book")} />
-          {isLoading ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  density="compact"
-                  className="border-0 bg-transparent py-8"
-                  icon={<Loader2 className="h-5 w-5 animate-spin" />}
-                  title={t("Loading bookings")}
-                  description={t("Booking records are being prepared.")}
-                />
-              </CardContent>
-            </Card>
-          ) : bookings.length === 0 ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="accommodation" className="h-10 w-10" />}
-                  title={t("No bookings available")}
-                  description={t("Add your first booking to start tracking guest stays and revenue.")}
-                  action={
-                    <Button onClick={handleAddBooking}>
-                      <Plus className="h-4 w-4" />
-                      {t("Add Booking")}
-                    </Button>
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <BookingsTable bookings={bookings} onEdit={handleEditBooking} onUpdate={() => {}} />
-          )}
-        </div>
+        {isError && bookings.length > 0 ? <StaleDataNotice /> : null}
+        {data !== undefined && bookings.length === 0 ? (
+          <DataTableZeroState
+            icon={<StaticModuleIcon module="accommodation" />}
+            title={t("No bookings available")}
+            description={t("Add your first booking to start tracking guest stays and revenue.")}
+            action={
+              <Button onClick={handleAddBooking}>
+                <Plus />
+                {t("Add Booking")}
+              </Button>
+            }
+          />
+        ) : (
+          <BookingsTable bookings={bookings} onEdit={handleEditBooking} onUpdate={() => {}} />
+        )}
       </ServicePageShell>
 
       <BookingDialog

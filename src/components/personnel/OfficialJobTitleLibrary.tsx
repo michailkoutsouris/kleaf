@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -9,37 +9,20 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import {
-  BriefcaseBusiness,
-  ChevronDown,
-  ChevronUp,
-  Plus,
-} from "@/components/ui/phosphor-icons";
+import { Plus } from "@/components/ui/phosphor-icons";
 
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTablePrimaryText,
   DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
+import { SectionHeader } from "@/components/ui/section-header";
 import { formatNumber } from "@/lib/formats";
 import {
   OFFICIAL_JOB_TITLE_SOURCE,
@@ -68,8 +51,6 @@ const MAJOR_GROUPS = [
 const OfficialJobTitleLibrary = ({
   onAddWithTitle,
 }: OfficialJobTitleLibraryProps) => {
-  const [open, setOpen] = useState(false);
-
   const language = getLanguage();
 
   const columns = useMemo<ColumnDef<OfficialJobTitle>[]>(() => {
@@ -83,21 +64,11 @@ const OfficialJobTitleLibrary = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Official Title")} />
         ),
-        cell: ({ row }) => {
-          const title = row.original;
-          const alternateLabel =
-            language === "el" ? title.labelEn : title.labelEl;
-          return (
-            <div className="max-w-[30rem]">
-              <DataTableTextStack>
-                <DataTablePrimaryText>{labelOf(title)}</DataTablePrimaryText>
-                <DataTableSecondaryText>
-                  {alternateLabel}
-                </DataTableSecondaryText>
-              </DataTableTextStack>
-            </div>
-          );
-        },
+        cell: ({ row }) => (
+          <div className="max-w-[26rem] truncate">
+            <DataTablePrimaryText>{labelOf(row.original)}</DataTablePrimaryText>
+          </div>
+        ),
         sortingFn: (a, b) =>
           labelOf(a.original).localeCompare(labelOf(b.original)),
         // The toolbar's text filter keeps the previous haystack search
@@ -133,9 +104,9 @@ const OfficialJobTitleLibrary = ({
           <DataTableColumnHeader column={column} label={t("ISCO group")} />
         ),
         cell: ({ row }) => (
-          <DataTableSecondaryText>
-            {row.original.iscoGroup}
-          </DataTableSecondaryText>
+          <div className="max-w-[20rem] truncate">
+            <DataTableSecondaryText>{row.original.iscoGroup}</DataTableSecondaryText>
+          </div>
         ),
         sortingFn: (a, b) =>
           a.original.iscoGroup.localeCompare(b.original.iscoGroup),
@@ -148,12 +119,9 @@ const OfficialJobTitleLibrary = ({
           <DataTableColumnHeader column={column} label={t("ESCO code")} />
         ),
         cell: ({ row }) => (
-          <DataTableTextStack>
-            <DataTableCodeText>ESCO {row.original.code}</DataTableCodeText>
-            <DataTableSecondaryText>
-              ISCO-08 {row.original.iscoCode}
-            </DataTableSecondaryText>
-          </DataTableTextStack>
+          <DataTableCodeText>
+            ESCO {row.original.code} · ISCO-08 {row.original.iscoCode}
+          </DataTableCodeText>
         ),
         sortingFn: (a, b) => a.original.code.localeCompare(b.original.code),
         meta: { label: t("ESCO code") },
@@ -181,20 +149,18 @@ const OfficialJobTitleLibrary = ({
       id: "actions",
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-1">
-          <Button
-            size="sm"
-            variant="outline"
+        <DataTableRowActions>
+          <DataTableIconActionButton
+            aria-label={t("Add Personnel")}
             onClick={() => onAddWithTitle(row.original)}
           >
             <Plus className="h-4 w-4" />
-            {t("Add")}
-          </Button>
-        </div>
+          </DataTableIconActionButton>
+        </DataTableRowActions>
       ),
       enableSorting: false,
       enableHiding: false,
-      size: 88,
+      size: 56,
     });
 
     return defs;
@@ -223,51 +189,21 @@ const OfficialJobTitleLibrary = ({
   });
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen}>
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <BriefcaseBusiness className="h-5 w-5 text-primary" />
-              {t("Official job title library")}
-            </CardTitle>
-            <CardDescription className="font-body">
-              {t("Search ESCO official occupations and start a personnel record with the selected title.")}
-            </CardDescription>
-          </div>
-          <CollapsibleTrigger asChild>
-            <Button
-              variant="ghost"
-              className="w-full justify-center px-0 sm:w-[var(--control-h)] sm:min-w-[var(--control-h)] sm:shrink-0"
-              aria-label={
-                open
-                  ? t("Collapse job title library")
-                  : t("Expand job title library")
-              }
-            >
-              {open ? (
-                <ChevronUp className="h-5 w-5" />
-              ) : (
-                <ChevronDown className="h-5 w-5" />
-              )}
-            </Button>
-          </CollapsibleTrigger>
-        </CardHeader>
-        <CollapsibleContent asChild>
-          <CardContent className="space-y-4">
-            <DataTable table={table} summaryLabel={t("job titles")}>
-              <DataTableToolbar table={table} />
-            </DataTable>
-
-            <p className="text-xs text-muted-foreground">
-              {OFFICIAL_JOB_TITLE_SOURCE.version} ·{" "}
-              {formatNumber(OFFICIAL_JOB_TITLE_SOURCE.count)}{" "}
-              {t("official occupations")}
-            </p>
-          </CardContent>
-        </CollapsibleContent>
-      </Card>
-    </Collapsible>
+    <section className="space-y-4">
+      <SectionHeader
+        className="pt-1"
+        title={t("Official job title library")}
+        description={t("Search ESCO official occupations and start a personnel record with the selected title.")}
+      />
+      <DataTable table={table} summaryLabel={t("job titles")}>
+        <DataTableToolbar table={table} />
+      </DataTable>
+      <p className="text-xs text-muted-foreground">
+        {OFFICIAL_JOB_TITLE_SOURCE.version} ·{" "}
+        {formatNumber(OFFICIAL_JOB_TITLE_SOURCE.count)}{" "}
+        {t("official occupations")}
+      </p>
+    </section>
   );
 };
 

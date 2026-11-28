@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Loader2, Save } from "@/components/ui/phosphor-icons";
+import { Save } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
@@ -26,12 +26,16 @@ export function ScheduleSettingsCard() {
   const { toast } = useToast();
   const { data } = useRpcQuery<{ schedule?: ScheduleSettings; timeZone?: string }>(api.settings.getSettings, {});
   const [rules, setRules] = useState<Rules | null>(null);
+  // What the business file holds, to tell whether there is anything to save.
+  const [saved, setSaved] = useState<Rules | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (data?.schedule && data.timeZone && !rules) {
       const { slotMinutes, anchorMode, bufferMinutes, backToBack, durationMode } = data.schedule;
-      setRules({ slotMinutes, anchorMode, bufferMinutes, backToBack, durationMode, timeZone: data.timeZone });
+      const loaded = { slotMinutes, anchorMode, bufferMinutes, backToBack, durationMode, timeZone: data.timeZone };
+      setRules(loaded);
+      setSaved(loaded);
     }
   }, [data, rules]);
 
@@ -42,12 +46,14 @@ export function ScheduleSettingsCard() {
 
   if (!rules) return null;
   const patch = (next: Partial<Rules>) => setRules({ ...rules, ...next });
+  const changed = JSON.stringify(rules) !== JSON.stringify(saved);
 
   const onSave = async () => {
     setSaving(true);
     try {
-      const saved = await saveScheduleSettings(rules);
-      setBusinessTimeZone(saved.timeZone);
+      const stored = await saveScheduleSettings(rules);
+      setBusinessTimeZone(stored.timeZone);
+      setSaved(rules);
       toast({ title: t("Changes saved"), description: t("The schedule rules were updated.") });
     } catch (error) {
       toast({
@@ -64,6 +70,12 @@ export function ScheduleSettingsCard() {
     <SettingsSection
       title={t("Appointment start times")}
       description={t("Define how available start times are generated inside each staff member's working hours.")}
+      actions={
+        <Button type="button" onClick={() => void onSave()} loading={saving} disabled={!changed}>
+          <Save />
+          {t("Save schedule settings")}
+        </Button>
+      }
     >
       <SettingsPanel>
         <SettingsRow
@@ -167,12 +179,6 @@ export function ScheduleSettingsCard() {
           </Select>
         </SettingsRow>
       </SettingsPanel>
-      <div className="flex justify-end">
-        <Button type="button" onClick={() => void onSave()} disabled={saving}>
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save />}
-          {saving ? t("Saving...") : t("Save schedule settings")}
-        </Button>
-      </div>
     </SettingsSection>
   );
 }

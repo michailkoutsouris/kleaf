@@ -67,12 +67,9 @@ beforeEach(() => {
 });
 afterEach(() => setLanguage("en"));
 
-/** Opens a new booking's Reservation tab, where the stay's amounts are. */
+/** Opens a new booking: the stay's amounts are in its Payment section, on the same page as the rest. */
 async function openReservation() {
-  const user = userEvent.setup();
   render(<BookingDialog open onClose={() => {}} onUpdate={() => {}} />, { wrapper: MemoryRouter });
-  await user.click(screen.getByRole("tab", { name: /Reservation|Κράτηση|Reservierung|Réservation|Reserva|Prenotazione/ }));
-  return user;
 }
 
 describe("the booking dialog's tourist tax field", () => {
@@ -114,7 +111,6 @@ describe("the booking dialog's tourist tax field", () => {
     settings.current = GREECE;
     const user = userEvent.setup();
     render(<BookingDialog open onClose={() => {}} onUpdate={() => {}} booking={BOOKING} />, { wrapper: MemoryRouter });
-    await user.click(screen.getByRole("tab", { name: "Reservation" }));
     const field = screen.getByLabelText("Climate resilience fee");
     expect(field).toHaveValue(8);
     await user.clear(field);
