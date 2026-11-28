@@ -83,7 +83,6 @@ test("the location picker pre-selects the default and quick-adds a new location"
   // The vehicle dialog carries the shared picker; vehicles are not on the business file yet.
   await goTo(page, "/operations/vehicles");
   await page.getByRole("button", { name: "Add Vehicle" }).first().click();
-  await page.getByRole("tab", { name: "Ownership" }).click();
   const picker = page.getByRole("combobox", { name: /^Location/ });
   await expect(picker).toHaveText(/Downtown Store/);
 

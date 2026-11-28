@@ -23,6 +23,12 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
+/** Moves the record in `row` to `status` through the row's status select. */
+async function moveTo(page: Page, row: ReturnType<Page["getByRole"]>, status: string) {
+  await row.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: status, exact: true }).click();
+}
+
 /** Picks `option` in the dialog's picker that shows `combobox` (its placeholder or current value). */
 async function pick(page: Page, scope: ReturnType<Page["getByRole"]>, combobox: string, option: RegExp | string) {
   await scope.getByRole("combobox").filter({ hasText: combobox }).first().click();
@@ -54,12 +60,11 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await mutate(page, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Skoda", model: "Octavia" });
 
   // A three-day rental of the Fiat, through its dialog.
-  await goTo(page, "/operations/vehicles?tab=invoicing");
+  await goTo(page, "/operations/vehicles?tab=rentals");
   await page.getByRole("button", { name: "Add Rental" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Rental" });
   await pick(page, dialog, "Pick a vehicle", /Fiat 500/);
   await pick(page, dialog, "Pick a customer", /Acme Ltd/);
-  await dialog.getByRole("tab", { name: "Pricing" }).click();
   await numberField(dialog, "Daily Rate").fill("40");
   await dialog.getByRole("button", { name: "Add Rental" }).click();
   await expect(dialog).toBeHidden();
@@ -69,7 +74,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
 
   // Picked up, then returned and invoiced: the rental closes and the car is checked out.
   const rentalRow = page.getByRole("row").filter({ hasText: "KHO-5678" });
-  await rentalRow.getByRole("button", { name: "Move to Active" }).click();
+  await moveTo(page, rentalRow, "Active");
   await expect.poll(async () => (await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("active");
   await rentalRow.getByRole("button", { name: "Send for invoicing" }).click();
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
@@ -83,17 +88,16 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
 
   // The Audi listed, its asking price edited, then sold and invoiced.
+  await page.getByRole("tab", { name: "Sales Listings" }).click();
   await page.getByRole("button", { name: "Add Listing" }).first().click();
   dialog = page.getByRole("dialog", { name: "Add Listing" });
   await pick(page, dialog, "Pick a vehicle", /Audi A4/);
-  await dialog.getByRole("tab", { name: "Pricing" }).click();
   await numberField(dialog, "Asking Price").fill("15000");
   await dialog.getByRole("button", { name: "Add Listing" }).click();
   await expect(dialog).toBeHidden();
   const listingRow = page.getByRole("row").filter({ hasText: "Audi A4" });
   await listingRow.getByRole("button", { name: "Edit" }).click();
   dialog = page.getByRole("dialog", { name: "Edit Listing" });
-  await dialog.getByRole("tab", { name: "Pricing" }).click();
   await numberField(dialog, "Asking Price").fill("14500");
   await dialog.getByRole("button", { name: "Update Listing" }).click();
   await expect(dialog).toBeHidden();
