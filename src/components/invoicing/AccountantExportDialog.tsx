@@ -2,9 +2,9 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { Input } from "@/components/ui/input";
 import { Download, X } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -83,10 +83,31 @@ export function AccountantExportDialog({
         <div>
           <FieldSection title={t("Period")}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <DatePickerField valueType="string" label={t("From")} required value={from} onChange={setFrom} />
-              <DatePickerField valueType="string" label={t("To")} required value={to} onChange={setTo} />
+              {/* Typed dates: a period is quicker to key in than to pick twice from a calendar. */}
+              <Field>
+                <FieldLabel htmlFor="acc-from">
+                  {t("From")} <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <Input id="acc-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-required="true" />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="acc-to">
+                  {t("To")} <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <Input
+                  id="acc-to"
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                  aria-required="true"
+                  aria-invalid={rangeValid ? undefined : true}
+                  aria-describedby={rangeValid ? undefined : "acc-range-error"}
+                />
+                {rangeValid ? null : (
+                  <FieldError id="acc-range-error">{t("The period must end on or after the day it starts.")}</FieldError>
+                )}
+              </Field>
             </div>
-            {rangeValid ? null : <FieldError>{t("The period must end on or after the day it starts.")}</FieldError>}
           </FieldSection>
 
           {/* Pre-set from this computer's number format, so most people never touch it. */}
