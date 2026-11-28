@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { ChevronLeft, ChevronRight, Clock, Pencil, Plus, Save, Trash2, X } from "@/components/ui/phosphor-icons";
@@ -15,7 +16,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -56,7 +61,7 @@ export function ShiftsSection({
   const { toast } = useToast();
   const [anchor, setAnchor] = useState(() => new Date());
   const range = weekOf(anchor);
-  const { data } = useRpcQuery<ShiftRecord[]>(api.shifts.listShifts, {
+  const { data, isPending, error, refetch } = useRpcQuery<ShiftRecord[]>(api.shifts.listShifts, {
     from: range.from,
     to: range.to,
   });
@@ -68,6 +73,10 @@ export function ShiftsSection({
 
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState<ShiftRecord | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  // Shown under a field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<Partial<Record<"person" | "date" | "end", string>>>({});
   const activePeople = personnel.filter((p) => p.employmentStatus !== "offboarded");
 
   const shiftWeek = (delta: number) => {
@@ -76,8 +85,26 @@ export function ShiftsSection({
     setAnchor(next);
   };
 
+  const openAdd = () => {
+    setErrors({});
+    setDialog({
+      personnelId: activePeople[0]?.id ?? "",
+      date: iso(new Date()),
+      startTime: "09:00",
+      endTime: "17:00",
+      breakMinutes: "30",
+      notes: "",
+    });
+  };
+
   const onSave = async () => {
     if (!dialog) return;
+    const refused = {
+      person: dialog.personnelId ? undefined : t("Select person"),
+      date: dialog.date ? undefined : t("Pick a date"),
+    };
+    setErrors(refused);
+    if (refused.person || refused.date) return;
     setBusy(true);
     try {
       await saveShift({
@@ -103,81 +130,87 @@ export function ShiftsSection({
     }
   };
 
-  const onDelete = async (shift: ShiftRecord) => {
+  const onDelete = async () => {
+    if (!deleting) return;
+    setDeleteBusy(true);
     try {
-      await deleteShift(shift.id);
+      await deleteShift(deleting.id);
       toast({ title: t("Shift deleted") });
+      setDeleting(null);
     } catch (err) {
       toast({
         title: t("Couldn't delete the shift"),
         description: err instanceof Error ? err.message : String(err),
         variant: "destructive",
       });
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
+  const day = (value: string) => formatDate(new Date(`${value}T12:00:00`), { weekday: "short", day: "numeric", month: "short" });
+
   return (
-    <Card>
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1.5">
-          <CardTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5" />
-            {t("Worked hours")}
-          </CardTitle>
-          <CardDescription className="font-body">
-            {t("Shifts per person — exported to your accountant with the monthly package.")}
-          </CardDescription>
-        </div>
-        <div className="flex items-center gap-2">
-          <DataTableIconActionButton type="button" onClick={() => shiftWeek(-1)} aria-label={t("Previous week")}>
-            <ChevronLeft className="h-4 w-4" />
-          </DataTableIconActionButton>
-          <span className="text-sm tabular-nums text-muted-foreground">
-            {range.from} — {range.to}
-          </span>
-          <DataTableIconActionButton type="button" onClick={() => shiftWeek(1)} aria-label={t("Next week")}>
-            <ChevronRight className="h-4 w-4" />
-          </DataTableIconActionButton>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              setDialog({
-                personnelId: activePeople[0]?.id ?? "",
-                date: iso(new Date()),
-                startTime: "09:00",
-                endTime: "17:00",
-                breakMinutes: "30",
-                notes: "",
-              })
-            }
-          >
-            <Plus className="mr-1 h-4 w-4" />
-            {t("Add shift")}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-0">
-        {shifts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("No shifts this week.")}</p>
+    <section className="space-y-4">
+      <SectionHeader
+        className="pt-1"
+        title={t("Worked hours")}
+        description={t("Shifts per person — exported to your accountant with the monthly package.")}
+        actions={
+          <>
+            <div className="flex items-center gap-1">
+              <Button type="button" variant="ghost" size="icon" onClick={() => shiftWeek(-1)} aria-label={t("Previous week")}>
+                <ChevronLeft />
+              </Button>
+              <span className="min-w-[11rem] text-center text-[0.8125rem] font-medium tabular-nums">
+                {day(range.from)} – {day(range.to)}
+              </span>
+              <Button type="button" variant="ghost" size="icon" onClick={() => shiftWeek(1)} aria-label={t("Next week")}>
+                <ChevronRight />
+              </Button>
+            </div>
+            <Button type="button" variant="outline" onClick={openAdd}>
+              <Plus />
+              {t("Add shift")}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        {isPending && data === undefined ? (
+          <SkeletonRegion className="grid gap-3 p-4">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-3/5" />
+          </SkeletonRegion>
+        ) : error && data === undefined ? (
+          <DataTableErrorState onRetry={() => void refetch()} />
+        ) : shifts.length === 0 ? (
+          <EmptyState
+            density="compact"
+            icon={<Clock />}
+            title={t("No shifts this week.")}
+          />
         ) : (
           <>
-            <ul className="divide-y">
+            <ul className="divide-y divide-border">
               {shifts.map((shift) => (
-                <li key={shift.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
-                  <span className="w-24 tabular-nums text-muted-foreground">{shift.date}</span>
+                <li key={shift.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 pl-4 pr-2 text-[0.8125rem]">
+                  <span className="w-28 text-muted-foreground">{day(shift.date)}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {shift.personName ?? shift.personnelId}
                   </span>
-                  <span className="tabular-nums">
+                  <span className="tabular-nums text-muted-foreground">
                     {shift.startTime}–{shift.endTime}
                     {shift.breakMinutes ? ` (−${shift.breakMinutes}′)` : ""}
                   </span>
-                  <span className="w-14 text-right font-mono tabular-nums">{shift.hours}{t("h")}</span>
-                  <span className="flex items-center gap-1">
+                  <span className="w-14 text-right font-mono text-[0.78rem] tabular-nums">{shift.hours}{t("h")}</span>
+                  <DataTableRowActions>
                     <DataTableIconActionButton
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setErrors({});
                         setDialog({
                           id: shift.id,
                           version: shift.version,
@@ -187,8 +220,8 @@ export function ShiftsSection({
                           endTime: shift.endTime,
                           breakMinutes: String(shift.breakMinutes ?? 0),
                           notes: shift.notes ?? "",
-                        })
-                      }
+                        });
+                      }}
                       aria-label={t("Edit shift")}
                     >
                       <Pencil className="h-4 w-4" />
@@ -196,38 +229,41 @@ export function ShiftsSection({
                     <DataTableIconActionButton
                       type="button"
                       tone="danger"
-                      onClick={() => void onDelete(shift)}
+                      onClick={() => setDeleting(shift)}
                       aria-label={t("Delete shift")}
                     >
                       <Trash2 className="h-4 w-4" />
                     </DataTableIconActionButton>
-                  </span>
+                  </DataTableRowActions>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-right text-sm font-medium">
-              {t("Week total")}: <span className="font-mono tabular-nums">{totalHours}{t("h")}</span>
+            <p className="flex justify-between border-t border-border bg-secondary/40 px-4 py-2 text-[0.8125rem] font-medium">
+              <span>{t("Week total")}</span>
+              <span className="font-mono tabular-nums">{totalHours}{t("h")}</span>
             </p>
           </>
         )}
-      </CardContent>
+      </div>
 
       <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
         {dialog ? (
           <FormDialogShell
             title={dialog.id ? t("Edit shift") : t("Add shift")}
-            description={t("Worked hours are computed from start/end minus the break.")}
             contentClassName="sm:max-w-lg"
           >
-            <div className="space-y-4">
+            <div className="grid gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field>
+                <Field data-field-invalid={errors.person ? "true" : undefined}>
                   <FieldLabel htmlFor="shift-person">
                     {t("Person")} <span className="korvin-dialog-required">*</span>
                   </FieldLabel>
                   <Select
                     value={dialog.personnelId || undefined}
-                    onValueChange={(v) => setDialog((d) => (d ? { ...d, personnelId: v } : d))}
+                    onValueChange={(v) => {
+                      setDialog((d) => (d ? { ...d, personnelId: v } : d));
+                      setErrors((current) => ({ ...current, person: undefined }));
+                    }}
                   >
                     <SelectTrigger id="shift-person">
                       <SelectValue placeholder={t("Select person")} />
@@ -240,6 +276,7 @@ export function ShiftsSection({
                       ))}
                     </SelectContent>
                   </Select>
+                  {errors.person ? <FieldError>{errors.person}</FieldError> : null}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="shift-date">
@@ -249,8 +286,15 @@ export function ShiftsSection({
                     id="shift-date"
                     type="date"
                     value={dialog.date}
-                    onChange={(e) => setDialog((d) => (d ? { ...d, date: e.target.value } : d))}
+                    onChange={(e) => {
+                      setDialog((d) => (d ? { ...d, date: e.target.value } : d));
+                      setErrors((current) => ({ ...current, date: undefined }));
+                    }}
+                    aria-required="true"
+                    aria-invalid={errors.date ? true : undefined}
+                    aria-describedby={errors.date ? "shift-date-error" : undefined}
                   />
+                  {errors.date ? <FieldError id="shift-date-error">{errors.date}</FieldError> : null}
                 </Field>
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
@@ -281,9 +325,13 @@ export function ShiftsSection({
                     max={720}
                     value={dialog.breakMinutes}
                     onChange={(e) => setDialog((d) => (d ? { ...d, breakMinutes: e.target.value } : d))}
+                    aria-describedby="shift-hours-hint"
                   />
                 </Field>
               </div>
+              <FieldHint id="shift-hours-hint">
+                {t("Worked hours are computed from start/end minus the break.")}
+              </FieldHint>
               <Field>
                 <FieldLabel htmlFor="shift-notes">{t("Notes")}</FieldLabel>
                 <Input
@@ -294,11 +342,11 @@ export function ShiftsSection({
               </Field>
             </div>
             <FormDialogFooter>
-              <Button variant="outline" onClick={() => setDialog(null)} disabled={busy}>
+              <Button type="button" variant="outline" onClick={() => setDialog(null)} disabled={busy}>
                 <X />
                 {t("Cancel")}
               </Button>
-              <Button onClick={onSave} disabled={busy || !dialog.personnelId || !dialog.date}>
+              <Button type="button" onClick={() => void onSave()} loading={busy}>
                 {dialog.id ? <Save /> : <Plus />}
                 {dialog.id ? t("Update shift") : t("Add shift")}
               </Button>
@@ -306,6 +354,16 @@ export function ShiftsSection({
           </FormDialogShell>
         ) : null}
       </Dialog>
-    </Card>
+
+      <DeleteConfirmDialog
+        open={deleting !== null}
+        title={t("Delete shift")}
+        description={t("You can undo this from History.")}
+        itemName={deleting ? `${deleting.personName ?? deleting.personnelId} · ${day(deleting.date)}` : undefined}
+        isLoading={deleteBusy}
+        onConfirm={() => void onDelete()}
+        onCancel={() => setDeleting(null)}
+      />
+    </section>
   );
 }

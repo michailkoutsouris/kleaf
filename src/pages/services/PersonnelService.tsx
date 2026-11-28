@@ -12,17 +12,15 @@ import { PersonnelAppointmentTopicsSection } from "@/components/personnel/Person
 import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import PersonnelTable from "@/components/personnel/PersonnelTable";
 import { ShiftsSection } from "@/components/personnel/ShiftsSection";
-import {
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState, StaleDataNotice } from "@/components/ui/state";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -90,6 +88,7 @@ const PersonnelService = () => {
     data: personnelRows,
     isPending: isInitialLoading,
     error: personnelServerError,
+    refetch: reloadPersonnel,
   } = useRpcQuery<ConvexPersonnelRow[]>(
     api.personnel.listPersonnel,
     personnelListArgs,
@@ -133,16 +132,16 @@ const PersonnelService = () => {
     </Button>,
   );
 
+  // The list recipe (DESIGN.md) on a tabbed page: the team is the page's list;
+  // what each person can be booked for, the hours they worked and the job
+  // title library are one tab away.
   return (
     <>
       <ServicePageShell
         title={t("Working Personnel")}
         showInitialSkeleton={isInitialLoading}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-          />
-        }
+        showFatalError={Boolean(personnelServerError) && !hasResolvedPersonnelPage}
+        onRetry={() => void reloadPersonnel()}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
@@ -168,47 +167,52 @@ const PersonnelService = () => {
           </div>
         }
       >
-        <OfficialJobTitleLibrary
-          onAddWithTitle={handleAddPersonnel}
-        />
+        {personnelServerError && personnel.length > 0 ? <StaleDataNotice /> : null}
+        <Tabs defaultValue="team" className="space-y-4">
+          <TabsList macroKeys>
+            <TabsTrigger value="team">
+              {t("Team")} ({personnel.length})
+            </TabsTrigger>
+            <TabsTrigger value="topics">{t("Appointment topics")}</TabsTrigger>
+            <TabsTrigger value="shifts">{t("Shifts")}</TabsTrigger>
+            <TabsTrigger value="job-titles">{t("Job titles")}</TabsTrigger>
+          </TabsList>
 
-        <section className="space-y-4 section-change">
-          <SectionHeader title={t("Team roster")} />
-          {personnelServerError && personnel.length > 0 ? (
-            <StaleDataNotice />
-          ) : null}
-          {hasResolvedPersonnelPage && personnel.length === 0 ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="personnel" className="h-10 w-10" />}
-                  title={t("No personnel yet")}
-                  description={t("Add your first personnel record with an official ESCO title.")}
-                  action={
-                    <Button onClick={() => handleAddPersonnel()}>
-                      <Plus className="h-4 w-4" />
-                      {t("Add Personnel")}
-                    </Button>
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <PersonnelTable
+          <TabsContent value="team" className="space-y-4">
+            <SectionHeader className="pt-1" title={t("Team roster")} />
+            {hasResolvedPersonnelPage && personnel.length === 0 ? (
+              <DataTableZeroState
+                icon={<StaticModuleIcon module="personnel" />}
+                title={t("No personnel yet")}
+                description={t("Add your first personnel record with an official ESCO title.")}
+                action={
+                  <Button onClick={() => handleAddPersonnel()}>
+                    <Plus />
+                    {t("Add Personnel")}
+                  </Button>
+                }
+              />
+            ) : (
+              <PersonnelTable personnel={personnel} onEdit={handleEditPersonnel} />
+            )}
+          </TabsContent>
+
+          <TabsContent value="topics">
+            {/* The section renders this tab's own header. */}
+            <PersonnelAppointmentTopicsSection
               personnel={personnel}
-              onEdit={handleEditPersonnel}
+              topics={productsPageData?.catalog ?? []}
             />
-          )}
-        </section>
+          </TabsContent>
 
-        {personnel.length > 0 ? (
-          <PersonnelAppointmentTopicsSection
-            personnel={personnel}
-            topics={productsPageData?.catalog ?? []}
-          />
-        ) : null}
+          <TabsContent value="shifts">
+            <ShiftsSection personnel={personnel} />
+          </TabsContent>
 
-        <ShiftsSection personnel={personnel} />
+          <TabsContent value="job-titles">
+            <OfficialJobTitleLibrary onAddWithTitle={handleAddPersonnel} />
+          </TabsContent>
+        </Tabs>
       </ServicePageShell>
 
       <PersonnelDialog

@@ -181,8 +181,6 @@ const PotentialSalesManager = ({
         size: 72,
       },
     ],
-    // handleToggle only reads what it is passed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [actingId, formatPrice],
   );
 

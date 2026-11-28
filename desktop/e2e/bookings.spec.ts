@@ -43,14 +43,12 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   await page.getByRole("button", { name: "Add Booking" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Booking" });
   await dialog.getByLabel(/^Guest Name/).fill("Ann Guest");
-  await dialog.getByRole("tab", { name: "Reservation" }).click();
   await pickDay(page, "Pick a date", "10");
   await pickDay(page, "Pick a date", "14");
   await expect(dialog.getByLabel("Nights")).toHaveValue("4");
   await dialog.getByLabel("Total Paid by Guest").fill("400");
   // A Greek business file names the per-stay tax after its country's preset.
   await dialog.getByLabel("Climate resilience fee").fill("8");
-  await dialog.getByRole("tab", { name: "Listing" }).click();
   await dialog.getByLabel("Listing Name").fill("Sea View");
   await dialog.getByRole("button", { name: "Add Booking" }).click();
   await expect(dialog).toBeHidden();
@@ -65,7 +63,6 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
 
   await row.getByRole("button", { name: "Edit Booking" }).click();
   dialog = page.getByRole("dialog", { name: "Edit Booking" });
-  await dialog.getByRole("tab", { name: "Reservation" }).click();
   await expect(dialog.getByLabel("Climate resilience fee")).toHaveValue("8");
   await dialog.getByLabel("Climate resilience fee").fill("10");
   await dialog.getByRole("button", { name: "Update Booking" }).click();
@@ -116,6 +113,5 @@ test("a business file from another country words its tourist tax in the interfac
   await goTo(page, "/operations/accommodation");
   await page.getByRole("button", { name: "Add Booking" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add Booking" });
-  await dialog.getByRole("tab", { name: "Reservation" }).click();
   await expect(dialog.getByLabel("Tourist tax", { exact: true })).toBeVisible();
 });
