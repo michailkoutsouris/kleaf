@@ -260,8 +260,7 @@ const VehicleDialog = ({
     }
   }, [open, vehicle]);
 
-  const onSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const onSubmit = async () => {
     const refused: Partial<Record<VehicleField, string>> = {
       make: make.trim() ? undefined : t("Make is required"),
       model: model.trim() ? undefined : t("Model is required"),
@@ -404,8 +403,10 @@ const VehicleDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell contentClassName="max-w-3xl" title={isEdit ? t("Edit Vehicle") : t("Add Vehicle")}>
-        {/* noValidate: the fields report their own errors, in the interface language. */}
-        <form onSubmit={onSubmit} noValidate>
+        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+            resets a value whose option has not loaded yet (the location). The footer's primary
+            button saves; the shell sends Enter to it. */}
+        <div>
           <FieldSection title={t("Vehicle")}>
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
@@ -703,12 +704,12 @@ const VehicleDialog = ({
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" loading={submitting}>
+            <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
               {isEdit ? <Save /> : <Plus />}
               {isEdit ? t("Update Vehicle") : t("Add Vehicle")}
             </Button>
           </FormDialogFooter>
-        </form>
+        </div>
       </FormDialogShell>
     </DialogSidecarHost>
   );
