@@ -80,6 +80,7 @@ function BackupSettings({ api }: { api: KorvinDesktop }) {
       )}
       actions={
         <Button
+          variant="outline"
           size="settings-action"
           onClick={() => void backUpNow()}
           disabled={busy === "folder" || !status?.folder}

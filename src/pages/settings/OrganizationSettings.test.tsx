@@ -91,3 +91,16 @@ describe("Business country", () => {
     expect(screen.getByRole("textbox", { name: "Business country" })).toHaveValue("Greece");
   });
 });
+
+describe("Settings sections bar", () => {
+  it("marks the one group in view", () => {
+    render(
+      <MemoryRouter>
+        <OrganizationSettings />
+      </MemoryRouter>,
+    );
+    const bar = screen.getByRole("navigation", { name: "Settings sections" });
+    const current = [...bar.querySelectorAll("button")].filter((button) => button.getAttribute("aria-current") === "true");
+    expect(current).toHaveLength(1);
+  });
+});

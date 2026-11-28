@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Save, X } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -168,6 +168,35 @@ const OrganizationSettings = () => {
     { id: "settings-computer", label: t("This computer") },
     { id: "settings-security", label: t("Security and data") },
   ];
+  // The bar marks the group in view: the last one whose top has passed under it,
+  // or the last group once the page is scrolled to its end.
+  const groupBarRef = useRef<HTMLElement>(null);
+  const [currentGroup, setCurrentGroup] = useState(groups[0].id);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      const sections = [...document.querySelectorAll<HTMLElement>("[data-settings-group]")];
+      if (!sections.length) return;
+      const line = (groupBarRef.current?.getBoundingClientRect().bottom ?? 0) + 8;
+      const root = document.documentElement;
+      const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= root.scrollHeight - 2;
+      let next = sections[0];
+      for (const section of sections) if (section.getBoundingClientRect().top <= line) next = section;
+      setCurrentGroup((atEnd ? sections[sections.length - 1] : next).id);
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
   const jumpTo = (id: string) => {
     const target = document.getElementById(id);
     if (!target) return;
@@ -176,6 +205,7 @@ const OrganizationSettings = () => {
   };
   const groupProps = (id: string) => ({
     id,
+    "data-settings-group": true,
     tabIndex: -1,
     className: "space-y-8 scroll-mt-[calc(var(--topbar-h)+3.5rem)] outline-none",
   });
@@ -183,11 +213,20 @@ const OrganizationSettings = () => {
   return (
     <ServicePageShell title={t("Settings")} width="narrow">
       <nav
+        ref={groupBarRef}
         aria-label={t("Settings sections")}
         className="sticky top-[var(--topbar-h)] z-20 -mx-1 -mt-2 flex flex-wrap gap-1 bg-background/90 px-1 py-2 backdrop-blur"
       >
         {groups.map((group) => (
-          <Button key={group.id} type="button" variant="ghost" size="sm" onClick={() => jumpTo(group.id)}>
+          <Button
+            key={group.id}
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-current={currentGroup === group.id ? "true" : undefined}
+            className="aria-[current=true]:bg-secondary aria-[current=true]:text-foreground"
+            onClick={() => jumpTo(group.id)}
+          >
             {group.label}
           </Button>
         ))}
