@@ -1388,7 +1388,6 @@ export const en: Record<string, string> = {
   Role: "Role",
   "SKU is required": "SKU is required",
   "Sale ID": "Sale ID",
-  "Sale total for": "Sale total for",
   Save: "Save",
   "Search by notes or batch number...": "Search by notes or batch number...",
   "Search items (name, SKU, barcode)...":
@@ -1894,7 +1893,6 @@ export const en: Record<string, string> = {
   Beta: "Beta",
   "Create your first purchase order to track incoming stock and supplier commitments.":
     "Create your first purchase order to track incoming stock and supplier commitments.",
-  "Loading sales...": "Loading sales...",
   Greek: "Greek",
   English: "English",
   "Greek (Ελληνικά)": "Greek (Ελληνικά)",
@@ -2304,8 +2302,6 @@ export const en: Record<string, string> = {
   "Quarter 2": "Quarter 2",
   "Quarter 3": "Quarter 3",
   "Quarter 4": "Quarter 4",
-  "Covers recorded customer sales for the selected quarter. VAT is derived from gross (VAT-inclusive) line totals.":
-    "Covers recorded customer sales for the selected quarter. VAT is derived from gross (VAT-inclusive) line totals.",
   "VAT rate": "VAT rate",
   "Needs attention": "Needs attention",
   "All clear — nothing needs your attention.":
@@ -2753,7 +2749,6 @@ export const en: Record<string, string> = {
   Receivables: "Receivables",
   "over 90 days": "over 90 days",
   open: "open",
-  oldest: "oldest",
   d: "d",
   Replenish: "Replenish",
   "Creating…": "Creating…",
@@ -2961,7 +2956,6 @@ export const en: Record<string, string> = {
   "Raw rows for a spreadsheet": "Raw rows for a spreadsheet",
   "Only saved reports can be exported": "Only saved reports can be exported",
   "Save a report first to export it.": "Save a report first to export it.",
-  "Exporting…": "Exporting…",
   Collapse: "Collapse",
   Expand: "Expand",
   "Your report is available in the saved list.":
@@ -3513,4 +3507,21 @@ export const en: Record<string, string> = {
   "New Window": "New Window",
   "Open Business File…": "Open Business File…",
   "Quit": "Quit",
+  "A numbered note for the goods of this sale, to travel with them.": "A numbered note for the goods of this sale, to travel with them.",
+  "The receipts and invoices you issued for this sale outside the app.": "The receipts and invoices you issued for this sale outside the app.",
+  "Removes the sale from the ledger. You confirm before anything is deleted.": "Removes the sale from the ledger. You confirm before anything is deleted.",
+  "Sale actions": "Sale actions",
+  "Documents": "Documents",
+  "Tax group and note": "Tax group and note",
+  "More actions": "More actions",
+  "Open sales": "Open sales",
+  "Oldest (days)": "Oldest (days)",
+  "Aging by customer": "Aging by customer",
+  "Nothing outstanding": "Nothing outstanding",
+  "Sales recorded as unpaid or partially paid are listed here until they are settled.": "Sales recorded as unpaid or partially paid are listed here until they are settled.",
+  "Tax summary": "Tax summary",
+  "Transactions": "Transactions",
+  "Collected by quarter": "Collected by quarter",
+  "Sales by day": "Sales by day",
+  "Tax is added up from each sale line as it was saved.": "Tax is added up from each sale line as it was saved.",
 };

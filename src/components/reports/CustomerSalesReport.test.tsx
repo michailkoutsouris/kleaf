@@ -76,7 +76,7 @@ describe("CustomerSalesReport", () => {
     setLanguage("en");
   });
 
-  it("shows sale notes as persistent secondary text in the customer row entry", () => {
+  it("shows a sale's notes in its row, in their own column, with nothing to click", () => {
     render(
       <CustomerSalesReport
         customers={CUSTOMERS_FIXTURES}
@@ -85,7 +85,7 @@ describe("CustomerSalesReport", () => {
     );
 
     expect(screen.getByText("Morning sale")).toBeInTheDocument();
-    expect(screen.queryByText("Notes")).not.toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Notes" })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /notes/i }),
     ).not.toBeInTheDocument();
@@ -108,6 +108,32 @@ describe("CustomerSalesReport", () => {
     );
 
     expect(onSendForInvoicing).toHaveBeenCalledWith(SALES_FIXTURES[0]);
+  });
+
+  it("keeps a sale's rarer actions behind one More actions button", async () => {
+    const user = userEvent.setup();
+    const onMoreActions = vi.fn();
+
+    render(
+      <CustomerSalesReport customers={CUSTOMERS_FIXTURES} sales={SALES_FIXTURES} onEditSale={vi.fn()} onSendForInvoicing={vi.fn()} onMoreActions={onMoreActions} />,
+    );
+
+    // Three row actions at most: nothing else sits in the row.
+    expect(screen.queryByRole("button", { name: "Delete sale" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(onMoreActions).toHaveBeenCalledWith(SALES_FIXTURES[0]);
+  });
+
+  it("marks only a sale that is still owed", () => {
+    render(
+      <CustomerSalesReport
+        customers={CUSTOMERS_FIXTURES}
+        sales={[SALES_FIXTURES[0], { ...SALES_FIXTURES[0], id: "SAL-AAAABBBC", paymentStatus: "unpaid" }]}
+      />,
+    );
+
+    expect(screen.getAllByText("Unpaid")).toHaveLength(1);
+    expect(screen.queryByText("Paid")).not.toBeInTheDocument();
   });
 
   it("expands a sale into its product line table from the leading control", async () => {

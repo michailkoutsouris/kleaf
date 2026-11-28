@@ -915,8 +915,6 @@ export const el: Record<string, string> = {
   "Quarter 2": "2ο Τρίμηνο",
   "Quarter 3": "3ο Τρίμηνο",
   "Quarter 4": "4ο Τρίμηνο",
-  "Covers recorded customer sales for the selected quarter. VAT is derived from gross (VAT-inclusive) line totals.":
-    "Καλύπτει τις καταχωρημένες πωλήσεις πελατών για το επιλεγμένο τρίμηνο. Ο ΦΠΑ υπολογίζεται από τα μεικτά (με ΦΠΑ) σύνολα γραμμών.",
   "VAT rate": "Συντελεστής ΦΠΑ",
   // ── New feature strings (2026-07): reminders, receivables, recurring
   //    expenses, receive-now, CSV/VAT, products/services advanced ──
@@ -1758,7 +1756,6 @@ export const el: Record<string, string> = {
   Role: "Ρόλος",
   "SKU is required": "Το SKU είναι υποχρεωτικό",
   "Sale ID": "ID Πώλησης",
-  "Sale total for": "Σύνολο πώλησης για",
   Save: "Αποθήκευση",
   "Search by notes or batch number...":
     "Αναζήτηση με σημειώσεις ή αριθμό παρτίδας...",
@@ -2315,7 +2312,6 @@ export const el: Record<string, string> = {
   Receivables: "Απαιτήσεις",
   "over 90 days": "άνω των 90 ημερών",
   open: "ανοιχτές",
-  oldest: "παλαιότερη",
   d: "η",
   Replenish: "Αναπλήρωση",
   "Creating…": "Δημιουργία…",
@@ -2796,7 +2792,6 @@ export const el: Record<string, string> = {
   Beta: "Beta",
   "Create your first purchase order to track incoming stock and supplier commitments.":
     "Δημιουργήστε την πρώτη σας παραγγελία αγοράς για να παρακολουθείτε εισερχόμενο stock και δεσμεύσεις προμηθευτών.",
-  "Loading sales...": "Φόρτωση πωλήσεων...",
   Greek: "Ελληνικά",
   English: "Αγγλικά",
   "Greek (Ελληνικά)": "Ελληνικά (Greek)",
@@ -3024,7 +3019,6 @@ export const el: Record<string, string> = {
     "Μόνο αποθηκευμένες αναφορές μπορούν να εξαχθούν",
   "Save a report first to export it.":
     "Αποθηκεύστε πρώτα μια αναφορά για να την εξάγετε.",
-  "Exporting…": "Εξαγωγή…",
   Collapse: "Σύμπτυξη",
   Expand: "Ανάπτυξη",
   "Your report is available in the saved list.":
@@ -3585,4 +3579,21 @@ export const el: Record<string, string> = {
   "New Window": "Νέο παράθυρο",
   "Open Business File…": "Άνοιγμα αρχείου επιχείρησης…",
   "Quit": "Έξοδος",
+  "A numbered note for the goods of this sale, to travel with them.": "Αριθμημένο δελτίο για τα εμπορεύματα αυτής της πώλησης, που τα συνοδεύει.",
+  "The receipts and invoices you issued for this sale outside the app.": "Οι αποδείξεις και τα τιμολόγια που εκδώσατε για αυτή την πώληση εκτός εφαρμογής.",
+  "Removes the sale from the ledger. You confirm before anything is deleted.": "Αφαιρεί την πώληση από το καθολικό. Επιβεβαιώνετε πριν διαγραφεί οτιδήποτε.",
+  "Sale actions": "Ενέργειες πώλησης",
+  "Documents": "Παραστατικά",
+  "Tax group and note": "Ομάδα φόρου και σημείωση",
+  "More actions": "Περισσότερες ενέργειες",
+  "Open sales": "Ανοιχτές πωλήσεις",
+  "Oldest (days)": "Παλαιότερη (ημέρες)",
+  "Aging by customer": "Ενηλικίωση ανά πελάτη",
+  "Nothing outstanding": "Κανένα ανεξόφλητο υπόλοιπο",
+  "Sales recorded as unpaid or partially paid are listed here until they are settled.": "Οι πωλήσεις που καταχωρίζονται ως ανεξόφλητες ή μερικώς εξοφλημένες εμφανίζονται εδώ μέχρι να εξοφληθούν.",
+  "Tax summary": "Σύνοψη φόρου",
+  "Transactions": "Συναλλαγές",
+  "Collected by quarter": "Εισπράξεις ανά τρίμηνο",
+  "Sales by day": "Πωλήσεις ανά ημέρα",
+  "Tax is added up from each sale line as it was saved.": "Ο φόρος αθροίζεται από κάθε γραμμή πώλησης όπως αποθηκεύτηκε.",
 };
