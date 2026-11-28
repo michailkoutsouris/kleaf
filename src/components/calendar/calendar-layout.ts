@@ -102,7 +102,8 @@ const CALENDAR_EVENT_FALLBACK_TEXT_PX = 7.6;
 const CALENDAR_EVENT_INLINE_PADDING = 96;
 const CALENDAR_EVENT_GAP = 8;
 const CALENDAR_EVENT_OUTER_PADDING = 48;
-const CALENDAR_BASE_SLOT_HEIGHT = 48;
+// A half-hour slot at rest (1.75rem in index.css).
+const CALENDAR_BASE_SLOT_HEIGHT = 28;
 function clampNumber(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
