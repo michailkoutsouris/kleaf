@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import CoreSupplierDialog from "@/components/bills/CoreSupplierDialog";
 import { ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
@@ -8,7 +8,7 @@ import {
   DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Plus, Save, Wallet, X } from "@/components/ui/phosphor-icons";
+import { Switch } from "@/components/ui/switch";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
@@ -59,7 +60,12 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [billDate, setBillDate] = useState("");
+  // A new bill can be recorded as paid in the same step; a saved one changes payment under "Manage payment".
+  const [paidNow, setPaidNow] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Shown under the field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<{ supplier?: string; amount?: string; date?: string }>({});
+  const formRef = useRef<HTMLFormElement>(null);
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
 
@@ -67,6 +73,8 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     if (!open) {
       return;
     }
+    setErrors({});
+    setPaidNow(false);
 
     if (bill) {
       setSupplierId(String(bill.supplierId));
@@ -84,22 +92,24 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     setBillDate(businessToday());
   }, [bill, open]);
 
-  const handleSaveBill = async () => {
-    if (!supplierId || !amount || !billDate) {
-      toast({
-        title: t("Validation error"),
-        description: t("Please fill in all required fields"),
-        variant: "destructive",
-      });
+  const handleSaveBill = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const amt = sanitizeNumber(amount);
+    const refused = {
+      supplier: supplierId ? undefined : t("Supplier is required"),
+      amount: !amount ? t("Amount is required") : amt > 0 ? undefined : t("Amount must be greater than 0"),
+      date: billDate ? undefined : t("Bill date is required"),
+    };
+    setErrors(refused);
+    if (refused.supplier || refused.amount || refused.date) {
+      const first = refused.supplier ? "#supplier" : refused.amount ? "#amount" : "#bill-date button";
+      formRef.current?.querySelector<HTMLElement>(first)?.focus();
       return;
     }
 
-    // Payment is managed only via "Manage payment" (sidecar) — this dialog never
-    // writes payment. Validate the invoice fields with a schema-consistent unpaid
-    // stand-in, then save with { skipPayment } so the server's payment stays
-    // authoritative (a brand-new bill defaults to unpaid).
-    const amt = sanitizeNumber(amount);
-
+    // A saved bill's payment is managed only via "Manage payment" (sidecar):
+    // editing never writes payment, so the server's payment stays authoritative.
+    // Validate the invoice fields with a schema-consistent unpaid stand-in.
     const validation = validateInput(billSchema, {
       supplierId,
       date: billDate,
@@ -123,8 +133,8 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       // this as a create. The canonical purchase-order mutation then allocates
       // a stable public id server-side; the prior `id: bill?.id || 0` produced
       // `id: "0"` on submit, which hit `Invalid public ID at normalizePublicId`.
-      // status/paidAmount here are only to satisfy the `Bill` type — skipPayment
-      // keeps them off the wire.
+      // An edit's status/paidAmount only satisfy the `Bill` type: skipPayment
+      // keeps them off the wire. A new bill is unpaid unless marked paid here.
       const billData: Bill = bill
         ? {
             id: bill.id,
@@ -141,13 +151,13 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
             supplierId,
             name: name.trim() || undefined,
             amount: validation.data.amount,
-            status: "unpaid",
-            paidAmount: 0,
+            status: paidNow ? "paid" : "unpaid",
+            paidAmount: paidNow ? validation.data.amount : 0,
             date: validation.data.date,
             createdAt: new Date().toISOString(),
           } as Bill);
 
-      await saveBill(billData, { skipPayment: true });
+      await saveBill(billData, bill || !paidNow ? { skipPayment: true } : undefined);
       toast({
         title: bill ? t("Bill updated") : t("Bill created"),
         description: t("The bill has been saved successfully."),
@@ -208,93 +218,131 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       actions={sidecarActions}
     >
       <FormDialogShell
-        contentClassName="max-w-xl"
+        contentClassName="max-w-2xl"
         title={bill ? t("Edit Bill") : t("Add Bill")}
       >
-
-        <div className="space-y-4">
-          {bill?.hasItemLines ? null : (
+        {/* noValidate: the fields report their own errors, in the interface language. */}
+        <form ref={formRef} onSubmit={handleSaveBill} noValidate>
+          <FieldSection title={t("Details")}>
             <Field>
-              <FieldLabel htmlFor="bill-name">{t("Name")}</FieldLabel>
-              <Input
-                id="bill-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t("e.g. Office rent")}
-              />
+              <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="korvin-dialog-required">*</span></FieldLabel>
+              <Select
+                value={supplierId}
+                onValueChange={(value) => {
+                  setSupplierId(value);
+                  if (errors.supplier) setErrors((current) => ({ ...current, supplier: undefined }));
+                }}
+              >
+                <SelectTrigger
+                  id="supplier"
+                  aria-required="true"
+                  aria-invalid={errors.supplier ? true : undefined}
+                  aria-describedby={errors.supplier ? "supplier-error" : undefined}
+                >
+                  <SelectValue placeholder={t("Select supplier")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {allSuppliers.map((supplier) => (
+                    <SelectItem
+                      key={supplier.id}
+                      value={String(supplier.id)}
+                    >
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.supplier && <FieldError id="supplier-error">{errors.supplier}</FieldError>}
             </Field>
-          )}
-          <Field>
-            <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="korvin-dialog-required">*</span></FieldLabel>
-            <Select
-              value={supplierId}
-              onValueChange={setSupplierId}
-            >
-              <SelectTrigger id="supplier">
-                <SelectValue placeholder={t("Select supplier")} />
-              </SelectTrigger>
-              <SelectContent>
-                {allSuppliers.map((supplier) => (
-                  <SelectItem
-                    key={supplier.id}
-                    value={String(supplier.id)}
-                  >
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+            {bill?.hasItemLines ? null : (
+              <Field>
+                <FieldLabel htmlFor="bill-name">{t("Name")}</FieldLabel>
+                <Input
+                  id="bill-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t("e.g. Office rent")}
+                />
+              </Field>
+            )}
+          </FieldSection>
 
-          <DatePickerField
-            label={t("Bill Date")}
-            valueType="string"
-            value={billDate}
-            onChange={setBillDate}
-            disabledDates={(date) => date > new Date()}
-            required
-          />
+          <FieldSection title={t("Amount")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="amount">{t("Amount")} <span className="korvin-dialog-required">*</span></FieldLabel>
+                <MoneyInput
+                  id="amount"
+                  currencyCode={organizationCurrency}
+                  value={amount}
+                  onChange={(event) => {
+                    setAmount(event.target.value);
+                    if (errors.amount) setErrors((current) => ({ ...current, amount: undefined }));
+                  }}
+                  min="0"
+                  step="0.01"
+                  disabled={Boolean(bill?.hasItemLines)}
+                  aria-required="true"
+                  aria-invalid={errors.amount ? true : undefined}
+                  aria-describedby={errors.amount ? "amount-error" : bill?.hasItemLines ? "amount-help" : undefined}
+                />
+                {errors.amount && <FieldError id="amount-error">{errors.amount}</FieldError>}
+              </Field>
 
-          <Field>
-            <FieldLabel htmlFor="amount">{t("Amount")} <span className="korvin-dialog-required">*</span></FieldLabel>
-            <MoneyInput
-              id="amount"
-              currencyCode={organizationCurrency}
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              min="0"
-              step="0.01"
-              disabled={Boolean(bill?.hasItemLines)}
-            />
+              <div id="bill-date">
+                <DatePickerField
+                  label={t("Bill Date")}
+                  valueType="string"
+                  value={billDate}
+                  onChange={(value) => {
+                    setBillDate(value);
+                    if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
+                  }}
+                  disabledDates={(date) => date > new Date()}
+                  required
+                />
+                {errors.date && <FieldError className="mt-1.5">{errors.date}</FieldError>}
+              </div>
+            </div>
             {bill?.hasItemLines ? (
-              <p className="text-xs text-muted-foreground">
+              <p id="amount-help" className="text-xs text-muted-foreground">
                 {t(
                   "Amount is managed from Suppliers & Orders for item-based orders.",
                 )}
               </p>
             ) : null}
-          </Field>
-        </div>
+          </FieldSection>
 
-        <FormDialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={saving}
-          >
-            <X />
-            {t("Cancel")}
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSaveBill}
-            disabled={saving}
-          >
-            {bill ? <Save /> : <Plus />}
-            {saving ? t("Saving...") : bill ? t("Update Bill") : t("Add Bill")}
-          </Button>
-        </FormDialogFooter>
+          {bill ? null : (
+            <FieldSection title={t("Payment")}>
+              <Field className="flex-row items-center justify-between gap-4">
+                <div className="min-w-0 space-y-0.5">
+                  <FieldLabel htmlFor="bill-paid" className="cursor-pointer">{t("Mark as paid")}</FieldLabel>
+                  <p id="bill-paid-help" className="text-xs text-muted-foreground">
+                    {t("Turn on for a bill you have already paid in full. Leave off to track it as unpaid.")}
+                  </p>
+                </div>
+                <Switch id="bill-paid" checked={paidNow} onCheckedChange={setPaidNow} aria-describedby="bill-paid-help" />
+              </Field>
+            </FieldSection>
+          )}
+
+          <FormDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={saving}
+            >
+              <X />
+              {t("Cancel")}
+            </Button>
+            <Button type="submit" loading={saving}>
+              {bill ? <Save /> : <Plus />}
+              {bill ? t("Update Bill") : t("Add Bill")}
+            </Button>
+          </FormDialogFooter>
+        </form>
       </FormDialogShell>
     </DialogSidecarHost>
   );

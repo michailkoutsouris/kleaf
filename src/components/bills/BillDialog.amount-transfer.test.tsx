@@ -193,7 +193,7 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     expect(amountInput).toHaveValue(null);
   });
 
-  it("blocks save when amount or supplier is missing (no NaN payload)", async () => {
+  it("blocks save when amount or supplier is missing (no NaN payload) and says so under each field", async () => {
     saveBill.mockReset();
     toast.mockReset();
     const user = userEvent.setup();
@@ -208,9 +208,45 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     // No supplier, no amount.
     await user.click(screen.getByRole("button", { name: /^add bill$/i }));
     expect(saveBill).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: expect.stringMatching(/validation/i) }),
-    );
+    const supplier = screen.getByRole("combobox", { name: /supplier/i });
+    expect(supplier).toHaveAttribute("aria-invalid", "true");
+    expect(supplier).toHaveAccessibleDescription("Supplier is required");
+    expect(supplier).toHaveFocus();
+    expect(screen.getByLabelText(/^amount/i)).toHaveAccessibleDescription("Amount is required");
+
+    // Correcting a field clears its message.
+    await user.type(screen.getByLabelText(/^amount/i), "5");
+    expect(screen.getByLabelText(/^amount/i)).not.toHaveAttribute("aria-invalid");
+  });
+
+  // An edit never writes payment (it is managed under "Manage payment"); a new
+  // bill is unpaid unless it is marked paid in the same step.
+  it("saves a new bill as paid in full when it is marked paid, and leaves payment alone otherwise", async () => {
+    saveBill.mockReset().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={undefined} />);
+
+    await user.click(screen.getByRole("combobox", { name: /supplier/i }));
+    await user.click(await screen.findByRole("option", { name: /^mike$/i }));
+    await user.type(screen.getByLabelText(/^amount/i), "75");
+    await user.click(screen.getByRole("switch", { name: /mark as paid/i }));
+    await user.click(screen.getByRole("button", { name: /^add bill$/i }));
+
+    await waitFor(() => expect(saveBill).toHaveBeenCalledTimes(1));
+    expect(saveBill.mock.calls[0][0]).toMatchObject({ amount: 75, status: "paid", paidAmount: 75 });
+    expect(saveBill.mock.calls[0][1]).toBeUndefined();
+  });
+
+  it("offers no payment switch on a saved bill and keeps its payment off the wire", async () => {
+    saveBill.mockReset().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={baseBill} />);
+
+    expect(screen.queryByRole("switch")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^update bill$/i }));
+
+    await waitFor(() => expect(saveBill).toHaveBeenCalledTimes(1));
+    expect(saveBill.mock.calls[0][1]).toEqual({ skipPayment: true });
   });
 });
 

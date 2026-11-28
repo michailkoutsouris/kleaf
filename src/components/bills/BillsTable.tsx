@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -9,18 +9,11 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import {
-  Eye,
-  Pencil,
-  Wallet,
-  Trash2,
-} from "@/components/ui/phosphor-icons";
+import { Pencil, Wallet, Trash2 } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
-import { ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
+import { BillStatusBadge, ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { Badge } from "@/components/ui/badge";
-import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -30,12 +23,10 @@ import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import {
   DataTableAmountText,
-  DataTableCodeText,
   DataTableDateText,
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatLocale } from "@/lib/formats";
@@ -47,6 +38,9 @@ interface BillsTableProps {
   bills: Bill[];
   suppliers: Supplier[];
   isLoading?: boolean;
+  /** The ledger could not be loaded: the reason, shown in the table with Try again. */
+  error?: ReactNode;
+  onRetry?: () => void;
   onEdit: (bill: Bill) => void;
   onUpdate: () => void;
 }
@@ -57,7 +51,10 @@ const parseDateString = (dateStr: string): string | null => {
   return match ? match[0] : null;
 };
 
-const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: BillsTableProps) => {
+// The list recipe (DESIGN.md): single-line rows that open the bill, three row
+// actions at most, and every state drawn by the table. The page owns the
+// zero state (no bills at all) and the Add Bill action.
+const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, onUpdate }: BillsTableProps) => {
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -65,6 +62,8 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
     billId: string | number | null;
   }>({ open: false, billId: null });
   const [isDeleting, setIsDeleting] = useState(false);
+  // The row being deleted steps back at once and stays so until the ledger is read again.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   const [detailBillId, setDetailBillId] = useState<string | number | null>(
     null,
   );
@@ -120,18 +119,6 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
     [locale]
   );
 
-  const getStatusBadge = (status: Bill["status"]) => {
-    if (status === "paid") {
-      return <Badge variant="success">{t("PAID")}</Badge>;
-    }
-
-    if (status === "partially_paid") {
-      return <Badge variant="warning">{t("PARTIALLY PAID")}</Badge>;
-    }
-
-    return <Badge variant="destructive">{t("UNPAID")}</Badge>;
-  };
-
   const handleDeleteClick = (id: string | number) => {
     setDeleteDialog({ open: true, billId: id });
   };
@@ -144,16 +131,18 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
     if (!deleteDialog.billId) return;
 
     setIsDeleting(true);
+    setPendingRowIds(new Set([String(deleteDialog.billId)]));
     try {
       await deleteBill(deleteDialog.billId);
       toast({
         title: t("Bill removed"),
-        description: t("The entry has been removed from Core successfully."),
+        description: t("The bill has been removed from the expense ledger."),
       });
       setDeleteDialog({ open: false, billId: null });
       onUpdate();
     } catch (error) {
       console.error("Error deleting bill:", error);
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete"),
         description: t("Failed to delete bill. Please try again."),
@@ -174,24 +163,16 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
         ),
         cell: ({ row }) => {
           const bill = row.original;
-          return bill.hasItemLines ? (
-            <div className="min-w-0">
-              <DataTablePrimaryText>
-                {t("From orders")}
+          const code = String(bill.id);
+          const title = bill.hasItemLines ? t("From orders") : bill.name && bill.name !== code ? bill.name : null;
+          // One line: the bill's title, then its code; a bill with no title is listed by its code.
+          return (
+            <span className="flex min-w-0 items-baseline gap-2">
+              <DataTablePrimaryText data-row-primary className={title ? undefined : "font-mono"}>
+                {title ?? code}
               </DataTablePrimaryText>
-              <DataTableSecondaryText>{String(bill.id)}</DataTableSecondaryText>
-            </div>
-          ) : bill.name && bill.name !== String(bill.id) ? (
-            <div className="min-w-0">
-              <DataTablePrimaryText>
-                {bill.name}
-              </DataTablePrimaryText>
-              <DataTableSecondaryText>{String(bill.id)}</DataTableSecondaryText>
-            </div>
-          ) : (
-            <DataTableCodeText>
-              {String(bill.id)}
-            </DataTableCodeText>
+              {title ? <DataTableSecondaryText className="font-mono">{code}</DataTableSecondaryText> : null}
+            </span>
           );
         },
         filterFn: (row, _columnId, value) => {
@@ -238,9 +219,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
           <DataTableColumnHeader column={column} label={t("Supplier")} />
         ),
         cell: ({ row }) => (
-          <DataTablePrimaryText>
-            {getSupplierName(row.original.supplierId)}
-          </DataTablePrimaryText>
+          <span className="block max-w-[16rem] truncate">{getSupplierName(row.original.supplierId)}</span>
         ),
         sortingFn: (a, b) =>
           getSupplierName(a.original.supplierId).localeCompare(
@@ -296,7 +275,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Status")} />
         ),
-        cell: ({ row }) => getStatusBadge(row.original.status),
+        cell: ({ row }) => <BillStatusBadge status={row.original.status} />,
         filterFn: arrIncludesExact,
         meta: {
           label: t("Payment status"),
@@ -349,46 +328,31 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
           const bill = row.original;
           return (
             <div
-              className="flex items-center justify-end gap-1"
+              className="flex items-center justify-end gap-0.5"
               onClick={(event) => event.stopPropagation()}
             >
               <DataTableIconActionButton
-                onClick={() => setDetailBillId(bill.id)}
-                aria-label={t("View")}
-                title={t("View")}
+                onClick={() => setActionsBillId(bill.id)}
+                aria-label={t("Manage payment")}
               >
-                <Eye className="h-4 w-4" />
+                <Wallet className="h-4 w-4" />
               </DataTableIconActionButton>
-              <>
-                <DataTableIconActionButton
-                  onClick={() => setActionsBillId(bill.id)}
-                  aria-label={t("Manage payment")}
-                  title={t("Manage payment")}
-                >
-                  <Wallet className="h-4 w-4" />
-                </DataTableIconActionButton>
-                <DataTableIconActionButton
-                  onClick={() => onEdit(bill)}
-                  aria-label={t("Edit Bill")}
-                  title={t("Edit")}
-                >
-                  <Pencil className="h-4 w-4" />
-                </DataTableIconActionButton>
-                <DataTableIconActionButton
-                  tone="danger"
-                  onClick={() => handleDeleteClick(bill.id)}
-                  aria-label={t("Delete Bill")}
-                  title={t("Delete")}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </DataTableIconActionButton>
-              </>
+              <DataTableIconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
+                <Pencil className="h-4 w-4" />
+              </DataTableIconActionButton>
+              <DataTableIconActionButton
+                tone="danger"
+                onClick={() => handleDeleteClick(bill.id)}
+                aria-label={t("Delete Bill")}
+              >
+                <Trash2 className="h-4 w-4" />
+              </DataTableIconActionButton>
             </div>
           );
         },
         enableSorting: false,
         enableHiding: false,
-        size: 176,
+        size: 112,
       },
     ],
     [
@@ -405,7 +369,8 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
     columns,
     getRowId: (row) => String(row.id),
     initialState: {
-      columnVisibility: { type: false },
+      // Amount, balance and status tell a bill's payment; what was paid is one click away in Columns.
+      columnVisibility: { type: false, paidAmount: false },
       pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
       // Actions stay visible while the table scrolls horizontally.
       columnPinning: { right: ["actions"] },
@@ -418,31 +383,15 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (isLoading) {
-    return (
-      <div className="py-8 text-center text-sm text-muted-foreground">
-        {t("Loading...")}
-      </div>
-    );
-  }
-
-  if (bills.length === 0) {
-    return (
-      <DataTableZeroState
-        icon={<StaticModuleIcon module="invoicing" className="h-10 w-10" />}
-        title={t("No bills yet")}
-        description={t(
-          "Add your first bill to start tracking payables, due dates and balances.",
-        )}
-      />
-    );
-  }
-
   return (
     <>
       <DataTable
         table={table}
         summaryLabel={t("bills")}
+        loading={isLoading}
+        error={error}
+        onRetry={onRetry}
+        pendingRowIds={pendingRowIds}
         onRowClick={(bill) => setDetailBillId(bill.id)}
       >
         <DataTableToolbar table={table} />
@@ -451,7 +400,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, onEdit, onUpdate }: B
       <DeleteConfirmDialog
         open={deleteDialog.open}
         title={t("Delete Bill")}
-        description={t("This entry will be deleted if it is still a draft. Otherwise it will be cancelled and removed from Core.")}
+        description={t("This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.")}
         onConfirm={handleDeleteConfirm}
         onCancel={handleDeleteCancel}
         isLoading={isDeleting}

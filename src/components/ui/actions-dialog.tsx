@@ -198,7 +198,7 @@ export function ActionsDialog({
             <X />
             {cancelLabel ?? t("Cancel")}
           </Button>
-          <Button type="button" onClick={onSubmit} disabled={!canSubmit}>
+          <Button type="button" onClick={onSubmit} disabled={!canSubmit} loading={busy}>
             {submitIcon ?? <Check />}
             {submitLabel ?? t("Apply")}
           </Button>

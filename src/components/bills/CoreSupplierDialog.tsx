@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { Plus, Save, X } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { businessCountryAlpha2 } from "@/lib/business-countries";
@@ -37,11 +37,15 @@ const CoreSupplierDialog = ({
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Shown under the field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<{ name?: string; taxId?: string; email?: string }>({});
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (!open) {
       return;
     }
+    setErrors({});
 
     if (supplier) {
       setName(supplier.name);
@@ -57,14 +61,29 @@ const CoreSupplierDialog = ({
     setEmail("");
   }, [open, supplier]);
 
-  const dialogTitle = useMemo(
-    () => (isEditMode ? t("Edit Supplier") : t("Add Supplier")),
-    [isEditMode]
-  );
-
-  const handleSave = async () => {
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
     const sanitizedPhone = sanitizeText(phone, 30);
     const sanitizedEmail = sanitizeEmail(email, 255);
+
+    // An existing supplier's name and tax ID are fixed here, so only its contact fields can be wrong.
+    const refused = {
+      name: isEditMode
+        ? undefined
+        : !name.trim()
+          ? t("Supplier name is required")
+          : name.trim().length < 2
+            ? t("Supplier name must be at least 2 characters")
+            : undefined,
+      taxId: isEditMode || sanitizeTaxId(taxId).length >= 6 ? undefined : t("Tax ID must be at least 6 characters"),
+      email: !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? undefined : t("Invalid email format"),
+    };
+    setErrors(refused);
+    if (refused.name || refused.taxId || refused.email) {
+      const first = refused.name ? "#coreSupplierName" : refused.taxId ? "#coreSupplierTaxId" : "#coreSupplierEmail";
+      formRef.current?.querySelector<HTMLElement>(first)?.focus();
+      return;
+    }
 
     if (isEditMode && supplier) {
       const validation = validateInput(supplierEditSchema, {
@@ -164,90 +183,108 @@ const CoreSupplierDialog = ({
       }}
     >
       <FormDialogShell
-        title={dialogTitle}
-        contentClassName="max-w-xl"
+        title={isEditMode ? t("Edit Supplier") : t("Add Supplier")}
+        contentClassName="max-w-2xl"
       >
+        {/* noValidate: the fields report their own errors, in the interface language. */}
+        <form ref={formRef} onSubmit={handleSave} noValidate>
+          <FieldSection title={t("Details")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="coreSupplierName">
+                  {t("Supplier Name")} <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <Input
+                  id="coreSupplierName"
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
+                  }}
+                  maxLength={100}
+                  placeholder={t("Enter supplier name")}
+                  disabled={isEditMode}
+                  aria-required="true"
+                  aria-invalid={errors.name ? true : undefined}
+                  aria-describedby={errors.name ? "coreSupplierName-error" : undefined}
+                />
+                {errors.name && <FieldError id="coreSupplierName-error">{errors.name}</FieldError>}
+              </Field>
 
-        <div className="space-y-4">
-          <Field>
-            <FieldLabel htmlFor="coreSupplierName">
-              {t("Supplier Name")} <span className="korvin-dialog-required">*</span>
-            </FieldLabel>
-            <Input
-              id="coreSupplierName"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={100}
-              placeholder={t("Enter supplier name")}
-              disabled={isEditMode}
-              required
-            />
-          </Field>
+              <Field>
+                <FieldLabel htmlFor="coreSupplierTaxId">
+                  {t("Tax ID")} <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <Input
+                  id="coreSupplierTaxId"
+                  value={taxId}
+                  onChange={(event) => {
+                    setTaxId(event.target.value);
+                    if (errors.taxId) setErrors((current) => ({ ...current, taxId: undefined }));
+                  }}
+                  maxLength={30}
+                  placeholder={t("Enter tax ID")}
+                  disabled={isEditMode}
+                  aria-required="true"
+                  aria-invalid={errors.taxId ? true : undefined}
+                  aria-describedby={errors.taxId ? "coreSupplierTaxId-error" : undefined}
+                />
+                {errors.taxId && <FieldError id="coreSupplierTaxId-error">{errors.taxId}</FieldError>}
+              </Field>
+            </div>
+          </FieldSection>
 
-          <Field>
-            <FieldLabel htmlFor="coreSupplierTaxId">
-              {t("Tax ID")} <span className="korvin-dialog-required">*</span>
-            </FieldLabel>
-            <Input
-              id="coreSupplierTaxId"
-              value={taxId}
-              onChange={(event) => setTaxId(event.target.value)}
-              maxLength={30}
-              placeholder={t("Enter tax ID")}
-              disabled={isEditMode}
-              required
-            />
-          </Field>
+          <FieldSection title={t("Contact Details")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="coreSupplierPhone">
+                  {t("Phone")}
+                </FieldLabel>
+                <PhoneInput
+                  id="coreSupplierPhone"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  placeholder={t("Phone number")}
+                  defaultCountry={businessCountryAlpha2()}
+                />
+              </Field>
 
-          <Field>
-            <FieldLabel htmlFor="coreSupplierPhone">
-              {t("Phone")}
-            </FieldLabel>
-            <PhoneInput
-              id="coreSupplierPhone"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder={t("Phone number")}
-              defaultCountry={businessCountryAlpha2()}
-            />
-          </Field>
+              <Field>
+                <FieldLabel htmlFor="coreSupplierEmail">{t("Email")}</FieldLabel>
+                <Input
+                  id="coreSupplierEmail"
+                  type="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+                  }}
+                  placeholder={t("Enter email address")}
+                  maxLength={255}
+                  aria-invalid={errors.email ? true : undefined}
+                  aria-describedby={errors.email ? "coreSupplierEmail-error" : undefined}
+                />
+                {errors.email && <FieldError id="coreSupplierEmail-error">{errors.email}</FieldError>}
+              </Field>
+            </div>
+          </FieldSection>
 
-          <Field>
-            <FieldLabel htmlFor="coreSupplierEmail">{t("Email")}</FieldLabel>
-            <Input
-              id="coreSupplierEmail"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder={t("Enter email address")}
-              maxLength={255}
-            />
-          </Field>
-        </div>
-
-        <FormDialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            <X />
-            {t("Cancel")}
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSave}
-            disabled={isSubmitting}
-          >
-            {isEditMode ? <Save /> : <Plus />}
-            {isSubmitting
-              ? t("Saving...")
-              : isEditMode
-              ? t("Update Supplier")
-              : t("Add Supplier")}
-          </Button>
-        </FormDialogFooter>
+          <FormDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
+              <X />
+              {t("Cancel")}
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              {isEditMode ? <Save /> : <Plus />}
+              {isEditMode ? t("Update Supplier") : t("Add Supplier")}
+            </Button>
+          </FormDialogFooter>
+        </form>
       </FormDialogShell>
     </Dialog>
   );
