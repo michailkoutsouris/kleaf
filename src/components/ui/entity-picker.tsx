@@ -31,6 +31,11 @@ interface EntityPickerProps {
   triggerClassName?: string;
   contentClassName?: string;
   align?: "start" | "center" | "end";
+  /** The trigger's id, so a FieldLabel names it and a form can focus it. */
+  id?: string;
+  /** Marks the trigger invalid (red edge) and names the error under it. */
+  invalid?: boolean;
+  describedBy?: string;
 }
 
 const CLEAR_VALUE = "__entity_picker_clear__";
@@ -49,6 +54,9 @@ export function EntityPicker({
   triggerClassName,
   contentClassName,
   align = "start",
+  id,
+  invalid,
+  describedBy,
 }: EntityPickerProps) {
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
@@ -70,11 +78,15 @@ export function EntityPicker({
             type="button"
             variant="outline"
             role="combobox"
+            id={id}
             disabled={disabled}
             aria-expanded={open}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
             className={cn(
               "w-full justify-between font-normal",
               !selected && "text-muted-foreground",
+              invalid && "border-destructive hover:border-destructive",
               triggerClassName,
             )}
           >
