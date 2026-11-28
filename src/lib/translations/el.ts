@@ -41,8 +41,6 @@ export const el: Record<string, string> = {
   "No sales recorded in this quarter.": "Δεν έχουν καταγραφεί πωλήσεις για αυτό το τρίμηνο.",
   "Drag to resize this column. Double-click to auto-fit.": "Σύρετε για αλλαγή μεγέθους αυτής της στήλης. Διπλό κλικ για αυτόματη προσαρμογή.",
   "Drag to resize this row. Double-click to auto-fit.": "Σύρετε για αλλαγή μεγέθους αυτής της γραμμής. Διπλό κλικ για αυτόματη προσαρμογή.",
-  "Drag any divider line to resize a column or row. Double-click a divider to auto-fit that column or row.": "Σύρετε οποιοδήποτε διαχωριστικό για να αλλάξετε το μέγεθος μιας στήλης ή γραμμής. Διπλό κλικ σε ένα διαχωριστικό για αυτόματη προσαρμογή της συγκεκριμένης στήλης ή γραμμής.",
-  "Reset calendar layout": "Επαναφορά διάταξης ημερολογίου",
   "Reset layout": "Επαναφορά διάταξης",
   "quotes": "προσφορές",
   "Supplied products": "Προϊόντα που προμηθεύει",
@@ -661,14 +659,10 @@ export const el: Record<string, string> = {
   "Add your first personnel record with an official ESCO title.":
     "Προσθέστε την πρώτη εγγραφή προσωπικού με επίσημο τίτλο ESCO.",
   "No personnel found": "Δεν βρέθηκε προσωπικό",
-  "Adjust your search or filters.":
-    "Προσαρμόστε την αναζήτηση ή τα φίλτρα σας.",
   "Search personnel": "Αναζήτηση προσωπικού",
   "Official job title library": "Βιβλιοθήκη επίσημων τίτλων",
   "Search ESCO official occupations and start a personnel record with the selected title.":
     "Αναζητήστε επίσημα επαγγέλματα ESCO και ξεκινήστε εγγραφή προσωπικού με τον επιλεγμένο τίτλο.",
-  "Collapse job title library": "Σύμπτυξη βιβλιοθήκης τίτλων",
-  "Expand job title library": "Ανάπτυξη βιβλιοθήκης τίτλων",
   "Search by title, ESCO code or ISCO group":
     "Αναζήτηση ανά τίτλο, κωδικό ESCO ή ομάδα ISCO",
   "job titles": "τίτλους εργασίας",
@@ -676,7 +670,6 @@ export const el: Record<string, string> = {
   "ISCO group": "Ομάδα ISCO",
   "ISCO major group": "Κύρια ομάδα ISCO",
   "ESCO code": "Κωδικός ESCO",
-  "No Tax ID": "Χωρίς ΑΦΜ",
   "Armed forces occupations": "Ένοπλες δυνάμεις",
   Managers: "Διευθυντές",
   Professionals: "Επαγγελματίες",
@@ -713,10 +706,7 @@ export const el: Record<string, string> = {
   "Social Insurance Number": "Αριθμός Κοινωνικής Ασφάλισης",
   "Emergency Contact": "Επαφή Έκτακτης Ανάγκης",
   "Emergency Phone": "Τηλέφωνο Έκτακτης Ανάγκης",
-  Dates: "Ημερομηνίες",
   "Not Set": "Μη Ορισμένο",
-  "No location": "Χωρίς τοποθεσία",
-  "No contact": "Χωρίς επικοινωνία",
   "Personnel record updated successfully":
     "Η εγγραφή προσωπικού ενημερώθηκε με επιτυχία",
   "Personnel record added successfully":
@@ -1559,7 +1549,6 @@ export const el: Record<string, string> = {
   "Delete category": "Διαγραφή κατηγορίας",
   "Delete sale": "Διαγραφή πώλησης",
   "Delete supplier": "Διαγραφή προμηθευτή",
-  "Deleting...": "Διαγραφή...",
   "Description (optional)": "Περιγραφή (προαιρετικό)",
   Details: "Λεπτομέρειες",
   Discontinued: "Καταργημένο",
@@ -2660,7 +2649,6 @@ export const el: Record<string, string> = {
     "Η παραγγελία αγοράς αποθηκεύτηκε επιτυχώς",
   Reservation: "Κράτηση",
   Listing: "Καταχώριση",
-  "No bookings yet": "Δεν υπάρχουν ακόμη κρατήσεις",
   "Add your first booking to start tracking guest stays and revenue.":
     "Προσθέστε την πρώτη σας κράτηση για να αρχίσετε να παρακολουθείτε διαμονές και έσοδα.",
   "No bookings match your search":
@@ -2705,12 +2693,8 @@ export const el: Record<string, string> = {
   "Issued documents": "Εκδοθέντα παραστατικά",
   "Team roster": "Κατάσταση προσωπικού",
   "Sales ledger": "Καθολικό πωλήσεων",
-  "Reservation book": "Βιβλίο κρατήσεων",
   Period: "Περίοδος",
   "Inventory only": "Μόνο απόθεμα",
-  "Loading bookings": "Φόρτωση κρατήσεων",
-  "Booking records are being prepared.":
-    "Προετοιμάζονται οι εγγραφές κρατήσεων.",
   "No customer sales yet": "Δεν υπάρχουν ακόμη πωλήσεις πελατών",
   "Record your first customer sale to unlock transaction history and reporting.":
     "Καταγράψτε την πρώτη σας πώληση πελάτη για να ξεκλειδώσετε ιστορικό συναλλαγών και αναφορές.",
@@ -2720,10 +2704,6 @@ export const el: Record<string, string> = {
   Calendar: "Ημερολόγιο",
   "Plan and review operational dates across every module":
     "Προγραμματίστε και ελέγξτε ημερομηνίες λειτουργιών σε κάθε ενότητα",
-  "Visible Events": "Ορατά Γεγονότα",
-  "All Events": "Όλα τα Γεγονότα",
-  "Upcoming Events": "Επερχόμενα Γεγονότα",
-  "Selected Calendars": "Επιλεγμένα Ημερολόγια",
   "Search events": "Αναζήτηση γεγονότων",
   "Calendar views": "Προβολές ημερολογίου",
   "Show all calendars": "Εμφάνιση όλων των ημερολογίων",
@@ -2746,8 +2726,6 @@ export const el: Record<string, string> = {
     "Κανένα γεγονός δεν ταιριάζει με την τρέχουσα επιλογή ημερολογίων.",
   "Add Event": "Προσθήκη Γεγονότος",
   "Edit Event": "Επεξεργασία Γεγονότος",
-  "Create a calendar event or repeating series.":
-    "Δημιουργήστε ένα γεγονός ημερολογίου ή επαναλαμβανόμενη σειρά.",
   "Event title": "Τίτλος γεγονότος",
   Color: "Χρώμα",
   "All-day event": "Ολοήμερο γεγονός",
@@ -2899,26 +2877,20 @@ export const el: Record<string, string> = {
   // ── Appointment booking (formerly a separate table)
   "Appointment topics": "Θέματα ραντεβού",
   "Appointment topic": "Θέμα ραντεβού",
-  "Available Appointment Topics": "Διαθέσιμα θέματα ραντεβού",
   "Appointment topic enabled": "Το θέμα ραντεβού ενεργοποιήθηκε",
   "Appointment topic disabled": "Το θέμα ραντεβού απενεργοποιήθηκε",
   "Enable appointment topic": "Ενεργοποίηση θέματος ραντεβού",
   "Disable appointment topic": "Απενεργοποίηση θέματος ραντεβού",
-  "Not available for appointments": "Μη διαθέσιμο για ραντεβού",
   "Unable to update appointment topic":
     "Δεν ήταν δυνατή η ενημέρωση του θέματος ραντεβού",
   "This catalog item can now be assigned to staff and offered for appointments.":
     "Αυτό το είδος καταλόγου μπορεί πλέον να ανατεθεί σε προσωπικό και να προσφέρεται για ραντεβού.",
   "This catalog item is no longer available as an appointment topic.":
     "Αυτό το είδος καταλόγου δεν είναι πλέον διαθέσιμο ως θέμα ραντεβού.",
-  "Choose which products and services can be used as appointment topics.":
-    "Επιλέξτε ποια προϊόντα και υπηρεσίες μπορούν να χρησιμοποιηθούν ως θέματα ραντεβού.",
   "No appointment topics yet": "Δεν υπάρχουν ακόμη θέματα ραντεβού",
   "No appointment topics match your search":
     "Κανένα θέμα ραντεβού δεν ταιριάζει στην αναζήτησή σας",
   "Search appointment topics": "Αναζήτηση θεμάτων ραντεβού",
-  "Showing {{current}} of {{total}} appointment topics":
-    "Εμφάνιση {{current}} από {{total}} θέματα ραντεβού",
   "Enable an active appointment topic first.":
     "Ενεργοποιήστε πρώτα ένα ενεργό θέμα ραντεβού.",
   "Staff appointment topics": "Θέματα ραντεβού προσωπικού",
@@ -2941,7 +2913,6 @@ export const el: Record<string, string> = {
     "Δεσμεύστε ένα ή περισσότερα μέλη προσωπικού για ένα εύρος ημερομηνιών, μέρος ημέρας ή επαναλαμβανόμενο μοτίβο.",
   "Choose at least one staff member and a date range.":
     "Επιλέξτε τουλάχιστον ένα μέλος προσωπικού και ένα εύρος ημερομηνιών.",
-  "Closure is incomplete": "Το κλείσιμο δεν είναι πλήρες",
   "Pick a date range": "Επιλέξτε εύρος ημερομηνιών",
   Recurrence: "Επανάληψη",
   "No recurrence": "Χωρίς επανάληψη",
@@ -3193,7 +3164,6 @@ export const el: Record<string, string> = {
   "This staff member is off at that time.": "Αυτό το μέλος του προσωπικού δεν εργάζεται εκείνη την ώρα.",
   "This staff member's topics, prices and durations now apply to the schedule.": "Τα θέματα, οι τιμές και οι διάρκειες αυτού του μέλους του προσωπικού ισχύουν πλέον στο πρόγραμμα.",
   "The staff calendar was updated.": "Το ημερολόγιο του προσωπικού ενημερώθηκε.",
-  "Use the business catalog as the shared topic list for staff schedules.": "Χρησιμοποιήστε τον κατάλογο της επιχείρησης ως κοινή λίστα θεμάτων για τα προγράμματα του προσωπικού.",
   "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "{{label}}: η τιμή δεν φαίνεται έγκυρη. Ελέγξτε για τυπογραφικό λάθος· μπορείτε πάντως να την αποθηκεύσετε.",
 
   // Agent access (local connector, agent grants)
@@ -3564,4 +3534,20 @@ export const el: Record<string, string> = {
   "{{count}} set up, none due": "{{count}} καταχωρισμένα, κανένα σε λήξη",
   "Delete recurring expense?": "Διαγραφή επαναλαμβανόμενου εξόδου;",
   "No more bills will be created from it. The bills it already created stay in the ledger.": "Δεν θα δημιουργούνται πλέον λογαριασμοί από αυτό. Οι λογαριασμοί που έχει ήδη δημιουργήσει παραμένουν στο καθολικό.",
+  "Check-in date is required": "Η ημερομηνία άφιξης είναι υποχρεωτική",
+  "Check-out date is required": "Η ημερομηνία αναχώρησης είναι υποχρεωτική",
+  "Confirmation": "Επιβεβαίωση",
+  "Delete event": "Διαγραφή συμβάντος",
+  "Event": "Συμβάν",
+  "Files": "Αρχεία",
+  "Its events show when the calendar page opens.": "Τα συμβάντα του εμφανίζονται όταν ανοίγει η σελίδα του ημερολογίου.",
+  "Job titles": "Τίτλοι εργασίας",
+  "Nothing scheduled this week.": "Δεν υπάρχει τίποτα προγραμματισμένο αυτή την εβδομάδα.",
+  "One calendar file per calendar.": "Ένα αρχείο ημερολογίου ανά ημερολόγιο.",
+  "Pay": "Αμοιβή",
+  "Pick a start time for the appointment.": "Επιλέξτε ώρα έναρξης για το ραντεβού.",
+  "Shifts": "Βάρδιες",
+  "Team": "Ομάδα",
+  "When": "Πότε",
+  "appointment topics": "θέματα ραντεβού",
 };

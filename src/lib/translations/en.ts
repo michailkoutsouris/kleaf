@@ -415,13 +415,10 @@ export const en: Record<string, string> = {
   "Add your first personnel record with an official ESCO title.":
     "Add your first personnel record with an official ESCO title.",
   "No personnel found": "No personnel found",
-  "Adjust your search or filters.": "Adjust your search or filters.",
   "Search personnel": "Search personnel",
   "Official job title library": "Official job title library",
   "Search ESCO official occupations and start a personnel record with the selected title.":
     "Search ESCO official occupations and start a personnel record with the selected title.",
-  "Collapse job title library": "Collapse job title library",
-  "Expand job title library": "Expand job title library",
   "Search by title, ESCO code or ISCO group":
     "Search by title, ESCO code or ISCO group",
   "job titles": "job titles",
@@ -429,7 +426,6 @@ export const en: Record<string, string> = {
   "ISCO group": "ISCO group",
   "ISCO major group": "ISCO major group",
   "ESCO code": "ESCO code",
-  "No Tax ID": "No Tax ID",
   "Armed forces occupations": "Armed forces occupations",
   Managers: "Managers",
   Professionals: "Professionals",
@@ -464,10 +460,7 @@ export const en: Record<string, string> = {
   "Social Insurance Number": "Social Insurance Number",
   "Emergency Contact": "Emergency Contact",
   "Emergency Phone": "Emergency Phone",
-  Dates: "Dates",
   "Not Set": "Not Set",
-  "No location": "No location",
-  "No contact": "No contact",
   "Personnel record updated successfully":
     "Personnel record updated successfully",
   "Personnel record added successfully": "Personnel record added successfully",
@@ -1210,7 +1203,6 @@ export const en: Record<string, string> = {
   "Delete category": "Delete category",
   "Delete sale": "Delete sale",
   "Delete supplier": "Delete supplier",
-  "Deleting...": "Deleting...",
   "Description (optional)": "Description (optional)",
   Details: "Details",
   Discontinued: "Discontinued",
@@ -1793,7 +1785,6 @@ export const en: Record<string, string> = {
   "Purchase order saved successfully": "Purchase order saved successfully",
   Reservation: "Reservation",
   Listing: "Listing",
-  "No bookings yet": "No bookings yet",
   "Add your first booking to start tracking guest stays and revenue.":
     "Add your first booking to start tracking guest stays and revenue.",
   "No bookings match your search": "No bookings match your search",
@@ -1836,11 +1827,8 @@ export const en: Record<string, string> = {
   "Issued documents": "Issued documents",
   "Team roster": "Team roster",
   "Sales ledger": "Sales ledger",
-  "Reservation book": "Reservation book",
   Period: "Period",
   "Inventory only": "Inventory only",
-  "Loading bookings": "Loading bookings",
-  "Booking records are being prepared.": "Booking records are being prepared.",
   "No customer sales yet": "No customer sales yet",
   "Record your first customer sale to unlock transaction history and reporting.":
     "Record your first customer sale to unlock transaction history and reporting.",
@@ -1850,10 +1838,6 @@ export const en: Record<string, string> = {
   Calendar: "Calendar",
   "Plan and review operational dates across every module":
     "Plan and review operational dates across every module",
-  "Visible Events": "Visible Events",
-  "All Events": "All Events",
-  "Upcoming Events": "Upcoming Events",
-  "Selected Calendars": "Selected Calendars",
   "Search events": "Search events",
   "Calendar views": "Calendar views",
   "Show all calendars": "Show all calendars",
@@ -1876,8 +1860,6 @@ export const en: Record<string, string> = {
     "No events match the current calendar selection.",
   "Add Event": "Add Event",
   "Edit Event": "Edit Event",
-  "Create a calendar event or repeating series.":
-    "Create a calendar event or repeating series.",
   "Event title": "Event title",
   Color: "Color",
   "All-day event": "All-day event",
@@ -1990,9 +1972,6 @@ export const en: Record<string, string> = {
     "Drag to resize this column. Double-click to auto-fit.",
   "Drag to resize this row. Double-click to auto-fit.":
     "Drag to resize this row. Double-click to auto-fit.",
-  "Drag any divider line to resize a column or row. Double-click a divider to auto-fit that column or row.":
-    "Drag any divider line to resize a column or row. Double-click a divider to auto-fit that column or row.",
-  "Reset calendar layout": "Reset calendar layout",
   "Reset layout": "Reset layout",
   quotes: "quotes",
   "Supplied products": "Supplied products",
@@ -2837,25 +2816,19 @@ export const en: Record<string, string> = {
   "The saved report was removed.": "The saved report was removed.",
   "Appointment topics": "Appointment topics",
   "Appointment topic": "Appointment topic",
-  "Available Appointment Topics": "Available Appointment Topics",
   "Appointment topic enabled": "Appointment topic enabled",
   "Appointment topic disabled": "Appointment topic disabled",
   "Enable appointment topic": "Enable appointment topic",
   "Disable appointment topic": "Disable appointment topic",
-  "Not available for appointments": "Not available for appointments",
   "Unable to update appointment topic": "Unable to update appointment topic",
   "This catalog item can now be assigned to staff and offered for appointments.":
     "This catalog item can now be assigned to staff and offered for appointments.",
   "This catalog item is no longer available as an appointment topic.":
     "This catalog item is no longer available as an appointment topic.",
-  "Choose which products and services can be used as appointment topics.":
-    "Choose which products and services can be used as appointment topics.",
   "No appointment topics yet": "No appointment topics yet",
   "No appointment topics match your search":
     "No appointment topics match your search",
   "Search appointment topics": "Search appointment topics",
-  "Showing {{current}} of {{total}} appointment topics":
-    "Showing {{current}} of {{total}} appointment topics",
   "Enable an active appointment topic first.":
     "Enable an active appointment topic first.",
   "Staff appointment topics": "Staff appointment topics",
@@ -2876,7 +2849,6 @@ export const en: Record<string, string> = {
     "Block one or more staff members for a date span, a partial day or a recurring pattern.",
   "Choose at least one staff member and a date range.":
     "Choose at least one staff member and a date range.",
-  "Closure is incomplete": "Closure is incomplete",
   "Pick a date range": "Pick a date range",
   Recurrence: "Recurrence",
   "No recurrence": "No recurrence",
@@ -3124,7 +3096,6 @@ export const en: Record<string, string> = {
   "This staff member is off at that time.": "This staff member is off at that time.",
   "This staff member's topics, prices and durations now apply to the schedule.": "This staff member's topics, prices and durations now apply to the schedule.",
   "The staff calendar was updated.": "The staff calendar was updated.",
-  "Use the business catalog as the shared topic list for staff schedules.": "Use the business catalog as the shared topic list for staff schedules.",
   "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.",
 
   // Agent access (local connector, agent grants)
@@ -3495,4 +3466,20 @@ export const en: Record<string, string> = {
   "{{count}} set up, none due": "{{count}} set up, none due",
   "Delete recurring expense?": "Delete recurring expense?",
   "No more bills will be created from it. The bills it already created stay in the ledger.": "No more bills will be created from it. The bills it already created stay in the ledger.",
+  "Check-in date is required": "Check-in date is required",
+  "Check-out date is required": "Check-out date is required",
+  "Confirmation": "Confirmation",
+  "Delete event": "Delete event",
+  "Event": "Event",
+  "Files": "Files",
+  "Its events show when the calendar page opens.": "Its events show when the calendar page opens.",
+  "Job titles": "Job titles",
+  "Nothing scheduled this week.": "Nothing scheduled this week.",
+  "One calendar file per calendar.": "One calendar file per calendar.",
+  "Pay": "Pay",
+  "Pick a start time for the appointment.": "Pick a start time for the appointment.",
+  "Shifts": "Shifts",
+  "Team": "Team",
+  "When": "When",
+  "appointment topics": "appointment topics",
 };
