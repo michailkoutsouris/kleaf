@@ -6,12 +6,10 @@ rollout is held to. The tokens are CSS variables in `src/index.css`; the
 primitives that use them are in `src/components/ui/` (`AGENTS.md`, "Shared UI
 primitives").
 
-Status: **stage 1 is done.** The shell (sidebar, top bar, frameless window),
-the gate, the motion system, the states of every shared primitive and the
-recipes below are built, and Customers (list, dialog, detail page) is the
-reference implementation. Every other module has inherited the shell, the
-tokens and the primitives and is still to be moved onto the recipes
-(stage 2): follow the checklists here literally.
+Status: **shipped.** The shell (sidebar, top bar, frameless window), the
+gate, the motion system, the states of every shared primitive and every
+module are on the recipes below. Customers (list, dialog, detail page) is the
+reference implementation. New screens follow the checklists literally.
 
 ## Principles
 
@@ -386,7 +384,7 @@ frame is dark in both themes; the card follows the theme. The photographs are
 
 ## Recipes
 
-Stage 2 moves each module onto these. Customers is the reference: read
+Every module follows these. Customers is the reference: read
 `pages/services/CustomerService.tsx`, `components/customers/CustomersTable.tsx`,
 `components/customers/CustomerDialog.tsx` and
 `pages/services/CustomerDetailPage.tsx` before starting a module.
@@ -425,8 +423,11 @@ Checklist:
 5. The table is the `ui/data-table/` kit: `DataTableToolbar` as its child
    (search, faceted filters, Columns; a card view is a toggle in `trailing`),
    single-line rows, `getRowId`, actions pinned right as always-visible
-   `DataTableIconActionButton`s (three at most; more go in an
-   `ActionsDialog`), `onRowClick` to the detail page where one exists.
+   `DataTableIconActionButton`s inside `DataTableRowActions` (three at most;
+   the rest behind a last "More actions" button that opens an
+   `ActionsDialog`), `onRowClick` to the detail page where one exists. A
+   status changed from the list is a `StatusSelect` in its cell, not a row
+   action.
 6. One home per state: loading is the shell's skeleton
    (`showInitialSkeleton`), a failed first load is `showFatalError` +
    `onRetry`, a failed refresh is `StaleDataNotice` over the old rows, an
@@ -462,14 +463,17 @@ Checklist:
 
 Checklist:
 
-1. One scrolling page of `FieldSection`s, never tabs. Replace every
-   `TabbedFormShell` with sections in the same order; nothing is hidden
-   behind a tab.
+1. One scrolling page of `FieldSection`s, never tabs; nothing is hidden
+   behind a tab. What is rarely changed folds into a `CollapsibleRegion` at
+   the end of its section.
 2. The title is the action ("Add Customer", "Edit Customer"). No icon, no
    module, no tinted badge beside it.
 3. Fields: `Field` + `FieldLabel` + the control; two columns
    (`grid gap-4 md:grid-cols-2`) for short fields, full width for long ones.
-   Required fields carry `korvin-dialog-required` and `aria-required`.
+   Required fields carry `korvin-dialog-required` and `aria-required`. Help
+   under a control is `FieldHint`; a switch or checkbox with its label is
+   `FieldToggle`; a document's lines (a sale, a quote, an order) are the
+   `ui/line-items.tsx` set with its totals under the list.
 4. Validation is inline: on submit, set `aria-invalid` and put a `FieldError`
    under the field, named by `aria-describedby`; clear it as the person
    types; focus the first invalid field. A value that only looks wrong gets a
@@ -576,44 +580,39 @@ Checklist:
    fits one page; use steps only when a later step depends on an earlier
    answer (the import dialog).
 
-## Anti-patterns the rollout removes
+## Anti-patterns
 
-Found in the modules that have only inherited the system. Each is replaced
-by the recipe named.
+The rollout removed these; review rejects them.
 
-1. **Tabs inside a form dialog** (`TabbedFormShell`: purchase order,
-   supplier, booking, catalog item, inventory item, vehicle, repair order,
-   rental, sales listing, personnel). Fields behind a tab are forgotten.
-   Use `FieldSection`s.
-2. **The accent on every row** (Inventory's "Active" badge is cobalt on all
-   rows). The accent is for the one status that matters; the common status
-   is neutral (`secondary` or `outline`).
-3. **A section label over the only list of a page** ("Stock list" under the
-   Inventory tab named the same thing). Remove it; keep one per tab at most.
+1. **Tabs inside a form dialog.** Fields behind a tab are forgotten. Use
+   `FieldSection`s.
+2. **The accent on every row** (a cobalt "Active" badge on every record).
+   The accent is for the one status that matters; the common status is
+   neutral (`secondary` or `outline`).
+3. **A section label over the only list of a page.** Keep one per tab at
+   most.
 4. **Two-line table cells** (cost over sell price) and **more than three row
-   actions** (Inventory has six). One line per row; extra actions go in an
-   `ActionsDialog`.
-5. **Hand-built breadcrumbs** that start at "Operations" (supplier and
-   vehicle pages). Use `Breadcrumbs`, two levels.
-6. **Decoration that is not information**: watermark icons, tinted icon
-   tiles per fact row, `korvin-panel` and `korvin-dialog-surface` boxes
-   inside cards, dashed "empty" boxes. Use `FactList`, `EmptyState` and
-   plain sections.
-7. **"Loading…" text and spinners for content** (`LoadingState`,
-   `PurchaseHistory`). Use the skeleton set or `DataTable loading`.
+   buttons.** One line per row; the rest go behind "More actions".
+5. **Hand-built breadcrumbs**, or ones that start at "Operations". Use
+   `Breadcrumbs`, two levels.
+6. **Decoration that is not information**: watermark icons, a tinted icon
+   tile per fact row, boxes inside cards, dashed "empty" boxes. Use
+   `FactList`, `EmptyState` and plain sections.
+7. **"Loading…" text or a spinner for content.** Use the skeleton set or
+   `DataTable loading`.
 8. **A hand-rolled busy button**
    (`{busy ? <Loader2 className="animate-spin" /> : <Save />}`). Use
    `Button loading`.
 9. **Icon-only buttons named only by `title`**, or not at all. Give each an
-   `aria-label`; the tooltip follows.
+   `aria-label`; the tooltip follows (a `title` as well doubles it).
 10. **Hand-built empty states** (an icon and two paragraphs in a div). Use
     `EmptyState` or `DataTableZeroState`.
 11. **`focus-visible:outline-none` with a ring utility.** The control ends up
     with no focus indication. Remove both; the global outline applies.
 12. **`transition-all`, `duration-200`/`300`/`500` and hand-written curves.**
     Use the duration and easing tokens, and name the properties.
-13. **Legacy table controls** (`DataToolbar`, `TableFilters`, a hand-placed
-    `SearchField` over a table). Use `DataTableToolbar` or `FilterToolbar`.
+13. **A search field and filter row hand-placed over a table.** Use
+    `DataTableToolbar`, or `FilterToolbar` on a board or calendar.
 14. **Uppercase eyebrow text as a section title.** A section title is
     `SectionHeader`; the eyebrow is for a table group label only.
 15. **A greeting or a sentence as the page title.** The title is the page's
