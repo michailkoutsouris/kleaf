@@ -9,6 +9,8 @@ type MetricTileProps = {
   value: React.ReactNode;
   /** The figure is still loading: its place holds a skeleton, the label stays. */
   loading?: boolean;
+  /** One quiet line under the figure that puts it in context (yesterday's figure under today's). */
+  hint?: React.ReactNode;
   icon?: LucideIcon;
   className?: string;
 };
@@ -17,6 +19,7 @@ const MetricTile = ({
   title,
   value,
   loading = false,
+  hint,
   icon: Icon,
   className,
 }: MetricTileProps) => {
@@ -36,6 +39,7 @@ const MetricTile = ({
         ) : (
           <p className="text-[1.375rem] font-semibold leading-7 tracking-[-0.02em]">{value}</p>
         )}
+        {hint && !loading ? <p className="truncate text-xs text-muted-foreground">{hint}</p> : null}
       </CardContent>
     </Card>
   );

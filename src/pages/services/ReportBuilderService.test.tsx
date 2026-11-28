@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -42,7 +42,18 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 }));
 
 import ReportBuilderService from "@/pages/services/ReportBuilderService";
+import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
 import { deleteReport, saveReport } from "@/lib/reports-storage";
+
+// The page's actions (Export, Save report) live in the shell's top bar.
+const TopBarActions = () => <div>{usePageActions()}</div>;
+const renderPage = () =>
+  render(
+    <PageActionsProvider>
+      <TopBarActions />
+      <ReportBuilderService />
+    </PageActionsProvider>,
+  );
 
 const CATALOG = {
   sources: [
@@ -106,7 +117,7 @@ describe("/operations/reports", () => {
   });
 
   it("builds the default report from the catalog and shows the summary", () => {
-    render(<ReportBuilderService />);
+    renderPage();
     // Source selector reflects the first catalog source.
     expect(screen.getAllByText("Purchase orders").length).toBeGreaterThan(0);
     // Composed measure · group label (default group = Month).
@@ -126,7 +137,7 @@ describe("/operations/reports", () => {
   });
 
   it("opens for everyone, with no plan check", () => {
-    render(<ReportBuilderService />);
+    renderPage();
 
     const requested = useRpcQueryMock.mock.calls.map(([ref]) => ref);
     expect(requested).toContain("reports.getReportSchema");
@@ -135,7 +146,7 @@ describe("/operations/reports", () => {
   });
 
   it("offers date presets and a full-width add-filter control", () => {
-    render(<ReportBuilderService />);
+    renderPage();
     expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "This month" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "This year" })).toBeInTheDocument();
@@ -144,12 +155,12 @@ describe("/operations/reports", () => {
 
   it("shows the empty state when the aggregation returns no rows", () => {
     mockQueries({ rows: [], meta: { source: "purchase_orders", metricMoney: true, groupKind: "time", totals: [], count: 0 } });
-    render(<ReportBuilderService />);
+    renderPage();
     expect(screen.getByText("No data for this report")).toBeInTheDocument();
   });
 
   it("asks the local service for the report built from the catalog, by its RPC names", () => {
-    render(<ReportBuilderService />);
+    renderPage();
 
     const calls = useRpcQueryMock.mock.calls.map(([ref, args]) => [ref, args]);
     expect(calls).toContainEqual(["reports.getReportSchema", {}]);
@@ -175,7 +186,7 @@ describe("/operations/reports", () => {
         count: 3,
       },
     });
-    render(<ReportBuilderService />);
+    renderPage();
 
     expect(screen.getByText(/^€100\.00 · (US)?\$360\.10$/)).toBeInTheDocument(); // the total
     expect(screen.getByText(/^€100\.00 · (US)?\$180\.05$/)).toBeInTheDocument(); // the average per group
@@ -186,14 +197,17 @@ describe("/operations/reports", () => {
     mockQueries(RESULT, [{ publicId: "RPT-AAAA1111", name: "Spend by month", config: DEFAULT_QUERY, createdAt: 1, updatedAt: 1, createdByUserId: null }]);
     vi.mocked(saveReport).mockResolvedValue({ publicId: "RPT-BBBB2222", name: "June spend" } as never);
     vi.mocked(deleteReport).mockResolvedValue(undefined);
-    render(<ReportBuilderService />);
+    renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Save report" }));
-    fireEvent.change(await screen.findByLabelText("Report name"), { target: { value: "June spend" } });
+    fireEvent.change(await screen.findByLabelText(/^Report name/), { target: { value: "June spend" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Save report" }).at(-1)!);
     await waitFor(() => expect(saveReport).toHaveBeenCalledWith({ id: undefined, name: "June spend", config: DEFAULT_QUERY }));
 
+    // Deleting a saved report asks first.
     fireEvent.click(screen.getByRole("button", { name: "Delete report" }));
+    expect(deleteReport).not.toHaveBeenCalled();
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleteReport).toHaveBeenCalledWith("RPT-AAAA1111"));
   });
 });

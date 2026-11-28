@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type DragEvent,
   type FormEvent,
@@ -13,9 +14,12 @@ import {
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
+import { ACTION_TONES, ActionsDialog } from "@/components/ui/actions-dialog";
+import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { FilterToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
@@ -24,7 +28,7 @@ import {
   DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -40,7 +44,10 @@ import {
   CalendarDays,
   CheckCircle2,
   ChatCircle,
+  CircleOff,
   Clock,
+  FileText,
+  FlowArrow,
   GripVertical,
   Handshake,
   History,
@@ -55,7 +62,6 @@ import {
   UserCheck,
   X,
 } from "@/components/ui/phosphor-icons";
-import { SectionHeader } from "@/components/ui/section-header";
 import {
   Select,
   SelectContent,
@@ -64,7 +70,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { type FilterValues } from "@/components/ui/table-filters";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -76,7 +82,7 @@ import { EntityPicker } from "@/components/vehicles/EntityPicker";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { businessToday, formatDate } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber } from "@/lib/formats";
 import {
   addLeadActivity,
   convertLead,
@@ -100,12 +106,21 @@ import {
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/shared/currency";
 
-const PIPELINE: Array<{ stage: LeadStage; label: string; dotClassName: string }> = [
-  { stage: "new", label: "New", dotClassName: "bg-muted-foreground/60" },
-  { stage: "contacted", label: "Contacted", dotClassName: "bg-primary" },
-  { stage: "offer", label: "Offer", dotClassName: "bg-warning" },
-  { stage: "won", label: "Won", dotClassName: "bg-success" },
-  { stage: "lost", label: "Lost", dotClassName: "bg-destructive" },
+// A stage takes a colour only for how a lead ended; an open stage is neutral.
+const PIPELINE: Array<{
+  stage: LeadStage;
+  label: string;
+  /** What it means for a lead to be here, in the Move lead dialog. */
+  description: string;
+  dotClassName: string;
+  tone: keyof typeof ACTION_TONES;
+  icon: typeof Handshake;
+}> = [
+  { stage: "new", label: "New", description: "Just captured: nobody has been in touch yet.", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: Plus },
+  { stage: "contacted", label: "Contacted", description: "You have been in touch.", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: ChatCircle },
+  { stage: "offer", label: "Offer", description: "An offer is with them.", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: FileText },
+  { stage: "won", label: "Won", description: "They said yes. The lead becomes a customer.", dotClassName: "bg-success", tone: "success", icon: CheckCircle2 },
+  { stage: "lost", label: "Lost", description: "It did not go through.", dotClassName: "bg-destructive", tone: "danger", icon: CircleOff },
 ];
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -193,9 +208,18 @@ function NewLeadActivityDialog({
   const [happenedAt, setHappenedAt] = useState<Date | undefined>(approximateNow);
   const [busy, setBusy] = useState(false);
 
+  // Why the activity was refused, under the note; cleared as it is typed.
+  const [bodyError, setBodyError] = useState<string>();
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!body.trim() || !happenedAt) return;
+    if (!body.trim()) {
+      setBodyError(t("Say what happened."));
+      bodyRef.current?.focus();
+      return;
+    }
+    if (!happenedAt) return;
     setBusy(true);
     try {
       await addLeadActivity(lead.id, kind, body.trim(), happenedAt.getTime());
@@ -216,8 +240,9 @@ function NewLeadActivityDialog({
       title={t("New activity")}
       contentClassName="sm:max-w-xl"
     >
-      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-        <div className="space-y-4 py-2">
+      {/* noValidate: the fields report their own errors, in the interface language. */}
+      <form onSubmit={submit} noValidate>
+        <div className="grid gap-4">
           <Field>
             <FieldLabel htmlFor="act-kind">{t("Type")}</FieldLabel>
             <Select value={kind} onValueChange={(value) => setKind(value as typeof kind)}>
@@ -245,36 +270,45 @@ function NewLeadActivityDialog({
             <Button
               type="button"
               variant="outline"
-              className="sm:w-auto"
               onClick={() => setHappenedAt(approximateNow())}
               disabled={busy}
             >
-              <Clock className="h-4 w-4" />
+              <Clock />
               {t("Now")}
             </Button>
           </div>
 
           <Field>
-            <FieldLabel htmlFor="act-body">{t("What happened?")}</FieldLabel>
+            <FieldLabel htmlFor="act-body">
+              {t("What happened?")} <span className="korvin-dialog-required">*</span>
+            </FieldLabel>
             <Textarea
+              ref={bodyRef}
               id="act-body"
               value={body}
-              onChange={(event) => setBody(event.target.value)}
+              onChange={(event) => {
+                setBody(event.target.value);
+                if (bodyError) setBodyError(undefined);
+              }}
               placeholder={t("Add a short activity note")}
               rows={4}
               maxLength={4000}
+              aria-required="true"
+              aria-invalid={bodyError ? true : undefined}
+              aria-describedby={bodyError ? "act-body-error" : undefined}
             />
+            {bodyError ? <FieldError id="act-body-error">{bodyError}</FieldError> : null}
           </Field>
         </div>
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <X className="h-4 w-4" />
+            <X />
             {t("Cancel")}
           </Button>
-          <Button type="submit" disabled={busy || !body.trim() || !happenedAt}>
-            <Plus className="h-4 w-4" />
-            {busy ? t("Saving...") : t("Log activity")}
+          <Button type="submit" loading={busy} disabled={!happenedAt}>
+            <Plus />
+            {t("Log activity")}
           </Button>
         </FormDialogFooter>
       </form>
@@ -294,9 +328,9 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
 
   return (
     <DialogScrollBody className="max-h-[40vh] pr-1">
-      <ul className="space-y-2 pb-1">
+      <ul className="divide-y divide-border pb-1">
         {activities.map((activity) => (
-          <li key={activity.id} className="rounded-md border p-2 text-sm">
+          <li key={activity.id} className="py-2.5 text-sm first:pt-0">
             <div className="flex items-center justify-between gap-2">
               <Badge variant={activity.kind === "stage_change" ? "outline" : "secondary"}>
                 {t(ACTIVITY_LABELS[activity.kind] ?? activity.kind)}
@@ -317,8 +351,7 @@ export default function CrmService() {
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
 
-  const { data, isPending } = useRpcQuery<LeadRecord[]>(api.crm.listLeads, {}, {
-  });
+  const { data, isPending, error, refetch } = useRpcQuery<LeadRecord[]>(api.crm.listLeads, {});
   const { data: customerRows } = useRpcQuery<ConvexCustomerRow[]>(
     api.customers.listCustomers,
     {},
@@ -342,6 +375,12 @@ export default function CrmService() {
   const [dragOverStage, setDragOverStage] = useState<LeadStage | null>(null);
   const [movingLeadId, setMovingLeadId] = useState<string | null>(null);
   const [stageOverrides, setStageOverrides] = useState<Record<string, LeadStage>>({});
+  // The lead whose stage is being chosen in the Move lead dialog, and the stage picked.
+  const [movingFor, setMovingFor] = useState<LeadRecord | null>(null);
+  const [moveTo, setMoveTo] = useState<string | null>(null);
+  // Shown under the title once a save is refused for it, and cleared as it is typed.
+  const [titleError, setTitleError] = useState<string>();
+  const leadFormRef = useRef<HTMLFormElement>(null);
 
   const customers = useMemo(
     () => [
@@ -394,6 +433,7 @@ export default function CrmService() {
   useEffect(() => {
     const linked = linkedLeadId ? serverLeads.find((lead) => lead.id === linkedLeadId) : undefined;
     if (!linked) return;
+    setTitleError(undefined);
     setForm(formFromLead(linked));
     setSearchParams({}, { replace: true });
   }, [linkedLeadId, serverLeads, setSearchParams]);
@@ -471,8 +511,13 @@ export default function CrmService() {
   }, [filters, leadList, searchQuery, today]);
 
   useSetPageActions(
-    <Button onClick={() => setForm({ ...EMPTY_FORM })}>
-      <Plus className="h-4 w-4" />
+    <Button
+      onClick={() => {
+        setTitleError(undefined);
+        setForm({ ...EMPTY_FORM });
+      }}
+    >
+      <AnimatedAddIcon />
       {t("New lead")}
     </Button>,
   );
@@ -480,9 +525,19 @@ export default function CrmService() {
   const money = (value: number) =>
     formatMoney(value, currencyCode);
 
+  const openLead = (lead?: LeadRecord) => {
+    setTitleError(undefined);
+    setForm(lead ? formFromLead(lead) : { ...EMPTY_FORM });
+  };
+
   const onSave = async (event?: FormEvent) => {
     event?.preventDefault();
     if (!form) return;
+    if (!form.title.trim()) {
+      setTitleError(t("Title is required"));
+      leadFormRef.current?.querySelector<HTMLElement>("#lead-title")?.focus();
+      return;
+    }
     setBusy(true);
     try {
       await saveLead({
@@ -564,6 +619,8 @@ export default function CrmService() {
         description: t("The opportunity was removed from the sales pipeline."),
       });
       setPendingDelete(null);
+      // It was deleted from its own dialog: that closes with it.
+      setForm((current) => (current?.id === lead.id ? null : current));
     } catch (err) {
       toast({
         title: t("Couldn't delete the lead"),
@@ -656,412 +713,354 @@ export default function CrmService() {
       <ServicePageShell
         title={t("CRM")}
         showInitialSkeleton={isPending}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-          />
-        }
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
+        showFatalError={Boolean(error) && data === undefined}
+        onRetry={() => void refetch()}
         metrics={
           <div className="korvin-metric-grid">
-            <MetricTile title={t("Open leads")} value={String(metrics.open)} icon={Handshake} />
-            <MetricTile title={t("Pipeline value")} value={money(metrics.openValue)} icon={ArrowRight} />
-            <MetricTile title={t("Won")} value={String(metrics.won)} icon={CheckCircle2} />
-            <MetricTile title={t("Follow-ups due")} value={String(metrics.dueToday)} icon={ChatCircle} />
+            <MetricTile title={t("Open leads")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>} icon={Handshake} />
+            <MetricTile title={t("Pipeline value")} value={<span className="font-mono tabular-nums">{money(metrics.openValue)}</span>} icon={ArrowRight} />
+            <MetricTile title={t("Won")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.won)}</span>} icon={CheckCircle2} />
+            <MetricTile title={t("Follow-ups due")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.dueToday)}</span>} icon={ChatCircle} />
           </div>
         }
       >
-        <div className="space-y-4 section-change">
-          <SectionHeader title={t("Sales pipeline")} />
-
-          <FilterToolbar
-            searchValue={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchPlaceholder={t("Search leads")}
-            filters={filterSections}
-            filterValues={filters}
-            onFiltersChange={setFilters}
-            summary={t("Showing {{shown}} of {{total}} leads")
-              .replace("{{shown}}", String(filteredLeads.length))
-              .replace("{{total}}", String(leadList.length))}
+        {error && data !== undefined ? <StaleDataNotice /> : null}
+        {leadList.length === 0 ? (
+          <DataTableZeroState
+            icon={<StaticModuleIcon module="crm" />}
+            title={t("No leads yet")}
+            description={t("Capture your first sales opportunity and move it through the pipeline.")}
+            action={
+              <Button onClick={() => openLead()}>
+                <Plus />
+                {t("New lead")}
+              </Button>
+            }
           />
+        ) : (
+          <div className="space-y-4 section-change">
+            <FilterToolbar
+              searchValue={searchQuery}
+              onSearchChange={setSearchQuery}
+              searchPlaceholder={t("Search leads")}
+              filters={filterSections}
+              filterValues={filters}
+              onFiltersChange={setFilters}
+              summary={t("Showing {{shown}} of {{total}} leads")
+                .replace("{{shown}}", String(filteredLeads.length))
+                .replace("{{total}}", String(leadList.length))}
+            />
 
-          {leadList.length === 0 && !isPending ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="crm" />}
-                  title={t("No leads yet")}
-                  description={t("Capture your first sales opportunity and move it through the pipeline.")}
-                  action={
-                    <Button onClick={() => setForm({ ...EMPTY_FORM })}>
-                      <Plus className="h-4 w-4" />
-                      {t("New lead")}
-                    </Button>
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : filteredLeads.length === 0 ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="crm" />}
-                  title={t("No leads match your search")}
-                  description={t("Try changing your search or filters.")}
-                  action={
-                    hasActiveFilters ? (
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setSearchQuery("");
-                          setFilters(EMPTY_FILTERS);
+            {filteredLeads.length === 0 ? (
+              <Card>
+                <CardContent className="py-10">
+                  <EmptyState
+                    icon={<StaticModuleIcon module="crm" />}
+                    title={t("No leads match your search")}
+                    description={t("Try changing your search or filters.")}
+                    action={
+                      hasActiveFilters ? (
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setFilters(EMPTY_FILTERS);
+                          }}
+                        >
+                          <X />
+                          {t("Clear all")}
+                        </Button>
+                      ) : null
+                    }
+                  />
+                </CardContent>
+              </Card>
+            ) : (
+              <HorizontalScrollFades viewportClassName="pb-2">
+                {/* Five stages fit a 1440px window; a narrower one scrolls the board sideways. */}
+                <div className="grid min-w-[62rem] grid-cols-5 gap-3">
+                  {PIPELINE.map(({ stage, label, dotClassName }) => {
+                    const column = filteredLeads.filter((lead) => lead.stage === stage);
+                    const columnValue = column.reduce(
+                      (sum, lead) => sum + (lead.valueEstimate ?? 0),
+                      0,
+                    );
+                    const isDropTarget = dragOverStage === stage;
+
+                    return (
+                      <section
+                        key={stage}
+                        aria-label={t(label)}
+                        data-stage={stage}
+                        className={cn(
+                          "min-h-[22rem] rounded-lg border border-border bg-secondary/40 p-2 transition-colors duration-fast",
+                          isDropTarget && "border-primary/60 bg-accent-soft",
+                        )}
+                        onDragEnter={(event) => {
+                          event.preventDefault();
+                          setDragOverStage(stage);
                         }}
+                        onDragOver={(event) => {
+                          event.preventDefault();
+                          event.dataTransfer.dropEffect = "move";
+                        }}
+                        onDragLeave={(event) => {
+                          if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+                            setDragOverStage(null);
+                          }
+                        }}
+                        onDrop={(event) => handleDrop(event, stage)}
                       >
-                        {t("Clear all")}
-                      </Button>
-                    ) : null
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <HorizontalScrollFades viewportClassName="pb-2">
-              <div className="grid min-w-[80rem] grid-cols-5 gap-3">
-                {PIPELINE.map(({ stage, label, dotClassName }) => {
-                  const column = filteredLeads.filter((lead) => lead.stage === stage);
-                  const columnValue = column.reduce(
-                    (sum, lead) => sum + (lead.valueEstimate ?? 0),
-                    0,
-                  );
-                  const isDropTarget = dragOverStage === stage;
-
-                  return (
-                    <section
-                      key={stage}
-                      aria-label={t(label)}
-                      data-stage={stage}
-                      className={cn(
-                        "min-h-[22rem] rounded-lg border bg-muted/25 p-2.5 transition-colors duration-fast",
-                        isDropTarget && "border-primary/60 bg-primary/5",
-                      )}
-                      onDragEnter={(event) => {
-                        event.preventDefault();
-                        setDragOverStage(stage);
-                      }}
-                      onDragOver={(event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = "move";
-                      }}
-                      onDragLeave={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-                          setDragOverStage(null);
-                        }
-                      }}
-                      onDrop={(event) => handleDrop(event, stage)}
-                    >
-                      <div className="mb-2.5 flex items-start justify-between gap-2 px-1">
-                        <div className="min-w-0">
+                        {/* The stage's name is never cut: its value drops under it in a narrow column. */}
+                        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-1.5 pt-1">
                           <div className="flex items-center gap-2">
-                            <span className={cn("h-2 w-2 rounded-full", dotClassName)} />
-                            <h3 className="text-sm font-semibold">{t(label)}</h3>
+                            <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", dotClassName)} />
+                            <h2 className="text-[0.8125rem] font-semibold">{t(label)}</h2>
                             <span className="font-mono text-xs text-muted-foreground">
                               {column.length}
                             </span>
                           </div>
-                          <p className="mt-0.5 pl-4 text-xs tabular-nums text-muted-foreground">
+                          <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                             {money(columnValue)}
-                          </p>
+                          </span>
                         </div>
-                      </div>
 
-                      <div className="space-y-2">
-                        {column.length === 0 ? (
-                          <div
-                            className={cn(
-                              "flex min-h-24 items-center justify-center rounded-md border border-dashed px-3 text-center text-xs text-muted-foreground",
-                              isDropTarget && "border-primary/50 text-primary",
-                            )}
-                          >
-                            {draggedLeadId ? t("Drop lead here") : t("No leads in this stage")}
-                          </div>
-                        ) : null}
-
-                        {column.map((lead) => {
-                          const overdue =
-                            lead.nextFollowUpAt &&
-                            !isClosedStage(lead.stage) &&
-                            lead.nextFollowUpAt <= today;
-                          const isDragging = draggedLeadId === lead.id;
-                          const isMoving = movingLeadId === lead.id;
-                          const hasContactIdentity = Boolean(
-                            lead.companyName || lead.contactName,
-                          );
-                          const sourceLabel = lead.source
-                            ? t(SOURCE_LABELS[lead.source] ?? lead.source)
-                            : null;
-                          const followUpLabel = lead.nextFollowUpAt
-                            ? formatDate(new Date(
-                                `${lead.nextFollowUpAt}T00:00:00`,
-                              ), {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                })
-                            : null;
-
-                          return (
-                            <Card
-                              key={lead.id}
-                              data-lead-id={lead.id}
-                              draggable={!isMoving}
-                              onDragStart={(event) => handleDragStart(event, lead)}
-                              onDragEnd={() => {
-                                setDraggedLeadId(null);
-                                setDragOverStage(null);
-                              }}
+                        <div className="space-y-2">
+                          {column.length === 0 ? (
+                            <p
                               className={cn(
-                                "group isolate overflow-hidden border-border/80 bg-card shadow-sm transition-[box-shadow,opacity] duration-fast",
-                                "cursor-grab active:cursor-grabbing",
-                                !isDragging && "hover:shadow-md",
-                                isDragging && "opacity-40",
-                                isMoving && "pointer-events-none opacity-60",
+                                "px-3 py-6 text-center text-xs text-muted-foreground",
+                                isDropTarget && "text-primary-hover",
                               )}
                             >
-                              <CardContent className="p-0">
-                                <div className="flex items-start gap-2.5 px-3 pb-3 pt-3.5">
-                                  <GripVertical
-                                    data-lead-drag-grip
-                                    className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/45 transition-colors group-hover:text-primary/70"
-                                    aria-hidden="true"
-                                  />
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex items-start justify-between gap-2">
-                                      <h4
-                                        className="line-clamp-2 min-w-0 text-[0.925rem] font-semibold leading-5 tracking-[-0.01em] text-foreground"
-                                        title={lead.title}
-                                      >
-                                        {lead.title}
-                                      </h4>
-                                      {lead.customerId ? (
-                                        <Tooltip>
-                                          <TooltipTrigger asChild>
-                                            <span
-                                              role="img"
-                                              tabIndex={0}
-                                              aria-label={t("Customer linked")}
-                                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/5 text-primary"
-                                            >
-                                              <UserCheck className="h-3.5 w-3.5" />
-                                            </span>
-                                          </TooltipTrigger>
-                                          <TooltipContent>
-                                            {t("Customer linked")}
-                                          </TooltipContent>
-                                        </Tooltip>
+                              {draggedLeadId ? t("Drop lead here") : t("No leads in this stage")}
+                            </p>
+                          ) : null}
+
+                          {column.map((lead) => {
+                            const overdue =
+                              lead.nextFollowUpAt &&
+                              !isClosedStage(lead.stage) &&
+                              lead.nextFollowUpAt <= today;
+                            const isDragging = draggedLeadId === lead.id;
+                            const isMoving = movingLeadId === lead.id;
+                            const hasContactIdentity = Boolean(
+                              lead.companyName || lead.contactName,
+                            );
+                            const sourceLabel = lead.source
+                              ? t(SOURCE_LABELS[lead.source] ?? lead.source)
+                              : null;
+                            const followUpLabel = lead.nextFollowUpAt
+                              ? formatDate(new Date(
+                                  `${lead.nextFollowUpAt}T00:00:00`,
+                                ), {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                  })
+                              : null;
+                            /** One line of who the lead is and how to reach them. */
+                            const contactLine = (Icon: typeof User, text: string) => (
+                              <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                                <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate" title={text}>{text}</span>
+                              </div>
+                            );
+
+                            return (
+                              <Card
+                                key={lead.id}
+                                data-lead-id={lead.id}
+                                draggable={!isMoving}
+                                onDragStart={(event) => handleDragStart(event, lead)}
+                                onDragEnd={() => {
+                                  setDraggedLeadId(null);
+                                  setDragOverStage(null);
+                                }}
+                                className={cn(
+                                  // At rest a hairline; it lifts only while it is being dragged.
+                                  "group cursor-grab overflow-hidden transition-opacity duration-fast active:cursor-grabbing",
+                                  isDragging && "opacity-40",
+                                  isMoving && "pointer-events-none opacity-60",
+                                )}
+                              >
+                                <CardContent className="p-0">
+                                  <div className="flex items-start gap-2 px-3 pb-2.5 pt-3">
+                                    <GripVertical
+                                      data-lead-drag-grip
+                                      className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50"
+                                      aria-hidden="true"
+                                    />
+                                    <div className="min-w-0 flex-1 space-y-1.5">
+                                      <div className="flex items-start justify-between gap-2">
+                                        <h3
+                                          className="line-clamp-2 min-w-0 text-[0.8125rem] font-semibold leading-5 text-foreground"
+                                          title={lead.title}
+                                        >
+                                          {lead.title}
+                                        </h3>
+                                        {lead.customerId ? (
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <span
+                                                role="img"
+                                                tabIndex={0}
+                                                aria-label={t("Customer linked")}
+                                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground"
+                                              >
+                                                <UserCheck className="h-4 w-4" />
+                                              </span>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              {t("Customer linked")}
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        ) : null}
+                                      </div>
+
+                                      {sourceLabel ? (
+                                        <Badge icon={null} variant="secondary" className="max-w-full">
+                                          <span className="truncate">{sourceLabel}</span>
+                                        </Badge>
                                       ) : null}
                                     </div>
+                                  </div>
 
-                                    {sourceLabel ? (
+                                  <div
+                                    data-lead-contact-details
+                                    className="w-full space-y-1 border-t border-border px-3 py-2"
+                                  >
+                                    {lead.companyName ? contactLine(Building2, lead.companyName) : null}
+                                    {lead.contactName ? contactLine(User, lead.contactName) : null}
+                                    {!hasContactIdentity ? contactLine(User, t("No contact assigned")) : null}
+                                    {lead.email ? contactLine(Mail, lead.email) : null}
+                                    {lead.phone ? contactLine(Phone, lead.phone) : null}
+                                  </div>
+
+                                  {/* The value is never cut: the follow-up drops to its own line when both do not fit. */}
+                                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-border px-3 py-2">
+                                    <div className="shrink-0">
+                                      <span className="sr-only">
+                                        {t("Value estimate")}
+                                      </span>
+                                      {lead.valueEstimate != null ? (
+                                        <p className="font-mono text-[0.8125rem] font-semibold tabular-nums text-foreground">
+                                          {money(lead.valueEstimate)}
+                                        </p>
+                                      ) : (
+                                        <p className="text-xs text-muted-foreground">
+                                          {t("No value estimate")}
+                                        </p>
+                                      )}
+                                    </div>
+                                    {followUpLabel ? (
+                                      // Red only once the day has come: a follow-up that is due.
                                       <Badge
-                                        icon={null}
-                                        variant="outline"
-                                        className="mt-2 max-w-full border-primary/15 bg-primary/5 px-1.5 py-0 text-[0.65rem] font-medium text-primary"
+                                        variant={overdue ? "destructive" : "outline"}
+                                        icon={CalendarDays}
+                                        data-tip={t("Next follow-up")}
+                                        className="tabular-nums"
                                       >
-                                        <span className="truncate">{sourceLabel}</span>
+                                        <span className="sr-only">{t("Next follow-up")}: </span>
+                                        {followUpLabel}
                                       </Badge>
                                     ) : null}
                                   </div>
-                                </div>
+                                </CardContent>
 
-                                <div
-                                  data-lead-contact-details
-                                  className="w-full space-y-1.5 border-t border-border/60 px-3 py-2.5"
+                                <CardFooter
+                                  className="justify-between border-t border-border p-1"
+                                  onDragStart={(event) => event.stopPropagation()}
                                 >
-                                  {lead.companyName ? (
-                                    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                                      <Building2
-                                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70"
-                                        aria-hidden="true"
-                                      />
-                                      <span
-                                        className="truncate"
-                                        title={lead.companyName}
-                                      >
-                                        {lead.companyName}
-                                      </span>
-                                    </div>
-                                  ) : null}
-                                  {lead.contactName ? (
-                                    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                                      <User
-                                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70"
-                                        aria-hidden="true"
-                                      />
-                                      <span
-                                        className="truncate"
-                                        title={lead.contactName}
-                                      >
-                                        {lead.contactName}
-                                      </span>
-                                    </div>
-                                  ) : null}
-                                  {!hasContactIdentity ? (
-                                    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                                      <User
-                                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70"
-                                        aria-hidden="true"
-                                      />
-                                      <span className="min-w-0 leading-4">
-                                        {t("No contact assigned")}
-                                      </span>
-                                    </div>
-                                  ) : null}
-                                  {lead.email ? (
-                                    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                                      <Mail
-                                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70"
-                                        aria-hidden="true"
-                                      />
-                                      <span className="truncate" title={lead.email}>
-                                        {lead.email}
-                                      </span>
-                                    </div>
-                                  ) : null}
-                                  {lead.phone ? (
-                                    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                                      <Phone
-                                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70"
-                                        aria-hidden="true"
-                                      />
-                                      <span className="truncate" title={lead.phone}>
-                                        {lead.phone}
-                                      </span>
-                                    </div>
-                                  ) : null}
-                                </div>
-
-                                <div className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-border/60 bg-muted/20 px-3 py-2.5">
-                                  <div className="min-w-0">
-                                    <span className="sr-only">
-                                      {t("Value estimate")}
-                                    </span>
-                                    {lead.valueEstimate != null ? (
-                                      <p className="truncate text-base font-semibold tracking-[-0.02em] tabular-nums text-foreground">
-                                        {money(lead.valueEstimate)}
-                                      </p>
-                                    ) : (
-                                      <p className="text-xs leading-4 text-muted-foreground">
-                                        {t("No value estimate")}
-                                      </p>
-                                    )}
-                                  </div>
-                                  {followUpLabel ? (
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <span
-                                          tabIndex={0}
-                                          aria-label={`${t("Next follow-up")}: ${followUpLabel}`}
-                                          className={cn(
-                                            "inline-flex max-w-28 items-center gap-1.5 rounded-full border border-border/70 bg-background px-2 py-1 text-[0.68rem] font-medium tabular-nums text-muted-foreground",
-                                            overdue &&
-                                              "border-destructive/25 bg-destructive/5 text-destructive",
-                                          )}
-                                        >
-                                          <CalendarDays className="h-3 w-3 shrink-0" />
-                                          <span className="truncate">{followUpLabel}</span>
-                                        </span>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                        {t("Next follow-up")}: {followUpLabel}
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  ) : null}
-                                </div>
-                              </CardContent>
-
-                              <CardFooter
-                                className="border-t border-border/60 p-1 pt-1"
-                                onDragStart={(event) => event.stopPropagation()}
-                              >
-                                <div className="grid w-full grid-cols-4 gap-2">
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        type="button"
-                                        draggable={false}
-                                        size="icon"
-                                        variant="ghost"
-                                        className="h-10 w-full min-w-0 lg:h-8"
-                                        onClick={() => setTimelineLead(lead)}
-                                        aria-label={t("Open activity")}
-                                      >
-                                        <History className="h-4 w-4" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{t("Activity")}</TooltipContent>
-                                  </Tooltip>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        type="button"
-                                        draggable={false}
-                                        size="icon"
-                                        variant="ghost"
-                                        className="h-10 w-full min-w-0 lg:h-8"
-                                        onClick={() => setActivityLead(lead)}
-                                        aria-label={t("New activity")}
-                                      >
-                                        <NotebookPen className="h-4 w-4" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{t("New activity")}</TooltipContent>
-                                  </Tooltip>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        type="button"
-                                        draggable={false}
-                                        size="icon"
-                                        variant="ghost"
-                                        className="h-10 w-full min-w-0 lg:h-8"
-                                        onClick={() => setForm(formFromLead(lead))}
-                                        aria-label={t("Edit lead")}
-                                      >
-                                        <Pencil className="h-4 w-4" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{t("Edit")}</TooltipContent>
-                                  </Tooltip>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        type="button"
-                                        draggable={false}
-                                        size="icon"
-                                        variant="ghost"
-                                        className="h-10 w-full min-w-0 lg:h-8 text-destructive hover:text-destructive"
-                                        onClick={() => setPendingDelete(lead)}
-                                        aria-label={t("Delete lead")}
-                                      >
-                                        <Trash2 className="h-4 w-4" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{t("Delete")}</TooltipContent>
-                                  </Tooltip>
-                                </div>
-                              </CardFooter>
-                            </Card>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  );
-                })}
-              </div>
-            </HorizontalScrollFades>
-          )}
-        </div>
+                                  <Button
+                                    type="button"
+                                    draggable={false}
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    onClick={() => setTimelineLead(lead)}
+                                    aria-label={t("Open activity")}
+                                  >
+                                    <History />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    draggable={false}
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    onClick={() => setActivityLead(lead)}
+                                    aria-label={t("New activity")}
+                                  >
+                                    <NotebookPen />
+                                  </Button>
+                                  {/* The keyboard's way to do what dragging the card does. */}
+                                  <Button
+                                    type="button"
+                                    draggable={false}
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    onClick={() => {
+                                      setMoveTo(null);
+                                      setMovingFor(lead);
+                                    }}
+                                    aria-label={t("Move lead")}
+                                  >
+                                    <FlowArrow />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    draggable={false}
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    onClick={() => openLead(lead)}
+                                    aria-label={t("Edit lead")}
+                                  >
+                                    <Pencil />
+                                  </Button>
+                                </CardFooter>
+                              </Card>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              </HorizontalScrollFades>
+            )}
+          </div>
+        )}
       </ServicePageShell>
+
+      <ActionsDialog
+        open={movingFor !== null}
+        onClose={() => setMovingFor(null)}
+        title={t("Move lead")}
+        description={movingFor?.title}
+        sections={[
+          {
+            key: "stage",
+            options: PIPELINE.map(({ stage, label, description, tone, icon }) => ({
+              key: stage,
+              icon,
+              accent: ACTION_TONES[tone],
+              title: t(label),
+              description: t(description),
+              enabled: movingFor?.stage !== stage,
+              reason: t("The lead is in this stage."),
+            })),
+          },
+        ]}
+        selectedKey={moveTo}
+        onSelect={setMoveTo}
+        onSubmit={() => {
+          const lead = movingFor;
+          if (!lead || !moveTo) return;
+          setMovingFor(null);
+          void moveLead(lead, moveTo as LeadStage);
+        }}
+        submitLabel={t("Move lead")}
+      />
 
       <DialogSidecarHost
         open={form !== null}
@@ -1073,11 +1072,86 @@ export default function CrmService() {
         {form ? (
           <FormDialogShell
             title={form.id ? t("Edit lead") : t("New lead")}
-            contentClassName="max-w-2xl"
+            contentClassName="max-w-3xl"
           >
-            <form onSubmit={onSave} className="flex min-h-0 flex-1 flex-col">
-              <div className="grid gap-4 py-2 sm:grid-cols-2">
-                <Field className="sm:col-span-2">
+            {/* noValidate: the fields report their own errors, in the interface language. */}
+            <form ref={leadFormRef} onSubmit={onSave} noValidate>
+              <FieldSection title={t("Lead")}>
+                <Field>
+                  <FieldLabel htmlFor="lead-title">
+                    {t("Title")} <span className="korvin-dialog-required">*</span>
+                  </FieldLabel>
+                  <Input
+                    id="lead-title"
+                    value={form.title}
+                    onChange={(event) => {
+                      setForm((current) =>
+                        current ? { ...current, title: event.target.value } : current,
+                      );
+                      if (titleError) setTitleError(undefined);
+                    }}
+                    placeholder={t("e.g. Fleet service contract")}
+                    maxLength={300}
+                    aria-required="true"
+                    aria-invalid={titleError ? true : undefined}
+                    aria-describedby={titleError ? "lead-title-error" : undefined}
+                  />
+                  {titleError ? <FieldError id="lead-title-error">{titleError}</FieldError> : null}
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="lead-value">{t("Value estimate")}</FieldLabel>
+                    <MoneyInput
+                      id="lead-value"
+                      inputMode="decimal"
+                      value={form.valueEstimate}
+                      onChange={(event) =>
+                        setForm((current) =>
+                          current ? { ...current, valueEstimate: event.target.value } : current,
+                        )}
+                      placeholder="0.00"
+                      min="0"
+                    />
+                  </Field>
+                  <DatePickerField
+                    label={t("Next follow-up")}
+                    valueType="string"
+                    value={form.nextFollowUpAt}
+                    onChange={(value) =>
+                      setForm((current) =>
+                        current ? { ...current, nextFollowUpAt: value } : current,
+                      )
+                    }
+                    placeholder={t("Pick a follow-up date")}
+                  />
+                  <Field>
+                    <FieldLabel htmlFor="lead-source">{t("Source")}</FieldLabel>
+                    <Select
+                      value={form.source}
+                      onValueChange={(value) =>
+                        setForm((current) =>
+                          current ? { ...current, source: value } : current,
+                        )
+                      }
+                    >
+                      <SelectTrigger id="lead-source">
+                        <SelectValue placeholder={t("Select lead source")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(SOURCE_LABELS).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {t(label)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </div>
+              </FieldSection>
+
+              {/* Picking a customer fills the contact; a lead with none is typed in. */}
+              <FieldSection title={t("Contact")}>
+                <Field>
                   <FieldLabel>{t("Customer / client")}</FieldLabel>
                   <EntityPicker
                     options={customerOptions}
@@ -1089,164 +1163,108 @@ export default function CrmService() {
                     clearLabel={t("No linked customer")}
                   />
                 </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="lead-contact">{t("Contact name")}</FieldLabel>
+                    <Input
+                      id="lead-contact"
+                      value={form.contactName}
+                      onChange={(event) =>
+                        setForm((current) =>
+                          current ? { ...current, contactName: event.target.value } : current,
+                        )}
+                      placeholder={t("Enter contact name")}
+                      maxLength={200}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="lead-company">{t("Company")}</FieldLabel>
+                    <Input
+                      id="lead-company"
+                      value={form.companyName}
+                      onChange={(event) =>
+                        setForm((current) =>
+                          current ? { ...current, companyName: event.target.value } : current,
+                        )}
+                      placeholder={t("Enter company name")}
+                      maxLength={200}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="lead-phone">{t("Phone")}</FieldLabel>
+                    <PhoneInput
+                      id="lead-phone"
+                      value={form.phone}
+                      onChange={(event) =>
+                        setForm((current) =>
+                          current ? { ...current, phone: event.target.value } : current,
+                        )}
+                      placeholder={t("Enter phone number")}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="lead-email">{t("Email")}</FieldLabel>
+                    <Input
+                      id="lead-email"
+                      type="email"
+                      value={form.email}
+                      onChange={(event) =>
+                        setForm((current) =>
+                          current ? { ...current, email: event.target.value } : current,
+                        )}
+                      placeholder={t("Enter email address")}
+                      maxLength={320}
+                    />
+                  </Field>
+                </div>
+              </FieldSection>
 
-                <Field className="sm:col-span-2">
-                  <FieldLabel htmlFor="lead-title">
-                    {t("Title")} <span className="korvin-dialog-required">*</span>
-                  </FieldLabel>
-                  <Input
-                    id="lead-title"
-                    value={form.title}
-                    onChange={(event) =>
-                      setForm((current) =>
-                        current ? { ...current, title: event.target.value } : current,
-                      )
-                    }
-                    placeholder={t("e.g. Fleet service contract")}
-                    maxLength={300}
-                    required
-                  />
-                </Field>
-
+              <FieldSection title={t("Notes")}>
                 <Field>
-                  <FieldLabel htmlFor="lead-contact">{t("Contact name")}</FieldLabel>
-                  <Input
-                    id="lead-contact"
-                    value={form.contactName}
-                    onChange={(event) =>
-                      setForm((current) =>
-                        current ? { ...current, contactName: event.target.value } : current,
-                      )
-                    }
-                    placeholder={t("Enter contact name")}
-                    maxLength={200}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="lead-company">{t("Company")}</FieldLabel>
-                  <Input
-                    id="lead-company"
-                    value={form.companyName}
-                    onChange={(event) =>
-                      setForm((current) =>
-                        current ? { ...current, companyName: event.target.value } : current,
-                      )
-                    }
-                    placeholder={t("Enter company name")}
-                    maxLength={200}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="lead-phone">{t("Phone")}</FieldLabel>
-                  <PhoneInput
-                    id="lead-phone"
-                    value={form.phone}
-                    onChange={(event) =>
-                      setForm((current) =>
-                        current ? { ...current, phone: event.target.value } : current,
-                      )
-                    }
-                    placeholder={t("Enter phone number")}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="lead-email">{t("Email")}</FieldLabel>
-                  <Input
-                    id="lead-email"
-                    type="email"
-                    value={form.email}
-                    onChange={(event) =>
-                      setForm((current) =>
-                        current ? { ...current, email: event.target.value } : current,
-                      )
-                    }
-                    placeholder={t("Enter email address")}
-                    maxLength={320}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="lead-source">{t("Source")}</FieldLabel>
-                  <Select
-                    value={form.source}
-                    onValueChange={(value) =>
-                      setForm((current) =>
-                        current ? { ...current, source: value } : current,
-                      )
-                    }
-                  >
-                    <SelectTrigger id="lead-source">
-                      <SelectValue placeholder={t("Select lead source")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(SOURCE_LABELS).map(([value, label]) => (
-                        <SelectItem key={value} value={value}>
-                          {t(label)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="lead-value">{t("Value estimate")}</FieldLabel>
-                  <MoneyInput
-                    id="lead-value"
-                    inputMode="decimal"
-                    value={form.valueEstimate}
-                    onChange={(event) =>
-                      setForm((current) =>
-                        current ? { ...current, valueEstimate: event.target.value } : current,
-                      )
-                    }
-                    placeholder="0.00"
-                    min="0"
-                  />
-                </Field>
-                <DatePickerField
-                  className="sm:col-span-2"
-                  label={t("Next follow-up")}
-                  valueType="string"
-                  value={form.nextFollowUpAt}
-                  onChange={(value) =>
-                    setForm((current) =>
-                      current ? { ...current, nextFollowUpAt: value } : current,
-                    )
-                  }
-                  placeholder={t("Pick a follow-up date")}
-                />
-                <Field className="sm:col-span-2">
-                  <FieldLabel htmlFor="lead-notes">{t("Notes")}</FieldLabel>
+                  <FieldLabel htmlFor="lead-notes" className="sr-only">{t("Notes")}</FieldLabel>
                   <Textarea
                     id="lead-notes"
-                    rows={4}
+                    rows={3}
                     value={form.notes}
                     onChange={(event) =>
-                      setForm((current) =>
-                        current ? { ...current, notes: event.target.value } : current,
-                      )
-                    }
+                        setForm((current) =>
+                          current ? { ...current, notes: event.target.value } : current,
+                        )}
                     placeholder={t("Add context, requirements or next steps")}
                     maxLength={4000}
                   />
                 </Field>
-              </div>
+              </FieldSection>
 
               <FormDialogFooter>
+                {/* Deleting is set apart at the leading edge, and always asks first. */}
+                {form.id ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="mr-auto text-destructive hover:text-destructive"
+                    disabled={busy}
+                    onClick={() => {
+                      const lead = serverLeads.find((candidate) => candidate.id === form.id);
+                      if (lead) setPendingDelete(lead);
+                    }}
+                  >
+                    <Trash2 />
+                    {t("Delete lead")}
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setForm(null)}
                   disabled={busy}
                 >
-                  <X className="h-4 w-4" />
+                  <X />
                   {t("Cancel")}
                 </Button>
-                <Button type="submit" disabled={busy || !form.title.trim()}>
-                  {form.id ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                  {busy
-                    ? t("Saving...")
-                    : form.id
-                      ? t("Update lead")
-                      : t("Create lead")}
+                <Button type="submit" loading={busy}>
+                  {form.id ? <Save /> : <Plus />}
+                  {form.id ? t("Update lead") : t("Create lead")}
                 </Button>
               </FormDialogFooter>
             </form>
@@ -1312,10 +1330,11 @@ export default function CrmService() {
             )}`}
             contentClassName="sm:max-w-lg"
             scrollBody={false}
+            allowDismiss
           >
             <LeadTimeline lead={timelineLead} />
             <FormDialogFooter>
-              <Button variant="outline" onClick={() => setTimelineLead(null)}>
+              <Button type="button" variant="outline" onClick={() => setTimelineLead(null)}>
                 <X />
                 {t("Close")}
               </Button>

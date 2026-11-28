@@ -11,14 +11,15 @@ import {
 } from "@tanstack/react-table";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/state";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { SectionHeader } from "@/components/ui/section-header";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import "@/components/ui/data-table/types";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
+  DataTableNumericText,
   DataTablePlaceholder,
   DataTablePrimaryText,
   DataTableSecondaryText,
@@ -29,6 +30,7 @@ import {
   type InventoryCategory,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { Plus, Pencil, Trash2 } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -53,23 +55,26 @@ const CategoriesManager = ({
     categoryId: string | null;
     categoryName: string | null;
   }>({ open: false, categoryId: null, categoryName: null });
-  const [isDeleting, setIsDeleting] = useState(false);
+  // The row being deleted steps back at once; a refusal brings it back.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
 
   const openCreate = () => setCategoryDialog({ open: true });
   const closeCategoryDialog = () => setCategoryDialog({ open: false });
 
   const confirmDelete = async ({ cascade }: { cascade: boolean }) => {
-    if (!deleteDialog.categoryId) return;
+    const categoryId = deleteDialog.categoryId;
+    if (!categoryId) return;
 
-    setIsDeleting(true);
+    setPendingRowIds(new Set([categoryId]));
     try {
-      await deleteInventoryCategory(deleteDialog.categoryId, cascade);
+      await deleteInventoryCategory(categoryId, cascade);
       toast({
         title: t("Changes saved"),
         description: t("Category deleted successfully"),
       });
       onUpdate();
     } catch (error) {
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete"),
         description:
@@ -78,7 +83,6 @@ const CategoriesManager = ({
         variant: "destructive",
       });
     } finally {
-      setIsDeleting(false);
       setDeleteDialog({ open: false, categoryId: null, categoryName: null });
     }
   };
@@ -105,9 +109,9 @@ const CategoriesManager = ({
           <DataTableColumnHeader column={column} label={t("Description")} />
         ),
         cell: ({ row }) => (
-          <div className="max-w-[320px]">
+          <div className="max-w-[28rem]">
             {row.original.description ? (
-              <DataTableSecondaryText>
+              <DataTableSecondaryText title={row.original.description}>
                 {row.original.description}
               </DataTableSecondaryText>
             ) : (
@@ -124,7 +128,9 @@ const CategoriesManager = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Items")} />
         ),
-        cell: ({ row }) => row.original.itemCount ?? 0,
+        cell: ({ row }) => (
+          <DataTableNumericText>{formatNumber(row.original.itemCount ?? 0)}</DataTableNumericText>
+        ),
         enableSorting: false,
         meta: { label: t("Items") },
       },
@@ -136,11 +142,9 @@ const CategoriesManager = ({
           const hasItems =
             category.itemCount !== undefined && category.itemCount > 0;
           return (
-            // Always-visible action buttons — never a dots menu.
-            <div className="flex items-center justify-end gap-1">
+            <DataTableRowActions>
               <DataTableIconActionButton
                 onClick={() => setCategoryDialog({ open: true, category })}
-                title={t("Edit category")}
                 aria-label={t("Edit category")}
               >
                 <Pencil className="h-4 w-4" />
@@ -155,16 +159,16 @@ const CategoriesManager = ({
                   })
                 }
                 disabled={hasItems}
-                title={
+                // Its name is also its tooltip: a category in use says why it stays.
+                aria-label={
                   hasItems
                     ? t("Cannot delete category with items")
                     : t("Delete category")
                 }
-                aria-label={t("Delete category")}
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
-            </div>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,
@@ -194,54 +198,38 @@ const CategoriesManager = ({
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (categories.length === 0) {
-    return (
-      <>
-        <Card>
-          <CardContent className="py-10">
-            <EmptyState
-              icon={<StaticModuleIcon module="inventory" className="h-10 w-10" />}
-              title={t("No categories yet")}
-              description={t(
-                "Add categories to organize your inventory items and keep product lists easy to scan.",
-              )}
-              action={
-                <Button onClick={openCreate}>
-                  <Plus className="h-4 w-4" />
-                  {t("Add Category")}
-                </Button>
-              }
-            />
-          </CardContent>
-        </Card>
-
-        <CategoryDialog
-          open={categoryDialog.open}
-          category={categoryDialog.category}
-          sortOrder={categories.length}
-          onClose={closeCategoryDialog}
-          onUpdate={() => onUpdate()}
-        />
-      </>
-    );
-  }
-
+  // The tab's one header: its label, and the action that adds to this list.
   return (
     <>
-      {/* No search/filters here — DataTable without a toolbar; the add
-          button keeps its spot above the table. */}
-      <DataTable table={table} summaryLabel={t("Categories")}>
-        <div className="flex items-center justify-end">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={openCreate}
-          >
-            <Plus className="h-4 w-4" />
-            {t("Add Category")}
-          </Button>
-        </div>
-      </DataTable>
+      <SectionHeader
+        className="pt-1"
+        title={t("Category tree")}
+        actions={
+          categories.length > 0 ? (
+            <Button variant="outline" onClick={openCreate}>
+              <Plus />
+              {t("Add Category")}
+            </Button>
+          ) : null
+        }
+      />
+      {categories.length === 0 ? (
+        <DataTableZeroState
+          icon={<StaticModuleIcon module="inventory" />}
+          title={t("No categories yet")}
+          description={t(
+            "Add categories to organize your inventory items and keep product lists easy to scan.",
+          )}
+          action={
+            <Button onClick={openCreate}>
+              <Plus />
+              {t("Add Category")}
+            </Button>
+          }
+        />
+      ) : (
+        <DataTable table={table} summaryLabel={t("Categories")} pendingRowIds={pendingRowIds} />
+      )}
 
       <CategoryDialog
         open={categoryDialog.open}
@@ -264,7 +252,6 @@ const CategoriesManager = ({
         onCancel={() =>
           setDeleteDialog({ open: false, categoryId: null, categoryName: null })
         }
-        isLoading={isDeleting}
       />
     </>
   );

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
+  Download,
   MapPin,
+  Plus,
   Star,
-  Upload,
   Warehouse,
-  type LucideIcon,
 } from "@/components/ui/phosphor-icons";
 
 import LocationsTable from "@/components/locations/LocationsTable";
@@ -13,16 +13,12 @@ import {
   LocationDialog,
   LOCATION_TYPE_LABELS,
 } from "@/components/locations/LocationDialog";
-import {
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { SectionHeader } from "@/components/ui/section-header";
-import { EmptyState } from "@/components/ui/state";
+import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { businessToday, formatNumber } from "@/lib/formats";
@@ -31,14 +27,6 @@ import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import type { LocationRecord, LocationType } from "@/lib/locations-storage";
-
-
-interface LocationMetricProjection {
-  key: "total" | "warehouses" | "stores" | "default";
-  title: string;
-  value: string;
-  icon: LucideIcon;
-}
 
 const LocationsService = () => {
   const [locationDialog, setLocationDialog] = useState<{
@@ -53,12 +41,14 @@ const LocationsService = () => {
   }, []);
 
   // ── Server data (stale-while-revalidate) ────────────────────────────
-  const { data, isPending: locationsInitialLoading } = useRpcQuery<
-    LocationRecord[]
-  >(api.locations.listLocations, {});
+  const {
+    data,
+    isPending: isLoading,
+    error,
+    refetch,
+  } = useRpcQuery<LocationRecord[]>(api.locations.listLocations, {});
 
   const locations = useMemo(() => data ?? [], [data]);
-  const isLoading = locationsInitialLoading;
   const hasResolvedLocations = data !== undefined;
 
   const handleAddLocation = useCallback(() => {
@@ -104,20 +94,13 @@ const LocationsService = () => {
 
   useSetPageActions(
     <>
+      <Button variant="outline" onClick={handleExportCsv} disabled={locations.length === 0}>
+        <Download />
+        {t("Export CSV")}
+      </Button>
       <Button onClick={handleAddLocation}>
         <AnimatedAddIcon />
         {t("New location")}
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-        aria-label={t("Export CSV")}
-        title={t("Export CSV")}
-        onClick={handleExportCsv}
-        disabled={locations.length === 0}
-      >
-        <Upload className="h-4 w-4" />
       </Button>
     </>,
   );
@@ -132,84 +115,47 @@ const LocationsService = () => {
     [locations],
   );
 
-  const locationMetrics: LocationMetricProjection[] = [
-    {
-      key: "total",
-      title: t("Locations"),
-      value: isLoading ? "-" : formatNumber(metrics.total),
-      icon: MapPin,
-    },
-    {
-      key: "warehouses",
-      title: t("Warehouses"),
-      value: isLoading ? "-" : formatNumber(metrics.warehouses),
-      icon: Warehouse,
-    },
-    {
-      key: "stores",
-      title: t("Stores"),
-      value: isLoading ? "-" : formatNumber(metrics.stores),
-      icon: Building2,
-    },
-    {
-      key: "default",
-      title: t("Default location"),
-      value: isLoading ? "-" : metrics.defaultName,
-      icon: Star,
-    },
-  ];
+  const count = (value: number) => (
+    <span className="font-mono tabular-nums">{formatNumber(value)}</span>
+  );
 
-  const hasLocationRows = locations.length > 0;
-  const showInitialSkeleton = locationsInitialLoading;
-
+  // The list recipe (DESIGN.md): each state has one home. The shell draws
+  // loading and a failed first load, the zero state invites the first
+  // location, and the table owns "no match".
   return (
     <>
       <ServicePageShell
         title={t("Locations")}
-        showInitialSkeleton={showInitialSkeleton}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-          />
-        }
+        showInitialSkeleton={isLoading}
+        showFatalError={Boolean(error) && !hasResolvedLocations}
+        onRetry={() => void refetch()}
         metrics={
           <div className="korvin-metric-grid">
-            {locationMetrics.map((metric) => (
-              <MetricTile
-                key={metric.key}
-                title={metric.title}
-                value={metric.value}
-                icon={metric.icon}
-              />
-            ))}
+            <MetricTile title={t("Locations")} value={count(metrics.total)} icon={MapPin} />
+            <MetricTile title={t("Warehouses")} value={count(metrics.warehouses)} icon={Warehouse} />
+            <MetricTile title={t("Stores")} value={count(metrics.stores)} icon={Building2} />
+            <MetricTile title={t("Default location")} value={metrics.defaultName} icon={Star} />
           </div>
         }
       >
-        <div className="space-y-4 section-change">
-          {/* "Directory", not "Locations" — the page title already says that. */}
-          <SectionHeader title={t("Directory")} />
-
-          {!hasLocationRows && hasResolvedLocations && !isLoading ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={
-                    <StaticModuleIcon module="locations" className="h-10 w-10" />
-                  }
-                  title={t("No locations yet")}
-                  description={t(
-                    "Create your first location — new products, personnel and orders require one.",
-                  )}
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <LocationsTable
-              locations={locations}
-              onEdit={handleEditLocation}
-            />
-          )}
-        </div>
+        {error && locations.length > 0 ? <StaleDataNotice /> : null}
+        {hasResolvedLocations && locations.length === 0 ? (
+          <DataTableZeroState
+            icon={<StaticModuleIcon module="locations" />}
+            title={t("No locations yet")}
+            description={t(
+              "Create your first location — new products, personnel and orders require one.",
+            )}
+            action={
+              <Button onClick={handleAddLocation}>
+                <Plus />
+                {t("New location")}
+              </Button>
+            }
+          />
+        ) : (
+          <LocationsTable locations={locations} onEdit={handleEditLocation} />
+        )}
       </ServicePageShell>
 
       <LocationDialog

@@ -1,11 +1,6 @@
 import {
-  Building2,
   Factory,
-  Globe,
   Handshake,
-  Mail,
-  MapPin,
-  Phone,
   ShoppingBag,
   Store,
   Truck,
@@ -18,7 +13,6 @@ import { CustomerCountryFigure } from "@/components/customers/customer-country-f
 import { formatAddressDisplay } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
 import { formatMoney } from "@/shared/currency";
-import { formatPhoneDisplayValue } from "@/shared/phone";
 import { formatDate } from "@/lib/formats";
 import {
   type InventorySupplier,
@@ -26,7 +20,7 @@ import {
   type InventorySupplierPaymentTerms,
   type InventorySupplierType,
 } from "@/lib/storage";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const SUPPLIER_TYPE_META: Record<
@@ -114,12 +108,9 @@ function getCountryLabel(country: InventorySupplier["country"]) {
     country);
 }
 
+/** "City, Country", or nothing when neither is recorded. */
 function getSupplierLocation(supplier: InventorySupplier) {
-  return (
-    [supplier.city, getCountryLabel(supplier.country)]
-      .filter(Boolean)
-      .join(", ") || t("Not recorded")
-  );
+  return [supplier.city, getCountryLabel(supplier.country)].filter(Boolean).join(", ");
 }
 
 function getSupplierAddress(supplier: InventorySupplier) {
@@ -133,43 +124,6 @@ function getSupplierAddress(supplier: InventorySupplier) {
       },
     ) || t("Not recorded")
   );
-}
-
-function getSupplierContactItems(supplier: InventorySupplier): Array<{
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}> {
-  const items: Array<{ icon: LucideIcon; label: string; value: string }> = [];
-
-  if (supplier.email) {
-    items.push({ icon: Mail, label: t("Email"), value: supplier.email });
-  }
-
-  if (supplier.phone) {
-    items.push({
-      icon: Phone,
-      label: t("Phone"),
-      value: formatPhoneDisplayValue(supplier.phone) || supplier.phone,
-    });
-  }
-
-  const location = [supplier.city, getCountryLabel(supplier.country)]
-    .filter(Boolean)
-    .join(", ");
-  if (location) {
-    items.push({ icon: MapPin, label: t("Location"), value: location });
-  }
-
-  if (supplier.website) {
-    items.push({
-      icon: Globe,
-      label: t("Website"),
-      value: supplier.website.replace(/^https?:\/\//, ""),
-    });
-  }
-
-  return items;
 }
 
 function getSupplierInitials(supplier: InventorySupplier) {
@@ -234,7 +188,8 @@ function SupplierRating({
           className={cn(
             "text-base leading-none",
             starClassName,
-            star <= rounded ? "text-primary" : "text-muted-foreground/35",
+            // Neutral: a rating on every row is not what the accent is for.
+            star <= rounded ? "text-foreground" : "text-muted-foreground/35",
           )}
         >
           ★
@@ -254,8 +209,8 @@ export {
   formatSupplierCurrency,
   formatSupplierDate,
   getSupplierAddress,
-  getSupplierContactItems,
   getSupplierInitials,
+  getSupplierLocation,
   getSupplierPaymentMethodLabel,
   getSupplierPaymentTermsLabel,
   getSupplierTypeMeta,

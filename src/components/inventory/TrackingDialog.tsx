@@ -5,7 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { X } from "@/components/ui/phosphor-icons";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Search, X } from "@/components/ui/phosphor-icons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/state";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessToday, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -78,34 +82,43 @@ export function TrackingDialog({
 
   if (!item) return null;
 
+  // The register's rows keep their place while they load.
+  const loading = mode === "serial" ? serialData === undefined : lotData === undefined;
+  const today = businessToday();
+
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <FormDialogShell
         title={mode === "lot" ? t("Lot register") : t("Serial register")}
         description={`${item.name} (${item.sku})`}
         contentClassName="sm:max-w-2xl"
+        allowDismiss
       >
         <div className="space-y-4">
           {mode === "serial" ? (
-            <>
+            <Field>
+              <FieldLabel htmlFor="serial-lookup">{t("Warranty check")}</FieldLabel>
               <div className="flex items-center gap-2">
                 <Input
+                  id="serial-lookup"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("Look up any serial number (warranty check)")}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
+                      e.stopPropagation();
                       void onLookup();
                     }
                   }}
                 />
-                <Button type="button" variant="outline" onClick={onLookup} disabled={looking || !search.trim()}>
+                <Button type="button" variant="outline" onClick={onLookup} loading={looking} disabled={!search.trim()}>
+                  <Search />
                   {t("Look up")}
                 </Button>
               </div>
               {lookupResult !== null ? (
-                <div className="korvin-dialog-surface p-3 text-sm">
+                <div className="space-y-1 text-sm" role="status">
                   {lookupResult.length === 0 ? (
                     <p className="text-muted-foreground">{t("No serial found with that number.")}</p>
                   ) : (
@@ -121,58 +134,93 @@ export function TrackingDialog({
                   )}
                 </div>
               ) : null}
-              <div className="max-h-[45vh] overflow-y-auto">
-                {serials.length === 0 ? (
-                  <p className="py-4 text-sm text-muted-foreground">
-                    {t("No serials yet — receive stock with serial numbers to register units.")}
-                  </p>
-                ) : (
-                  <ul className="divide-y">
+            </Field>
+          ) : null}
+
+          {loading ? (
+            <div className="space-y-2" aria-busy="true">
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-2/3" />
+            </div>
+          ) : mode === "serial" ? (
+            serials.length === 0 ? (
+              <EmptyState
+                density="compact"
+                title={t("No serials yet")}
+                description={t("Receive stock with serial numbers to register units.")}
+              />
+            ) : (
+              <div className="max-h-[45vh] overflow-y-auto rounded-md border border-border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("Serial number")}</TableHead>
+                      <TableHead>{t("Status")}</TableHead>
+                      <TableHead>{t("Received")}</TableHead>
+                      <TableHead>{t("Out")}</TableHead>
+                      <TableHead>{t("Warranty")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {serials.map((s) => (
-                      <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                        <span className="font-mono font-medium">{s.serialNumber}</span>
-                        <Badge variant={STATUS_VARIANT[s.status] ?? "outline"}>
-                          {t(STATUS_LABELS[s.status] ?? s.status)}
-                        </Badge>
-                        <span className="text-muted-foreground">
-                          {t("Received")} {dateFmt(s.receivedAt)}
-                          {s.soldAt ? ` · ${t("Out")} ${dateFmt(s.soldAt)}` : ""}
+                      <TableRow key={s.id}>
+                        <TableCell className="font-mono text-xs font-medium">{s.serialNumber}</TableCell>
+                        <TableCell>
+                          <Badge variant={STATUS_VARIANT[s.status] ?? "outline"}>
+                            {t(STATUS_LABELS[s.status] ?? s.status)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{dateFmt(s.receivedAt)}</TableCell>
+                        <TableCell>{dateFmt(s.soldAt)}</TableCell>
+                        <TableCell className={s.warrantyUntil && !s.warrantyActive ? "text-muted-foreground" : undefined}>
                           {s.warrantyUntil
-                            ? ` · ${s.warrantyActive ? t("Warranty until") : t("Warranty expired")} ${s.warrantyUntil}`
-                            : ""}
-                        </span>
-                      </li>
+                            ? `${s.warrantyActive ? t("Warranty until") : t("Warranty expired")} ${s.warrantyUntil}`
+                            : "—"}
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </ul>
-                )}
+                  </TableBody>
+                </Table>
               </div>
-            </>
+            )
+          ) : lots.length === 0 ? (
+            <EmptyState
+              density="compact"
+              title={t("No lots yet")}
+              description={t("Receive stock with lot allocations to register batches.")}
+            />
           ) : (
-            <div className="max-h-[50vh] overflow-y-auto">
-              {lots.length === 0 ? (
-                <p className="py-4 text-sm text-muted-foreground">
-                  {t("No lots yet — receive stock with lot allocations to register batches.")}
-                </p>
-              ) : (
-                <ul className="divide-y">
+            <div className="max-h-[50vh] overflow-y-auto rounded-md border border-border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("Lot number")}</TableHead>
+                    <TableHead className="text-right">{t("Remaining")}</TableHead>
+                    <TableHead className="text-right">{t("Received")}</TableHead>
+                    <TableHead>{t("Expires")}</TableHead>
+                    <TableHead>{t("Received on")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {lots.map((l) => (
-                    <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                      <span className="font-mono font-medium">{l.lotNumber}</span>
-                      <span>
-                        {l.quantityRemaining} / {l.quantityReceived}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {l.expiryDate ? `${t("Expires")} ${l.expiryDate}` : t("No expiry")}
-                        {" · "}
-                        {t("Received")} {dateFmt(l.receivedAt)}
-                      </span>
-                      {l.expiryDate && l.expiryDate < businessToday() && l.quantityRemaining > 0 ? (
-                        <Badge variant="destructive">{t("Expired")}</Badge>
-                      ) : null}
-                    </li>
+                    <TableRow key={l.id}>
+                      <TableCell className="font-mono text-xs font-medium">{l.lotNumber}</TableCell>
+                      <TableCell className="text-right font-mono text-xs tabular-nums">{l.quantityRemaining}</TableCell>
+                      <TableCell className="text-right font-mono text-xs tabular-nums">{l.quantityReceived}</TableCell>
+                      <TableCell>
+                        <span className="inline-flex items-center gap-2">
+                          {l.expiryDate ?? t("No expiry")}
+                          {l.expiryDate && l.expiryDate < today && l.quantityRemaining > 0 ? (
+                            <Badge variant="destructive">{t("Expired")}</Badge>
+                          ) : null}
+                        </span>
+                      </TableCell>
+                      <TableCell>{dateFmt(l.receivedAt)}</TableCell>
+                    </TableRow>
                   ))}
-                </ul>
-              )}
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>

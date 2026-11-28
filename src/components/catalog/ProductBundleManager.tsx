@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, Trash2 } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState, LoadingState } from "@/components/ui/state";
-import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { EmptyState } from "@/components/ui/state";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
 import {
@@ -152,61 +152,83 @@ export default function ProductBundleManager({
   };
 
   if (isLoading) {
-    return <LoadingState density="compact" className="py-8" label={t("Loading...")} />;
+    return (
+      <div className="space-y-2" aria-busy="true">
+        <Skeleton className="h-[var(--control-h)] w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-4">
-      <Card className="korvin-dialog-surface">
-        <CardContent className="pt-4 space-y-4">
-          <SearchField
-            placeholder={t("Search catalog items...")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onClear={() => setSearchQuery("")}
-            clearLabel={t("Clear search")}
+    // Enter adds the bundle item here; it must not reach the dialog's Save.
+    <div
+      className="space-y-4"
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        event.stopPropagation();
+        if (event.target instanceof HTMLInputElement && childProductId && !isSaving) {
+          event.preventDefault();
+          void handleAdd();
+        }
+      }}
+    >
+      <SearchField
+        placeholder={t("Search catalog items...")}
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        onClear={() => setSearchQuery("")}
+        clearLabel={t("Clear search")}
+      />
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_8rem]">
+        <Field>
+          <FieldLabel>{t("Child catalog item")}</FieldLabel>
+          <Select value={childProductId} onValueChange={setChildProductId}>
+            <SelectTrigger>
+              <SelectValue placeholder={t("Select catalog item")} />
+            </SelectTrigger>
+            <SelectContent>
+              {availableChildren.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.customName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="bundle-quantity">{t("Quantity required")}</FieldLabel>
+          <Input
+            id="bundle-quantity"
+            inputMode="decimal"
+            value={quantityRequired}
+            onChange={(e) => setQuantityRequired(e.target.value)}
           />
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field>
-              <FieldLabel>{t("Child catalog item")}</FieldLabel>
-              <Select value={childProductId} onValueChange={setChildProductId}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("Select catalog item")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableChildren.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.customName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel>{t("Quantity required")}</FieldLabel>
-              <Input value={quantityRequired} onChange={(e) => setQuantityRequired(e.target.value)} />
-            </Field>
-          </div>
-          <Field>
-            <FieldLabel>{t("Notes")}</FieldLabel>
-            <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </Field>
-          <div className="flex justify-end">
-            <Button type="button" onClick={handleAdd} disabled={isSaving || !childProductId}>
-              <Plus className="mr-2 h-4 w-4" />
-              {t("Add bundle item")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </Field>
+      </div>
+      <div className="flex items-end gap-2">
+        <Field>
+          <FieldLabel htmlFor="bundle-notes">{t("Notes")}</FieldLabel>
+          <Input id="bundle-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </Field>
+        <Button
+          type="button"
+          variant="outline"
+          className="shrink-0"
+          onClick={handleAdd}
+          loading={isSaving}
+          disabled={!childProductId}
+        >
+          <Plus />
+          {t("Add bundle item")}
+        </Button>
+      </div>
 
       {components.length === 0 ? (
         <EmptyState
           density="compact"
-          icon={<StaticModuleIcon module="products-services" className="h-10 w-10" />}
           title={t("No bundle items yet")}
           description={t("Add direct child catalog items to this bundle.")}
-          className="border-0 bg-transparent py-8"
         />
       ) : (
         <Table>
@@ -214,27 +236,30 @@ export default function ProductBundleManager({
             <TableRow>
               <TableHead>{t("Item")}</TableHead>
               <TableHead>{t("Type")}</TableHead>
-              <TableHead>{t("Quantity")}</TableHead>
-              <TableHead>{t("Actions")}</TableHead>
+              <TableHead className="text-right">{t("Quantity")}</TableHead>
+              <TableHead className="w-10">
+                <span className="sr-only">{t("Actions")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {components.map((component) => (
               <TableRow key={component.id}>
-                <TableCell>{component.childProductName}</TableCell>
+                <TableCell className="font-medium">{component.childProductName}</TableCell>
                 <TableCell>{t(component.childProductType)}</TableCell>
-                <TableCell>{component.quantityRequired}</TableCell>
+                <TableCell className="text-right font-mono text-xs tabular-nums">
+                  {component.quantityRequired}
+                </TableCell>
                 <TableCell>
-                  <Button
+                  <DataTableIconActionButton
                     type="button"
-                    variant="ghost"
-                    size="icon"
+                    tone="danger"
                     onClick={() => handleRemove(component)}
                     disabled={isSaving}
                     aria-label={t("Remove bundle item")}
                   >
                     <Trash2 className="h-4 w-4" />
-                  </Button>
+                  </DataTableIconActionButton>
                 </TableCell>
               </TableRow>
             ))}

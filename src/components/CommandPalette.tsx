@@ -5,11 +5,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
-import { AnimatedIcon } from "@/components/ui/animated-action-icon";
+import { EmptyState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import {
   Search,
   Home,
@@ -27,10 +28,6 @@ import {
   ShoppingCart,
   Package,
   Plus,
-  Clock,
-  Star,
-  ArrowRight,
-  CommandIcon,
   Tag,
   MapPin,
   Warehouse,
@@ -54,7 +51,6 @@ interface CommandAction {
   category: string;
   keywords: string[];
   action: () => void;
-  badge?: string;
 }
 
 interface CommandPaletteProps {
@@ -66,6 +62,18 @@ interface CommandPaletteProps {
 const EMPTY_ARGS = {};
 // Cap results per entity section so the list stays scannable.
 const ENTITY_RESULT_LIMIT = 5;
+
+const optionId = (index: number) => `command-palette-option-${index}`;
+
+/** A key in the footer's hints: decoration beside its meaning, so hidden from assistive tech. */
+const Kbd = ({ children }: { children: React.ReactNode }) => (
+  <kbd
+    aria-hidden="true"
+    className="rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4"
+  >
+    {children}
+  </kbd>
+);
 
 const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   const navigate = useNavigate();
@@ -556,33 +564,24 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
     setSelectedIndex(0);
   }, [search]);
 
-  // Scroll selected item into view
+  // Keep the highlighted result in view (no smooth scroll: it would ignore reduced motion).
   useEffect(() => {
-    if (commandRefs.current[selectedIndex]) {
-      commandRefs.current[selectedIndex]?.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth",
-      });
-    }
+    commandRefs.current[selectedIndex]?.scrollIntoView?.({ block: "nearest" });
   }, [selectedIndex]);
 
-  // Track if keyboard navigation is being used
-  const [isKeyboardNavigation, setIsKeyboardNavigation] = useState(false);
-
-  // Keyboard navigation
+  // One highlight for keyboard and pointer: the arrows move it, the pointer
+  // takes it when it moves, and Enter runs it.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!open) return;
 
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        setIsKeyboardNavigation(true);
         setSelectedIndex((prev) =>
           prev < filteredCommands.length - 1 ? prev + 1 : prev,
         );
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        setIsKeyboardNavigation(true);
         setSelectedIndex((prev) => (prev > 0 ? prev - 1 : prev));
       } else if (e.key === "Enter") {
         e.preventDefault();
@@ -608,7 +607,6 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   const handleClearSearch = useCallback(() => {
     setSearch("");
     setSelectedIndex(0);
-    setIsKeyboardNavigation(false);
   }, []);
 
   const handleSearchKeyDown = useCallback(
@@ -629,10 +627,12 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
     cmd.action();
   };
 
+  const hasResults = filteredCommands.length > 0;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="grid max-h-[min(30rem,calc(100dvh-1.5rem))] max-w-2xl grid-rows-[auto,minmax(0,1fr),auto] gap-0 overflow-hidden p-0 sm:max-h-[min(30rem,calc(100dvh-2.5rem))] [&>button]:hidden"
+        className="grid max-h-[min(30rem,calc(100dvh-1.5rem))] max-w-2xl grid-rows-[auto,minmax(0,1fr),auto] gap-0 overflow-hidden p-0 sm:max-h-[min(30rem,calc(100dvh-2.5rem))]"
         onEscapeKeyDown={(event) => {
           if (!search.trim()) {
             return;
@@ -646,158 +646,135 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         <DialogDescription className="sr-only">
           {t("Search for actions, pages, and more")}
         </DialogDescription>
-        <div className="sticky top-0 z-10 flex shrink-0 items-center border-b border-border bg-card px-4 py-3">
+        <div className="border-b border-border p-3">
           <SearchField
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={handleSearchKeyDown}
             onClear={handleClearSearch}
             placeholder={t("Search for actions, pages, and more...")}
-            rootClassName="flex-1"
-            className="border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 text-base"
             clearLabel={t("Clear search")}
             showShortcutHint={false}
             enableGlobalShortcut={false}
-            searchIcon={
-              <AnimatedIcon icon={Search} className="h-4 w-4" />
-            }
+            aria-controls="command-palette-results"
+            aria-activedescendant={hasResults ? optionId(selectedIndex) : undefined}
             autoFocus
           />
-          <div className="flex items-center gap-1 text-xs text-muted-foreground ml-2">
-            <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded-md border border-border-strong/70 bg-secondary/70 px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-              <CommandIcon className="h-3 w-3" />K
-            </kbd>
-          </div>
         </div>
 
         <ScrollArea className="min-h-0">
-          <div className="p-4">
+          <div className="p-2">
             {!search && recentSearches.length > 0 && (
-              <div className="mb-4">
-                <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground flex items-center gap-2">
-                  <Clock className="h-3 w-3" />
+              <div className="mb-2">
+                <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
                   {t("Recent Searches")}
                 </div>
-                <div className="flex flex-wrap gap-2 px-2 py-2">
+                <div className="flex flex-wrap gap-1.5 px-2 pb-1">
                   {recentSearches.map((recent, idx) => (
-                    <button
+                    <Button
                       key={idx}
-                      onClick={() => {
-                        setSearch(recent);
-                        setIsKeyboardNavigation(false);
-                      }}
-                      className="inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-semibold transition-all duration-fast ease-korvin border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 cursor-pointer"
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setSearch(recent)}
                     >
                       {recent}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
             )}
 
-            {filteredCommands.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <Search className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                <p>{t("No results found")}</p>
-                <p className="text-sm">{t("Try a different search term")}</p>
-              </div>
+            {!hasResults ? (
+              <EmptyState
+                density="compact"
+                icon={<Search />}
+                title={t("No results found")}
+                description={t("Try a different search term")}
+              />
             ) : (
-              Object.entries(groupedCommands).map(([category, cmds]) => (
-                <div key={category} className="mb-4 last:mb-0">
-                  <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
-                    {category}
-                  </div>
-                  <div className="space-y-1">
-                    {cmds.map((cmd, idx) => {
+              <div
+                id="command-palette-results"
+                role="listbox"
+                aria-label={t("Command Palette")}
+              >
+                {Object.entries(groupedCommands).map(([category, cmds]) => (
+                  <div
+                    key={category}
+                    role="group"
+                    aria-label={category}
+                    className="mb-2 last:mb-0"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="px-2 py-1.5 text-xs font-medium text-muted-foreground"
+                    >
+                      {category}
+                    </div>
+                    {cmds.map((cmd) => {
                       const globalIndex = filteredCommands.indexOf(cmd);
                       const isSelected = globalIndex === selectedIndex;
 
                       return (
                         <button
                           key={cmd.id}
+                          id={optionId(globalIndex)}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          // The search field keeps the focus; the arrows move the highlight.
+                          tabIndex={-1}
                           ref={(el) => (commandRefs.current[globalIndex] = el)}
                           onClick={() => handleCommandClick(cmd)}
-                          className={`w-full flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-fast ease-korvin ${
-                            isSelected && isKeyboardNavigation
-                              ? "bg-muted text-foreground"
-                              : !isKeyboardNavigation &&
-                                "hover:bg-secondary hover:text-foreground"
-                          }`}
-                          onMouseEnter={() => {
-                            if (!isKeyboardNavigation) {
-                              setSelectedIndex(globalIndex);
-                            }
-                          }}
                           onMouseMove={() => {
-                            if (isKeyboardNavigation) {
-                              setIsKeyboardNavigation(false);
-                            }
+                            if (!isSelected) setSelectedIndex(globalIndex);
                           }}
-                        >
-                          <div className="korvin-icon-chip flex h-8 w-8 items-center justify-center rounded-md">
-                            <cmd.icon className="h-4 w-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium">
-                                {cmd.title}
-                              </span>
-                              {cmd.badge && (
-                                <Badge
-                                  icon={null}
-                                  variant="outline"
-                                  className="text-[10px] h-5 px-1"
-                                >
-                                  {cmd.badge}
-                                </Badge>
-                              )}
-                            </div>
-                            {cmd.description && (
-                              <p className="text-xs text-muted-foreground truncate">
-                                {cmd.description}
-                              </p>
-                            )}
-                          </div>
-                          {isSelected && isKeyboardNavigation && (
-                            <ArrowRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                          className={cn(
+                            "flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-[0.8125rem] transition-colors duration-fast ease-korvin",
+                            isSelected && "bg-secondary",
                           )}
+                        >
+                          <cmd.icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              isSelected ? "text-foreground" : "text-muted-foreground",
+                            )}
+                          />
+                          <span className="min-w-0 truncate font-medium text-foreground">
+                            {cmd.title}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                            {cmd.description}
+                          </span>
+                          {isSelected ? <Kbd>↵</Kbd> : null}
                         </button>
                       );
                     })}
                   </div>
-                </div>
-              ))
+                ))}
+              </div>
             )}
           </div>
         </ScrollArea>
 
-        <div className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-secondary/62 px-4 py-2 text-xs text-muted-foreground">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="flex items-center gap-1">
-              <kbd className="rounded-md border border-border-strong/70 bg-secondary/70 px-1.5 py-0.5">
-                ↑↓
-              </kbd>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5">
+              <Kbd>↑↓</Kbd>
               {t("Navigate")}
             </span>
-            <span className="flex items-center gap-1">
-              <kbd className="rounded-md border border-border-strong/70 bg-secondary/70 px-1.5 py-0.5">
-                ↵
-              </kbd>
+            <span className="flex items-center gap-1.5">
+              <Kbd>↵</Kbd>
               {t("Select")}
             </span>
-            <span className="flex items-center gap-1">
-              <kbd className="rounded-md border border-border-strong/70 bg-secondary/70 px-1.5 py-0.5">
-                Esc
-              </kbd>
+            <span className="flex items-center gap-1.5">
+              <Kbd>Esc</Kbd>
               {t("Close")}
             </span>
           </div>
-          <div className="ml-auto flex items-center gap-1 max-sm:ml-0">
-            <Star className="h-3 w-3" />
-            <span>
-              {filteredCommands.length} {t("results")}
-            </span>
-          </div>
+          <span role="status" className="tabular-nums">
+            {filteredCommands.length} {t("results")}
+          </span>
         </div>
       </DialogContent>
     </Dialog>

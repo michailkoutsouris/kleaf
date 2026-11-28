@@ -195,6 +195,8 @@ const AppRoutes = () => {
         />
         <Route path="/operations/calendar" element={<CalendarService />} />
         <Route path="/operations/history" element={<HistoryService />} />
+        {/* An address with no page says so inside the shell: the sidebar is the way out. */}
+        <Route path="*" element={<NotFound />} />
       </Route>
 
       {/* Redirect-only routes — no element to render under <Layout>, so they
@@ -298,7 +300,6 @@ const AppRoutes = () => {
         path="/services/appointments"
         element={<LegacyPathRedirect to="/operations/appointments" />}
       />
-        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );

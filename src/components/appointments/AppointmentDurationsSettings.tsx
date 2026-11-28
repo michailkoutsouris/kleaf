@@ -2,13 +2,20 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SectionHeader } from "@/components/ui/section-header";
+import { CalendarClock, Save } from "@/components/ui/phosphor-icons";
+import {
+  SettingsEmptyState,
+  SettingsPanel,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 
 type Props = { services: StoreCatalogItem[] };
 
+/** Each appointment topic's default duration; a staff member's own duration takes precedence. */
 export function AppointmentDurationsSettings({ services }: Props) {
   const { toast } = useToast();
   const eligible = services.filter(
@@ -28,6 +35,10 @@ export function AppointmentDurationsSettings({ services }: Props) {
       ),
     );
   }, [services]);
+
+  const changed = eligible.some(
+    (service) => (draft[service.id]?.duration ?? 30) !== (service.appointmentDurationMinutes ?? 30),
+  );
 
   const save = async () => {
     setSaving(true);
@@ -58,32 +69,41 @@ export function AppointmentDurationsSettings({ services }: Props) {
   };
 
   return (
-    <section className="space-y-3">
-      <SectionHeader
-        title={t("Appointment durations")}
-        description={t("Appointment topics come from Products & Services. Set their default duration here; staff overrides take precedence.")}
-      />
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        {eligible.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-muted-foreground">
-            {t("Enable an active appointment topic first.")}
-          </p>
-        ) : (
-          eligible.map((service) => {
+    <SettingsSection
+      title={t("Appointment durations")}
+      description={t("Appointment topics come from Products & Services. Set their default duration here; staff overrides take precedence.")}
+      actions={
+        eligible.length > 0 ? (
+          <Button type="button" onClick={() => void save()} loading={saving} disabled={!changed}>
+            <Save />
+            {t("Save durations")}
+          </Button>
+        ) : null
+      }
+    >
+      {eligible.length === 0 ? (
+        <SettingsEmptyState icon={CalendarClock}>
+          {t("Enable an active appointment topic first.")}
+        </SettingsEmptyState>
+      ) : (
+        <SettingsPanel>
+          {eligible.map((service) => {
             const value = draft[service.id] ?? { duration: 30 };
             return (
-              <div key={service.id} className="grid items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_10rem] sm:px-5">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{service.customName}</p>
-                  <p className="text-xs text-muted-foreground">{service.categoryLabel}</p>
-                </div>
-                <label className="flex items-center gap-2 text-sm">
+              <SettingsRow
+                key={service.id}
+                title={service.customName}
+                description={service.categoryLabel}
+                className="py-2.5"
+              >
+                <div className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
                   <Input
                     type="number"
                     min={5}
                     max={1440}
                     step={5}
                     value={value.duration}
+                    className="w-24 text-right tabular-nums"
                     onChange={(event) =>
                       setDraft((current) => ({
                         ...current,
@@ -95,20 +115,13 @@ export function AppointmentDurationsSettings({ services }: Props) {
                     }
                     aria-label={`${service.customName} ${t("duration in minutes")}`}
                   />
-                  <span className="text-muted-foreground">{t("minutes")}</span>
-                </label>
-              </div>
+                  {t("minutes")}
+                </div>
+              </SettingsRow>
             );
-          })
-        )}
-      </div>
-      {eligible.length > 0 ? (
-        <div className="flex justify-end">
-          <Button onClick={() => void save()} disabled={saving}>
-            {saving ? t("Saving...") : t("Save durations")}
-          </Button>
-        </div>
-      ) : null}
-    </section>
+          })}
+        </SettingsPanel>
+      )}
+    </SettingsSection>
   );
 }

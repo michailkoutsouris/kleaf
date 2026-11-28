@@ -2,12 +2,13 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Eye, Loader2, Upload, X } from "@/components/ui/phosphor-icons";
+import { ArrowLeft, ArrowRight, Eye, Upload, X } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SectionHeader } from "@/components/ui/section-header";
+import { StepProgress } from "@/components/ui/steps";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { formatNumber } from "@/lib/formats";
@@ -224,21 +225,27 @@ const cellText = (key: string, value: unknown) =>
         ? t(ITEM_TYPES[value])
         : String(value);
 
+const STEP_NAMES = ["Choose the file", "Match the columns", "Review and import"] as const;
+
 /**
- * Imports one kind of record from a CSV or Excel file: pick the file, match
- * its columns to the kind's fields, preview the rows with their problems,
- * then import every row or none. Nothing is written before Import.
+ * Imports one kind of record from a CSV or Excel file, in three steps: choose
+ * the file, match its columns to the kind's fields, then review the rows with
+ * their problems and import every row or none. Nothing is written before Import.
  */
 export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: boolean; onClose: () => void }) {
   const { toast } = useToast();
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [file, setFile] = useState<{ name: string; table: ImportTable } | null>(null);
   const [mapping, setMapping] = useState<ImportRequest["mapping"]>({});
   const [itemType, setItemType] = useState<ImportRequest["itemType"]>();
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [busy, setBusy] = useState(false);
+  // A step is checked when it is left: what it still needs is then said under the field.
+  const [checked, setChecked] = useState(false);
 
   const askType = kind.typeChoice === true && mapping.itemType == null;
-  const missingRequired = kind.fields.some(({ field, required }) => required && mapping[field] == null) || (askType && !itemType);
+  const missingFields = kind.fields.filter(({ field, required }) => required && mapping[field] == null);
+  const missingType = askType && !itemType;
   const request = (): ImportRequest => ({
     rows: file!.table.rows,
     mapping,
@@ -250,11 +257,17 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
     return known ? t(known.label) : (field ?? "—");
   };
 
+  const goTo = (next: 1 | 2 | 3) => {
+    setChecked(false);
+    setStep(next);
+  };
+
   const close = () => {
     setFile(null);
     setMapping({});
     setItemType(undefined);
     setPreview(null);
+    goTo(1);
     onClose();
   };
 
@@ -265,6 +278,8 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
       const table = await readImportFile(picked);
       setFile({ name: picked.name, table });
       setMapping(guessMapping(kind.fields, table.columns));
+      // A file that reads is this step's whole answer: go on to its columns.
+      goTo(2);
     } catch (error) {
       setFile(null);
       toast({
@@ -275,13 +290,25 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
     }
   };
 
+  const leaveFileStep = () => {
+    if (file) return goTo(2);
+    setChecked(true);
+    document.getElementById("import-file")?.focus();
+  };
+
   const showPreview = async () => {
+    if (missingFields.length > 0 || missingType) {
+      setChecked(true);
+      document.getElementById(missingFields.length > 0 ? `import-${missingFields[0].field}` : "import-type-choice")?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const result = await kind.preview(request());
       const errors = [...result.errors, ...(kind.formErrors?.(result) ?? [])].sort((a, b) => a.row - b.row);
       const failing = new Set(errors.map((e) => e.row));
       setPreview({ records: result.records.filter((r) => !failing.has(r.row)), errors });
+      goTo(3);
     } catch (error) {
       toast({
         title: t("Couldn't preview the import"),
@@ -314,73 +341,29 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
     }
   };
 
+  // Back keeps what was chosen: the file and its matched columns stay as they were.
+  const back = (
+    <Button
+      variant="transparent"
+      className="mr-auto px-0 text-muted-foreground hover:text-foreground"
+      onClick={() => {
+        if (step === 3) setPreview(null);
+        goTo(step === 3 ? 2 : 1);
+      }}
+      disabled={busy}
+    >
+      <ArrowLeft />
+      {t("Back")}
+    </Button>
+  );
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <FormDialogShell
-        title={t(kind.title)}
-        description={t(
-          "Choose a CSV file (UTF-8, separated by commas or semicolons) or an Excel workbook (.xlsx) of up to {{size}} MB and {{rows}} rows. Its first row must name the columns.",
-        )
-          .replace("{{size}}", formatNumber(IMPORT_LIMITS.bytes / 1024 / 1024))
-          .replace("{{rows}}", formatNumber(IMPORT_LIMITS.rows))}
-        contentClassName="sm:max-w-3xl"
-      >
-        {preview ? (
-          <div className="space-y-4">
-            <p className="text-sm text-foreground">{t(kind.toImport).replace("{{count}}", String(preview.records.length))}</p>
-            {preview.errors.length > 0 ? (
-              <div className="space-y-2">
-                <SectionHeader title={t("Rows that can't be imported")} />
-                <p className="text-sm text-muted-foreground">
-                  {t("Fix these rows in your file and choose it again. Nothing is imported while a row has a problem.")}
-                </p>
-                <Table aria-label={t("Rows that can't be imported")}>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("Row")}</TableHead>
-                      <TableHead>{t("Field")}</TableHead>
-                      <TableHead>{t("Reason")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {preview.errors.map((error, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="font-mono tabular-nums">{error.row}</TableCell>
-                        <TableCell>{fieldLabel(error.field)}</TableCell>
-                        <TableCell>{t(error.message)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : null}
-            {preview.records.length > 0 ? (
-              <div className="max-h-80 overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("Row")}</TableHead>
-                      {kind.previewColumns.map(({ key, label }) => (
-                        <TableHead key={key}>{t(label)}</TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {preview.records.map((record) => (
-                      <TableRow key={record.row}>
-                        <TableCell className="font-mono tabular-nums">{record.row}</TableCell>
-                        {kind.previewColumns.map(({ key }) => (
-                          <TableCell key={key}>{cellText(key, record[key])}</TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <div className="space-y-4">
+      <FormDialogShell title={t(kind.title)} description={t(STEP_NAMES[step - 1])} contentClassName="sm:max-w-3xl">
+        <div className="space-y-4">
+          <StepProgress step={step} total={3} />
+
+          {step === 1 ? (
             <Field>
               <FieldLabel htmlFor="import-file">{t("File")}</FieldLabel>
               <Input
@@ -388,13 +371,32 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                 type="file"
                 accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 onChange={(event) => void chooseFile(event.target.files?.[0])}
+                aria-invalid={checked && !file ? true : undefined}
+                aria-describedby={checked && !file ? "import-file-error import-file-hint" : "import-file-hint"}
               />
+              {checked && !file ? <FieldError id="import-file-error">{t("Choose a file to continue.")}</FieldError> : null}
+              {file ? (
+                <p className="text-[0.8125rem] text-foreground">
+                  {t("Chosen: {{name}}. Choose another file to replace it.").replace("{{name}}", file.name)}
+                </p>
+              ) : null}
+              <FieldHint id="import-file-hint">
+                {t(
+                  "Choose a CSV file (UTF-8, separated by commas or semicolons) or an Excel workbook (.xlsx) of up to {{size}} MB and {{rows}} rows. Its first row must name the columns.",
+                )
+                  .replace("{{size}}", formatNumber(IMPORT_LIMITS.bytes / 1024 / 1024))
+                  .replace("{{rows}}", formatNumber(IMPORT_LIMITS.rows))}
+              </FieldHint>
             </Field>
-            {file ? (
-              <>
-                <p className="text-sm text-muted-foreground">{t(kind.intro)}</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {kind.fields.map(({ field, label, required }) => (
+          ) : null}
+
+          {step === 2 && file ? (
+            <>
+              <p className="text-sm text-muted-foreground">{t(kind.intro)}</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {kind.fields.map(({ field, label, required }) => {
+                  const missing = checked && required === true && mapping[field] == null;
+                  return (
                     <Field key={field}>
                       <FieldLabel htmlFor={`import-${field}`}>
                         {t(label)} {required ? <span className="korvin-dialog-required">*</span> : null}
@@ -405,7 +407,12 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                           setMapping((current) => ({ ...current, [field]: value === NOT_IMPORTED ? undefined : Number(value) }))
                         }
                       >
-                        <SelectTrigger id={`import-${field}`}>
+                        <SelectTrigger
+                          id={`import-${field}`}
+                          aria-required={required ? "true" : undefined}
+                          aria-invalid={missing ? true : undefined}
+                          aria-describedby={missing ? `import-${field}-error` : undefined}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -417,57 +424,124 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                           ))}
                         </SelectContent>
                       </Select>
+                      {missing ? <FieldError id={`import-${field}-error`}>{t("Choose a column.")}</FieldError> : null}
                     </Field>
-                  ))}
-                  {askType ? (
-                    <Field>
-                      <FieldLabel htmlFor="import-type-choice">
-                        {t("Type of every item")} <span className="korvin-dialog-required">*</span>
-                      </FieldLabel>
-                      <Select value={itemType ?? ""} onValueChange={(value) => setItemType(value as ImportRequest["itemType"])}>
-                        <SelectTrigger id="import-type-choice">
-                          <SelectValue placeholder={t("Choose product or service")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Object.entries(ITEM_TYPES).map(([value, label]) => (
-                            <SelectItem key={value} value={value}>
-                              {t(label)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                  ) : null}
-                </div>
-                {missingRequired ? (
-                  <p className="text-sm text-muted-foreground">{t("Choose a column for every field marked *.")}</p>
+                  );
+                })}
+                {askType ? (
+                  <Field>
+                    <FieldLabel htmlFor="import-type-choice">
+                      {t("Type of every item")} <span className="korvin-dialog-required">*</span>
+                    </FieldLabel>
+                    <Select value={itemType ?? ""} onValueChange={(value) => setItemType(value as ImportRequest["itemType"])}>
+                      <SelectTrigger
+                        id="import-type-choice"
+                        aria-required="true"
+                        aria-invalid={checked && missingType ? true : undefined}
+                        aria-describedby={checked && missingType ? "import-type-choice-error" : undefined}
+                      >
+                        <SelectValue placeholder={t("Choose product or service")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(ITEM_TYPES).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {t(label)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {checked && missingType ? (
+                      <FieldError id="import-type-choice-error">{t("Choose product or service")}</FieldError>
+                    ) : null}
+                  </Field>
                 ) : null}
-              </>
-            ) : null}
-          </div>
-        )}
+              </div>
+            </>
+          ) : null}
+
+          {step === 3 && preview ? (
+            <>
+              <p className="text-sm font-medium text-foreground">{t(kind.toImport).replace("{{count}}", String(preview.records.length))}</p>
+              {preview.errors.length > 0 ? (
+                <div className="space-y-2">
+                  <SectionHeader title={t("Rows that can't be imported")} />
+                  <p className="text-sm text-muted-foreground">
+                    {t("Fix these rows in your file and choose it again. Nothing is imported while a row has a problem.")}
+                  </p>
+                  <div className="max-h-60 overflow-auto rounded-md border border-border">
+                    <Table aria-label={t("Rows that can't be imported")}>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{t("Row")}</TableHead>
+                          <TableHead>{t("Field")}</TableHead>
+                          <TableHead>{t("Reason")}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {preview.errors.map((error, index) => (
+                          <TableRow key={index}>
+                            <TableCell className="font-mono tabular-nums">{error.row}</TableCell>
+                            <TableCell>{fieldLabel(error.field)}</TableCell>
+                            <TableCell>{t(error.message)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {t("Nothing is saved until you choose Import. You can undo an import from History.")}
+                </p>
+              )}
+              {preview.records.length > 0 ? (
+                <div className="max-h-80 overflow-auto rounded-md border border-border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{t("Row")}</TableHead>
+                        {kind.previewColumns.map(({ key, label }) => (
+                          <TableHead key={key}>{t(label)}</TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {preview.records.map((record) => (
+                        <TableRow key={record.row}>
+                          <TableCell className="font-mono tabular-nums">{record.row}</TableCell>
+                          {kind.previewColumns.map(({ key }) => (
+                            <TableCell key={key}>{cellText(key, record[key])}</TableCell>
+                          ))}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </div>
 
         <FormDialogFooter>
-          {preview ? (
-            <Button variant="outline" onClick={() => setPreview(null)} disabled={busy}>
-              <ArrowLeft className="h-4 w-4" />
-              {t("Back")}
+          {step > 1 ? back : null}
+          <Button variant="outline" onClick={close} disabled={busy}>
+            <X />
+            {t("Cancel")}
+          </Button>
+          {step === 1 ? (
+            <Button onClick={leaveFileStep}>
+              <ArrowRight />
+              {t("Continue")}
             </Button>
-          ) : (
-            <Button variant="outline" onClick={close} disabled={busy}>
-              <X className="h-4 w-4" />
-              {t("Cancel")}
-            </Button>
-          )}
-          {preview ? (
-            <Button onClick={() => void runImport()} disabled={busy || preview.errors.length > 0 || preview.records.length === 0}>
-              {busy ? <Loader2 className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
-              {busy ? t("Importing…") : t("Import")}
-            </Button>
-          ) : (
-            <Button onClick={() => void showPreview()} disabled={busy || !file || missingRequired}>
-              {busy ? <Loader2 className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          ) : step === 2 ? (
+            <Button onClick={() => void showPreview()} loading={busy}>
+              <Eye />
               {t("Preview")}
+            </Button>
+          ) : (
+            <Button onClick={() => void runImport()} loading={busy} disabled={!preview || preview.errors.length > 0 || preview.records.length === 0}>
+              <Upload />
+              {t("Import")}
             </Button>
           )}
         </FormDialogFooter>

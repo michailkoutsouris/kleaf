@@ -1,8 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -33,12 +32,10 @@ import RecurringExpensesPanel from "@/components/bills/RecurringExpensesPanel";
 import ReceiveItemsDialog from "@/components/purchase-orders/ReceiveItemsDialog";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
-import { EmptyState, StaleDataNotice } from "@/components/ui/state";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import {
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -74,7 +71,12 @@ const SuppliersAndOrdersService = () => {
     }
   }, [requestedTab]);
 
-  const { data: coreData, isPending: coreDataPending } = useRpcQuery<{
+  const {
+    data: coreData,
+    isPending: coreDataPending,
+    error: coreDataError,
+    refetch: reloadCoreData,
+  } = useRpcQuery<{
     suppliers?: CoreSupplierRow[];
     bills?: Bill[];
   }>(api.pageData.getCorePageData, {}, {
@@ -93,8 +95,9 @@ const SuppliersAndOrdersService = () => {
     markInteractionStart("suppliers-orders.tab");
     setActiveTab(next);
     const nextParams = new URLSearchParams(searchParams);
-    if (next === "orders") {
-      nextParams.set("tab", "orders");
+    // The tab is in the address, so a reload or a link lands on it.
+    if (next === "orders" || next === "bills") {
+      nextParams.set("tab", next);
     } else {
       nextParams.delete("tab");
     }
@@ -144,18 +147,46 @@ const SuppliersAndOrdersService = () => {
       setOrderDialogOpen(true);
     };
 
+    const handleAddBill = () => {
+      setEditingBill(undefined);
+      setIsBillDialogOpen(true);
+    };
+
     window.addEventListener("korvin:add-supplier", handleAddSupplier);
     window.addEventListener("korvin:add-purchase-order", handleAddOrder);
+    window.addEventListener("korvin:add-bill", handleAddBill);
 
     return () => {
       window.removeEventListener("korvin:add-supplier", handleAddSupplier);
       window.removeEventListener("korvin:add-purchase-order", handleAddOrder);
+      window.removeEventListener("korvin:add-bill", handleAddBill);
     };
   }, []);
 
+  // Arriving from a quick action (the dashboard's New Order or Add Bill) opens
+  // that form at once; the request is then dropped so going back does not reopen it.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const requestedForm = (location.state as { create?: "order" | "bill" } | null)?.create;
+  useEffect(() => {
+    if (!requestedForm) return;
+    if (requestedForm === "order") {
+      setEditingOrder(undefined);
+      setOrderDialogOpen(true);
+    } else {
+      setEditingBill(undefined);
+      setIsBillDialogOpen(true);
+    }
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [requestedForm, navigate, location.pathname, location.search]);
+
   // ── Server data (stale-while-revalidate) ───────────────────────────
-  const { data: procurementData, isPending: procurementInitialLoading } =
-    useRpcQuery<{
+  const {
+    data: procurementData,
+    isPending: procurementInitialLoading,
+    error: procurementError,
+    refetch: reloadProcurement,
+  } = useRpcQuery<{
       suppliers?: InventorySupplier[];
       orders?: PurchaseOrder[];
       inventoryItems?: InventoryItem[];
@@ -177,6 +208,7 @@ const SuppliersAndOrdersService = () => {
     data: suppliersData,
     isPending: suppliersInitialLoading,
     error: supplierServerError,
+    refetch: reloadSuppliers,
   } = useRpcQuery<InventorySupplier[]>(
     api.inventory.listInventorySuppliers,
     supplierListArgs,
@@ -269,9 +301,14 @@ const SuppliersAndOrdersService = () => {
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
 
-  // The suppliers tab needs only the supplier list, so a page-data refetch never remounts it.
-  const showInitialSkeleton =
-    suppliersInitialLoading || (activeTab !== "suppliers" && procurementInitialLoading);
+  // The page's first load is the supplier list (every tab needs it); the orders
+  // and the expenses load inside their own tables, so a tab never remounts.
+  const showInitialSkeleton = suppliersInitialLoading;
+
+  const handleAddBill = () => {
+    setEditingBill(undefined);
+    setIsBillDialogOpen(true);
+  };
 
   useSetPageActions(
     <>
@@ -292,12 +329,7 @@ const SuppliersAndOrdersService = () => {
           {t("New Order")}
         </Button>
       ) : (
-        <Button
-          onClick={() => {
-            setEditingBill(undefined);
-            setIsBillDialogOpen(true);
-          }}
-        >
+        <Button onClick={handleAddBill}>
           <AnimatedAddIcon />
           {t("Add Bill")}
         </Button>
@@ -310,7 +342,8 @@ const SuppliersAndOrdersService = () => {
       <ServicePageShell
         title={t("Suppliers & Orders")}
         showInitialSkeleton={showInitialSkeleton}
-        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
+        showFatalError={Boolean(supplierServerError) && suppliersData === undefined}
+        onRetry={() => void reloadSuppliers()}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
@@ -363,33 +396,31 @@ const SuppliersAndOrdersService = () => {
             <TabsTrigger value="bills">{t("Expenses")}</TabsTrigger>
           </TabsList>
 
-          {supplierServerError ? (
-            <StaleDataNotice />
-          ) : null}
+          {supplierServerError && suppliers.length > 0 ? <StaleDataNotice /> : null}
 
+          {/* Each tab: its label, then one home per state (DESIGN.md, "List page"):
+              the zero state invites the first record, the table draws loading,
+              a failed load and "no match". */}
           <TabsContent value="suppliers" className="space-y-4">
-            <SectionHeader
-              className="pt-1"
-              title={t("Directory")}
-            />
+            <SectionHeader className="pt-1" title={t("Directory")} />
             {suppliersData !== undefined && suppliers.length === 0 ? (
-              <Card>
-                <CardContent className="py-10">
-                  <EmptyState
-                    icon={<StaticModuleIcon module="suppliers-orders" className="h-10 w-10" />}
-                    title={t("No suppliers available yet")}
-                    description={t(
-                      "Add your first supplier to start building procurement workflows.",
-                    )}
-                    action={
-                      <Button onClick={handleAddSupplier}>
-                        <Plus className="h-4 w-4" />
-                        {t("Add Supplier")}
-                      </Button>
-                    }
-                  />
-                </CardContent>
-              </Card>
+              <DataTableZeroState
+                icon={<StaticModuleIcon module="suppliers-orders" />}
+                title={t("No suppliers available yet")}
+                description={t("Add your first supplier to start building procurement workflows.")}
+                action={
+                  <>
+                    <Button variant="outline" onClick={() => setImportOpen(true)}>
+                      <Upload className="h-4 w-4" />
+                      {t("Import")}
+                    </Button>
+                    <Button onClick={handleAddSupplier}>
+                      <Plus className="h-4 w-4" />
+                      {t("Add Supplier")}
+                    </Button>
+                  </>
+                }
+              />
             ) : (
               <SuppliersTable
                 suppliers={suppliers}
@@ -401,28 +432,19 @@ const SuppliersAndOrdersService = () => {
           </TabsContent>
 
           <TabsContent value="orders" className="space-y-4">
-            <SectionHeader
-              className="pt-1"
-              title={t("Order book")}
-            />
+            <SectionHeader className="pt-1" title={t("Order book")} />
             {hasResolvedProcurementPage && orders.length === 0 ? (
-              <Card>
-                <CardContent className="py-10">
-                  <EmptyState
-                    icon={<StaticModuleIcon module="suppliers-orders" className="h-10 w-10" />}
-                    title={t("No purchase orders yet")}
-                    description={t(
-                      "Create a purchase order once suppliers and items are ready.",
-                    )}
-                    action={
-                      <Button onClick={handleAddOrder}>
-                        <Plus className="h-4 w-4" />
-                        {t("New Order")}
-                      </Button>
-                    }
-                  />
-                </CardContent>
-              </Card>
+              <DataTableZeroState
+                icon={<StaticModuleIcon module="suppliers-orders" />}
+                title={t("No purchase orders yet")}
+                description={t("Create a purchase order once suppliers and items are ready.")}
+                action={
+                  <Button onClick={handleAddOrder}>
+                    <Plus className="h-4 w-4" />
+                    {t("New Order")}
+                  </Button>
+                }
+              />
             ) : (
               <PurchaseOrdersTable
                 orders={orders}
@@ -430,6 +452,9 @@ const SuppliersAndOrdersService = () => {
                 onEdit={handleEditOrder}
                 onReceive={handleReceiveOrder}
                 onUpdate={() => {}}
+                loading={procurementInitialLoading}
+                error={procurementError && procurementData === undefined ? t("Couldn't load data") : undefined}
+                onRetry={() => void reloadProcurement()}
               />
             )}
           </TabsContent>
@@ -437,21 +462,34 @@ const SuppliersAndOrdersService = () => {
           {/* Expenses: header-only supplier bills (formerly the /core Bills
               tab). Rows are canonical purchase orders with no line items. */}
           <TabsContent value="bills" className="space-y-4">
-            <SectionHeader
-              className="pt-1"
-              title={t("Expense ledger")}
-            />
+            <SectionHeader className="pt-1" title={t("Expense ledger")} />
             <RecurringExpensesPanel suppliers={coreSuppliers} />
-            <BillsTable
-              bills={coreBills}
-              suppliers={coreSuppliers}
-              isLoading={coreDataPending}
-              onEdit={(bill) => {
-                setEditingBill(bill);
-                setIsBillDialogOpen(true);
-              }}
-              onUpdate={() => {}}
-            />
+            {coreData !== undefined && coreBills.length === 0 ? (
+              <DataTableZeroState
+                icon={<StaticModuleIcon module="suppliers-orders" />}
+                title={t("No expenses yet")}
+                description={t("Record a bill when it arrives and mark it paid when you pay it.")}
+                action={
+                  <Button onClick={handleAddBill}>
+                    <Plus className="h-4 w-4" />
+                    {t("Add Bill")}
+                  </Button>
+                }
+              />
+            ) : (
+              <BillsTable
+                bills={coreBills}
+                suppliers={coreSuppliers}
+                isLoading={coreDataPending}
+                error={coreDataError && coreData === undefined ? t("Couldn't load data") : undefined}
+                onRetry={() => void reloadCoreData()}
+                onEdit={(bill) => {
+                  setEditingBill(bill);
+                  setIsBillDialogOpen(true);
+                }}
+                onUpdate={() => {}}
+              />
+            )}
           </TabsContent>
         </Tabs>
       </ServicePageShell>

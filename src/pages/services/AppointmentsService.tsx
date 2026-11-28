@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import {
   CalendarGlyph,
   CheckCircle2,
-  Tag,
 } from "@/components/ui/phosphor-icons";
 
 import PotentialSalesManager from "@/components/appointments/PotentialSalesManager";
@@ -22,6 +21,8 @@ import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
+import { SettingsStack } from "@/components/ui/settings-panel";
+import { StaleDataNotice } from "@/components/ui/state";
 import {
   Tabs,
   TabsContent,
@@ -103,6 +104,8 @@ const AppointmentsService = () => {
   const {
     data: appointmentsPageData,
     isPending: appointmentsInitialLoading,
+    error: appointmentsError,
+    refetch: reloadAppointments,
   } = useRpcQuery(
     api.pageData.getAppointmentsPageData,
     {},
@@ -147,9 +150,6 @@ const AppointmentsService = () => {
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
   const potentialSalesCount = catalog.filter(
     (item) => item.isPotentialSale !== false,
-  ).length;
-  const availablePotentialSalesCount = catalog.filter(
-    (item) => item.isActive !== false && item.isPotentialSale !== false,
   ).length;
 
   const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false);
@@ -257,22 +257,12 @@ const AppointmentsService = () => {
             personnelInitialLoading ||
             locationsInitialLoading)
         }
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-          />
-        }
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={2} />}
+        showFatalError={Boolean(appointmentsError) && appointmentsPageData === undefined}
+        onRetry={() => void reloadAppointments()}
         metrics={
+          // The counts of appointments and topics are on their tabs.
           <div className="korvin-metric-grid">
-            <MetricTile
-              title={t("Appointments")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(regularAppointments.length)}
-                </span>
-              }
-              icon={CalendarGlyph}
-            />
             <MetricTile
               title={t("Upcoming This Week")}
               value={
@@ -293,19 +283,11 @@ const AppointmentsService = () => {
               }
               icon={CheckCircle2}
             />
-            <MetricTile
-              title={t("Available Appointment Topics")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(availablePotentialSalesCount)}
-                </span>
-              }
-              icon={Tag}
-            />
           </div>
         }
       >
-        <div className="space-y-4 section-change">
+        {appointmentsError && appointmentsPageData !== undefined ? <StaleDataNotice /> : null}
+        <div className="space-y-4">
           <Tabs
             value={activeTab}
             onValueChange={handleTabChange}
@@ -343,12 +325,14 @@ const AppointmentsService = () => {
               <PotentialSalesManager items={catalog} />
             </TabsContent>
 
-            <TabsContent value="schedule-settings" className="space-y-6">
+            <TabsContent value="schedule-settings">
               {/* Each section below renders its own header. */}
-              <ScheduleSettingsCard />
-              <PersonnelAvailabilitySection personnel={personnel} />
-              <StaffClosuresSettings personnel={personnel} />
-              <AppointmentDurationsSettings services={catalog} />
+              <SettingsStack className="pt-1">
+                <ScheduleSettingsCard />
+                <PersonnelAvailabilitySection personnel={personnel} />
+                <StaffClosuresSettings personnel={personnel} />
+                <AppointmentDurationsSettings services={catalog} />
+              </SettingsStack>
             </TabsContent>
           </Tabs>
         </div>

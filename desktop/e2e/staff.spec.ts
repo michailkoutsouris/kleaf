@@ -59,6 +59,7 @@ test("the owner records a staff member without a job title, adds one later and l
   await expect(row(page, "Nikos Mastoras").getByText("ESCO 7231.10 · ISCO-08 7231")).toBeVisible();
 
   // A shift for this week, with its hours computed on the business file.
+  await page.getByRole("tab", { name: "Shifts" }).click();
   await page.getByRole("button", { name: "Add shift" }).click();
   const shift = page.getByRole("dialog", { name: "Add shift" });
   await shift.getByRole("button", { name: "Add shift" }).click();

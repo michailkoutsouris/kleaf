@@ -9,13 +9,15 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { parseISO } from "date-fns";
-import { AlertTriangle, X } from "@/components/ui/phosphor-icons";
+import { AlertTriangle, Pencil, X } from "@/components/ui/phosphor-icons";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 
 interface RegisterClosureWarningDialogProps {
   open: boolean;
   onClose: () => void;
   closure: RegisterClosureRecord | null;
+  /** Offers Edit closure as the way on from the warnings. */
+  onEdit?: (closure: RegisterClosureRecord) => void;
 }
 
 const formatDateDisplay = (dateString: string) => {
@@ -41,11 +43,12 @@ const WarningBlock = ({
   variance: number;
   currencyCode?: string | null;
 }) => (
-  <div className="space-y-3 rounded-md border border-warning/30 bg-warning/5 p-4">
+  // One warning: what is off and the three figures, divided from the next by a hairline.
+  <div className="space-y-3 border-t border-border py-4 first:border-t-0 first:pt-1">
     <div className="flex items-start gap-2">
-      <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning" />
+      <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-[hsl(var(--warning-foreground))]" />
       <div className="space-y-1">
-        <p className="text-sm font-medium text-foreground">{title}</p>
+        <h3 className="text-[0.8125rem] font-semibold leading-5 text-foreground">{title}</h3>
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
     </div>
@@ -62,6 +65,7 @@ const RegisterClosureWarningDialog = ({
   open,
   onClose,
   closure,
+  onEdit,
 }: RegisterClosureWarningDialogProps) => {
   const { currencyCode } = useOrganizationCurrency();
 
@@ -75,12 +79,13 @@ const RegisterClosureWarningDialog = ({
         title={t("Reconciliation Warnings")}
         description={formatDateDisplay(closure.date)}
         contentClassName="sm:max-w-md"
+        allowDismiss
       >
-        <div className="space-y-4 py-1">
+        <div>
           {warnings.length === 0 ? (
-            <div className="py-4 text-center text-sm text-muted-foreground">
+            <p className="py-4 text-center text-sm text-muted-foreground">
               {t("No warnings")}
-            </div>
+            </p>
           ) : (
             warnings.map((warning) => {
               if (warning.type === "sales_total_mismatch") {
@@ -132,20 +137,30 @@ const RegisterClosureWarningDialog = ({
           )}
 
           {closure.notes ? (
-            <div className="rounded-md border border-border bg-muted/30 p-4">
-              <p className="mb-1 text-xs font-medium text-muted-foreground">
-                {t("Notes")}
-              </p>
-              <p className="text-sm text-foreground">{closure.notes}</p>
+            <div className="space-y-1 border-t border-border py-4">
+              <h3 className="text-[0.8125rem] font-semibold leading-5 text-foreground">{t("Notes")}</h3>
+              <p className="whitespace-pre-wrap text-sm text-muted-foreground">{closure.notes}</p>
             </div>
           ) : null}
         </div>
 
         <FormDialogFooter>
-          <Button className="w-full" variant="outline" onClick={onClose}>
-            <X className="h-4 w-4" />
+          <Button type="button" variant="outline" onClick={onClose}>
+            <X />
             {t("Close")}
           </Button>
+          {onEdit ? (
+            <Button
+              type="button"
+              onClick={() => {
+                onClose();
+                onEdit(closure);
+              }}
+            >
+              <Pencil />
+              {t("Edit Closure")}
+            </Button>
+          ) : null}
         </FormDialogFooter>
       </FormDialogShell>
     </Dialog>

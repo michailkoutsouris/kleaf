@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
+import { Fragment, useState, useEffect, useMemo } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
 import {
   Table,
   TableBody,
@@ -12,12 +12,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { PackageCheck, AlertTriangle, CheckCircle2, Loader2, X, Check } from "@/components/ui/phosphor-icons";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/state";
+import { DataTableErrorState } from "@/components/ui/data-table-state";
+import { Switch } from "@/components/ui/switch";
+import { CheckCircle2, X, Check } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { measureAsync } from "@/lib/performanceMarks";
 import { useToast } from "@/hooks/use-toast";
@@ -62,7 +62,12 @@ const ReceiveItemsDialog = ({
 }: ReceiveItemsDialogProps) => {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetchingOrder, setIsFetchingOrder] = useState(false);
+  // "loading" until this order's lines are in; it starts there so no frame shows another order's lines.
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const isFetchingOrder = loadState === "loading";
+  // A note per line is rare: its fields stay away until asked for.
+  const [notesOpen, setNotesOpen] = useState(false);
   const [receiptNotes, setReceiptNotes] = useState("");
   const [items, setItems] = useState<ReceiveLineItem[]>([]);
 
@@ -70,7 +75,7 @@ const ReceiveItemsDialog = ({
   useEffect(() => {
     const fetchOrderDetails = async () => {
       if (order?.id && open) {
-        setIsFetchingOrder(true);
+        setLoadState("loading");
         try {
           const orderData = await getPurchaseOrderById(order.id);
           if (orderData?.items) {
@@ -99,6 +104,7 @@ const ReceiveItemsDialog = ({
             );
             setItems(lines);
           }
+          setLoadState("ready");
         } catch (error) {
           console.error("Error fetching order details:", error);
           toast({
@@ -106,17 +112,21 @@ const ReceiveItemsDialog = ({
             description: t("Failed to load order details"),
             variant: "destructive",
           });
-        } finally {
-          setIsFetchingOrder(false);
+          setLoadState("failed");
         }
       }
     };
 
     if (open) {
+      // The previous order's lines must not show under this one while it loads.
+      setItems([]);
+      setNotesOpen(false);
       fetchOrderDetails();
       setReceiptNotes("");
+    } else {
+      setLoadState("loading");
     }
-  }, [order, open, toast]);
+  }, [order, open, toast, loadAttempt]);
 
   const handleQuantityChange = (itemId: string, value: number) => {
     setItems(
@@ -168,8 +178,8 @@ const ReceiveItemsDialog = ({
   }, [items]);
 
   const allItemsFullyReceived = useMemo(() => {
-    return items.every((item) => item.remaining === 0);
-  }, [items]);
+    return loadState === "ready" && items.every((item) => item.remaining === 0);
+  }, [items, loadState]);
 
   const willCompleteOrder = useMemo(() => {
     return items.every(
@@ -271,252 +281,166 @@ const ReceiveItemsDialog = ({
     }
   };
 
+  const trackingLabel = (mode: "serial" | "lot") =>
+    mode === "serial" ? t("Serials (comma-separated)") : t("Lots: number x qty, comma-separated");
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onClose}
-    >
+    <Dialog open={open} onOpenChange={onClose}>
       <FormDialogShell
         contentClassName="max-w-3xl"
-        title={
-          <span className="flex items-center gap-2">
-            <PackageCheck className="h-5 w-5" />
-            {t("Receive Items")}
-          </span>
-        }
+        title={t("Receive Items")}
+        description={order ? [order.id, order.supplierName].filter(Boolean).join(" · ") : undefined}
       >
         {isFetchingOrder ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
+          <SkeletonRegion className="space-y-3 py-2">
+            <Skeleton aria-hidden="true" className="h-8" />
+            <Skeleton aria-hidden="true" className="h-8" />
+            <Skeleton aria-hidden="true" className="h-8" />
+          </SkeletonRegion>
+        ) : loadState === "failed" ? (
+          <DataTableErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
         ) : allItemsFullyReceived ? (
-          <Alert>
-            <CheckCircle2 className="h-4 w-4" />
-            <AlertDescription>
-              {t("All items in this order have been fully received.")}
-            </AlertDescription>
-          </Alert>
+          <EmptyState
+            density="compact"
+            icon={<CheckCircle2 />}
+            title={t("All items in this order have been fully received.")}
+          />
         ) : (
-          <div className="space-y-4">
-              {/* Quick Actions */}
-              <div className="flex gap-2 justify-end">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleClearAll}
-                >
+          <div className="grid gap-4">
+            {/* Every line starts at what is still outstanding, so the common
+                receipt (everything arrived) is one press of the primary button. */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[0.8125rem] text-muted-foreground" aria-live="polite">
+                {t("{{units}} to receive now, on {{lines}} of {{total}} lines")
+                  .replace("{{units}}", String(totalToReceive))
+                  .replace("{{lines}}", String(itemsWithQuantity.length))
+                  .replace("{{total}}", String(items.length))}
+              </p>
+              <div className="flex gap-1">
+                <Button type="button" variant="ghost" size="sm" onClick={handleClearAll} disabled={totalToReceive === 0}>
                   {t("Clear All")}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleReceiveAll}
-                >
+                <Button type="button" variant="ghost" size="sm" onClick={handleReceiveAll}>
                   {t("Receive All Remaining")}
                 </Button>
               </div>
+            </div>
 
-              {/* Items Table */}
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("Item")}</TableHead>
-                    <TableHead className="text-center w-24">
-                      {t("Ordered")}
-                    </TableHead>
-                    <TableHead className="text-center w-24">
-                      {t("Received")}
-                    </TableHead>
-                    <TableHead className="text-center w-24">
-                      {t("Remaining")}
-                    </TableHead>
-                    <TableHead className="w-32">{t("To Receive")}</TableHead>
-                    <TableHead className="w-36">{t("Notes")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((item) => {
-                    const progressPercent =
-                      item.quantityOrdered > 0
-                        ? (item.quantityReceived / item.quantityOrdered) * 100
-                        : 0;
-
-                    return (
-                      <TableRow key={item.itemId}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("Item")}</TableHead>
+                  <TableHead className="w-20 text-right">{t("Ordered")}</TableHead>
+                  <TableHead className="w-20 text-right">{t("Received")}</TableHead>
+                  <TableHead className="w-20 text-right">{t("Remaining")}</TableHead>
+                  <TableHead className="w-28">{t("To Receive")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((item) => {
+                  const detailOpen = Boolean(item.trackingMode) || notesOpen;
+                  return (
+                    <Fragment key={item.itemId}>
+                      <TableRow className={detailOpen ? "[&>td]:border-b-0" : undefined}>
                         <TableCell>
-                          <div>
-                            <div className="font-medium">{item.itemName}</div>
-                            {item.sku && (
-                              <div className="text-xs text-muted-foreground">
-                                {item.sku}
-                              </div>
-                            )}
-                            <div className="mt-1">
-                              <Progress
-                                value={progressPercent}
-                                className="h-1"
-                              />
-                            </div>
-                          </div>
+                          <span className="flex min-w-0 items-baseline gap-2">
+                            <span className="truncate font-medium">{item.itemName}</span>
+                            {item.sku ? (
+                              <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.sku}</span>
+                            ) : null}
+                          </span>
                         </TableCell>
-                        <TableCell className="text-center">
-                          {item.quantityOrdered}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Badge
-                            icon={null}
-                            variant={
-                              item.quantityReceived >= item.quantityOrdered
-                                ? "default"
-                                : item.quantityReceived > 0
-                                  ? "secondary"
-                                  : "outline"
-                            }
-                          >
-                            {item.quantityReceived}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {item.remaining > 0 ? (
-                            <Badge icon={null} variant="secondary">
-                              {item.remaining}
-                            </Badge>
-                          ) : (
-                            <CheckCircle2 className="mx-auto h-4 w-4" />
-                          )}
-                        </TableCell>
+                        <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
+                        <TableCell className="text-right font-mono tabular-nums">{item.quantityReceived}</TableCell>
+                        <TableCell className="text-right font-mono tabular-nums">{item.remaining}</TableCell>
                         <TableCell>
                           <Input
                             type="number"
                             min="0"
                             max={item.remaining}
                             value={item.quantityToReceive}
-                            onChange={(e) =>
-                              handleQuantityChange(
-                                item.itemId,
-                                Number(e.target.value)
-                              )
-                            }
-                            className="w-24"
-                            disabled={item.remaining === 0}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          {item.trackingMode ? (
-                            <Input
-                              placeholder={
-                                item.trackingMode === "serial"
-                                  ? t("Serials (comma-separated)")
-                                  : t("Lots: number x qty, comma-separated")
-                              }
-                              value={item.trackingText}
-                              onChange={(e) =>
-                                setItems((cur) =>
-                                  cur.map((line) =>
-                                    line.itemId === item.itemId
-                                      ? { ...line, trackingText: e.target.value }
-                                      : line,
-                                  ),
-                                )
-                              }
-                              className="mb-1 w-48"
-                            />
-                          ) : null}
-                          <Input
-                            placeholder={t("Notes")}
-                            value={item.notes}
-                            onChange={(e) =>
-                              handleNotesChange(item.itemId, e.target.value)
-                            }
-                            className="w-32"
-                            maxLength={500}
+                            onChange={(e) => handleQuantityChange(item.itemId, Number(e.target.value))}
+                            aria-label={`${t("To Receive")}: ${item.itemName}`}
                             disabled={item.remaining === 0}
                           />
                         </TableCell>
                       </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                      {detailOpen ? (
+                        // A tracked item needs its serials or lots with the receipt; a line's note is asked for.
+                        <TableRow>
+                          <TableCell colSpan={5} className="pt-0">
+                            <div className="grid gap-2 md:grid-cols-2">
+                              {item.trackingMode ? (
+                                <Input
+                                  aria-label={`${trackingLabel(item.trackingMode)}: ${item.itemName}`}
+                                  placeholder={trackingLabel(item.trackingMode)}
+                                  value={item.trackingText}
+                                  onChange={(e) =>
+                                    setItems((cur) =>
+                                      cur.map((line) =>
+                                        line.itemId === item.itemId ? { ...line, trackingText: e.target.value } : line,
+                                      ),
+                                    )
+                                  }
+                                />
+                              ) : null}
+                              {notesOpen ? (
+                                <Input
+                                  aria-label={`${t("Notes")}: ${item.itemName}`}
+                                  placeholder={t("Notes")}
+                                  value={item.notes}
+                                  onChange={(e) => handleNotesChange(item.itemId, e.target.value)}
+                                  maxLength={500}
+                                  disabled={item.remaining === 0}
+                                />
+                              ) : null}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </TableBody>
+            </Table>
 
-              {/* Receipt Notes */}
-              <Field>
-                <FieldLabel htmlFor="receiptNotes">{t("Receipt Notes")}</FieldLabel>
-                <Textarea
-                  id="receiptNotes"
-                  value={receiptNotes}
-                  onChange={(e) => setReceiptNotes(e.target.value)}
-                  placeholder={t("Notes about this receipt (optional)")}
-                  maxLength={2000}
-                  rows={2}
-                />
-              </Field>
+            <FieldToggle
+              htmlFor="receive-line-notes"
+              label={t("Notes per item")}
+              description={t("Add a note to single lines of this receipt.")}
+            >
+              <Switch id="receive-line-notes" checked={notesOpen} onCheckedChange={setNotesOpen} />
+            </FieldToggle>
 
-              {/* Summary */}
-              <Card className="korvin-dialog-surface">
-                <CardHeader className="py-3">
-                  <CardTitle className="text-sm font-heading">
-                    {t("Receipt Summary")}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="py-2">
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span>{t("Items to receive")}</span>
-                      <span className="font-medium">
-                        {itemsWithQuantity.length} {t("items")}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t("Total quantity")}</span>
-                      <span className="font-medium">{totalToReceive}</span>
-                    </div>
-                    <Separator />
-                    <div className="flex justify-between">
-                      <span>{t("After receiving")}</span>
-                      {willCompleteOrder ? (
-                        <Badge icon={CheckCircle2} variant="default">
-                          {t("Order Complete")}
-                        </Badge>
-                      ) : (
-                        <Badge icon={AlertTriangle} variant="secondary">
-                          {t("Partial Receipt")}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {willCompleteOrder && totalToReceive > 0 && (
-                <Alert>
-                  <CheckCircle2 className="h-4 w-4" />
-                  <AlertDescription>
-                    {t(
-                      "This receipt will complete the order. All ordered items will be fully received and stock levels will be updated."
-                    )}
-                  </AlertDescription>
-                </Alert>
-              )}
+            <Field>
+              <FieldLabel htmlFor="receiptNotes">{t("Receipt Notes")}</FieldLabel>
+              <Textarea
+                id="receiptNotes"
+                value={receiptNotes}
+                onChange={(e) => setReceiptNotes(e.target.value)}
+                placeholder={t("Notes about this receipt (optional)")}
+                maxLength={2000}
+                rows={2}
+              />
+            </Field>
           </div>
         )}
 
         <FormDialogFooter>
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={isLoading}
-          >
+          {/* What the order becomes with this receipt, beside the action that makes it so. */}
+          {loadState === "ready" && !allItemsFullyReceived && totalToReceive > 0 ? (
+            <Badge className="mr-auto" variant={willCompleteOrder ? "success" : "secondary"} icon={willCompleteOrder ? CheckCircle2 : null}>
+              {willCompleteOrder ? t("Order Complete") : t("Partial Receipt")}
+            </Badge>
+          ) : null}
+          <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
             <X />
-            {t("Cancel")}
+            {allItemsFullyReceived ? t("Close") : t("Cancel")}
           </Button>
           {!allItemsFullyReceived && (
-            <Button
-              onClick={handleSubmit}
-              disabled={isLoading || totalToReceive === 0}
-            >
+            <Button type="button" onClick={handleSubmit} loading={isLoading} disabled={loadState !== "ready" || totalToReceive === 0}>
               <Check />
-              {isLoading ? t("Processing...") : t("Receive Items")}
+              {t("Receive Items")}
             </Button>
           )}
         </FormDialogFooter>
