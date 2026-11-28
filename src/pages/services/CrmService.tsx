@@ -812,10 +812,11 @@ export default function CrmService() {
                         }}
                         onDrop={(event) => handleDrop(event, stage)}
                       >
-                        <div className="mb-2 flex items-baseline justify-between gap-2 px-1.5 pt-1">
-                          <div className="flex min-w-0 items-center gap-2">
+                        {/* The stage's name is never cut: its value drops under it in a narrow column. */}
+                        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-1.5 pt-1">
+                          <div className="flex items-center gap-2">
                             <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", dotClassName)} />
-                            <h2 className="truncate text-[0.8125rem] font-semibold">{t(label)}</h2>
+                            <h2 className="text-[0.8125rem] font-semibold">{t(label)}</h2>
                             <span className="font-mono text-xs text-muted-foreground">
                               {column.length}
                             </span>

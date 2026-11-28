@@ -171,8 +171,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
             unitPrice: String(i.unitPrice),
             discountAmount: String(i.discountAmount ?? 0),
             taxGroupId: i.taxGroupId ?? "",
-            // A line saved with its own tax group opens showing it.
-            showMore: Boolean(i.taxGroupId),
+            showMore: false,
           }))
         : [{ ...emptyLine }],
     );
@@ -365,7 +364,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
       actions={sidecarActions}
     >
       <FormDialogShell
-        contentClassName="sm:max-w-4xl"
+        contentClassName="sm:max-w-3xl"
         title={quote ? t("Edit quote") : t("New quote")}
       >
         {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
@@ -552,11 +551,15 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         </div>
                       ) : null}
 
+                      {/* What the line is taxed with shows without opening it. */}
                       {cat ? (
-                        <p className="text-xs text-muted-foreground">
-                          {cat.costPrice != null
-                            ? `${t("Purchase cost")}: ${money(cat.costPrice)}`
-                            : t("No purchase cost recorded")}
+                        <p className="flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground">
+                          <span>
+                            {cat.costPrice != null
+                              ? `${t("Purchase cost")}: ${money(cat.costPrice)}`
+                              : t("No purchase cost recorded")}
+                          </span>
+                          <span>{groupLabel(row.taxGroupId || automaticTaxGroup(row))}</span>
                         </p>
                       ) : null}
 

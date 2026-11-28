@@ -292,23 +292,6 @@ const CustomerSalesReport = ({
         },
       },
       {
-        id: "notes",
-        accessorFn: (sale) => sale.notes?.trim() ?? "",
-        header: () => t("Notes"),
-        cell: ({ row }) => {
-          const saleNotes = row.original.notes?.trim();
-          return saleNotes ? (
-            <DataTableSecondaryText className="max-w-[220px] truncate" title={saleNotes}>
-              {saleNotes}
-            </DataTableSecondaryText>
-          ) : (
-            <DataTablePlaceholder />
-          );
-        },
-        enableSorting: false,
-        meta: { label: t("Notes") },
-      },
-      {
         id: "type",
         accessorFn: (sale) =>
           customerTypeOf(typeof sale.customerId === "string" ? customerLookup.get(sale.customerId) : undefined),
@@ -431,6 +414,23 @@ const CustomerSalesReport = ({
             { value: "other", label: t("Other") },
           ],
         },
+      },
+      {
+        id: "notes",
+        accessorFn: (sale) => sale.notes?.trim() ?? "",
+        header: () => t("Notes"),
+        cell: ({ row }) => {
+          const saleNotes = row.original.notes?.trim();
+          return saleNotes ? (
+            <DataTableSecondaryText className="max-w-[220px] truncate" title={saleNotes}>
+              {saleNotes}
+            </DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder />
+          );
+        },
+        enableSorting: false,
+        meta: { label: t("Notes") },
       },
     ];
 

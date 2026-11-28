@@ -68,6 +68,8 @@ type DraftSaleItem = {
   lots: Array<{ lotNumber: string; quantity: string }>;
   /** The line's tax group and note are shown (they are folded away until asked for, or already set). */
   showMore: boolean;
+  /** The item's name as the sale saved it, for an item the catalog no longer lists. */
+  savedName?: string;
 };
 
 /** What is wrong with the form, by field: "items", or a line's field as `${index}.${field}`. */
@@ -185,8 +187,9 @@ const CustomerSaleDialog = ({
           // The units the line took stay chosen, so an edit sells the same ones.
           serials: (item.serials ?? []).join("\n"),
           lots: (item.lots ?? []).map((lot) => ({ lotNumber: lot.lotNumber, quantity: String(lot.quantity) })),
-          // A line saved with its own tax group or a note opens showing them.
-          showMore: Boolean(item.taxGroupId || item.notes),
+          // A line saved with a note opens showing it (its tax group is in the line's caption).
+          showMore: Boolean(item.notes),
+          savedName: item.name,
         }));
         setItemRows(mappedItems);
       } else {
@@ -557,7 +560,8 @@ const CustomerSaleDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        contentClassName="max-w-4xl"
+        // Narrow enough that its quick-add buttons still fit beside it in a 1024px window.
+        contentClassName="max-w-3xl"
         title={sale ? t("Edit Customer Sale") : t("Record Customer Sale")}
       >
         {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
@@ -577,7 +581,7 @@ const CustomerSaleDialog = ({
                     {customers.map((customer) => (
                       <SelectItem key={customer.id} value={customer.id.toString()}>
                         {customer.full_name}
-                        {customer.company_name && ` (${customer.company_name})`}
+                        {customer.company_name && customer.company_name !== customer.full_name && ` (${customer.company_name})`}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -625,6 +629,10 @@ const CustomerSaleDialog = ({
                               <SelectValue placeholder={t("Select item")} />
                             </SelectTrigger>
                             <SelectContent>
+                              {/* A saved line whose item the catalog no longer lists still names it. */}
+                              {row.catalogItemId && !catalog && !catalogLoading ? (
+                                <SelectItem value={row.catalogItemId}>{row.savedName || row.catalogItemId}</SelectItem>
+                              ) : null}
                               {catalogItems.map((item) => (
                                 <SelectItem key={item.id} value={item.id.toString()}>
                                   {item.customName}
@@ -728,6 +736,8 @@ const CustomerSaleDialog = ({
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span className="min-w-0 truncate">{getCatalogHelperText(catalog)}</span>
                         <span className="flex shrink-0 items-baseline gap-1.5">
+                          {/* What the line is taxed with shows without opening it. */}
+                          <span>{taxGroupLabel(row.taxGroupId || automaticTaxGroup(row))} ·</span>
                           <span>{t("Tax")}</span>
                           <span className="font-mono tabular-nums">{formatMoney(lineTax, organizationCurrency)}</span>
                         </span>

@@ -25,7 +25,7 @@ import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { businessToday, formatNumber } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -517,7 +517,7 @@ const SalesService = () => {
               ? [
                   { label: t("Customer"), value: invoiceDialog.sale.customerName || t("Unknown customer") },
                   { label: t("Sale ID"), value: invoiceDialog.sale.id },
-                  { label: t("Date"), value: invoiceDialog.sale.date || "—" },
+                  { label: t("Date"), value: invoiceDialog.sale.date ? formatDate(invoiceDialog.sale.date) : "—" },
                   {
                     label: t("Items"),
                     value: String(invoiceDialog.sale.items?.length ?? 0),

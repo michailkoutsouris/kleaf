@@ -32,7 +32,7 @@ LineItemRow.displayName = "LineItemRow";
  */
 const LineItemFields = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn("grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_5.5rem_8rem_8rem_6.5rem_auto]", className)}
+    className={cn("grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_4.5rem_7rem_7rem_6rem_auto]", className)}
     {...props}
   />
 );
