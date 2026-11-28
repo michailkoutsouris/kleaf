@@ -175,11 +175,9 @@ describe("RegisterClosureDialog", () => {
       screen.getByRole("button", { name: /Add Register Closure/ }),
     );
 
-    await waitFor(() => {
-      expect(toastSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ variant: "destructive" }),
-      );
-    });
+    // The reason sits where the location is picked, not in a toast.
+    expect(await screen.findByText("Location is required")).toBeInTheDocument();
+    expect(toastSpy).not.toHaveBeenCalled();
     expect(saveRegisterClosureSpy).not.toHaveBeenCalled();
   });
 

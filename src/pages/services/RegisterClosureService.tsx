@@ -3,7 +3,7 @@ import {
   AlertTriangle,
   Banknote,
   CreditCard,
-  Upload,
+  Download,
   Coins,
   Plus,
   type LucideIcon,
@@ -20,10 +20,9 @@ import {
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { SectionHeader } from "@/components/ui/section-header";
-import { EmptyState } from "@/components/ui/state";
+import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { downloadCsv } from "@/lib/csv-export";
@@ -64,8 +63,12 @@ const RegisterClosureService = () => {
   }, []);
 
   // ── Server data (stale-while-revalidate) ────────────────────────────
-  const { data: pageData, isPending: registerClosureInitialLoading } =
-    useRpcQuery<{
+  const {
+    data: pageData,
+    isPending: registerClosureInitialLoading,
+    error: pageError,
+    refetch: reloadPage,
+  } = useRpcQuery<{
       closures?: RegisterClosureRecord[];
       suggestions?: Array<{
         date: string;
@@ -180,20 +183,13 @@ const RegisterClosureService = () => {
 
   useSetPageActions(
     <>
+      <Button variant="outline" onClick={handleExportCsv} disabled={closures.length === 0}>
+        <Download />
+        {t("Export CSV")}
+      </Button>
       <Button onClick={handleAddClosure}>
         <AnimatedAddIcon />
         {t("Add Closure")}
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-        aria-label={t("Export CSV")}
-        title={t("Export CSV")}
-        onClick={handleExportCsv}
-        disabled={closures.length === 0}
-      >
-        <Upload className="h-4 w-4" />
       </Button>
     </>,
   );
@@ -236,42 +232,39 @@ const RegisterClosureService = () => {
     {
       key: "totalDeclaredSales",
       title: t("Total Declared Sales"),
-      value: isLoading ? "-" : formatMetricAmount(metrics.totalDeclaredSales),
+      value: formatMetricAmount(metrics.totalDeclaredSales),
       icon: Coins,
     },
     {
       key: "totalCardSales",
       title: t("Total Card Sales"),
-      value: isLoading ? "-" : formatMetricAmount(metrics.totalCardSales),
+      value: formatMetricAmount(metrics.totalCardSales),
       icon: CreditCard,
     },
     {
       key: "totalCashSales",
       title: t("Total Cash Sales"),
-      value: isLoading ? "-" : formatMetricAmount(metrics.totalCashSales),
+      value: formatMetricAmount(metrics.totalCashSales),
       icon: Banknote,
     },
     {
       key: "totalCashMismatch",
       title: t("Total Cash Mismatch"),
-      value: isLoading ? "-" : formatMetricAmount(metrics.totalCashMismatch),
+      value: formatMetricAmount(metrics.totalCashMismatch),
       icon: AlertTriangle,
     },
   ];
 
   const hasRegisterClosureRows = closures.length > 0 || suggestions.length > 0;
-  const showInitialSkeleton = registerClosureInitialLoading;
 
   return (
     <>
       <ServicePageShell
         title={t("Register Closure")}
-        showInitialSkeleton={showInitialSkeleton}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-          />
-        }
+        showInitialSkeleton={isLoading}
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
+        showFatalError={Boolean(pageError) && !hasResolvedRegisterClosurePage}
+        onRetry={() => void reloadPage()}
         metrics={
           <div className="korvin-metric-grid">
             {registerClosureMetrics.map((metric) => (
@@ -287,31 +280,30 @@ const RegisterClosureService = () => {
           </div>
         }
       >
-        <div className="space-y-4 section-change">
-          <SectionHeader title={t("Closing log")} />
-
-          {!hasRegisterClosureRows && hasResolvedRegisterClosurePage && !isLoading ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="register-closure" className="h-10 w-10" />}
-                  title={t("No register closures yet")}
-                  description={t(
-                    "Add your first register closure to start tracking daily reconciliation.",
-                  )}
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <RegisterClosuresTable
-              closures={closures}
-              suggestions={suggestions}
-              baseRegisterAmount={baseRegisterAmount ?? 100}
-              locationNames={locationNames}
-              onEdit={handleEditClosure}
-            />
-          )}
-        </div>
+        {pageError && hasResolvedRegisterClosurePage ? <StaleDataNotice /> : null}
+        {!hasRegisterClosureRows && hasResolvedRegisterClosurePage ? (
+          <DataTableZeroState
+            icon={<StaticModuleIcon module="register-closure" />}
+            title={t("No register closures yet")}
+            description={t(
+              "Add your first register closure to start tracking daily reconciliation.",
+            )}
+            action={
+              <Button onClick={handleAddClosure}>
+                <Plus />
+                {t("Add Closure")}
+              </Button>
+            }
+          />
+        ) : (
+          <RegisterClosuresTable
+            closures={closures}
+            suggestions={suggestions}
+            baseRegisterAmount={baseRegisterAmount ?? 100}
+            locationNames={locationNames}
+            onEdit={handleEditClosure}
+          />
+        )}
       </ServicePageShell>
 
       <RegisterClosureDialog

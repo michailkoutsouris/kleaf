@@ -24,7 +24,7 @@ import {
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { Badge } from "@/components/ui/badge";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
@@ -32,8 +32,8 @@ import {
   DataTableDateText,
   DataTableNumericText,
   DataTablePrimaryText,
+  DataTablePlaceholder,
   DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/lib/formats";
@@ -41,14 +41,9 @@ import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import {
-  Building2,
   Invoice,
-  Truck,
-  User,
-  ClipboardList,
+  MoreHorizontal,
   Pencil,
-  Trash2,
-  ShoppingCart,
   Banknote,
   CreditCard,
   Landmark,
@@ -116,23 +111,24 @@ const formatSaleDate = (date: string | undefined | null): string => {
 interface CustomerSalesReportProps {
   customers: Customer[];
   sales: CustomerSaleRecord[];
-  loading?: boolean;
+  /** Sales being deleted: their rows step back until the list is read again. */
+  pendingRowIds?: ReadonlySet<string>;
   onEditSale?: (sale: CustomerSaleRecord) => void;
-  onDeleteSale?: (sale: CustomerSaleRecord, customerName: string) => void;
   onSendForInvoicing?: (sale: CustomerSaleRecord) => void;
-  onIssueDeliveryNote?: (sale: CustomerSaleRecord) => void;
-  onFiscalDocuments?: (sale: CustomerSaleRecord) => void;
+  /** The sale's rarer actions (delivery note, fiscal documents, delete), in an actions dialog. */
+  onMoreActions?: (sale: CustomerSaleRecord) => void;
 }
+
+const customerTypeOf = (customer: Customer | undefined) =>
+  customer ? (customer.customer_type === "business" ? "business" : "individual") : "unknown";
 
 const CustomerSalesReport = ({
   customers,
   sales,
-  loading = false,
+  pendingRowIds,
   onEditSale,
-  onDeleteSale,
   onSendForInvoicing,
-  onIssueDeliveryNote,
-  onFiscalDocuments,
+  onMoreActions,
 }: CustomerSalesReportProps) => {
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const language = useLanguage();
@@ -159,9 +155,7 @@ const CustomerSalesReport = ({
     [sales],
   );
 
-  const canManageRows = Boolean(
-    onEditSale || onDeleteSale || onSendForInvoicing || onIssueDeliveryNote || onFiscalDocuments,
-  );
+  const canManageRows = Boolean(onEditSale || onSendForInvoicing || onMoreActions);
 
   const columns = useMemo<ColumnDef<CustomerSaleRecord>[]>(() => {
     const defs: ColumnDef<CustomerSaleRecord>[] = [
@@ -258,32 +252,17 @@ const CustomerSalesReport = ({
             typeof sale.customerId === "string"
               ? customerLookup.get(sale.customerId)
               : undefined;
-          const customerType = customerDetails
-            ? customerDetails.customer_type === "business"
-              ? "business"
-              : "individual"
-            : "unknown";
           const companyName = sale.companyName || customerDetails?.company_name;
-          const customerDisplayName =
-            sale.customerName && sale.customerName.trim().length > 0
-              ? sale.customerName
-              : t("Unknown customer");
-          const saleNotes = sale.notes?.trim();
+          // A company saved under its own name is not said twice.
+          const business =
+            customerTypeOf(customerDetails) === "business" && Boolean(companyName) && companyName !== sale.customerName;
           return (
-            <div className="max-w-[280px]">
-              <DataTableTextStack>
-                <DataTablePrimaryText>
-                  {customerDisplayName}
-                </DataTablePrimaryText>
-                {customerType === "business" && companyName ? (
-                  <DataTableSecondaryText>{companyName}</DataTableSecondaryText>
-                ) : null}
-                {saleNotes ? (
-                  <DataTableSecondaryText className="overflow-visible whitespace-pre-wrap break-words text-foreground/72">
-                    {saleNotes}
-                  </DataTableSecondaryText>
-                ) : null}
-              </DataTableTextStack>
+            // One line: a business buyer's company follows the name, and is in the tooltip when cut.
+            <div className="flex max-w-[280px] items-baseline gap-1.5" title={business ? `${sale.customerName} · ${companyName}` : undefined}>
+              <DataTablePrimaryText className="shrink-0">
+                {sale.customerName && sale.customerName.trim().length > 0 ? sale.customerName : t("Unknown customer")}
+              </DataTablePrimaryText>
+              {business ? <DataTableSecondaryText className="truncate">{companyName}</DataTableSecondaryText> : null}
             </div>
           );
         },
@@ -314,44 +293,15 @@ const CustomerSalesReport = ({
       },
       {
         id: "type",
-        accessorFn: (sale) => {
-          const customerDetails =
-            typeof sale.customerId === "string"
-              ? customerLookup.get(sale.customerId)
-              : undefined;
-          return customerDetails
-            ? customerDetails.customer_type === "business"
-              ? "business"
-              : "individual"
-            : "unknown";
-        },
+        accessorFn: (sale) =>
+          customerTypeOf(typeof sale.customerId === "string" ? customerLookup.get(sale.customerId) : undefined),
         header: () => t("Type"),
-        cell: ({ row }) => {
-          const sale = row.original;
-          const customerDetails =
-            typeof sale.customerId === "string"
-              ? customerLookup.get(sale.customerId)
-              : undefined;
-          const customerType = customerDetails
-            ? customerDetails.customer_type === "business"
-              ? "business"
-              : "individual"
-            : "unknown";
-          return customerType === "business" ? (
-            <div className="flex items-center gap-1 text-sm">
-              <Building2 className="h-4 w-4" />
-              {t("Business")}
-            </div>
-          ) : customerType === "individual" ? (
-            <div className="flex items-center gap-1 text-sm">
-              <User className="h-4 w-4" />
-              {t("Individual")}
-            </div>
+        cell: ({ getValue }) => {
+          const customerType = getValue<string>();
+          return customerType === "unknown" ? (
+            <DataTablePlaceholder />
           ) : (
-            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-              <User className="h-4 w-4" />
-              {t("Unknown customer")}
-            </div>
+            <DataTableSecondaryText>{customerType === "business" ? t("Business") : t("Individual")}</DataTableSecondaryText>
           );
         },
         enableSorting: false,
@@ -373,6 +323,23 @@ const CustomerSalesReport = ({
         meta: { label: t("Items") },
       },
       {
+        // Filter-only (hidden through initialState.columnVisibility): what is still owed on the sale.
+        id: "paymentStatus",
+        accessorFn: (sale) => sale.paymentStatus ?? "paid",
+        filterFn: arrIncludesExact,
+        meta: {
+          label: t("Payment Status"),
+          variant: "multiSelect",
+          options: [
+            { value: "paid", label: t("Paid") },
+            { value: "partial", label: t("Partially Paid") },
+            { value: "unpaid", label: t("Unpaid") },
+          ],
+        },
+        enableSorting: false,
+        enableHiding: false,
+      },
+      {
         id: "amount",
         accessorFn: (sale) => Number(sale.amount) || 0,
         header: ({ column }) => (
@@ -382,19 +349,18 @@ const CustomerSalesReport = ({
         ),
         cell: ({ row }) => {
           const sale = row.original;
+          const owed = sale.paymentStatus === "unpaid" || sale.paymentStatus === "partial";
           return (
-            <div className="text-right">
-              <DataTableAmountText>
-                {formatAmount(sale.amount)}
-              </DataTableAmountText>
-              {sale.paymentStatus === "unpaid" ||
-              sale.paymentStatus === "partial" ? (
-                <div className="mt-0.5 text-xs font-medium text-[hsl(var(--warning-foreground))]">
+            // Only a sale that is still owed carries a badge: paid is the rule.
+            <div className="flex items-center justify-end gap-2">
+              {owed ? (
+                <Badge variant="warning">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
                     : `${t("Outstanding")}: ${formatAmount(Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0)))}`}
-                </div>
+                </Badge>
               ) : null}
+              <DataTableAmountText>{formatAmount(sale.amount)}</DataTableAmountText>
             </div>
           );
         },
@@ -418,9 +384,9 @@ const CustomerSalesReport = ({
             sale.paymentMethod,
           );
           return (
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               {PaymentIcon ? (
-                <PaymentIcon className="h-4 w-4 text-muted-foreground" />
+                <PaymentIcon aria-hidden className="h-4 w-4 text-muted-foreground" />
               ) : null}
               <span className="capitalize">{paymentLabel}</span>
             </span>
@@ -449,6 +415,23 @@ const CustomerSalesReport = ({
           ],
         },
       },
+      {
+        id: "notes",
+        accessorFn: (sale) => sale.notes?.trim() ?? "",
+        header: () => t("Notes"),
+        cell: ({ row }) => {
+          const saleNotes = row.original.notes?.trim();
+          return saleNotes ? (
+            <DataTableSecondaryText className="max-w-[220px] truncate" title={saleNotes}>
+              {saleNotes}
+            </DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder />
+          );
+        },
+        enableSorting: false,
+        meta: { label: t("Notes") },
+      },
     ];
 
     if (canManageRows) {
@@ -457,10 +440,6 @@ const CustomerSalesReport = ({
         header: () => <span className="sr-only">{t("Actions")}</span>,
         cell: ({ row }) => {
           const sale = row.original;
-          const customerDisplayName =
-            sale.customerName && sale.customerName.trim().length > 0
-              ? sale.customerName
-              : t("Unknown customer");
           return (
             <div className="flex items-center justify-end gap-1">
               {onSendForInvoicing ? (
@@ -469,25 +448,7 @@ const CustomerSalesReport = ({
                   onClick={() => onSendForInvoicing(sale)}
                   aria-label={t("Send for invoicing")}
                 >
-                  <Invoice className="h-4 w-4" />
-                </DataTableIconActionButton>
-              ) : null}
-              {onIssueDeliveryNote ? (
-                <DataTableIconActionButton
-                  onClick={() => onIssueDeliveryNote(sale)}
-                  aria-label={t("Issue delivery note")}
-                  title={t("Issue delivery note")}
-                >
-                  <Truck className="h-4 w-4" />
-                </DataTableIconActionButton>
-              ) : null}
-              {onFiscalDocuments ? (
-                <DataTableIconActionButton
-                  onClick={() => onFiscalDocuments(sale)}
-                  aria-label={t("Recorded fiscal documents")}
-                  title={t("Recorded fiscal documents")}
-                >
-                  <ClipboardList className="h-4 w-4" />
+                  <Invoice />
                 </DataTableIconActionButton>
               ) : null}
               {onEditSale ? (
@@ -495,21 +456,21 @@ const CustomerSalesReport = ({
                   onClick={() => onEditSale(sale)}
                   aria-label={t("Edit sale")}
                 >
-                  <Pencil className="h-4 w-4" />
+                  <Pencil />
                 </DataTableIconActionButton>
               ) : null}
-              {onDeleteSale ? (
+              {onMoreActions ? (
                 <DataTableIconActionButton
-                  tone="danger"
-                  onClick={() => onDeleteSale(sale, customerDisplayName)}
-                  aria-label={t("Delete sale")}
+                  onClick={() => onMoreActions(sale)}
+                  aria-label={t("More actions")}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <MoreHorizontal />
                 </DataTableIconActionButton>
               ) : null}
             </div>
           );
         },
+        size: 116,
         enableSorting: false,
         enableHiding: false,
       });
@@ -521,10 +482,8 @@ const CustomerSalesReport = ({
     canManageRows,
     customerLookup,
     customers,
-    onDeleteSale,
     onEditSale,
-    onIssueDeliveryNote,
-    onFiscalDocuments,
+    onMoreActions,
     onSendForInvoicing,
   ]);
 
@@ -537,6 +496,8 @@ const CustomerSalesReport = ({
       // no header sort is active initially, matching the old UI.
       sorting: [],
       pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
+      // The buyer's type and the line count are a click away, under Columns.
+      columnVisibility: { paymentStatus: false, type: false, items: false },
       columnPinning: { right: ["actions"] },
     },
     getRowCanExpand: (row) => Boolean(row.original.items?.length),
@@ -549,31 +510,12 @@ const CustomerSalesReport = ({
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (loading) {
-    return (
-      <div className="select-none py-8 text-center text-sm text-muted-foreground">
-        {t("Loading sales...")}
-      </div>
-    );
-  }
-
-  if (data.length === 0) {
-    return (
-      <DataTableZeroState
-        icon={<ShoppingCart className="h-12 w-12 opacity-50" />}
-        title={t("No sales match your filters")}
-        description={t(
-          "Try adjusting your search or filters to find what you need.",
-        )}
-      />
-    );
-  }
-
   return (
     <DataTable
       table={table}
       summaryLabel={t("sales")}
       emptyContent={t("No sales match your filters")}
+      pendingRowIds={pendingRowIds}
       renderExpandedRow={(sale) => (
         <DataTableExpandedPanel
           id={`sale-${sale.id}-items`}
