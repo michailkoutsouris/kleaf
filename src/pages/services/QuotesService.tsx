@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
+
+import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/quote-status";import {
   getCoreRowModel,
   getFacetedRowModel,
   getFacetedUniqueValues,
@@ -20,7 +21,6 @@ import {
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -33,28 +33,28 @@ import {
   DataTableCodeText,
   DataTablePlaceholder,
   DataTablePrimaryText,
+  DataTableDateText,
   DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { SectionHeader } from "@/components/ui/section-header";
-import { EmptyState } from "@/components/ui/state";
+import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
   ArrowRight,
   CheckCircle2,
   FlowArrow,
-  Eye,
   FileText,
   PaperPlaneRight,
   Pencil,
+  Plus,
   Trash2,
 } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { formatMoney } from "@/shared/currency";
 import { api } from "@/lib/rpc-api";
@@ -67,19 +67,6 @@ import {
   type QuoteStatus,
 } from "@/lib/quotes-storage";
 
-
-const STATUS_LABELS: Record<QuoteStatus, string> = {
-  draft: "Draft",
-  sent: "Sent",
-  accepted: "Accepted",
-  declined: "Declined",
-};
-const STATUS_VARIANT: Record<QuoteStatus, "secondary" | "outline" | "destructive"> = {
-  draft: "outline",
-  sent: "secondary",
-  accepted: "secondary",
-  declined: "destructive",
-};
 // Lifecycle order for the Status column sort (rather than alphabetical).
 const STATUS_ORDER: Record<QuoteStatus, number> = {
   draft: 0,
@@ -104,10 +91,12 @@ const QuotesService = () => {
     document.title = `LM Korvin - ${t("Quotes")}`;
   }, []);
 
-  const { data, isPending } = useRpcQuery<QuoteRecord[]>(
+  const { data, isPending, error, refetch } = useRpcQuery<QuoteRecord[]>(
     api.quotes.listQuotes,
     {},
   );
+  // The quote being deleted steps back in the table until the list is read again.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   const quotes = useMemo(() => data ?? [], [data]);
   const hasResolved = data !== undefined;
 
@@ -230,6 +219,7 @@ const QuotesService = () => {
   const confirmDelete = async () => {
     if (!pendingDelete) return;
     setDeleting(true);
+    setPendingRowIds(new Set([pendingDelete.id]));
     try {
       await deleteQuote(pendingDelete.id);
       toast({
@@ -238,6 +228,7 @@ const QuotesService = () => {
       });
       setPendingDelete(null);
     } catch (error) {
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete the quote"),
         description:
@@ -258,16 +249,9 @@ const QuotesService = () => {
           <DataTableColumnHeader column={column} label={t("Quote")} />
         ),
         cell: ({ row }) => (
-          <>
-            <DataTableCodeText className="text-foreground">
-              {row.original.documentNumber ?? row.original.id}
-            </DataTableCodeText>
-            {row.original.acceptedSalePublicId ? (
-              <DataTableSecondaryText>
-                → {row.original.acceptedSalePublicId}
-              </DataTableSecondaryText>
-            ) : null}
-          </>
+          <DataTableCodeText className="text-foreground" data-row-primary>
+            {row.original.documentNumber ?? row.original.id}
+          </DataTableCodeText>
         ),
         // Toolbar search — same multi-field match the old SearchField ran.
         filterFn: (row, _columnId, value) => {
@@ -323,13 +307,10 @@ const QuotesService = () => {
         ),
         cell: ({ row }) =>
           row.original.itemNames?.length ? (
-            <div className="space-y-0.5">
-              {row.original.itemNames.map((name, index) => (
-                <DataTableSecondaryText key={`${name}-${index}`} title={name}>
-                  {name}
-                </DataTableSecondaryText>
-              ))}
-            </div>
+            // One line: the names run on and are whole in the tooltip.
+            <DataTableSecondaryText className="max-w-[280px] truncate" title={row.original.itemNames.join(", ")}>
+              {row.original.itemNames.join(", ")}
+            </DataTableSecondaryText>
           ) : (
             <DataTablePlaceholder />
           ),
@@ -356,7 +337,7 @@ const QuotesService = () => {
         ),
         cell: ({ row }) =>
           row.original.validUntil ? (
-            <DataTableSecondaryText>{row.original.validUntil}</DataTableSecondaryText>
+            <DataTableDateText>{formatDate(row.original.validUntil)}</DataTableDateText>
           ) : (
             <DataTablePlaceholder />
           ),
@@ -369,8 +350,8 @@ const QuotesService = () => {
           <DataTableColumnHeader column={column} label={t("Status")} />
         ),
         cell: ({ row }) => (
-          <Badge variant={STATUS_VARIANT[row.original.status]}>
-            {t(STATUS_LABELS[row.original.status])}
+          <Badge variant={QUOTE_STATUS_VARIANT[row.original.status]}>
+            {t(QUOTE_STATUS_LABELS[row.original.status])}
           </Badge>
         ),
         sortingFn: (a, b) =>
@@ -380,7 +361,7 @@ const QuotesService = () => {
           label: t("Status"),
           variant: "multiSelect",
           options: (["draft", "sent", "accepted", "declined"] as QuoteStatus[]).map(
-            (status) => ({ value: status, label: t(STATUS_LABELS[status]) }),
+            (status) => ({ value: status, label: t(QUOTE_STATUS_LABELS[status]) }),
           ),
         },
       },
@@ -411,44 +392,32 @@ const QuotesService = () => {
               onClick={(event) => event.stopPropagation()}
             >
               <DataTableIconActionButton
-                aria-label={t("View quote")}
-                title={t("View")}
-                onClick={() => setDetailId(quote.id)}
+                aria-label={t("Quote actions")}
+                onClick={() => setActionsId(quote.id)}
               >
-                <Eye className="h-4 w-4" />
+                <FlowArrow />
               </DataTableIconActionButton>
-              <>
-                <DataTableIconActionButton
-                  aria-label={t("Quote actions")}
-                  title={t("Actions")}
-                  onClick={() => setActionsId(quote.id)}
-                >
-                  <FlowArrow className="h-4 w-4" />
-                </DataTableIconActionButton>
-                <DataTableIconActionButton
-                  aria-label={t("Edit quote")}
-                  title={t("Edit")}
-                  disabled={!editable}
-                  onClick={() => setDialog({ open: true, quote })}
-                >
-                  <Pencil className="h-4 w-4" />
-                </DataTableIconActionButton>
-                <DataTableIconActionButton
-                  tone="danger"
-                  aria-label={t("Delete quote")}
-                  title={t("Delete")}
-                  disabled={quote.status === "accepted"}
-                  onClick={() => setPendingDelete(quote)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </DataTableIconActionButton>
-              </>
+              <DataTableIconActionButton
+                aria-label={t("Edit quote")}
+                disabled={!editable}
+                onClick={() => setDialog({ open: true, quote })}
+              >
+                <Pencil />
+              </DataTableIconActionButton>
+              <DataTableIconActionButton
+                tone="danger"
+                aria-label={t("Delete quote")}
+                disabled={quote.status === "accepted"}
+                onClick={() => setPendingDelete(quote)}
+              >
+                <Trash2 />
+              </DataTableIconActionButton>
             </div>
           );
         },
         enableSorting: false,
         enableHiding: false,
-        size: 220,
+        size: 116,
       },
     ],
     [currencyCode, customerOptions, productOptions],
@@ -476,48 +445,41 @@ const QuotesService = () => {
       <ServicePageShell
         title={t("Quotes")}
         showInitialSkeleton={isPending}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-          />
-        }
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
+        showFatalError={Boolean(error) && !hasResolved}
+        onRetry={() => void refetch()}
         metrics={
           <div className="korvin-metric-grid">
-            <MetricTile title={t("Quotes")} value={String(metrics.total)} icon={FileText} />
-            <MetricTile title={t("Open")} value={String(metrics.open)} icon={PaperPlaneRight} />
-            <MetricTile title={t("Accepted")} value={String(metrics.accepted)} icon={CheckCircle2} />
-            <MetricTile title={t("Open value")} value={money(metrics.openValue)} icon={ArrowRight} />
+            <MetricTile title={t("Quotes")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.total)}</span>} icon={FileText} />
+            <MetricTile title={t("Open")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>} icon={PaperPlaneRight} />
+            <MetricTile title={t("Accepted")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.accepted)}</span>} icon={CheckCircle2} />
+            <MetricTile title={t("Open value")} value={<span className="font-mono tabular-nums">{money(metrics.openValue)}</span>} icon={ArrowRight} />
           </div>
         }
       >
-        <div className="space-y-4 section-change">
-          <SectionHeader title={t("Quote log")} />
-          {!quotes.length && hasResolved && !isPending ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="quotes" className="h-10 w-10" />}
-                  title={t("No quotes yet")}
-                  description={t("Create your first quote to send a customer a price offer.")}
-                  action={
-                    <Button onClick={handleNew}>
-                      <AnimatedAddIcon />
-                      {t("New quote")}
-                    </Button>
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <DataTable
-              table={quoteTable}
-              summaryLabel={t("quotes")}
-              onRowClick={(quote) => setDetailId(quote.id)}
-            >
-              <DataTableToolbar table={quoteTable} />
-            </DataTable>
-          )}
-        </div>
+        {error && hasResolved ? <StaleDataNotice /> : null}
+        {hasResolved && quotes.length === 0 ? (
+          <DataTableZeroState
+            icon={<StaticModuleIcon module="quotes" />}
+            title={t("No quotes yet")}
+            description={t("Create your first quote to send a customer a price offer.")}
+            action={
+              <Button onClick={handleNew}>
+                <Plus />
+                {t("New quote")}
+              </Button>
+            }
+          />
+        ) : (
+          <DataTable
+            table={quoteTable}
+            summaryLabel={t("quotes")}
+            pendingRowIds={pendingRowIds}
+            onRowClick={(quote) => setDetailId(quote.id)}
+          >
+            <DataTableToolbar table={quoteTable} />
+          </DataTable>
+        )}
       </ServicePageShell>
 
       <QuoteDetailDialog

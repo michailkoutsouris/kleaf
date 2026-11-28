@@ -24,17 +24,17 @@ vi.mock("@/components/services/ServicePageShell", () => ({
   ServicePageShell: ({
     metrics,
     children,
-    showEmptyState,
-    emptyState,
+    showInitialSkeleton,
+    initialSkeleton,
   }: {
     metrics?: ReactNode;
     children?: ReactNode;
-    showEmptyState?: boolean;
-    emptyState?: ReactNode;
+    showInitialSkeleton?: boolean;
+    initialSkeleton?: ReactNode;
   }) => (
     <div>
-      {metrics}
-      {showEmptyState ? emptyState : children}
+      {showInitialSkeleton ? initialSkeleton : metrics}
+      {showInitialSkeleton ? null : children}
     </div>
   ),
   ServicePageInitialSkeleton: () => <div data-testid="service-page-skeleton" />,
@@ -159,7 +159,7 @@ describe("/operations/register-closure", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows placeholder values for the metric projection while loading", () => {
+  it("shows the page skeleton, not placeholder figures, while the first load runs", () => {
     useRpcQueryMock.mockReturnValue({
       data: undefined,
       isPending: true,
@@ -167,11 +167,8 @@ describe("/operations/register-closure", () => {
 
     render(<RegisterClosureService />);
 
-    expect(screen.getByText("Total Cash Sales")).toBeInTheDocument();
-    expect(screen.getByText("Total Declared Sales")).toBeInTheDocument();
-    expect(screen.getByText("Total Card/Bank Sales")).toBeInTheDocument();
-    expect(screen.getByText("Total Cash Mismatch")).toBeInTheDocument();
-
-    expect(screen.getAllByText("-")).toHaveLength(4);
+    expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
+    expect(screen.queryByText("Total Cash Sales")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("register-closures-table")).not.toBeInTheDocument();
   });
 });

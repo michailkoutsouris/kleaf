@@ -12,21 +12,16 @@ import {
 } from "@tanstack/react-table";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  CalendarCheck,
   Check,
-  ClipboardList,
   Download,
   Coins,
   Eye,
-  Globe,
+  FileText,
   Invoice,
-  Link2,
-  Loader2,
-  Mail,
-  Printer,
+  MoreHorizontal,
   Receipt,
-  Trash2,
-  Truck,
-  Undo2,
+  Upload,
   X,
 } from "@/components/ui/phosphor-icons";
 import {
@@ -41,6 +36,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { InvoiceActionsDialog } from "@/components/invoicing/InvoiceActionsDialog";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { Badge } from "@/components/ui/badge";
@@ -66,7 +62,6 @@ import {
   DataTableDateText,
   DataTablePrimaryText,
   DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Dialog } from "@/components/ui/dialog";
@@ -78,9 +73,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SectionHeader } from "@/components/ui/section-header";
+import { StaleDataNotice } from "@/components/ui/state";
+import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
-import { formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
@@ -156,6 +152,10 @@ const InvoicingService = () => {
   const [crediting, setCrediting] = useState(false);
   // The document whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<InvoiceRecord | null>(null);
+  // The document whose rarer actions are open.
+  const [actionsFor, setActionsFor] = useState<InvoiceRecord | null>(null);
+  // The document being removed steps back in the table until the list is read again.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   // The document on the print sheet: Chromium's print path shows it alone.
   const [printing, setPrinting] = useState<InvoiceRecord | null>(null);
 
@@ -169,9 +169,12 @@ const InvoicingService = () => {
     setPrinting(null);
   }, [printing]);
 
-  const { data: invoicesData, isPending: isInitialLoading } = useRpcQuery<
-    InvoiceRecord[]
-  >(api.invoices.listInvoices, {});
+  const {
+    data: invoicesData,
+    isPending: isInitialLoading,
+    error: invoicesError,
+    refetch: reloadInvoices,
+  } = useRpcQuery<InvoiceRecord[]>(api.invoices.listInvoices, {});
 
   // Org payment identifiers (IRIS/SEPA QR + RF reference on documents).
   const { data: orgSettings } = useRpcQuery<{
@@ -220,21 +223,24 @@ const InvoicingService = () => {
       })),
       businessCurrency,
     );
-    const activeSources = new Set(
-      invoices.map(
-        (invoice) => `${invoice.sourceType}:${invoice.sourcePublicId}`,
-      ),
-    ).size;
-    const greekCount = invoices.filter(
-      (invoice) =>
-        (languageOverrides[invoice.publicId] ?? invoice.language) === "el",
-    ).length;
+    const month = businessToday().slice(0, 7);
+    const monthAmount = formatTotalsByCurrency(
+      invoices
+        .filter((invoice) => (invoice.issueDate ?? "").startsWith(month))
+        .map((invoice) => ({
+          amount: invoice.totals.payableAmount,
+          currency: invoice.totals.currency || invoice.currency,
+        })),
+      businessCurrency,
+    );
+    // What still waits to be issued.
+    const drafts = invoices.filter((invoice) => invoice.documentNumber == null && invoice.cancelledAt == null).length;
     return {
       totalAmount,
-      activeSources,
-      greekCount,
+      monthAmount,
+      drafts,
     };
-  }, [invoices, languageOverrides, businessCurrency]);
+  }, [invoices, businessCurrency]);
 
   const handlePreview = (invoice: InvoiceRecord) => {
     const displayInvoice = getDisplayInvoice(invoice);
@@ -380,6 +386,7 @@ const InvoicingService = () => {
   const handleDelete = async () => {
     if (!pendingDelete) return;
     setDeleting(true);
+    setPendingRowIds(new Set([pendingDelete.publicId]));
     try {
       await deleteInvoice(pendingDelete.publicId);
       toast({
@@ -393,6 +400,7 @@ const InvoicingService = () => {
       }
       setPendingDelete(null);
     } catch (error) {
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't remove invoice"),
         description:
@@ -406,6 +414,23 @@ const InvoicingService = () => {
     }
   };
 
+  /** One of a document's rarer actions, picked in its actions dialog. */
+  const handleAction = (action: "print" | "email" | "delivery" | "fiscal" | "credit" | "remove", invoice: InvoiceRecord) => {
+    if (action === "print") setPrinting(getDisplayInvoice(invoice));
+    else if (action === "email") void handleEmailDraft(invoice);
+    else if (action === "delivery") void handleAdvanceDelivery(invoice);
+    else if (action === "fiscal") setFiscalFor(invoice);
+    else if (action === "credit") setPendingCredit(invoice);
+    else setPendingDelete(invoice);
+  };
+
+  useSetPageActions(
+    <Button variant="outline" onClick={() => setAccountantOpen(true)}>
+      <Upload />
+      {t("Accountant export")}
+    </Button>,
+  );
+
   const invoiceColumns = useMemo<ColumnDef<InvoiceRecord>[]>(
     () => [
       {
@@ -416,29 +441,26 @@ const InvoicingService = () => {
         ),
         cell: ({ row }) => {
           const invoice = row.original;
-          const displayInvoice = getDisplayInvoice(invoice);
           return (
-            <DataTableTextStack>
-              <span className="flex items-center gap-2">
-                <DataTableCodeText>
-                  {invoiceDisplayNumber(invoice)}
-                </DataTableCodeText>
-                {invoice.documentNumber == null ? <Badge variant="outline">{t("Draft")}</Badge> : null}
-                {invoice.cancelledAt ? (
-                  <Badge variant="destructive">{t("Cancelled")}</Badge>
-                ) : null}
-                {invoice.documentKind === "delivery_note" ? (
-                  <Badge variant="outline">
-                    {t(
-                      DELIVERY_STATUS_LABELS[
-                        (invoice.deliveryDetails?.status ?? "issued") as DeliveryStatus
-                      ],
-                    )}
-                  </Badge>
-                ) : null}
-              </span>
-              <DataTableSecondaryText>{displayInvoice.labels.title}</DataTableSecondaryText>
-            </DataTableTextStack>
+            <span className="flex items-center gap-2">
+              <DataTableCodeText className="text-foreground" data-row-primary>
+                {invoiceDisplayNumber(invoice)}
+              </DataTableCodeText>
+              {/* A draft is the one status that waits on the owner. */}
+              {invoice.documentNumber == null ? <Badge>{t("Draft")}</Badge> : null}
+              {invoice.cancelledAt ? (
+                <Badge variant="destructive">{t("Cancelled")}</Badge>
+              ) : null}
+              {invoice.documentKind === "delivery_note" ? (
+                <Badge variant={invoice.deliveryDetails?.status === "delivered" ? "success" : "outline"}>
+                  {t(
+                    DELIVERY_STATUS_LABELS[
+                      (invoice.deliveryDetails?.status ?? "issued") as DeliveryStatus
+                    ],
+                  )}
+                </Badge>
+              ) : null}
+            </span>
           );
         },
         // The old SearchField's multi-field haystack, verbatim.
@@ -469,6 +491,35 @@ const InvoicingService = () => {
         },
       },
       {
+        // What the document is, as it titles itself in its own language.
+        id: "documentKind",
+        accessorFn: (invoice) => invoice.documentKind,
+        header: () => t("Document"),
+        cell: ({ row }) => (
+          <DataTablePrimaryText>{getDisplayInvoice(row.original).labels.title}</DataTablePrimaryText>
+        ),
+        filterFn: arrIncludesExact,
+        meta: {
+          label: t("Document kind"),
+          variant: "multiSelect",
+          options: Object.entries(DOCUMENT_KIND_LABELS)
+            .filter(([value]) => value !== "quote")
+            .map(([value, label]) => ({ value, label: t(label) })),
+        },
+        enableSorting: false,
+      },
+      {
+        id: "customer",
+        accessorFn: (invoice) => invoice.customerSnapshot.name || "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Customer")} />
+        ),
+        cell: ({ row }) => (
+          <DataTablePrimaryText>{row.original.customerSnapshot.name || "—"}</DataTablePrimaryText>
+        ),
+        meta: { label: t("Customer") },
+      },
+      {
         // Filter-only column (source type) — hidden via
         // initialState.columnVisibility, surfaced through the toolbar.
         // The visible "source" column sorts on a composite value, so the
@@ -494,23 +545,12 @@ const InvoicingService = () => {
           <DataTableColumnHeader column={column} label={t("Source")} />
         ),
         cell: ({ row }) => (
-          <DataTableTextStack>
-            <DataTablePrimaryText>{t(SOURCE_LABELS[row.original.sourceType])}</DataTablePrimaryText>
+          <span className="flex items-baseline gap-1.5">
+            <DataTableSecondaryText>{t(SOURCE_LABELS[row.original.sourceType])}</DataTableSecondaryText>
             <DataTableCodeText>{row.original.sourcePublicId}</DataTableCodeText>
-          </DataTableTextStack>
+          </span>
         ),
         meta: { label: t("Source") },
-      },
-      {
-        id: "customer",
-        accessorFn: (invoice) => invoice.customerSnapshot.name || "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Customer")} />
-        ),
-        cell: ({ row }) => (
-          <DataTablePrimaryText>{row.original.customerSnapshot.name || "—"}</DataTablePrimaryText>
-        ),
-        meta: { label: t("Customer") },
       },
       {
         id: "issueDate",
@@ -526,33 +566,17 @@ const InvoicingService = () => {
         meta: { label: t("Issue date") },
       },
       {
+        // Hidden until asked for (Columns); it is changed in the document's preview.
         id: "language",
         accessorFn: (invoice) => getDisplayInvoice(invoice).language,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Language")} />
         ),
-        cell: ({ row }) => {
-          const invoice = row.original;
-          const language = getDisplayInvoice(invoice).language;
-          return (
-            <Select
-              value={language}
-              onValueChange={(value) => void handleLanguageChange(invoice, value as InvoiceLanguage)}
-              disabled={languageUpdatingId === invoice.publicId}
-            >
-              <SelectTrigger className="h-8 w-[118px]" aria-label={t("Invoice language")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          );
-        },
+        cell: ({ getValue }) => (
+          <DataTableSecondaryText>
+            {DOCUMENT_LANGUAGE_OPTIONS.find((option) => option.value === getValue<string>())?.label ?? getValue<string>()}
+          </DataTableSecondaryText>
+        ),
         // Matches on the DISPLAYED language (override-aware), as before.
         filterFn: arrIncludesExact,
         meta: {
@@ -560,22 +584,6 @@ const InvoicingService = () => {
           variant: "multiSelect",
           options: DOCUMENT_LANGUAGE_OPTIONS,
         },
-      },
-      {
-        // Filter-only column (document kind) — hidden via
-        // initialState.columnVisibility, surfaced through the toolbar.
-        id: "documentKind",
-        accessorFn: (invoice) => invoice.documentKind,
-        filterFn: arrIncludesExact,
-        meta: {
-          label: t("Document kind"),
-          variant: "multiSelect",
-          options: Object.entries(DOCUMENT_KIND_LABELS)
-            .filter(([value]) => value !== "quote")
-            .map(([value, label]) => ({ value, label: t(label) })),
-        },
-        enableSorting: false,
-        enableHiding: false,
       },
       {
         id: "amount",
@@ -609,61 +617,32 @@ const InvoicingService = () => {
           // A draft goes to the customer once it is issued.
           const draft = invoice.documentNumber == null;
           return (
-            <div className="flex items-center justify-end gap-1">
-              {draft ? (
-                <DataTableIconActionButton aria-label={t("Issue")} title={t("Issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
-                  <Check className="h-4 w-4" />
-                </DataTableIconActionButton>
-              ) : null}
+            <div className="flex items-center justify-end gap-1" onClick={(event) => event.stopPropagation()}>
               <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
-                <Eye className="h-4 w-4" />
+                <Eye />
               </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Save PDF")} title={t("Save PDF")} onClick={() => void handleDownload(invoice)} disabled={draft || downloadingId === invoice.publicId}>
-                <Download className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Print")} title={t("Print")} onClick={() => setPrinting(getDisplayInvoice(invoice))} disabled={draft}>
-                <Printer className="h-4 w-4" />
-              </DataTableIconActionButton>
-              {invoice.documentKind === "delivery_note" ? (
-                <DataTableIconActionButton
-                  aria-label={t("Advance delivery status")}
-                  title={t("Advance delivery status")}
-                  onClick={() => void handleAdvanceDelivery(invoice)}
-                  disabled={invoice.cancelledAt != null || invoice.deliveryDetails?.status === "delivered"}
-                >
-                  <Truck className="h-4 w-4" />
+              {/* The row's next step: a draft is issued, an issued document is saved as its PDF. */}
+              {draft ? (
+                <DataTableIconActionButton tone="accent" aria-label={t("Issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
+                  <Check />
                 </DataTableIconActionButton>
-              ) : null}
-              <DataTableIconActionButton
-                aria-label={t("Recorded fiscal documents")}
-                title={t("Recorded fiscal documents")}
-                onClick={() => setFiscalFor(invoice)}
-              >
-                <ClipboardList className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Email draft")} title={t("Email draft")} onClick={() => void handleEmailDraft(invoice)} disabled={draft || downloadingId === invoice.publicId}>
-                <Mail className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                aria-label={t("Issue credit note")}
-                title={t("Issue credit note")}
-                onClick={() => setPendingCredit(invoice)}
-                disabled={draft || invoice.documentKind === "credit_note" || invoice.documentKind === "delivery_note" || creditedPublicIds.has(invoice.publicId) || invoice.cancelledAt != null}
-              >
-                <Undo2 className="h-4 w-4" />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Remove invoice")} tone="danger" onClick={() => setPendingDelete(invoice)}>
-                <Trash2 className="h-4 w-4" />
+              ) : (
+                <DataTableIconActionButton aria-label={t("Save PDF")} onClick={() => void handleDownload(invoice)} disabled={downloadingId === invoice.publicId}>
+                  <Download />
+                </DataTableIconActionButton>
+              )}
+              <DataTableIconActionButton aria-label={t("More actions")} onClick={() => setActionsFor(invoice)}>
+                <MoreHorizontal />
               </DataTableIconActionButton>
             </div>
           );
         },
         enableSorting: false,
         enableHiding: false,
-        size: 384,
+        size: 116,
       },
     ],
-    [creditedPublicIds, downloadingId, languageOverrides, languageUpdatingId],
+    [downloadingId, languageOverrides],
   );
 
   const invoiceTable = useReactTable({
@@ -672,7 +651,7 @@ const InvoicingService = () => {
     getRowId: (row) => row.publicId,
     initialState: {
       pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      columnVisibility: { sourceType: false, documentKind: false },
+      columnVisibility: { sourceType: false, language: false },
       // Actions stay visible while the table scrolls horizontally.
       columnPinning: { right: ["actions"] },
     },
@@ -688,87 +667,67 @@ const InvoicingService = () => {
       <ServicePageShell
         title={t("Invoicing")}
         showInitialSkeleton={isInitialLoading}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-          />
-        }
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
+        showFatalError={Boolean(invoicesError) && !hasResolved}
+        onRetry={() => void reloadInvoices()}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Generated invoices")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(invoices.length)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(invoices.length)}</span>}
               icon={Invoice}
             />
             <MetricTile
               title={t("Total invoiced")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {metrics.totalAmount}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{metrics.totalAmount}</span>}
               icon={Coins}
             />
             <MetricTile
-              title={t("Invoiced sources")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.activeSources)}
-                </span>
-              }
-              icon={Link2}
+              title={t("Invoiced this month")}
+              value={<span className="font-mono tabular-nums">{metrics.monthAmount}</span>}
+              icon={CalendarCheck}
             />
             <MetricTile
-              title={t("Greek invoices")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.greekCount)}
-                </span>
-              }
-              icon={Globe}
+              title={t("Drafts to issue")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.drafts)}</span>}
+              icon={FileText}
             />
           </div>
         }
       >
-        <section className="space-y-4 section-change">
-          <SectionHeader
-            title={t("Issued documents")}
-            actions={
-              <Button variant="outline" onClick={() => setAccountantOpen(true)}>
-                {t("Accountant export")}
+        {invoicesError && hasResolved ? <StaleDataNotice /> : null}
+        {hasResolved && invoices.length === 0 ? (
+          <DataTableZeroState
+            icon={<StaticModuleIcon module="invoicing" />}
+            title={t("No invoices yet")}
+            description={t(
+              "Send a sale, repair order, vehicle sale or rental for invoicing to generate the first invoice.",
+            )}
+            action={
+              <Button variant="outline" onClick={() => navigate("/operations/sales")}>
+                <Receipt />
+                {t("Go to Sales")}
               </Button>
             }
           />
-
-          {isInitialLoading ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              {t("Loading invoices...")}
-            </div>
-          ) : hasResolved && invoices.length === 0 ? (
-            <DataTableZeroState
-              icon={
-                <StaticModuleIcon
-                  module="invoicing"
-                  className="h-12 w-12 opacity-50"
-                />
-              }
-              title={t("No invoices yet")}
-              description={t(
-                "Send a sale, repair order, vehicle sale or rental for invoicing to generate the first invoice.",
-              )}
-            />
-          ) : (
-            <DataTable table={invoiceTable} summaryLabel={t("invoices")}>
-              <DataTableToolbar table={invoiceTable} />
-            </DataTable>
-          )}
-        </section>
+        ) : (
+          <DataTable
+            table={invoiceTable}
+            summaryLabel={t("invoices")}
+            pendingRowIds={pendingRowIds}
+            onRowClick={handlePreview}
+          >
+            <DataTableToolbar table={invoiceTable} />
+          </DataTable>
+        )}
       </ServicePageShell>
       <AccountantExportDialog open={accountantOpen} onClose={() => setAccountantOpen(false)} />
+      <InvoiceActionsDialog
+        invoice={actionsFor}
+        credited={actionsFor ? creditedPublicIds.has(actionsFor.publicId) : false}
+        onClose={() => setActionsFor(null)}
+        onAction={handleAction}
+      />
       {fiscalFor ? (
         <FiscalDocumentsDialog
           open
@@ -787,10 +746,11 @@ const InvoicingService = () => {
         {previewInvoice ? (
           <FormDialogShell
             title={t("Invoice preview")}
-            description={previewInvoice.publicId}
+            description={invoiceDisplayNumber(previewInvoice)}
             contentClassName="max-w-[calc(100vw-1rem)] sm:max-w-[900px]"
             bodyClassName="gap-4"
             scrollBody
+            allowDismiss
           >
             <InvoicePreview
               paymentSettings={paymentSettings}
@@ -799,20 +759,39 @@ const InvoicingService = () => {
               className="shrink-0"
             />
             <FormDialogFooter>
+              {/* The document's wording follows its language: changed here, where the result shows. */}
+              <div className="mr-auto w-40">
+                <Select
+                  value={languageOverrides[previewInvoice.publicId] ?? previewInvoice.language}
+                  onValueChange={(value) => void handleLanguageChange(previewInvoice, value as InvoiceLanguage)}
+                  disabled={languageUpdatingId === previewInvoice.publicId}
+                >
+                  <SelectTrigger aria-label={t("Invoice language")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setPreviewInvoice(null)}
               >
-                <X className="h-4 w-4" />
-                {t("Cancel")}
+                <X />
+                {t("Close")}
               </Button>
               <Button
                 type="button"
                 onClick={() => handleDownload(previewInvoice)}
-                disabled={downloadingId === previewInvoice.publicId}
+                loading={downloadingId === previewInvoice.publicId}
               >
-                <Download className="h-4 w-4" />
+                <Download />
                 {t("Save PDF")}
               </Button>
             </FormDialogFooter>
@@ -863,22 +842,20 @@ const InvoicingService = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={crediting}>
-              <X className="h-4 w-4" />
+              <X />
               {t("Cancel")}
             </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={crediting}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleCreditNote();
-              }}
-            >
-              {crediting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Receipt className="h-4 w-4" />
-              )}
-              {crediting ? t("Issuing…") : t("Issue credit note")}
+            <AlertDialogAction asChild>
+              <Button
+                loading={crediting}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void handleCreditNote();
+                }}
+              >
+                <Receipt />
+                {t("Issue credit note")}
+              </Button>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
