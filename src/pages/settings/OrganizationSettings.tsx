@@ -168,8 +168,8 @@ const OrganizationSettings = () => {
     { id: "settings-computer", label: t("This computer") },
     { id: "settings-security", label: t("Security and data") },
   ];
-  // The bar marks the group in view: the last one whose top has passed under it,
-  // or the last group once the page is scrolled to its end.
+  // The bar marks the group in view: the last one whose top is in the upper third
+  // of what shows under the bar, or the last group once the page is scrolled to its end.
   const groupBarRef = useRef<HTMLElement>(null);
   const [currentGroup, setCurrentGroup] = useState(groups[0].id);
   useEffect(() => {
@@ -177,7 +177,8 @@ const OrganizationSettings = () => {
     const update = () => {
       const sections = [...document.querySelectorAll<HTMLElement>("[data-settings-group]")];
       if (!sections.length) return;
-      const line = (groupBarRef.current?.getBoundingClientRect().bottom ?? 0) + 8;
+      const barBottom = groupBarRef.current?.getBoundingClientRect().bottom ?? 0;
+      const line = barBottom + (window.innerHeight - barBottom) / 3;
       const root = document.documentElement;
       const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= root.scrollHeight - 2;
       let next = sections[0];
