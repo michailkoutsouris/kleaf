@@ -7,7 +7,7 @@ import {
   DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -20,13 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TabsTrigger } from "@/components/ui/tabs";
-import {
-  TabbedFormContent,
-  TabbedFormShell,
-} from "@/components/ui/tabbed-form-shell";
 import { Textarea } from "@/components/ui/textarea";
-import { Car, Receipt, Wallet, X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { X, Save, Plus } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
@@ -83,6 +78,7 @@ const VehicleSalesListingDialog = ({
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const [submitting, setSubmitting] = useState(false);
+  const [vehicleError, setVehicleError] = useState(false);
   const isEdit = Boolean(listing);
 
   const [vehicleId, setVehicleId] = useState("");
@@ -133,6 +129,7 @@ const VehicleSalesListingDialog = ({
 
   useEffect(() => {
     if (!open) return;
+    setVehicleError(false);
     if (listing) {
       setVehicleId(listing.vehiclePublicId ?? "");
       setAcquisitionCost(
@@ -170,8 +167,12 @@ const VehicleSalesListingDialog = ({
     }
   }, [open, listing]);
 
-  const onSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const onSubmit = async () => {
+    if (!vehicleId) {
+      setVehicleError(true);
+      document.getElementById("listing-vehicle")?.focus();
+      return;
+    }
     const features = featurePoints
       .split("\n")
       .map((line) => line.trim())
@@ -258,123 +259,138 @@ const VehicleSalesListingDialog = ({
       }}
       actions={sidecarActions}
     >
-      <FormDialogShell
-        contentClassName="max-w-3xl"
-        title={isEdit ? t("Edit Listing") : t("Add Listing")}
-      >
-        <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-          <TabbedFormShell
-            defaultValue="vehicle"
-            listClassName="grid w-full flex-shrink-0 grid-cols-3"
-            triggers={
-              <>
-                <TabsTrigger value="vehicle">
-                  <Car />
-                  {t("Vehicle")}
-                </TabsTrigger>
-                <TabsTrigger value="acquisition">
-                  <Receipt />
-                  {t("Acquisition")}
-                </TabsTrigger>
-                <TabsTrigger value="pricing">
-                  <Wallet />
-                  {t("Pricing")}
-                </TabsTrigger>
-              </>
-            }
-          >
-            <TabbedFormContent value="vehicle" className="space-y-4 pt-4">
+      <FormDialogShell contentClassName="max-w-3xl" title={isEdit ? t("Edit Listing") : t("Add Listing")}>
+        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+            resets a value whose option has not loaded yet (the tax group). The footer's
+            primary button saves; the shell sends Enter to it. */}
+        <div>
+          <FieldSection title={t("Listing")}>
+            <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <Field>
-                <FieldLabel>
-                  {t("Vehicle")}{" "}
-                  <span className="korvin-dialog-required">*</span>
+                <FieldLabel htmlFor="listing-vehicle">
+                  {t("Vehicle")} <span className="korvin-dialog-required">*</span>
                 </FieldLabel>
                 <EntityPicker
+                  id="listing-vehicle"
+                  invalid={vehicleError}
+                  describedBy={vehicleError ? "listing-vehicle-error" : undefined}
                   options={vehicleOptions}
                   value={vehicleId || undefined}
-                  onChange={(next) => setVehicleId(next ?? "")}
+                  onChange={(next) => {
+                    setVehicleId(next ?? "");
+                    setVehicleError(false);
+                  }}
                   placeholder={t("Pick a vehicle")}
                   searchPlaceholder={t("Search vehicles")}
                   emptyLabel={t("No vehicles found")}
                   allowClear={false}
                   disabled={isEdit}
                 />
-              </Field>
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field>
-                  <FieldLabel>{t("Status")}</FieldLabel>
-                  <Select
-                    value={listingStatus}
-                    onValueChange={(value) =>
-                      setListingStatus(value as VehicleSalesListingStatus)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {VEHICLE_SALES_LISTING_STATUS_VALUES.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {t(LISTING_STATUS_LABELS[value])}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel>{t("Description")}</FieldLabel>
-                <Textarea
-                  rows={4}
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  maxLength={4000}
-                />
+                {vehicleError ? <FieldError id="listing-vehicle-error">{t("Vehicle is required")}</FieldError> : null}
               </Field>
               <Field>
-                <FieldLabel>{t("Features (one per line)")}</FieldLabel>
-                <Textarea
-                  rows={4}
-                  value={featurePoints}
-                  onChange={(event) => setFeaturePoints(event.target.value)}
-                  placeholder={`Bluetooth\n${t("Reverse camera")}\n${t("Lane assist")}`}
-                />
+                <FieldLabel htmlFor="listing-status">{t("Status")}</FieldLabel>
+                <Select value={listingStatus} onValueChange={(value) => setListingStatus(value as VehicleSalesListingStatus)}>
+                  <SelectTrigger id="listing-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {VEHICLE_SALES_LISTING_STATUS_VALUES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {t(LISTING_STATUS_LABELS[value])}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
-            </TabbedFormContent>
+            </div>
+          </FieldSection>
 
-            <TabbedFormContent value="acquisition" className="space-y-4 pt-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field>
-                  <FieldLabel>{t("Acquisition Cost")}</FieldLabel>
-                  <MoneyInput
-                    currencyCode={currencyCode}
-                    min="0"
-                    step="0.01"
-                    value={acquisitionCost}
-                    onChange={(event) => setAcquisitionCost(event.target.value)}
-                  />
-                </Field>
-                <DatePickerField
-                  valueType="string"
-                  label={t("Acquisition Date")}
-                  value={acquisitionDate}
-                  onChange={setAcquisitionDate}
-                  placeholder={t("Pick a date")}
-                />
-              </div>
+          <FieldSection title={t("Pricing")}>
+            <div className="grid gap-4 md:grid-cols-3">
               <Field>
-                <FieldLabel>{t("Acquisition Source")}</FieldLabel>
+                <FieldLabel htmlFor="listing-asking-price">{t("Asking Price")}</FieldLabel>
+                <MoneyInput
+                  id="listing-asking-price"
+                  currencyCode={currencyCode}
+                  min="0"
+                  step="0.01"
+                  value={askingPrice}
+                  onChange={(event) => setAskingPrice(event.target.value)}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="listing-minimum-price">{t("Minimum Price")}</FieldLabel>
+                <MoneyInput
+                  id="listing-minimum-price"
+                  currencyCode={currencyCode}
+                  min="0"
+                  step="0.01"
+                  value={minimumPrice}
+                  onChange={(event) => setMinimumPrice(event.target.value)}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="listing-tax-group">{t("Tax group")}</FieldLabel>
+                <TaxGroupSelect id="listing-tax-group" value={taxGroupId} onChange={setTaxGroupId} inheritLabel={t("Automatic")} />
+              </Field>
+            </div>
+          </FieldSection>
+
+          <FieldSection title={t("Description")}>
+            <Field>
+              <FieldLabel htmlFor="listing-description" className="sr-only">
+                {t("Description")}
+              </FieldLabel>
+              <Textarea
+                id="listing-description"
+                rows={3}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                maxLength={4000}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="listing-features">{t("Features (one per line)")}</FieldLabel>
+              <Textarea
+                id="listing-features"
+                rows={3}
+                value={featurePoints}
+                onChange={(event) => setFeaturePoints(event.target.value)}
+                placeholder={`Bluetooth\n${t("Reverse camera")}\n${t("Lane assist")}`}
+              />
+            </Field>
+          </FieldSection>
+
+          <FieldSection title={t("Acquisition")}>
+            <div className="grid gap-4 md:grid-cols-3">
+              <Field>
+                <FieldLabel htmlFor="listing-acquisition-cost">{t("Acquisition Cost")}</FieldLabel>
+                <MoneyInput
+                  id="listing-acquisition-cost"
+                  currencyCode={currencyCode}
+                  min="0"
+                  step="0.01"
+                  value={acquisitionCost}
+                  onChange={(event) => setAcquisitionCost(event.target.value)}
+                />
+              </Field>
+              <DatePickerField
+                valueType="string"
+                label={t("Acquisition Date")}
+                value={acquisitionDate}
+                onChange={setAcquisitionDate}
+                placeholder={t("Pick a date")}
+              />
+              <Field>
+                <FieldLabel htmlFor="listing-acquisition-source">{t("Acquisition Source")}</FieldLabel>
                 <Select
                   value={acquisitionSource || NONE_SELECT_VALUE}
                   onValueChange={(value) =>
-                    setAcquisitionSource(
-                      value === NONE_SELECT_VALUE
-                        ? ""
-                        : (value as VehicleAcquisitionSource),
-                    )
+                    setAcquisitionSource(value === NONE_SELECT_VALUE ? "" : (value as VehicleAcquisitionSource))
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="listing-acquisition-source">
                     <SelectValue placeholder={t("None")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -387,58 +403,20 @@ const VehicleSalesListingDialog = ({
                   </SelectContent>
                 </Select>
               </Field>
-            </TabbedFormContent>
-
-            <TabbedFormContent value="pricing" className="space-y-4 pt-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field>
-                  <FieldLabel>{t("Asking Price")}</FieldLabel>
-                  <MoneyInput
-                    currencyCode={currencyCode}
-                    min="0"
-                    step="0.01"
-                    value={askingPrice}
-                    onChange={(event) => setAskingPrice(event.target.value)}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>{t("Minimum Price")}</FieldLabel>
-                  <MoneyInput
-                    currencyCode={currencyCode}
-                    min="0"
-                    step="0.01"
-                    value={minimumPrice}
-                    onChange={(event) => setMinimumPrice(event.target.value)}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="listing-tax-group">{t("Tax group")}</FieldLabel>
-                  <TaxGroupSelect
-                    id="listing-tax-group"
-                    value={taxGroupId}
-                    onChange={setTaxGroupId}
-                    inheritLabel={t("Automatic")}
-                  />
-                </Field>
-              </div>
-            </TabbedFormContent>
-          </TabbedFormShell>
+            </div>
+          </FieldSection>
 
           <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
               {isEdit ? <Save /> : <Plus />}
-              {submitting
-                ? t("Saving...")
-                : isEdit
-                  ? t("Update Listing")
-                  : t("Add Listing")}
+              {isEdit ? t("Update Listing") : t("Add Listing")}
             </Button>
           </FormDialogFooter>
-        </form>
+        </div>
       </FormDialogShell>
     </DialogSidecarHost>
   );

@@ -190,6 +190,11 @@ interface DateTimePickerFieldProps {
   disabledDates?: (date: Date) => boolean;
   /** Default hour:minute applied when a date/time is picked first. @default "09:00" */
   defaultTime?: string;
+  /** The trigger's id, so the label names it and a failed check can focus it. */
+  id?: string;
+  /** Marks the trigger invalid; `describedBy` points it at the error text. */
+  invalid?: boolean;
+  describedBy?: string;
 }
 
 /**
@@ -208,6 +213,9 @@ function DateTimePickerField({
   align = "start",
   disabledDates,
   defaultTime = "09:00",
+  id,
+  invalid,
+  describedBy,
 }: DateTimePickerFieldProps) {
   const [open, setOpen] = React.useState(false);
   const [timeHeight, setTimeHeight] = React.useState(288);
@@ -258,7 +266,7 @@ function DateTimePickerField({
   return (
     <Field className={className} data-disabled={disabled || undefined}>
       {label != null && (
-        <FieldLabel>
+        <FieldLabel htmlFor={id}>
           {label}
           {required && <span className="korvin-dialog-required"> *</span>}
         </FieldLabel>
@@ -267,9 +275,12 @@ function DateTimePickerField({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            id={id}
             type="button"
             variant="outline"
             disabled={disabled}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
             className={cn(
               "w-full justify-start text-left font-normal focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-ring",
               !value && "text-muted-foreground",

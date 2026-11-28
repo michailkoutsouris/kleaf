@@ -23,6 +23,12 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
+/** Moves the record in `row` to `status` through the row's status select. */
+async function moveTo(page: Page, row: ReturnType<Page["getByRole"]>, status: string) {
+  await row.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: status, exact: true }).click();
+}
+
 /** Picks `option` in the dialog's picker that shows `combobox` (its placeholder or current value). */
 async function pick(page: Page, scope: ReturnType<Page["getByRole"]>, combobox: string, option: RegExp | string) {
   await scope.getByRole("combobox").filter({ hasText: combobox }).first().click();
@@ -56,7 +62,6 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await pick(page, dialog, "Pick a make", "Toyota");
   await pick(page, dialog, "Pick a model", "Corolla");
   await dialog.getByPlaceholder("ABC-1234").fill("ABX-1234");
-  await dialog.getByRole("tab", { name: "Ownership" }).click();
   await pick(page, dialog, "Pick a customer", /Nikos Papadopoulos/);
   await dialog.getByRole("button", { name: "Add Vehicle" }).click();
   await expect(dialog).toBeHidden();
@@ -68,7 +73,6 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await page.getByRole("button", { name: "Add Repair Order" }).first().click();
   dialog = page.getByRole("dialog", { name: "Add Repair Order" });
   await pick(page, dialog, "Pick a vehicle", /Toyota Corolla/);
-  await dialog.getByRole("tab", { name: /^Invoicing/ }).click();
   await pick(page, dialog, "Pick a service", /Brake service/);
   await dialog.getByRole("button", { name: "Add Line" }).first().click();
   await dialog.getByRole("combobox").filter({ hasText: /^Labor$/ }).nth(1).click();
@@ -83,10 +87,11 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "ABX-1234", relatedPublicId: order.id, checkedOutAt: null }]);
 
   // Completing it takes the pad out of stock and checks the car out; invoicing takes nothing again.
-  await page.getByRole("button", { name: "Move to Completed" }).click();
+  const orderRow = page.getByRole("row").filter({ hasText: "ABX-1234" });
+  await moveTo(page, orderRow, "Completed");
   await expect.poll(stock).toBe(19);
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
-  await page.getByRole("button", { name: "Move to Invoiced" }).click();
+  await moveTo(page, orderRow, "Invoiced");
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
   await dialog.getByRole("button", { name: "Create Invoice" }).click();
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();

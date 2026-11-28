@@ -34,7 +34,6 @@ export const el: Record<string, string> = {
   "appointments": "ραντεβού",
   "Add products or services first, then make them available for appointments.": "Προσθέστε πρώτα προϊόντα ή υπηρεσίες και μετά κάντε τα διαθέσιμα στα ραντεβού.",
   "This booking will be permanently deleted.": "Η κράτηση θα διαγραφεί οριστικά.",
-  "LM Korvin is a business management platform for managing operations, customers, inventory, suppliers, and financial reporting in one workspace.": "Το LM Korvin είναι μια πλατφόρμα επιχειρηματικής διαχείρισης για λειτουργίες, πελάτες, αποθήκη, προμηθευτές και οικονομικές αναφορές, όλα σε έναν χώρο εργασίας.",
   "m": "λ",
   "h": "ώ",
   "Couldn't save": "Δεν ήταν δυνατή η αποθήκευση",
@@ -220,7 +219,6 @@ export const el: Record<string, string> = {
   "Choose your business currency.": "Επιλέξτε το νόμισμα της επιχείρησής σας.",
   "Chosen when this business file was created. Its country preset filled in the business currency, taxes and document rules.": "Επιλέχθηκε όταν δημιουργήθηκε αυτό το αρχείο επιχείρησης. Η προεπιλογή της χώρας συμπλήρωσε το νόμισμα, τους φόρους και τους κανόνες παραστατικών.",
   "The one currency for every price, total and document in this business file": "Το νόμισμα όλων των τιμών, των συνόλων και των παραστατικών σε αυτό το αρχείο επιχείρησης",
-  "Application Information": "Πληροφορίες Εφαρμογής",
   // Shorter than "Save payment settings"/"Save organization details" so the
   // Greek fits the fixed 15rem settings-action button.
   "Save details": "Αποθήκευση στοιχείων",
@@ -241,8 +239,6 @@ export const el: Record<string, string> = {
     "Ο κωδικός SWIFT της τράπεζάς σας, για εμβάσματα από το εξωτερικό.",
   "Leave empty to disable approvals.":
     "Αφήστε το κενό για να απενεργοποιήσετε τις εγκρίσεις.",
-  "The build currently running in this browser.":
-    "Η έκδοση που εκτελείται αυτή τη στιγμή σε αυτό το πρόγραμμα περιήγησης.",
 
   // Layout/Navigation
   Dashboard: "Πίνακας Ελέγχου",
@@ -475,14 +471,6 @@ export const el: Record<string, string> = {
   Version: "Έκδοση",
 
   // Display Settings
-  "Display Settings": "Ρυθμίσεις Εμφάνισης",
-  "Customize the appearance of the application":
-    "Προσαρμόστε την εμφάνιση της εφαρμογής",
-  Theme: "Θέμα",
-  Light: "Φωτεινό",
-  Dark: "Σκοτεινό",
-  "Choose your preferred color scheme":
-    "Επιλέξτε το προτιμώμενό σας χρωματικό σχέδιο",
 
   // Cash Variance
   "All time income": "Συνολικά έσοδα",
@@ -1190,8 +1178,6 @@ export const el: Record<string, string> = {
   "Sale items": "Είδη πώλησης",
   "Show details": "Εμφάνιση λεπτομερειών",
   "Hide details": "Απόκρυψη λεπτομερειών",
-  "Choose products or services from your catalog. Totals update automatically.":
-    "Επιλέξτε προϊόντα ή υπηρεσίες από τον κατάλογό σας. Τα σύνολα ενημερώνονται αυτόματα.",
   "Add item": "Προσθήκη γραμμής",
   "No catalog entries yet. Create them under Products & Services before recording sales.":
     "Δεν υπάρχουν ακόμα εγγραφές καταλόγου. Δημιουργήστε τις στις Προϊόντα & Υπηρεσίες πριν καταγράψετε πωλήσεις.",
@@ -1707,7 +1693,6 @@ export const el: Record<string, string> = {
   reserved: "δεσμευμένο",
   suppliers: "προμηθευτές",
   Language: "Γλώσσα",
-  "Select your preferred language": "Επιλέξτε την προτιμώμενη γλώσσα σας",
   Filters: "Φίλτρα",
   Columns: "Στήλες",
   "Copy ID": "Αντιγραφή κωδικού",
@@ -1818,7 +1803,6 @@ export const el: Record<string, string> = {
   "Room / resource": "Χώρος / πόρος",
   "Optional room or resource": "Προαιρετικός χώρος ή πόρος",
   "Optional bay or lift": "Προαιρετική θέση ή ανυψωτήρας",
-  "Vehicle (optional)": "Όχημα (προαιρετικά)",
   "Link a vehicle if relevant": "Συνδέστε όχημα, αν είναι σχετικό",
   "Repair Orders": "Εντολές Επισκευής",
   "Sales Listings": "Αγγελίες Πώλησης",
@@ -2232,8 +2216,6 @@ export const el: Record<string, string> = {
   "On premises": "Στις εγκαταστάσεις",
   "Delete entry": "Διαγραφή εγγραφής",
   "Delete entry?": "Διαγραφή εγγραφής;",
-  "Entry deleted": "Η εγγραφή διαγράφηκε",
-  "Couldn't delete the entry": "Δεν ήταν δυνατή η διαγραφή της εγγραφής",
   Wash: "Πλύσιμο",
   Parking: "Πάρκινγκ",
   "Not configured": "Μη ρυθμισμένο",
@@ -2260,18 +2242,11 @@ export const el: Record<string, string> = {
   "This removes the generated invoice snapshot. The source transaction stays unchanged.":
     "Αφαιρείται το αποθηκευμένο παραστατικό. Η αρχική συναλλαγή παραμένει αμετάβλητη.",
   "Send for invoicing": "Αποστολή για τιμολόγηση",
-  "Confirm the invoice details before generating the saved invoice snapshot.":
-    "Επιβεβαιώστε τα στοιχεία πριν δημιουργηθεί το αποθηκευμένο παραστατικό.",
-  "Confirm the sale details before generating the invoice.":
-    "Επιβεβαιώστε τα στοιχεία πώλησης πριν δημιουργηθεί το παραστατικό.",
-  "Confirm the rental return details before generating the invoice.":
-    "Επιβεβαιώστε τα στοιχεία επιστροφής πριν δημιουργηθεί το παραστατικό.",
   "Invoice created": "Το παραστατικό δημιουργήθηκε",
   "The invoice is ready for preview and download.":
     "Το παραστατικό είναι έτοιμο για προεπισκόπηση και λήψη.",
   "View invoice": "Προβολή παραστατικού",
   "Create Invoice": "Δημιουργία Παραστατικού",
-  "Creating...": "Δημιουργία...",
   "Couldn't create invoice": "Δεν ήταν δυνατή η δημιουργία παραστατικού",
   "Failed to create invoice.": "Αποτυχία δημιουργίας παραστατικού.",
   "Issue date is required.": "Η ημερομηνία έκδοσης είναι υποχρεωτική.",
@@ -2323,9 +2298,6 @@ export const el: Record<string, string> = {
     "Προσθέστε το πρώτο όχημα για να ξεκινήσετε την παρακολούθηση ιστορικού σέρβις.",
   "No repair orders yet": "Δεν υπάρχουν εντολές επισκευής ακόμα",
   "No appointments yet": "Δεν υπάρχουν ραντεβού ακόμα",
-  "No invoicing records yet": "Δεν υπάρχουν εγγραφές τιμολόγησης ακόμα",
-  "Add a sales listing or rental agreement to track vehicle revenue.":
-    "Προσθέστε αγγελία πώλησης ή σύμβαση ενοικίασης για παρακολούθηση εσόδων οχήματος.",
   Petrol: "Βενζίνη",
   Diesel: "Πετρέλαιο",
   Hybrid: "Υβριδικό",
@@ -2419,8 +2391,6 @@ export const el: Record<string, string> = {
   "Four-wheel drive (4×4)": "Τετρακίνητο 4×4",
   // Vehicle dialog tabs
   "Service Intervals": "Διαστήματα Σέρβις",
-  Header: "Επικεφαλίδα",
-  "Diagnosis & Notes": "Διάγνωση & Σημειώσεις",
   Acquisition: "Απόκτηση",
   Schedule: "Πρόγραμμα",
   // Picker labels and helpers
@@ -2440,15 +2410,7 @@ export const el: Record<string, string> = {
   "Search makes": "Αναζήτηση μάρκας",
   "Search models": "Αναζήτηση μοντέλου",
   "Free text": "Ελεύθερο κείμενο",
-  "Move to": "Μετάβαση σε",
   "Couldn't update": "Αδυναμία ενημέρωσης",
-  "No vehicles match your filters": "Κανένα όχημα δεν ταιριάζει με τα φίλτρα",
-  "No repair orders match your filters":
-    "Καμία εντολή επισκευής δεν ταιριάζει με τα φίλτρα",
-  "No sales listings match your filters":
-    "Καμία αγγελία πώλησης δεν ταιριάζει με τα φίλτρα",
-  "No rental agreements match your filters":
-    "Κανένα συμβόλαιο ενοικίασης δεν ταιριάζει με τα φίλτρα",
   "Add your first repair order to track parts, labor and totals.":
     "Προσθέστε την πρώτη εντολή επισκευής για να καταγράφετε ανταλλακτικά, εργατικά και σύνολα.",
   "Add your first appointment to schedule a service slot.":
@@ -2637,7 +2599,6 @@ export const el: Record<string, string> = {
   "Unable to load this section": "Δεν ήταν δυνατή η φόρτωση αυτής της ενότητας",
   "A connection issue prevented the page from loading. This is usually temporary.":
     "Ένα πρόβλημα σύνδεσης εμπόδισε τη φόρτωση της σελίδας. Αυτό είναι συνήθως προσωρινό.",
-  "App version": "Έκδοση εφαρμογής",
   Command: "Εντολή",
   "Command dialog": "Παράθυρο εντολής",
   "Rounded corners": "Στρογγυλεμένες γωνίες",
@@ -2666,10 +2627,7 @@ export const el: Record<string, string> = {
     "Οι αλλαγές αποθέματος θα εμφανίζονται εδώ καθώς τα είδη παραλαμβάνονται, πωλούνται ή προσαρμόζονται.",
   Resources: "Πόροι",
   Beta: "Beta",
-  Greek: "Ελληνικά",
   English: "Αγγλικά",
-  "Greek (Ελληνικά)": "Ελληνικά (Greek)",
-  "LM Korvin logo": "Λογότυπο LM Korvin",
   All: "Όλα",
   "Search locations...": "Αναζήτηση τοποθεσιών...",
   Reset: "Επαναφορά",
@@ -2690,7 +2648,6 @@ export const el: Record<string, string> = {
   Fleet: "Στόλος",
   "Workshop jobs": "Εργασίες συνεργείου",
   "Service bookings": "Ραντεβού service",
-  "Issued documents": "Εκδοθέντα παραστατικά",
   "Team roster": "Κατάσταση προσωπικού",
   "Sales ledger": "Καθολικό πωλήσεων",
   Period: "Περίοδος",
@@ -3550,4 +3507,40 @@ export const el: Record<string, string> = {
   "Team": "Ομάδα",
   "When": "Πότε",
   "appointment topics": "θέματα ραντεβού",
+  // ── Stage 2, batch 5: Workshop and Settings
+  "Agreements": "Συμβάσεις",
+  "Automatic update checks turned off": "Ο αυτόματος έλεγχος ενημερώσεων απενεργοποιήθηκε",
+  "Automatic update checks turned on": "Ο αυτόματος έλεγχος ενημερώσεων ενεργοποιήθηκε",
+  "Discard changes": "Απόρριψη αλλαγών",
+  "Documents and taxes": "Παραστατικά και φόροι",
+  "Engine": "Κινητήρας",
+  "Enter the vehicle's plate.": "Εισαγάγετε την πινακίδα του οχήματος.",
+  "For sale": "Προς πώληση",
+  "Handover": "Παράδοση και επιστροφή",
+  "Job": "Εργασία",
+  "List a car from your dealer stock with its asking price.": "Καταχωρίστε ένα αυτοκίνητο από το απόθεμά σας με την τιμή πώλησής του.",
+  "Local connector turned off": "Ο τοπικός σύνδεσμος απενεργοποιήθηκε",
+  "Local connector turned on": "Ο τοπικός σύνδεσμος ενεργοποιήθηκε",
+  "More options": "Περισσότερες επιλογές",
+  "No appointments for this vehicle yet.": "Δεν υπάρχουν ακόμη ραντεβού για αυτό το όχημα.",
+  "No rental agreements yet": "Δεν υπάρχουν ακόμη συμβάσεις ενοικίασης",
+  "No repair orders for this vehicle yet.": "Δεν υπάρχουν ακόμη εντολές επισκευής για αυτό το όχημα.",
+  "No sales listings yet": "Δεν υπάρχουν ακόμη αγγελίες πώλησης",
+  "Order discount": "Έκπτωση εντολής",
+  "Pick when the appointment starts.": "Επιλέξτε πότε ξεκινά το ραντεβού.",
+  "Recovery key and database key": "Κλειδί ανάκτησης και κλειδί βάσης δεδομένων",
+  "Registration": "Ταξινόμηση",
+  "Rent out a car from your rental fleet: its pickup, return and price.": "Ενοικιάστε ένα αυτοκίνητο του στόλου σας: παραλαβή, επιστροφή και τιμή.",
+  "Return Time": "Ώρα επιστροφής",
+  "Revoke agent grant?": "Ανάκληση της άδειας πράκτορα;",
+  "Security and data": "Ασφάλεια και δεδομένα",
+  "Settings sections": "Ενότητες ρυθμίσεων",
+  "Specifications": "Προδιαγραφές",
+  "The agent can no longer read this business file. To let it back in, create a new grant.": "Ο πράκτορας δεν θα μπορεί πλέον να διαβάζει αυτό το αρχείο επιχείρησης. Για να του επιτρέψετε ξανά την πρόσβαση, δημιουργήστε νέα άδεια.",
+  "These change or show the keys that open your business file. Each asks for your passphrase first.": "Αυτές οι ενέργειες αλλάζουν ή εμφανίζουν τα κλειδιά που ανοίγουν το αρχείο της επιχείρησής σας. Η καθεμία ζητά πρώτα τη φράση πρόσβασης.",
+  "This computer": "Αυτός ο υπολογιστής",
+  "This vehicle has not been listed for sale.": "Αυτό το όχημα δεν έχει καταχωριστεί προς πώληση.",
+  "This vehicle has not been rented out yet.": "Αυτό το όχημα δεν έχει ενοικιαστεί ακόμη.",
+  "Vehicle details": "Στοιχεία οχήματος",
+  "Work": "Εργασίες",
 };

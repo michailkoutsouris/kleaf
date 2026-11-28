@@ -4,13 +4,14 @@
 // dialog that creates it, and never again.
 import { useEffect, useState } from "react";
 
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { Check, Copy, Loader2, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
+import { Check, Copy, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +29,9 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
   const [connector, setConnector] = useState<LocalConnectorState>();
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
+  // Revoking cuts an agent off at once: it is confirmed first.
+  const [revoking, setRevoking] = useState<AgentGrant | null>(null);
+  const [revokeBusy, setRevokeBusy] = useState(false);
   const { data: grants } = useRpcQuery<AgentGrant[]>(rpc.agentGrants.listGrants, {});
 
   useEffect(() => {
@@ -38,19 +42,25 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
     setSaving(true);
     try {
       const reply = await api.setLocalConnector(on);
-      if (reply.status === 200) setConnector((current) => current && { ...current, on });
-      else toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
+      if (reply.status === 200) {
+        setConnector((current) => current && { ...current, on });
+        toast({ title: on ? t("Local connector turned on") : t("Local connector turned off") });
+      } else toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
 
   const revoke = async (grant: AgentGrant) => {
+    setRevokeBusy(true);
     try {
       await revokeAgentGrant(grant.id);
       toast({ title: t("Agent grant revoked"), description: t("{{name}} can no longer read this business file.").replace("{{name}}", grant.agentName) });
+      setRevoking(null);
     } catch (error) {
       toast({ title: t("Couldn't revoke the agent grant"), description: errorText(error), variant: "destructive" });
+    } finally {
+      setRevokeBusy(false);
     }
   };
 
@@ -99,8 +109,9 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
             <Button
               variant="outline"
               size="settings-action"
+              className="korvin-dialog-danger-action"
               aria-label={t("Revoke {{name}}").replace("{{name}}", grant.agentName)}
-              onClick={() => void revoke(grant)}
+              onClick={() => setRevoking(grant)}
             >
               <SettingsButtonContent icon={<Trash2 className="h-4 w-4" />} label={t("Revoke")} showLabelOnMobile />
             </Button>
@@ -108,6 +119,17 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
         ))}
       </SettingsPanel>
       {grants?.length === 0 ? <SettingsEmptyState icon={Robot}>{t("No agent has a grant.")}</SettingsEmptyState> : null}
+
+      <DeleteConfirmDialog
+        open={Boolean(revoking)}
+        title={t("Revoke agent grant?")}
+        description={t("The agent can no longer read this business file. To let it back in, create a new grant.")}
+        itemName={revoking?.agentName}
+        confirmButtonText={t("Revoke")}
+        isLoading={revokeBusy}
+        onCancel={() => setRevoking(null)}
+        onConfirm={() => revoking && void revoke(revoking)}
+      />
 
       {/* Mounted only while open, so the token leaves the screen with the dialog. */}
       <Dialog open={creating} onOpenChange={(open) => !open && setCreating(false)}>
@@ -182,8 +204,8 @@ function CreateGrantDialog({ api, onClose }: { api: KorvinDesktop; onClose: () =
           <X className="h-4 w-4" />
           {t("Cancel")}
         </Button>
-        <Button onClick={() => void create()} disabled={busy || !agentName.trim()}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+        <Button onClick={() => void create()} disabled={!agentName.trim()} loading={busy}>
+          <Plus className="h-4 w-4" />
           {t("Create grant")}
         </Button>
       </FormDialogFooter>

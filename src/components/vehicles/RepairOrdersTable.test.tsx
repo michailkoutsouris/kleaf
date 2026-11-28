@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RepairOrdersTable from "@/components/vehicles/RepairOrdersTable";
 import { setLanguage } from "@/lib/i18n";
@@ -76,6 +76,15 @@ const repairOrder: RepairOrderRecord = {
   updatedAt: 1,
 };
 
+// jsdom lacks the pointer-capture methods Radix Select calls.
+beforeAll(() => {
+  Object.assign(HTMLElement.prototype, {
+    hasPointerCapture: () => false,
+    setPointerCapture: () => {},
+    releasePointerCapture: () => {},
+  });
+});
+
 describe("RepairOrdersTable", () => {
   beforeEach(() => {
     setLanguage("en");
@@ -104,20 +113,14 @@ describe("RepairOrdersTable", () => {
       />,
     );
 
-    const completeButton = screen.getByRole("button", {
-      name: "Move to Completed",
-    });
-    const inProgressButton = screen.getByRole("button", {
-      name: "Move to In Progress",
-    });
-
-    expect(inProgressButton).toBeDisabled();
-    expect(completeButton).toBeEnabled();
-
-    await user.click(completeButton);
+    // The row's status reads as its badge and opens the statuses to move to.
+    const status = screen.getByRole("combobox", { name: "Status" });
+    expect(status).toHaveTextContent("In Progress");
+    await user.click(status);
+    await user.click(screen.getByRole("option", { name: "Completed" }));
 
     await waitFor(() => expect(completeRepairOrder).toHaveBeenCalledWith("ROR-STK00001"));
-    await waitFor(() => expect(completeButton).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Status" })).toBeDisabled());
 
     rejectCompletion?.(new Error("Insufficient stock"));
 
@@ -132,11 +135,7 @@ describe("RepairOrdersTable", () => {
     expect(toast).not.toHaveBeenCalledWith(
       expect.objectContaining({ title: "Changes saved" }),
     );
-    expect(screen.getByRole("button", { name: "Move to In Progress" })).toBeDisabled();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Move to Completed" }),
-      ).toBeEnabled(),
-    );
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Status" })).toBeEnabled());
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent("In Progress");
   });
 });

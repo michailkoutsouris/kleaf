@@ -35,7 +35,7 @@ function TestConsumer() {
       <div data-testid="theme">{theme}</div>
       <div data-testid="language">{language}</div>
       <div data-testid="borderRadius">{borderRadius}</div>
-      <div data-testid="translated-theme">{t("Theme")}</div>
+      <div data-testid="translated-theme">{t("Settings")}</div>
       <button
         type="button"
         onClick={() => {
@@ -77,7 +77,7 @@ function RoutedLikeContent() {
     shellMountCount += 1;
   }, []);
 
-  return <div data-testid="shell-translated-theme">{t("Theme")}</div>;
+  return <div data-testid="shell-translated-theme">{t("Settings")}</div>;
 }
 
 function PreferenceAwareShell() {
@@ -134,13 +134,13 @@ describe("UserPreferencesSyncProvider", () => {
       </UserPreferencesSyncProvider>,
     );
 
-    expect(screen.getByTestId("translated-theme")).toHaveTextContent("Theme");
+    expect(screen.getByTestId("translated-theme")).toHaveTextContent("Settings");
     expect(mountCount).toBe(1);
 
     await user.click(screen.getByRole("button", { name: "Set Greek" }));
 
     expect(screen.getByTestId("language")).toHaveTextContent("el");
-    expect(screen.getByTestId("translated-theme")).toHaveTextContent("Θέμα");
+    expect(screen.getByTestId("translated-theme")).toHaveTextContent("Ρυθμίσεις");
     expect(mountCount).toBe(1);
   });
 
@@ -156,12 +156,12 @@ describe("UserPreferencesSyncProvider", () => {
       </UserPreferencesSyncProvider>,
     );
 
-    expect(screen.getByTestId("shell-translated-theme")).toHaveTextContent("Theme");
+    expect(screen.getByTestId("shell-translated-theme")).toHaveTextContent("Settings");
     expect(shellMountCount).toBe(1);
 
     await user.click(screen.getByRole("button", { name: "Set Greek" }));
 
-    expect(screen.getByTestId("shell-translated-theme")).toHaveTextContent("Θέμα");
+    expect(screen.getByTestId("shell-translated-theme")).toHaveTextContent("Ρυθμίσεις");
     expect(shellMountCount).toBe(1);
   });
 });

@@ -83,7 +83,6 @@ test("the location picker pre-selects the default and quick-adds a new location"
   // The vehicle dialog carries the shared picker; vehicles are not on the business file yet.
   await goTo(page, "/operations/vehicles");
   await page.getByRole("button", { name: "Add Vehicle" }).first().click();
-  await page.getByRole("tab", { name: "Ownership" }).click();
   const picker = page.getByRole("combobox", { name: /^Location/ });
   await expect(picker).toHaveText(/Downtown Store/);
 
@@ -128,7 +127,6 @@ test("settings and the business profile survive lock and restart", async () => {
   await createBusinessFile(app, page, join(space.dir, "Settings Test.korvin"));
   await goTo(page, "/settings/organization");
 
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("textbox", { name: "Company Name" }).fill("Example Workshop Ltd");
   await page.getByRole("textbox", { name: "City", exact: true }).fill("Patras");
   await page.getByRole("button", { name: "Save details" }).click();

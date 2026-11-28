@@ -47,8 +47,6 @@ interface InvoiceDraftDialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  description?: string;
-  sourceSummary?: ReactNode;
   sourceDetails?: Array<{ label: string; value: ReactNode }>;
   defaultPaymentMethod?: InvoicePaymentMethod;
   requirePaymentMethod?: boolean;
@@ -64,8 +62,6 @@ const InvoiceDraftDialog = ({
   open,
   onClose,
   title,
-  description,
-  sourceSummary,
   sourceDetails = [],
   defaultPaymentMethod = "cash",
   requirePaymentMethod = false,
@@ -151,11 +147,7 @@ const InvoiceDraftDialog = ({
     <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
       <FormDialogShell
         title={createdInvoice ? (createdInvoice.documentNumber ? t("Invoice created") : t("Draft saved")) : title}
-        description={
-          createdInvoice
-            ? t("The invoice is ready for preview and download.")
-            : description
-        }
+        description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
         contentClassName={createdInvoice ? "sm:max-w-4xl" : "sm:max-w-3xl"}
         bodyClassName={createdInvoice ? "gap-4" : undefined}
         scrollBody={!createdInvoice}
@@ -176,19 +168,16 @@ const InvoiceDraftDialog = ({
           </>
         ) : (
           <form onSubmit={handleSubmit} noValidate>
-            {sourceSummary || sourceDetails.length ? (
+            {sourceDetails.length ? (
               <FieldSection title={t("Source")}>
-                {sourceSummary ? <div className="text-sm">{sourceSummary}</div> : null}
-                {sourceDetails.length ? (
-                  <dl className="grid gap-x-6 gap-y-2 text-[0.8125rem] sm:grid-cols-2">
-                    {sourceDetails.map((detail) => (
-                      <div key={detail.label} className="flex min-w-0 items-baseline justify-between gap-3">
-                        <dt className="shrink-0 text-muted-foreground">{detail.label}</dt>
-                        <dd className="truncate font-medium">{detail.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
+                <dl className="grid gap-x-6 gap-y-2 text-[0.8125rem] sm:grid-cols-2">
+                  {sourceDetails.map((detail) => (
+                    <div key={detail.label} className="flex min-w-0 items-baseline justify-between gap-3">
+                      <dt className="shrink-0 text-muted-foreground">{detail.label}</dt>
+                      <dd className="truncate font-medium">{detail.value}</dd>
+                    </div>
+                  ))}
+                </dl>
               </FieldSection>
             ) : null}
 
