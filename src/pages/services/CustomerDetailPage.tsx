@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/phosphor-icons";
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
-import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import PurchaseHistory from "@/components/customers/PurchaseHistory";
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
@@ -395,7 +394,7 @@ const CustomerDetailPage = () => {
           <div className="flex flex-col gap-[var(--section-gap)]">
             {/* ── Sales over time ──────────────────────────────── */}
             <section>
-              <ChartCardSurface className="min-w-0">
+              <Card className="min-w-0">
                 {chartData.length > 0 ? (
                   <ValueLineBarChart
                     title={t("Customer sales")}
@@ -431,12 +430,11 @@ const CustomerDetailPage = () => {
                         description={t(
                           "Sales linked to this customer will start building the chart automatically.",
                         )}
-                        className="border-0 bg-secondary/25 py-12"
                       />
                     </CardContent>
                   </>
                 )}
-              </ChartCardSurface>
+              </Card>
             </section>
 
             {/* ── The record's facts ───────────────────────────── */}

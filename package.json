@@ -70,7 +70,6 @@
     "date-fns": "^3.6.0",
     "electron-updater": "6.8.11",
     "fflate": "^0.8.2",
-    "framer-motion": "^12.23.24",
     "i18n-iso-countries": "^7.14.0",
     "libphonenumber-js": "^1.12.38",
     "motion": "^12.38.0",

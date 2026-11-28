@@ -8,7 +8,6 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
-import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
 import {
   ServicePageInitialSkeleton,
   ServicePageShell,
@@ -435,14 +434,14 @@ const SalesService = () => {
                     value={<span className="font-mono tabular-nums">{formatVatAmount(vatSummary.gross)}</span>}
                   />
                 </div>
-                <ChartCardSurface className="min-w-0">
+                <Card className="min-w-0">
                   <ValueLineBarChart
                     title={t("Sales by day")}
                     description={t("Tax is added up from each sale line as it was saved.")}
                     data={vatDailySeries.map((d) => ({ label: d.label, value: d.total }))}
                     formatValue={formatVatAmount}
                   />
-                </ChartCardSurface>
+                </Card>
               </>
             ) : (
               <Card>

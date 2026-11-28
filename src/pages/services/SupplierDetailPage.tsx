@@ -11,7 +11,6 @@ import {
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
-import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
 import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
@@ -380,7 +379,7 @@ const SupplierDetailPage = () => {
             {/* ── Purchases over time ──────────────────────────── */}
             {chartData.length > 0 ? (
               <section>
-                <ChartCardSurface className="min-w-0">
+                <Card className="min-w-0">
                   <ValueLineBarChart
                     title={t("Purchase volume")}
                     description={t("Total order value per date for this supplier")}
@@ -389,7 +388,7 @@ const SupplierDetailPage = () => {
                     formatValue={(v) => formatSupplierCurrency(v, supplierCurrency)}
                     className="h-full"
                   />
-                </ChartCardSurface>
+                </Card>
               </section>
             ) : null}
 
