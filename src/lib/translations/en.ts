@@ -686,7 +686,6 @@ export const en: Record<string, string> = {
   View: "View",
   "Converted to sale": "Converted to sale",
   "No items on this quote.": "No items on this quote.",
-  "View quote": "View quote",
   "Quote actions": "Quote actions",
   "Order actions": "Order actions",
   "Manage payment": "Manage payment",
@@ -1926,7 +1925,6 @@ export const en: Record<string, string> = {
   "Service bookings": "Service bookings",
   "Issued documents": "Issued documents",
   "Team roster": "Team roster",
-  "Quote log": "Quote log",
   "Sales ledger": "Sales ledger",
   "Reservation book": "Reservation book",
   "Closing log": "Closing log",
@@ -2416,8 +2414,6 @@ export const en: Record<string, string> = {
   "Create quote": "Create quote",
   "Prepare price offers and convert them into sales":
     "Prepare price offers and convert them into sales",
-  "A sales offer you can convert into a sale once accepted.":
-    "A sales offer you can convert into a sale once accepted.",
   "No catalog entries yet. Create them under Products & Services before preparing a quote.":
     "No catalog entries yet. Create them under Products & Services before preparing a quote.",
   "No quotes yet": "No quotes yet",

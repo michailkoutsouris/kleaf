@@ -33,6 +33,7 @@ export function QuoteDocumentActions({
   return (
     <DocumentActions
       label={t("For the customer")}
+      hideLabel
       draft={document}
       renderPdf={() => renderPdf(document)}
       savedMessage={t("The quote was saved and a draft opened in your mail app.")}

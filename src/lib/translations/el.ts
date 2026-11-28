@@ -987,7 +987,6 @@ export const el: Record<string, string> = {
   View: "Προβολή",
   "Converted to sale": "Μετατράπηκε σε πώληση",
   "No items on this quote.": "Δεν υπάρχουν είδη σε αυτήν την προσφορά.",
-  "View quote": "Προβολή προσφοράς",
   "Quote actions": "Ενέργειες προσφοράς",
   "Order actions": "Ενέργειες παραγγελίας",
   "Manage payment": "Διαχείριση πληρωμής",
@@ -1974,8 +1973,6 @@ export const el: Record<string, string> = {
   "Create quote": "Δημιουργία προσφοράς",
   "Prepare price offers and convert them into sales":
     "Ετοιμάστε προσφορές τιμών και μετατρέψτε τις σε πωλήσεις",
-  "A sales offer you can convert into a sale once accepted.":
-    "Μια προσφορά πώλησης που μπορείτε να μετατρέψετε σε πώληση μόλις γίνει αποδεκτή.",
   "No catalog entries yet. Create them under Products & Services before preparing a quote.":
     "Δεν υπάρχουν είδη καταλόγου ακόμα. Δημιουργήστε τα στα Προϊόντα & Υπηρεσίες πριν ετοιμάσετε προσφορά.",
   "No quotes yet": "Δεν υπάρχουν προσφορές ακόμα",
@@ -2827,7 +2824,6 @@ export const el: Record<string, string> = {
   "Service bookings": "Ραντεβού service",
   "Issued documents": "Εκδοθέντα παραστατικά",
   "Team roster": "Κατάσταση προσωπικού",
-  "Quote log": "Ημερολόγιο προσφορών",
   "Sales ledger": "Καθολικό πωλήσεων",
   "Reservation book": "Βιβλίο κρατήσεων",
   "Closing log": "Ημερολόγιο κλεισίματος",

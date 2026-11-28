@@ -508,7 +508,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
 
     expect(quote.documentNumber).toBe("QUO-00001");
     await goTo(page, "/operations/quotes");
-    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "View quote" }).click();
+    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByText(quote.documentNumber).click(); // the row opens the quote
     const forCustomer = page.getByRole("dialog").getByRole("group", { name: "For the customer" });
 
     // Save PDF: a download, written where the native save dialog says.
