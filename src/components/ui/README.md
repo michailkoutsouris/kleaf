@@ -41,7 +41,7 @@ recipes); `AGENTS.md`, "Shared UI primitives", lists each pattern's one home.
 
 - Typography: `typography.tsx` (`Text` variants for section titles, body, captions, metric values).
 - Section headings: `section-header.tsx` (`SectionHeader` title/description/actions pattern).
-- Empty/loading states: `state.tsx` (`EmptyState`, `LoadingState`).
+- Empty states: `state.tsx` (`EmptyState`, `StaleDataNotice`); loading: `skeleton.tsx`.
 - List tables: `data-table/` (TanStack kit — `DataTable`, `DataTableToolbar`, `DataTableColumnHeader`, faceted filters, pagination).
 
 ## Guardrails

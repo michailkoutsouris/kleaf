@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Loader2 } from "@/components/ui/phosphor-icons";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { Text } from "@/components/ui/typography";
@@ -52,18 +51,6 @@ const EmptyState = ({
   </div>
 );
 
-type LoadingStateProps = React.HTMLAttributes<HTMLDivElement> &
-  VariantProps<typeof stateSurfaceVariants> & {
-    label?: React.ReactNode;
-  };
-
-const LoadingState = ({ label = t("Loading..."), density, className, ...props }: LoadingStateProps) => (
-  <div className={cn(stateSurfaceVariants({ density }), className)} {...props}>
-    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-    <Text variant="muted">{label}</Text>
-  </div>
-);
-
 /** Above a list whose refresh failed: it still shows the rows loaded last. */
 const StaleDataNotice = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
   <p
@@ -74,4 +61,4 @@ const StaleDataNotice = ({ className, ...props }: React.HTMLAttributes<HTMLParag
   </p>
 );
 
-export { EmptyState, LoadingState, StaleDataNotice };
+export { EmptyState, StaleDataNotice };

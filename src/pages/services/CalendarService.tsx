@@ -37,6 +37,7 @@ import { Button } from "@/components/ui/button";
 import {
   DataTableDisplayPanel,
   FilterToolbar,
+  type FilterValues,
 } from "@/components/ui/data-table/data-table-toolbar";
 import { FieldToggle } from "@/components/ui/field";
 import {
@@ -49,7 +50,6 @@ import {
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StaleDataNotice } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
-import { type FilterValues } from "@/components/ui/table-filters";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatLocale, formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";

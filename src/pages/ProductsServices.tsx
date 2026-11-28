@@ -10,10 +10,6 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import {
-  type FilterValues,
-  type FilterSection,
-} from "@/components/ui/table-filters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -22,6 +18,8 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import {
   DataTableToolbar,
   FacetedFilters,
+  type FilterToolbarSection as FilterSection,
+  type FilterValues,
 } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";

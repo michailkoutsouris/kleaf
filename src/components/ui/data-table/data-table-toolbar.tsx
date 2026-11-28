@@ -160,7 +160,7 @@ interface FilterToolbarProps extends React.ComponentProps<"div"> {
   searchValue: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
-  /** Faceted filter groups (same shape as the legacy TableFilters). */
+  /** Faceted filter groups. */
   filters?: FilterToolbarSection[];
   filterValues?: Record<string, string[]>;
   onFiltersChange?: (next: Record<string, string[]>) => void;
@@ -169,6 +169,8 @@ interface FilterToolbarProps extends React.ComponentProps<"div"> {
   /** Muted count line rendered at the far right. */
   summary?: React.ReactNode;
 }
+
+export type FilterValues = Record<string, string[]>;
 
 export interface FilterToolbarSection {
   key: string;

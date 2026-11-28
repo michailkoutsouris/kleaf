@@ -6,17 +6,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { FilterToolbar } from "@/components/ui/data-table/data-table-toolbar";
+import {
+  FilterToolbar,
+  type FilterToolbarSection as FilterSection,
+  type FilterValues,
+} from "@/components/ui/data-table/data-table-toolbar";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Dialog } from "@/components/ui/dialog";
 import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import {
-  type FilterSection,
-  type FilterValues,
-} from "@/components/ui/table-filters";
 import {
   RotateCcw,
   Pencil,

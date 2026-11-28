@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { FilterToolbar } from "@/components/ui/data-table/data-table-toolbar";
+import { FilterToolbar, type FilterValues } from "@/components/ui/data-table/data-table-toolbar";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { DialogScrollBody } from "@/components/ui/dialog";
@@ -71,7 +71,6 @@ import {
 } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, StaleDataNotice } from "@/components/ui/state";
-import { type FilterValues } from "@/components/ui/table-filters";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Tooltip,
