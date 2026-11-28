@@ -100,15 +100,15 @@ describe("AppointmentSchedule platform toggles", () => {
       expect(group).toHaveClass(
         "h-[var(--control-h)]",
         "rounded-lg",
-        "bg-secondary/50",
+        "bg-secondary",
         "p-0.5",
       );
       expect(group).not.toHaveClass("border", "border-border");
       expect(group.querySelector('[aria-hidden="true"]')).toHaveClass(
         "absolute",
         "rounded-md",
-        "bg-background",
-        "shadow-sm",
+        "border-muted-foreground",
+        "bg-card",
       );
     }
   });
