@@ -4,8 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
+import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { Input } from "@/components/ui/input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { StockFigures } from "@/components/inventory/StockFigures";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -19,8 +22,7 @@ import { createStockMovement, type InventoryItem } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
-import { cn } from "@/lib/utils";
-import { Plus, Minus, RotateCcw, X, Check } from "@/components/ui/phosphor-icons";
+import { Plus, Minus, RotateCcw, Trash2, X, Check } from "@/components/ui/phosphor-icons";
 import {
   getFirstErrorMessage,
   stockAdjustmentSchema,
@@ -76,7 +78,7 @@ const StockAdjustmentDialog = ({
     defaultValues: emptyForm,
     mode: "onSubmit",
   });
-  const { watch, setValue, handleSubmit, reset } = form;
+  const { watch, setValue, handleSubmit, reset, clearErrors, formState } = form;
 
   const adjustmentType = watch("adjustmentType");
   const quantity = watch("quantity");
@@ -195,7 +197,12 @@ const StockAdjustmentDialog = ({
     }
   };
 
-  const onInvalid = (errors: unknown) => {
+  // A wrong quantity is said under its field; anything else the schema refuses is a toast.
+  const onInvalid = (errors: { quantity?: unknown }) => {
+    if (errors.quantity) {
+      document.getElementById("quantity")?.focus();
+      return;
+    }
     toast({
       title: t("Couldn't save changes"),
       description: getFirstErrorMessage(errors) ?? t("Validation failed"),
@@ -221,6 +228,12 @@ const StockAdjustmentDialog = ({
 
   const newStock = calculateNewStock();
   const isNegative = newStock < 0;
+  const refusedNegative = isNegative && !item?.allowNegativeStock;
+  const quantityError = formState.errors.quantity?.message
+    ? t(String(formState.errors.quantity.message))
+    : refusedNegative
+      ? t("This adjustment would result in negative stock")
+      : undefined;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -234,136 +247,118 @@ const StockAdjustmentDialog = ({
         }
       >
         {item ? (
-          <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
+          <form onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate>
             <div className="space-y-4">
-              {/* Current Stock Display */}
-              <div className="korvin-dialog-surface p-4 text-center">
-                <div className="text-sm text-muted-foreground">
-                  {t("Current Stock")}
-                </div>
-                <div className="text-3xl font-semibold">
-                  {formatNumber(item.currentStock)} {formatUnitLabel(item.unit)}
-                </div>
-                {(item.reservedStock ?? 0) > 0 ? (
-                  <div className="text-xs text-muted-foreground mt-1">
-                    ({formatNumber(item.reservedStock)} {t("reserved")})
-                  </div>
-                ) : null}
-              </div>
+              {/* Where the stock stands and where this adjustment leaves it. */}
+              <StockFigures
+                items={[
+                  {
+                    label: t("Current Stock"),
+                    value: (
+                      <>
+                        {formatNumber(item.currentStock)} {formatUnitLabel(item.unit)}
+                        {(item.reservedStock ?? 0) > 0 ? (
+                          <span className="font-body text-xs font-normal text-muted-foreground">
+                            {" "}
+                            ({formatNumber(item.reservedStock)} {t("reserved")})
+                          </span>
+                        ) : null}
+                      </>
+                    ),
+                  },
+                  {
+                    label: t("New Stock"),
+                    value: `${formatNumber(newStock)} ${formatUnitLabel(item.unit)}`,
+                    tone: isNegative ? "danger" : undefined,
+                  },
+                ]}
+              />
 
-              {/* Adjustment Type */}
               <Field>
-                <FieldLabel>
-                  {t("Adjustment Type")}
-                </FieldLabel>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <Button
-                    type="button"
-                    variant={adjustmentType === "add" ? "default" : "outline"}
-                    onClick={() =>
-                      setValue("adjustmentType", "add", { shouldValidate: false })
-                    }
-                    className="flex flex-col items-center gap-1 h-auto py-3"
-                  >
-                    <Plus className="h-5 w-5" />
-                    <span className="text-xs">{t("Add")}</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={adjustmentType === "remove" ? "default" : "outline"}
-                    onClick={() =>
-                      setValue("adjustmentType", "remove", {
-                        shouldValidate: false,
-                      })
-                    }
-                    className="flex flex-col items-center gap-1 h-auto py-3"
-                  >
-                    <Minus className="h-5 w-5" />
-                    <span className="text-xs">{t("Remove")}</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={adjustmentType === "set" ? "default" : "outline"}
-                    onClick={() =>
-                      setValue("adjustmentType", "set", {
-                        shouldValidate: false,
-                      })
-                    }
-                    className="flex flex-col items-center gap-1 h-auto py-3"
-                  >
-                    <RotateCcw className="h-5 w-5" />
-                    <span className="text-xs">{t("Set To")}</span>
-                  </Button>
-                </div>
+                <FieldLabel id="adjustment-type-label">{t("Adjustment Type")}</FieldLabel>
+                <SegmentedControl
+                  ariaLabel={t("Adjustment Type")}
+                  className="flex w-full"
+                  itemClassName="flex-1 text-[0.8125rem]"
+                  value={adjustmentType}
+                  onValueChange={(value) => setValue("adjustmentType", value, { shouldValidate: false })}
+                  items={[
+                    { value: "add", label: t("Add"), content: <span className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" />{t("Add")}</span> },
+                    { value: "remove", label: t("Remove"), content: <span className="inline-flex items-center gap-1.5"><Minus className="h-4 w-4" />{t("Remove")}</span> },
+                    { value: "set", label: t("Set To"), content: <span className="inline-flex items-center gap-1.5"><RotateCcw className="h-4 w-4" />{t("Set To")}</span> },
+                  ]}
+                />
               </Field>
 
-              {/* Quantity */}
-              <Field>
-                <FieldLabel htmlFor="quantity">
-                  {adjustmentType === "set"
-                    ? t("New Stock Level")
-                    : t("Quantity")}{" "}
-                  <span className="korvin-dialog-required">*</span>
-                </FieldLabel>
-                <div className="flex gap-2">
-                  <Input
-                    id="quantity"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={quantity}
-                    onChange={(e) =>
-                      setValue("quantity", e.target.value, {
-                        shouldValidate: false,
-                      })
-                    }
-                    className="text-lg font-medium"
-                    required
-                  />
-                  <span className="korvin-dialog-surface flex items-center px-3 text-sm">
-                    {formatUnitLabel(item.unit)}
-                  </span>
-                </div>
-              </Field>
-
-              {/* Reason (only for add/remove) */}
-              {adjustmentType !== "set" && (
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel>{t("Reason")}</FieldLabel>
-                  <Select
-                    value={movementType}
-                    onValueChange={(v) =>
-                      setValue("movementType", v as FormShape["movementType"], {
-                        shouldValidate: false,
-                      })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {adjustmentType === "add" ? (
-                        <>
-                          <SelectItem value="in">{t("Stock In")}</SelectItem>
-                          <SelectItem value="return">{t("Return")}</SelectItem>
-                          <SelectItem value="adjustment">
-                            {t("Adjustment")}
-                          </SelectItem>
-                        </>
-                      ) : (
-                        <>
-                          <SelectItem value="out">{t("Stock Out")}</SelectItem>
-                          <SelectItem value="damaged">{t("Damaged")}</SelectItem>
-                          <SelectItem value="expired">{t("Expired")}</SelectItem>
-                          <SelectItem value="adjustment">
-                            {t("Adjustment")}
-                          </SelectItem>
-                        </>
-                      )}
-                    </SelectContent>
-                  </Select>
+                  <FieldLabel htmlFor="quantity">
+                    {adjustmentType === "set"
+                      ? t("New Stock Level")
+                      : t("Quantity")}{" "}
+                    <span className="korvin-dialog-required">*</span>
+                  </FieldLabel>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="quantity"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={quantity}
+                      onChange={(e) => {
+                        setValue("quantity", e.target.value, { shouldValidate: false });
+                        clearErrors("quantity");
+                      }}
+                      aria-required="true"
+                      aria-invalid={quantityError ? true : undefined}
+                      aria-describedby={quantityError ? "quantity-error" : undefined}
+                    />
+                    <span className="shrink-0 text-sm text-muted-foreground">
+                      {formatUnitLabel(item.unit)}
+                    </span>
+                  </div>
+                  {quantityError ? <FieldError id="quantity-error">{quantityError}</FieldError> : null}
                 </Field>
-              )}
+
+                {/* Reason (only for add/remove) */}
+                {adjustmentType !== "set" && (
+                  <Field>
+                    <FieldLabel>{t("Reason")}</FieldLabel>
+                    <Select
+                      value={movementType}
+                      onValueChange={(v) =>
+                        setValue("movementType", v as FormShape["movementType"], {
+                          shouldValidate: false,
+                        })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {adjustmentType === "add" ? (
+                          <>
+                            <SelectItem value="in">{t("Stock In")}</SelectItem>
+                            <SelectItem value="return">{t("Return")}</SelectItem>
+                            <SelectItem value="adjustment">
+                              {t("Adjustment")}
+                            </SelectItem>
+                          </>
+                        ) : (
+                          <>
+                            <SelectItem value="out">{t("Stock Out")}</SelectItem>
+                            <SelectItem value="damaged">{t("Damaged")}</SelectItem>
+                            <SelectItem value="expired">{t("Expired")}</SelectItem>
+                            <SelectItem value="adjustment">
+                              {t("Adjustment")}
+                            </SelectItem>
+                          </>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )}
+              </div>
 
               {/* Unit tracking (strict): serial/lot detail must match the quantity */}
               {trackingMode === "serial" ? (
@@ -381,8 +376,8 @@ const StockAdjustmentDialog = ({
                 </Field>
               ) : null}
               {trackingMode === "lot" ? (
-                <div className="space-y-2">
-                  <FieldLabel>
+                <div className="space-y-2" role="group" aria-labelledby="adj-lots-label">
+                  <FieldLabel id="adj-lots-label">
                     {t("Lot allocations")} <span className="korvin-dialog-required">*</span>
                   </FieldLabel>
                   {lotRows.map((row, index) => (
@@ -408,15 +403,14 @@ const StockAdjustmentDialog = ({
                         onChange={(e) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, expiryDate: e.target.value } : r)))}
                         aria-label={t("Expiry date")}
                       />
-                      <Button
+                      <DataTableIconActionButton
                         type="button"
-                        variant="ghost"
-                        size="icon"
+                        tone="danger"
                         onClick={() => setLotRows((cur) => cur.filter((_, i) => i !== index))}
                         aria-label={t("Remove line")}
                       >
-                        ×
-                      </Button>
+                        <Trash2 className="h-4 w-4" />
+                      </DataTableIconActionButton>
                     </div>
                   ))}
                   <Button
@@ -425,29 +419,13 @@ const StockAdjustmentDialog = ({
                     size="sm"
                     onClick={() => setLotRows((cur) => [...cur, { lotNumber: "", quantity: "", expiryDate: "" }])}
                   >
+                    <Plus />
                     {t("Add lot")}
                   </Button>
                 </div>
               ) : null}
 
-              {/* Batch Number */}
-              <Field>
-                <FieldLabel htmlFor="batchNumber">
-                  {t("Batch/Lot Number")}
-                </FieldLabel>
-                <Input
-                  id="batchNumber"
-                  value={batchNumber}
-                  onChange={(e) =>
-                    setValue("batchNumber", e.target.value, {
-                      shouldValidate: false,
-                    })
-                  }
-                  placeholder={t("Optional")}
-                />
-              </Field>
-
-              {/* Notes */}
+              {/* What is rarely filled in comes last. */}
               <Field>
                 <FieldLabel htmlFor="notes">
                   {t("Notes")}
@@ -463,28 +441,21 @@ const StockAdjustmentDialog = ({
                 />
               </Field>
 
-              {/* New Stock Preview */}
-              <div
-                className={cn(
-                  "p-4 text-center",
-                  isNegative
-                    ? "korvin-dialog-status-negative"
-                    : "korvin-dialog-status-positive",
-                )}
-              >
-                <div className="text-sm text-muted-foreground">
-                  {t("New Stock")}
-                </div>
-                <div
-                  className={`text-2xl font-semibold ${
-                    isNegative
-                      ? "korvin-dialog-status-negative-text"
-                      : "korvin-dialog-status-positive-text"
-                  }`}
-                >
-                  {formatNumber(newStock)} {formatUnitLabel(item.unit)}
-                </div>
-              </div>
+              <Field>
+                <FieldLabel htmlFor="batchNumber">
+                  {t("Batch/Lot Number")}
+                </FieldLabel>
+                <Input
+                  id="batchNumber"
+                  value={batchNumber}
+                  onChange={(e) =>
+                    setValue("batchNumber", e.target.value, {
+                      shouldValidate: false,
+                    })
+                  }
+                  placeholder={t("Optional")}
+                />
+              </Field>
             </div>
 
             <FormDialogFooter>
@@ -497,14 +468,9 @@ const StockAdjustmentDialog = ({
                 <X />
                 {t("Cancel")}
               </Button>
-              <Button
-                type="submit"
-                disabled={
-                  isSubmitting || (isNegative && !item.allowNegativeStock)
-                }
-              >
+              <Button type="submit" loading={isSubmitting} disabled={refusedNegative}>
                 <Check />
-                {isSubmitting ? t("Saving...") : t("Adjust Stock")}
+                {t("Adjust Stock")}
               </Button>
             </FormDialogFooter>
           </form>

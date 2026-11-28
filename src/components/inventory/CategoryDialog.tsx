@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -42,16 +42,23 @@ const CategoryDialog = ({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
+  // Shown under the name once a save is refused for it, and cleared as it is typed.
+  const [nameError, setNameError] = useState<string>();
 
   useEffect(() => {
     if (open) {
+      setNameError(undefined);
       setName(category?.name ?? "");
       setDescription(category?.description ?? "");
     }
   }, [open, category]);
 
   const handleSave = async () => {
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setNameError(t("Category name is required"));
+      document.getElementById("categoryName")?.focus();
+      return;
+    }
     const validation = validateInput(inventoryCategorySchema, {
       name,
       description: description || undefined,
@@ -116,11 +123,18 @@ const CategoryDialog = ({
             <Input
               id="categoryName"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError) setNameError(undefined);
+              }}
               placeholder={t("Category name")}
               maxLength={255}
               autoFocus
+              aria-required="true"
+              aria-invalid={nameError ? true : undefined}
+              aria-describedby={nameError ? "categoryName-error" : undefined}
             />
+            {nameError && <FieldError id="categoryName-error">{nameError}</FieldError>}
           </Field>
 
           <Field>
@@ -147,16 +161,9 @@ const CategoryDialog = ({
             <X />
             {t("Cancel")}
           </Button>
-          <Button
-            onClick={handleSave}
-            disabled={saving || !name.trim()}
-          >
+          <Button onClick={handleSave} loading={saving}>
             {category ? <Save /> : <Plus />}
-            {saving
-              ? t("Saving...")
-              : category
-              ? t("Update Category")
-              : t("Add Category")}
+            {category ? t("Update Category") : t("Add Category")}
           </Button>
         </FormDialogFooter>
       </FormDialogShell>
