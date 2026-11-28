@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils";
 /**
  * Sidecar dialogs — a host "add" dialog with a strip of ghosted quick-add
  * buttons on its right. Each button opens a related "add" dialog beside the host
- * (side-by-side on desktop, stacked on top with the buttons above on
- * tablet/mobile). Created entities can flow back into the host form.
+ * (side by side from 1280px; narrower, the buttons sit above the host and the
+ * related dialog takes the host's place until it closes). Created entities can flow back into the host form.
  *
  * Layout note: the host and the secondary are rendered as PANES inside ONE Radix
  * dialog (one overlay, one focus scope) rather than two competing modals.
@@ -261,29 +261,31 @@ export function DialogSidecarHost({
               className={cn(
                 "relative z-50 flex origin-center outline-none",
                 "w-auto max-w-full",
-                // Both panes vertically centred; column on mobile, row on desktop.
-                "flex-col items-center gap-4 md:flex-row md:items-center md:gap-5",
+                // Side by side from 1280px; narrower, the quick-add buttons sit
+                // above the host and a related dialog takes the host's place.
+                "flex-col items-center gap-4 xl:flex-row xl:items-center xl:gap-5",
                 // Translate-free open/close (the card is flex-centred now, so the
                 // old translate(-50%,-50%) keyframes would shove it mid-animation).
                 "korvin-pop",
               )}
             >
-          {/* Host form pane — desktop: first column; mobile: last row. */}
+          {/* Host form pane — wide: first column; narrower: last row, and hidden
+              (still mounted, so nothing typed is lost) while a related dialog is open. */}
           <SidecarLayoutContext.Provider value={{ secondaryOpen }}>
-            <div className="order-3 flex min-h-0 md:order-1">{children}</div>
+            <div className={cn("order-3 flex min-h-0 xl:order-1", secondaryOpen && "max-xl:hidden")}>{children}</div>
           </SidecarLayoutContext.Provider>
 
           {/* Ghosted quick-add buttons — float in the blur to the right of the
               host (above it on mobile). Hidden once a secondary pane is open. */}
           {actions.length > 0 && !secondaryOpen ? (
-            <div className="order-1 flex shrink-0 flex-row flex-wrap items-center justify-center gap-4 md:order-2 md:min-w-52 md:flex-col md:items-stretch md:justify-center md:gap-4">
+            <div className="order-1 flex shrink-0 flex-row flex-wrap items-center justify-center gap-4 xl:order-2 xl:min-w-52 xl:flex-col xl:items-stretch xl:justify-center xl:gap-4">
               {actions.map((action, index) => {
                 return (
                   <React.Fragment key={action.id}>
                     {index > 0 ? (
                       <Separator
                         orientation="vertical"
-                        className="h-8 self-center md:h-px md:w-full"
+                        className="h-8 self-center xl:h-px xl:w-full"
                       />
                     ) : null}
                     <Button
@@ -306,7 +308,7 @@ export function DialogSidecarHost({
           {/* Secondary (related add) pane — desktop: right column; mobile: on top. */}
           {activeAction ? (
             <SidecarLayoutContext.Provider value={{ secondaryOpen: true }}>
-              <div className="order-2 flex min-h-0 md:order-3">
+              <div className="order-2 flex min-h-0 xl:order-3">
                 {activeAction.render({ close: closeSecondary })}
               </div>
             </SidecarLayoutContext.Provider>
