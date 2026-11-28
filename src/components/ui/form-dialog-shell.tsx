@@ -458,9 +458,15 @@ const FormDialogFooter = ({
     // inside a `space-y-*` wrapper (whose `> * + *` margin rule otherwise wins
     // on specificity and silently squashes it — happened in DataManagement).
     // Sticky over a hairline, so a long form's actions stay in reach while it
-    // scrolls (z above the scroll body's edge fades).
+    // scrolls (z above the scroll body's edge fades). The last button's
+    // invisible hit area stops at the footer's edge: past it, it made the
+    // scrolling body a few pixels wider than the dialog, and focusing a field
+    // could then shift the whole form sideways.
     <DialogFooter
-      className={cn("sticky bottom-0 z-[2] !mt-6 flex-shrink-0 border-t border-border bg-card pt-4", className)}
+      className={cn(
+        "sticky bottom-0 z-[2] !mt-6 flex-shrink-0 border-t border-border bg-card pt-4 [&>*:last-child]:before:right-0",
+        className,
+      )}
       {...props}
     >
       {enhanceFooterChildren(children)}
