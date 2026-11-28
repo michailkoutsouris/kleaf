@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,10 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldLabel, FieldWarning } from "@/components/ui/field";
+import { DataTableErrorState } from "@/components/ui/data-table-state";
+import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, FieldWarning } from "@/components/ui/field";
+import { LineItemActions, LineItemList, LineItemRow } from "@/components/ui/line-items";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -15,10 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import {
   saveInventorySupplier,
   getInventorySupplierById,
@@ -36,17 +36,10 @@ import {
   Plus,
   Trash2,
   Star,
-  User,
-  Users,
-  Info,
-  Phone,
-  Wallet,
   X,
   Save,
 } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
-import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { taxIdWarning } from "@/lib/tax-id-warning";
@@ -62,6 +55,15 @@ interface SupplierDialogProps {
    *  flow it back into a host form. */
   onUpdate: (supplier?: InventorySupplier) => void;
 }
+
+const SUPPLIER_TYPES: InventorySupplierType[] = [
+  "manufacturer",
+  "distributor",
+  "wholesaler",
+  "retailer",
+  "service_provider",
+  "other",
+];
 
 const PAYMENT_METHODS: {
   value: InventorySupplierPaymentMethod;
@@ -97,7 +99,12 @@ const SupplierDialog = ({
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+  const [contactsFor, setContactsFor] = useState<string | null>(null);
+  const [contactsFailed, setContactsFailed] = useState(false);
+  const [contactsAttempt, setContactsAttempt] = useState(0);
+  // Shown under the name once a save is refused for it, and cleared as it is typed.
+  const [nameError, setNameError] = useState<string>();
+  const formRef = useRef<HTMLFormElement>(null);
 
   // Form state - Basic Info
   const [name, setName] = useState("");
@@ -132,81 +139,74 @@ const SupplierDialog = ({
   // Form state - Contacts
   const [contacts, setContacts] = useState<InventorySupplierContact[]>([]);
 
-  // Load supplier details when editing (to get contacts)
-  useEffect(() => {
-    const loadSupplierDetails = async () => {
-      if (open && supplier?.id) {
-        setIsLoadingDetails(true);
-        try {
-          const details = await getInventorySupplierById(supplier.id);
-          if (details?.contacts) {
-            setContacts(details.contacts);
-          }
-        } catch (error) {
-          console.error("Error loading supplier details:", error);
-        } finally {
-          setIsLoadingDetails(false);
-        }
-      }
-    };
-
-    loadSupplierDetails();
-  }, [open, supplier?.id]);
-
-  // Reset form when dialog opens/closes or supplier changes
-  useEffect(() => {
+  // The form is filled while rendering, not in an effect, so each field mounts
+  // with the supplier's value: a phone field writes a calling code into an
+  // empty value as it mounts, which an effect's later fill would lose to.
+  const [filledFor, setFilledFor] = useState<{ open: boolean; supplier?: InventorySupplier }>({ open: false });
+  if (filledFor.open !== open || filledFor.supplier !== supplier) {
+    setFilledFor({ open, supplier });
     if (open) {
-      if (supplier) {
-        // Editing existing supplier
-        setName(supplier.name);
-        setLegalName(supplier.legalName || "");
-        setTaxId(supplier.taxId || "");
-        setTaxOffice(supplier.taxOffice || "");
-        setSupplierType(supplier.supplierType);
-        setNotes(supplier.notes || "");
-        setRating(supplier.rating || 0);
-        setEmail(supplier.email || "");
-        setPhone(supplier.phone || "");
-        setMobile(supplier.mobile || "");
-        setWebsite(supplier.website || "");
-        setAddress(supplier.address || "");
-        setCity(supplier.city || "");
-        setPostalCode(supplier.postalCode || "");
-        setCountry(supplier.country || businessCountryAlpha3());
-        setPaymentTerms(supplier.paymentTerms);
-        setPaymentMethod(supplier.paymentMethod);
-        setCreditLimit(supplier.creditLimit?.toString() || "");
-        setCurrency(supplier.currency || organizationCurrency);
-        setBankName(supplier.bankName || "");
-        setBankIban(supplier.bankIban || "");
-        // Contacts loaded separately
-      } else {
-        // Adding new supplier - reset form
-        setName("");
-        setLegalName("");
-        setTaxId("");
-        setTaxOffice("");
-        setSupplierType("wholesaler");
-        setNotes("");
-        setRating(0);
-        setEmail("");
-        setPhone("");
-        setMobile("");
-        setWebsite("");
-        setAddress("");
-        setCity("");
-        setPostalCode("");
-        setCountry(businessCountryAlpha3());
-        setPaymentTerms("net_30");
-        setPaymentMethod("bank_transfer");
-        setCreditLimit("");
-        setCurrency(organizationCurrency);
-        setBankName("");
-        setBankIban("");
-        setContacts([]);
-      }
+      setNameError(undefined);
+      // The people are read separately below; the previous supplier's must not stay.
+      setContacts([]);
+      setContactsFor(null);
+      setContactsFailed(false);
+      setName(supplier?.name ?? "");
+      setLegalName(supplier?.legalName || "");
+      setTaxId(supplier?.taxId || "");
+      setTaxOffice(supplier?.taxOffice || "");
+      // A record made outside this form (an import, an older file) can carry a
+      // value the lists below lack: it opens on the neutral choice and can be saved.
+      setSupplierType(
+        supplier ? (SUPPLIER_TYPES.includes(supplier.supplierType) ? supplier.supplierType : "other") : "wholesaler",
+      );
+      setNotes(supplier?.notes || "");
+      setRating(supplier?.rating || 0);
+      setEmail(supplier?.email || "");
+      setPhone(supplier?.phone || "");
+      setMobile(supplier?.mobile || "");
+      setWebsite(supplier?.website || "");
+      setAddress(supplier?.address || "");
+      setCity(supplier?.city || "");
+      setPostalCode(supplier?.postalCode || "");
+      setCountry(supplier?.country || businessCountryAlpha3());
+      setPaymentTerms(
+        supplier && PAYMENT_TERMS.some((term) => term.value === supplier.paymentTerms) ? supplier.paymentTerms : "net_30",
+      );
+      setPaymentMethod(
+        supplier && PAYMENT_METHODS.some((method) => method.value === supplier.paymentMethod)
+          ? supplier.paymentMethod
+          : "bank_transfer",
+      );
+      setCreditLimit(supplier?.creditLimit?.toString() || "");
+      setCurrency(supplier?.currency || organizationCurrency);
+      setBankName(supplier?.bankName || "");
+      setBankIban(supplier?.bankIban || "");
     }
-  }, [open, organizationCurrency, supplier]);
+  }
+
+  // A supplier being edited has its people read here. Until they are in, the
+  // save waits; if they cannot be read it stays off, since a save writes them.
+  const supplierId = supplier?.id;
+  const isLoadingDetails = open && Boolean(supplierId) && contactsFor !== supplierId && !contactsFailed;
+  useEffect(() => {
+    if (!open || !supplierId) return;
+    let cancelled = false;
+    setContactsFailed(false);
+    getInventorySupplierById(supplierId)
+      .then((details) => {
+        if (cancelled) return;
+        setContacts(details?.contacts ?? []);
+        setContactsFor(supplierId);
+      })
+      .catch((error) => {
+        console.error("Error loading supplier details:", error);
+        if (!cancelled) setContactsFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, supplierId, contactsAttempt]);
 
   const handleAddContact = () => {
     setContacts([
@@ -258,11 +258,8 @@ const SupplierDialog = ({
     e.preventDefault();
 
     if (!name.trim()) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("Supplier name is required"),
-        variant: "destructive",
-      });
+      setNameError(t("Supplier name is required"));
+      formRef.current?.querySelector<HTMLElement>("#name")?.focus();
       return;
     }
 
@@ -411,154 +408,94 @@ const SupplierDialog = ({
       onOpenChange={onClose}
     >
       <FormDialogShell
-        contentClassName="max-w-4xl"
+        contentClassName="max-w-3xl"
         title={supplier ? t("Edit Supplier") : t("Add Supplier")}
       >
-        <form onSubmit={handleSubmit}>
-          <TabbedFormShell
-            defaultValue="basic"
-            listClassName="grid w-full flex-shrink-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
-            triggers={
-              <>
-                <TabsTrigger value="basic">
-                  <Info />
-                  {t("Basic Info")}
-                </TabsTrigger>
-                <TabsTrigger value="contact">
-                  <Phone />
-                  {t("Contact")}
-                </TabsTrigger>
-                <TabsTrigger value="financial">
-                  <Wallet />
-                  {t("Financial")}
-                </TabsTrigger>
-                <TabsTrigger value="contacts">
-                  <Users />
-                  {t("People")} ({contacts.length})
-                </TabsTrigger>
-              </>
-            }
-          >
-            {/* Basic Info Tab */}
-            <TabbedFormContent
-              value="basic"
-              className="space-y-4"
-            >
-              {/* Name */}
+        {/* noValidate: the fields report their own errors, in the interface language. */}
+        <form ref={formRef} onSubmit={handleSubmit} noValidate>
+          <FieldSection title={t("Basic Info")}>
+            <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="name">
-                  {t("Supplier Name")}{" "}
-                  <span className="korvin-dialog-required">*</span>
+                  {t("Supplier Name")} <span className="korvin-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (nameError) setNameError(undefined);
+                  }}
                   placeholder={t("Enter supplier name")}
                   maxLength={100}
-                  required
+                  aria-required="true"
+                  aria-invalid={nameError ? true : undefined}
+                  aria-describedby={nameError ? "name-error" : undefined}
                 />
+                {nameError && <FieldError id="name-error">{nameError}</FieldError>}
               </Field>
 
-              {/* Legal Name */}
               <Field>
-                <FieldLabel htmlFor="legalName">{t("Legal Name")}</FieldLabel>
+                <FieldLabel>{t("Supplier Type")}</FieldLabel>
+                <Select
+                  value={supplierType}
+                  onValueChange={(value: InventorySupplierType) => setSupplierType(value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="manufacturer">{t("Manufacturer")}</SelectItem>
+                    <SelectItem value="distributor">{t("Distributor")}</SelectItem>
+                    <SelectItem value="wholesaler">{t("Wholesaler")}</SelectItem>
+                    <SelectItem value="retailer">{t("Retailer")}</SelectItem>
+                    <SelectItem value="service_provider">{t("Service Provider")}</SelectItem>
+                    <SelectItem value="other">{t("Other")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor="legalName">{t("Legal Name")}</FieldLabel>
+              <Input
+                id="legalName"
+                value={legalName}
+                onChange={(e) => setLegalName(e.target.value)}
+                placeholder={t("Enter legal/registered name if different")}
+                maxLength={200}
+              />
+            </Field>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
                 <Input
-                  id="legalName"
-                  value={legalName}
-                  onChange={(e) => setLegalName(e.target.value)}
-                  placeholder={t("Enter legal/registered name if different")}
-                  maxLength={200}
+                  id="taxId"
+                  value={taxId}
+                  onChange={(e) => setTaxId(e.target.value)}
+                  placeholder={t("Enter tax ID")}
+                  maxLength={30}
+                  aria-describedby={taxIdHint ? "taxId-warning" : undefined}
                 />
+                {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
               </Field>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                {/* Tax ID */}
-                <Field>
-                  <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
-                  <Input
-                    id="taxId"
-                    value={taxId}
-                    onChange={(e) => setTaxId(e.target.value)}
-                    placeholder={t("Enter tax ID")}
-                    maxLength={30}
-                    aria-describedby={taxIdHint ? "taxId-warning" : undefined}
-                  />
-                  {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
-                </Field>
-
-                {/* Tax Office */}
-                <Field>
-                  <FieldLabel htmlFor="taxOffice">{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
-                  <Input
-                    id="taxOffice"
-                    value={taxOffice}
-                    onChange={(e) => setTaxOffice(e.target.value)}
-                    placeholder={t("Enter tax office")}
-                    maxLength={100}
-                  />
-                </Field>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {/* Supplier Type */}
-                <Field>
-                  <FieldLabel>{t("Supplier Type")}</FieldLabel>
-                  <Select
-                    value={supplierType}
-                    onValueChange={(value: InventorySupplierType) =>
-                      setSupplierType(value)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="manufacturer">
-                        {t("Manufacturer")}
-                      </SelectItem>
-                      <SelectItem value="distributor">
-                        {t("Distributor")}
-                      </SelectItem>
-                      <SelectItem value="wholesaler">
-                        {t("Wholesaler")}
-                      </SelectItem>
-                      <SelectItem value="retailer">{t("Retailer")}</SelectItem>
-                      <SelectItem value="service_provider">
-                        {t("Service Provider")}
-                      </SelectItem>
-                      <SelectItem value="other">{t("Other")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                {/* Rating */}
-                <Field>
-                  <FieldLabel>{t("Rating")}</FieldLabel>
-                  {renderRatingStars()}
-                </Field>
-              </div>
-
-              {/* Notes */}
               <Field>
-                <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
-                <Textarea
-                  id="notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder={t("Enter any additional notes")}
-                  maxLength={2000}
-                  rows={3}
+                <FieldLabel htmlFor="taxOffice">{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
+                <Input
+                  id="taxOffice"
+                  value={taxOffice}
+                  onChange={(e) => setTaxOffice(e.target.value)}
+                  placeholder={t("Enter tax office")}
+                  maxLength={100}
                 />
               </Field>
-            </TabbedFormContent>
+            </div>
+          </FieldSection>
 
-            {/* Contact Tab */}
-            <TabbedFormContent
-              value="contact"
-              className="space-y-4"
-            >
-              {/* Email */}
+          <FieldSection title={t("Contact Details")}>
+            <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="email">{t("Email")}</FieldLabel>
                 <Input
@@ -571,39 +508,6 @@ const SupplierDialog = ({
                 />
               </Field>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                {/* Phone */}
-                <Field>
-                  <FieldLabel htmlFor="phone">{t("Phone")}</FieldLabel>
-                  <PhoneInput
-                    id="phone"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder={t("Enter phone number")}
-                    defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                      country,
-                      rawInput: phone,
-                    })}
-                  />
-                </Field>
-
-                {/* Mobile */}
-                <Field>
-                  <FieldLabel htmlFor="mobile">{t("Mobile")}</FieldLabel>
-                  <PhoneInput
-                    id="mobile"
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
-                    placeholder={t("Enter mobile number")}
-                    defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                      country,
-                      rawInput: mobile,
-                    })}
-                  />
-                </Field>
-              </div>
-
-              {/* Website */}
               <Field>
                 <FieldLabel htmlFor="website">{t("Website")}</FieldLabel>
                 <Input
@@ -616,103 +520,215 @@ const SupplierDialog = ({
                 />
               </Field>
 
-              <AddressFields
-                idPrefix="supplier"
-                value={{ address, city, postalCode, country }}
-                onChange={(patch) => {
-                  if (patch.address !== undefined) setAddress(patch.address);
-                  if (patch.city !== undefined) setCity(patch.city);
-                  if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
-                  if (patch.country !== undefined) setCountry(patch.country);
-                }}
-              />
-            </TabbedFormContent>
+              <Field>
+                <FieldLabel htmlFor="phone">{t("Phone")}</FieldLabel>
+                <PhoneInput
+                  id="phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder={t("Enter phone number")}
+                  defaultCountry={resolveDefaultPhoneCountryAlpha2({
+                    country,
+                    rawInput: phone,
+                  })}
+                />
+              </Field>
 
-            {/* Financial Tab */}
-            <TabbedFormContent
-              value="financial"
-              className="space-y-4"
-            >
-              <div className="grid gap-4 md:grid-cols-2">
-                {/* Payment Terms */}
-                <Field>
-                  <FieldLabel>{t("Payment Terms")}</FieldLabel>
-                  <Select
-                    value={paymentTerms}
-                    onValueChange={(value: InventorySupplierPaymentTerms) =>
-                      setPaymentTerms(value)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PAYMENT_TERMS.map((term) => (
-                        <SelectItem
-                          key={term.value}
-                          value={term.value}
-                        >
-                          {t(term.label)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
+              <Field>
+                <FieldLabel htmlFor="mobile">{t("Mobile")}</FieldLabel>
+                <PhoneInput
+                  id="mobile"
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                  placeholder={t("Enter mobile number")}
+                  defaultCountry={resolveDefaultPhoneCountryAlpha2({
+                    country,
+                    rawInput: mobile,
+                  })}
+                />
+              </Field>
+            </div>
 
-                {/* Payment Method */}
-                <Field>
-                  <FieldLabel>{t("Payment Method")}</FieldLabel>
-                  <Select
-                    value={paymentMethod}
-                    onValueChange={(value: InventorySupplierPaymentMethod) =>
-                      setPaymentMethod(value)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PAYMENT_METHODS.map((method) => (
-                        <SelectItem
-                          key={method.value}
-                          value={method.value}
-                        >
-                          {t(method.label)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
+            <AddressFields
+              idPrefix="supplier"
+              value={{ address, city, postalCode, country }}
+              onChange={(patch) => {
+                if (patch.address !== undefined) setAddress(patch.address);
+                if (patch.city !== undefined) setCity(patch.city);
+                if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+                if (patch.country !== undefined) setCountry(patch.country);
+              }}
+            />
+          </FieldSection>
+
+          <FieldSection title={t("People")} description={t("Add contact people for this supplier")}>
+            {contactsFailed ? (
+              <DataTableErrorState onRetry={() => setContactsAttempt((attempt) => attempt + 1)} />
+            ) : isLoadingDetails ? (
+              <div aria-busy="true" className="space-y-2">
+                <Skeleton className="h-8" />
+                <Skeleton className="h-8" />
               </div>
+            ) : (
+              <>
+                {contacts.length > 0 ? (
+                  <LineItemList>
+                    {contacts.map((contact, index) => (
+                      <LineItemRow key={index}>
+                        <div className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                          <Field>
+                            <FieldLabel htmlFor={`contact-name-${index}`}>{t("Name")}</FieldLabel>
+                            <Input
+                              id={`contact-name-${index}`}
+                              value={contact.name}
+                              onChange={(e) => handleContactChange(index, "name", e.target.value)}
+                              placeholder={t("Contact name")}
+                              maxLength={100}
+                            />
+                          </Field>
+                          <Field>
+                            <FieldLabel htmlFor={`contact-role-${index}`}>{t("Role")}</FieldLabel>
+                            <Input
+                              id={`contact-role-${index}`}
+                              value={contact.role || ""}
+                              onChange={(e) => handleContactChange(index, "role", e.target.value)}
+                              placeholder={t("e.g., Sales Manager")}
+                              maxLength={100}
+                            />
+                          </Field>
+                          <LineItemActions>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => handleRemoveContact(index)}
+                              className="korvin-dialog-danger-action"
+                              aria-label={t("Remove contact")}
+                            >
+                              <Trash2 />
+                            </Button>
+                          </LineItemActions>
+                        </div>
+                        <div className="grid gap-3 md:grid-cols-3">
+                          <Field>
+                            <FieldLabel htmlFor={`contact-email-${index}`}>{t("Email")}</FieldLabel>
+                            <Input
+                              id={`contact-email-${index}`}
+                              type="email"
+                              value={contact.email || ""}
+                              onChange={(e) => handleContactChange(index, "email", e.target.value)}
+                              maxLength={255}
+                            />
+                          </Field>
+                          <Field>
+                            <FieldLabel htmlFor={`contact-phone-${index}`}>{t("Phone")}</FieldLabel>
+                            <PhoneInput
+                              id={`contact-phone-${index}`}
+                              value={contact.phone || ""}
+                              onChange={(e) => handleContactChange(index, "phone", e.target.value)}
+                              defaultCountry={resolveDefaultPhoneCountryAlpha2({
+                                country,
+                                rawInput: contact.phone,
+                              })}
+                            />
+                          </Field>
+                          <Field>
+                            <FieldLabel htmlFor={`contact-mobile-${index}`}>{t("Mobile")}</FieldLabel>
+                            <PhoneInput
+                              id={`contact-mobile-${index}`}
+                              value={contact.mobile || ""}
+                              onChange={(e) => handleContactChange(index, "mobile", e.target.value)}
+                              defaultCountry={resolveDefaultPhoneCountryAlpha2({
+                                country,
+                                rawInput: contact.mobile,
+                              })}
+                            />
+                          </Field>
+                        </div>
+                        <FieldToggle htmlFor={`primary-${index}`} label={t("Primary Contact")}>
+                          <Switch
+                            id={`primary-${index}`}
+                            checked={contact.isPrimary || false}
+                            onCheckedChange={(checked) => handleContactChange(index, "isPrimary", checked)}
+                          />
+                        </FieldToggle>
+                      </LineItemRow>
+                    ))}
+                  </LineItemList>
+                ) : null}
+                <div>
+                  <Button type="button" variant="outline" onClick={handleAddContact}>
+                    <Plus />
+                    {t("Add Contact")}
+                  </Button>
+                </div>
+              </>
+            )}
+          </FieldSection>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                {/* Credit Limit */}
-                <Field>
-                  <FieldLabel htmlFor="creditLimit">{t("Credit Limit")}</FieldLabel>
-                  <MoneyInput
-                    id="creditLimit"
-                    currencyCode={currency}
-                    min={0}
-                    max="99999999.99"
-                    step="0.01"
-                    value={creditLimit}
-                    onChange={(e) => setCreditLimit(e.target.value)}
-                    placeholder={t("Enter credit limit")}
-                  />
-                </Field>
+          <FieldSection title={t("Financial")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel>{t("Payment Terms")}</FieldLabel>
+                <Select
+                  value={paymentTerms}
+                  onValueChange={(value: InventorySupplierPaymentTerms) => setPaymentTerms(value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PAYMENT_TERMS.map((term) => (
+                      <SelectItem key={term.value} value={term.value}>
+                        {t(term.label)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
 
-                {/* Currency */}
-                <Field>
-                  <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
-                  <CurrencySelect
-                    id="currency"
-                    value={currency ?? undefined}
-                    onValueChange={setCurrency}
-                  />
-                </Field>
-              </div>
+              <Field>
+                <FieldLabel>{t("Payment Method")}</FieldLabel>
+                <Select
+                  value={paymentMethod}
+                  onValueChange={(value: InventorySupplierPaymentMethod) => setPaymentMethod(value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PAYMENT_METHODS.map((method) => (
+                      <SelectItem key={method.value} value={method.value}>
+                        {t(method.label)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
 
-              {/* Bank Details */}
+              <Field>
+                <FieldLabel htmlFor="creditLimit">{t("Credit Limit")}</FieldLabel>
+                <MoneyInput
+                  id="creditLimit"
+                  currencyCode={currency}
+                  min={0}
+                  max="99999999.99"
+                  step="0.01"
+                  value={creditLimit}
+                  onChange={(e) => setCreditLimit(e.target.value)}
+                  placeholder={t("Enter credit limit")}
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
+                <CurrencySelect
+                  id="currency"
+                  value={currency ?? undefined}
+                  onValueChange={setCurrency}
+                />
+              </Field>
+
               <Field>
                 <FieldLabel htmlFor="bankName">{t("Bank Name")}</FieldLabel>
                 <Input
@@ -734,167 +750,27 @@ const SupplierDialog = ({
                   maxLength={50}
                 />
               </Field>
-            </TabbedFormContent>
+            </div>
+          </FieldSection>
 
-            {/* Contacts/People Tab */}
-            <TabbedFormContent
-              value="contacts"
-              className="space-y-4"
-            >
-              {isLoadingDetails ? (
-                <div className="text-center py-4 text-muted-foreground">
-                  {t("Loading contacts...")}
-                </div>
-              ) : (
-                <EditableCollectionSection
-                  description={t("Add contact people for this supplier")}
-                  action={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleAddContact}
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      {t("Add Contact")}
-                    </Button>
-                  }
-                  isEmpty={contacts.length === 0}
-                  emptyState={
-                    <div className="korvin-dialog-empty py-8 text-center">
-                      <User className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                      <p>{t("No contacts added yet")}</p>
-                      <p className="text-sm">
-                        {t("Click 'Add Contact' to add supplier contacts")}
-                      </p>
-                    </div>
-                  }
-                  bodyClassName="space-y-4"
-                >
-                  {contacts.map((contact, index) => (
-                    <Card key={index}>
-                      <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between">
-                          <CardTitle className="text-sm font-medium flex items-center gap-2 font-heading">
-                            {contact.name || t("Contact")}
-                            {contact.isPrimary ? (
-                              <Badge icon={Star} variant="default">
-                                {t("Primary")}
-                              </Badge>
-                            ) : (
-                              <Badge variant="secondary">{t("Secondary")}</Badge>
-                            )}
-                          </CardTitle>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleRemoveContact(index)}
-                            className="korvin-dialog-danger-action"
-                            aria-label={t("Remove contact")}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div className="grid gap-3 md:grid-cols-2">
-                          <Field>
-                            <FieldLabel>{t("Name")}</FieldLabel>
-                            <Input
-                              value={contact.name}
-                              onChange={(e) =>
-                                handleContactChange(index, "name", e.target.value)
-                              }
-                              placeholder={t("Contact name")}
-                              maxLength={100}
-                              className="h-8"
-                            />
-                          </Field>
-                          <Field>
-                            <FieldLabel>{t("Role")}</FieldLabel>
-                            <Input
-                              value={contact.role || ""}
-                              onChange={(e) =>
-                                handleContactChange(index, "role", e.target.value)
-                              }
-                              placeholder={t("e.g., Sales Manager")}
-                              maxLength={100}
-                              className="h-8"
-                            />
-                          </Field>
-                        </div>
+          <FieldSection title={t("Notes")}>
+            <Field>
+              <FieldLabel>{t("Rating")}</FieldLabel>
+              {renderRatingStars()}
+            </Field>
 
-                        <div className="grid gap-3 md:grid-cols-3">
-                          <Field>
-                            <FieldLabel>{t("Email")}</FieldLabel>
-                            <Input
-                              type="email"
-                              value={contact.email || ""}
-                              onChange={(e) =>
-                                handleContactChange(index, "email", e.target.value)
-                              }
-                              placeholder={t("Email")}
-                              maxLength={255}
-                              className="h-8"
-                            />
-                          </Field>
-                          <Field>
-                            <FieldLabel>{t("Phone")}</FieldLabel>
-                            <PhoneInput
-                              value={contact.phone || ""}
-                              onChange={(e) =>
-                                handleContactChange(index, "phone", e.target.value)
-                              }
-                              placeholder={t("Phone")}
-                              defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                                country,
-                                rawInput: contact.phone,
-                              })}
-                              className="h-8"
-                            />
-                          </Field>
-                          <Field>
-                            <FieldLabel>{t("Mobile")}</FieldLabel>
-                            <PhoneInput
-                              value={contact.mobile || ""}
-                              onChange={(e) =>
-                                handleContactChange(index, "mobile", e.target.value)
-                              }
-                              placeholder={t("Mobile")}
-                              defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                                country,
-                                rawInput: contact.mobile,
-                              })}
-                              className="h-8"
-                            />
-                          </Field>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-1">
-                          <div className="flex items-center space-x-2">
-                            <Switch
-                              id={`primary-${index}`}
-                              checked={contact.isPrimary || false}
-                              onCheckedChange={(checked) =>
-                                handleContactChange(index, "isPrimary", checked)
-                              }
-                            />
-                            <FieldLabel
-                              htmlFor={`primary-${index}`}
-                              className="cursor-pointer"
-                            >
-                              {t("Primary Contact")}
-                            </FieldLabel>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </EditableCollectionSection>
-              )}
-            </TabbedFormContent>
-          </TabbedFormShell>
+            <Field>
+              <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+              <Textarea
+                id="notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={t("Enter any additional notes")}
+                maxLength={2000}
+                rows={3}
+              />
+            </Field>
+          </FieldSection>
 
           <FormDialogFooter>
             <Button
@@ -906,16 +782,10 @@ const SupplierDialog = ({
               <X />
               {t("Cancel")}
             </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting || isLoadingDetails}
-            >
+            {/* Its contacts are saved with it, so it waits for them to be read. */}
+            <Button type="submit" loading={isSubmitting} disabled={isLoadingDetails || contactsFailed}>
               {supplier ? <Save /> : <Plus />}
-              {isSubmitting
-                ? t("Saving...")
-                : supplier
-                ? t("Update Supplier")
-                : t("Add Supplier")}
+              {supplier ? t("Update Supplier") : t("Add Supplier")}
             </Button>
           </FormDialogFooter>
         </form>

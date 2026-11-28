@@ -1,80 +1,41 @@
-import { Badge } from "@/components/ui/badge";
+import { useMemo } from "react";
+import {
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+} from "@tanstack/react-table";
+
+import { BillStatusBadge } from "@/components/bills/ExpenseActionsDialog";
+import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
 import { Button } from "@/components/ui/button";
 import { X } from "@/components/ui/phosphor-icons";
 import {
   DataTableAmountText,
   DataTableCodeText,
   DataTableDateText,
-  DataTableSecondaryText,
-  DataTableTextStack,
+  DataTableNumericText,
 } from "@/components/ui/data-table-content";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
+import "@/components/ui/data-table/types";
 import { Dialog } from "@/components/ui/dialog";
 import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
+import { DetailFacts } from "@/components/ui/page-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState } from "@/components/ui/state";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import {
   formatSupplierCurrency,
   formatSupplierDate,
 } from "@/components/suppliers/supplier-ui";
 import { t } from "@/lib/i18n";
-import type {
-  InventorySupplier,
-  PurchaseOrder,
-  PurchaseOrderPaymentStatus,
-  PurchaseOrderStatus,
-} from "@/lib/storage";
-import { cn } from "@/lib/utils";
+import type { InventorySupplier, PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
-
-const ORDER_STATUS_BADGE: Record<
-  PurchaseOrderStatus,
-  {
-    variant: "default" | "secondary" | "outline" | "destructive";
-    className?: string;
-  }
-> = {
-  draft: { variant: "outline", className: "text-muted-foreground" },
-  pending: { variant: "secondary" },
-  approved: { variant: "default" },
-  ordered: { variant: "default" },
-  partial: { variant: "secondary" },
-  received: { variant: "default" },
-  cancelled: { variant: "destructive" },
-  closed: { variant: "outline", className: "text-muted-foreground" },
-};
-
-const ORDER_STATUS_LABEL_KEY: Record<PurchaseOrderStatus, string> = {
-  draft: "Draft",
-  pending: "Pending",
-  approved: "Approved",
-  ordered: "Ordered",
-  partial: "Partial",
-  received: "Received",
-  cancelled: "Cancelled",
-  closed: "Closed",
-};
-
-const PAYMENT_STATUS_BADGE: Record<
-  PurchaseOrderPaymentStatus,
-  {
-    variant: "default" | "secondary" | "outline" | "destructive";
-    className?: string;
-  }
-> = {
-  unpaid: { variant: "destructive" },
-  partial: { variant: "secondary" },
-  paid: { variant: "default" },
-};
-
-const PAYMENT_STATUS_LABEL_KEY: Record<PurchaseOrderPaymentStatus, string> = {
-  unpaid: "Unpaid",
-  partial: "Partial",
-  paid: "Paid",
-};
 
 interface SupplierOrderHistoryDialogProps {
   open: boolean;
@@ -83,30 +44,47 @@ interface SupplierOrderHistoryDialogProps {
   supplier?: Pick<InventorySupplier, "currency" | "name"> | null;
 }
 
+/** A supplier's purchase orders as a record view: how many, what they come to, then the list. */
 function SupplierOrderHistoryDialog({
   open,
   onOpenChange,
   orders,
   supplier,
 }: SupplierOrderHistoryDialogProps) {
+  const totalOrderValue = orders.reduce(
+    (sum, order) => (order.status === "cancelled" ? sum : sum + Number(order.total ?? 0)),
+    0,
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <FormDialogShell
         contentClassName="max-w-3xl"
+        allowDismiss
         title={t("Purchase Orders")}
         description={supplier?.name}
       >
-        <SupplierOrderHistory
-          orders={orders}
-          supplierCurrency={supplier?.currency}
-        />
-        <FormDialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
-            <X className="h-4 w-4" />
+        <div className="grid gap-4">
+          {orders.length > 0 ? (
+            <DetailFacts
+              items={[
+                { label: t("Orders"), value: <span className="font-mono tabular-nums">{orders.length}</span> },
+                {
+                  label: t("Purchase volume"),
+                  value: (
+                    <span className="font-mono tabular-nums">
+                      {formatSupplierCurrency(totalOrderValue, supplier?.currency)}
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          ) : null}
+          <SupplierOrdersTable orders={orders} supplierCurrency={supplier?.currency} />
+        </div>
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <X />
             {t("Close")}
           </Button>
         </FormDialogFooter>
@@ -115,112 +93,117 @@ function SupplierOrderHistoryDialog({
   );
 }
 
-function SupplierOrderHistory({
+const PAYMENT_STATUS = { unpaid: "unpaid", partial: "partially_paid", paid: "paid" } as const;
+
+/** One supplier's purchase orders, newest first: the related list of its page and of its Orders dialog. */
+function SupplierOrdersTable({
   orders,
   supplierCurrency,
+  loading,
 }: {
   orders: PurchaseOrder[];
   supplierCurrency?: string;
+  /** The orders are still being read: skeleton rows under the header. */
+  loading?: boolean;
 }) {
-  const formatOrderAmount = (amount: number, currency: string | undefined) =>
-    formatMoney(amount, currency || supplierCurrency);
-
-  const totalOrderValue = orders.reduce((sum, order) => {
-    if (order.status === "cancelled") return sum;
-    return sum + Number(order.total ?? 0);
-  }, 0);
-  const sortedOrders = [...orders].sort((a, b) =>
-    (b.orderDate ?? "").localeCompare(a.orderDate ?? ""),
+  const columns = useMemo<ColumnDef<PurchaseOrder>[]>(
+    () => [
+      {
+        id: "id",
+        accessorKey: "id",
+        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Order #")} />,
+        cell: ({ row }) => <DataTableCodeText className="text-foreground">{row.original.id}</DataTableCodeText>,
+        meta: { label: t("Order #") },
+      },
+      {
+        id: "orderDate",
+        accessorFn: (order) => order.orderDate ?? "",
+        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Date")} />,
+        cell: ({ row }) => <DataTableDateText>{formatSupplierDate(row.original.orderDate)}</DataTableDateText>,
+        meta: { label: t("Date") },
+      },
+      {
+        id: "items",
+        accessorFn: (order) => order.itemCount || 0,
+        header: ({ column }) => (
+          <div className="flex justify-end">
+            <DataTableColumnHeader column={column} label={t("Items")} />
+          </div>
+        ),
+        cell: ({ row }) => (
+          <div className="text-right">
+            <DataTableNumericText>{row.original.itemCount || 0}</DataTableNumericText>
+          </div>
+        ),
+        meta: { label: t("Items") },
+      },
+      {
+        id: "status",
+        accessorKey: "status",
+        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Status")} />,
+        cell: ({ row }) => <PurchaseOrderStatusBadge status={row.original.status} />,
+        meta: { label: t("Status") },
+      },
+      {
+        id: "payment",
+        accessorKey: "paymentStatus",
+        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Payment")} />,
+        cell: ({ row }) => <BillStatusBadge status={PAYMENT_STATUS[row.original.paymentStatus] ?? "unpaid"} />,
+        meta: { label: t("Payment") },
+      },
+      {
+        id: "total",
+        accessorFn: (order) => Number(order.total ?? 0),
+        header: ({ column }) => (
+          <div className="flex justify-end">
+            <DataTableColumnHeader column={column} label={t("Total")} />
+          </div>
+        ),
+        cell: ({ row }) => (
+          <div className="text-right">
+            <DataTableAmountText>
+              {formatMoney(Number(row.original.total ?? 0), row.original.currency || supplierCurrency)}
+            </DataTableAmountText>
+          </div>
+        ),
+        meta: { label: t("Total") },
+      },
+    ],
+    [supplierCurrency],
   );
 
-  if (sortedOrders.length === 0) {
+  const table = useReactTable({
+    data: orders,
+    columns,
+    getRowId: (row) => row.id,
+    initialState: {
+      sorting: [{ id: "orderDate", desc: true }],
+      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
+    },
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+
+  if (orders.length === 0 && !loading) {
     return (
       <EmptyState
         density="compact"
-        icon={<StaticModuleIcon module="suppliers-orders" className="h-10 w-10" />}
+        icon={<StaticModuleIcon module="suppliers-orders" />}
         title={t("No purchase orders yet")}
-        description={t(
-          "Create a purchase order once suppliers and items are ready.",
-        )}
-        className="border-0 bg-transparent py-12"
+        description={t("Create a purchase order once suppliers and items are ready.")}
       />
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="korvin-dialog-surface p-4 text-center">
-        <div className="text-sm text-muted-foreground">
-          {t("Purchase volume")}
-        </div>
-        <div className="text-3xl font-semibold tracking-[-0.02em] text-foreground">
-          {formatSupplierCurrency(totalOrderValue, supplierCurrency)}
-        </div>
-        <div className="mt-1 text-xs text-muted-foreground">
-          {sortedOrders.length} {t("orders")}
-        </div>
-      </div>
-
-      {/* Tables are open ledger sheets now — no surface chrome left to strip. */}
-      <div>
-        <Table>
-          <TableBody>
-            {sortedOrders.map((order) => {
-              const badgeStyle = ORDER_STATUS_BADGE[order.status];
-              const paymentBadgeStyle =
-                PAYMENT_STATUS_BADGE[order.paymentStatus];
-
-              return (
-                <TableRow key={order.id} className="hover:bg-transparent">
-                  <TableCell className="pl-0 align-top">
-                    <DataTableTextStack>
-                      <DataTableCodeText className="text-foreground">
-                        {order.id}
-                      </DataTableCodeText>
-                      {order.itemCount ? (
-                        <DataTableSecondaryText>
-                          {order.itemCount} {t("items")}
-                        </DataTableSecondaryText>
-                      ) : null}
-                    </DataTableTextStack>
-                  </TableCell>
-                  <TableCell className="align-top">
-                    <DataTableDateText>
-                      {formatSupplierDate(order.orderDate)}
-                    </DataTableDateText>
-                  </TableCell>
-                  <TableCell className="align-top">
-                    <Badge
-                      variant={badgeStyle.variant}
-                      className={badgeStyle.className}
-                    >
-                      {t(ORDER_STATUS_LABEL_KEY[order.status])}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="align-top">
-                    <Badge
-                      variant={paymentBadgeStyle.variant}
-                      className={cn(paymentBadgeStyle.className)}
-                    >
-                      {t(PAYMENT_STATUS_LABEL_KEY[order.paymentStatus])}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="pr-0 text-right align-top">
-                    <DataTableAmountText>
-                      {formatOrderAmount(
-                        Number(order.total ?? 0),
-                        order.currency,
-                      )}
-                    </DataTableAmountText>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
+    <DataTable
+      table={table}
+      summaryLabel={t("orders")}
+      loading={loading}
+      hidePagination={orders.length <= DEFAULT_TABLE_PAGE_SIZE}
+    />
   );
 }
 
-export { SupplierOrderHistoryDialog };
+export { SupplierOrderHistoryDialog, SupplierOrdersTable };

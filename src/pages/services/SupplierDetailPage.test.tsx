@@ -50,7 +50,7 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 
 vi.mock("@/components/suppliers/SupplierDialog", () => ({ default: () => null }));
 vi.mock("@/components/suppliers/SupplierOrderHistoryDialog", () => ({
-  SupplierOrderHistoryDialog: () => null,
+  SupplierOrdersTable: () => null,
 }));
 
 import SupplierDetailPage from "@/pages/services/SupplierDetailPage";

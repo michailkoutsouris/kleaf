@@ -12,7 +12,6 @@ import {
 } from "@tanstack/react-table";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -45,7 +44,6 @@ import {
 } from "@/components/purchase-orders/purchase-order-ui";
 import { FlowArrow, PackageCheck, Pencil } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -582,20 +580,6 @@ const PurchaseOrdersTable = ({
     [removingId, busyId],
   );
   const deletingDraft = deletingOrder?.status === "draft";
-
-  if (orders.length === 0 && !loading && !error) {
-    return (
-      <DataTableZeroState
-        icon={
-          <StaticModuleIcon module="suppliers-orders" className="h-10 w-10" />
-        }
-        title={t("No purchase orders yet")}
-        description={t(
-          "Create your first purchase order to track incoming stock and supplier commitments.",
-        )}
-      />
-    );
-  }
 
   return (
     <>
