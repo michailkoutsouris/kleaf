@@ -142,9 +142,11 @@ const SupplierDialog = ({
   // The form is filled while rendering, not in an effect, so each field mounts
   // with the supplier's value: a phone field writes a calling code into an
   // empty value as it mounts, which an effect's later fill would lose to.
-  const [filledFor, setFilledFor] = useState<{ open: boolean; supplier?: InventorySupplier }>({ open: false });
-  if (filledFor.open !== open || filledFor.supplier !== supplier) {
-    setFilledFor({ open, supplier });
+  // Keyed on the supplier's id, not the object: the list reading it again in the
+  // background must not take what is being typed.
+  const [filledFor, setFilledFor] = useState<{ open: boolean; id?: string }>({ open: false });
+  if (filledFor.open !== open || filledFor.id !== supplier?.id) {
+    setFilledFor({ open, id: supplier?.id });
     if (open) {
       setNameError(undefined);
       // The people are read separately below; the previous supplier's must not stay.
