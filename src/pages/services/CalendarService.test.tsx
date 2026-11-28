@@ -50,8 +50,12 @@ vi.mock("@fullcalendar/react", async () => {
   };
 });
 
+// The page's actions go to the top bar; here the mocked shell shows them.
+const pageActions = vi.hoisted(() => ({ current: null as ReactNode }));
 vi.mock("@/context/PageActionsContext", () => ({
-  useSetPageActions: () => undefined,
+  useSetPageActions: (actions: ReactNode) => {
+    pageActions.current = actions;
+  },
 }));
 
 vi.mock("@/lib/rpc-hooks", () => ({
@@ -84,6 +88,7 @@ vi.mock("@/components/services/ServicePageShell", () => ({
     initialSkeleton?: ReactNode;
   }) => (
     <div>
+      {pageActions.current}
       {showInitialSkeleton ? initialSkeleton : null}
       {!showInitialSkeleton ? metrics : null}
       {!showInitialSkeleton ? children : null}
@@ -176,13 +181,10 @@ describe("/operations/calendar", () => {
     });
   });
 
-  it("renders calendar metrics and only default-visible calendars initially", async () => {
+  it("counts the events shown and shows only default-visible calendars initially", async () => {
     render(<CalendarService />);
 
-    expect(await screen.findByText("Visible Events")).toBeInTheDocument();
-    expect(screen.getAllByText("All Events").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("Upcoming Events")).toBeInTheDocument();
-    expect(screen.getByText("Selected Calendars")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 2 of 3 events")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("Sale: Anna")).toBeInTheDocument();

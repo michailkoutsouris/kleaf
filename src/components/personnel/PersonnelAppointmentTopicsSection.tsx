@@ -3,8 +3,9 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { ChevronDown, Save } from "@/components/ui/phosphor-icons";
+import { ChevronDown, Save, Tag } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
+import { SettingsEmptyState } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import {
@@ -13,7 +14,6 @@ import {
   type PersonnelAppointmentTopicOverrides,
   type StoreCatalogItem,
 } from "@/lib/storage";
-import { cn } from "@/lib/utils";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type Props = {
@@ -122,136 +122,140 @@ export function PersonnelAppointmentTopicsSection({
   };
 
   return (
-    <section className="space-y-4 section-change">
+    <section className="space-y-4">
       <SectionHeader
+        className="pt-1"
         title={t("Staff appointment topics")}
         description={t(
           "Choose what each staff member can perform and override the catalog price or duration when their work differs from the default.",
         )}
       />
 
-      <div className="korvin-staff-schedule-table">
-        {activePersonnel.map((person) => {
-          const open = person.id === expandedId;
-          const assigned = person.bookableServiceIds?.length
-            ? person.bookableServiceIds.length
-            : availableTopics.length;
-          return (
-            <div key={person.id} className="korvin-staff-schedule-row">
-              <button
-                type="button"
-                className="korvin-staff-schedule-head"
-                aria-expanded={open}
-                onClick={() => togglePerson(person)}
-              >
-                <span
-                  className="korvin-staff-schedule-color"
-                  style={{ backgroundColor: person.calendarColor || "#3b82f6" }}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 text-left">
-                  <strong>{person.preferredName || person.fullName}</strong>
-                  <small>{person.department || person.officialTitleLabelEn}</small>
-                </span>
-                <span className="korvin-staff-schedule-summary">
-                  {t("{{count}} topics").replace("{{count}}", String(assigned))}
-                </span>
-                <ChevronDown
-                  className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
-                />
-              </button>
+      {activePersonnel.length === 0 ? (
+        <SettingsEmptyState icon={Tag}>
+          {t("Add an active staff member to configure appointment availability.")}
+        </SettingsEmptyState>
+      ) : (
+        <div className="korvin-staff-schedule-table">
+          {activePersonnel.map((person) => {
+            const open = person.id === expandedId;
+            const assigned = person.bookableServiceIds?.length
+              ? person.bookableServiceIds.length
+              : availableTopics.length;
+            return (
+              <div key={person.id} className="korvin-staff-schedule-row">
+                <button
+                  type="button"
+                  className="korvin-staff-schedule-head"
+                  aria-expanded={open}
+                  onClick={() => togglePerson(person)}
+                >
+                  <span
+                    className="korvin-schedule-dot"
+                    style={{ "--staff-color": person.calendarColor || "#3b82f6" } as React.CSSProperties}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 text-left">
+                    <strong>{person.preferredName || person.fullName}</strong>
+                    <small>{person.department || person.officialTitleLabelEn}</small>
+                  </span>
+                  <span className="korvin-staff-schedule-summary">
+                    {t("{{count}} topics").replace("{{count}}", String(assigned))}
+                  </span>
+                  <ChevronDown className="h-4 w-4" />
+                </button>
 
-              {open ? (
-                <div className="korvin-staff-schedule-editor space-y-3">
-                  {availableTopics.length === 0 ? (
-                    <p className="rounded-md border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-                      {t("Enable an appointment topic first.")}
-                    </p>
-                  ) : (
-                    <div className="overflow-hidden rounded-lg border border-border bg-card">
-                      <div className="hidden grid-cols-[minmax(0,1fr)_9rem_9rem] gap-3 border-b border-border bg-secondary/30 px-4 py-2 text-xs font-medium text-muted-foreground md:grid">
-                        <span>{t("Appointment topic")}</span>
-                        <span>{t("Staff price")}</span>
-                        <span>{t("Staff duration")}</span>
-                      </div>
-                      {availableTopics.map((topic) => {
-                        const selected = selectedIds.includes(topic.id);
-                        const override = overrides[topic.id] ?? {};
-                        return (
-                          <div
-                            key={topic.id}
-                            className="grid gap-3 border-b border-border px-4 py-3 last:border-b-0 md:grid-cols-[minmax(0,1fr)_9rem_9rem] md:items-center"
-                          >
-                            <label className="flex min-w-0 items-start gap-3">
-                              <Checkbox
-                                className="mt-0.5"
-                                checked={selected}
-                                onCheckedChange={(checked) =>
-                                  setSelectedIds((current) =>
-                                    checked === true
-                                      ? [...new Set([...current, topic.id])]
-                                      : current.filter((id) => id !== topic.id),
+                {open ? (
+                  <div className="korvin-staff-schedule-editor">
+                    {availableTopics.length === 0 ? (
+                      <p className="text-[0.8125rem] text-muted-foreground">
+                        {t("Enable an appointment topic first.")}
+                      </p>
+                    ) : (
+                      <div>
+                        <div className="hidden grid-cols-[minmax(0,1fr)_9rem_9rem] gap-3 pb-1 text-xs font-medium text-muted-foreground md:grid">
+                          <span>{t("Appointment topic")}</span>
+                          <span>{t("Staff price")}</span>
+                          <span>{t("Staff duration")}</span>
+                        </div>
+                        {availableTopics.map((topic) => {
+                          const selected = selectedIds.includes(topic.id);
+                          const override = overrides[topic.id] ?? {};
+                          return (
+                            <div
+                              key={topic.id}
+                              className="grid gap-3 border-t border-border py-1.5 md:grid-cols-[minmax(0,1fr)_9rem_9rem] md:items-center"
+                            >
+                              <label className="flex min-w-0 cursor-pointer items-center gap-3">
+                                <Checkbox
+                                  checked={selected}
+                                  onCheckedChange={(checked) =>
+                                    setSelectedIds((current) =>
+                                      checked === true
+                                        ? [...new Set([...current, topic.id])]
+                                        : current.filter((id) => id !== topic.id),
+                                    )
+                                  }
+                                />
+                                <span className="min-w-0 truncate text-[0.8125rem]">
+                                  <span className="font-medium">{topic.customName}</span>
+                                  <span className="text-muted-foreground">
+                                    {" "}· {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
+                                  </span>
+                                </span>
+                              </label>
+                              <Input
+                                type="number"
+                                min={0}
+                                step={0.01}
+                                disabled={!selected}
+                                value={override.price ?? ""}
+                                placeholder={String(topicPrice(topic))}
+                                aria-label={`${topic.customName} ${t("Staff price")}`}
+                                onChange={(event) =>
+                                  patchOverride(topic.id, "price", event.target.value)
+                                }
+                              />
+                              <Input
+                                type="number"
+                                min={5}
+                                max={1440}
+                                step={5}
+                                disabled={!selected}
+                                value={override.durationMinutes ?? ""}
+                                placeholder={String(topic.appointmentDurationMinutes ?? 30)}
+                                aria-label={`${topic.customName} ${t("Staff duration")}`}
+                                onChange={(event) =>
+                                  patchOverride(
+                                    topic.id,
+                                    "durationMinutes",
+                                    event.target.value,
                                   )
                                 }
                               />
-                              <span className="min-w-0">
-                                <span className="block truncate text-sm font-medium">
-                                  {topic.customName}
-                                </span>
-                                <span className="block truncate text-xs text-muted-foreground">
-                                  {topic.categoryLabel} · {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
-                                </span>
-                              </span>
-                            </label>
-                            <Input
-                              type="number"
-                              min={0}
-                              step={0.01}
-                              disabled={!selected}
-                              value={override.price ?? ""}
-                              placeholder={String(topicPrice(topic))}
-                              aria-label={`${topic.customName} ${t("Staff price")}`}
-                              onChange={(event) =>
-                                patchOverride(topic.id, "price", event.target.value)
-                              }
-                            />
-                            <Input
-                              type="number"
-                              min={5}
-                              max={1440}
-                              step={5}
-                              disabled={!selected}
-                              value={override.durationMinutes ?? ""}
-                              placeholder={String(topic.appointmentDurationMinutes ?? 30)}
-                              aria-label={`${topic.customName} ${t("Staff duration")}`}
-                              onChange={(event) =>
-                                patchOverride(
-                                  topic.id,
-                                  "durationMinutes",
-                                  event.target.value,
-                                )
-                              }
-                            />
-                          </div>
-                        );
-                      })}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <div className="flex justify-end">
+                      <Button
+                        type="button"
+                        loading={saving}
+                        disabled={availableTopics.length === 0}
+                        onClick={() => void save()}
+                      >
+                        <Save />
+                        {t("Save appointment topics")}
+                      </Button>
                     </div>
-                  )}
-                  <Button
-                    type="button"
-                    className="w-full"
-                    disabled={saving || availableTopics.length === 0}
-                    onClick={() => void save()}
-                  >
-                    <Save />
-                    {saving ? t("Saving...") : t("Save appointment topics")}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

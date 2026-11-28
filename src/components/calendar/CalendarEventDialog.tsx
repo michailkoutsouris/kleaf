@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 
 import {
   DEFAULT_CALENDAR_COLOR,
@@ -12,7 +12,7 @@ import { ColorInput } from "@/components/ui/color-input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { CalendarGlyph, Plus, Save, X } from "@/components/ui/phosphor-icons";
@@ -178,7 +178,7 @@ export function CalendarEventDialog({
   onSaved: () => void;
 }) {
   const { toast } = useToast();
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
   const resolvedDefaultCalendarId =
     event?.calendarId ??
     preset?.calendarId ??
@@ -218,8 +218,7 @@ export function CalendarEventDialog({
     if (key in errors) setErrors((current) => ({ ...current, [key]: undefined }));
   };
 
-  const handleSubmit = async (submitEvent: FormEvent) => {
-    submitEvent.preventDefault();
+  const handleSubmit = async () => {
     const startAt = values.startAt;
     const endAt = values.endAt || undefined;
     const newCalendarTitle = values.newCalendarTitle?.trim() ?? "";
@@ -314,7 +313,8 @@ export function CalendarEventDialog({
         title={event ? t("Edit Event") : t("Add Event")}
         contentClassName="max-w-3xl"
       >
-        <form ref={formRef} onSubmit={handleSubmit} noValidate>
+        {/* A div, not a form: the calendar select's options arrive with the page's data (AGENTS.md, "Dialogs"). */}
+        <div ref={formRef}>
           <FieldSection title={t("Event")}>
             <Field data-field="title">
               <FieldLabel htmlFor="calendar-event-title">
@@ -397,12 +397,9 @@ export function CalendarEventDialog({
           </FieldSection>
 
           <FieldSection title={t("When")}>
-            <Field className="flex-row items-center justify-between gap-3">
-              <FieldLabel htmlFor="calendar-all-day" className="cursor-pointer">
-                {t("All-day event")}
-              </FieldLabel>
+            <FieldToggle label={t("All-day event")} htmlFor="calendar-all-day">
               <Switch id="calendar-all-day" checked={values.allDay} onCheckedChange={setAllDay} />
-            </Field>
+            </FieldToggle>
 
             <div className="grid gap-4 md:grid-cols-2">
               <div
@@ -586,12 +583,12 @@ export function CalendarEventDialog({
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" loading={isSaving}>
+            <Button type="button" onClick={() => void handleSubmit()} loading={isSaving}>
               {event ? <Save /> : <Plus />}
               {event ? t("Update Event") : t("Add Event")}
             </Button>
           </FormDialogFooter>
-        </form>
+        </div>
       </FormDialogShell>
     </Dialog>
   );

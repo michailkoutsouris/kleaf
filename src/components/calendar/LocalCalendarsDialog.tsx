@@ -1,12 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { ColorInput } from "@/components/ui/color-input";
+import { Field, FieldError, FieldLabel, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { Edit, Loader2, Plus, Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import { CalendarGlyph, Edit, Plus, Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import { EmptyState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -58,26 +60,27 @@ export function LocalCalendarsDialog({
       <Dialog open={open && !editing && !deleting} onOpenChange={(next) => !next && onClose()}>
         <FormDialogShell
           title={t("Local calendars")}
-          description={t("Add, edit or delete your own calendars.")}
           contentClassName="sm:max-w-xl"
           allowDismiss
         >
           {local.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("No local calendars yet.")}</p>
+            <EmptyState
+              density="compact"
+              icon={<CalendarGlyph className="h-5 w-5" />}
+              title={t("No local calendars yet.")}
+              description={t("Add, edit or delete your own calendars.")}
+            />
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">
               {local.map((calendar) => (
-                <li
-                  key={calendar.id}
-                  className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm"
-                >
-                  <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: calendar.color }} />
+                <li key={calendar.id} className="flex items-center gap-3 py-1 pl-3 pr-1 text-[0.8125rem]">
+                  <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: calendar.color }} />
                   <span className="min-w-0 flex-1 truncate font-medium">{calendar.title}</span>
                   <Button type="button" variant="ghost" size="icon" aria-label={t("Edit calendar")} onClick={() => setEditing(calendar)}>
-                    <Edit className="h-4 w-4" />
+                    <Edit />
                   </Button>
                   <Button type="button" variant="ghost" size="icon" aria-label={t("Delete calendar")} onClick={() => setDeleting(calendar)}>
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 />
                   </Button>
                 </li>
               ))}
@@ -86,12 +89,12 @@ export function LocalCalendarsDialog({
           <FormDialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="outline">
-                <X className="h-4 w-4" />
+                <X />
                 {t("Close")}
               </Button>
             </DialogClose>
             <Button type="button" onClick={() => setEditing("new")}>
-              <Plus className="h-4 w-4" />
+              <Plus />
               {t("Add calendar")}
             </Button>
           </FormDialogFooter>
@@ -133,9 +136,12 @@ function CalendarFormDialog({
   const [color, setColor] = useState(CUSTOM_CALENDAR_COLOR);
   const [defaultVisible, setDefaultVisible] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [titleError, setTitleError] = useState<string>();
+  const titleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
+    setTitleError(undefined);
     setTitle(calendar?.title ?? "");
     setColor(calendar?.color ?? CUSTOM_CALENDAR_COLOR);
     setDefaultVisible(calendar?.defaultVisible ?? true);
@@ -143,7 +149,11 @@ function CalendarFormDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      setTitleError(t("Calendar name is required."));
+      titleRef.current?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const saved = await saveCalendar({
@@ -171,49 +181,46 @@ function CalendarFormDialog({
         title={calendar ? t("Edit calendar") : t("Add calendar")}
         contentClassName="sm:max-w-md"
       >
-        <form className="space-y-4" onSubmit={submit}>
-          <Field>
-            <FieldLabel htmlFor="local-calendar-title">
-              {t("Calendar name")} <span className="korvin-dialog-required">*</span>
-            </FieldLabel>
-            <Input
-              id="local-calendar-title"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              required
-              maxLength={80}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="local-calendar-color">{t("Calendar color")}</FieldLabel>
-            <div className="flex items-center gap-3">
+        <form onSubmit={submit} noValidate>
+          <div className="grid gap-4">
+            <Field>
+              <FieldLabel htmlFor="local-calendar-title">
+                {t("Calendar name")} <span className="korvin-dialog-required">*</span>
+              </FieldLabel>
               <Input
-                id="local-calendar-color"
-                type="color"
-                value={color}
-                onChange={(event) => setColor(event.target.value)}
-                className="h-10 w-16 p-1"
+                ref={titleRef}
+                id="local-calendar-title"
+                value={title}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  if (titleError) setTitleError(undefined);
+                }}
+                maxLength={80}
+                aria-required="true"
+                aria-invalid={titleError ? true : undefined}
+                aria-describedby={titleError ? "local-calendar-title-error" : undefined}
               />
-              <Input
-                value={color}
-                aria-label={t("Calendar color")}
-                onChange={(event) => setColor(event.target.value)}
-              />
-            </div>
-          </Field>
-          <Field className="flex items-center justify-between space-x-2">
-            <FieldLabel htmlFor="local-calendar-visible" className="cursor-pointer">
-              {t("Show by default")}
-            </FieldLabel>
-            <Switch id="local-calendar-visible" checked={defaultVisible} onCheckedChange={setDefaultVisible} />
-          </Field>
+              {titleError ? <FieldError id="local-calendar-title-error">{titleError}</FieldError> : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="local-calendar-color">{t("Calendar color")}</FieldLabel>
+              <ColorInput id="local-calendar-color" value={color} onChange={setColor} />
+            </Field>
+            <FieldToggle
+              label={t("Show by default")}
+              description={t("Its events show when the calendar page opens.")}
+              htmlFor="local-calendar-visible"
+            >
+              <Switch id="local-calendar-visible" checked={defaultVisible} onCheckedChange={setDefaultVisible} />
+            </FieldToggle>
+          </div>
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              <X className="h-4 w-4" />
+              <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={busy || !title.trim()}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : calendar ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            <Button type="submit" loading={busy}>
+              {calendar ? <Save /> : <Plus />}
               {calendar ? t("Save") : t("Add calendar")}
             </Button>
           </FormDialogFooter>

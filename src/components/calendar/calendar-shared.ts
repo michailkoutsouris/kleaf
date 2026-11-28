@@ -1,6 +1,6 @@
 // What the calendar page and its dialogs share: the views and the remembered
 // one, the default colours, and the date strings the form fields work in.
-import type { CalendarSourceRecord } from "@/lib/calendar-events";
+import type { CalendarSourceId, CalendarSourceRecord } from "@/lib/calendar-events";
 import { t } from "@/lib/i18n";
 
 export type CalendarView =

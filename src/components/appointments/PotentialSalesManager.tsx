@@ -1,22 +1,31 @@
 import { useMemo, useState } from "react";
 import {
-  CheckCircle2,
-  CircleOff,
-  Coins,
-  Loader2,
-  Package,
-  Tag,
-} from "@/components/ui/phosphor-icons";
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+} from "@tanstack/react-table";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { FilterToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import { EmptyState } from "@/components/ui/state";
+import {
+  DataTableAmountText,
+  DataTablePlaceholder,
+  DataTablePrimaryText,
+  DataTableSecondaryText,
+} from "@/components/ui/data-table-content";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
+import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
+import "@/components/ui/data-table/types";
+import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 import { formatUnitLabel } from "@/lib/unit-options";
@@ -45,26 +54,13 @@ function getSearchText(item: StoreCatalogItem) {
     .toLowerCase();
 }
 
+/** The catalog as the list of appointment topics: a switch per item says whether it can be booked. */
 const PotentialSalesManager = ({
   items,
 }: PotentialSalesManagerProps) => {
   const { toast } = useToast();
-  const [search, setSearch] = useState("");
   const [actingId, setActingId] = useState<string | null>(null);
-
-  const numberFormatter = numberFormat();
   const { formatAmount: formatPrice } = useOrganizationCurrency();
-  const normalizedSearch = search.trim().toLowerCase();
-  const activePotentialCount = items.filter(
-    (item) => item.isActive !== false && item.isPotentialSale !== false,
-  ).length;
-
-  const filteredItems = useMemo(() => {
-    if (!normalizedSearch) {
-      return items;
-    }
-    return items.filter((item) => getSearchText(item).includes(normalizedSearch));
-  }, [items, normalizedSearch]);
 
   const handleToggle = async (item: StoreCatalogItem, checked: boolean) => {
     setActingId(item.id);
@@ -88,149 +84,142 @@ const PotentialSalesManager = ({
     }
   };
 
-  if (items.length === 0) {
-    return (
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-lg font-medium">{t("Topic library")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "Choose which products and services can be used as appointment topics.",
-            )}
-          </p>
-        </div>
-        <EmptyState
-          icon={<StaticModuleIcon module="sales" className="h-10 w-10" />}
+  const columns = useMemo<ColumnDef<StoreCatalogItem>[]>(
+    () => [
+      {
+        id: "topic",
+        accessorKey: "customName",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Appointment topic")} />
+        ),
+        cell: ({ row }) => (
+          <span className="flex min-w-0 items-center gap-2">
+            <DataTablePrimaryText>{row.original.customName}</DataTablePrimaryText>
+            {row.original.isActive === false ? (
+              <Badge variant="secondary" icon={null}>{t("Catalog inactive badge")}</Badge>
+            ) : null}
+          </span>
+        ),
+        filterFn: (row, _columnId, value) =>
+          getSearchText(row.original).includes(String(value ?? "").trim().toLowerCase()),
+        meta: {
+          label: t("Appointment topic"),
+          variant: "text",
+          placeholder: t("Search appointment topics"),
+        },
+        enableHiding: false,
+      },
+      {
+        id: "category",
+        accessorFn: (item) => item.categoryLabel ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Category")} />
+        ),
+        cell: ({ row }) =>
+          row.original.categoryLabel ? (
+            <DataTableSecondaryText>
+              {row.original.categoryCode
+                ? `${row.original.categoryCode} - ${row.original.categoryLabel}`
+                : row.original.categoryLabel}
+            </DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
+        meta: { label: t("Category") },
+      },
+      {
+        id: "type",
+        accessorFn: (item) => t(item.itemType),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Type")} />
+        ),
+        cell: ({ row }) => (
+          <DataTableSecondaryText>{t(row.original.itemType)}</DataTableSecondaryText>
+        ),
+        meta: { label: t("Type") },
+      },
+      {
+        id: "price",
+        accessorFn: (item) => Number(item.defaultPrice ?? 0),
+        header: ({ column }) => (
+          <div className="flex justify-end">
+            <DataTableColumnHeader column={column} label={t("Price")} />
+          </div>
+        ),
+        cell: ({ row }) => (
+          <div className="text-right">
+            <DataTableAmountText>
+              {formatPrice(row.original.defaultPrice)} / {formatItemUnit(row.original.unitLabel)}
+            </DataTableAmountText>
+          </div>
+        ),
+        meta: { label: t("Price") },
+      },
+      {
+        id: "actions",
+        header: () => <span className="sr-only">{t("Appointment topic")}</span>,
+        cell: ({ row }) => {
+          const item = row.original;
+          const enabled = item.isPotentialSale !== false;
+          return (
+            <div className="flex justify-end">
+              <Switch
+                checked={enabled}
+                disabled={actingId === item.id}
+                aria-label={
+                  enabled
+                    ? t("Disable appointment topic")
+                    : t("Enable appointment topic")
+                }
+                onCheckedChange={(checked) => void handleToggle(item, checked)}
+              />
+            </div>
+          );
+        },
+        enableSorting: false,
+        enableHiding: false,
+        size: 72,
+      },
+    ],
+    // handleToggle only reads what it is passed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [actingId, formatPrice],
+  );
+
+  const table = useReactTable({
+    data: items,
+    columns,
+    getRowId: (row) => row.id,
+    initialState: {
+      sorting: [{ id: "topic", desc: false }],
+      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
+      columnPinning: { right: ["actions"] },
+    },
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+
+  return (
+    <div className="space-y-4">
+      <SectionHeader className="pt-1" title={t("Topic library")} />
+      {items.length === 0 ? (
+        <DataTableZeroState
+          icon={<StaticModuleIcon module="sales" />}
           title={t("No appointment topics yet")}
           description={t(
             "Add products or services first, then make them available for appointments.",
           )}
         />
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h3 className="text-lg font-medium">{t("Topic library")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "Use the business catalog as the shared topic list for staff schedules.",
-            )}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 rounded-md border border-border bg-secondary/25 px-3 py-2 text-sm text-muted-foreground">
-          <CheckCircle2 className="h-4 w-4 text-success" />
-          <span className="font-mono tabular-nums text-foreground">
-            {numberFormatter.format(activePotentialCount)}
-          </span>
-          <span>{t("Available Appointment Topics")}</span>
-        </div>
-      </div>
-
-      <FilterToolbar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder={t("Search appointment topics")}
-        summary={t("Showing {{current}} of {{total}} appointment topics")
-          .replace("{{current}}", numberFormatter.format(filteredItems.length))
-          .replace("{{total}}", numberFormatter.format(items.length))}
-      />
-
-      {filteredItems.length === 0 ? (
-        <EmptyState
-          density="compact"
-          icon={<StaticModuleIcon module="sales" className="h-10 w-10" />}
-          title={t("No appointment topics match your search")}
-          description={t(
-            "Try adjusting your search or filters to find what you need.",
-          )}
-        />
       ) : (
-        <div className="grid gap-3">
-          {filteredItems.map((item) => {
-            const enabled = item.isPotentialSale !== false;
-            const acting = actingId === item.id;
-            return (
-              <Card key={item.id} className="bg-card">
-                <CardContent className="px-4 py-3">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate font-medium">
-                          {item.customName}
-                        </span>
-                        <Badge variant={enabled ? "success" : "secondary"}>
-                          {enabled
-                            ? t("Appointment topic")
-                            : t("Not available for appointments")}
-                        </Badge>
-                        {item.isActive === false ? (
-                          <Badge variant="secondary">
-                            {t("Catalog inactive badge")}
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <Tag className="h-3.5 w-3.5" />
-                          {item.categoryCode
-                            ? `${item.categoryCode} - ${item.categoryLabel}`
-                            : item.categoryLabel || t("Category")}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Package className="h-3.5 w-3.5" />
-                          {t(item.itemType)}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Coins className="h-3.5 w-3.5" />
-                          {formatPrice(item.defaultPrice)} /{" "}
-                          {formatItemUnit(item.unitLabel)}
-                        </span>
-                      </div>
-                      {item.linkedInventoryItemName ? (
-                        <div className="text-xs text-muted-foreground">
-                          {item.linkedInventoryItemName}
-                        </div>
-                      ) : null}
-                    </div>
-
-                    <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        {acting ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : enabled ? (
-                          <CheckCircle2 className="h-4 w-4 text-success" />
-                        ) : (
-                          <CircleOff className="h-4 w-4" />
-                        )}
-                        <span>
-                          {enabled
-                            ? t("Appointment topic enabled")
-                            : t("Appointment topic disabled")}
-                        </span>
-                      </div>
-                      <Switch
-                        checked={enabled}
-                        disabled={acting}
-                        aria-label={
-                          enabled
-                            ? t("Disable appointment topic")
-                            : t("Enable appointment topic")
-                        }
-                        onCheckedChange={(checked) =>
-                          handleToggle(item, checked)
-                        }
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+        <DataTable
+          table={table}
+          summaryLabel={t("appointment topics")}
+          emptyContent={t("No appointment topics match your search")}
+        >
+          <DataTableToolbar table={table} />
+        </DataTable>
       )}
     </div>
   );

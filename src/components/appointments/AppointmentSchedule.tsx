@@ -13,6 +13,7 @@ import {
   Columns,
   ListBullets,
   LockSimple,
+  Plus,
 } from "@/components/ui/phosphor-icons";
 import {
   Select,
@@ -22,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -120,11 +122,14 @@ type QuickCreateTarget = {
 };
 
 const STORAGE_KEY = "korvin:appointments:orario-schedule";
-const PIXELS_PER_MINUTE = 3;
-const GRID_TOP_GAP = 18;
+// Two pixels a minute: an hour is 120px, so a working day fits about two screens.
+const PIXELS_PER_MINUTE = 2;
+const GRID_TOP_GAP = 12;
 const GRID_BOTTOM_GAP = 12;
-const EVENT_GAP = 4;
-const MIN_EVENT_HEIGHT = 40;
+const EVENT_GAP = 1;
+const MIN_EVENT_HEIGHT = 22;
+/** Under this height an appointment shows its time and name on one line. */
+const COMPACT_EVENT_HEIGHT = 40;
 const DRAG_THRESHOLD_PX = 5;
 const DEFAULT_START = 8 * 60;
 const DEFAULT_END = 18 * 60;
@@ -259,21 +264,6 @@ function readPreferences() {
   }
 }
 
-function initials(person: Personnel): string {
-  return `${person.firstName?.[0] ?? ""}${person.lastName?.[0] ?? ""}`.toUpperCase();
-}
-
-function textColor(background: string): string {
-  const match = background.match(/^#([0-9a-f]{6})$/i);
-  if (!match) return "#ffffff";
-  const red = Number.parseInt(match[1].slice(0, 2), 16);
-  const green = Number.parseInt(match[1].slice(2, 4), 16);
-  const blue = Number.parseInt(match[1].slice(4, 6), 16);
-  return red * 0.299 + green * 0.587 + blue * 0.114 > 170
-    ? "#171717"
-    : "#ffffff";
-}
-
 function AppointmentCard({
   appointment,
   person,
@@ -337,9 +327,9 @@ function AppointmentCard({
         "--event-top": `${top}px`,
         "--event-height": `${height}px`,
         "--event-color": color,
-        "--event-foreground": textColor(color),
         touchAction: isDragging ? "none" : "manipulation",
       } as React.CSSProperties}
+      data-compact={height < COMPACT_EVENT_HEIGHT || undefined}
       aria-label={`${isClosure ? t("Closure") : appointment.customerName || t("Appointment")} ${formatTime(
         minutesOfDay(start),
       )}`}
@@ -347,11 +337,11 @@ function AppointmentCard({
       <span className="korvin-schedule-event__time">
         {formatTime(minutesOfDay(start))}–{formatTime(minutesOfDay(end))}
       </span>
-      <strong className="korvin-schedule-event__customer">
+      <span className="korvin-schedule-event__customer">
         {isClosure
           ? appointment.notes || t("Closure")
           : appointment.customerName || t("Appointment")}
-      </strong>
+      </span>
       {isClosure ? (
         <span className="korvin-schedule-event__service">
           {t("Unavailable")}
@@ -955,58 +945,67 @@ function ScheduleGrid({
 
   if (columns.length === 0) {
     return (
-      <div className="korvin-schedule-empty">
-        <CalendarGlyph />
-        <strong>{t("No staff selected")}</strong>
-        <span>{t("Select at least one staff member to view the schedule.")}</span>
+      <div className="korvin-schedule-frame">
+        <EmptyState
+          icon={<CalendarGlyph />}
+          title={t("No staff selected")}
+          description={t("Select at least one staff member to view the schedule.")}
+        />
       </div>
     );
   }
 
   const today = new Date();
   const nowMinute = minutesOfDay(today);
+  // In the week view the columns are days: today's is marked.
+  const showsSeveralDays = columns.some((column) => !isSameDay(column.date, columns[0].date));
 
   return (
     <div className="korvin-schedule-frame">
-      <div className="korvin-scrollbar-hidden overflow-x-auto">
+      <div className="korvin-schedule-scroll">
         <div
           className="korvin-schedule-grid"
           style={{
             "--schedule-columns": columns.length,
-            "--schedule-body-height": `${bodyHeight}px`,
+            ...(showsSeveralDays ? { "--schedule-col-min": "6rem" } : {}),
           } as React.CSSProperties}
         >
           <div className="korvin-schedule-corner" />
           {columns.map((column) => {
             const color = column.person.calendarColor || "#3b82f6";
             return (
-              <div key={column.key} className="korvin-schedule-column-head">
-                <span
-                  className="korvin-schedule-avatar"
-                  style={{ "--staff-color": color } as React.CSSProperties}
-                  aria-hidden="true"
-                >
-                  {initials(column.person)}
-                </span>
-                <span className="min-w-0">
+              <div
+                key={column.key}
+                className="korvin-schedule-column-head"
+                data-today={(showsSeveralDays && isSameDay(column.date, today)) || undefined}
+              >
+                {showsSeveralDays ? (
+                  // The week view's columns are one person's days: the chip above says whose.
                   <strong>
-                    {column.person.preferredName || column.person.fullName}
+                    {formatDate(column.date, {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "short",
+                    })}
                   </strong>
-                  <small>
-                    {columns.some(
-                      (candidate) =>
-                        candidate.person.id === column.person.id &&
-                        candidate.date.getTime() !== column.date.getTime(),
-                    )
-                      ? formatDate(column.date, {
-                          weekday: "short",
-                          day: "numeric",
-                          month: "short",
-                        })
-                      : column.person.department ||
-                        column.person.officialTitleLabelEn}
-                  </small>
-                </span>
+                ) : (
+                  <>
+                    <span
+                      className="korvin-schedule-dot"
+                      style={{ "--staff-color": color } as React.CSSProperties}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0">
+                      <strong>
+                        {column.person.preferredName || column.person.fullName}
+                      </strong>
+                      <small>
+                        {column.person.department ||
+                          column.person.officialTitleLabelEn}
+                      </small>
+                    </span>
+                  </>
+                )}
               </div>
             );
           })}
@@ -1154,6 +1153,7 @@ function ScheduleGrid({
                   <span
                     key={minute}
                     className="korvin-schedule-grid-line"
+                    data-half={minute % 60 !== 0 || undefined}
                     style={{
                       top:
                         GRID_TOP_GAP +
@@ -1223,8 +1223,6 @@ function ScheduleGrid({
                     type="button"
                     className="korvin-schedule-quick-create"
                     style={{
-                      "--staff-color":
-                        column.person.calendarColor || "#3b82f6",
                       top:
                         GRID_TOP_GAP +
                         (quickCreateTarget.startMinute - range.start) *
@@ -1236,7 +1234,7 @@ function ScheduleGrid({
                           PIXELS_PER_MINUTE -
                           EVENT_GAP * 2,
                       ),
-                    } as React.CSSProperties}
+                    }}
                     onPointerDown={(event) => event.stopPropagation()}
                     onPointerMove={(event) => event.stopPropagation()}
                     onClick={(event) => {
@@ -1267,11 +1265,11 @@ function ScheduleGrid({
                       quickCreateTarget.startMinute,
                     )}`}
                   >
-                    <span>{t("New appointment")}</span>
-                    <strong>
+                    <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                    <span>
                       {formatTime(quickCreateTarget.startMinute)}–
                       {formatTime(quickCreateTarget.endMinute)}
-                    </strong>
+                    </span>
                   </button>
                 ) : null}
                 {closureDraft?.columnKey === column.key ? (
@@ -1501,51 +1499,12 @@ export function AppointmentSchedule({
       : formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="korvin-schedule space-y-4">
-      <div className="korvin-schedule-staff-filter">
-        <div className="korvin-schedule-staff-grid korvin-scrollbar-hidden">
-          {visiblePersonnel.map((person) => {
-            const selected =
-              view === "week"
-                ? weekPerson?.id === person.id
-                : selectedStaffIds.includes(person.id);
-            const color = person.calendarColor || "#3b82f6";
-            return (
-              <button
-                key={person.id}
-                type="button"
-                className="korvin-schedule-staff-card"
-                data-selected={selected || undefined}
-                style={{ "--staff-color": color } as React.CSSProperties}
-                aria-pressed={selected}
-                onClick={() => {
-                  if (view === "week") {
-                    setWeekStaffId(person.id);
-                    persist({ weekStaffId: person.id });
-                    return;
-                  }
-                  const ids = selected
-                    ? selectedStaffIds.filter((id) => id !== person.id)
-                    : [...selectedStaffIds, person.id];
-                  setSelectedStaffIds(ids);
-                  persist({ selectedStaffIds: ids });
-                }}
-              >
-                <strong>{person.preferredName || person.fullName}</strong>
-                <span>
-                  {person.department || person.officialTitleLabelEn || t("Staff member")}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
+    <div className="space-y-3">
       <div className="korvin-schedule-toolbar">
         <div className="korvin-schedule-datebar">
           <div className="korvin-schedule-navigation">
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               onClick={() => navigate(-1)}
               aria-label={t("Previous")}
@@ -1556,7 +1515,7 @@ export function AppointmentSchedule({
               {t("Today")}
             </Button>
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               onClick={() => navigate(1)}
               aria-label={t("Next")}
@@ -1567,10 +1526,10 @@ export function AppointmentSchedule({
           <DatePickerField
             value={date}
             onChange={(next) => next && setDate(startOfDay(next))}
-            className="korvin-schedule-date-picker"
+            className="w-auto min-w-0"
             buttonVariant="ghost"
             triggerContent={dateLabel}
-            triggerClassName="h-[var(--control-h)] w-auto max-w-[min(34rem,52vw)] justify-start px-3 text-sm font-medium capitalize [&_svg]:m-0"
+            triggerClassName="w-auto max-w-full justify-start px-2 font-semibold"
             displayFormat={{ dateStyle: "medium" }}
             align="start"
           />
@@ -1588,10 +1547,7 @@ export function AppointmentSchedule({
                 persist({ locationId: value });
               }}
             >
-              <SelectTrigger
-                className="h-[var(--control-h)] w-full min-w-48"
-                aria-label={t("Location")}
-              >
+              <SelectTrigger className="w-full" aria-label={t("Location")}>
                 <SelectValue placeholder={t("Location")} />
               </SelectTrigger>
               <SelectContent>
@@ -1662,6 +1618,42 @@ export function AppointmentSchedule({
             ]}
           />
         </div>
+      </div>
+
+      <div className="korvin-schedule-staff" role="group" aria-label={t("Staff members")}>
+        {visiblePersonnel.map((person) => {
+          const selected =
+            view === "week"
+              ? weekPerson?.id === person.id
+              : selectedStaffIds.includes(person.id);
+          return (
+            <button
+              key={person.id}
+              type="button"
+              className="korvin-schedule-staff-chip"
+              aria-pressed={selected}
+              onClick={() => {
+                if (view === "week") {
+                  setWeekStaffId(person.id);
+                  persist({ weekStaffId: person.id });
+                  return;
+                }
+                const ids = selected
+                  ? selectedStaffIds.filter((id) => id !== person.id)
+                  : [...selectedStaffIds, person.id];
+                setSelectedStaffIds(ids);
+                persist({ selectedStaffIds: ids });
+              }}
+            >
+              <span
+                className="korvin-schedule-dot"
+                style={{ "--staff-color": person.calendarColor || "#3b82f6" } as React.CSSProperties}
+                aria-hidden="true"
+              />
+              <span>{person.preferredName || person.fullName}</span>
+            </button>
+          );
+        })}
       </div>
 
       {view === "list" ? (
