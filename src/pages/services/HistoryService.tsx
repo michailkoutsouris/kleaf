@@ -425,7 +425,8 @@ const HistoryService = () => {
             dateTime={new Date(entry.createdAt).toISOString()}
             className="shrink-0 text-right text-xs tabular-nums text-muted-foreground"
           >
-            {formatDate(entry.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+            {/* The day is the heading above; the row gives the time. */}
+            {formatDate(entry.createdAt, { timeStyle: "short" })}
           </time>
 
           {/* A fixed column, so every row's date ends on the same edge whatever follows it. */}

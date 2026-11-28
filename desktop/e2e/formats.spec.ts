@@ -28,10 +28,11 @@ function germanComputer(): { env: Record<string, string>; switches: string[] } |
   return null; // Windows takes the locale from the account, not the process.
 }
 
-// The customers' and suppliers' amounts (in the business currency, pounds), the import dialog's row limit and History's date and time, as each locale writes them.
+// The customers' and suppliers' amounts (in the business currency, pounds), the import dialog's row limit and History's times, as each locale writes them.
 const ZERO_GBP = { "de-DE": /^0,00\s£$/, "en-US": /^£0\.00$/ };
 const ROW_LIMIT = { "de-DE": "5.000 rows", "en-US": "5,000 rows" };
-const HISTORY_WHEN = { "de-DE": /^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}$/, "en-US": /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M$/ };
+// History's rows give the time only: the day is their heading.
+const HISTORY_WHEN = { "de-DE": /^\d{2}:\d{2}$/, "en-US": /^\d{1,2}:\d{2}\s[AP]M$/ };
 
 async function expectFormats(locale: "de-DE" | "en-US", example: string) {
   await goTo(page, "/operations/customers");

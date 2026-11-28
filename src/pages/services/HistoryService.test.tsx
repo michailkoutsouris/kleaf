@@ -49,4 +49,17 @@ describe("HistoryService", () => {
     expect(screen.getByText("Browser view")).toBeInTheDocument();
     expect(screen.queryByText("Unknown")).not.toBeInTheDocument();
   });
+
+  it("gives each row its time under the day's heading, not the date again", () => {
+    render(
+      <MemoryRouter>
+        <HistoryService />
+      </MemoryRouter>,
+    );
+
+    const times = [...document.querySelectorAll("time")];
+    expect(times).toHaveLength(3);
+    for (const time of times) expect(time.textContent).not.toMatch(/2026|Nov/);
+    expect(screen.getByText(/November 24, 2026/)).toBeInTheDocument();
+  });
 });
