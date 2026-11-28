@@ -31,7 +31,7 @@ import { StaleDataNotice } from "@/components/ui/state";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -748,7 +748,7 @@ const ProductsServices = () => {
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex items-center justify-end gap-0.5">
+          <DataTableRowActions>
             <DataTableIconActionButton
               onClick={() => handleToggleActive(item, !item.isActive)}
               aria-label={item.isActive ? t("Deactivate item") : t("Activate item")}
@@ -772,7 +772,7 @@ const ProductsServices = () => {
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
-          </div>
+          </DataTableRowActions>
         );
       },
       enableSorting: false,
@@ -890,7 +890,7 @@ const ProductsServices = () => {
                   "Add your first manual item or pull in a template to start building the store catalog.",
                 )}
                 action={
-                  <div className="flex flex-wrap justify-center gap-2">
+                  <>
                     <Button variant="outline" onClick={() => setTab("templates")}>
                       <BookOpenText className="h-4 w-4" />
                       {t("Template library")}
@@ -899,7 +899,7 @@ const ProductsServices = () => {
                       <Plus className="h-4 w-4" />
                       {t("Add manual item")}
                     </Button>
-                  </div>
+                  </>
                 }
               />
             ) : (

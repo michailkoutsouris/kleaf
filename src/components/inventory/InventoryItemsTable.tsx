@@ -30,7 +30,7 @@ import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InventoryItemActionsDialog } from "@/components/inventory/InventoryItemActionsDialog";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -354,7 +354,7 @@ const InventoryItemsTable = ({
         const item = row.original;
         return (
           // The two frequent actions, then the rest behind More actions.
-          <div className="flex items-center justify-end gap-0.5">
+          <DataTableRowActions>
             <DataTableIconActionButton
               onClick={() => onAdjustStock(item)}
               aria-label={t("Adjust Stock")}
@@ -373,7 +373,7 @@ const InventoryItemsTable = ({
             >
               <MoreHorizontal className="h-4 w-4" />
             </DataTableIconActionButton>
-          </div>
+          </DataTableRowActions>
         );
       },
       size: 112,

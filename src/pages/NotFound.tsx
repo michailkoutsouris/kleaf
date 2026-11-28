@@ -28,7 +28,7 @@ const NotFound = () => {
         <span className="break-all font-mono text-xs">{location.pathname}</span>
       }
       fatalErrorAction={
-        <div className="flex flex-wrap justify-center gap-2">
+        <>
           <Button variant="outline" onClick={() => navigate(-1)}>
             <ArrowLeft />
             {t("Go Back")}
@@ -39,7 +39,7 @@ const NotFound = () => {
               {t("Return to Home")}
             </Link>
           </Button>
-        </div>
+        </>
       }
     />
   );

@@ -17,7 +17,7 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import "@/components/ui/data-table/types";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableNumericText,
   DataTablePlaceholder,
@@ -142,7 +142,7 @@ const CategoriesManager = ({
           const hasItems =
             category.itemCount !== undefined && category.itemCount > 0;
           return (
-            <div className="flex items-center justify-end gap-0.5">
+            <DataTableRowActions>
               <DataTableIconActionButton
                 onClick={() => setCategoryDialog({ open: true, category })}
                 aria-label={t("Edit category")}
@@ -168,7 +168,7 @@ const CategoriesManager = ({
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
-            </div>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,

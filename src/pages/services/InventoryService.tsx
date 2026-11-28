@@ -430,7 +430,7 @@ const InventoryService = () => {
                   "Create your first inventory item to start tracking stock movements.",
                 )}
                 action={
-                  <div className="flex flex-wrap justify-center gap-2">
+                  <>
                     <Button variant="outline" onClick={() => setImportOpen(true)}>
                       <Upload />
                       {t("Import opening stock")}
@@ -439,7 +439,7 @@ const InventoryService = () => {
                       <Plus />
                       {t("Add Item")}
                     </Button>
-                  </div>
+                  </>
                 }
               />
             ) : (

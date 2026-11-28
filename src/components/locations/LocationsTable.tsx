@@ -37,7 +37,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTablePlaceholder,
@@ -238,7 +238,7 @@ const LocationsTable = ({
       id: "actions",
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-0.5">
+        <DataTableRowActions>
           <DataTableIconActionButton
             aria-label={t("Edit location")}
             onClick={() => onEdit(row.original)}
@@ -254,7 +254,7 @@ const LocationsTable = ({
           >
             <Trash2 className="h-4 w-4" />
           </DataTableIconActionButton>
-        </div>
+        </DataTableRowActions>
       ),
       enableSorting: false,
       enableHiding: false,
