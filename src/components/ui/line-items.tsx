@@ -26,6 +26,22 @@ const LineItemRow = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
 );
 LineItemRow.displayName = "LineItemRow";
 
+/**
+ * A line's main fields on one row from a medium width: what it is, the
+ * quantity, two amounts (price, discount), its total and its actions.
+ */
+const LineItemFields = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn("grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_5.5rem_8rem_8rem_6.5rem_auto]", className)}
+    {...props}
+  />
+);
+
+/** The line's icon buttons, level with the controls beside them (under where a label would be). */
+const LineItemActions = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={cn("flex items-center gap-0.5 md:mt-[1.4375rem] md:h-[var(--control-h)]", className)} {...props} />
+);
+
 /** A read-only figure in a line (its total), set like a control so it lines up with the inputs beside it. */
 const LineItemFigure = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
@@ -63,4 +79,4 @@ const LineItemTotalRow = ({
   </div>
 );
 
-export { LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals };
+export { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals };

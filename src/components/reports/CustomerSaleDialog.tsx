@@ -19,7 +19,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel, FieldSection, FieldWarning } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -609,7 +609,7 @@ const CustomerSaleDialog = ({
                   const moreId = `sale-line-more-${index}`;
                   return (
                     <LineItemRow key={index}>
-                      <div className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_5.5rem_8rem_8rem_6.5rem_auto]">
+                      <LineItemFields>
                         <Field>
                           <FieldLabel>
                             {t("Catalog item")} <span className="korvin-dialog-required">*</span>
@@ -697,8 +697,7 @@ const CustomerSaleDialog = ({
                           <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
                           <LineItemFigure>{formatMoney(lineTotal, organizationCurrency)}</LineItemFigure>
                         </Field>
-                        {/* Under the labels, level with the controls. */}
-                        <div className="flex items-center gap-0.5 md:mt-[1.4375rem] md:h-[var(--control-h)]">
+                        <LineItemActions>
                           <Button
                             type="button"
                             variant="ghost"
@@ -722,8 +721,8 @@ const CustomerSaleDialog = ({
                           >
                             <Trash2 />
                           </Button>
-                        </div>
-                      </div>
+                        </LineItemActions>
+                      </LineItemFields>
 
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span className="min-w-0 truncate">{getCatalogHelperText(catalog)}</span>

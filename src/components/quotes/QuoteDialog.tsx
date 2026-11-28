@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
-import { LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -438,7 +438,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                   };
                   return (
                     <LineItemRow key={index}>
-                      <div className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_5.5rem_8rem_8rem_6.5rem_auto]">
+                      <LineItemFields>
                         <Field>
                           <FieldLabel>
                             {t("Catalog item")} <span className="korvin-dialog-required">*</span>
@@ -519,8 +519,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                           <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
                           <LineItemFigure>{money(lineTotals[index].gross)}</LineItemFigure>
                         </Field>
-                        {/* Under the labels, level with the controls. */}
-                        <div className="flex items-center gap-0.5 md:mt-[1.4375rem] md:h-[var(--control-h)]">
+                        <LineItemActions>
                           <Button
                             type="button"
                             variant="ghost"
@@ -543,8 +542,8 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                           >
                             <Trash2 />
                           </Button>
-                        </div>
-                      </div>
+                        </LineItemActions>
+                      </LineItemFields>
 
                       {cat ? (
                         <p className="text-xs text-muted-foreground">
