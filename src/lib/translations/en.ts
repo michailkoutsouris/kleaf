@@ -225,15 +225,7 @@ export const en: Record<string, string> = {
   Version: "Version",
 
   // Display Settings
-  "Display Settings": "Display Settings",
-  "Customize the appearance of the application":
-    "Customize the appearance of the application",
-  Theme: "Theme",
-  Light: "Light",
-  Dark: "Dark",
-  "Choose your preferred color scheme": "Choose your preferred color scheme",
   Language: "Language",
-  "Select your preferred language": "Select your preferred language",
 
   // Cash Variance
   "All time income": "All time income",
@@ -851,8 +843,6 @@ export const en: Record<string, string> = {
   "Sale items": "Sale items",
   "Show details": "Show details",
   "Hide details": "Hide details",
-  "Choose products or services from your catalog. Totals update automatically.":
-    "Choose products or services from your catalog. Totals update automatically.",
   "Add item": "Add item",
   "No catalog entries yet. Create them under Products & Services before recording sales.":
     "No catalog entries yet. Create them under Products & Services before recording sales.",
@@ -1464,7 +1454,6 @@ export const en: Record<string, string> = {
   "Room / resource": "Room / resource",
   "Optional room or resource": "Optional room or resource",
   "Optional bay or lift": "Optional bay or lift",
-  "Vehicle (optional)": "Vehicle (optional)",
   "Link a vehicle if relevant": "Link a vehicle if relevant",
   "Repair Orders": "Repair Orders",
   "Sales Listings": "Sales Listings",
@@ -1499,18 +1488,11 @@ export const en: Record<string, string> = {
   "This removes the generated invoice snapshot. The source transaction stays unchanged.":
     "This removes the generated invoice snapshot. The source transaction stays unchanged.",
   "Send for invoicing": "Send for invoicing",
-  "Confirm the invoice details before generating the saved invoice snapshot.":
-    "Confirm the invoice details before generating the saved invoice snapshot.",
-  "Confirm the sale details before generating the invoice.":
-    "Confirm the sale details before generating the invoice.",
-  "Confirm the rental return details before generating the invoice.":
-    "Confirm the rental return details before generating the invoice.",
   "Invoice created": "Invoice created",
   "The invoice is ready for preview and download.":
     "The invoice is ready for preview and download.",
   "View invoice": "View invoice",
   "Create Invoice": "Create Invoice",
-  "Creating...": "Creating...",
   "Couldn't create invoice": "Couldn't create invoice",
   "Failed to create invoice.": "Failed to create invoice.",
   "Issue date is required.": "Issue date is required.",
@@ -1562,9 +1544,6 @@ export const en: Record<string, string> = {
     "Add your first vehicle to start tracking service history.",
   "No repair orders yet": "No repair orders yet",
   "No appointments yet": "No appointments yet",
-  "No invoicing records yet": "No invoicing records yet",
-  "Add a sales listing or rental agreement to track vehicle revenue.":
-    "Add a sales listing or rental agreement to track vehicle revenue.",
   Petrol: "Petrol",
   Diesel: "Diesel",
   Hybrid: "Hybrid",
@@ -1659,8 +1638,6 @@ export const en: Record<string, string> = {
   "Four-wheel drive (4×4)": "Four-wheel drive (4×4)",
   // Vehicle dialog tabs
   "Service Intervals": "Service Intervals",
-  Header: "Header",
-  "Diagnosis & Notes": "Diagnosis & Notes",
   Acquisition: "Acquisition",
   Schedule: "Schedule",
   // Picker labels and helpers
@@ -1680,14 +1657,7 @@ export const en: Record<string, string> = {
   "Search makes": "Search makes",
   "Search models": "Search models",
   "Free text": "Free text",
-  "Move to": "Move to",
   "Couldn't update": "Couldn't update",
-  "No vehicles match your filters": "No vehicles match your filters",
-  "No repair orders match your filters": "No repair orders match your filters",
-  "No sales listings match your filters":
-    "No sales listings match your filters",
-  "No rental agreements match your filters":
-    "No rental agreements match your filters",
   "Add your first repair order to track parts, labor and totals.":
     "Add your first repair order to track parts, labor and totals.",
   "Add your first appointment to schedule a service slot.":
@@ -1774,7 +1744,6 @@ export const en: Record<string, string> = {
   "Unable to load this section": "Unable to load this section",
   "A connection issue prevented the page from loading. This is usually temporary.":
     "A connection issue prevented the page from loading. This is usually temporary.",
-  "App version": "App version",
   Command: "Command",
   "Command dialog": "Command dialog",
   "Rounded corners": "Rounded corners",
@@ -1801,10 +1770,7 @@ export const en: Record<string, string> = {
     "Inventory changes will appear here as items are received, sold or adjusted.",
   Resources: "Resources",
   Beta: "Beta",
-  Greek: "Greek",
   English: "English",
-  "Greek (Ελληνικά)": "Greek (Ελληνικά)",
-  "LM Korvin logo": "LM Korvin logo",
   All: "All",
   "Search locations...": "Search locations...",
   Reset: "Reset",
@@ -1824,7 +1790,6 @@ export const en: Record<string, string> = {
   Fleet: "Fleet",
   "Workshop jobs": "Workshop jobs",
   "Service bookings": "Service bookings",
-  "Issued documents": "Issued documents",
   "Team roster": "Team roster",
   "Sales ledger": "Sales ledger",
   Period: "Period",
@@ -1962,8 +1927,6 @@ export const en: Record<string, string> = {
     "Add products or services first, then make them available for appointments.",
   "This booking will be permanently deleted.":
     "This booking will be permanently deleted.",
-  "LM Korvin is a business management platform for managing operations, customers, inventory, suppliers, and financial reporting in one workspace.":
-    "LM Korvin is a business management platform for managing operations, customers, inventory, suppliers, and financial reporting in one workspace.",
   m: "m",
   h: "h",
   "Couldn't save": "Couldn't save",
@@ -2159,7 +2122,6 @@ export const en: Record<string, string> = {
   "Choose your business currency.": "Choose your business currency.",
   "Chosen when this business file was created. Its country preset filled in the business currency, taxes and document rules.": "Chosen when this business file was created. Its country preset filled in the business currency, taxes and document rules.",
   "The one currency for every price, total and document in this business file": "The one currency for every price, total and document in this business file",
-  "Application Information": "Application Information",
   "Save details": "Save details",
   "Save account": "Save account",
   "The legal name your business trades under.":
@@ -2175,8 +2137,6 @@ export const en: Record<string, string> = {
   "Your bank's SWIFT code, for transfers from abroad.":
     "Your bank's SWIFT code, for transfers from abroad.",
   "Leave empty to disable approvals.": "Leave empty to disable approvals.",
-  "The build currently running in this browser.":
-    "The build currently running in this browser.",
   "Location is required": "Location is required",
   "Quarter 1": "Quarter 1",
   "Quarter 2": "Quarter 2",
@@ -2639,8 +2599,6 @@ export const en: Record<string, string> = {
   "On premises": "On premises",
   "Delete entry": "Delete entry",
   "Delete entry?": "Delete entry?",
-  "Entry deleted": "Entry deleted",
-  "Couldn't delete the entry": "Couldn't delete the entry",
   Wash: "Wash",
   Parking: "Parking",
   "Not configured": "Not configured",
@@ -3482,4 +3440,40 @@ export const en: Record<string, string> = {
   "Team": "Team",
   "When": "When",
   "appointment topics": "appointment topics",
+  // ── Stage 2, batch 5: Workshop and Settings
+  "Agreements": "Agreements",
+  "Automatic update checks turned off": "Automatic update checks turned off",
+  "Automatic update checks turned on": "Automatic update checks turned on",
+  "Discard changes": "Discard changes",
+  "Documents and taxes": "Documents and taxes",
+  "Engine": "Engine",
+  "Enter the vehicle's plate.": "Enter the vehicle's plate.",
+  "For sale": "For sale",
+  "Handover": "Handover",
+  "Job": "Job",
+  "List a car from your dealer stock with its asking price.": "List a car from your dealer stock with its asking price.",
+  "Local connector turned off": "Local connector turned off",
+  "Local connector turned on": "Local connector turned on",
+  "More options": "More options",
+  "No appointments for this vehicle yet.": "No appointments for this vehicle yet.",
+  "No rental agreements yet": "No rental agreements yet",
+  "No repair orders for this vehicle yet.": "No repair orders for this vehicle yet.",
+  "No sales listings yet": "No sales listings yet",
+  "Order discount": "Order discount",
+  "Pick when the appointment starts.": "Pick when the appointment starts.",
+  "Recovery key and database key": "Recovery key and database key",
+  "Registration": "Registration",
+  "Rent out a car from your rental fleet: its pickup, return and price.": "Rent out a car from your rental fleet: its pickup, return and price.",
+  "Return Time": "Return Time",
+  "Revoke agent grant?": "Revoke agent grant?",
+  "Security and data": "Security and data",
+  "Settings sections": "Settings sections",
+  "Specifications": "Specifications",
+  "The agent can no longer read this business file. To let it back in, create a new grant.": "The agent can no longer read this business file. To let it back in, create a new grant.",
+  "These change or show the keys that open your business file. Each asks for your passphrase first.": "These change or show the keys that open your business file. Each asks for your passphrase first.",
+  "This computer": "This computer",
+  "This vehicle has not been listed for sale.": "This vehicle has not been listed for sale.",
+  "This vehicle has not been rented out yet.": "This vehicle has not been rented out yet.",
+  "Vehicle details": "Vehicle details",
+  "Work": "Work",
 };
