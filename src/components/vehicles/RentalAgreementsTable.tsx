@@ -163,12 +163,7 @@ const RentalAgreementsTable = ({
         accessorFn: (row) =>
           (row.customerPublicId ? customersByPublicId.get(row.customerPublicId)?.full_name : undefined) ?? "",
         header: ({ column }) => <DataTableColumnHeader column={column} label={t("Customer")} />,
-        cell: ({ getValue }) =>
-          getValue<string>() ? (
-            <span className="whitespace-nowrap">{getValue<string>()}</span>
-          ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
-          ),
+        cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder>—</DataTablePlaceholder>,
         meta: { label: t("Customer") },
       },
       {
@@ -305,6 +300,8 @@ const RentalAgreementsTable = ({
     <>
       <DataTable
         table={table}
+        // One line per row: a narrow window scrolls the table sideways instead of wrapping.
+        className="[&_tbody_td]:whitespace-nowrap"
         summaryLabel={t("Rental Agreements")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

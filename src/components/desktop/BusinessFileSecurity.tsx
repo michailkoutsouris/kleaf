@@ -132,7 +132,8 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
   );
 }
 
-function CancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => void; busy?: boolean; label?: string }) {
+// A plain call, not a component: the footer marks its Cancel (Esc) only on a Button element.
+function cancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => void; busy?: boolean; label?: string }) {
   return (
     <Button variant="outline" onClick={onClose} disabled={busy}>
       <X className="h-4 w-4" />
@@ -272,7 +273,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
         />
       </div>
       <FormDialogFooter>
-        <CancelButton onClose={onClose} busy={busy} />
+        {cancelButton({ onClose, busy })}
         <Button onClick={() => void submit()} disabled={!current || !next} loading={busy}>
           <Check className="h-4 w-4" />
           {t("Change passphrase")}
@@ -333,7 +334,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
       >
         <PassphraseField id="recovery-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
         <FormDialogFooter>
-          <CancelButton onClose={onClose} busy={busy} />
+          {cancelButton({ onClose, busy })}
           <Button onClick={() => void issue()} disabled={!passphrase} loading={busy}>
             <KeyRound className="h-4 w-4" />
             {t("Issue new recovery key")}
@@ -351,7 +352,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
     >
       <RecoveryKeyPrintout recoveryKey={recoveryKey} stored={stored} onStoredChange={setStored} />
       <FormDialogFooter>
-        <CancelButton onClose={onClose} busy={busy} />
+        {cancelButton({ onClose, busy })}
         <Button onClick={() => void confirm()} disabled={!stored} loading={busy}>
           <Check className="h-4 w-4" />
           {t("Confirm")}
@@ -400,7 +401,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
           <PassphraseField id="reveal-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
         </div>
         <FormDialogFooter>
-          <CancelButton onClose={onClose} busy={busy} />
+          {cancelButton({ onClose, busy })}
           <Button onClick={() => void reveal()} disabled={!passphrase} loading={busy}>
             <Eye className="h-4 w-4" />
             {t("Reveal key")}
@@ -426,7 +427,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
         <p className="korvin-secret-text text-xs">{`PRAGMA key = "${literal}";`}</p>
       </div>
       <FormDialogFooter>
-        <CancelButton onClose={onClose} label={t("Close")} />
+        {cancelButton({ onClose, label: t("Close") })}
       </FormDialogFooter>
     </FormDialogShell>
   );
@@ -471,7 +472,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
         <PassphraseField id="remember-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
       </div>
       <FormDialogFooter>
-        <CancelButton onClose={onClose} busy={busy} />
+        {cancelButton({ onClose, busy })}
         <Button onClick={() => void turnOn()} disabled={!passphrase} loading={busy}>
           <Check className="h-4 w-4" />
           {t("Turn on")}
