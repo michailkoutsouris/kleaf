@@ -21,7 +21,7 @@ import {
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
@@ -44,7 +44,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
   ArrowRight,
   CheckCircle2,
-  FlowArrow,
+  MoreHorizontal,
   FileText,
   PaperPlaneRight,
   Pencil,
@@ -387,16 +387,9 @@ const QuotesService = () => {
           const quote = row.original;
           const editable = quote.status === "draft" || quote.status === "sent";
           return (
-            <div
-              className="flex items-center justify-end gap-1"
+            <DataTableRowActions
               onClick={(event) => event.stopPropagation()}
             >
-              <DataTableIconActionButton
-                aria-label={t("Quote actions")}
-                onClick={() => setActionsId(quote.id)}
-              >
-                <FlowArrow />
-              </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Edit quote")}
                 disabled={!editable}
@@ -412,7 +405,13 @@ const QuotesService = () => {
               >
                 <Trash2 />
               </DataTableIconActionButton>
-            </div>
+              <DataTableIconActionButton
+                aria-label={t("More actions")}
+                onClick={() => setActionsId(quote.id)}
+              >
+                <MoreHorizontal />
+              </DataTableIconActionButton>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,

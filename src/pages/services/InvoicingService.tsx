@@ -49,7 +49,7 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
@@ -617,7 +617,7 @@ const InvoicingService = () => {
           // A draft goes to the customer once it is issued.
           const draft = invoice.documentNumber == null;
           return (
-            <div className="flex items-center justify-end gap-1" onClick={(event) => event.stopPropagation()}>
+            <DataTableRowActions onClick={(event) => event.stopPropagation()}>
               <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
                 <Eye />
               </DataTableIconActionButton>
@@ -634,7 +634,7 @@ const InvoicingService = () => {
               <DataTableIconActionButton aria-label={t("More actions")} onClick={() => setActionsFor(invoice)}>
                 <MoreHorizontal />
               </DataTableIconActionButton>
-            </div>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,

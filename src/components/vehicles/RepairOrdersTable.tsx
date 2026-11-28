@@ -18,7 +18,7 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -273,7 +273,7 @@ const RepairOrdersTable = ({
           const closed =
             order.status === "invoiced" || order.status === "cancelled";
           return (
-            <div className="flex items-center justify-end gap-1">
+            <DataTableRowActions>
               {!closed && onSendForInvoicing ? (
                 <DataTableIconActionButton
                   aria-label={t("Send for invoicing")}
@@ -299,7 +299,7 @@ const RepairOrdersTable = ({
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
-            </div>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,

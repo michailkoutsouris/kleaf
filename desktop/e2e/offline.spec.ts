@@ -548,7 +548,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
 
     // The customer said yes: the owner accepts the quote with its own action, which records the sale.
     await page.keyboard.press("Escape");
-    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "Quote actions" }).click();
+    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "More actions" }).click();
     const actions = page.getByRole("dialog", { name: /^Quote actions/ });
     await actions.getByRole("radio", { name: /Accept & convert to sale/ }).click();
     await actions.getByRole("button", { name: "Apply" }).click();

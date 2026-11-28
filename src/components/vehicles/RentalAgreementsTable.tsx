@@ -18,7 +18,7 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -248,7 +248,7 @@ const RentalAgreementsTable = ({
           const rental = row.original;
           const closed = rental.agreementStatus === "completed" || rental.agreementStatus === "cancelled";
           return (
-            <div className="flex items-center justify-end gap-1">
+            <DataTableRowActions>
               {!closed ? (
                 <DataTableIconActionButton aria-label={t("Send for invoicing")} tone="accent" onClick={() => onClose(rental)}>
                   <Invoice className="h-4 w-4" />
@@ -265,7 +265,7 @@ const RentalAgreementsTable = ({
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
-            </div>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,

@@ -28,7 +28,7 @@ const stock = async (id: string) => ((await rpc("inventory.getInventoryItem", { 
 
 /** Picks `action` in the order's actions dialog and applies it; returns the dialog. */
 async function orderAction(action: string) {
-  await row("Acme Parts").getByRole("button", { name: "Order actions" }).click();
+  await row("Acme Parts").getByRole("button", { name: "More actions" }).click();
   const actions = page.getByRole("dialog", { name: /^Order actions/ });
   await actions.getByRole("radio", { name: new RegExp(action) }).click();
   await actions.getByRole("button", { name: "Apply" }).click();

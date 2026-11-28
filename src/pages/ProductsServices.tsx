@@ -533,7 +533,7 @@ const ProductsServices = () => {
       id: "actions",
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-1">
+        <DataTableRowActions>
           <Button
             size="sm"
             variant="outline"
@@ -542,7 +542,7 @@ const ProductsServices = () => {
             <Plus className="h-4 w-4" />
             {t("Add")}
           </Button>
-        </div>
+        </DataTableRowActions>
       ),
       enableSorting: false,
       enableHiding: false,

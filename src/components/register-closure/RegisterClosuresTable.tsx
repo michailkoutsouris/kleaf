@@ -29,6 +29,7 @@ import { DataTableZeroState } from "@/components/ui/data-table-state";
 import {
   DataTableActionsCell,
   DataTableIconActionButton,
+  DataTableRowActions,
 } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -413,8 +414,7 @@ const RegisterClosuresTable = ({
       id: "actions",
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => (
-        <div
-          className="flex items-center justify-end gap-1"
+        <DataTableRowActions
           onClick={(event) => event.stopPropagation()}
         >
           <DataTableIconActionButton
@@ -430,7 +430,7 @@ const RegisterClosuresTable = ({
           >
             <Trash2 />
           </DataTableIconActionButton>
-        </div>
+        </DataTableRowActions>
       ),
       enableSorting: false,
       enableHiding: false,

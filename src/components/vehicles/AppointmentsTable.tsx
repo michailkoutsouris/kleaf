@@ -12,7 +12,7 @@ import {
 import { ArrowRightCircle, Pencil, Trash2 } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -296,7 +296,7 @@ const AppointmentsTable = ({
             appointment.status === "no_show";
           const acting = actingId === appointment.publicId;
           return (
-            <div className="flex items-center justify-end gap-1">
+            <DataTableRowActions>
               {/* The one way an appointment becomes a repair order. */}
               {!closed &&
               appointment.vehiclePublicId &&
@@ -323,7 +323,7 @@ const AppointmentsTable = ({
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
-            </div>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,

@@ -42,7 +42,7 @@ import {
   PurchaseOrderStatusBadge,
   purchaseOrderStatusLabel,
 } from "@/components/purchase-orders/purchase-order-ui";
-import { FlowArrow, PackageCheck, Pencil } from "@/components/ui/phosphor-icons";
+import { MoreHorizontal, PackageCheck, Pencil } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -535,10 +535,10 @@ const PurchaseOrdersTable = ({
                 <Pencil className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
-                aria-label={t("Order actions")}
+                aria-label={t("More actions")}
                 onClick={() => setActionsId(order.id)}
               >
-                <FlowArrow className="h-4 w-4" />
+                <MoreHorizontal className="h-4 w-4" />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

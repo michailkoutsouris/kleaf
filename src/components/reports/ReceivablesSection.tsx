@@ -15,7 +15,7 @@ import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialo
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import "@/components/ui/data-table/types";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { Dialog } from "@/components/ui/dialog";
 import {
   DataTableAmountText,
@@ -156,7 +156,7 @@ export function ReceivablesSection({
       id: "actions",
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-1">
+        <DataTableRowActions>
           <DataTableIconActionButton
             aria-label={t("Payment reminder")}
             disabled={!row.original.customerPublicId}
@@ -167,7 +167,7 @@ export function ReceivablesSection({
           >
             <Mail />
           </DataTableIconActionButton>
-        </div>
+        </DataTableRowActions>
       ),
       enableSorting: false,
       enableHiding: false,

@@ -19,7 +19,7 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -250,8 +250,7 @@ const VehiclesTable = ({
         header: () => <span className="sr-only">{t("Actions")}</span>,
         cell: ({ row }) => (
           // Always-visible action buttons — never a dots menu.
-          <div
-            className="flex items-center justify-end gap-1"
+          <DataTableRowActions
             onClick={(event) => event.stopPropagation()}
           >
             <DataTableIconActionButton
@@ -267,7 +266,7 @@ const VehiclesTable = ({
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
-          </div>
+          </DataTableRowActions>
         ),
         enableSorting: false,
         enableHiding: false,

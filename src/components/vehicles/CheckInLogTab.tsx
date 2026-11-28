@@ -18,7 +18,7 @@ import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-p
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -290,7 +290,7 @@ export function CheckInLogTab({
       cell: ({ row }) => {
         const entry = row.original;
         return (
-          <div className="flex items-center justify-end gap-1">
+          <DataTableRowActions>
             <DataTableIconActionButton
               aria-label={t("Check out")}
               disabled={entry.checkedOutAt != null}
@@ -305,7 +305,7 @@ export function CheckInLogTab({
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
-          </div>
+          </DataTableRowActions>
         );
       },
       enableSorting: false,

@@ -62,7 +62,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
@@ -512,20 +512,15 @@ const CustomersTable = ({
       cell: ({ row }) => {
         const customer = row.original;
         return (
-          <div
-            className="flex items-center justify-end gap-0.5"
-            onClick={(event) => event.stopPropagation()}
-          >
+          <DataTableRowActions onClick={(event) => event.stopPropagation()}>
             <DataTableIconActionButton
               onClick={() => setHistoryCustomer(customer)}
-              title={t("Purchase History")}
               aria-label={t("Purchase History")}
             >
               <ShoppingCart className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               onClick={() => onEdit(customer)}
-              title={t("Edit customer")}
               aria-label={t("Edit customer")}
             >
               <Pencil className="h-4 w-4" />
@@ -533,12 +528,11 @@ const CustomersTable = ({
             <DataTableIconActionButton
               tone="danger"
               onClick={() => handleDelete(customer)}
-              title={t("Delete customer")}
               aria-label={t("Delete customer")}
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
-          </div>
+          </DataTableRowActions>
         );
       },
       enableSorting: false,
