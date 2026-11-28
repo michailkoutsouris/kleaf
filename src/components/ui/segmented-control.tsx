@@ -118,7 +118,9 @@ export function SegmentedControl<T extends string>({
     <div
       ref={controlRef}
       className={cn(
-        "relative inline-flex items-center gap-0.5 rounded-lg bg-secondary/50 p-0.5",
+        // A solid track and an edged indicator, so the choice reads on a white dialog
+        // as well as on the canvas: unselected labels 4.5:1, the indicator's edge 3:1.
+        "relative inline-flex items-center gap-0.5 rounded-lg bg-secondary p-0.5",
         square && "h-[var(--control-h)]",
         className,
       )}
@@ -127,7 +129,7 @@ export function SegmentedControl<T extends string>({
     >
       <motion.span
         aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-0 z-0 rounded-md bg-background shadow-sm"
+        className="pointer-events-none absolute left-0 top-0 z-0 rounded-md border border-muted-foreground bg-card shadow-xs"
         initial={false}
         animate={indicatorTarget}
         transition={

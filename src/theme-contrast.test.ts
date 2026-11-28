@@ -67,4 +67,9 @@ describe.each(Object.entries(themes))("text in the %s theme", (_, theme) => {
   ])("%s meets WCAG AA contrast", (_, text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
   });
+
+  // Non-text contrast (WCAG 1.4.11): what marks the selected segment.
+  it("the segmented control's selected edge stands out from its track", () => {
+    expect(contrast(colour(theme, "muted-foreground"), colour(theme, "secondary"))).toBeGreaterThanOrEqual(3);
+  });
 });
