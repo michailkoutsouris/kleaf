@@ -880,7 +880,7 @@ const ProductsServices = () => {
           </TabsList>
 
           <TabsContent value="catalog" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Items you sell")} />
+            {/* No section label here: the tab already names the list. */}
             {catalogServerError && catalog.length > 0 ? <StaleDataNotice /> : null}
             {hasResolvedCatalog && catalog.length === 0 ? (
               <DataTableZeroState

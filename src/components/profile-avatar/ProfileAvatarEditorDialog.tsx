@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ImageOff, ImageUp, Loader2, Upload, X } from "@/components/ui/phosphor-icons";
+import { ImageOff, ImageUp, Upload, X } from "@/components/ui/phosphor-icons";
 
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Slider } from "@/components/ui/slider";
+import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { type LocalAvatarKind } from "@/lib/local-media";
@@ -243,124 +244,125 @@ export function ProfileAvatarEditorDialog({
     );
   };
 
+  const uploadButton = (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={() => fileInputRef.current?.click()}
+      loading={isLoadingSource}
+      disabled={isSaving}
+    >
+      <Upload />
+      {source ? t("Choose another image") : t("Upload image")}
+    </Button>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <FormDialogShell contentClassName="max-w-xl" title={title}>
-        <div className="space-y-5">
-          <div className="space-y-5">
-            <div className="relative flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-secondary/40 p-6 sm:min-h-[20rem]">
-              {!source ? (
-                <p className="relative z-10 flex flex-col items-center gap-3 text-center text-sm text-muted-foreground">
-                  <ImageOff className="h-10 w-10" aria-hidden="true" />
-                  <span>{t("No image uploaded yet")}</span>
-                </p>
-              ) : null}
-              {source ? (
-                <div
-                  ref={previewRef}
-                  className="relative max-w-full touch-none cursor-grab overflow-hidden rounded-lg border-4 border-white bg-background shadow-[0_0_0_1px_hsl(var(--foreground)_/_0.16),0_18px_60px_hsl(var(--foreground)_/_0.28)] active:cursor-grabbing"
+        <div className="space-y-4">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={handleFileChange}
+          />
+
+          {/* The stage: the picture under its round crop, or the invitation to choose one. */}
+          <div className="relative flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-secondary/40 p-6 sm:min-h-[20rem]">
+            {!source ? (
+              <EmptyState
+                density="compact"
+                icon={<ImageOff aria-hidden="true" />}
+                title={t("No image uploaded yet")}
+                description={t("PNG, JPEG or WebP. You place the round crop after choosing it.")}
+                action={uploadButton}
+              />
+            ) : (
+              <div
+                ref={previewRef}
+                className="relative max-w-full touch-none cursor-grab overflow-hidden rounded-lg border border-border-strong bg-background active:cursor-grabbing"
+                style={{
+                  width: plannedPreviewSize
+                    ? `${plannedPreviewSize.width}px`
+                    : `${AVATAR_PREVIEW_SIZE}px`,
+                  aspectRatio: `${source.width} / ${source.height}`,
+                }}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                onWheel={handleWheel}
+              >
+                <img
+                  src={source.objectUrl}
+                  alt=""
+                  className="h-full w-full select-none"
+                  draggable={false}
                   style={{
-                    width: plannedPreviewSize
-                      ? `${plannedPreviewSize.width}px`
-                      : `${AVATAR_PREVIEW_SIZE}px`,
-                    aspectRatio: `${source.width} / ${source.height}`,
+                    transform: `translate(${crop.offsetX}px, ${crop.offsetY}px) scale(${crop.zoom})`,
                   }}
-                  onPointerDown={handlePointerDown}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerUp}
-                  onPointerCancel={handlePointerUp}
-                  onWheel={handleWheel}
-                >
-                  <img
-                    src={source.objectUrl}
-                    alt=""
-                    className="h-full w-full select-none"
-                    draggable={false}
-                    style={{
-                      transform: `translate(${crop.offsetX}px, ${crop.offsetY}px) scale(${crop.zoom})`,
-                    }}
-                    referrerPolicy="no-referrer"
-                  />
-                  <div
-                    className="pointer-events-none absolute left-1/2 top-1/2 rounded-full shadow-[0_0_0_999px_hsl(var(--background)_/_0.38)] ring-1 ring-inset ring-white/80"
-                    style={{
-                      width: `${previewGeometry.cropSize}px`,
-                      height: `${previewGeometry.cropSize}px`,
-                      transform: "translate(-50%, -50%)",
-                    }}
-                  >
-                    <div className="absolute left-0 top-0 h-6 w-6 border-l-4 border-t-4 border-white" />
-                    <div className="absolute right-0 top-0 h-6 w-6 border-r-4 border-t-4 border-white" />
-                    <div className="absolute bottom-0 left-0 h-6 w-6 border-b-4 border-l-4 border-white" />
-                    <div className="absolute bottom-0 right-0 h-6 w-6 border-b-4 border-r-4 border-white" />
-                  </div>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="min-w-0 space-y-4">
-              <div className="grid gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="sr-only"
-                  onChange={handleFileChange}
+                  referrerPolicy="no-referrer"
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full justify-center"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isLoadingSource || isSaving}
-                >
-                  <Upload className="h-4 w-4" />
-                  {t("Upload image")}
-                </Button>
+                {/* What falls outside the circle is veiled; the circle is what is saved. */}
+                <div
+                  className="pointer-events-none absolute left-1/2 top-1/2 rounded-full shadow-[0_0_0_999px_hsl(var(--background)_/_0.55)] border border-white/80"
+                  style={{
+                    width: `${previewGeometry.cropSize}px`,
+                    height: `${previewGeometry.cropSize}px`,
+                    transform: "translate(-50%, -50%)",
+                  }}
+                />
               </div>
-
-
-              {source ? (
-                <>
-                  <Field>
-                    <FieldLabel htmlFor="avatar-zoom">{t("Zoom")}</FieldLabel>
-                    <div className="korvin-field-control flex items-center gap-3 rounded-md border border-input bg-input px-3 py-3">
-                      <Slider
-                        id="avatar-zoom"
-                        min={MIN_ZOOM}
-                        max={MAX_ZOOM}
-                        step={0.01}
-                        value={[crop.zoom]}
-                        onValueChange={([value]) =>
-                          setCrop((current) =>
-                            clampAvatarCropToPreview(
-                              {
-                                ...current,
-                                zoom: clampZoom(value ?? current.zoom),
-                              },
-                              previewGeometry,
-                            ),
-                          )
-                        }
-                        aria-label={t("Zoom")}
-                        disabled={isSaving}
-                      />
-                      <span className="w-11 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
-                        {Math.round(crop.zoom * 100)}%
-                      </span>
-                    </div>
-                  </Field>
-
-                  <div className="rounded-md border border-border bg-secondary/25 px-3 py-2 text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">
-                      {source.width} x {source.height}
-                    </span>{" "}
-                    {source.name ? <span>{source.name}</span> : null}
-                  </div>
-                </>
-              ) : null}
-            </div>
+            )}
           </div>
+
+          {source ? (
+            <>
+              <Field>
+                <FieldLabel htmlFor="avatar-zoom">{t("Zoom")}</FieldLabel>
+                <div className="flex h-[var(--control-h)] items-center gap-3">
+                  <Slider
+                    id="avatar-zoom"
+                    min={MIN_ZOOM}
+                    max={MAX_ZOOM}
+                    step={0.01}
+                    value={[crop.zoom]}
+                    onValueChange={([value]) =>
+                      setCrop((current) =>
+                        clampAvatarCropToPreview(
+                          {
+                            ...current,
+                            zoom: clampZoom(value ?? current.zoom),
+                          },
+                          previewGeometry,
+                        ),
+                      )
+                    }
+                    aria-label={t("Zoom")}
+                    disabled={isSaving}
+                  />
+                  <span className="w-11 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
+                    {Math.round(crop.zoom * 100)}%
+                  </span>
+                </div>
+                <FieldHint>{t("Drag the picture to place it; scroll or use the slider to zoom.")}</FieldHint>
+              </Field>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <FieldHint className="min-w-0 truncate">
+                  <span className="font-mono text-foreground">
+                    {source.width} x {source.height}
+                  </span>
+                  {source.name ? <> · {source.name}</> : null}
+                </FieldHint>
+                {uploadButton}
+              </div>
+            </>
+          ) : null}
         </div>
 
         <FormDialogFooter>
@@ -370,20 +372,17 @@ export function ProfileAvatarEditorDialog({
             onClick={() => onOpenChange(false)}
             disabled={isSaving}
           >
-            <X className="h-4 w-4" />
+            <X />
             {t("Cancel")}
           </Button>
           <Button
             type="button"
             onClick={handleSave}
-            disabled={!source || isLoadingSource || isSaving}
+            loading={isSaving}
+            disabled={!source || isLoadingSource}
           >
-            {isSaving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <ImageUp className="h-4 w-4" />
-            )}
-            {isSaving ? t("Saving...") : t("Save photo")}
+            <ImageUp />
+            {t("Save photo")}
           </Button>
         </FormDialogFooter>
       </FormDialogShell>
