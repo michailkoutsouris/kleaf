@@ -68,8 +68,6 @@ type DraftSaleItem = {
   lots: Array<{ lotNumber: string; quantity: string }>;
   /** The line's tax group and note are shown (they are folded away until asked for, or already set). */
   showMore: boolean;
-  /** The item's name as the sale saved it, for an item the catalog no longer lists. */
-  savedName?: string;
 };
 
 /** What is wrong with the form, by field: "items", or a line's field as `${index}.${field}`. */
@@ -189,7 +187,6 @@ const CustomerSaleDialog = ({
           lots: (item.lots ?? []).map((lot) => ({ lotNumber: lot.lotNumber, quantity: String(lot.quantity) })),
           // A line saved with a note opens showing it (its tax group is in the line's caption).
           showMore: Boolean(item.notes),
-          savedName: item.name,
         }));
         setItemRows(mappedItems);
       } else {
@@ -629,10 +626,6 @@ const CustomerSaleDialog = ({
                               <SelectValue placeholder={t("Select item")} />
                             </SelectTrigger>
                             <SelectContent>
-                              {/* A saved line whose item the catalog no longer lists still names it. */}
-                              {row.catalogItemId && !catalog && !catalogLoading ? (
-                                <SelectItem value={row.catalogItemId}>{row.savedName || row.catalogItemId}</SelectItem>
-                              ) : null}
                               {catalogItems.map((item) => (
                                 <SelectItem key={item.id} value={item.id.toString()}>
                                   {item.customName}
