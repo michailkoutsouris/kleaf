@@ -14,7 +14,7 @@ import { Pencil, Wallet, Trash2 } from "@/components/ui/phosphor-icons";
 import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
 import { BillStatusBadge, ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
@@ -327,10 +327,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         cell: ({ row }) => {
           const bill = row.original;
           return (
-            <div
-              className="flex items-center justify-end gap-0.5"
-              onClick={(event) => event.stopPropagation()}
-            >
+            <DataTableRowActions onClick={(event) => event.stopPropagation()}>
               <DataTableIconActionButton
                 onClick={() => setActionsBillId(bill.id)}
                 aria-label={t("Manage payment")}
@@ -347,7 +344,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
               >
                 <Trash2 className="h-4 w-4" />
               </DataTableIconActionButton>
-            </div>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,

@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-table";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import {
@@ -519,10 +519,7 @@ const PurchaseOrdersTable = ({
           // Three at most: the frequent one (receiving), editing, and the
           // dialog that holds every other step. A click on the row views it.
           return (
-            <div
-              className="flex items-center justify-end gap-0.5"
-              onClick={(event) => event.stopPropagation()}
-            >
+            <DataTableRowActions onClick={(event) => event.stopPropagation()}>
               <DataTableIconActionButton
                 aria-label={t("Receive items")}
                 disabled={!canReceive(order)}
@@ -543,7 +540,7 @@ const PurchaseOrdersTable = ({
               >
                 <FlowArrow className="h-4 w-4" />
               </DataTableIconActionButton>
-            </div>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,
