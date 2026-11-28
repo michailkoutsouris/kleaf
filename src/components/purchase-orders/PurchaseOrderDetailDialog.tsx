@@ -17,7 +17,7 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { FactList } from "@/components/ui/page-header";
-import { PricingSummary } from "@/components/ui/pricing-summary";
+import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -242,16 +242,15 @@ export function PurchaseOrderDetailDialog({
               </TableBody>
             </Table>
           )}
-          <PricingSummary
-            currency={view.currency}
-            rows={[
-              { label: t("Subtotal"), value: view.subtotal },
-              { label: t("Tax"), value: view.taxAmount },
-              { label: t("Shipping"), value: view.shippingCost ?? 0 },
-              { label: t("Discount"), value: view.discountAmount ?? 0, negative: true },
-            ]}
-            total={view.total}
-          />
+          <LineItemTotals>
+            <LineItemTotalRow label={t("Subtotal")} value={money(view.subtotal)} />
+            <LineItemTotalRow label={t("Tax")} value={money(view.taxAmount)} />
+            {view.shippingCost ? <LineItemTotalRow label={t("Shipping")} value={money(view.shippingCost)} /> : null}
+            {view.discountAmount ? (
+              <LineItemTotalRow label={t("Discount")} value={`-${money(view.discountAmount)}`} />
+            ) : null}
+            <LineItemTotalRow total label={t("Total")} value={money(view.total)} />
+          </LineItemTotals>
         </FieldSection>
 
         {view.notes ? (

@@ -8,7 +8,7 @@ import {
   DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -65,7 +65,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   const [saving, setSaving] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ supplier?: string; amount?: string; date?: string }>({});
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
 
@@ -92,8 +92,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     setBillDate(businessToday());
   }, [bill, open]);
 
-  const handleSaveBill = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleSaveBill = async () => {
     const amt = sanitizeNumber(amount);
     const refused = {
       supplier: supplierId ? undefined : t("Supplier is required"),
@@ -221,8 +220,9 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
         contentClassName="max-w-2xl"
         title={bill ? t("Edit Bill") : t("Add Bill")}
       >
-        {/* noValidate: the fields report their own errors, in the interface language. */}
-        <form ref={formRef} onSubmit={handleSaveBill} noValidate>
+        {/* Not a <form>: the supplier options can load after the dialog opens, and a
+            form's native mirror of the select would reset the saved supplier. */}
+        <div ref={formRef}>
           <FieldSection title={t("Details")}>
             <Field>
               <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="korvin-dialog-required">*</span></FieldLabel>
@@ -305,25 +305,21 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               </div>
             </div>
             {bill?.hasItemLines ? (
-              <p id="amount-help" className="text-xs text-muted-foreground">
-                {t(
-                  "Amount is managed from Suppliers & Orders for item-based orders.",
-                )}
-              </p>
+              <FieldHint id="amount-help">
+                {t("Amount is managed from Suppliers & Orders for item-based orders.")}
+              </FieldHint>
             ) : null}
           </FieldSection>
 
           {bill ? null : (
             <FieldSection title={t("Payment")}>
-              <Field className="flex-row items-center justify-between gap-4">
-                <div className="min-w-0 space-y-0.5">
-                  <FieldLabel htmlFor="bill-paid" className="cursor-pointer">{t("Mark as paid")}</FieldLabel>
-                  <p id="bill-paid-help" className="text-xs text-muted-foreground">
-                    {t("Turn on for a bill you have already paid in full. Leave off to track it as unpaid.")}
-                  </p>
-                </div>
-                <Switch id="bill-paid" checked={paidNow} onCheckedChange={setPaidNow} aria-describedby="bill-paid-help" />
-              </Field>
+              <FieldToggle
+                htmlFor="bill-paid"
+                label={t("Mark as paid")}
+                description={t("Turn on for a bill you have already paid in full. Leave off to track it as unpaid.")}
+              >
+                <Switch id="bill-paid" checked={paidNow} onCheckedChange={setPaidNow} />
+              </FieldToggle>
             </FieldSection>
           )}
 
@@ -337,12 +333,12 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" loading={saving}>
+            <Button type="button" onClick={() => void handleSaveBill()} loading={saving}>
               {bill ? <Save /> : <Plus />}
               {bill ? t("Update Bill") : t("Add Bill")}
             </Button>
           </FormDialogFooter>
-        </form>
+        </div>
       </FormDialogShell>
     </DialogSidecarHost>
   );
