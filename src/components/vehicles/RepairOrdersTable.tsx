@@ -56,6 +56,8 @@ interface RepairOrdersTableProps {
   onChanged?: () => void;
   /** One vehicle's orders on its own page: no vehicle columns, toolbar or pager. */
   related?: boolean;
+  /** The line shown when there are no rows (a related list). */
+  emptyLabel?: string;
 }
 
 const RepairOrdersTable = ({
@@ -65,6 +67,7 @@ const RepairOrdersTable = ({
   onSendForInvoicing,
   onChanged,
   related = false,
+  emptyLabel,
 }: RepairOrdersTableProps) => {
   const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
@@ -334,6 +337,7 @@ const RepairOrdersTable = ({
         summaryLabel={t("Repair Orders")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}
+        emptyContent={emptyLabel}
       >
         {related ? null : <DataTableToolbar table={table} />}
       </DataTable>

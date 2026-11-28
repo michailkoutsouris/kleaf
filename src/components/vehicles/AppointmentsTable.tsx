@@ -54,6 +54,8 @@ interface AppointmentsTableProps {
   onChanged?: () => void;
   /** One vehicle's appointments on its own page: no vehicle columns, toolbar or pager. */
   related?: boolean;
+  /** The line shown when there are no rows (a related list). */
+  emptyLabel?: string;
 }
 
 const AppointmentsTable = ({
@@ -62,6 +64,7 @@ const AppointmentsTable = ({
   onEdit,
   onChanged,
   related = false,
+  emptyLabel,
 }: AppointmentsTableProps) => {
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
@@ -357,6 +360,7 @@ const AppointmentsTable = ({
         summaryLabel={t("appointments")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}
+        emptyContent={emptyLabel}
       >
         {related ? null : <DataTableToolbar table={table} />}
       </DataTable>
