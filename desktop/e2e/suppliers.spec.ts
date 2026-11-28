@@ -28,12 +28,10 @@ async function addSupplier(page: Page, supplier: { name: string; type?: string; 
     await page.getByRole("option", { name: supplier.type }).click();
   }
   if (supplier.email || supplier.address) {
-    await dialog.getByRole("tab", { name: "Contact" }).click();
     if (supplier.email) await dialog.getByRole("textbox", { name: "Email" }).fill(supplier.email);
     if (supplier.address) await dialog.getByRole("textbox", { name: "Address" }).fill(supplier.address);
   }
   if (supplier.contact) {
-    await dialog.getByRole("tab", { name: /People/ }).click();
     await dialog.getByRole("button", { name: "Add Contact" }).click();
     await dialog.getByPlaceholder("Contact name").fill(supplier.contact);
   }
@@ -63,7 +61,6 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
     contact: "Bob Papas",
   });
   await addSupplier(page, { name: "Beta Oils" });
-  await page.getByRole("button", { name: "Show as table" }).click();
   await expect(row(page, "Acme Parts")).toBeVisible();
   await expect(row(page, "Beta Oils")).toBeVisible();
 
@@ -99,7 +96,6 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   await expect(page.getByText("Bob Papas").first()).toBeVisible();
 
   await goTo(page, "/operations/suppliers-orders");
-  await page.getByRole("button", { name: "Show as table" }).click();
   const suppliers: Array<{ id: string; name: string }> = await page.evaluate(() =>
     fetch("/api/rpc/inventory.listInventorySuppliers", { method: "POST", body: "{}" }).then((r) => r.json()),
   );

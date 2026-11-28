@@ -1,40 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import {
-  ChevronDown,
-  ChevronUp,
-  Plus,
-  Receipt,
-  RefreshCw,
-  Save,
-  Trash2,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { ChevronDown, Plus, RefreshCw, Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
+import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
   SelectContent,
@@ -44,15 +27,17 @@ import {
 } from "@/components/ui/select";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
-import { DataTableAmountText } from "@/components/ui/data-table-content";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableAmountText, DataTableDateText, DataTablePrimaryText } from "@/components/ui/data-table-content";
 import "@/components/ui/data-table/types";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import {
   deleteRecurringExpense,
   generateRecurringExpenseBill,
@@ -105,9 +90,14 @@ export default function RecurringExpensesPanel({
   const [nextDueDate, setNextDueDate] = useState("");
   const [supplierId, setSupplierId] = useState<string>(NO_SUPPLIER);
   const [saving, setSaving] = useState(false);
+  // Shown under the field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<{ name?: string; date?: string }>({});
+  const formRef = useRef<HTMLDivElement>(null);
+  const [deleting, setDeleting] = useState<RecurringExpenseRecord | null>(null);
 
   const openCreate = () => {
     setEditing(null);
+    setErrors({});
     setName("");
     setAmount("");
     setCadence("monthly");
@@ -117,6 +107,7 @@ export default function RecurringExpensesPanel({
   };
   const openEdit = (e: RecurringExpenseRecord) => {
     setEditing(e);
+    setErrors({});
     setName(e.name);
     setAmount(String(e.amount));
     setCadence(e.cadence);
@@ -126,8 +117,13 @@ export default function RecurringExpensesPanel({
   };
 
   const handleSave = async () => {
-    if (!name.trim() || !nextDueDate) {
-      toast({ title: t("Validation error"), description: t("Name and next due date are required"), variant: "destructive" });
+    const refused = {
+      name: name.trim() ? undefined : t("Name is required"),
+      date: nextDueDate ? undefined : t("Next due date is required"),
+    };
+    setErrors(refused);
+    if (refused.name || refused.date) {
+      formRef.current?.querySelector<HTMLElement>(refused.name ? "#recurring-name" : "#recurring-due button")?.focus();
       return;
     }
     setSaving(true);
@@ -208,7 +204,7 @@ export default function RecurringExpensesPanel({
           <DataTableColumnHeader column={column} label={t("Name")} />
         ),
         cell: ({ row }) => (
-          <span className="font-medium">{row.original.name}</span>
+          <DataTablePrimaryText data-row-primary>{row.original.name}</DataTablePrimaryText>
         ),
         enableSorting: false,
         enableHiding: false,
@@ -250,7 +246,7 @@ export default function RecurringExpensesPanel({
         ),
         cell: ({ row }) => (
           <span className="flex items-center gap-2">
-            {formatDate(row.original.nextDueDate)}
+            <DataTableDateText>{formatDate(row.original.nextDueDate)}</DataTableDateText>
             {row.original.nextDueDate <= today ? (
               <Badge variant="warning">{t("Due now")}</Badge>
             ) : null}
@@ -266,31 +262,27 @@ export default function RecurringExpensesPanel({
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => {
         const expense = row.original;
-        const due = expense.nextDueDate <= today;
         return (
           // Its buttons act on the row; they don't also open it for editing.
-          <div
-            className="flex items-center justify-end gap-1.5"
-            onClick={(event) => event.stopPropagation()}
-          >
+          <DataTableRowActions className="gap-1.5" onClick={(event) => event.stopPropagation()}>
             <Button
-              variant={due ? "default" : "outline"}
+              variant="outline"
               size="sm"
-              disabled={busyId === expense.id}
+              loading={busyId === expense.id}
               onClick={() => handleGenerate(expense)}
             >
-              <RefreshCw className="mr-1 h-3.5 w-3.5" />
+              <RefreshCw />
               {t("Create bill")}
             </Button>
             <DataTableIconActionButton
               tone="danger"
               aria-label={t("Delete")}
               disabled={busyId === expense.id}
-              onClick={() => handleDelete(expense)}
+              onClick={() => setDeleting(expense)}
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
-          </div>
+          </DataTableRowActions>
         );
       },
       enableSorting: false,
@@ -308,114 +300,145 @@ export default function RecurringExpensesPanel({
     getCoreRowModel: getCoreRowModel(),
   });
 
+  const dueCount = expenses.filter((e) => e.nextDueDate <= today).length;
+  const regionId = "recurring-expenses-list";
+
   return (
-    <div className="space-y-3">
-      <Collapsible open={sectionOpen} onOpenChange={setSectionOpen}>
-        <Card>
-          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Receipt className="h-5 w-5 text-primary" />
-                {t("Recurring expenses")}
-              </CardTitle>
-              <CardDescription className="font-body">
-                {t("Rent, utilities, subscriptions — generate each period's bill in one click.")}
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-2 sm:shrink-0">
-              <Button variant="outline" onClick={openCreate}>
-                <Plus className="mr-1.5 h-4 w-4" />
-                {t("Add recurring expense")}
-              </Button>
-              <CollapsibleTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-center px-0 sm:w-[var(--control-h)] sm:min-w-[var(--control-h)] sm:shrink-0"
-                  aria-label={
-                    sectionOpen
-                      ? t("Collapse recurring expenses")
-                      : t("Expand recurring expenses")
-                  }
-                >
-                  {sectionOpen ? (
-                    <ChevronUp className="h-5 w-5" />
-                  ) : (
-                    <ChevronDown className="h-5 w-5" />
-                  )}
-                </Button>
-              </CollapsibleTrigger>
-            </div>
-          </CardHeader>
-          <CollapsibleContent asChild>
-            <CardContent className="space-y-4">
-      {expenses.length === 0 ? (
-        <p className="rounded-md border border-border bg-secondary/20 px-3 py-4 text-sm text-muted-foreground">
-          {t("No recurring expenses yet.")}
-        </p>
-      ) : (
-        <DataTable
-          table={table}
-          className="gap-0"
-          hidePagination
-          onRowClick={(expense) => openEdit(expense)}
-        />
+    <>
+      {/* Used now and then: one quiet line over the ledger that says what is
+          due, and opens on the list when something is. */}
+      <Card>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left"
+            aria-expanded={sectionOpen}
+            aria-controls={regionId}
+            onClick={() => setSectionOpen((current) => !current)}
+          >
+            <ChevronDown
+              aria-hidden
+              className={cn(
+                "size-4 shrink-0 text-muted-foreground transition-transform duration-fast ease-korvin",
+                !sectionOpen && "-rotate-90",
               )}
-            </CardContent>
-          </CollapsibleContent>
-        </Card>
-      </Collapsible>
+            />
+            <span className="text-[0.8125rem] font-semibold">{t("Recurring expenses")}</span>
+            {dueCount > 0 ? (
+              <Badge variant="warning" icon={null}>
+                {t("{{count}} due").replace("{{count}}", String(dueCount))}
+              </Badge>
+            ) : data !== undefined ? (
+              <span className="truncate text-[0.8125rem] text-muted-foreground">
+                {expenses.length === 0
+                  ? t("Rent, utilities, subscriptions: create each period's bill in one click.")
+                  : t("{{count}} set up, none due").replace("{{count}}", String(expenses.length))}
+              </span>
+            ) : null}
+          </button>
+          <Button variant="outline" size="sm" onClick={openCreate}>
+            <Plus />
+            {t("Add recurring expense")}
+          </Button>
+        </div>
+        <CollapsibleRegion open={sectionOpen}>
+          <div id={regionId} className="border-t border-border p-3">
+            {data === undefined ? (
+              <div aria-busy="true" className="space-y-2 p-1">
+                <Skeleton className="h-3 w-64" />
+                <Skeleton className="h-3 w-48" />
+              </div>
+            ) : expenses.length === 0 ? (
+              <p className="px-1 py-2 text-[0.8125rem] text-muted-foreground">{t("No recurring expenses yet.")}</p>
+            ) : (
+              <DataTable
+                table={table}
+                hidePagination
+                pendingRowIds={busyId ? new Set([busyId]) : undefined}
+                onRowClick={(expense) => openEdit(expense)}
+              />
+            )}
+          </div>
+        </CollapsibleRegion>
+      </Card>
+
+      <DeleteConfirmDialog
+        open={deleting !== null}
+        title={t("Delete recurring expense?")}
+        description={t("No more bills will be created from it. The bills it already created stay in the ledger.")}
+        itemName={deleting?.name}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          const expense = deleting;
+          setDeleting(null);
+          if (expense) void handleDelete(expense);
+        }}
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <FormDialogShell
-          contentClassName="max-w-3xl"
+          contentClassName="max-w-xl"
           title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
         >
-          <div className="space-y-3">
-            <Field>
-              <FieldLabel htmlFor="recurring-name">{t("Name")}</FieldLabel>
+          {/* Not a <form>: the supplier options can load after the dialog opens. */}
+          <div ref={formRef} className="grid gap-4 md:grid-cols-2">
+            <Field className="md:col-span-2">
+              <FieldLabel htmlFor="recurring-name">
+                {t("Name")} <span className="korvin-dialog-required">*</span>
+              </FieldLabel>
               <Input
                 id="recurring-name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
+                }}
                 placeholder={t("e.g. Office rent")}
+                aria-required="true"
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={errors.name ? "recurring-name-error" : undefined}
+              />
+              {errors.name && <FieldError id="recurring-name-error">{errors.name}</FieldError>}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="recurring-amount">{t("Amount")}</FieldLabel>
+              <MoneyInput
+                id="recurring-amount"
+                currencyCode={currencyCode}
+                min="0"
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
               />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor="recurring-amount">{t("Amount")}</FieldLabel>
-                <Input
-                  id="recurring-amount"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="recurring-cadence">{t("Cadence")}</FieldLabel>
-                <Select value={cadence} onValueChange={(v) => setCadence(v as Cadence)}>
-                  <SelectTrigger id="recurring-cadence">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CADENCES.map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {cadenceLabel(c)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
+            <Field>
+              <FieldLabel htmlFor="recurring-cadence">{t("Cadence")}</FieldLabel>
+              <Select value={cadence} onValueChange={(v) => setCadence(v as Cadence)}>
+                <SelectTrigger id="recurring-cadence">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CADENCES.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {cadenceLabel(c)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <div id="recurring-due">
+              <DatePickerField
+                label={t("Next due date")}
+                valueType="string"
+                value={nextDueDate}
+                onChange={(value) => {
+                  setNextDueDate(value);
+                  if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
+                }}
+                required
+              />
+              {errors.date && <FieldError className="mt-1.5">{errors.date}</FieldError>}
             </div>
-            <DatePickerField
-              label={t("Next due date")}
-              valueType="string"
-              value={nextDueDate}
-              onChange={setNextDueDate}
-              required
-            />
             <Field>
               <FieldLabel htmlFor="recurring-supplier">{t("Supplier")}</FieldLabel>
               <Select value={supplierId} onValueChange={setSupplierId}>
@@ -423,9 +446,7 @@ export default function RecurringExpensesPanel({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_SUPPLIER}>
-                    {t("No supplier")}
-                  </SelectItem>
+                  <SelectItem value={NO_SUPPLIER}>{t("No supplier")}</SelectItem>
                   {suppliers.map((supplier) => (
                     <SelectItem key={supplier.id} value={String(supplier.id)}>
                       {supplier.name}
@@ -436,26 +457,17 @@ export default function RecurringExpensesPanel({
             </Field>
           </div>
           <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDialogOpen(false)}
-              disabled={saving}
-            >
+            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="button" onClick={handleSave} disabled={saving}>
+            <Button type="button" onClick={handleSave} loading={saving}>
               {editing ? <Save /> : <Plus />}
-              {saving
-                ? t("Saving...")
-                : editing
-                  ? t("Update recurring expense")
-                  : t("Add recurring expense")}
+              {editing ? t("Update recurring expense") : t("Add recurring expense")}
             </Button>
           </FormDialogFooter>
         </FormDialogShell>
       </Dialog>
-    </div>
+    </>
   );
 }
