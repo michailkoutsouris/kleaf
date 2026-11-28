@@ -202,7 +202,6 @@ export const el: Record<string, string> = {
   "Total (Z)": "Σύνολο (Ζ)",
   "Card/Bank": "Κάρτα/Τράπεζα",
   Register: "Ταμείο",
-  Opening: "Άνοιγμα",
   // Register-closures period filter — full labels ("Last 30 days" already
   // exists further down).
   "Last 7 days": "Τελευταίες 7 ημέρες",
@@ -2822,7 +2821,6 @@ export const el: Record<string, string> = {
   "Team roster": "Κατάσταση προσωπικού",
   "Sales ledger": "Καθολικό πωλήσεων",
   "Reservation book": "Βιβλίο κρατήσεων",
-  "Closing log": "Ημερολόγιο κλεισίματος",
   Period: "Περίοδος",
   "Inventory only": "Μόνο απόθεμα",
   "Loading bookings": "Φόρτωση κρατήσεων",
@@ -3612,4 +3610,6 @@ export const el: Record<string, string> = {
   "Invoiced this month": "Τιμολογήθηκαν αυτόν τον μήνα",
   "Drafts to issue": "Πρόχειρα προς έκδοση",
   "Go to Sales": "Μετάβαση στις Πωλήσεις",
+  "Expected Total Sales": "Αναμενόμενες Συνολικές Πωλήσεις",
+  "Expected Cash Sales": "Αναμενόμενες Πωλήσεις Μετρητών",
 };

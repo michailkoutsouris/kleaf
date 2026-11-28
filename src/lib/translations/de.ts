@@ -1548,7 +1548,6 @@ export const de: Record<string, string> = {
   "Team roster": "Teamübersicht",
   "Sales ledger": "Verkaufsjournal",
   "Reservation book": "Reservierungsbuch",
-  "Closing log": "Abschlussprotokoll",
   "Period": "Zeitraum",
   "Inventory only": "Nur Lagerbestand",
   "Loading bookings": "Buchungen werden geladen",
@@ -1827,7 +1826,6 @@ export const de: Record<string, string> = {
   "Total (Z)": "Gesamt (Z)",
   "Card/Bank": "Karte/Bank",
   "Register": "Kasse",
-  "Opening": "Anfangsbestand",
   "Last 7 days": "Letzte 7 Tage",
   "Last 3 months": "Letzte 3 Monate",
   "Last 6 months": "Letzte 6 Monate",
@@ -3003,4 +3001,6 @@ export const de: Record<string, string> = {
   "Invoiced this month": "Diesen Monat fakturiert",
   "Drafts to issue": "Auszustellende Entwürfe",
   "Go to Sales": "Zu Verkäufe",
+  "Expected Total Sales": "Erwarteter Gesamtumsatz",
+  "Expected Cash Sales": "Erwartete Barverkäufe",
 };
