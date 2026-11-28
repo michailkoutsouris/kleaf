@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const toggleVariants = cva(
-  "inline-flex items-center justify-center rounded-md border border-border-strong/70 bg-secondary/72 text-[0.78rem] font-semibold uppercase leading-none tracking-[0.08em] transition-colors duration-fast ease-korvin hover:bg-secondary/88 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:border-primary/45 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
+  "inline-flex items-center justify-center rounded-md border border-border-strong/70 bg-secondary/72 text-[0.8125rem] font-medium leading-none transition-colors duration-fast ease-korvin hover:bg-secondary/88 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:border-border-strong data-[state=on]:bg-secondary data-[state=on]:text-foreground",
   {
     variants: {
       variant: {
@@ -14,8 +14,8 @@ const toggleVariants = cva(
       },
       size: {
         default: "h-[var(--control-h)] px-[max(0.95rem,var(--control-px))]",
-        sm: "h-[calc(var(--control-h)-0.5rem)] px-[0.75rem] text-[0.73rem]",
-        lg: "h-[calc(var(--control-h)+0.3rem)] px-[1.25rem] text-[0.84rem]",
+        sm: "h-[calc(var(--control-h)-0.5rem)] px-[0.75rem] text-xs",
+        lg: "h-[calc(var(--control-h)+0.3rem)] px-[1.25rem] text-sm",
       },
     },
     defaultVariants: {
