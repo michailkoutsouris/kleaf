@@ -54,6 +54,32 @@ describe("FormDialogShell keyboard + key hints", () => {
     expect(submit.querySelector("kbd")?.textContent).toBe("↵");
   });
 
+  it("keeps Escape on Cancel when a destructive ghost action leads the footer", () => {
+    const onDelete = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <Dialog open onOpenChange={() => {}}>
+        <FormDialogShell title="Test dialog">
+          <input aria-label="name" />
+          <FormDialogFooter>
+            <Button variant="ghost" className="mr-auto" onClick={onDelete}>
+              Delete
+            </Button>
+            <Button variant="outline" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button>Save</Button>
+          </FormDialogFooter>
+        </FormDialogShell>
+      </Dialog>,
+    );
+
+    expect(screen.getByRole("button", { name: "Delete" })).not.toHaveAttribute("data-dialog-cancel");
+    fireEvent.keyDown(screen.getByLabelText("name"), { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
   it("submits on Enter from a text input", () => {
     const { onSubmit, onCancel } = renderShell();
     fireEvent.keyDown(screen.getByLabelText("name"), { key: "Enter" });

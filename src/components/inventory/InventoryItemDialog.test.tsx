@@ -194,4 +194,52 @@ describe("InventoryItemDialog", () => {
       expect(saveInventoryItem).toHaveBeenCalledWith(expect.objectContaining({ trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" }));
     });
   });
+
+  it("opens an item with the saved values of every section on one page", async () => {
+    getInventorySuppliers.mockResolvedValue([supplierFixture]);
+    fetchProductServiceTemplates.mockResolvedValue([templateFixture]);
+    getInventoryItemById.mockResolvedValue(itemFixture);
+
+    render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} categories={[]} onUpdate={vi.fn()} />);
+
+    // No tabs: pricing, stock, sales and suppliers are all there, filled in.
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/Cost Price/)).toHaveValue(10));
+    expect(screen.getByLabelText(/Selling Price/)).toHaveValue(16);
+    expect(screen.getByLabelText("Minimum Stock")).toHaveValue(1);
+    expect(screen.getByLabelText("Reorder Quantity")).toHaveValue(2);
+    expect(screen.getByRole("switch", { name: "Sell this inventory item" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Made in house" })).toBeChecked();
+    // Options that load after the dialog opens still show the saved choice.
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Catalog template/ })).toHaveTextContent("Stocked Item"));
+    expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies");
+  });
+
+  it("says under each field what a new item still needs, and saves nothing", async () => {
+    getInventorySuppliers.mockResolvedValue([]);
+    fetchProductServiceTemplates.mockResolvedValue([]);
+    saveInventoryItem.mockClear();
+    toast.mockClear();
+
+    render(<InventoryItemDialog open onClose={vi.fn()} categories={[]} onUpdate={vi.fn()} />);
+    fireEvent.click(screen.getByRole("switch", { name: "Sell this inventory item" }));
+    fireEvent.click(screen.getByRole("button", { name: /add item/i }));
+
+    expect(await screen.findByText("SKU is required")).toBeInTheDocument();
+    expect(screen.getByText("Item name is required")).toBeInTheDocument();
+    // An emptied cost price is refused, as the form refused it: it is never read as zero.
+    fireEvent.change(screen.getByLabelText(/Cost Price/), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: /add item/i }));
+    expect(screen.getByText("Cost price is required")).toBeInTheDocument();
+    expect(screen.getByText("Selling price is required when the item is sellable")).toBeInTheDocument();
+    expect(screen.getByText("Select a catalog template for the sellable item")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /SKU/ })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("textbox", { name: /SKU/ })).toHaveFocus();
+    expect(saveInventoryItem).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+
+    // Correcting a field clears its message.
+    fireEvent.change(screen.getByRole("textbox", { name: /SKU/ }), { target: { value: "bolt-8" } });
+    expect(screen.queryByText("SKU is required")).not.toBeInTheDocument();
+  });
 });

@@ -122,14 +122,14 @@ describe("CatalogItemDialog", () => {
       />,
     );
 
-    const summary = screen.getByText("Category label").closest(".korvin-dialog-surface");
+    // The classification is a section of facts: shown, not edited.
+    const summary = screen.getByRole("heading", { name: "Classification" }).closest("section");
     expect(summary).not.toBeNull();
 
     const summaryRegion = summary as HTMLElement;
     expect(within(summaryRegion).getByText("Zeta")).toBeInTheDocument();
     expect(within(summaryRegion).getByText("CAT-Z")).toBeInTheDocument();
     expect(within(summaryRegion).getByText("Sector A")).toBeInTheDocument();
-    expect(within(summaryRegion).getByText("Pieces")).toBeInTheDocument();
     expect(within(summaryRegion).queryByText("Zulu Template")).not.toBeInTheDocument();
     expect(
       within(summaryRegion).queryByText("Template description from AADE"),
@@ -141,7 +141,7 @@ describe("CatalogItemDialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the components tab visible and unlocks it when made in house is enabled", async () => {
+  it("shows where components will be linked once made in house is enabled on a new item", async () => {
     const user = userEvent.setup();
 
     render(
@@ -154,21 +154,14 @@ describe("CatalogItemDialog", () => {
       />,
     );
 
-    const componentsTab = screen.getByRole("tab", { name: "Components" });
-    expect(componentsTab).toBeDisabled();
+    // One scrolling page: no tabs hide a part of the form.
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    const hint = "Save this catalog item first, then return here to link the inventory components it consumes.";
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("switch"));
+    await user.click(screen.getByRole("switch", { name: "Made in house" }));
 
-    expect(
-      screen.getByRole("tablist", { name: "Catalog item sections" }),
-    ).toBeInTheDocument();
-    expect(componentsTab).not.toBeDisabled();
-    await user.click(componentsTab);
-    expect(
-      screen.getByText(
-        "Save this catalog item first, then return here to link the inventory components it consumes.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(hint)).toBeInTheDocument();
   });
 
   it("saves the item type the owner picks, whatever the template's classification", async () => {
@@ -271,9 +264,7 @@ describe("CatalogItemDialog", () => {
     expect(onSubmit.mock.calls[0][0].manualTemplate.categoryCode).toBeUndefined();
   });
 
-  it("keeps the footer actions stable when switching to suppliers", async () => {
-    const user = userEvent.setup();
-
+  it("shows a saved item's suppliers on the same page as its details, under the same footer", () => {
     render(
       <CatalogItemDialog
         open
@@ -284,13 +275,10 @@ describe("CatalogItemDialog", () => {
       />,
     );
 
-    const saveButton = screen.getByRole("button", { name: "Update Catalog Item" });
-    expect(saveButton).toBeEnabled();
-
-    await user.click(screen.getByRole("tab", { name: "Suppliers" }));
-
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue(catalogItemFixture.customName)).toBeInTheDocument();
     expect(screen.getByTestId("product-suppliers-manager")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Update Catalog Item" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Update Catalog Item" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
   });
 });

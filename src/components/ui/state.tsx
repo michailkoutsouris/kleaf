@@ -47,7 +47,8 @@ const EmptyState = ({
     ) : null}
     <Text className="font-semibold">{title}</Text>
     {description ? <Text variant="muted" className="max-w-sm text-[0.8125rem]">{description}</Text> : null}
-    {action ? <div className="pt-3">{action}</div> : null}
+    {/* One action or several (outline first, the primary last), side by side. */}
+    {action ? <div className="flex flex-wrap justify-center gap-2 pt-3">{action}</div> : null}
   </div>
 );
 

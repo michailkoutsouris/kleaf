@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/quote-status";
 import {
   ACTION_TONES,
   ActionsDialog,
@@ -13,21 +14,6 @@ import {
 import { t } from "@/lib/i18n";
 import { type QuoteRecord, type QuoteStatus } from "@/lib/quotes-storage";
 
-const STATUS_LABELS: Record<QuoteStatus, string> = {
-  draft: "Draft",
-  sent: "Sent",
-  accepted: "Accepted",
-  declined: "Declined",
-};
-const STATUS_VARIANT: Record<
-  QuoteStatus,
-  "secondary" | "outline" | "destructive"
-> = {
-  draft: "outline",
-  sent: "secondary",
-  accepted: "secondary",
-  declined: "destructive",
-};
 
 interface QuoteActionsDialogProps {
   open: boolean;
@@ -133,7 +119,7 @@ export function QuoteActionsDialog({
       title={t("Quote actions")}
       badge={
         quote
-          ? { label: t(STATUS_LABELS[status]), variant: STATUS_VARIANT[status] }
+          ? { label: t(QUOTE_STATUS_LABELS[status]), variant: QUOTE_STATUS_VARIANT[status] }
           : undefined
       }
       description={quote?.id}

@@ -218,7 +218,6 @@ export const en: Record<string, string> = {
 
   // 404 Page
   "404": "404",
-  "Oops! Page not found": "Oops! Page not found",
   "Return to Home": "Return to Home",
   "Go Back": "Go Back",
 
@@ -686,7 +685,6 @@ export const en: Record<string, string> = {
   View: "View",
   "Converted to sale": "Converted to sale",
   "No items on this quote.": "No items on this quote.",
-  "View quote": "View quote",
   "Quote actions": "Quote actions",
   "Order actions": "Order actions",
   "Manage payment": "Manage payment",
@@ -765,10 +763,6 @@ export const en: Record<string, string> = {
   // Products & Services Catalog
   "Products & Services": "Products & Services",
   "Template library": "Template library",
-  "Search Greek government templates and add them to your catalog.":
-    "Search Greek government templates and add them to your catalog.",
-  "Collapse template library": "Collapse template library",
-  "Expand template library": "Expand template library",
   "Manual template details": "Manual template details",
   "Provide the AADE category information for this manual entry.":
     "Provide the AADE category information for this manual entry.",
@@ -812,7 +806,6 @@ export const en: Record<string, string> = {
   Unit: "Unit",
   VAT: "VAT",
   Action: "Action",
-  "Catalog active badge": "ACTIVE",
   "Catalog inactive badge": "INACTIVE",
   Add: "Add",
   Price: "Price",
@@ -871,8 +864,6 @@ export const en: Record<string, string> = {
   "Made in house": "Made in house",
   "Enable this if sales should consume inventory components instead of finished stock.":
     "Enable this if sales should consume inventory components instead of finished stock.",
-  "After saving, use the Components tab to link the inventory items this product consumes.":
-    "After saving, use the Components tab to link the inventory items this product consumes.",
   "Default price": "Default price",
   "Select unit": "Select unit",
   "Unit label": "Unit label",
@@ -882,7 +873,6 @@ export const en: Record<string, string> = {
   "Bundle items": "Bundle items",
   "bundle items": "bundle items",
   components: "components",
-  "Catalog item sections": "Catalog item sections",
   "Save this catalog item first, then return here to link the inventory components it consumes.":
     "Save this catalog item first, then return here to link the inventory components it consumes.",
 
@@ -1092,7 +1082,6 @@ export const en: Record<string, string> = {
   "Internal Notes": "Internal Notes",
 
   // Product Components (BOM)
-  Components: "Components",
   "Add Component": "Add Component",
   "Waste %": "Waste %",
   "Component Cost": "Component Cost",
@@ -1195,9 +1184,6 @@ export const en: Record<string, string> = {
   "Failed to load order details": "Failed to load order details",
 
   // Product Components Manager - Additional translations
-  "Bill of Materials (BOM)": "Bill of Materials (BOM)",
-  "Link inventory items as components of this product to track material costs and calculate profit margins.":
-    "Link inventory items as components of this product to track material costs and calculate profit margins.",
   Stock: "Stock",
   "No inventory items found matching your search.":
     "No inventory items found matching your search.",
@@ -1307,8 +1293,6 @@ export const en: Record<string, string> = {
   Line: "Line",
   "Link suppliers to this inventory item":
     "Link suppliers to this inventory item",
-  "Loading stock movements...": "Loading stock movements...",
-  "Loading suppliers...": "Loading suppliers...",
   "Low Stock": "Low Stock",
   "Manage customer information": "Manage customer information",
   "Manage inventory items": "Manage inventory items",
@@ -1362,13 +1346,8 @@ export const en: Record<string, string> = {
   "Catalog identity source": "Catalog identity source",
   "Use template": "Use template",
   "Manual category": "Manual category",
-  "Linked selling price": "Linked selling price",
-  "Set a selling price in the Pricing tab":
-    "Set a selling price in the Pricing tab",
   "Catalog template": "Catalog template",
   "Select a template": "Select a template",
-  "Keep this off if the item should stay inventory-only and not appear in sales.":
-    "Keep this off if the item should stay inventory-only and not appear in sales.",
   "Selling price is required when the item is sellable":
     "Selling price is required when the item is sellable",
   "Select a catalog template for the sellable item":
@@ -1388,17 +1367,13 @@ export const en: Record<string, string> = {
   Role: "Role",
   "SKU is required": "SKU is required",
   "Sale ID": "Sale ID",
-  "Sale total for": "Sale total for",
   Save: "Save",
   "Search by notes or batch number...": "Search by notes or batch number...",
   "Search items (name, SKU, barcode)...":
     "Search items (name, SKU, barcode)...",
   "Select a catalog item": "Select a catalog item",
   "Select category": "Select category",
-  Sell: "Sell",
   "Set To": "Set To",
-  "Set the initial stock quantity when creating a new item":
-    "Set the initial stock quantity when creating a new item",
   "Stock Settings": "Stock Settings",
   "Stock Status": "Stock Status",
   "Stock adjusted successfully": "Stock adjusted successfully",
@@ -1551,8 +1526,6 @@ export const en: Record<string, string> = {
     "Preview and download generated invoice documents",
   "Generated invoices": "Generated invoices",
   "Total invoiced": "Total invoiced",
-  "Invoiced sources": "Invoiced sources",
-  "Greek invoices": "Greek invoices",
   "Search invoices": "Search invoices",
   invoices: "invoices",
   Invoice: "Invoice",
@@ -1563,7 +1536,6 @@ export const en: Record<string, string> = {
   "Repair order": "Repair order",
   "Vehicle sale": "Vehicle sale",
   "Vehicle rental": "Vehicle rental",
-  "Loading invoices...": "Loading invoices...",
   "No invoices yet": "No invoices yet",
   "Send a sale, repair order, vehicle sale or rental for invoicing to generate the first invoice.":
     "Send a sale, repair order, vehicle sale or rental for invoicing to generate the first invoice.",
@@ -1846,7 +1818,6 @@ export const en: Record<string, string> = {
     "This record is still referenced by other records.",
   dependent: "dependent",
   dependents: "dependents",
-  Checking: "Checking",
   // I18n audit additions - shared app strings
   "Command Palette": "Command Palette",
   "Search for actions, pages, and more": "Search for actions, pages, and more",
@@ -1885,8 +1856,6 @@ export const en: Record<string, string> = {
   "Add categories to organize your inventory items and keep product lists easy to scan.":
     "Add categories to organize your inventory items and keep product lists easy to scan.",
   "Edit category": "Edit category",
-  "Add your first inventory item to start tracking stock levels.":
-    "Add your first inventory item to start tracking stock levels.",
   "No stock movements yet": "No stock movements yet",
   "Inventory changes will appear here as items are received, sold or adjusted.":
     "Inventory changes will appear here as items are received, sold or adjusted.",
@@ -1894,7 +1863,6 @@ export const en: Record<string, string> = {
   Beta: "Beta",
   "Create your first purchase order to track incoming stock and supplier commitments.":
     "Create your first purchase order to track incoming stock and supplier commitments.",
-  "Loading sales...": "Loading sales...",
   Greek: "Greek",
   English: "English",
   "Greek (Ελληνικά)": "Greek (Ελληνικά)",
@@ -1920,7 +1888,6 @@ export const en: Record<string, string> = {
   Display: "Display",
   "Topic library": "Topic library",
   "Working hours": "Working hours",
-  "Stock list": "Stock list",
   "Category tree": "Category tree",
   "Movement log": "Movement log",
   Fleet: "Fleet",
@@ -1928,10 +1895,8 @@ export const en: Record<string, string> = {
   "Service bookings": "Service bookings",
   "Issued documents": "Issued documents",
   "Team roster": "Team roster",
-  "Quote log": "Quote log",
   "Sales ledger": "Sales ledger",
   "Reservation book": "Reservation book",
-  "Closing log": "Closing log",
   Period: "Period",
   "Inventory only": "Inventory only",
   "Loading bookings": "Loading bookings",
@@ -2253,8 +2218,6 @@ export const en: Record<string, string> = {
   "Delete Repair Order": "Delete Repair Order",
   "Converted to Repair Order": "Converted to Repair Order",
   "Delete Rental": "Delete Rental",
-  "Try adjusting your search or filters to broaden the results.":
-    "Try adjusting your search or filters to broaden the results.",
   "The template library is still empty for this organization.":
     "The template library is still empty for this organization.",
   "Add your first manual item or pull in a template to start building the store catalog.":
@@ -2263,7 +2226,6 @@ export const en: Record<string, string> = {
   "Total (Z)": "Total (Z)",
   "Card/Bank": "Card/Bank",
   Register: "Register",
-  Opening: "Opening",
   "Last 7 days": "Last 7 days",
   "Last 3 months": "Last 3 months",
   "Last 6 months": "Last 6 months",
@@ -2304,8 +2266,6 @@ export const en: Record<string, string> = {
   "Quarter 2": "Quarter 2",
   "Quarter 3": "Quarter 3",
   "Quarter 4": "Quarter 4",
-  "Covers recorded customer sales for the selected quarter. VAT is derived from gross (VAT-inclusive) line totals.":
-    "Covers recorded customer sales for the selected quarter. VAT is derived from gross (VAT-inclusive) line totals.",
   "VAT rate": "VAT rate",
   "Needs attention": "Needs attention",
   "All clear — nothing needs your attention.":
@@ -2339,7 +2299,6 @@ export const en: Record<string, string> = {
   "Couldn't create bill": "Couldn't create bill",
   "Name and next due date are required": "Name and next due date are required",
   "e.g. Office rent": "e.g. Office rent",
-  "Advanced options": "Advanced options",
   "Export CSV": "Export CSV",
   "Net sales": "Net sales",
   "VAT collected": "VAT collected",
@@ -2351,8 +2310,6 @@ export const en: Record<string, string> = {
   locations: "locations",
   "Warehouses, stores and business sites":
     "Warehouses, stores and business sites",
-  "Warehouses, stores, offices and other business sites.":
-    "Warehouses, stores, offices and other business sites.",
   "New location": "New location",
   "Edit location": "Edit location",
   "Delete location": "Delete location",
@@ -2420,8 +2377,6 @@ export const en: Record<string, string> = {
   "Create quote": "Create quote",
   "Prepare price offers and convert them into sales":
     "Prepare price offers and convert them into sales",
-  "A sales offer you can convert into a sale once accepted.":
-    "A sales offer you can convert into a sale once accepted.",
   "No catalog entries yet. Create them under Products & Services before preparing a quote.":
     "No catalog entries yet. Create them under Products & Services before preparing a quote.",
   "No quotes yet": "No quotes yet",
@@ -2514,10 +2469,6 @@ export const en: Record<string, string> = {
     "Look up any serial number (warranty check)",
   "Look up": "Look up",
   "No serial found with that number.": "No serial found with that number.",
-  "No serials yet — receive stock with serial numbers to register units.":
-    "No serials yet — receive stock with serial numbers to register units.",
-  "No lots yet — receive stock with lot allocations to register batches.":
-    "No lots yet — receive stock with lot allocations to register batches.",
   Out: "Out",
   "Warranty until": "Warranty until",
   "Warranty expired": "Warranty expired",
@@ -2535,7 +2486,6 @@ export const en: Record<string, string> = {
   Lost: "Lost",
   Contacted: "Contacted",
   "Follow-ups due": "Follow-ups due",
-  "Sales pipeline": "Sales pipeline",
   "Search leads": "Search leads",
   "Showing {{shown}} of {{total}} leads":
     "Showing {{shown}} of {{total}} leads",
@@ -2551,7 +2501,6 @@ export const en: Record<string, string> = {
   "No leads in this stage": "No leads in this stage",
   "No contact assigned": "No contact assigned",
   "Open activity": "Open activity",
-  Activity: "Activity",
   "New activity": "New activity",
   "Log activity": "Log activity",
   "Date & time": "Date & time",
@@ -2753,10 +2702,8 @@ export const en: Record<string, string> = {
   Receivables: "Receivables",
   "over 90 days": "over 90 days",
   open: "open",
-  oldest: "oldest",
   d: "d",
   Replenish: "Replenish",
-  "Creating…": "Creating…",
   "Nothing to replenish": "Nothing to replenish",
   "No items are below their reorder point.":
     "No items are below their reorder point.",
@@ -2773,7 +2720,6 @@ export const en: Record<string, string> = {
   "Available at source": "Available at source",
   "Destination location": "Destination location",
   "Exceeds available stock": "Exceeds available stock",
-  "Transferring…": "Transferring…",
   "Search by plate or record...": "Search by plate or record...",
   entries: "entries",
   Plate: "Plate",
@@ -2794,7 +2740,6 @@ export const en: Record<string, string> = {
   "Issue credit note?": "Issue credit note?",
   "Credit note issued": "Credit note issued",
   "Couldn't issue the credit note": "Couldn't issue the credit note",
-  "Issuing…": "Issuing…",
   "Credit note": "Credit note",
   "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.":
     "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.",
@@ -2961,7 +2906,6 @@ export const en: Record<string, string> = {
   "Raw rows for a spreadsheet": "Raw rows for a spreadsheet",
   "Only saved reports can be exported": "Only saved reports can be exported",
   "Save a report first to export it.": "Save a report first to export it.",
-  "Exporting…": "Exporting…",
   Collapse: "Collapse",
   Expand: "Expand",
   "Your report is available in the saved list.":
@@ -3202,8 +3146,6 @@ export const en: Record<string, string> = {
   "File": "File",
   "Match each customer field to a column of your file, or leave it out.": "Match each customer field to a column of your file, or leave it out.",
   "Not imported": "Not imported",
-  "Choose a column for every field marked *.": "Choose a column for every field marked *.",
-  "Importing…": "Importing…",
   "Preview": "Preview",
   "Customer import": "Customer import",
   "This removes every customer this import created.": "This removes every customer this import created.",
@@ -3513,4 +3455,91 @@ export const en: Record<string, string> = {
   "New Window": "New Window",
   "Open Business File…": "Open Business File…",
   "Quit": "Quit",
+  "A numbered note for the goods of this sale, to travel with them.": "A numbered note for the goods of this sale, to travel with them.",
+  "The receipts and invoices you issued for this sale outside the app.": "The receipts and invoices you issued for this sale outside the app.",
+  "Removes the sale from the ledger. You confirm before anything is deleted.": "Removes the sale from the ledger. You confirm before anything is deleted.",
+  "Sale actions": "Sale actions",
+  "Documents": "Documents",
+  "Tax group and note": "Tax group and note",
+  "More actions": "More actions",
+  "Open sales": "Open sales",
+  "Oldest (days)": "Oldest (days)",
+  "Aging by customer": "Aging by customer",
+  "Nothing outstanding": "Nothing outstanding",
+  "Sales recorded as unpaid or partially paid are listed here until they are settled.": "Sales recorded as unpaid or partially paid are listed here until they are settled.",
+  "Tax summary": "Tax summary",
+  "Transactions": "Transactions",
+  "Collected by quarter": "Collected by quarter",
+  "Sales by day": "Sales by day",
+  "Tax is added up from each sale line as it was saved.": "Tax is added up from each sale line as it was saved.",
+  "Issue the document first.": "Issue the document first.",
+  "This document was cancelled.": "This document was cancelled.",
+  "This document already has a credit note.": "This document already has a credit note.",
+  "Only an invoice or a receipt can be credited.": "Only an invoice or a receipt can be credited.",
+  "Print the document as its PDF shows it.": "Print the document as its PDF shows it.",
+  "Save the PDF and open a draft in your mail app. Nothing is sent.": "Save the PDF and open a draft in your mail app. Nothing is sent.",
+  "Move the delivery on: issued, in transit, delivered.": "Move the delivery on: issued, in transit, delivered.",
+  "The goods were delivered.": "The goods were delivered.",
+  "The tax documents you issued for this one outside the app.": "The tax documents you issued for this one outside the app.",
+  "A numbered credit note that fully credits this document.": "A numbered credit note that fully credits this document.",
+  "Removes the saved document. You confirm before anything is deleted.": "Removes the saved document. You confirm before anything is deleted.",
+  "Document actions": "Document actions",
+  "Follow-up": "Follow-up",
+  "Document number is required": "Document number is required",
+  "Authority mark is required": "Authority mark is required",
+  "Recorded": "Recorded",
+  "This removes the record from this business file. The document you issued is not affected.": "This removes the record from this business file. The document you issued is not affected.",
+  "The period must end on or after the day it starts.": "The period must end on or after the day it starts.",
+  "CSV format": "CSV format",
+  "Movement": "Movement",
+  "Addresses": "Addresses",
+  "Invoiced this month": "Invoiced this month",
+  "Drafts to issue": "Drafts to issue",
+  "Go to Sales": "Go to Sales",
+  "Expected Total Sales": "Expected Total Sales",
+  "Expected Cash Sales": "Expected Cash Sales",
+  "Say what happened.": "Say what happened.",
+  "Move lead": "Move lead",
+  "The lead is in this stage.": "The lead is in this stage.",
+  "Just captured: nobody has been in touch yet.": "Just captured: nobody has been in touch yet.",
+  "You have been in touch.": "You have been in touch.",
+  "An offer is with them.": "An offer is with them.",
+  "They said yes. The lead becomes a customer.": "They said yes. The lead becomes a customer.",
+  "It did not go through.": "It did not go through.",
+  "Classification": "Classification",
+  "Production": "Production",
+  "Changes here are saved right away.": "Changes here are saved right away.",
+  "Choose the file": "Choose the file",
+  "Match the columns": "Match the columns",
+  "Review and import": "Review and import",
+  "Choose a file to continue.": "Choose a file to continue.",
+  "Chosen: {{name}}. Choose another file to replace it.": "Chosen: {{name}}. Choose another file to replace it.",
+  "Choose a column.": "Choose a column.",
+  "Nothing is saved until you choose Import. You can undo an import from History.": "Nothing is saved until you choose Import. You can undo an import from History.",
+  "Enter what is on the shelf; the recorded stock is set to the count.": "Enter what is on the shelf; the recorded stock is set to the count.",
+  "Move part of this item's stock to another location.": "Move part of this item's stock to another location.",
+  "The lots received, what is left of each and when it expires.": "The lots received, what is left of each and when it expires.",
+  "Every serial number received, its status and its warranty.": "Every serial number received, its status and its warranty.",
+  "Removes the item with its stock history. You confirm before anything is deleted.": "Removes the item with its stock history. You confirm before anything is deleted.",
+  "Item actions": "Item actions",
+  "More details": "More details",
+  "Choose where the stock goes.": "Choose where the stock goes.",
+  "Left at source": "Left at source",
+  "Warranty check": "Warranty check",
+  "No serials yet": "No serials yet",
+  "Receive stock with serial numbers to register units.": "Receive stock with serial numbers to register units.",
+  "Warranty": "Warranty",
+  "No lots yet": "No lots yet",
+  "Receive stock with lot allocations to register batches.": "Receive stock with lot allocations to register batches.",
+  "Received on": "Received on",
+  "To change the default, make another location the default.": "To change the default, make another location the default.",
+  "New records start at this location.": "New records start at this location.",
+  "Choose another image": "Choose another image",
+  "PNG, JPEG or WebP. You place the round crop after choosing it.": "PNG, JPEG or WebP. You place the round crop after choosing it.",
+  "Drag the picture to place it; scroll or use the slider to zoom.": "Drag the picture to place it; scroll or use the slider to zoom.",
+  "Page not found": "Page not found",
+  "Deactivate item": "Deactivate item",
+  "Activate item": "Activate item",
+  "Starter templates": "Starter templates",
+  "Cost price is required": "Cost price is required",
 };

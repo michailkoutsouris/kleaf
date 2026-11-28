@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/quote-status";
 import { QuoteActionsDialog } from "@/components/quotes/QuoteActionsDialog";
 import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
 import { noticeText, type DocumentTitles } from "@/shared/business-documents";
@@ -13,8 +14,13 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
+import { FieldSection } from "@/components/ui/field";
+import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { FactList } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlowArrow, X } from "@/components/ui/phosphor-icons";
+import { formatDate } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -26,21 +32,6 @@ import {
 import { formatMoney } from "@/shared/currency";
 import { printedTaxes } from "@/shared/tax-engine";
 
-const STATUS_LABELS: Record<QuoteStatus, string> = {
-  draft: "Draft",
-  sent: "Sent",
-  accepted: "Accepted",
-  declined: "Declined",
-};
-const STATUS_VARIANT: Record<
-  QuoteStatus,
-  "secondary" | "outline" | "destructive"
-> = {
-  draft: "outline",
-  sent: "secondary",
-  accepted: "secondary",
-  declined: "destructive",
-};
 
 interface QuoteDetailDialogProps {
   open: boolean;
@@ -107,8 +98,12 @@ export function QuoteDetailDialog({
         onOpenChange={(o) => (!o ? onClose() : undefined)}
         actions={[]}
       >
-        <FormDialogShell contentClassName="sm:max-w-2xl" allowDismiss>
-          <div className="korvin-dialog-empty p-6 text-sm">{t("Loading…")}</div>
+        <FormDialogShell contentClassName="sm:max-w-3xl" allowDismiss>
+          <div className="space-y-3" aria-busy="true">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               <X />
@@ -151,143 +146,101 @@ export function QuoteDetailDialog({
       actions={actions}
     >
       <FormDialogShell
-        contentClassName="sm:max-w-2xl"
+        contentClassName="sm:max-w-3xl"
         allowDismiss
         title={
           <span className="inline-flex items-center gap-2">
             {view.id}
-            <Badge variant={STATUS_VARIANT[status]}>
-              {t(STATUS_LABELS[status])}
+            <Badge variant={QUOTE_STATUS_VARIANT[status]}>
+              {t(QUOTE_STATUS_LABELS[status])}
             </Badge>
           </span>
         }
         description={view.customerName ?? t("No customer")}
       >
-        <div className="space-y-6">
+        <div>
           {/* The validity notice it was issued with, as its PDF and printout carry it. */}
           {view.notice ? (
-            <p className="korvin-dialog-surface p-4 text-center text-sm font-semibold">{noticeText(view.notice, language)}</p>
+            <p className="mb-4 rounded-md border border-border bg-secondary/40 px-3 py-2 text-center text-[0.8125rem] font-semibold">
+              {noticeText(view.notice, language)}
+            </p>
           ) : null}
 
-          {/* Meta */}
-          <div className="korvin-dialog-surface p-4">
-            <SummaryStack>
-              <SummaryStackRow
-                label={t("Customer")}
-                value={view.customerName ?? t("No customer")}
-                labelClassName="text-muted-foreground"
-                valueClassName="font-medium"
-              />
-              {customerEmail ? (
-                <SummaryStackRow
-                  label={t("Email")}
-                  value={customerEmail}
-                  labelClassName="text-muted-foreground"
-                />
-              ) : null}
-              {view.issueDate ? (
-                <SummaryStackRow
-                  label={t("Issue date")}
-                  value={view.issueDate}
-                  labelClassName="text-muted-foreground"
-                />
-              ) : null}
-              <SummaryStackRow
-                label={t("Valid until")}
-                value={view.validUntil ?? "—"}
-                labelClassName="text-muted-foreground"
-              />
-              {view.acceptedSalePublicId ? (
-                <SummaryStackRow
-                  label={t("Converted to sale")}
-                  value={view.acceptedSalePublicId}
-                  labelClassName="text-muted-foreground"
-                  valueClassName="font-medium"
-                />
-              ) : null}
-            </SummaryStack>
-          </div>
+          <FieldSection title={t("Details")}>
+            <FactList
+              items={[
+                { label: t("Customer"), value: view.customerName ?? t("No customer") },
+                ...(customerEmail ? [{ label: t("Email"), value: customerEmail }] : []),
+                ...(view.issueDate ? [{ label: t("Issue date"), value: formatDate(view.issueDate) }] : []),
+                { label: t("Valid until"), value: view.validUntil ? formatDate(view.validUntil) : "—" },
+                ...(view.acceptedSalePublicId
+                  ? [{ label: t("Converted to sale"), value: <span className="font-mono">{view.acceptedSalePublicId}</span> }]
+                  : []),
+              ]}
+            />
+          </FieldSection>
 
-          {/* Line items */}
-          <div className="space-y-2">
-            <div className="korvin-eyebrow">{t("Items")}</div>
+          <FieldSection title={t("Items")} className="md:grid-cols-1">
             {items.length > 0 ? (
-              <div className="space-y-2">
-                {items.map((item, index) => (
-                  <div
-                    key={item.id ?? index}
-                    className="korvin-panel flex items-start justify-between gap-4 p-4"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">
-                        {item.name}
-                      </div>
-                      <div className="text-xs text-muted-foreground tabular-nums">
-                        {item.quantity} × {money(item.unitPrice)}
-                        {item.discountAmount
-                          ? ` · −${money(item.discountAmount)}`
-                          : ""}
-                        {[printedTaxes(item.taxes, language).label].filter(Boolean).map((label) => ` · ${label}`)}
-                      </div>
-                    </div>
-                    <div className="whitespace-nowrap text-sm font-medium tabular-nums">
-                      {money(item.lineTotal)}
-                    </div>
-                  </div>
-                ))}
+              <div className="overflow-hidden rounded-lg border border-border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("Product")}</TableHead>
+                      <TableHead className="text-right">{t("Quantity")}</TableHead>
+                      <TableHead className="text-right">{t("Unit price")}</TableHead>
+                      <TableHead className="text-right">{t("Discount")}</TableHead>
+                      <TableHead className="text-right">{t("Line total")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((item, index) => {
+                      const taxes = printedTaxes(item.taxes, language).label;
+                      return (
+                        <TableRow key={item.id ?? index}>
+                          <TableCell>
+                            <span className="font-medium">{item.name}</span>
+                            {taxes ? <span className="text-muted-foreground"> · {taxes}</span> : null}
+                          </TableCell>
+                          <TableCell className="text-right font-mono tabular-nums">{item.quantity}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums">
+                            {item.discountAmount ? `−${money(item.discountAmount)}` : "—"}
+                          </TableCell>
+                          <TableCell className="text-right font-mono font-medium tabular-nums">{money(item.lineTotal)}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : full === undefined ? (
+              <div className="space-y-2" aria-busy="true">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
               </div>
             ) : (
-              <div className="korvin-dialog-empty p-4 text-sm">
-                {full === undefined ? t("Loading…") : t("No items on this quote.")}
-              </div>
+              <p className="text-[0.8125rem] text-muted-foreground">{t("No items on this quote.")}</p>
             )}
-          </div>
 
-          {/* Totals */}
-          <div className="korvin-dialog-surface p-4">
-            <SummaryStack>
-              <SummaryStackRow
-                label={t("Subtotal")}
-                value={money(view.subtotal)}
-                labelClassName="text-muted-foreground"
-                valueClassName="tabular-nums"
-              />
-              {view.discountAmount ? (
-                <SummaryStackRow
-                  label={t("Discount")}
-                  value={`−${money(view.discountAmount)}`}
-                  labelClassName="text-muted-foreground"
-                  valueClassName="tabular-nums"
-                />
-              ) : null}
-              <SummaryStackRow
-                label={t("VAT")}
-                value={money(view.vatAmount)}
-                labelClassName="text-muted-foreground"
-                valueClassName="tabular-nums"
-              />
-              <SummaryStackRow
-                label={<span className="font-semibold">{t("Total")}</span>}
-                value={
-                  <span className="text-lg font-semibold tabular-nums">
-                    {money(view.total)}
-                  </span>
-                }
-              />
-            </SummaryStack>
-          </div>
+            <LineItemTotals>
+              <LineItemTotalRow label={t("Subtotal")} value={money(view.subtotal)} />
+              {view.discountAmount ? <LineItemTotalRow label={t("Discount")} value={`−${money(view.discountAmount)}`} /> : null}
+              <LineItemTotalRow label={t("VAT")} value={money(view.vatAmount)} />
+              <LineItemTotalRow total label={t("Total")} value={money(view.total)} />
+            </LineItemTotals>
+          </FieldSection>
 
           {view.notes ? (
-            <div className="space-y-2">
-              <div className="korvin-eyebrow">{t("Notes")}</div>
-              <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                {view.notes}
-              </p>
-            </div>
+            <FieldSection title={t("Notes")}>
+              <p className="whitespace-pre-wrap text-sm text-muted-foreground">{view.notes}</p>
+            </FieldSection>
           ) : null}
 
           {full ? (
-            <QuoteDocumentActions quote={{ ...view, items, customerEmail }} profile={profile} titles={settings?.documentTitles} />
+            <FieldSection title={t("For the customer")}>
+              <QuoteDocumentActions quote={{ ...view, items, customerEmail }} profile={profile} titles={settings?.documentTitles} />
+            </FieldSection>
           ) : null}
         </div>
 

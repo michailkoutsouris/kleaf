@@ -1154,18 +1154,6 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .korvin-dialog-status-positive {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--primary) / 0.3);
-    background: hsl(var(--primary) / 0.1);
-  }
-
-  .korvin-dialog-status-negative {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--destructive) / 0.3);
-    background: hsl(var(--destructive) / 0.12);
-  }
-
   .korvin-dialog-danger-action {
     color: hsl(var(--destructive));
   }
@@ -1193,14 +1181,6 @@
   .korvin-dialog-rating-active {
     color: hsl(var(--primary));
     fill: hsl(var(--primary));
-  }
-
-  .korvin-dialog-status-positive-text {
-    color: hsl(var(--primary));
-  }
-
-  .korvin-dialog-status-negative-text {
-    color: hsl(var(--destructive));
   }
 
   .korvin-dialog-required {

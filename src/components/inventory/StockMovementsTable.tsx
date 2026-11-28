@@ -16,20 +16,17 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { Table, TableBody } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import {
-  DataTableZeroState,
-  DataTableStateRow,
-} from "@/components/ui/data-table-state";
-import {
+  DataTableCodeText,
   DataTableDateText,
   DataTableNumericText,
   DataTablePlaceholder,
   DataTablePrimaryText,
   DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
+import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { NUMERIC_DATE, formatDate as formatLocaleDate, formatNumber } from "@/lib/formats";
 import { type InventoryStockMovement } from "@/lib/storage";
@@ -48,6 +45,8 @@ import {
 
 interface StockMovementsTableProps {
   itemId?: string;
+  /** The items by id, so a log of every item's movements can say which item each one moved. */
+  itemNames?: ReadonlyMap<string, string>;
   /** Increment to force a refetch (e.g. after a realtime inventory event). */
   refreshNonce?: number;
 }
@@ -65,43 +64,21 @@ const sortStockMovementsDescending = (
   );
 };
 
-const getMovementIcon = (type: string) => {
-  switch (type) {
-    case "in":
-    case "initial":
-      return <PackagePlus className="h-4 w-4 text-primary" />;
-    case "out":
-    case "sale":
-      return <PackageMinus className="h-4 w-4 text-destructive" />;
-    case "return":
-      return <Undo2 className="h-4 w-4 text-primary" />;
-    case "adjustment":
-    case "transfer":
-      return <RefreshCw className="h-4 w-4 text-muted-foreground" />;
-    case "damaged":
-    case "expired":
-      return <AlertTriangle className="h-4 w-4 text-destructive" />;
-    default:
-      return <Clock className="h-4 w-4 text-muted-foreground" />;
-  }
+// One chip per movement: its own glyph says the kind. Colour is kept for
+// what is a loss (damaged, expired); the rest are neutral.
+const MOVEMENT_ICONS: Record<string, typeof Clock> = {
+  in: PackagePlus,
+  initial: PackagePlus,
+  out: PackageMinus,
+  sale: PackageMinus,
+  return: Undo2,
+  adjustment: RefreshCw,
+  transfer: RefreshCw,
+  damaged: AlertTriangle,
+  expired: AlertTriangle,
 };
 
 const getMovementBadge = (type: string) => {
-  const styles: Record<
-    string,
-    { variant: "default" | "secondary" | "outline" | "destructive"; className?: string }
-  > = {
-    in: { variant: "default" },
-    out: { variant: "destructive" },
-    adjustment: { variant: "secondary" },
-    transfer: { variant: "secondary" },
-    sale: { variant: "secondary" },
-    return: { variant: "default" },
-    damaged: { variant: "destructive" },
-    expired: { variant: "destructive" },
-    initial: { variant: "outline", className: "text-muted-foreground" },
-  };
-
   const labels: Record<string, string> = {
     in: t("Stock In"),
     out: t("Stock Out"),
@@ -113,10 +90,13 @@ const getMovementBadge = (type: string) => {
     expired: t("Expired"),
     initial: t("Initial"),
   };
+  const loss = type === "damaged" || type === "expired";
 
-  const style = styles[type] || { variant: "secondary" as const };
-
-  return <Badge variant={style.variant} className={style.className}>{labels[type] || type}</Badge>;
+  return (
+    <Badge variant={loss ? "destructive" : "secondary"} icon={MOVEMENT_ICONS[type] ?? Clock}>
+      {labels[type] || type}
+    </Badge>
+  );
 };
 
 const formatDate = (dateString: string | undefined) => {
@@ -126,6 +106,15 @@ const formatDate = (dateString: string | undefined) => {
 
 
 const getMovementDirection = (movement: InventoryStockMovement) => {
+  // The stock before and after say which way it went, whatever sign the
+  // quantity was stored with (a "stock out" is stored as a positive number).
+  if (
+    movement.stockBefore !== undefined &&
+    movement.stockAfter !== undefined &&
+    movement.stockAfter !== movement.stockBefore
+  ) {
+    return movement.stockAfter > movement.stockBefore ? "in" : "out";
+  }
   const quantity = Number(movement.quantity ?? 0);
   if (quantity !== 0) {
     return quantity > 0 ? "in" : "out";
@@ -135,13 +124,14 @@ const getMovementDirection = (movement: InventoryStockMovement) => {
     : "out";
 };
 
-const StockMovementsTable = ({ itemId, refreshNonce }: StockMovementsTableProps) => {
+const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovementsTableProps) => {
   // refreshNonce participates in the query key so external inventory events
   // (item edits, PO receives) force a refetch.
   const {
     data: movementsData,
     isPending: isLoading,
     error: serverError,
+    refetch,
   } = useRpcQuery<InventoryStockMovement[]>(api.inventory.listStockMovements, {
     itemId,
     limit: 100,
@@ -170,14 +160,15 @@ const StockMovementsTable = ({ itemId, refreshNonce }: StockMovementsTableProps)
             </DataTableDateText>
           </div>
         ),
-        // The toolbar's text filter replicates the previous multi-field
-        // search: movement id, notes and batch number.
+        // The toolbar's text filter searches the movement id, the item's
+        // name, the notes and the batch number.
         filterFn: (row, _columnId, value) => {
           const query = String(value ?? "").toLowerCase();
           if (!query) return true;
           const movement = row.original;
           return (
             movement.id.toLowerCase().includes(query) ||
+            (itemNames?.get(movement.itemId ?? "")?.toLowerCase().includes(query) ?? false) ||
             (movement.notes?.toLowerCase().includes(query) ?? false) ||
             (movement.batchNumber?.toLowerCase().includes(query) ?? false)
           );
@@ -190,18 +181,31 @@ const StockMovementsTable = ({ itemId, refreshNonce }: StockMovementsTableProps)
         enableSorting: false,
         enableHiding: false,
       },
+      // A log of every item's movements says which item each one moved.
+      ...(itemNames && !itemId
+        ? [
+            {
+              id: "item",
+              accessorFn: (movement) => itemNames.get(movement.itemId ?? "") ?? "",
+              header: ({ column }) => <DataTableColumnHeader column={column} label={t("Item")} />,
+              cell: ({ getValue }) =>
+                getValue() ? (
+                  <DataTablePrimaryText className="max-w-[16rem]">{String(getValue())}</DataTablePrimaryText>
+                ) : (
+                  <DataTablePlaceholder>-</DataTablePlaceholder>
+                ),
+              enableSorting: false,
+              meta: { label: t("Item") },
+            } satisfies ColumnDef<InventoryStockMovement>,
+          ]
+        : []),
       {
         id: "type",
         accessorKey: "movementType",
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Type")} />
         ),
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            {getMovementIcon(row.original.movementType)}
-            {getMovementBadge(row.original.movementType)}
-          </div>
-        ),
+        cell: ({ row }) => getMovementBadge(row.original.movementType),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Type"),
@@ -234,12 +238,8 @@ const StockMovementsTable = ({ itemId, refreshNonce }: StockMovementsTableProps)
           return (
             <div className="text-right">
               <DataTableNumericText
-                className={cn(
-                  "font-medium",
-                  direction === "in"
-                    ? "text-primary"
-                    : "text-destructive"
-                )}
+                // Stock that came in reads as a gain; what left is plain ink.
+                className={cn("font-medium", direction === "in" ? "text-success" : "text-foreground")}
               >
                 {direction === "in" ? "+" : "-"}
                 {formatNumber(absoluteQuantity)}
@@ -300,33 +300,37 @@ const StockMovementsTable = ({ itemId, refreshNonce }: StockMovementsTableProps)
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Batch/Lot")} />
         ),
-        cell: ({ row }) => {
-          const movement = row.original;
-          const movementNotes = movement.notes?.trim();
-          return (
-            <div className="max-w-[280px]">
-              <DataTableTextStack>
-                {movement.batchNumber ? (
-                  <DataTablePrimaryText className="text-[0.8rem] font-medium text-foreground">
-                    {movement.batchNumber}
-                  </DataTablePrimaryText>
-                ) : (
-                  <DataTablePlaceholder>-</DataTablePlaceholder>
-                )}
-                {movementNotes ? (
-                  <DataTableSecondaryText className="overflow-visible whitespace-pre-wrap break-words text-foreground/72">
-                    {movementNotes}
-                  </DataTableSecondaryText>
-                ) : null}
-              </DataTableTextStack>
-            </div>
-          );
-        },
+        cell: ({ row }) =>
+          row.original.batchNumber ? (
+            <DataTableCodeText>{row.original.batchNumber}</DataTableCodeText>
+          ) : (
+            <DataTablePlaceholder>-</DataTablePlaceholder>
+          ),
         enableSorting: false,
         meta: { label: t("Batch/Lot") },
       },
+      {
+        id: "notes",
+        accessorKey: "notes",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Notes")} />
+        ),
+        // One line per row: a long note is cut short and whole in its tooltip.
+        cell: ({ row }) => {
+          const movementNotes = row.original.notes?.trim();
+          return movementNotes ? (
+            <DataTableSecondaryText className="max-w-[20rem]" title={movementNotes}>
+              {movementNotes}
+            </DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder>-</DataTablePlaceholder>
+          );
+        },
+        enableSorting: false,
+        meta: { label: t("Notes") },
+      },
     ],
-    [],
+    [itemNames, itemId],
   );
 
   const table = useReactTable({
@@ -347,24 +351,10 @@ const StockMovementsTable = ({ itemId, refreshNonce }: StockMovementsTableProps)
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (isLoading) {
-    return (
-      <Table>
-        <TableBody>
-          <DataTableStateRow
-            state="loading"
-            colSpan={6}
-            message={t("Loading stock movements...")}
-          />
-        </TableBody>
-      </Table>
-    );
-  }
-
-  if (movements.length === 0) {
+  if (movementsData !== undefined && movements.length === 0) {
     return (
       <DataTableZeroState
-        icon={<StaticModuleIcon module="inventory" className="h-10 w-10" />}
+        icon={<StaticModuleIcon module="inventory" />}
         title={t("No stock movements yet")}
         description={t("Inventory changes will appear here as items are received, sold or adjusted.")}
       />
@@ -372,16 +362,18 @@ const StockMovementsTable = ({ itemId, refreshNonce }: StockMovementsTableProps)
   }
 
   return (
-    <DataTable
-      table={table}
-      summaryLabel={
-        serverError
-          ? `${t("movements")} · ${t("This list couldn't be refreshed. It shows what was loaded last.")}`
-          : t("movements")
-      }
-    >
-      <DataTableToolbar table={table} />
-    </DataTable>
+    <>
+      {serverError && movements.length > 0 ? <StaleDataNotice /> : null}
+      <DataTable
+        table={table}
+        summaryLabel={t("movements")}
+        loading={isLoading}
+        error={serverError && movementsData === undefined ? t("Unable to load data. Please try again.") : undefined}
+        onRetry={() => void refetch()}
+      >
+        <DataTableToolbar table={table} />
+      </DataTable>
+    </>
   );
 };
 
