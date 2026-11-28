@@ -738,7 +738,7 @@ export default function CrmService() {
             }
           />
         ) : (
-          <div className="space-y-4 section-change">
+          <div className="space-y-4">
             <FilterToolbar
               searchValue={searchQuery}
               onSearchChange={setSearchQuery}

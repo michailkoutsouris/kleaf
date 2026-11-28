@@ -290,7 +290,7 @@ const VehiclesService = () => {
           </div>
         }
       >
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-4 section-change">
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-4">
           <TabsList macroKeys>
             <TabsTrigger value="vehicles">{t("Vehicles")}</TabsTrigger>
             <TabsTrigger value="repair-orders">{t("Repair Orders")}</TabsTrigger>

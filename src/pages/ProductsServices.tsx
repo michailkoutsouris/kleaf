@@ -871,7 +871,7 @@ const ProductsServices = () => {
           </div>
         }
       >
-        <Tabs value={tab} onValueChange={setTab} className="space-y-4 section-change">
+        <Tabs value={tab} onValueChange={setTab} className="space-y-4">
           <TabsList macroKeys>
             <TabsTrigger value="catalog">{t("Store catalog")}</TabsTrigger>
             <TabsTrigger value="templates">{t("Template library")}</TabsTrigger>

@@ -388,7 +388,7 @@ const SuppliersAndOrdersService = () => {
         <Tabs
           value={activeTab}
           onValueChange={handleTabChange}
-          className="w-full space-y-4 section-change"
+          className="w-full space-y-4"
         >
           <TabsList macroKeys>
             <TabsTrigger value="suppliers">{t("Suppliers")}</TabsTrigger>

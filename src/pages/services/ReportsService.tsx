@@ -365,7 +365,7 @@ const SalesService = () => {
           </div>
         }
       >
-        <Tabs defaultValue="ledger" className="w-full space-y-4 section-change">
+        <Tabs defaultValue="ledger" className="w-full space-y-4">
           <TabsList macroKeys>
             <TabsTrigger value="ledger">{t("Sales ledger")}</TabsTrigger>
             <TabsTrigger value="receivables" className="gap-2">

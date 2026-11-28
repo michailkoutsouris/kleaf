@@ -492,10 +492,6 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .section-change {
-    margin-top: 1rem;
-  }
-
   /* A page's heading inside the page (a detail page's record name, or any
      page rendered outside the shell). In the shell, a list page's title is
      the top bar's (.korvin-topbar-title). */
@@ -752,12 +748,6 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .korvin-dialog-surface {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--border));
-    background: hsl(var(--background));
-  }
-
   .korvin-dialog-empty {
     border-radius: var(--radius-md);
     border: 1px dashed hsl(var(--border-strong) / 0.7);
@@ -782,12 +772,6 @@
   .korvin-icon-action:hover {
     color: hsl(var(--foreground));
     background: hsl(var(--secondary));
-  }
-
-  .korvin-icon-chip {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--border-strong) / 0.7);
-    background: hsl(var(--secondary) / 0.72);
   }
 
   .korvin-dialog-rating-active {
@@ -876,14 +860,6 @@
     .korvin-print-only {
       display: block;
     }
-  }
-
-  .korvin-dialog-error-text {
-    color: hsl(var(--destructive));
-  }
-
-  .korvin-dialog-danger-icon {
-    color: hsl(var(--destructive));
   }
 
   [data-korvin-dialog-content="true"] {

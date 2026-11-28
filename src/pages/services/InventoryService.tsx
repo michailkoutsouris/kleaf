@@ -406,7 +406,7 @@ const InventoryService = () => {
           </div>
         }
       >
-        <Tabs defaultValue="items" className="space-y-4 section-change">
+        <Tabs defaultValue="items" className="space-y-4">
           <TabsList macroKeys>
             <TabsTrigger value="items">
               {t("Inventory Items")} ({metrics.totalItems})

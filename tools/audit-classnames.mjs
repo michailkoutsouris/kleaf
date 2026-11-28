@@ -25,14 +25,17 @@ const walk = (dir) => {
     const p = join(dir, name);
     const st = statSync(p);
     if (st.isDirectory()) walk(p);
-    else if (/\.(tsx|ts)$/.test(name) && !/\.test\./.test(name)) files.push(p);
+    // The translation tables hold copy, not classes.
+    else if (/\.(tsx|ts)$/.test(name) && !/\.test\./.test(name) && !p.includes("/lib/translations/")) files.push(p);
   }
 };
 walk(SRC);
 
 // String literals that look like utility-class lists: 4+ classes, 30+ chars.
 const LITERAL = /"([^"\n]{30,})"/g;
+// Class lists start lowercase (or with `!`/`[`/`-`); UI copy starts with a capital.
 const looksLikeClasses = (s) =>
+  /^[a-z![-]/.test(s) &&
   s.split(/\s+/).length >= 4 &&
   s.split(/\s+/).every((c) => /^[!a-z0-9:_[\]()/.,%#&>*~+='"-]+$/i.test(c)) &&
   /[a-z]-/.test(s);
