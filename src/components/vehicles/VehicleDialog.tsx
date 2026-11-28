@@ -43,6 +43,7 @@ import {
   type VehicleTransmission,
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "./EntityPicker";
+import { VehicleColorSwatch } from "./VehicleColorSwatch";
 import {
   VEHICLE_BODY_TYPE_LABELS,
   VEHICLE_BODY_TYPES,
@@ -86,17 +87,6 @@ function toStringOrEmpty(value: number | undefined | null): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "";
   return String(value);
 }
-
-const ColorSwatch = ({ color }: { color: (typeof VEHICLE_COLORS)[number] }) => (
-  <span
-    aria-hidden="true"
-    className="inline-block h-3.5 w-3.5 rounded-full"
-    style={{
-      background: color.hex,
-      border: color.border ? `1px solid ${color.border}` : "1px solid transparent",
-    }}
-  />
-);
 
 const VehicleDialog = ({
   open,
@@ -200,7 +190,7 @@ const VehicleDialog = ({
       VEHICLE_COLORS.map((entry) => ({
         value: entry.value,
         label: t(entry.label),
-        leftAdornment: <ColorSwatch color={entry} />,
+        leftAdornment: <VehicleColorSwatch color={entry.value} />,
         keywords: [entry.label, entry.value],
       })),
     [],

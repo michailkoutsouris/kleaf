@@ -203,6 +203,7 @@ const AppointmentDialog = ({
   const onSubmit = async () => {
     if (!startAt) {
       setStartError(true);
+      document.getElementById("appointment-start")?.focus();
       return;
     }
     const scheduledStart = startAt ? toLocalDateTimeString(startAt) : "";
@@ -402,6 +403,9 @@ const AppointmentDialog = ({
             <div className="grid gap-4 md:grid-cols-2">
               <div className="grid gap-1.5">
                 <DateTimePickerField
+                  id="appointment-start"
+                  invalid={startError}
+                  describedBy={startError ? "appointment-start-error" : undefined}
                   label={t("Start Time")}
                   required
                   value={startAt}
@@ -411,7 +415,7 @@ const AppointmentDialog = ({
                   }}
                   placeholder={t("Pick date & time")}
                 />
-                {startError ? <FieldError>{t("Pick when the appointment starts.")}</FieldError> : null}
+                {startError ? <FieldError id="appointment-start-error">{t("Pick when the appointment starts.")}</FieldError> : null}
               </div>
               <DateTimePickerField
                 label={t("End Time")}

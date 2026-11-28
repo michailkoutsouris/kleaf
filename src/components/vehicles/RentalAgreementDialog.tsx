@@ -265,9 +265,14 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
     invalid: Boolean(errors[field]),
     describedBy: errors[field] ? `${FIELD_IDS[field]}-error` : undefined,
   });
-  const timeSelect = (id: string, value: string, onChange: (value: string) => void) => (
+  const timeSelect = (
+    id: string,
+    value: string,
+    onChange: (value: string) => void,
+    error?: ReturnType<typeof errorProps>,
+  ) => (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={id}>
+      <SelectTrigger id={id} aria-invalid={error?.invalid || undefined} aria-describedby={error?.describedBy}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -399,10 +404,15 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               />
               <Field>
                 <FieldLabel htmlFor={FIELD_IDS.expectedReturnAt}>{t("Return Time")}</FieldLabel>
-                {timeSelect(FIELD_IDS.expectedReturnAt, returnTime, (value) => {
-                  setReturnTime(value);
-                  clearError("expectedReturnAt");
-                })}
+                {timeSelect(
+                  FIELD_IDS.expectedReturnAt,
+                  returnTime,
+                  (value) => {
+                    setReturnTime(value);
+                    clearError("expectedReturnAt");
+                  },
+                  errorProps("expectedReturnAt"),
+                )}
               </Field>
               {errors.expectedReturnAt ? <div className="md:col-span-2">{fieldError("expectedReturnAt")}</div> : null}
             </div>
