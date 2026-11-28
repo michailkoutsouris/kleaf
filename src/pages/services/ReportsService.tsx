@@ -40,7 +40,13 @@ import { saleDocumentKind } from "@/shared/business-documents";
 import { DeliveryNoteDialog } from "@/components/invoicing/DeliveryNoteDialog";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type ReportsPageMetrics = {
   customersWithSales: number;
@@ -310,22 +316,18 @@ const SalesService = () => {
   }, [pageData?.metrics, sales]);
 
   const vatQuarterSwitcher = (
-    <ToggleGroup
-      type="single"
-      variant="outline"
-      size="sm"
-      aria-label={t("Quarter")}
-      value={String(vatQuarter)}
-      onValueChange={(v) => {
-        if (v) setVatQuarter(Number(v));
-      }}
-    >
-      {[1, 2, 3, 4].map((quarter) => (
-        <ToggleGroupItem key={quarter} value={String(quarter)}>
-          {t(`Quarter ${quarter}`)}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <Select value={String(vatQuarter)} onValueChange={(v) => setVatQuarter(Number(v))}>
+      <SelectTrigger className="w-40" aria-label={t("Quarter")}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {[1, 2, 3, 4].map((quarter) => (
+          <SelectItem key={quarter} value={String(quarter)}>
+            {t(`Quarter ${quarter}`)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 
   // The list recipe (DESIGN.md) on a tabbed page: the ledger is what the page

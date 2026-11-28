@@ -144,7 +144,7 @@ const RegisterClosureDialog = ({
     mode: "onSubmit",
   });
   const { watch, setValue, handleSubmit, reset, formState, clearErrors } = form;
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const date = watch("date");
   const locationId = watch("locationId");
@@ -405,8 +405,10 @@ const RegisterClosureDialog = ({
         title={isEdit ? t("Edit Register Closure") : t("New Register Closure")}
         contentClassName="sm:max-w-3xl"
       >
-        {/* noValidate: the fields report their own errors, in the interface language. */}
-        <form ref={formRef} onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate>
+        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+            resets a value whose option has not loaded yet (the location). The footer's
+            primary button saves; the shell sends Enter to it. */}
+        <div ref={formRef}>
           <FieldSection title={t("Day")}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <DatePickerField
@@ -621,12 +623,12 @@ const RegisterClosureDialog = ({
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" loading={loading} disabled={!date}>
+            <Button type="button" onClick={handleSubmit(onSubmit, onInvalid)} loading={loading} disabled={!date}>
               {isEdit ? <Save /> : <Plus />}
               {isEdit ? t("Update Register Closure") : t("Add Register Closure")}
             </Button>
           </FormDialogFooter>
-        </form>
+        </div>
       </FormDialogShell>
     </DialogSidecarHost>
   );

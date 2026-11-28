@@ -937,13 +937,14 @@ export default function CrmService() {
                                     {lead.phone ? contactLine(Phone, lead.phone) : null}
                                   </div>
 
-                                  <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2">
-                                    <div className="min-w-0">
+                                  {/* The value is never cut: the follow-up drops to its own line when both do not fit. */}
+                                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-border px-3 py-2">
+                                    <div className="shrink-0">
                                       <span className="sr-only">
                                         {t("Value estimate")}
                                       </span>
                                       {lead.valueEstimate != null ? (
-                                        <p className="truncate font-mono text-[0.8125rem] font-semibold tabular-nums text-foreground">
+                                        <p className="font-mono text-[0.8125rem] font-semibold tabular-nums text-foreground">
                                           {money(lead.valueEstimate)}
                                         </p>
                                       ) : (
@@ -958,7 +959,7 @@ export default function CrmService() {
                                         variant={overdue ? "destructive" : "outline"}
                                         icon={CalendarDays}
                                         data-tip={t("Next follow-up")}
-                                        className="shrink-0 font-mono tabular-nums"
+                                        className="tabular-nums"
                                       >
                                         <span className="sr-only">{t("Next follow-up")}: </span>
                                         {followUpLabel}

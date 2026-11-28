@@ -72,6 +72,7 @@ type DraftSaleItem = {
 
 /** What is wrong with the form, by field: "items", or a line's field as `${index}.${field}`. */
 type SaleErrors = Record<string, string>;
+const LINE_FIELDS = ["catalogItemId", "quantity", "unitPrice", "discountAmount"] as const;
 
 /** The units a line chose of its tracked item, as the sale saves them (none: the oldest go first). */
 const chosenUnits = (row: DraftSaleItem, trackingMode: StoreCatalogItem["trackingMode"]) => {
@@ -118,7 +119,7 @@ const CustomerSaleDialog = ({
   const [creditStatus, setCreditStatus] = useState<CreditStatus | null>(null);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<SaleErrors>({});
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
   const clearError = (key: string) =>
     setErrors((current) => {
       if (!(key in current)) return current;
@@ -137,10 +138,8 @@ const CustomerSaleDialog = ({
     if (!catalog) {
       return "";
     }
-    const details = [
-      `${catalog.categoryCode} · ${catalog.categoryLabel}`,
-      formatUnitLabel(catalog.unitLabel),
-    ];
+    // The classification is optional: a line with none starts at its unit.
+    const details = [catalog.categoryCode, catalog.categoryLabel, formatUnitLabel(catalog.unitLabel)].filter(Boolean);
     if (catalog.managedFromInventory) {
       details.push(t("Managed from inventory"));
     }
@@ -236,8 +235,7 @@ const CustomerSaleDialog = ({
     }
   }, [catalogItems, open, sale, itemRows.length]);
 
-  const handleSave = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleSave = async () => {
     if (!date) {
       toast({
         title: t("Validation error"),
@@ -562,8 +560,10 @@ const CustomerSaleDialog = ({
         contentClassName="max-w-4xl"
         title={sale ? t("Edit Customer Sale") : t("Record Customer Sale")}
       >
-        {/* noValidate: the fields report their own errors, in the interface language. */}
-        <form ref={formRef} onSubmit={handleSave} noValidate>
+        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+          resets a value whose option has not loaded yet (the customer, the catalog item).
+          The footer's primary button saves; the shell sends Enter to it. */}
+        <div ref={formRef}>
           <FieldSection title={t("Details")}>
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
@@ -633,7 +633,6 @@ const CustomerSaleDialog = ({
                               ))}
                             </SelectContent>
                           </Select>
-                          {reason(`${index}.catalogItemId`)}
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`sale-line-quantity-${index}`}>
@@ -654,7 +653,6 @@ const CustomerSaleDialog = ({
                             aria-required="true"
                             {...invalid(`${index}.quantity`)}
                           />
-                          {reason(`${index}.quantity`)}
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`sale-line-price-${index}`}>
@@ -674,7 +672,6 @@ const CustomerSaleDialog = ({
                             aria-required="true"
                             {...invalid(`${index}.unitPrice`)}
                           />
-                          {reason(`${index}.unitPrice`)}
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`sale-line-discount-${index}`}>{t("Discount")}</FieldLabel>
@@ -691,7 +688,6 @@ const CustomerSaleDialog = ({
                             }}
                             {...invalid(`${index}.discountAmount`)}
                           />
-                          {reason(`${index}.discountAmount`)}
                         </Field>
                         <Field>
                           <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
@@ -723,6 +719,11 @@ const CustomerSaleDialog = ({
                           </Button>
                         </LineItemActions>
                       </LineItemFields>
+
+                      {/* The line's reasons, together: a column 88px wide cannot hold one. */}
+                      {LINE_FIELDS.some((field) => errors[`${index}.${field}`]) ? (
+                        <div className="grid gap-0.5">{LINE_FIELDS.map((field) => <span key={field}>{reason(`${index}.${field}`)}</span>)}</div>
+                      ) : null}
 
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span className="min-w-0 truncate">{getCatalogHelperText(catalog)}</span>
@@ -943,12 +944,12 @@ const CustomerSaleDialog = ({
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" loading={loading}>
+            <Button type="button" onClick={() => void handleSave()} loading={loading}>
               {sale ? <Save /> : <Plus />}
               {sale ? t("Update Sale") : t("Add Sale")}
             </Button>
           </FormDialogFooter>
-        </form>
+        </div>
       </FormDialogShell>
     </DialogSidecarHost>
   );

@@ -253,7 +253,9 @@ const CustomerSalesReport = ({
               ? customerLookup.get(sale.customerId)
               : undefined;
           const companyName = sale.companyName || customerDetails?.company_name;
-          const business = customerTypeOf(customerDetails) === "business" && Boolean(companyName);
+          // A company saved under its own name is not said twice.
+          const business =
+            customerTypeOf(customerDetails) === "business" && Boolean(companyName) && companyName !== sale.customerName;
           return (
             // One line: a business buyer's company follows the name, and is in the tooltip when cut.
             <div className="flex max-w-[280px] items-baseline gap-1.5" title={business ? `${sale.customerName} · ${companyName}` : undefined}>
@@ -399,7 +401,7 @@ const CustomerSalesReport = ({
             sale.paymentMethod,
           );
           return (
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               {PaymentIcon ? (
                 <PaymentIcon aria-hidden className="h-4 w-4 text-muted-foreground" />
               ) : null}

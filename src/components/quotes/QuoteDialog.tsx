@@ -108,7 +108,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   const [busy, setBusy] = useState(false);
   // Why nothing could be saved, under the first line's fields; cleared as they are filled.
   const [errors, setErrors] = useState<{ catalogItemId?: string; quantity?: string; unitPrice?: string }>({});
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   // Editing: listQuotes omits line items, so fetch the full quote to load its
   // lines (without this, editing an existing quote showed an empty line grid).
@@ -246,8 +246,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     (r) => r.catalogItemId && Number(r.quantity) > 0 && Number(r.unitPrice) > 0,
   );
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const submit = async () => {
     // A quote needs one complete line: say what the first line lacks, under the field.
     if (validRows.length === 0) {
       const first = rows[0];
@@ -369,8 +368,10 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
         contentClassName="sm:max-w-4xl"
         title={quote ? t("Edit quote") : t("New quote")}
       >
-        {/* noValidate: the fields report their own errors, in the interface language. */}
-        <form ref={formRef} onSubmit={submit} noValidate>
+        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+          resets a value whose option has not loaded yet (the customer, the catalog item).
+          The footer's primary button saves; the shell sends Enter to it. */}
+        <div ref={formRef}>
           <FieldSection title={t("Details")}>
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
@@ -463,7 +464,6 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                               ))}
                             </SelectContent>
                           </Select>
-                          {reason("catalogItemId")}
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`quote-line-quantity-${index}`}>
@@ -483,7 +483,6 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                             aria-required="true"
                             {...invalid("quantity")}
                           />
-                          {reason("quantity")}
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`quote-line-price-${index}`}>
@@ -502,7 +501,6 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                             aria-required="true"
                             {...invalid("unitPrice")}
                           />
-                          {reason("unitPrice")}
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`quote-line-discount-${index}`}>{t("Discount")}</FieldLabel>
@@ -544,6 +542,15 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                           </Button>
                         </LineItemActions>
                       </LineItemFields>
+
+                      {/* The line's reasons, together: a column 88px wide cannot hold one. */}
+                      {wrong("catalogItemId") || wrong("quantity") || wrong("unitPrice") ? (
+                        <div className="grid gap-0.5">
+                          {reason("catalogItemId")}
+                          {reason("quantity")}
+                          {reason("unitPrice")}
+                        </div>
+                      ) : null}
 
                       {cat ? (
                         <p className="text-xs text-muted-foreground">
@@ -611,12 +618,12 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" loading={busy}>
+            <Button type="button" onClick={() => void submit()} loading={busy}>
               {quote ? <Save /> : <Plus />}
               {quote ? t("Save changes") : t("Create quote")}
             </Button>
           </FormDialogFooter>
-        </form>
+        </div>
       </FormDialogShell>
     </DialogSidecarHost>
   );
