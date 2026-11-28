@@ -109,7 +109,8 @@ const AlertDialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "mt-2 grid w-full grid-flow-col auto-cols-fr gap-2 pb-px [&>*]:w-full",
+      // A lone button (Close) sits at the trailing edge, as in FormDialogFooter.
+      "mt-2 grid w-full grid-flow-col auto-cols-fr gap-2 pb-px [&>*]:w-full [&>*:only-child]:w-auto [&>*:only-child]:justify-self-end",
       className
     )}
     {...props}
