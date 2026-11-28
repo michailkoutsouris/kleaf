@@ -6,7 +6,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rowAction, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -63,20 +63,20 @@ test("the owner records a fiscal document from the sale and from the business do
 
   // From the sale it covers, on the Sales page.
   await goTo(page, "/operations/sales");
-  await page.getByRole("row").filter({ hasText: "Eleni Fiscal" }).getByRole("button", { name: "Recorded fiscal documents" }).click();
+  await rowAction(page, page.getByRole("row").filter({ hasText: "Eleni Fiscal" }), "Recorded fiscal documents");
   let dialog = page.getByRole("dialog", { name: "Recorded fiscal documents" });
   await expect(dialog.getByText("No fiscal documents recorded yet.")).toBeVisible();
   dialog = await record(page, "Tax authority app", "ΑΛΠ-1042", "400001234567890");
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
   // Opening it again lists it.
-  await page.getByRole("row").filter({ hasText: "Eleni Fiscal" }).getByRole("button", { name: "Recorded fiscal documents" }).click();
+  await rowAction(page, page.getByRole("row").filter({ hasText: "Eleni Fiscal" }), "Recorded fiscal documents");
   await expect(dialog.getByRole("row").filter({ hasText: "ΑΛΠ-1042" })).toContainText("400001234567890");
   await dialog.getByRole("button", { name: "Close" }).click();
 
   // From the business document it covers, on the Invoicing page.
   await goTo(page, "/operations/invoicing");
-  await page.getByRole("row").filter({ hasText: "Eleni Fiscal" }).getByRole("button", { name: "Recorded fiscal documents" }).click();
+  await rowAction(page, page.getByRole("row").filter({ hasText: "Eleni Fiscal" }), "Recorded fiscal documents");
   dialog = page.getByRole("dialog", { name: "Recorded fiscal documents" });
   await expect(dialog.getByText(invoice.documentNumber)).toBeVisible();
   await expect(dialog.getByText("No fiscal documents recorded yet.")).toBeVisible();
