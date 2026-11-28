@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -147,14 +147,38 @@ const SuppliersAndOrdersService = () => {
       setOrderDialogOpen(true);
     };
 
+    const handleAddBill = () => {
+      setEditingBill(undefined);
+      setIsBillDialogOpen(true);
+    };
+
     window.addEventListener("korvin:add-supplier", handleAddSupplier);
     window.addEventListener("korvin:add-purchase-order", handleAddOrder);
+    window.addEventListener("korvin:add-bill", handleAddBill);
 
     return () => {
       window.removeEventListener("korvin:add-supplier", handleAddSupplier);
       window.removeEventListener("korvin:add-purchase-order", handleAddOrder);
+      window.removeEventListener("korvin:add-bill", handleAddBill);
     };
   }, []);
+
+  // Arriving from a quick action (the dashboard's New Order or Add Bill) opens
+  // that form at once; the request is then dropped so going back does not reopen it.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const requestedForm = (location.state as { create?: "order" | "bill" } | null)?.create;
+  useEffect(() => {
+    if (!requestedForm) return;
+    if (requestedForm === "order") {
+      setEditingOrder(undefined);
+      setOrderDialogOpen(true);
+    } else {
+      setEditingBill(undefined);
+      setIsBillDialogOpen(true);
+    }
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [requestedForm, navigate, location.pathname, location.search]);
 
   // ── Server data (stale-while-revalidate) ───────────────────────────
   const {
