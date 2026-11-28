@@ -596,7 +596,7 @@ const Dashboard = () => {
                             content={<ChartTooltipContent valueFormatter={(v) => formatMoney(Number(v))} />}
                           />
                           {/* Neutral bars; the accent marks the strongest day. */}
-                          <Bar dataKey="revenue" name={t("Revenue")} radius={[3, 3, 0, 0]} isAnimationActive={animate}>
+                          <Bar dataKey="revenue" name={t("Revenue")} radius={[3, 3, 0, 0]} maxBarSize={48} isAnimationActive={animate}>
                             {salesTrendData.map((item) => (
                               <Cell
                                 key={item.label}

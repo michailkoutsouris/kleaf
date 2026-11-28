@@ -9,7 +9,7 @@ type MetricTileProps = {
   value: React.ReactNode;
   /** The figure is still loading: its place holds a skeleton, the label stays. */
   loading?: boolean;
-  /** One quiet line under the figure that puts it in context ("Yesterday €120.00"). */
+  /** One quiet line under the figure that puts it in context (yesterday's figure under today's). */
   hint?: React.ReactNode;
   icon?: LucideIcon;
   className?: string;

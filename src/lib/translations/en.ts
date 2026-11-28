@@ -25,7 +25,6 @@ export const en: Record<string, string> = {
   "Backspace jumps back to the previous page; hold it to peek and release to snap back.":
     "Backspace jumps back to the previous page; hold it to peek and release to snap back.",
   "Business Profession": "Business Profession",
-  "Business Address": "Business Address",
   "Not Available": "Not Available",
   "No data": "No data",
   "First Name": "First Name",
@@ -68,11 +67,9 @@ export const en: Record<string, string> = {
   Done: "Done",
 
   // Dashboard
-  "Overview of your business metrics": "Overview of your business metrics",
   "Outstanding payments": "Outstanding payments",
   "Today's Sales": "Today's Sales",
   "This Month": "This Month",
-  "Store Information": "Store Information",
 
   // Bills Page
   "Add Bill": "Add Bill",
@@ -222,9 +219,6 @@ export const en: Record<string, string> = {
   "Go Back": "Go Back",
 
   // Status badges
-  UNPAID: "UNPAID",
-  "PARTIALLY PAID": "PARTIALLY PAID",
-  PAID: "PAID",
 
   // App Information
   "About LM Korvin": "About LM Korvin",
@@ -247,18 +241,7 @@ export const en: Record<string, string> = {
   // Charts
   "Sales Trend": "Sales Trend",
   "Last 30 days": "Last 30 days",
-  "Bills Status": "Bills Status",
-  "Payment distribution": "Payment distribution",
-  "Payment Methods": "Payment Methods",
-  "POS vs Cash vs Cash Variance payments - Per 1 Month":
-    "POS vs Cash vs Cash Variance payments - Per 1 Month",
-  "Revenue Comparison": "Revenue Comparison",
-  "Monthly revenue over time": "Monthly revenue over time",
-  "Top Suppliers": "Top Suppliers",
-  "By bill amount": "By bill amount",
-  POS: "POS",
   Cash: "Cash",
-  "Cash Variance": "Cash Variance",
   "1 Month": "1 Month",
   "3 Months": "3 Months",
   "6 Months": "6 Months",
@@ -269,8 +252,6 @@ export const en: Record<string, string> = {
   Summer: "Summer",
   Fall: "Fall",
   Winter: "Winter",
-  "Payments Made": "Payments Made",
-  "Outstanding Balance": "Outstanding Balance",
   Average: "Average",
   Total: "Total",
   Revenue: "Revenue",
@@ -643,7 +624,6 @@ export const en: Record<string, string> = {
   "Customer sales": "Customer sales",
 
   // Supplier detail + views
-  "Loading supplier workspace...": "Loading supplier workspace...",
   "No supplier found": "No supplier found",
   "This supplier record could not be located.":
     "This supplier record could not be located.",
@@ -651,9 +631,6 @@ export const en: Record<string, string> = {
   "Purchase volume": "Purchase volume",
   "Total order value per date for this supplier":
     "Total order value per date for this supplier",
-  "Orders you send to this supplier will start building the chart automatically.":
-    "Orders you send to this supplier will start building the chart automatically.",
-  "Linked Items": "Linked Items",
   "Open Orders": "Open Orders",
   Unrated: "Unrated",
 
@@ -682,7 +659,6 @@ export const en: Record<string, string> = {
   "Pick a date": "Pick a date",
   "Purchase cost": "Purchase cost",
   "No purchase cost recorded": "No purchase cost recorded",
-  View: "View",
   "Converted to sale": "Converted to sale",
   "No items on this quote.": "No items on this quote.",
   "Quote actions": "Quote actions",
@@ -731,7 +707,6 @@ export const en: Record<string, string> = {
   "Order date": "Order date",
   "Expected date": "Expected date",
   "No items on this order.": "No items on this order.",
-  "View order": "View order",
   Lifecycle: "Lifecycle",
   "Record that you sent this quote to the customer.":
     "Record that you sent this quote to the customer.",
@@ -939,9 +914,6 @@ export const en: Record<string, string> = {
   "Add contact people for this supplier":
     "Add contact people for this supplier",
   "No contacts added yet": "No contacts added yet",
-  "Click 'Add Contact' to add supplier contacts":
-    "Click 'Add Contact' to add supplier contacts",
-  "Loading contacts...": "Loading contacts...",
   "e.g., Sales Manager": "e.g., Sales Manager",
   "Legal Name": "Legal Name",
   "Tax Office": "Tax Office",
@@ -958,7 +930,6 @@ export const en: Record<string, string> = {
   "Add Contact": "Add Contact",
   "Primary Contact": "Primary Contact",
   Primary: "Primary",
-  Secondary: "Secondary",
   Greece: "Greece",
   "Contact name": "Contact name",
   "Enter supplier name": "Enter supplier name",
@@ -969,7 +940,6 @@ export const en: Record<string, string> = {
   "Enter credit limit": "Enter credit limit",
   "Enter bank name": "Enter bank name",
   "Enter IBAN": "Enter IBAN",
-  "No suppliers yet": "No suppliers yet",
   "Search suppliers (name, code, email, tax ID)...":
     "Search suppliers (name, code, email, tax ID)...",
   // Supplier Type enum values
@@ -1138,8 +1108,6 @@ export const en: Record<string, string> = {
     "Internal notes (not visible to supplier)",
   // removed duplicate: "Add Item"
   "Search inventory items...": "Search inventory items...",
-  "No items added yet. Search and add items above.":
-    "No items added yet. Search and add items above.",
   Item: "Item",
   Qty: "Qty",
   // removed duplicate: Price
@@ -1167,14 +1135,9 @@ export const en: Record<string, string> = {
   "To Receive": "To Receive",
   "Receipt Notes": "Receipt Notes",
   "Notes about this receipt (optional)": "Notes about this receipt (optional)",
-  "Receipt Summary": "Receipt Summary",
-  "Items to receive": "Items to receive",
   items: "items",
-  "Total quantity": "Total quantity",
-  "After receiving": "After receiving",
   "Order Complete": "Order Complete",
   "Partial Receipt": "Partial Receipt",
-  "Processing...": "Processing...",
   "Please enter quantities to receive": "Please enter quantities to receive",
   "All items received. Order completed!":
     "All items received. Order completed!",
@@ -1303,12 +1266,9 @@ export const en: Record<string, string> = {
   "New Stock": "New Stock",
   "New Stock Level": "New Stock Level",
   "New stock": "New stock",
-  "No bills have been recorded yet.": "No bills have been recorded yet.",
   "No bookings available": "No bookings available",
   "No category": "No category",
   "No customers yet": "No customers yet",
-  "No payment method records are available for this month.":
-    "No payment method records are available for this month.",
   "No revenue records are available for the selected timeframe.":
     "No revenue records are available for the selected timeframe.",
   "No sales data exists for this seasonal window yet.":
@@ -1378,15 +1338,11 @@ export const en: Record<string, string> = {
   "Stock Status": "Stock Status",
   "Stock adjusted successfully": "Stock adjusted successfully",
   "Supplier SKU": "Supplier SKU",
-  "Supplier balances will appear once bills are added.":
-    "Supplier balances will appear once bills are added.",
   "Supplier's product code": "Supplier's product code",
   "The supplier has been created successfully.":
     "The supplier has been created successfully.",
   "This adjustment would result in negative stock":
     "This adjustment would result in negative stock",
-  "This receipt will complete the order. All ordered items will be fully received and stock levels will be updated.":
-    "This receipt will complete the order. All ordered items will be fully received and stock levels will be updated.",
   "This record was modified by another session. Close and reopen to see the latest data.":
     "This record was modified by another session. Close and reopen to see the latest data.",
   "This will cancel the purchase order. The order will be marked as cancelled but not deleted.":
@@ -1831,14 +1787,7 @@ export const en: Record<string, string> = {
   "Command dialog": "Command dialog",
   "Rounded corners": "Rounded corners",
   "Sharp corners": "Sharp corners",
-  "No bills yet": "No bills yet",
-  "Add your first bill to start tracking payables, due dates and balances.":
-    "Add your first bill to start tracking payables, due dates and balances.",
   "Bill removed": "Bill removed",
-  "The entry has been removed from Core successfully.":
-    "The entry has been removed from Core successfully.",
-  "This entry will be deleted if it is still a draft. Otherwise it will be cancelled and removed from Core.":
-    "This entry will be deleted if it is still a draft. Otherwise it will be cancelled and removed from Core.",
   "Amount is managed from Suppliers & Orders for item-based orders.":
     "Amount is managed from Suppliers & Orders for item-based orders.",
   "Purchase order saved successfully": "Purchase order saved successfully",
@@ -1861,19 +1810,10 @@ export const en: Record<string, string> = {
     "Inventory changes will appear here as items are received, sold or adjusted.",
   Resources: "Resources",
   Beta: "Beta",
-  "Create your first purchase order to track incoming stock and supplier commitments.":
-    "Create your first purchase order to track incoming stock and supplier commitments.",
   Greek: "Greek",
   English: "English",
   "Greek (Ελληνικά)": "Greek (Ελληνικά)",
   "LM Korvin logo": "LM Korvin logo",
-  "Add your first supplier to start tracking sourcing, pricing and performance.":
-    "Add your first supplier to start tracking sourcing, pricing and performance.",
-  "No suppliers match your filters": "No suppliers match your filters",
-  "1M": "1M",
-  "3M": "3M",
-  "6M": "6M",
-  "12M": "12M",
   All: "All",
   "Search locations...": "Search locations...",
   Reset: "Reset",
@@ -2045,8 +1985,6 @@ export const en: Record<string, string> = {
   m: "m",
   h: "h",
   "Couldn't save": "Couldn't save",
-  "Collapse recurring expenses": "Collapse recurring expenses",
-  "Expand recurring expenses": "Expand recurring expenses",
   "No sales recorded in this quarter.": "No sales recorded in this quarter.",
   "Drag to resize this column. Double-click to auto-fit.":
     "Drag to resize this column. Double-click to auto-fit.",
@@ -2061,7 +1999,6 @@ export const en: Record<string, string> = {
   "No linked products yet": "No linked products yet",
   "Products linked to this supplier appear here.":
     "Products linked to this supplier appear here.",
-  "No supplier SKU": "No supplier SKU",
   "Revenue per transaction date": "Revenue per transaction date",
   "Vehicle not found": "Vehicle not found",
   "This vehicle may have been deleted.": "This vehicle may have been deleted.",
@@ -2281,8 +2218,6 @@ export const en: Record<string, string> = {
   "Amount paid so far": "Amount paid so far",
   Outstanding: "Outstanding",
   "Recurring expenses": "Recurring expenses",
-  "Rent, utilities, subscriptions — generate each period's bill in one click.":
-    "Rent, utilities, subscriptions — generate each period's bill in one click.",
   "Add recurring expense": "Add recurring expense",
   "Update recurring expense": "Update recurring expense",
   "The recurring expense was saved.": "The recurring expense was saved.",
@@ -2297,7 +2232,6 @@ export const en: Record<string, string> = {
   "An expense bill was created and the next due date advanced.":
     "An expense bill was created and the next due date advanced.",
   "Couldn't create bill": "Couldn't create bill",
-  "Name and next due date are required": "Name and next due date are required",
   "e.g. Office rent": "e.g. Office rent",
   "Export CSV": "Export CSV",
   "Net sales": "Net sales",
@@ -2745,25 +2679,19 @@ export const en: Record<string, string> = {
     "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.",
   action: "action",
   actions: "actions",
-  "All actions": "All actions",
   "Search by entity, ID or person…": "Search by entity, ID or person…",
   "No matching actions": "No matching actions",
   "Try adjusting your search or filters.":
     "Try adjusting your search or filters.",
-  "Total actions": "Total actions",
-  Reversible: "Reversible",
-  "Last 24 hours": "Last 24 hours",
   "No activity recorded yet.": "No activity recorded yet.",
   "Actions taken across your organization will appear here as they happen.":
     "Actions taken across your organization will appear here as they happen.",
   Reverse: "Reverse",
   "Reverse action?": "Reverse action?",
-  "Checking dependencies…": "Checking dependencies…",
   "Can't reverse — other records depend on it":
     "Can't reverse — other records depend on it",
   "Remove or reverse those first, then try again.":
     "Remove or reverse those first, then try again.",
-  "Reversing…": "Reversing…",
   Reversed: "Reversed",
   "Action reversed": "Action reversed",
   "This action has already been reversed.":
@@ -2890,8 +2818,6 @@ export const en: Record<string, string> = {
   "Cash sales": "Cash sales",
   "Card sales": "Card sales",
   Report: "Report",
-  "Filters & options": "Filters & options",
-  "Report configuration": "Report configuration",
   "This week": "This week",
   "This month": "This month",
   "Last month": "Last month",
@@ -2906,8 +2832,6 @@ export const en: Record<string, string> = {
   "Raw rows for a spreadsheet": "Raw rows for a spreadsheet",
   "Only saved reports can be exported": "Only saved reports can be exported",
   "Save a report first to export it.": "Save a report first to export it.",
-  Collapse: "Collapse",
-  Expand: "Expand",
   "Your report is available in the saved list.":
     "Your report is available in the saved list.",
   "The saved report was removed.": "The saved report was removed.",
@@ -3542,4 +3466,33 @@ export const en: Record<string, string> = {
   "Activate item": "Activate item",
   "Starter templates": "Starter templates",
   "Cost price is required": "Cost price is required",
+  "Costs": "Costs",
+  "Notes per item": "Notes per item",
+  "Add a note to single lines of this receipt.": "Add a note to single lines of this receipt.",
+  "{{units}} to receive now, on {{lines}} of {{total}} lines": "{{units}} to receive now, on {{lines}} of {{total}} lines",
+  "Yesterday": "Yesterday",
+  "Filter by": "Filter by",
+  "Remove filter": "Remove filter",
+  "The saved report is removed. The records it reads are not touched.": "The saved report is removed. The records it reads are not touched.",
+  "{{count}} unpaid bills": "{{count}} unpaid bills",
+  "Season": "Season",
+  "Show fewer": "Show fewer",
+  "Show all {{count}}": "Show all {{count}}",
+  "Record a sale": "Record a sale",
+  "Close the register": "Close the register",
+  "To collect": "To collect",
+  "To pay": "To pay",
+  "Last order": "Last order",
+  "No expenses yet": "No expenses yet",
+  "Record a bill when it arrives and mark it paid when you pay it.": "Record a bill when it arrives and mark it paid when you pay it.",
+  "Bill date is required": "Bill date is required",
+  "Turn on for a bill you have already paid in full. Leave off to track it as unpaid.": "Turn on for a bill you have already paid in full. Leave off to track it as unpaid.",
+  "The bill has been removed from the expense ledger.": "The bill has been removed from the expense ledger.",
+  "This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.": "This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.",
+  "Next due date is required": "Next due date is required",
+  "{{count}} due": "{{count}} due",
+  "Rent, utilities, subscriptions: create each period's bill in one click.": "Rent, utilities, subscriptions: create each period's bill in one click.",
+  "{{count}} set up, none due": "{{count}} set up, none due",
+  "Delete recurring expense?": "Delete recurring expense?",
+  "No more bills will be created from it. The bills it already created stay in the ledger.": "No more bills will be created from it. The bills it already created stay in the ledger.",
 };

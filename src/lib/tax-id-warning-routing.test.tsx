@@ -1,7 +1,8 @@
 // The customer and supplier dialogs warn about a tax ID that fails its country's
 // preset check and still send the save RPC with the tax ID as typed (#49).
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
@@ -84,7 +85,12 @@ describe("tax-ID warnings in the customer and supplier dialogs", () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    render(<SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    // The supplier dialog is one page of sections; its currency picker reads the route.
+    render(
+      <MemoryRouter>
+        <SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} />
+      </MemoryRouter>,
+    );
 
     await user.type(screen.getByLabelText(/supplier name/i), "Typo Wholesale");
     await user.type(screen.getByLabelText(/tax id/i), "12345");
@@ -98,10 +104,8 @@ describe("tax-ID warnings in the customer and supplier dialogs", () => {
       country: "GRC",
     });
 
-    await user.click(screen.getByRole("tab", { name: /^contact$/i }));
-    await user.click(within(screen.getByRole("tabpanel")).getByRole("combobox"));
+    await user.click(screen.getByRole("combobox", { name: /^country/i }));
     await user.click(screen.getByText("United States"));
-    await user.click(screen.getByRole("tab", { name: /basic/i }));
     expect(screen.queryByText(/doesn't look like a valid/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /add supplier/i }));

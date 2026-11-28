@@ -905,15 +905,6 @@
     max-width: var(--content-narrow);
   }
 
-  .korvin-panel {
-    position: relative;
-    border-radius: var(--radius-lg);
-    border: 1px solid hsl(var(--border));
-    background: hsl(var(--card));
-    box-shadow: var(--shadow-soft-sm);
-    overflow: hidden;
-  }
-
   /* The list-table frame carries the SAME opaque surface the pinned cells
      paint, so a pinned cell never leaves a sub-pixel shade seam against its
      transparent neighbour over a page accent/gradient. */
