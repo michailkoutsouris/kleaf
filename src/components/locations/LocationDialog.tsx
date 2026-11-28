@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Loader2, Plus, Save, X } from "@/components/ui/phosphor-icons";
+import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
+import { Plus, Save, X } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -83,9 +83,13 @@ export function LocationDialog({
   const { toast } = useToast();
   const [form, setForm] = useState<LocationForm>(emptyForm);
   const [busy, setBusy] = useState(false);
+  // Shown under the name once a save is refused for it, and cleared as it is typed.
+  const [nameError, setNameError] = useState<string>();
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
+    setNameError(undefined);
     setForm(
       location
         ? {
@@ -112,7 +116,11 @@ export function LocationDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!form.name.trim()) return;
+    if (!form.name.trim()) {
+      setNameError(t("Name is required"));
+      nameRef.current?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const saved = await saveLocation({
@@ -151,104 +159,118 @@ export function LocationDialog({
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <FormDialogShell
         title={location ? t("Edit location") : t("New location")}
-        description={t("Warehouses, stores, offices and other business sites.")}
-        contentClassName="sm:max-w-xl"
+        contentClassName="max-w-3xl"
       >
-        <form className="space-y-4" onSubmit={submit}>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+        {/* noValidate: the name reports its own error, in the interface language. */}
+        <form onSubmit={submit} noValidate>
+          <FieldSection title={t("Details")}>
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_10rem]">
+              <Field>
+                <FieldLabel htmlFor="location-name">
+                  {t("Name")} <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <Input
+                  ref={nameRef}
+                  id="location-name"
+                  value={form.name}
+                  placeholder={t("e.g. Central Warehouse")}
+                  onChange={(e) => {
+                    update("name", e.target.value);
+                    if (nameError) setNameError(undefined);
+                  }}
+                  maxLength={200}
+                  aria-required="true"
+                  aria-invalid={nameError ? true : undefined}
+                  aria-describedby={nameError ? "location-name-error" : undefined}
+                />
+                {nameError && <FieldError id="location-name-error">{nameError}</FieldError>}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="location-code">{t("Code")}</FieldLabel>
+                <Input
+                  id="location-code"
+                  value={form.code}
+                  placeholder={t("Auto (e.g. WHS-01)")}
+                  onChange={(e) => update("code", e.target.value)}
+                  maxLength={40}
+                />
+              </Field>
+            </div>
             <Field>
-              <FieldLabel htmlFor="location-name">
-                {t("Name")} <span className="korvin-dialog-required">*</span>
-              </FieldLabel>
-              <Input
-                id="location-name"
-                value={form.name}
-                placeholder={t("e.g. Central Warehouse")}
-                onChange={(e) => update("name", e.target.value)}
-                required
-                maxLength={200}
-              />
+              <FieldLabel htmlFor="location-type">{t("Type")}</FieldLabel>
+              <Select
+                value={form.type}
+                onValueChange={(v) => update("type", v as LocationType)}
+              >
+                <SelectTrigger id="location-type">
+                  <SelectValue placeholder={t("Select type")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOCATION_TYPES.map((type) => (
+                    <SelectItem key={type} value={type}>
+                      {t(LOCATION_TYPE_LABELS[type])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
+            {/* The default is changed by choosing another location, never unset. */}
+            <FieldToggle
+              htmlFor="location-default"
+              label={t("Default location")}
+              description={
+                location?.isDefault
+                  ? t("To change the default, make another location the default.")
+                  : t("New records start at this location.")
+              }
+            >
+              <Switch
+                id="location-default"
+                checked={form.isDefault}
+                onCheckedChange={(checked) => update("isDefault", checked)}
+                disabled={Boolean(location?.isDefault)}
+              />
+            </FieldToggle>
+          </FieldSection>
+
+          <FieldSection title={t("Address")}>
+            <AddressFields
+              idPrefix="location"
+              value={form}
+              onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
+            />
             <Field>
-              <FieldLabel htmlFor="location-code">{t("Code")}</FieldLabel>
+              <FieldLabel htmlFor="location-phone">{t("Phone")}</FieldLabel>
               <Input
-                id="location-code"
-                value={form.code}
-                placeholder={t("Auto (e.g. WHS-01)")}
-                onChange={(e) => update("code", e.target.value)}
+                id="location-phone"
+                value={form.phone}
+                placeholder={t("Enter phone number")}
+                onChange={(e) => update("phone", e.target.value)}
                 maxLength={40}
               />
             </Field>
-          </div>
-          <Field>
-            <FieldLabel htmlFor="location-type">{t("Type")}</FieldLabel>
-            <Select
-              value={form.type}
-              onValueChange={(v) => update("type", v as LocationType)}
-            >
-              <SelectTrigger id="location-type">
-                <SelectValue placeholder={t("Select type")} />
-              </SelectTrigger>
-              <SelectContent>
-                {LOCATION_TYPES.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {t(LOCATION_TYPE_LABELS[type])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          {/* The default is changed by choosing another location, never unset. */}
-          <Field className="flex items-center justify-between space-x-2">
-            <FieldLabel htmlFor="location-default" className="cursor-pointer">
-              {t("Default location")}
-            </FieldLabel>
-            <Switch
-              id="location-default"
-              checked={form.isDefault}
-              onCheckedChange={(checked) => update("isDefault", checked)}
-              disabled={Boolean(location?.isDefault)}
-            />
-          </Field>
-          <AddressFields
-            idPrefix="location"
-            value={form}
-            onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
-          />
-          <Field>
-            <FieldLabel htmlFor="location-phone">{t("Phone")}</FieldLabel>
-            <Input
-              id="location-phone"
-              value={form.phone}
-              placeholder={t("Enter phone number")}
-              onChange={(e) => update("phone", e.target.value)}
-              maxLength={40}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="location-notes">{t("Notes")}</FieldLabel>
+          </FieldSection>
+
+          <FieldSection title={t("Notes")}>
             <Textarea
               id="location-notes"
+              aria-label={t("Notes")}
               value={form.notes}
               placeholder={t("Add any internal notes about this location")}
               onChange={(e) => update("notes", e.target.value)}
               maxLength={2000}
+              rows={3}
             />
-          </Field>
+          </FieldSection>
+
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={busy || !form.name.trim()}>
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : location ? (
-                <Save />
-              ) : (
-                <Plus />
-              )}
-              {busy ? t("Saving…") : location ? t("Save changes") : t("Create location")}
+            <Button type="submit" loading={busy}>
+              {location ? <Save /> : <Plus />}
+              {location ? t("Save changes") : t("Create location")}
             </Button>
           </FormDialogFooter>
         </form>

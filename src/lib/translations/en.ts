@@ -218,7 +218,6 @@ export const en: Record<string, string> = {
 
   // 404 Page
   "404": "404",
-  "Oops! Page not found": "Oops! Page not found",
   "Return to Home": "Return to Home",
   "Go Back": "Go Back",
 
@@ -764,10 +763,6 @@ export const en: Record<string, string> = {
   // Products & Services Catalog
   "Products & Services": "Products & Services",
   "Template library": "Template library",
-  "Search Greek government templates and add them to your catalog.":
-    "Search Greek government templates and add them to your catalog.",
-  "Collapse template library": "Collapse template library",
-  "Expand template library": "Expand template library",
   "Manual template details": "Manual template details",
   "Provide the AADE category information for this manual entry.":
     "Provide the AADE category information for this manual entry.",
@@ -811,7 +806,6 @@ export const en: Record<string, string> = {
   Unit: "Unit",
   VAT: "VAT",
   Action: "Action",
-  "Catalog active badge": "ACTIVE",
   "Catalog inactive badge": "INACTIVE",
   Add: "Add",
   Price: "Price",
@@ -870,8 +864,6 @@ export const en: Record<string, string> = {
   "Made in house": "Made in house",
   "Enable this if sales should consume inventory components instead of finished stock.":
     "Enable this if sales should consume inventory components instead of finished stock.",
-  "After saving, use the Components tab to link the inventory items this product consumes.":
-    "After saving, use the Components tab to link the inventory items this product consumes.",
   "Default price": "Default price",
   "Select unit": "Select unit",
   "Unit label": "Unit label",
@@ -881,7 +873,6 @@ export const en: Record<string, string> = {
   "Bundle items": "Bundle items",
   "bundle items": "bundle items",
   components: "components",
-  "Catalog item sections": "Catalog item sections",
   "Save this catalog item first, then return here to link the inventory components it consumes.":
     "Save this catalog item first, then return here to link the inventory components it consumes.",
 
@@ -1091,7 +1082,6 @@ export const en: Record<string, string> = {
   "Internal Notes": "Internal Notes",
 
   // Product Components (BOM)
-  Components: "Components",
   "Add Component": "Add Component",
   "Waste %": "Waste %",
   "Component Cost": "Component Cost",
@@ -1194,9 +1184,6 @@ export const en: Record<string, string> = {
   "Failed to load order details": "Failed to load order details",
 
   // Product Components Manager - Additional translations
-  "Bill of Materials (BOM)": "Bill of Materials (BOM)",
-  "Link inventory items as components of this product to track material costs and calculate profit margins.":
-    "Link inventory items as components of this product to track material costs and calculate profit margins.",
   Stock: "Stock",
   "No inventory items found matching your search.":
     "No inventory items found matching your search.",
@@ -1306,8 +1293,6 @@ export const en: Record<string, string> = {
   Line: "Line",
   "Link suppliers to this inventory item":
     "Link suppliers to this inventory item",
-  "Loading stock movements...": "Loading stock movements...",
-  "Loading suppliers...": "Loading suppliers...",
   "Low Stock": "Low Stock",
   "Manage customer information": "Manage customer information",
   "Manage inventory items": "Manage inventory items",
@@ -1361,13 +1346,8 @@ export const en: Record<string, string> = {
   "Catalog identity source": "Catalog identity source",
   "Use template": "Use template",
   "Manual category": "Manual category",
-  "Linked selling price": "Linked selling price",
-  "Set a selling price in the Pricing tab":
-    "Set a selling price in the Pricing tab",
   "Catalog template": "Catalog template",
   "Select a template": "Select a template",
-  "Keep this off if the item should stay inventory-only and not appear in sales.":
-    "Keep this off if the item should stay inventory-only and not appear in sales.",
   "Selling price is required when the item is sellable":
     "Selling price is required when the item is sellable",
   "Select a catalog template for the sellable item":
@@ -1393,10 +1373,7 @@ export const en: Record<string, string> = {
     "Search items (name, SKU, barcode)...",
   "Select a catalog item": "Select a catalog item",
   "Select category": "Select category",
-  Sell: "Sell",
   "Set To": "Set To",
-  "Set the initial stock quantity when creating a new item":
-    "Set the initial stock quantity when creating a new item",
   "Stock Settings": "Stock Settings",
   "Stock Status": "Stock Status",
   "Stock adjusted successfully": "Stock adjusted successfully",
@@ -1841,7 +1818,6 @@ export const en: Record<string, string> = {
     "This record is still referenced by other records.",
   dependent: "dependent",
   dependents: "dependents",
-  Checking: "Checking",
   // I18n audit additions - shared app strings
   "Command Palette": "Command Palette",
   "Search for actions, pages, and more": "Search for actions, pages, and more",
@@ -1880,8 +1856,6 @@ export const en: Record<string, string> = {
   "Add categories to organize your inventory items and keep product lists easy to scan.":
     "Add categories to organize your inventory items and keep product lists easy to scan.",
   "Edit category": "Edit category",
-  "Add your first inventory item to start tracking stock levels.":
-    "Add your first inventory item to start tracking stock levels.",
   "No stock movements yet": "No stock movements yet",
   "Inventory changes will appear here as items are received, sold or adjusted.":
     "Inventory changes will appear here as items are received, sold or adjusted.",
@@ -1914,7 +1888,6 @@ export const en: Record<string, string> = {
   Display: "Display",
   "Topic library": "Topic library",
   "Working hours": "Working hours",
-  "Stock list": "Stock list",
   "Category tree": "Category tree",
   "Movement log": "Movement log",
   Fleet: "Fleet",
@@ -2245,8 +2218,6 @@ export const en: Record<string, string> = {
   "Delete Repair Order": "Delete Repair Order",
   "Converted to Repair Order": "Converted to Repair Order",
   "Delete Rental": "Delete Rental",
-  "Try adjusting your search or filters to broaden the results.":
-    "Try adjusting your search or filters to broaden the results.",
   "The template library is still empty for this organization.":
     "The template library is still empty for this organization.",
   "Add your first manual item or pull in a template to start building the store catalog.":
@@ -2328,7 +2299,6 @@ export const en: Record<string, string> = {
   "Couldn't create bill": "Couldn't create bill",
   "Name and next due date are required": "Name and next due date are required",
   "e.g. Office rent": "e.g. Office rent",
-  "Advanced options": "Advanced options",
   "Export CSV": "Export CSV",
   "Net sales": "Net sales",
   "VAT collected": "VAT collected",
@@ -2340,8 +2310,6 @@ export const en: Record<string, string> = {
   locations: "locations",
   "Warehouses, stores and business sites":
     "Warehouses, stores and business sites",
-  "Warehouses, stores, offices and other business sites.":
-    "Warehouses, stores, offices and other business sites.",
   "New location": "New location",
   "Edit location": "Edit location",
   "Delete location": "Delete location",
@@ -2501,10 +2469,6 @@ export const en: Record<string, string> = {
     "Look up any serial number (warranty check)",
   "Look up": "Look up",
   "No serial found with that number.": "No serial found with that number.",
-  "No serials yet — receive stock with serial numbers to register units.":
-    "No serials yet — receive stock with serial numbers to register units.",
-  "No lots yet — receive stock with lot allocations to register batches.":
-    "No lots yet — receive stock with lot allocations to register batches.",
   Out: "Out",
   "Warranty until": "Warranty until",
   "Warranty expired": "Warranty expired",
@@ -2740,7 +2704,6 @@ export const en: Record<string, string> = {
   open: "open",
   d: "d",
   Replenish: "Replenish",
-  "Creating…": "Creating…",
   "Nothing to replenish": "Nothing to replenish",
   "No items are below their reorder point.":
     "No items are below their reorder point.",
@@ -2757,7 +2720,6 @@ export const en: Record<string, string> = {
   "Available at source": "Available at source",
   "Destination location": "Destination location",
   "Exceeds available stock": "Exceeds available stock",
-  "Transferring…": "Transferring…",
   "Search by plate or record...": "Search by plate or record...",
   entries: "entries",
   Plate: "Plate",
@@ -3184,8 +3146,6 @@ export const en: Record<string, string> = {
   "File": "File",
   "Match each customer field to a column of your file, or leave it out.": "Match each customer field to a column of your file, or leave it out.",
   "Not imported": "Not imported",
-  "Choose a column for every field marked *.": "Choose a column for every field marked *.",
-  "Importing…": "Importing…",
   "Preview": "Preview",
   "Customer import": "Customer import",
   "This removes every customer this import created.": "This removes every customer this import created.",
@@ -3546,4 +3506,40 @@ export const en: Record<string, string> = {
   "An offer is with them.": "An offer is with them.",
   "They said yes. The lead becomes a customer.": "They said yes. The lead becomes a customer.",
   "It did not go through.": "It did not go through.",
+  "Classification": "Classification",
+  "Production": "Production",
+  "Changes here are saved right away.": "Changes here are saved right away.",
+  "Choose the file": "Choose the file",
+  "Match the columns": "Match the columns",
+  "Review and import": "Review and import",
+  "Choose a file to continue.": "Choose a file to continue.",
+  "Chosen: {{name}}. Choose another file to replace it.": "Chosen: {{name}}. Choose another file to replace it.",
+  "Choose a column.": "Choose a column.",
+  "Nothing is saved until you choose Import. You can undo an import from History.": "Nothing is saved until you choose Import. You can undo an import from History.",
+  "Enter what is on the shelf; the recorded stock is set to the count.": "Enter what is on the shelf; the recorded stock is set to the count.",
+  "Move part of this item's stock to another location.": "Move part of this item's stock to another location.",
+  "The lots received, what is left of each and when it expires.": "The lots received, what is left of each and when it expires.",
+  "Every serial number received, its status and its warranty.": "Every serial number received, its status and its warranty.",
+  "Removes the item with its stock history. You confirm before anything is deleted.": "Removes the item with its stock history. You confirm before anything is deleted.",
+  "Item actions": "Item actions",
+  "More details": "More details",
+  "Choose where the stock goes.": "Choose where the stock goes.",
+  "Left at source": "Left at source",
+  "Warranty check": "Warranty check",
+  "No serials yet": "No serials yet",
+  "Receive stock with serial numbers to register units.": "Receive stock with serial numbers to register units.",
+  "Warranty": "Warranty",
+  "No lots yet": "No lots yet",
+  "Receive stock with lot allocations to register batches.": "Receive stock with lot allocations to register batches.",
+  "Received on": "Received on",
+  "To change the default, make another location the default.": "To change the default, make another location the default.",
+  "New records start at this location.": "New records start at this location.",
+  "Choose another image": "Choose another image",
+  "PNG, JPEG or WebP. You place the round crop after choosing it.": "PNG, JPEG or WebP. You place the round crop after choosing it.",
+  "Drag the picture to place it; scroll or use the slider to zoom.": "Drag the picture to place it; scroll or use the slider to zoom.",
+  "Page not found": "Page not found",
+  "Deactivate item": "Deactivate item",
+  "Activate item": "Activate item",
+  "Starter templates": "Starter templates",
+  "Cost price is required": "Cost price is required",
 };

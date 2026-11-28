@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Building2, Plus, Star, Trash2 } from "@/components/ui/phosphor-icons";
+import { Plus, Star, Trash2 } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/state";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
@@ -214,223 +216,209 @@ export default function ProductSuppliersManager({
 
   if (isLoading) {
     return (
-      <div className="text-center py-4 text-muted-foreground">
-        {t("Loading suppliers...")}
+      <div className="space-y-2" aria-busy="true">
+        <Skeleton className="h-[var(--control-h)] w-40" />
+        <Skeleton className="h-24 w-full" />
       </div>
     );
   }
 
   return (
-    <EditableCollectionSection
-      description={t("Link suppliers to this inventory item")}
-      action={
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleAddSupplier}
-          disabled={suppliers.length === 0 || isSaving}
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          {t("Add Supplier")}
-        </Button>
-      }
-      isEmpty={links.length === 0 && suppliers.length > 0}
-      emptyState={
-        <div className="korvin-dialog-empty py-8 text-center">
-          <Building2 className="h-12 w-12 mx-auto mb-2 opacity-50" />
-          <p>{t("No suppliers linked yet")}</p>
-          <p className="text-sm">
-            {t("Click 'Add Supplier' to link suppliers to this item")}
-          </p>
-        </div>
-      }
-      bodyClassName="space-y-4"
+    // A link saves as its fields change: Enter saves the field it is in and
+    // must not reach the dialog's Save.
+    <div
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        event.stopPropagation();
+        if (event.target instanceof HTMLInputElement) event.target.blur();
+      }}
     >
-      {suppliers.length === 0 && (
-        <Card className="korvin-dialog-surface">
-          <CardContent className="pt-4 text-center">
-            <Building2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm text-muted-foreground">
-              {t("No suppliers available. Add suppliers first.")}
-            </p>
-          </CardContent>
-        </Card>
-      )}
+      <EditableCollectionSection
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleAddSupplier}
+            disabled={suppliers.length === 0 || isSaving}
+          >
+            <Plus />
+            {t("Add Supplier")}
+          </Button>
+        }
+        headerClassName="justify-end"
+        isEmpty={links.length === 0}
+        emptyState={
+          suppliers.length === 0 ? (
+            <EmptyState
+              density="compact"
+              title={t("No suppliers available. Add suppliers first.")}
+            />
+          ) : (
+            <EmptyState
+              density="compact"
+              title={t("No suppliers linked yet")}
+              description={t("Click 'Add Supplier' to link suppliers to this item")}
+            />
+          )
+        }
+        bodyClassName="space-y-3"
+      >
+        {links.map((link, index) => (
+          <div
+            key={link.localId}
+            role="group"
+            aria-label={`${t("Supplier")} #${index + 1}`}
+            className="space-y-3 rounded-md border border-border p-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">
+                {t("Supplier")} #{index + 1}
+                {link.isPrimary && (
+                  <Badge icon={Star} variant="default">
+                    {t("Preferred")}
+                  </Badge>
+                )}
+              </p>
+              <DataTableIconActionButton
+                type="button"
+                tone="danger"
+                onClick={() => void handleRemoveSupplier(link.localId)}
+                aria-label={t("Remove supplier")}
+                disabled={isSaving}
+              >
+                <Trash2 className="h-4 w-4" />
+              </DataTableIconActionButton>
+            </div>
 
-      {links.length > 0 && (
-        <>
-          {links.map((link, index) => (
-            <Card key={link.localId}>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-medium font-heading">
-                    {t("Supplier")} #{index + 1}
-                    {link.isPrimary && (
-                      <Badge icon={Star} variant="default" className="ml-2">
-                        {t("Preferred")}
-                      </Badge>
-                    )}
-                  </CardTitle>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => void handleRemoveSupplier(link.localId)}
-                    className="korvin-dialog-danger-action"
-                    aria-label={t("Remove supplier")}
-                    disabled={isSaving}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardHeader>
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field>
+                <FieldLabel>{t("Supplier")}</FieldLabel>
+                <Select
+                  value={link.supplierId || ""}
+                  onValueChange={(value) => {
+                    const supplier = suppliers.find((row) => row.id === value);
+                    const nextLink = {
+                      ...link,
+                      supplierId: value,
+                      supplierName: supplier?.name ?? "",
+                    };
+                    updateLink(link.localId, nextLink);
+                    void persistLink(link.localId, nextLink);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={t("Select supplier")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {suppliers.map((supplier) => (
+                      <SelectItem key={supplier.id} value={supplier.id}>
+                        {supplier.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
 
-              <CardContent className="space-y-3">
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field>
-                    <FieldLabel>
-                      {t("Supplier")}
-                    </FieldLabel>
-                    <Select
-                      value={link.supplierId || ""}
-                      onValueChange={(value) => {
-                        const supplier = suppliers.find((row) => row.id === value);
-                        const nextLink = {
-                          ...link,
-                          supplierId: value,
-                          supplierName: supplier?.name ?? "",
-                        };
-                        updateLink(link.localId, nextLink);
-                        void persistLink(link.localId, nextLink);
-                      }}
-                    >
-                      <SelectTrigger className="h-8">
-                        <SelectValue placeholder={t("Select supplier")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {suppliers.map((supplier) => (
-                          <SelectItem key={supplier.id} value={supplier.id}>
-                            {supplier.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
+              <Field>
+                <FieldLabel htmlFor={`supplier-sku-${link.localId}`}>{t("Supplier SKU")}</FieldLabel>
+                <Input
+                  id={`supplier-sku-${link.localId}`}
+                  value={link.supplierSku || ""}
+                  onChange={(event) =>
+                    updateLink(link.localId, {
+                      supplierSku: event.target.value,
+                    })
+                  }
+                  onBlur={() => void persistLink(link.localId)}
+                  placeholder={t("Supplier's product code")}
+                  maxLength={100}
+                />
+              </Field>
+            </div>
 
-                  <Field>
-                    <FieldLabel>
-                      {t("Supplier SKU")}
-                    </FieldLabel>
-                    <Input
-                      value={link.supplierSku || ""}
-                      onChange={(event) =>
-                        updateLink(link.localId, {
-                          supplierSku: event.target.value,
-                        })
-                      }
-                      onBlur={() => void persistLink(link.localId)}
-                      placeholder={t("Supplier's product code")}
-                      maxLength={100}
-                      className="h-8"
-                    />
-                  </Field>
-                </div>
+            <div className="grid gap-3 md:grid-cols-3">
+              <Field>
+                <FieldLabel htmlFor={`supplier-cost-${link.localId}`}>{t("Cost Price")}</FieldLabel>
+                <MoneyInput
+                  id={`supplier-cost-${link.localId}`}
+                  currencyCode={organizationCurrency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={link.costPrice || ""}
+                  onChange={(event) =>
+                    updateLink(link.localId, {
+                      costPrice: event.target.value
+                        ? parseFloat(event.target.value)
+                        : undefined,
+                    })
+                  }
+                  onBlur={() => void persistLink(link.localId)}
+                  placeholder="0.00"
+                />
+              </Field>
 
-                <div className="grid gap-3 md:grid-cols-3">
-                  <Field>
-                    <FieldLabel>
-                      {t("Cost Price")}
-                    </FieldLabel>
-                    <MoneyInput
-                      currencyCode={organizationCurrency}
-                      min="0"
-                      max="99999999.99"
-                      step="0.01"
-                      value={link.costPrice || ""}
-                      onChange={(event) =>
-                        updateLink(link.localId, {
-                          costPrice: event.target.value
-                            ? parseFloat(event.target.value)
-                            : undefined,
-                        })
-                      }
-                      onBlur={() => void persistLink(link.localId)}
-                      placeholder="0.00"
-                      className="h-8"
-                    />
-                  </Field>
+              <Field>
+                <FieldLabel htmlFor={`supplier-lead-${link.localId}`}>{t("Lead Time (days)")}</FieldLabel>
+                <Input
+                  id={`supplier-lead-${link.localId}`}
+                  type="number"
+                  min="0"
+                  max="3650"
+                  value={link.leadTimeDays || ""}
+                  onChange={(event) =>
+                    updateLink(link.localId, {
+                      leadTimeDays: event.target.value
+                        ? parseInt(event.target.value, 10)
+                        : undefined,
+                    })
+                  }
+                  onBlur={() => void persistLink(link.localId)}
+                  placeholder="0"
+                />
+              </Field>
 
-                  <Field>
-                    <FieldLabel>
-                      {t("Lead Time (days)")}
-                    </FieldLabel>
-                    <Input
-                      type="number"
-                      min="0"
-                      max="3650"
-                      value={link.leadTimeDays || ""}
-                      onChange={(event) =>
-                        updateLink(link.localId, {
-                          leadTimeDays: event.target.value
-                            ? parseInt(event.target.value, 10)
-                            : undefined,
-                        })
-                      }
-                      onBlur={() => void persistLink(link.localId)}
-                      placeholder="0"
-                      className="h-8"
-                    />
-                  </Field>
+              <Field>
+                <FieldLabel htmlFor={`supplier-moq-${link.localId}`}>{t("Min Order Qty")}</FieldLabel>
+                <Input
+                  id={`supplier-moq-${link.localId}`}
+                  type="number"
+                  min="1"
+                  max="999999"
+                  value={link.minimumOrderQty || ""}
+                  onChange={(event) =>
+                    updateLink(link.localId, {
+                      minimumOrderQty: event.target.value
+                        ? parseInt(event.target.value, 10)
+                        : undefined,
+                    })
+                  }
+                  onBlur={() => void persistLink(link.localId)}
+                  placeholder="1"
+                />
+              </Field>
+            </div>
 
-                  <Field>
-                    <FieldLabel>
-                      {t("Min Order Qty")}
-                    </FieldLabel>
-                    <Input
-                      type="number"
-                      min="1"
-                      max="999999"
-                      value={link.minimumOrderQty || ""}
-                      onChange={(event) =>
-                        updateLink(link.localId, {
-                          minimumOrderQty: event.target.value
-                            ? parseInt(event.target.value, 10)
-                            : undefined,
-                        })
-                      }
-                      onBlur={() => void persistLink(link.localId)}
-                      placeholder="1"
-                      className="h-8"
-                    />
-                  </Field>
-                </div>
-
-                <div className="flex items-center space-x-2 pt-1">
-                  <Switch
-                    id={`preferred-product-supplier-${link.localId}`}
-                    checked={link.isPrimary || false}
-                    onCheckedChange={(checked) => {
-                      const nextLink = {
-                        ...link,
-                        isPrimary: checked,
-                      };
-                      updateLink(link.localId, nextLink);
-                      void persistLink(link.localId, nextLink);
-                    }}
-                  />
-                  <FieldLabel
-                    htmlFor={`preferred-product-supplier-${link.localId}`}
-                    className="cursor-pointer"
-                  >
-                    {t("Preferred Supplier")}
-                  </FieldLabel>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </>
-      )}
-    </EditableCollectionSection>
+            <FieldToggle
+              htmlFor={`preferred-product-supplier-${link.localId}`}
+              label={t("Preferred Supplier")}
+            >
+              <Switch
+                id={`preferred-product-supplier-${link.localId}`}
+                checked={link.isPrimary || false}
+                onCheckedChange={(checked) => {
+                  const nextLink = {
+                    ...link,
+                    isPrimary: checked,
+                  };
+                  updateLink(link.localId, nextLink);
+                  void persistLink(link.localId, nextLink);
+                }}
+              />
+            </FieldToggle>
+          </div>
+        ))}
+      </EditableCollectionSection>
+    </div>
   );
 }

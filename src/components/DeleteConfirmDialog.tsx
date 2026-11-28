@@ -9,12 +9,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  AlertTriangle,
-  Loader2,
-  Trash2,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { Button } from "@/components/ui/button";
+import { AlertTriangle, Trash2, X } from "@/components/ui/phosphor-icons";
 import { rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 import { t } from "@/lib/i18n";
@@ -46,6 +42,7 @@ interface DeleteConfirmDialogProps {
   onCancel: () => void;
   isLoading?: boolean;
   confirmButtonText?: string;
+  /** Accepted for older callers; the button keeps its label while it works. */
   loadingButtonText?: string;
   /** When set (with `entityId`), the dialog dry-runs the delete server-side and
    *  blocks/cascades based on dependents instead of optimistic-then-revert. */
@@ -65,7 +62,6 @@ const DeleteConfirmDialog = ({
   onCancel,
   isLoading = false,
   confirmButtonText,
-  loadingButtonText,
   entityType,
   entityId,
 }: DeleteConfirmDialogProps) => {
@@ -109,95 +105,77 @@ const DeleteConfirmDialog = ({
   const cascadeTotal = sumCount(cascadeable);
   const busy = isLoading || analyzing;
 
-  const actionLabel = isLoading
-    ? loadingButtonText
-      ? `${loadingButtonText}...`
-      : `${t("Deleting")}...`
-    : hasCascade
-      ? `${t("Delete")} + ${cascadeTotal} ${
-          cascadeTotal === 1 ? t("dependent") : t("dependents")
-        }`
-      : confirmButtonText || t("Delete");
+  // The label says what the button will do; while it checks or deletes, only its icon turns into the spinner.
+  const actionLabel = hasCascade
+    ? `${t("Delete")} + ${cascadeTotal} ${
+        cascadeTotal === 1 ? t("dependent") : t("dependents")
+      }`
+    : confirmButtonText || t("Delete");
 
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
       <AlertDialogContent className="max-w-lg">
         <AlertDialogHeader>
-          <div className="flex gap-4">
-            <div className="flex-shrink-0">
-              <AlertTriangle className="h-6 w-6 korvin-dialog-danger-icon" />
-            </div>
-            <div className="flex-1">
-              <AlertDialogTitle>{title}</AlertDialogTitle>
-              <AlertDialogDescription className="mt-2">
-                {hasManual
-                  ? t("This record is still referenced by other records.")
-                  : description}
-              </AlertDialogDescription>
-              {itemName ? (
-                <div className="mt-2 text-sm text-foreground">
-                  {typeof itemName === "string" ? (
-                    <strong>{itemName}</strong>
-                  ) : (
-                    itemName
-                  )}
-                </div>
-              ) : null}
-
-              {hasManual ? (
-                <div className="mt-3 space-y-2 rounded-md border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] p-3">
-                  <div className="flex items-center gap-2 text-sm font-medium text-[hsl(var(--warning-foreground))]">
-                    <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-                    {t(
-                      "Resolve these first — they can't be removed automatically",
-                    )}
-                  </div>
-                  <ul className="space-y-0.5 pl-6 text-sm text-foreground/90">
-                    {manual.map((b) => (
-                      <li key={b.key} className="list-disc">
-                        {b.count} × {t(b.label)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              {hasCascade ? (
-                <div className="mt-3 space-y-1.5 rounded-md bg-secondary/40 px-3 py-2.5 text-sm">
-                  <div className="font-medium text-foreground">
-                    {hasManual
-                      ? t("These would also be removed:")
-                      : t("Deleting this will also remove:")}
-                  </div>
-                  <ul className="space-y-0.5 pl-5 text-foreground/90">
-                    {cascadeable.map((b) => (
-                      <li key={b.key} className="list-disc">
-                        {b.count} × {t(b.label)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-          </div>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {hasManual
+              ? t("This record is still referenced by other records.")
+              : description}
+          </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="pt-1">
+
+        {itemName ? (
+          <div className="text-sm font-medium text-foreground">{itemName}</div>
+        ) : null}
+
+        {hasManual ? (
+          <div className="space-y-2 rounded-md border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] p-3">
+            <div className="flex items-center gap-2 text-sm font-medium text-[hsl(var(--warning-foreground))]">
+              <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+              {t("Resolve these first — they can't be removed automatically")}
+            </div>
+            <ul className="space-y-0.5 pl-6 text-sm text-foreground">
+              {manual.map((b) => (
+                <li key={b.key} className="list-disc">
+                  {b.count} × {t(b.label)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {hasCascade ? (
+          <div className="space-y-1.5 text-sm">
+            <div className="font-medium text-foreground">
+              {hasManual
+                ? t("These would also be removed:")
+                : t("Deleting this will also remove:")}
+            </div>
+            <ul className="space-y-0.5 pl-5 text-foreground">
+              {cascadeable.map((b) => (
+                <li key={b.key} className="list-disc">
+                  {b.count} × {t(b.label)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>
-            <X className="h-4 w-4" />
+            <X />
             {hasManual ? t("Close") : t("Cancel")}
           </AlertDialogCancel>
           {hasManual ? null : (
             <AlertDialogAction
-              onClick={() => onConfirm({ cascade: hasCascade })}
-              disabled={busy}
+              asChild
               variant="destructive"
+              onClick={() => onConfirm({ cascade: hasCascade })}
             >
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4" />
-              )}
-              {analyzing ? `${t("Checking")}...` : actionLabel}
+              <Button variant="destructive" loading={busy}>
+                <Trash2 />
+                {actionLabel}
+              </Button>
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

@@ -3,7 +3,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { StockFigures } from "@/components/inventory/StockFigures";
 import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formats";
 import {
@@ -13,8 +14,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
-import { cn } from "@/lib/utils";
-import { ClipboardList, X, Check } from "@/components/ui/phosphor-icons";
+import { X, Check } from "@/components/ui/phosphor-icons";
 
 interface StockCountDialogProps {
   open: boolean;
@@ -60,11 +60,8 @@ const StockCountDialog = ({
     event.preventDefault();
     if (!item) return;
     if (isInvalid) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("Counted quantity must be zero or greater"),
-        variant: "destructive",
-      });
+      // Said under the field (below); the count goes nowhere until it is a number.
+      document.getElementById("countedQuantity")?.focus();
       return;
     }
 
@@ -104,22 +101,28 @@ const StockCountDialog = ({
         }
       >
         {item ? (
-          <form onSubmit={onSubmit}>
+          <form onSubmit={onSubmit} noValidate>
             <div className="space-y-4">
-              <div className="korvin-dialog-surface p-4 text-center">
-                <div className="text-sm text-muted-foreground">
-                  {t("Recorded Stock")}
-                </div>
-                <div className="text-3xl font-semibold">
-                  {formatNumber(item.currentStock)} {formatUnitLabel(item.unit)}
-                </div>
-              </div>
+              {/* What the books say, and how far the count is from it. */}
+              <StockFigures
+                items={[
+                  {
+                    label: t("Recorded Stock"),
+                    value: `${formatNumber(item.currentStock)} ${formatUnitLabel(item.unit)}`,
+                  },
+                  {
+                    label: t("Variance"),
+                    value: `${variance > 0 ? "+" : ""}${formatNumber(variance)} ${formatUnitLabel(item.unit)}`,
+                    tone: variance < 0 ? "danger" : undefined,
+                  },
+                ]}
+              />
 
               <Field>
                 <FieldLabel htmlFor="countedQuantity">
                   {t("Counted Quantity")} <span className="korvin-dialog-required">*</span>
                 </FieldLabel>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <Input
                     id="countedQuantity"
                     type="number"
@@ -127,39 +130,18 @@ const StockCountDialog = ({
                     step="0.01"
                     value={countedQuantity}
                     onChange={(event) => setCountedQuantity(event.target.value)}
-                    className="text-lg font-medium"
-                    required
+                    aria-required="true"
+                    aria-invalid={isInvalid ? true : undefined}
+                    aria-describedby={isInvalid ? "countedQuantity-error" : undefined}
                   />
-                  <span className="korvin-dialog-surface flex items-center px-3 text-sm">
+                  <span className="shrink-0 text-sm text-muted-foreground">
                     {formatUnitLabel(item.unit)}
                   </span>
                 </div>
+                {isInvalid ? (
+                  <FieldError id="countedQuantity-error">{t("Counted quantity must be zero or greater")}</FieldError>
+                ) : null}
               </Field>
-
-              <div
-                className={cn(
-                  "p-4 text-center",
-                  variance < 0
-                    ? "korvin-dialog-status-negative"
-                    : "korvin-dialog-status-positive",
-                )}
-              >
-                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                  <ClipboardList className="h-4 w-4" />
-                  {t("Variance")}
-                </div>
-                <div
-                  className={cn(
-                    "text-2xl font-semibold",
-                    variance < 0
-                      ? "korvin-dialog-status-negative-text"
-                      : "korvin-dialog-status-positive-text",
-                  )}
-                >
-                  {variance > 0 ? "+" : ""}
-                  {formatNumber(variance)} {formatUnitLabel(item.unit)}
-                </div>
-              </div>
 
               <Field>
                 <FieldLabel htmlFor="stockCountNotes">
@@ -185,9 +167,9 @@ const StockCountDialog = ({
                 <X />
                 {t("Cancel")}
               </Button>
-              <Button type="submit" disabled={isSubmitting || isInvalid}>
+              <Button type="submit" loading={isSubmitting} disabled={isInvalid}>
                 <Check />
-                {isSubmitting ? t("Saving...") : t("Reconcile Count")}
+                {t("Reconcile Count")}
               </Button>
             </FormDialogFooter>
           </form>

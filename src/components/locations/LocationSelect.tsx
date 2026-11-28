@@ -28,6 +28,8 @@ interface LocationSelectProps {
   /** Inline "+" quick-add. Turn OFF in dialogs that expose the "New location"
    *  sidecar action instead (one canonical add path per dialog). */
   showQuickAdd?: boolean;
+  /** A location that can't be chosen here (a transfer's own source): left out of the list and never pre-selected. */
+  excludeId?: string;
 }
 
 /**
@@ -44,10 +46,14 @@ export function LocationSelect({
   id = "location-select",
   disabled,
   showQuickAdd = true,
+  excludeId,
 }: LocationSelectProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const { data } = useRpcQuery<LocationRecord[]>(api.locations.listLocations);
-  const locationList = useMemo(() => data ?? [], [data]);
+  const locationList = useMemo(
+    () => (data ?? []).filter((location) => location.publicId !== excludeId),
+    [data, excludeId],
+  );
 
   // Pre-select the business file's default location (the server marks exactly
   // one). Runs until the parent holds a value, then stays inert.

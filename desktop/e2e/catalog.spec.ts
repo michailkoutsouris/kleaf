@@ -91,11 +91,8 @@ test("the Greek starter templates are searched, filtered by sector and added to 
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
 
-  await page.getByRole("button", { name: "Expand template library" }).click();
-  // The template library's card: the nearest box around its description that holds a table.
-  const library = page
-    .getByText("Search Greek government templates and add them to your catalog.")
-    .locator("xpath=ancestor::*[.//table][1]");
+  await page.getByRole("tab", { name: "Template library" }).click();
+  const library = page.getByRole("tabpanel", { name: "Template library" });
   const templateRow = (text: string) => library.getByRole("row").filter({ hasText: text });
 
   await library.getByRole("button", { name: /^Sector/ }).click();
@@ -118,6 +115,7 @@ test("the Greek starter templates are searched, filtered by sector and added to 
   await dialog.getByLabel("Default price").fill("15");
   await dialog.getByRole("button", { name: "Add Catalog Item" }).click();
   await expect(dialog).toBeHidden();
+  await page.getByRole("tab", { name: "Store catalog" }).click();
   await expect(row(page, "Haircut")).toContainText("Services");
 
   expect(requests.filter((url) => !url.startsWith("app://"))).toEqual([]);
@@ -130,7 +128,7 @@ test("the owner builds a bundle from catalog items", async () => {
 
   await row(page, "Wash and cut").getByRole("button", { name: "Edit catalog item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit catalog item" });
-  await edit.getByRole("tab", { name: "Bundle items" }).click();
+  // Bundle items are a section of the one page, below the item's details.
   await choose(edit.getByRole("combobox", { name: "Child catalog item" }), "Shampoo");
   await edit.getByRole("button", { name: "Add bundle item" }).click();
   await expect(edit.getByRole("row").filter({ hasText: "Shampoo" })).toBeVisible();

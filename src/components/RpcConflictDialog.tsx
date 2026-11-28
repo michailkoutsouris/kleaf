@@ -10,7 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Check, Loader2, RefreshCw } from "@/components/ui/phosphor-icons";
+import { Button } from "@/components/ui/button";
+import { Check, RefreshCw } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { invalidateAllRpc } from "@/lib/query-client";
@@ -93,24 +94,22 @@ export function RpcConflictDialog() {
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => void reload()}>
-            <RefreshCw className="h-4 w-4" />
+          <AlertDialogCancel onClick={() => void reload()} disabled={reapplying}>
+            <RefreshCw />
             {t("Reload current values")}
           </AlertDialogCancel>
           {typeof currentVersion === "number" && !details.tombstone ? (
             <AlertDialogAction
-              disabled={reapplying}
+              asChild
               onClick={(event) => {
                 event.preventDefault();
                 void reapply();
               }}
             >
-              {reapplying ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Check className="h-4 w-4" />
-              )}
-              {reapplying ? t("Saving...") : t("Reapply my changes")}
+              <Button loading={reapplying}>
+                <Check />
+                {t("Reapply my changes")}
+              </Button>
             </AlertDialogAction>
           ) : null}
         </AlertDialogFooter>
