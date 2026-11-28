@@ -765,11 +765,12 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .korvin-dialog-danger-action {
+  /* Doubled so it outranks the button variant's text-foreground utility, which Tailwind emits later. */
+  .korvin-dialog-danger-action.korvin-dialog-danger-action {
     color: hsl(var(--destructive));
   }
 
-  .korvin-dialog-danger-action:hover {
+  .korvin-dialog-danger-action.korvin-dialog-danger-action:hover {
     color: hsl(var(--destructive));
     background: hsl(var(--destructive) / 0.1);
   }

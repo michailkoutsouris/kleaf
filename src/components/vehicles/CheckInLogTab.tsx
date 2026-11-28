@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldToggle } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
   FormDialogFooter,
@@ -341,17 +341,14 @@ export function CheckInLogTab({
         className="pt-1"
         title={t("Arrivals and departures")}
         actions={
-          <Field className="flex items-center gap-2">
+          <FieldToggle htmlFor="check-in-auto-entries" label={t("Open an entry for each new repair order")}>
             <Switch
               id="check-in-auto-entries"
               checked={autoEntries}
               disabled={!settings || savingAutoEntries}
               onCheckedChange={(on) => void turnAutoEntries(on)}
             />
-            <FieldLabel htmlFor="check-in-auto-entries" className="cursor-pointer">
-              {t("Open an entry for each new repair order")}
-            </FieldLabel>
-          </Field>
+          </FieldToggle>
         }
       />
       {error && data !== undefined ? <StaleDataNotice /> : null}
