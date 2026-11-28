@@ -510,24 +510,10 @@ const SalesService = () => {
             const customer = customers.find((c) => c.id === invoiceDialog.sale?.customerId);
             return saleDocumentKind(customer ? { customerType: customer.customer_type, companyName: customer.company_name } : null);
           })()}
-          description={t(
-            "Confirm the invoice details before generating the saved invoice snapshot.",
-          )}
-          sourceSummary={
-            invoiceDialog.sale ? (
-              <div className="space-y-1">
-                <div className="font-medium">
-                  {invoiceDialog.sale.customerName || t("Unknown customer")}
-                </div>
-                <div className="text-muted-foreground">
-                  {invoiceDialog.sale.id} · {formatVatAmount(invoiceDialog.sale.amount)}
-                </div>
-              </div>
-            ) : null
-          }
           sourceDetails={
             invoiceDialog.sale
               ? [
+                  { label: t("Customer"), value: invoiceDialog.sale.customerName || t("Unknown customer") },
                   { label: t("Sale ID"), value: invoiceDialog.sale.id },
                   { label: t("Date"), value: invoiceDialog.sale.date || "—" },
                   {

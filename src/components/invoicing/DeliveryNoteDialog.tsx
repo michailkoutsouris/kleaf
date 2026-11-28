@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { FileText, Loader2, X } from "@/components/ui/phosphor-icons";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
+import { FileText, X } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -104,108 +105,96 @@ export function DeliveryNoteDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell
-        title={t("Issue delivery note")}
-        description={t(
-          "A numbered transport document issued before the goods move.",
-        )}
-        contentClassName="sm:max-w-xl"
-      >
-        <form className="space-y-4" onSubmit={submit}>
+      <FormDialogShell title={t("Issue delivery note")} contentClassName="sm:max-w-2xl">
+        <form onSubmit={submit} noValidate>
           {saleSummary ? (
-            <div className="korvin-dialog-surface p-3 text-sm">{saleSummary}</div>
+            <FieldSection title={t("Sale")}>
+              <div className="text-sm">{saleSummary}</div>
+            </FieldSection>
           ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
+
+          <FieldSection title={t("Movement")} description={t("A numbered transport document issued before the goods move.")}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <DatePickerField
+                valueType="string"
+                label={t("Dispatch date")}
+                value={dispatchDate}
+                onChange={setDispatchDate}
+              />
+              <Field>
+                <FieldLabel htmlFor="da-purpose">{t("Movement purpose")}</FieldLabel>
+                <Select value={purpose} onValueChange={(v) => setPurpose(v as DeliveryPurpose)}>
+                  <SelectTrigger id="da-purpose">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(DELIVERY_PURPOSE_LABELS) as DeliveryPurpose[]).map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {t(DELIVERY_PURPOSE_LABELS[value])}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="da-plate">{t("Vehicle plate")}</FieldLabel>
+                <Input
+                  id="da-plate"
+                  value={vehiclePlate}
+                  placeholder={t("e.g. ΑΒΧ-1234")}
+                  onChange={(e) => setVehiclePlate(e.target.value)}
+                  maxLength={20}
+                />
+              </Field>
+            </div>
+          </FieldSection>
+
+          {/* Left empty, each address is the one on file: the placeholder says which. */}
+          <FieldSection title={t("Addresses")}>
             <Field>
-              <FieldLabel htmlFor="da-plate">{t("Vehicle plate")}</FieldLabel>
+              <FieldLabel htmlFor="da-loading">{t("Loading address")}</FieldLabel>
               <Input
-                id="da-plate"
-                value={vehiclePlate}
-                placeholder={t("e.g. ΑΒΧ-1234")}
-                onChange={(e) => setVehiclePlate(e.target.value)}
-                maxLength={20}
+                id="da-loading"
+                value={loadingAddress}
+                placeholder={t("Defaults to the organization address")}
+                onChange={(e) => setLoadingAddress(e.target.value)}
+                maxLength={500}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="da-purpose">
-                {t("Movement purpose")}
-              </FieldLabel>
-              <Select
-                value={purpose}
-                onValueChange={(v) => setPurpose(v as DeliveryPurpose)}
-              >
-                <SelectTrigger id="da-purpose">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(
-                    Object.keys(DELIVERY_PURPOSE_LABELS) as DeliveryPurpose[]
-                  ).map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(DELIVERY_PURPOSE_LABELS[value])}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FieldLabel htmlFor="da-unloading">{t("Unloading address")}</FieldLabel>
+              <Input
+                id="da-unloading"
+                value={unloadingAddress}
+                placeholder={t("Defaults to the customer address")}
+                onChange={(e) => setUnloadingAddress(e.target.value)}
+                maxLength={500}
+              />
             </Field>
-          </div>
-          <Field>
-            <FieldLabel htmlFor="da-dispatch">{t("Dispatch date")}</FieldLabel>
-            <Input
-              id="da-dispatch"
-              type="date"
-              value={dispatchDate}
-              onChange={(e) => setDispatchDate(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="da-loading">
-              {t("Loading address")}
-            </FieldLabel>
-            <Input
-              id="da-loading"
-              value={loadingAddress}
-              placeholder={t("Defaults to the organization address")}
-              onChange={(e) => setLoadingAddress(e.target.value)}
-              maxLength={500}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="da-unloading">
-              {t("Unloading address")}
-            </FieldLabel>
-            <Input
-              id="da-unloading"
-              value={unloadingAddress}
-              placeholder={t("Defaults to the customer address")}
-              onChange={(e) => setUnloadingAddress(e.target.value)}
-              maxLength={500}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="da-notes">{t("Notes")}</FieldLabel>
-            <Textarea
-              id="da-notes"
-              value={notes}
-              placeholder={t("Optional")}
-              onChange={(e) => setNotes(e.target.value)}
-              maxLength={2000}
-              rows={2}
-            />
-          </Field>
+          </FieldSection>
+
+          <FieldSection title={t("Notes")}>
+            <Field>
+              <FieldLabel htmlFor="da-notes" className="sr-only">{t("Notes")}</FieldLabel>
+              <Textarea
+                id="da-notes"
+                value={notes}
+                placeholder={t("Optional")}
+                onChange={(e) => setNotes(e.target.value)}
+                maxLength={2000}
+                rows={2}
+              />
+            </Field>
+          </FieldSection>
+
           <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={busy}
-            >
+            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={busy || !saleId}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText />}
-              {busy ? t("Issuing…") : t("Issue delivery note")}
+            <Button type="submit" loading={busy} disabled={!saleId}>
+              <FileText />
+              {t("Issue delivery note")}
             </Button>
           </FormDialogFooter>
         </form>

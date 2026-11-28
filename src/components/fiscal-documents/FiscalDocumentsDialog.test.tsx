@@ -121,7 +121,23 @@ describe("recorded fiscal documents", () => {
       authorityMark: "400001234567899",
     });
 
+    // Deleting asks first.
     await user.click(within(within(dialog).getByText("ΑΛΠ-1042").closest("tr")!).getByRole("button", { name: "Delete fiscal document" }));
+    expect(deleteMock).not.toHaveBeenCalled();
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     expect(deleteMock).toHaveBeenCalledWith("FDC-AAAA1111");
+  });
+
+  it("says which required field is missing, under it, and saves nothing", async () => {
+    const user = userEvent.setup();
+    saveMock.mockClear();
+    const dialog = renderDialog();
+
+    await user.click(within(dialog).getByRole("button", { name: "Record fiscal document" }));
+
+    expect(within(dialog).getByText("Document number is required")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Document number")).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByLabelText("Document number")).toHaveFocus();
+    expect(saveMock).not.toHaveBeenCalled();
   });
 });

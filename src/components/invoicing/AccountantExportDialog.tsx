@@ -2,9 +2,9 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
 import { Download, X } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -80,59 +80,60 @@ export function AccountantExportDialog({
         description={t("Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.")}
         contentClassName="sm:max-w-2xl"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="acc-from">
-              {t("From")} <span className="korvin-dialog-required">*</span>
-            </FieldLabel>
-            <Input id="acc-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="acc-to">
-              {t("To")} <span className="korvin-dialog-required">*</span>
-            </FieldLabel>
-            <Input id="acc-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          </Field>
-          <Field>
-            <FieldLabel>{t("Column separator")}</FieldLabel>
-            <Select
-              value={format.separator}
-              onValueChange={(separator) => setFormat((f) => ({ ...f, separator: separator as CsvFormat["separator"] }))}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(SEPARATORS) as Array<CsvFormat["separator"]>).map((value) => (
-                  <SelectItem key={value} value={value}>{t(SEPARATORS[value])}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel>{t("Decimal mark")}</FieldLabel>
-            <Select
-              value={format.decimal}
-              onValueChange={(decimal) => setFormat((f) => ({ ...f, decimal: decimal as CsvFormat["decimal"] }))}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(DECIMALS) as Array<CsvFormat["decimal"]>).map((value) => (
-                  <SelectItem key={value} value={value}>{t(DECIMALS[value])}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+        <div>
+          <FieldSection title={t("Period")}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <DatePickerField valueType="string" label={t("From")} required value={from} onChange={setFrom} />
+              <DatePickerField valueType="string" label={t("To")} required value={to} onChange={setTo} />
+            </div>
+            {rangeValid ? null : <FieldError>{t("The period must end on or after the day it starts.")}</FieldError>}
+          </FieldSection>
+
+          {/* Pre-set from this computer's number format, so most people never touch it. */}
+          <FieldSection title={t("CSV format")}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel>{t("Column separator")}</FieldLabel>
+                <Select
+                  value={format.separator}
+                  onValueChange={(separator) => setFormat((f) => ({ ...f, separator: separator as CsvFormat["separator"] }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(SEPARATORS) as Array<CsvFormat["separator"]>).map((value) => (
+                      <SelectItem key={value} value={value}>{t(SEPARATORS[value])}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel>{t("Decimal mark")}</FieldLabel>
+                <Select
+                  value={format.decimal}
+                  onValueChange={(decimal) => setFormat((f) => ({ ...f, decimal: decimal as CsvFormat["decimal"] }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(DECIMALS) as Array<CsvFormat["decimal"]>).map((value) => (
+                      <SelectItem key={value} value={value}>{t(DECIMALS[value])}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+          </FieldSection>
         </div>
         <FormDialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={busy}>
-            <X className="mr-1 h-4 w-4" />
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            <X />
             {t("Close")}
           </Button>
-          <Button onClick={onDownload} disabled={busy || !rangeValid}>
-            <Download className="mr-1 h-4 w-4" />
+          <Button type="button" onClick={onDownload} loading={busy} disabled={!rangeValid}>
+            <Download />
             {t("Download CSVs")}
           </Button>
         </FormDialogFooter>
