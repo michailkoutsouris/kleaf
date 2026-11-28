@@ -81,6 +81,8 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await expect(serials).toBeHidden();
 
   // The count-due list holds the never-counted untracked items, never the tracked ones.
+  // The toasts so far stay until dismissed and sit over the tab bar's right end.
+  await page.getByRole("button", { name: /^Dismiss all/ }).click();
   await page.getByRole("tab", { name: "Counts due" }).click();
   await expect(row("Washer")).toContainText("Never counted");
   await expect(row("Camera")).toHaveCount(0);

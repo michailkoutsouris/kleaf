@@ -414,7 +414,7 @@ const CalendarService = () => {
           filters={calendarFilterSections}
           filterValues={calendarFilterValues}
           onFiltersChange={handleCalendarFiltersChange}
-          summary={`${t("Showing")} ${formatNumber(visibleCount)} ${t("of")} ${formatNumber(events.length)} ${t("events")}`}
+          summary={`${t("Showing")} ${formatNumber(visibleCount)} ${t("of")} ${formatNumber(events.length)} ${t("events")} · ${t("Upcoming")}: ${formatNumber(data?.metrics?.upcomingEvents ?? 0)}`}
           trailing={
             <DataTableDisplayPanel className="w-72">
               <div className="grid gap-3">

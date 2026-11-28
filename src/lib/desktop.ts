@@ -58,7 +58,7 @@ export type WindowChrome = { platform: string; controls: "native" | "custom" };
 export type WindowCommand = "minimize" | "toggle-maximize" | "close";
 export type WindowState = { maximized: boolean; fullScreen: boolean };
 /** The application menu's commands the top bar offers where the OS shows no menu bar. */
-export type MenuCommand = "new-window" | "open-business-file" | "lock" | "quit";
+export type MenuCommand = "new-window" | "open-business-file" | "lock" | "quit" | "zoom-in" | "zoom-out" | "reset-zoom" | "toggle-full-screen";
 
 export type KorvinDesktop = {
   /** The computer's locale for formats (Electron's app.getSystemLocale()), e.g. "de-DE". */

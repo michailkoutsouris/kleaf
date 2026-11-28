@@ -184,7 +184,8 @@ describe("/operations/calendar", () => {
   it("counts the events shown and shows only default-visible calendars initially", async () => {
     render(<CalendarService />);
 
-    expect(await screen.findByText("Showing 2 of 3 events")).toBeInTheDocument();
+    // The server's upcoming count stays in view beside what is shown.
+    expect(await screen.findByText("Showing 2 of 3 events · Upcoming: 2")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("Sale: Anna")).toBeInTheDocument();

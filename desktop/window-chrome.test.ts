@@ -61,6 +61,7 @@ describe("the frameless window", () => {
     expect(isWindowCommand("close")).toBe(true);
     expect(isWindowCommand("destroy")).toBe(false);
     expect(isMenuCommand("lock")).toBe(true);
+    expect(isMenuCommand("toggle-full-screen")).toBe(true);
     expect(isMenuCommand("toggleDevTools")).toBe(false);
     expect(isMenuCommand(undefined)).toBe(false);
   });

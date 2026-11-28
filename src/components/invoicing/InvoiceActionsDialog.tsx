@@ -16,6 +16,8 @@ interface InvoiceActionsDialogProps {
   invoice: InvoiceRecord | null;
   /** Whether the document already has a credit note (one per document). */
   credited: boolean;
+  /** Whether this document's PDF is being rendered (a save or an email draft is under way). */
+  busy?: boolean;
   onClose: () => void;
   onAction: (action: InvoiceAction, invoice: InvoiceRecord) => void;
 }
@@ -25,7 +27,7 @@ interface InvoiceActionsDialogProps {
  * Save PDF (or Issue, on a draft) and opens this for the rest; an action that
  * does not apply stays listed with the reason.
  */
-export function InvoiceActionsDialog({ invoice, credited, onClose, onAction }: InvoiceActionsDialogProps) {
+export function InvoiceActionsDialog({ invoice, credited, busy = false, onClose, onAction }: InvoiceActionsDialogProps) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,8 +64,8 @@ export function InvoiceActionsDialog({ invoice, credited, onClose, onAction }: I
       accent: ACTION_TONES.neutral,
       title: t("Email draft"),
       description: t("Save the PDF and open a draft in your mail app. Nothing is sent."),
-      enabled: !draft,
-      reason: notIssued,
+      enabled: !draft && !busy,
+      reason: notIssued ?? (busy ? t("The PDF is being prepared.") : undefined),
     },
   ];
   const followUp: typeof send = [

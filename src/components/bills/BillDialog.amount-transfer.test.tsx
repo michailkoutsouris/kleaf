@@ -126,6 +126,10 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     expect("id" in payload).toBe(false);
     expect(payload.status).toBe("unpaid");
     expect(payload.paidAmount).toBe(0);
+    // This dialog never writes payment: a new bill is unpaid and payment is
+    // changed only under "Manage payment".
+    expect(saveBill.mock.calls[0][1]).toEqual({ skipPayment: true });
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("preserves the existing id and supplier when editing a bill", async () => {
@@ -219,24 +223,7 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     expect(screen.getByLabelText(/^amount/i)).not.toHaveAttribute("aria-invalid");
   });
 
-  // An edit never writes payment (it is managed under "Manage payment"); a new
-  // bill is unpaid unless it is marked paid in the same step.
-  it("saves a new bill as paid in full when it is marked paid, and leaves payment alone otherwise", async () => {
-    saveBill.mockReset().mockResolvedValue(undefined);
-    const user = userEvent.setup();
-    render(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={undefined} />);
-
-    await user.click(screen.getByRole("combobox", { name: /supplier/i }));
-    await user.click(await screen.findByRole("option", { name: /^mike$/i }));
-    await user.type(screen.getByLabelText(/^amount/i), "75");
-    await user.click(screen.getByRole("switch", { name: /mark as paid/i }));
-    await user.click(screen.getByRole("button", { name: /^add bill$/i }));
-
-    await waitFor(() => expect(saveBill).toHaveBeenCalledTimes(1));
-    expect(saveBill.mock.calls[0][0]).toMatchObject({ amount: 75, status: "paid", paidAmount: 75 });
-    expect(saveBill.mock.calls[0][1]).toBeUndefined();
-  });
-
+  // This dialog never writes payment: it is managed under "Manage payment".
   it("offers no payment switch on a saved bill and keeps its payment off the wire", async () => {
     saveBill.mockReset().mockResolvedValue(undefined);
     const user = userEvent.setup();

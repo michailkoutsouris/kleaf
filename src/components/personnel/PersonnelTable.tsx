@@ -175,6 +175,20 @@ const PersonnelTable = ({
         enableHiding: false,
       },
       {
+        id: "taxId",
+        accessorFn: (person) => person.taxId ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Tax ID")} />
+        ),
+        cell: ({ row }) =>
+          row.original.taxId ? (
+            <DataTableCodeText>{row.original.taxId}</DataTableCodeText>
+          ) : (
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
+        meta: { label: t("Tax ID") },
+      },
+      {
         id: "officialTitle",
         accessorFn: (person) => titleOf(person),
         header: ({ column }) => (
@@ -239,6 +253,16 @@ const PersonnelTable = ({
         meta: { label: t("Department") },
       },
       {
+        id: "workLocation",
+        accessorFn: (person) => person.workLocation ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Work Location")} />
+        ),
+        cell: ({ row }) =>
+          row.original.workLocation || <DataTablePlaceholder>—</DataTablePlaceholder>,
+        meta: { label: t("Work Location") },
+      },
+      {
         id: "employment",
         accessorKey: "employmentStatus",
         header: ({ column }) => (
@@ -262,6 +286,16 @@ const PersonnelTable = ({
             icon: statusBadgeConfig[value].icon,
           })),
         },
+      },
+      {
+        id: "payType",
+        accessorFn: (person) => person.payType ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Pay Type")} />
+        ),
+        cell: ({ row }) =>
+          row.original.payType ? t(row.original.payType) : <DataTablePlaceholder>—</DataTablePlaceholder>,
+        meta: { label: t("Pay Type") },
       },
       {
         id: "email",
@@ -377,7 +411,7 @@ const PersonnelTable = ({
       pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
       columnPinning: { right: ["actions"] },
       // One click away in Columns: what is rarely needed at a glance.
-      columnVisibility: { email: false, endDate: false },
+      columnVisibility: { taxId: false, workLocation: false, payType: false, email: false, endDate: false },
     },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),

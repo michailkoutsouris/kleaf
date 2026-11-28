@@ -406,7 +406,21 @@ function buildMenu() {
       ],
     },
     { role: "editMenu" },
-    { role: "viewMenu" },
+    {
+      // The view menu's own items, with ids so the top bar's menu button can run them.
+      label: "View",
+      submenu: [
+        { role: "reload" },
+        { role: "forceReload" },
+        { role: "toggleDevTools" },
+        { type: "separator" },
+        { id: "reset-zoom", role: "resetZoom" },
+        { id: "zoom-in", role: "zoomIn" },
+        { id: "zoom-out", role: "zoomOut" },
+        { type: "separator" },
+        { id: "toggle-full-screen", role: "togglefullscreen" },
+      ],
+    },
     { role: "windowMenu" },
   ]);
 }
@@ -487,8 +501,9 @@ function registerIpc() {
   });
   // The top bar's menu button runs the application menu's own items, so each command has one definition.
   ipcMain.handle("korvin:menu-command", (event, id: unknown) => {
-    fromApp(event);
-    if (isMenuCommand(id)) Menu.getApplicationMenu()?.getMenuItemById(id)?.click();
+    const win = fromApp(event);
+    // A role item (zoom, full screen) acts on the window and page it is handed.
+    if (isMenuCommand(id)) Menu.getApplicationMenu()?.getMenuItemById(id)?.click(undefined, win, event.sender);
   });
   // The interface language, reported by every page as it loads and whenever the person changes it.
   ipcMain.on("korvin:language", (event, value: unknown) => {

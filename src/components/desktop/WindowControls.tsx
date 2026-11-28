@@ -13,7 +13,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FolderOpen, Lock, LogOut, Menu, PlusIcon } from "@/components/ui/phosphor-icons";
+import { FolderOpen, Lock, LogOut, MaximizeIcon, Menu, MinimizeIcon, PlusIcon, ZoomIn, ZoomOut } from "@/components/ui/phosphor-icons";
 import { desktop, type KorvinDesktop, type MenuCommand, type WindowState } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
@@ -42,10 +42,15 @@ export const hasTrafficLights = (api: KorvinDesktop | undefined, state: WindowSt
 // One-pixel glyphs on a 10px grid, as the OS draws them.
 const glyph = { width: 10, height: 10, viewBox: "0 0 10 10", fill: "none", stroke: "currentColor", strokeWidth: 1, "aria-hidden": true } as const;
 
-const MENU_ITEMS: Array<{ id: MenuCommand; label: string; keys: string; icon: typeof Lock; separated?: boolean }> = [
+// `aria` is the shortcut as aria-keyshortcuts spells it, where that differs from what is shown.
+const MENU_ITEMS: Array<{ id: MenuCommand; label: string; keys: string; aria?: string; icon: typeof Lock; separated?: boolean }> = [
   { id: "new-window", label: "New Window", keys: "Ctrl+N", icon: PlusIcon },
   { id: "open-business-file", label: "Open Business File…", keys: "Ctrl+O", icon: FolderOpen },
   { id: "lock", label: "Lock", keys: "Ctrl+L", icon: Lock, separated: true },
+  { id: "zoom-in", label: "Zoom In", keys: "Ctrl+Plus", aria: "Control+Shift+=", icon: ZoomIn, separated: true },
+  { id: "zoom-out", label: "Zoom Out", keys: "Ctrl+Minus", aria: "Control+-", icon: ZoomOut },
+  { id: "reset-zoom", label: "Actual Size", keys: "Ctrl+0", icon: MinimizeIcon },
+  { id: "toggle-full-screen", label: "Toggle Full Screen", keys: "F11", icon: MaximizeIcon },
   { id: "quit", label: "Quit", keys: "Ctrl+Q", icon: LogOut, separated: true },
 ];
 
@@ -63,10 +68,10 @@ export function WindowControls({ api = desktop }: { api?: KorvinDesktop }) {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={4} className="min-w-[17rem]">
-          {MENU_ITEMS.map(({ id, label, keys, icon: Icon, separated }) => (
+          {MENU_ITEMS.map(({ id, label, keys, aria, icon: Icon, separated }) => (
             <Fragment key={id}>
               {separated ? <DropdownMenuSeparator /> : null}
-              <DropdownMenuItem aria-keyshortcuts={keys.replace("Ctrl", "Control")} onClick={() => void api.menuCommand(id)}>
+              <DropdownMenuItem aria-keyshortcuts={aria ?? keys.replace("Ctrl", "Control")} onClick={() => void api.menuCommand(id)}>
                 <Icon className="size-4" />
                 {t(label)}
                 <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>

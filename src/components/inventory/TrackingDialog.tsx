@@ -7,6 +7,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Search, X } from "@/components/ui/phosphor-icons";
+import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -50,12 +51,12 @@ export function TrackingDialog({
   item: InventoryItem | null;
 }) {
   const mode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
-  const { data: serialData } = useRpcQuery<SerialRecord[]>(
+  const { data: serialData, error: serialError, refetch: refetchSerials } = useRpcQuery<SerialRecord[]>(
     api.tracking.listSerials,
     { itemId: item?.id ?? "" },
     { enabled: open && mode === "serial" },
   );
-  const { data: lotData } = useRpcQuery<LotRecord[]>(
+  const { data: lotData, error: lotError, refetch: refetchLots } = useRpcQuery<LotRecord[]>(
     api.tracking.listLots,
     { itemId: item?.id ?? "", includeEmpty: true },
     { enabled: open && mode === "lot" },
@@ -84,6 +85,7 @@ export function TrackingDialog({
 
   // The register's rows keep their place while they load.
   const loading = mode === "serial" ? serialData === undefined : lotData === undefined;
+  const loadFailed = loading && Boolean(mode === "serial" ? serialError : lotError);
   const today = businessToday();
 
   return (
@@ -137,7 +139,9 @@ export function TrackingDialog({
             </Field>
           ) : null}
 
-          {loading ? (
+          {loadFailed ? (
+            <DataTableErrorState onRetry={() => void (mode === "serial" ? refetchSerials() : refetchLots())} />
+          ) : loading ? (
             <div className="space-y-2" aria-busy="true">
               <Skeleton className="h-8 w-full" />
               <Skeleton className="h-8 w-full" />

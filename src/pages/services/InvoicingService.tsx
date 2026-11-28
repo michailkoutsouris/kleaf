@@ -725,6 +725,7 @@ const InvoicingService = () => {
       <InvoiceActionsDialog
         invoice={actionsFor}
         credited={actionsFor ? creditedPublicIds.has(actionsFor.publicId) : false}
+        busy={actionsFor ? downloadingId === actionsFor.publicId : false}
         onClose={() => setActionsFor(null)}
         onAction={handleAction}
       />

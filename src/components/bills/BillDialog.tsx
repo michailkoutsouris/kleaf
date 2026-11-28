@@ -8,7 +8,7 @@ import {
   DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldHint, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -20,7 +20,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Plus, Save, Wallet, X } from "@/components/ui/phosphor-icons";
-import { Switch } from "@/components/ui/switch";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
@@ -60,8 +59,6 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [billDate, setBillDate] = useState("");
-  // A new bill can be recorded as paid in the same step; a saved one changes payment under "Manage payment".
-  const [paidNow, setPaidNow] = useState(false);
   const [saving, setSaving] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ supplier?: string; amount?: string; date?: string }>({});
@@ -74,7 +71,6 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       return;
     }
     setErrors({});
-    setPaidNow(false);
 
     if (bill) {
       setSupplierId(String(bill.supplierId));
@@ -106,9 +102,10 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       return;
     }
 
-    // A saved bill's payment is managed only via "Manage payment" (sidecar):
-    // editing never writes payment, so the server's payment stays authoritative.
-    // Validate the invoice fields with a schema-consistent unpaid stand-in.
+    // Payment is managed only via "Manage payment" (sidecar) — this dialog never
+    // writes payment. Validate the invoice fields with a schema-consistent unpaid
+    // stand-in, then save with { skipPayment } so the server's payment stays
+    // authoritative (a brand-new bill defaults to unpaid).
     const validation = validateInput(billSchema, {
       supplierId,
       date: billDate,
@@ -132,8 +129,8 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       // this as a create. The canonical purchase-order mutation then allocates
       // a stable public id server-side; the prior `id: bill?.id || 0` produced
       // `id: "0"` on submit, which hit `Invalid public ID at normalizePublicId`.
-      // An edit's status/paidAmount only satisfy the `Bill` type: skipPayment
-      // keeps them off the wire. A new bill is unpaid unless marked paid here.
+      // status/paidAmount here are only to satisfy the `Bill` type — skipPayment
+      // keeps them off the wire.
       const billData: Bill = bill
         ? {
             id: bill.id,
@@ -150,13 +147,13 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
             supplierId,
             name: name.trim() || undefined,
             amount: validation.data.amount,
-            status: paidNow ? "paid" : "unpaid",
-            paidAmount: paidNow ? validation.data.amount : 0,
+            status: "unpaid",
+            paidAmount: 0,
             date: validation.data.date,
             createdAt: new Date().toISOString(),
           } as Bill);
 
-      await saveBill(billData, bill || !paidNow ? { skipPayment: true } : undefined);
+      await saveBill(billData, { skipPayment: true });
       toast({
         title: bill ? t("Bill updated") : t("Bill created"),
         description: t("The bill has been saved successfully."),
@@ -310,18 +307,6 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               </FieldHint>
             ) : null}
           </FieldSection>
-
-          {bill ? null : (
-            <FieldSection title={t("Payment")}>
-              <FieldToggle
-                htmlFor="bill-paid"
-                label={t("Mark as paid")}
-                description={t("Turn on for a bill you have already paid in full. Leave off to track it as unpaid.")}
-              >
-                <Switch id="bill-paid" checked={paidNow} onCheckedChange={setPaidNow} />
-              </FieldToggle>
-            </FieldSection>
-          )}
 
           <FormDialogFooter>
             <Button

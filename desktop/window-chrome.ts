@@ -30,7 +30,7 @@ export type WindowCommand = (typeof WINDOW_COMMANDS)[number];
 export const isWindowCommand = (value: unknown): value is WindowCommand => WINDOW_COMMANDS.includes(value as WindowCommand);
 
 /** The application menu's items the top bar's menu button can run, by their id in the menu. */
-export const MENU_COMMANDS = ["new-window", "open-business-file", "lock", "quit"] as const;
+export const MENU_COMMANDS = ["new-window", "open-business-file", "lock", "quit", "zoom-in", "zoom-out", "reset-zoom", "toggle-full-screen"] as const;
 export type MenuCommand = (typeof MENU_COMMANDS)[number];
 export const isMenuCommand = (value: unknown): value is MenuCommand => MENU_COMMANDS.includes(value as MenuCommand);
 

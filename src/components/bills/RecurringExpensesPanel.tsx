@@ -28,6 +28,7 @@ import {
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { DataTableAmountText, DataTableDateText, DataTablePrimaryText } from "@/components/ui/data-table-content";
 import "@/components/ui/data-table/types";
 import { Badge } from "@/components/ui/badge";
@@ -71,18 +72,20 @@ export default function RecurringExpensesPanel({
   const [editing, setEditing] = useState<RecurringExpenseRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const { data } = useRpcQuery<RecurringExpenseRecord[]>(
+  const { data, error, refetch } = useRpcQuery<RecurringExpenseRecord[]>(
     api.recurringExpenses.listRecurringExpenses,
     {},
   );
+  const loadFailed = Boolean(error) && data === undefined;
   const expenses = useMemo(() => data ?? [], [data]);
   const today = businessToday();
   const [sectionOpen, setSectionOpen] = useState(false);
-  // Opens when any is due, so the due ones show; posting the last one leaves it open.
+  // Opens when any is due, so the due ones show (or when the list failed to load,
+  // so the retry shows); posting the last one leaves it open.
   const anyDue = expenses.some((e) => e.nextDueDate <= today);
   useEffect(() => {
-    if (anyDue) setSectionOpen(true);
-  }, [anyDue]);
+    if (anyDue || loadFailed) setSectionOpen(true);
+  }, [anyDue, loadFailed]);
 
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
@@ -343,7 +346,9 @@ export default function RecurringExpensesPanel({
         </div>
         <CollapsibleRegion open={sectionOpen}>
           <div id={regionId} className="border-t border-border p-3">
-            {data === undefined ? (
+            {loadFailed ? (
+              <DataTableErrorState onRetry={() => void refetch()} />
+            ) : data === undefined ? (
               <div aria-busy="true" className="space-y-2 p-1">
                 <Skeleton className="h-3 w-64" />
                 <Skeleton className="h-3 w-48" />
