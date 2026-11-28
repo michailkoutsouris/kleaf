@@ -2086,7 +2086,6 @@ export const el: Record<string, string> = {
   Lost: "Χαμένη",
   Contacted: "Σε επαφή",
   "Follow-ups due": "Εκκρεμή follow-ups",
-  "Sales pipeline": "Διοχέτευση πωλήσεων",
   "Search leads": "Αναζήτηση ευκαιριών",
   "Showing {{shown}} of {{total}} leads":
     "Εμφάνιση {{shown}} από {{total}} ευκαιρίες",
@@ -2102,7 +2101,6 @@ export const el: Record<string, string> = {
   "No leads in this stage": "Δεν υπάρχουν ευκαιρίες σε αυτό το στάδιο",
   "No contact assigned": "Δεν έχει οριστεί επαφή",
   "Open activity": "Άνοιγμα δραστηριότητας",
-  Activity: "Δραστηριότητα",
   "New activity": "Νέα δραστηριότητα",
   "Log activity": "Καταγραφή δραστηριότητας",
   "Date & time": "Ημερομηνία & ώρα",
@@ -3612,4 +3610,12 @@ export const el: Record<string, string> = {
   "Go to Sales": "Μετάβαση στις Πωλήσεις",
   "Expected Total Sales": "Αναμενόμενες Συνολικές Πωλήσεις",
   "Expected Cash Sales": "Αναμενόμενες Πωλήσεις Μετρητών",
+  "Say what happened.": "Γράψτε τι συνέβη.",
+  "Move lead": "Μετακίνηση ευκαιρίας",
+  "The lead is in this stage.": "Η ευκαιρία βρίσκεται σε αυτό το στάδιο.",
+  "Just captured: nobody has been in touch yet.": "Μόλις καταχωρίστηκε: δεν έχει γίνει ακόμη επικοινωνία.",
+  "You have been in touch.": "Έχει γίνει επικοινωνία.",
+  "An offer is with them.": "Έχει σταλεί προσφορά.",
+  "They said yes. The lead becomes a customer.": "Είπαν ναι. Η ευκαιρία γίνεται πελάτης.",
+  "It did not go through.": "Δεν προχώρησε.",
 };

@@ -2522,7 +2522,6 @@ export const en: Record<string, string> = {
   Lost: "Lost",
   Contacted: "Contacted",
   "Follow-ups due": "Follow-ups due",
-  "Sales pipeline": "Sales pipeline",
   "Search leads": "Search leads",
   "Showing {{shown}} of {{total}} leads":
     "Showing {{shown}} of {{total}} leads",
@@ -2538,7 +2537,6 @@ export const en: Record<string, string> = {
   "No leads in this stage": "No leads in this stage",
   "No contact assigned": "No contact assigned",
   "Open activity": "Open activity",
-  Activity: "Activity",
   "New activity": "New activity",
   "Log activity": "Log activity",
   "Date & time": "Date & time",
@@ -3540,4 +3538,12 @@ export const en: Record<string, string> = {
   "Go to Sales": "Go to Sales",
   "Expected Total Sales": "Expected Total Sales",
   "Expected Cash Sales": "Expected Cash Sales",
+  "Say what happened.": "Say what happened.",
+  "Move lead": "Move lead",
+  "The lead is in this stage.": "The lead is in this stage.",
+  "Just captured: nobody has been in touch yet.": "Just captured: nobody has been in touch yet.",
+  "You have been in touch.": "You have been in touch.",
+  "An offer is with them.": "An offer is with them.",
+  "They said yes. The lead becomes a customer.": "They said yes. The lead becomes a customer.",
+  "It did not go through.": "It did not go through.",
 };

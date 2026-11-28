@@ -287,13 +287,18 @@ const markFooterButton = (
 const enhanceFooterChildren = (children: ReactNode): ReactNode => {
   const items = React.Children.toArray(children);
   let cancelIndex = -1;
+  let outlineIndex = -1;
   let submitIndex = -1;
   items.forEach((child, index) => {
     if (!React.isValidElement(child)) return;
     const el = child as FooterChild;
     if (cancelIndex === -1 && isCancelLike(el)) cancelIndex = index;
+    if (outlineIndex === -1 && (el.type === DialogClose || el.props.variant === "outline")) outlineIndex = index;
     if (isPrimaryLike(el)) submitIndex = index; // last primary action wins
   });
+  // Cancel is the outline button when there is one: a ghost button before it is
+  // the footer's leading destructive action (Delete), which Escape must not press.
+  if (outlineIndex !== -1) cancelIndex = outlineIndex;
 
   if (cancelIndex === -1 && submitIndex === -1) return children;
 
