@@ -3015,4 +3015,5 @@ export const de: Record<string, string> = {
   "Deactivate item": "Artikel deaktivieren",
   "Activate item": "Artikel aktivieren",
   "Starter templates": "Startvorlagen",
+  "Cost price is required": "Der Einstandspreis ist erforderlich",
 };

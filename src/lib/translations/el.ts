@@ -3614,4 +3614,5 @@ export const el: Record<string, string> = {
   "Deactivate item": "Απενεργοποίηση είδους",
   "Activate item": "Ενεργοποίηση είδους",
   "Starter templates": "Πρότυπα εκκίνησης",
+  "Cost price is required": "Η τιμή κόστους είναι υποχρεωτική",
 };

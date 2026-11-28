@@ -102,7 +102,7 @@ const InventoryItemDialog = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<"sku" | "name" | "sellingPrice" | "catalogTemplateId", string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<"sku" | "name" | "costPrice" | "sellingPrice" | "catalogTemplateId", string>>>({});
   const clearError = (field: keyof typeof errors) => {
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   };
@@ -349,6 +349,8 @@ const InventoryItemDialog = ({
     const refused: typeof errors = {
       sku: sku.trim() ? undefined : t("SKU is required"),
       name: name.trim() ? undefined : t("Item name is required"),
+      // The form used to refuse an empty cost; it is not read as zero now either.
+      costPrice: costPrice.trim() ? undefined : t("Cost price is required"),
       sellingPrice:
         isSellable && !sellingPrice ? t("Selling price is required when the item is sellable") : undefined,
       catalogTemplateId:
@@ -357,7 +359,7 @@ const InventoryItemDialog = ({
           : undefined,
     };
     setErrors(refused);
-    const firstRefused = (["sku", "name", "sellingPrice", "catalogTemplateId"] as const).find((field) => refused[field]);
+    const firstRefused = (["sku", "name", "costPrice", "sellingPrice", "catalogTemplateId"] as const).find((field) => refused[field]);
     if (firstRefused) {
       bodyRef.current?.querySelector<HTMLElement>(`#${firstRefused}`)?.focus();
       return;
@@ -735,9 +737,15 @@ const InventoryItemDialog = ({
                   max="99999999.99"
                   step="0.01"
                   value={costPrice}
-                  onChange={(e) => setCostPrice(e.target.value)}
+                  onChange={(e) => {
+                    setCostPrice(e.target.value);
+                    clearError("costPrice");
+                  }}
                   aria-required="true"
+                  aria-invalid={errors.costPrice ? true : undefined}
+                  aria-describedby={errors.costPrice ? "costPrice-error" : undefined}
                 />
+                {errors.costPrice && <FieldError id="costPrice-error">{errors.costPrice}</FieldError>}
               </Field>
 
               <Field>

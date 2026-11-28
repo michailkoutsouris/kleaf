@@ -227,6 +227,10 @@ describe("InventoryItemDialog", () => {
 
     expect(await screen.findByText("SKU is required")).toBeInTheDocument();
     expect(screen.getByText("Item name is required")).toBeInTheDocument();
+    // An emptied cost price is refused, as the form refused it: it is never read as zero.
+    fireEvent.change(screen.getByLabelText(/Cost Price/), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: /add item/i }));
+    expect(screen.getByText("Cost price is required")).toBeInTheDocument();
     expect(screen.getByText("Selling price is required when the item is sellable")).toBeInTheDocument();
     expect(screen.getByText("Select a catalog template for the sellable item")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /SKU/ })).toHaveAttribute("aria-invalid", "true");

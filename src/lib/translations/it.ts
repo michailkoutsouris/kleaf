@@ -3015,4 +3015,5 @@ export const it: Record<string, string> = {
   "Deactivate item": "Disattivare l'articolo",
   "Activate item": "Attivare l'articolo",
   "Starter templates": "Modelli iniziali",
+  "Cost price is required": "Il prezzo di costo è obbligatorio",
 };

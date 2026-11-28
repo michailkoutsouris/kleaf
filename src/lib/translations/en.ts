@@ -3541,4 +3541,5 @@ export const en: Record<string, string> = {
   "Deactivate item": "Deactivate item",
   "Activate item": "Activate item",
   "Starter templates": "Starter templates",
+  "Cost price is required": "Cost price is required",
 };
