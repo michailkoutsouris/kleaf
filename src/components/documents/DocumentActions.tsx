@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
-import { Download, Loader2, Mail, Printer } from "@/components/ui/phosphor-icons";
+import { Download, Mail, Printer } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/csv-export";
 import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
@@ -21,9 +21,12 @@ export function DocumentActions({
   draft,
   renderPdf,
   savedMessage,
+  hideLabel = false,
   children,
 }: {
   label: string;
+  /** The label names the group only: the section it sits in already shows it. */
+  hideLabel?: boolean;
   draft: DocumentDraft;
   renderPdf: () => Promise<Blob>;
   /** The toast once the PDF is saved and the draft opened. */
@@ -74,14 +77,14 @@ export function DocumentActions({
 
   return (
     <div className="space-y-2 md:col-span-2" role="group" aria-label={label}>
-      <p className="korvin-eyebrow">{label}</p>
+      {hideLabel ? null : <p className="korvin-eyebrow">{label}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => void savePdf()} disabled={busy !== null}>
-          {busy === "pdf" ? <Loader2 className="animate-spin" /> : <Download />}
+        <Button type="button" variant="outline" onClick={() => void savePdf()} loading={busy === "pdf"} disabled={busy !== null}>
+          <Download />
           {t("Save PDF")}
         </Button>
-        <Button type="button" variant="outline" onClick={() => void emailDraft()} disabled={busy !== null}>
-          {busy === "email" ? <Loader2 className="animate-spin" /> : <Mail />}
+        <Button type="button" variant="outline" onClick={() => void emailDraft()} loading={busy === "email"} disabled={busy !== null}>
+          <Mail />
           {t("Email draft")}
         </Button>
         <Button type="button" variant="outline" onClick={() => setPrinting(true)} disabled={busy !== null}>

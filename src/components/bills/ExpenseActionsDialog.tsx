@@ -1,9 +1,10 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 
 import {
   ACTION_TONES,
   ActionsDialog,
 } from "@/components/ui/actions-dialog";
+import { Badge } from "@/components/ui/badge";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Slider } from "@/components/ui/slider";
 import { CheckCircle2, CircleOff, Save, Wallet } from "@/components/ui/phosphor-icons";
@@ -15,19 +16,19 @@ import { formatMoney } from "@/shared/currency";
 
 type BillStatus = Bill["status"];
 
-const STATUS_LABEL: Record<BillStatus, string> = {
-  unpaid: "UNPAID",
-  partially_paid: "PARTIALLY PAID",
-  paid: "PAID",
-};
-const STATUS_VARIANT: Record<
+/** How a payment status reads everywhere an expense shows it: one label and one tone each. */
+export const BILL_STATUS: Record<
   BillStatus,
-  "success" | "warning" | "destructive"
+  { label: string; variant: "success" | "warning" | "destructive" }
 > = {
-  unpaid: "destructive",
-  partially_paid: "warning",
-  paid: "success",
+  unpaid: { label: "Unpaid", variant: "destructive" },
+  partially_paid: { label: "Partially paid", variant: "warning" },
+  paid: { label: "Paid", variant: "success" },
 };
+
+export const BillStatusBadge = ({ status }: { status: BillStatus }) => (
+  <Badge variant={BILL_STATUS[status].variant}>{t(BILL_STATUS[status].label)}</Badge>
+);
 
 const OPTIONS: Array<{
   value: BillStatus;
@@ -97,7 +98,7 @@ interface ExpenseActionsDialogProps {
 export function ExpenseActionsDialog({
   open,
   onClose,
-  bill,
+  bill: currentBill,
   onSaved,
 }: ExpenseActionsDialogProps) {
   const { currencyCode } = useOrganizationCurrency();
@@ -105,6 +106,11 @@ export function ExpenseActionsDialog({
   const [selected, setSelected] = useState<BillStatus>("unpaid");
   const [amount, setAmount] = useState("0");
   const [saving, setSaving] = useState(false);
+
+  // The expense stays on screen while the dialog closes (its host clears `bill` as it shuts).
+  const lastBill = useRef(currentBill);
+  if (currentBill) lastBill.current = currentBill;
+  const bill = lastBill.current;
 
   // Seed the form when the dialog opens for a (different) expense.
   useEffect(() => {
@@ -157,8 +163,8 @@ export function ExpenseActionsDialog({
       badge={
         bill
           ? {
-              label: t(STATUS_LABEL[bill.status]),
-              variant: STATUS_VARIANT[bill.status],
+              label: t(BILL_STATUS[bill.status].label),
+              variant: BILL_STATUS[bill.status].variant,
             }
           : undefined
       }
@@ -177,7 +183,7 @@ export function ExpenseActionsDialog({
               opt.value === "partially_paid" ? (
                 // Slider + input live INSIDE the partial option, shown only
                 // while it is the selected one (ActionsDialog gates children).
-                <div className="space-y-3 border-t border-border/60 px-3 pb-3 pt-3">
+                <div className="space-y-3 border-t border-border px-3 pb-3 pt-3">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">
                       {t("Full price")}
@@ -212,7 +218,7 @@ export function ExpenseActionsDialog({
       selectedKey={selected}
       onSelect={(key) => setSelected(key as BillStatus)}
       onSubmit={submit}
-      submitLabel={saving ? t("Saving...") : t("Save changes")}
+      submitLabel={t("Save changes")}
       submitIcon={<Save />}
     />
   );

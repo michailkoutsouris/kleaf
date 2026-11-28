@@ -2,6 +2,7 @@ import { readyText, useRestartToUpdate, useUpdateState } from "@/components/desk
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FactList, type Fact } from "@/components/ui/page-header";
 import { RefreshCw, X } from "@/components/ui/phosphor-icons";
 import { desktop, type KorvinDesktop, type UpdateState } from "@/lib/desktop";
 import { formatDate } from "@/lib/formats";
@@ -15,44 +16,12 @@ function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
   return lastCheck.ok ? when : `${t("Failed")} · ${when}`;
 }
 
-/** The desktop app's update check: the last check, and Restart to update once an update is downloaded. */
-function UpdateStatus({ api }: { api: KorvinDesktop }) {
-  const [state] = useUpdateState(api);
-  const restart = useRestartToUpdate(api);
-
-  return (
-    <div>
-      <dt className="korvin-eyebrow">{t("Last update check")}</dt>
-      <dd>{state ? lastCheckText(state.lastCheck) : null}</dd>
-      {state?.ready ? (
-        <dd className="mt-2 flex flex-wrap items-center gap-3">
-          <span>{readyText(state.ready)}</span>
-          <Button type="button" size="sm" onClick={() => void restart()}>
-            <RefreshCw />
-            {t("Restart to update")}
-          </Button>
-        </dd>
-      ) : null}
-    </div>
-  );
-}
-
 /** The app version, the desktop app's update check, and where releases are published. */
 export function AboutDialog({ open, onClose, api = desktop }: { open: boolean; onClose: () => void; api?: KorvinDesktop }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <FormDialogShell title={t("About LM Korvin")} contentClassName="max-w-md" allowDismiss>
-        <dl className="space-y-4 text-sm">
-          <div>
-            <dt className="korvin-eyebrow">{t("Version")}</dt>
-            <dd className="font-mono">{APP_VERSION}</dd>
-          </div>
-          {api ? <UpdateStatus api={api} /> : null}
-          <div>
-            <dt className="korvin-eyebrow">{t("Releases")}</dt>
-            <dd className="select-all break-all font-mono">{RELEASES_URL}</dd>
-          </div>
-        </dl>
+        {api ? <AboutFacts api={api} /> : <FactList items={baseFacts()} />}
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             <X />
@@ -61,5 +30,34 @@ export function AboutDialog({ open, onClose, api = desktop }: { open: boolean; o
         </FormDialogFooter>
       </FormDialogShell>
     </Dialog>
+  );
+}
+
+const baseFacts = (): Fact[] => [
+  { label: t("Version"), value: <span className="font-mono">{APP_VERSION}</span> },
+  { label: t("Releases"), value: <span className="select-all break-all font-mono text-xs">{RELEASES_URL}</span> },
+];
+
+/** The facts with the desktop app's update check: the last check, and Restart to update once an update is downloaded. */
+function AboutFacts({ api }: { api: KorvinDesktop }) {
+  const [state] = useUpdateState(api);
+  const restart = useRestartToUpdate(api);
+  const [version, releases] = baseFacts();
+
+  return (
+    <>
+      <FactList
+        items={[version, { label: t("Last update check"), value: state ? lastCheckText(state.lastCheck) : null }, releases]}
+      />
+      {state?.ready ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[0.8125rem]">
+          <span>{readyText(state.ready)}</span>
+          <Button type="button" size="sm" onClick={() => void restart()}>
+            <RefreshCw />
+            {t("Restart to update")}
+          </Button>
+        </div>
+      ) : null}
+    </>
   );
 }

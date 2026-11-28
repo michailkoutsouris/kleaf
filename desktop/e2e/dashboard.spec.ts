@@ -95,7 +95,8 @@ test("the dashboard loads from the business file, and Needs attention lists the 
   await goTo(page, "/dashboard");
   // The heading carries the count badge once the reminders load: match its start.
   await expect(page.getByRole("heading", { name: /^Needs attention/ })).toBeVisible();
-  const card = page.getByRole("list").filter({ has: page.getByRole("button", { name: /Brake pads/ }) });
+  // The reminders are grouped by what is done about them, inside one region.
+  const card = page.getByRole("region", { name: /^Needs attention/ });
   for (const title of ["Brake pads", "Engine oil", "Jane Owing", bill.id, "Office rent", "Maria Visit", "Fleet contract"]) {
     await expect(card.getByRole("button", { name: new RegExp(title) })).toBeVisible();
   }

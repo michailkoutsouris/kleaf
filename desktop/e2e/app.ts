@@ -337,3 +337,11 @@ export async function choose(combobox: Locator, option: string | RegExp) {
   await combobox.click();
   await combobox.page().getByRole("option", { name: option, exact: true }).click();
 }
+
+/** One of a table row's rarer actions: its More actions dialog, the action picked, Continue. */
+export async function rowAction(page: Page, row: Locator, action: string) {
+  await row.getByRole("button", { name: "More actions" }).click();
+  const dialog = page.getByRole("dialog").filter({ has: page.getByRole("radiogroup") });
+  await dialog.getByRole("radio", { name: action }).click();
+  await dialog.getByRole("button", { name: "Continue" }).click();
+}

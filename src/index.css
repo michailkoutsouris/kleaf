@@ -905,15 +905,6 @@
     max-width: var(--content-narrow);
   }
 
-  .korvin-panel {
-    position: relative;
-    border-radius: var(--radius-lg);
-    border: 1px solid hsl(var(--border));
-    background: hsl(var(--card));
-    box-shadow: var(--shadow-soft-sm);
-    overflow: hidden;
-  }
-
   /* The list-table frame carries the SAME opaque surface the pinned cells
      paint, so a pinned cell never leaves a sub-pixel shade seam against its
      transparent neighbour over a page accent/gradient. */
@@ -1154,18 +1145,6 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .korvin-dialog-status-positive {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--primary) / 0.3);
-    background: hsl(var(--primary) / 0.1);
-  }
-
-  .korvin-dialog-status-negative {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--destructive) / 0.3);
-    background: hsl(var(--destructive) / 0.12);
-  }
-
   .korvin-dialog-danger-action {
     color: hsl(var(--destructive));
   }
@@ -1193,14 +1172,6 @@
   .korvin-dialog-rating-active {
     color: hsl(var(--primary));
     fill: hsl(var(--primary));
-  }
-
-  .korvin-dialog-status-positive-text {
-    color: hsl(var(--primary));
-  }
-
-  .korvin-dialog-status-negative-text {
-    color: hsl(var(--destructive));
   }
 
   .korvin-dialog-required {
@@ -1245,9 +1216,6 @@
   @container shell (min-width: 64rem) {
     .korvin-report-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .korvin-report-datecol {
-      grid-column: span 3 / span 3;
     }
   }
 

@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import PurchaseOrderDialog from "@/components/purchase-orders/PurchaseOrderDialog";
@@ -103,21 +104,23 @@ const supplier: InventorySupplier = {
 } as unknown as InventorySupplier;
 
 const renderDialog = (items: InventoryItem[] = greekItems) =>
+  // Every section is on the page now, the currency picker (which reads the route) included.
   render(
-    <PurchaseOrderDialog
-      open={true}
-      onClose={() => {}}
-      suppliers={[supplier]}
-      inventoryItems={items}
-      onUpdate={() => {}}
-    />,
+    <MemoryRouter>
+      <PurchaseOrderDialog
+        open={true}
+        onClose={() => {}}
+        suppliers={[supplier]}
+        inventoryItems={items}
+        onUpdate={() => {}}
+      />
+    </MemoryRouter>,
   );
 
 describe("PurchaseOrderDialog inventory item picker", () => {
   it("renders a browse list of available items when the search field is empty", async () => {
     const user = userEvent.setup();
     renderDialog();
-    await user.click(screen.getByRole("tab", { name: /items/i }));
     await waitFor(() => {
       expect(screen.getByText("Βραστήρας δωματίου")).toBeInTheDocument();
       expect(screen.getByText("Κάψουλες καφέ")).toBeInTheDocument();
@@ -131,7 +134,6 @@ describe("PurchaseOrderDialog inventory item picker", () => {
   it("filters by SKU (Latin) substring even when item names are Greek", async () => {
     const user = userEvent.setup();
     renderDialog();
-    await user.click(screen.getByRole("tab", { name: /items/i }));
     const searchInput = screen.getByPlaceholderText(/search inventory items/i);
     await user.type(searchInput, "inv-00002");
     await waitFor(() => {
@@ -146,7 +148,6 @@ describe("PurchaseOrderDialog inventory item picker", () => {
   it("filters by Greek name substring", async () => {
     const user = userEvent.setup();
     renderDialog();
-    await user.click(screen.getByRole("tab", { name: /items/i }));
     const searchInput = screen.getByPlaceholderText(/search inventory items/i);
     await user.type(searchInput, "βραστ");
     await waitFor(() => {
@@ -158,7 +159,6 @@ describe("PurchaseOrderDialog inventory item picker", () => {
   it("shows an empty state when the search query matches no items (the prior live blocker)", async () => {
     const user = userEvent.setup();
     renderDialog();
-    await user.click(screen.getByRole("tab", { name: /items/i }));
     const searchInput = screen.getByPlaceholderText(/search inventory items/i);
     // Latin 'a' has no matches against the Greek itemName.toLowerCase() / Latin SKUs
     // that contain no 'a' (INV-00001/INV-00002/INV-00003). This was the literal
@@ -176,7 +176,6 @@ describe("PurchaseOrderDialog inventory item picker", () => {
   it("shows a dedicated empty state when no inventory items are available at all", async () => {
     const user = userEvent.setup();
     renderDialog([]);
-    await user.click(screen.getByRole("tab", { name: /items/i }));
     await waitFor(() => {
       expect(
         screen.getByText(

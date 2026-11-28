@@ -10,13 +10,7 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
@@ -25,16 +19,17 @@ import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { Dialog } from "@/components/ui/dialog";
 import {
   DataTableAmountText,
+  DataTableNumericText,
+  DataTablePlaceholder,
   DataTablePrimaryText,
-  DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { Mail } from "@/components/ui/phosphor-icons";
+import { CheckCircle2, Mail } from "@/components/ui/phosphor-icons";
+import { SectionHeader } from "@/components/ui/section-header";
+import { EmptyState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
 import { formatMoney } from "@/shared/currency";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
 
-type AgingRow = {
+export type AgingRow = {
   customerPublicId: string | null;
   customerName: string;
   customerEmail: string | null;
@@ -48,7 +43,7 @@ type AgingRow = {
   openCount: number;
 };
 
-type Aging = {
+export type Aging = {
   rows: AgingRow[];
   totals: {
     outstanding: number;
@@ -61,111 +56,100 @@ type Aging = {
 };
 
 /**
- * Receivables aging and payment reminders on the Sales page: unpaid and partly
- * paid sales bucketed by age per customer. A customer's reminder opens as an
- * email draft in the owner's mail app or prints as a letter.
+ * Receivables aging and payment reminders, the Sales page's Receivables tab:
+ * unpaid and partly paid sales bucketed by age per customer. A customer's
+ * reminder opens as an email draft in the owner's mail app or prints as a
+ * letter. The page reads the aging once and hands it over.
  */
 export function ReceivablesSection({
+  aging,
+  loading = false,
+  error,
+  onRetry,
   currency,
 }: {
+  aging: Aging | undefined;
+  loading?: boolean;
+  /** The aging could not be read and there is nothing to show. */
+  error?: string;
+  onRetry?: () => void;
   currency: string | null;
 }) {
   const [reminding, setReminding] = useState<{ id: string; name: string } | null>(null);
-  const { data } = useRpcQuery<Aging>(api.receivables.getAging, {});
 
   const money = (v: number) => formatMoney(v, currency);
-  const rows = useMemo(() => data?.rows ?? [], [data]);
-  const totals = data?.totals;
+  const rows = useMemo(() => aging?.rows ?? [], [aging]);
+  const totals = aging?.totals;
 
-  // No search and no filters on this table, so no DataTableToolbar; headers
-  // stay plain (none were sortable before the kit migration either).
+  /** An age bucket: its amount, or a dash when nothing is owed in it. */
+  const bucket = (id: string, label: string, amount: (row: AgingRow) => number, overdue = false): ColumnDef<AgingRow> => ({
+    id,
+    accessorFn: amount,
+    header: () => <div className="text-right">{label}</div>,
+    cell: ({ row }) => (
+      <div className="text-right">
+        {amount(row.original) > 0 ? (
+          <DataTableAmountText className={overdue ? "text-destructive" : undefined}>{money(amount(row.original))}</DataTableAmountText>
+        ) : (
+          <DataTablePlaceholder />
+        )}
+      </div>
+    ),
+    enableSorting: false,
+    meta: { label },
+  });
+
+  // No search and no filters on this table, so no DataTableToolbar; the rows
+  // come in the local service's order (most owed first).
   const columns: ColumnDef<AgingRow>[] = [
     {
       id: "customer",
       accessorKey: "customerName",
       header: () => t("Customer"),
-      cell: ({ row }) => (
-        <>
-          <DataTablePrimaryText>
-            {row.original.customerName}
-          </DataTablePrimaryText>
-          <DataTableSecondaryText>
-            {row.original.openCount} {t("open")} · {t("oldest")}{" "}
-            {row.original.oldestDays}
-            {t("d")}
-          </DataTableSecondaryText>
-        </>
-      ),
+      cell: ({ row }) => <DataTablePrimaryText>{row.original.customerName}</DataTablePrimaryText>,
       enableSorting: false,
       enableHiding: false,
       meta: { label: t("Customer") },
     },
     {
-      id: "current",
-      accessorKey: "current",
-      header: () => <div className="text-right">{t("Current")}</div>,
+      id: "openCount",
+      accessorKey: "openCount",
+      header: () => <div className="text-right">{t("Open sales")}</div>,
       cell: ({ row }) => (
-        <div className="text-right tabular-nums">
-          {row.original.current ? money(row.original.current) : "—"}
+        <div className="text-right">
+          <DataTableNumericText>{row.original.openCount}</DataTableNumericText>
         </div>
       ),
       enableSorting: false,
-      meta: { label: t("Current") },
+      meta: { label: t("Open sales") },
     },
     {
-      id: "d30",
-      accessorKey: "d30",
-      header: () => <div className="text-right">31–60</div>,
+      id: "oldestDays",
+      accessorKey: "oldestDays",
+      header: () => <div className="text-right">{t("Oldest (days)")}</div>,
       cell: ({ row }) => (
-        <div className="text-right tabular-nums">
-          {row.original.d30 ? money(row.original.d30) : "—"}
+        <div className="text-right">
+          <DataTableNumericText>{row.original.oldestDays}</DataTableNumericText>
         </div>
       ),
       enableSorting: false,
-      meta: { label: "31–60" },
+      meta: { label: t("Oldest (days)") },
     },
-    {
-      id: "d60",
-      accessorKey: "d60",
-      header: () => <div className="text-right">61–90</div>,
-      cell: ({ row }) => (
-        <div className="text-right tabular-nums">
-          {row.original.d60 ? money(row.original.d60) : "—"}
-        </div>
-      ),
-      enableSorting: false,
-      meta: { label: "61–90" },
-    },
-    {
-      id: "d90",
-      accessorFn: (row) => row.d90 + row.d90plus,
-      header: () => <div className="text-right">90+</div>,
-      cell: ({ row }) => (
-        <div className="text-right tabular-nums">
-          {row.original.d90 + row.original.d90plus > 0 ? (
-            <span className="text-destructive">
-              {money(row.original.d90 + row.original.d90plus)}
-            </span>
-          ) : (
-            "—"
-          )}
-        </div>
-      ),
-      enableSorting: false,
-      meta: { label: "90+" },
-    },
+    bucket("current", t("Current"), (row) => row.current),
+    bucket("d30", "31–60", (row) => row.d30),
+    bucket("d60", "61–90", (row) => row.d60),
+    bucket("d90", "90+", (row) => row.d90 + row.d90plus, true),
     {
       id: "outstanding",
       accessorKey: "outstanding",
       header: () => <div className="text-right">{t("Outstanding")}</div>,
       cell: ({ row }) => (
         <div className="text-right">
-          <DataTableAmountText>
-            {money(row.original.outstanding)}
-          </DataTableAmountText>
+          <DataTableAmountText className="font-semibold">{money(row.original.outstanding)}</DataTableAmountText>
         </div>
       ),
       enableSorting: false,
+      enableHiding: false,
       meta: { label: t("Outstanding") },
     },
     {
@@ -175,19 +159,19 @@ export function ReceivablesSection({
         <div className="flex items-center justify-end gap-1">
           <DataTableIconActionButton
             aria-label={t("Payment reminder")}
-            title={t("Payment reminder")}
             disabled={!row.original.customerPublicId}
             onClick={() =>
               row.original.customerPublicId &&
               setReminding({ id: row.original.customerPublicId, name: row.original.customerName })
             }
           >
-            <Mail className="h-4 w-4" />
+            <Mail />
           </DataTableIconActionButton>
         </div>
       ),
       enableSorting: false,
       enableHiding: false,
+      size: 56,
     },
   ];
 
@@ -209,33 +193,51 @@ export function ReceivablesSection({
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (rows.length === 0) return null;
+  const nothingOwed = aging !== undefined && rows.length === 0;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("Receivables")}</CardTitle>
-        <CardDescription>
-          {t("Outstanding")}:{" "}
-          <span className="font-semibold text-foreground">
-            {money(totals?.outstanding ?? 0)}
-          </span>
-          {totals && totals.d90plus > 0 ? (
-            <>
-              {" · "}
-              <span className="text-destructive">
-                {money(totals.d90plus)} {t("over 90 days")}
-              </span>
-            </>
-          ) : null}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <DataTable table={table} summaryLabel={t("customers")} />
-        <Dialog open={reminding !== null} onOpenChange={(open) => !open && setReminding(null)}>
-          {reminding ? <PaymentReminderDialog customer={reminding} onClose={() => setReminding(null)} /> : null}
-        </Dialog>
-      </CardContent>
-    </Card>
+    <>
+      <SectionHeader
+        className="pt-1"
+        title={t("Aging by customer")}
+        actions={
+          totals && rows.length > 0 ? (
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t("Outstanding")}: <span className="font-mono font-semibold tabular-nums text-foreground">{money(totals.outstanding)}</span>
+              {totals.d90plus > 0 ? (
+                <>
+                  {" · "}
+                  <span className="text-destructive">
+                    <span className="font-mono tabular-nums">{money(totals.d90plus)}</span> {t("over 90 days")}
+                  </span>
+                </>
+              ) : null}
+            </p>
+          ) : null
+        }
+      />
+      {nothingOwed ? (
+        <Card>
+          <CardContent className="py-10">
+            <EmptyState
+              icon={<CheckCircle2 />}
+              title={t("Nothing outstanding")}
+              description={t("Sales recorded as unpaid or partially paid are listed here until they are settled.")}
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <DataTable
+          table={table}
+          summaryLabel={t("customers")}
+          loading={loading}
+          error={error}
+          onRetry={onRetry}
+        />
+      )}
+      <Dialog open={reminding !== null} onOpenChange={(open) => !open && setReminding(null)}>
+        {reminding ? <PaymentReminderDialog customer={reminding} onClose={() => setReminding(null)} /> : null}
+      </Dialog>
+    </>
   );
 }

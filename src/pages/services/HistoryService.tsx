@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 
-import {
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ACTION_TONES } from "@/components/ui/actions-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { FilterToolbar } from "@/components/ui/data-table/data-table-toolbar";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Dialog } from "@/components/ui/dialog";
 import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { MetricTile } from "@/components/ui/metric-tile";
-import { SectionHeader } from "@/components/ui/section-header";
 import {
   type FilterSection,
   type FilterValues,
@@ -25,18 +24,17 @@ import {
   Trash2,
   Monitor,
   AlertTriangle,
-  CalendarGlyph,
-  CheckCircle2,
-  Clock,
+  ChevronDown,
   X,
 } from "@/components/ui/phosphor-icons";
+import { PageSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { toast } from "@/hooks/use-toast";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "@/lib/storage";
-import { formatDate } from "@/lib/formats";
+import { businessDate, formatDate, useBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
@@ -119,30 +117,16 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
 const entityTypeLabel = (type: string) =>
   t(ENTITY_TYPE_LABELS[type] ?? type.replace(/_/g, " "));
 
+// The glyph tells the actions apart; only a deletion takes a colour, so a log
+// of mostly "created" rows stays quiet.
 const ACTION_META: Record<
   ActivityAction,
-  { label: string; Icon: typeof PlusCircle; pill: string }
+  { label: string; Icon: typeof PlusCircle; tone: keyof typeof ACTION_TONES }
 > = {
-  create: {
-    label: "Created",
-    Icon: PlusCircle,
-    pill: "border-success/25 bg-success/10 text-success",
-  },
-  update: {
-    label: "Updated",
-    Icon: Pencil,
-    pill: "border-primary/20 bg-accent-soft text-primary-hover",
-  },
-  delete: {
-    label: "Deleted",
-    Icon: Trash2,
-    pill: "border-destructive/25 bg-destructive/10 text-destructive",
-  },
-  reverse: {
-    label: "Reversed",
-    Icon: RotateCcw,
-    pill: "border-border bg-secondary text-muted-foreground",
-  },
+  create: { label: "Created", Icon: PlusCircle, tone: "neutral" },
+  update: { label: "Updated", Icon: Pencil, tone: "neutral" },
+  delete: { label: "Deleted", Icon: Trash2, tone: "danger" },
+  reverse: { label: "Reversed", Icon: RotateCcw, tone: "neutral" },
 };
 
 const META_FIELDS = new Set([
@@ -259,35 +243,29 @@ const changeSourceLabel = (source: string | null) => {
   return t("Unknown");
 };
 
+/** "Today", "Yesterday" or the day in full, for a business-day key (YYYY-MM-DD). */
+const dayLabel = (day: string) => {
+  if (day === businessDate()) return t("Today");
+  if (day === businessDate(Date.now() - 86_400_000)) return t("Yesterday");
+  return formatDate(`${day}T12:00:00`, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+};
+
 const HistoryService = () => {
-  const { data, isPending } = useRpcQuery<{ entries?: ActivityEntry[] }>(
+  const { data, isPending, error, refetch } = useRpcQuery<{ entries?: ActivityEntry[] }>(
     api.activity.list,
     { limit: 200 },
   );
 
-  const isInitialLoading = isPending;
   const hasResolvedOnce = data !== undefined;
-
   const entries = useMemo<ActivityEntry[]>(() => data?.entries ?? [], [data]);
-
-  const stats = useMemo(() => {
-    const dayAgo = Date.now() - 86_400_000;
-    let reversible = 0;
-    let reversed = 0;
-    let last24h = 0;
-    for (const e of entries) {
-      if (e.reversedAt != null) reversed++;
-      else if (e.reversible && e.action !== "reverse") reversible++;
-      if (e.createdAt >= dayAgo) last24h++;
-    }
-    return { total: entries.length, reversible, reversed, last24h };
-  }, [entries]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<FilterValues>({
     action: [],
     entityType: [],
   });
+  // Entries whose changed fields are open under their row.
+  const [openEntryIds, setOpenEntryIds] = useState<ReadonlySet<string>>(new Set());
 
   // Filter options derived from the data so only relevant actions/types show.
   const filterSections = useMemo<FilterSection[]>(() => {
@@ -324,6 +302,19 @@ const HistoryService = () => {
       return true;
     });
   }, [entries, searchQuery, filters]);
+
+  // The log reads newest first, one group per business day.
+  const businessTimeZone = useBusinessTimeZone();
+  const days = useMemo(() => {
+    const groups: Array<{ day: string; entries: ActivityEntry[] }> = [];
+    for (const entry of filteredEntries) {
+      const day = businessDate(entry.createdAt);
+      const last = groups[groups.length - 1];
+      if (last?.day === day) last.entries.push(entry);
+      else groups.push({ day, entries: [entry] });
+    }
+    return groups;
+  }, [filteredEntries, businessTimeZone]);
 
   const [target, setTarget] = useState<ActivityEntry | null>(null);
   const [analysis, setAnalysis] = useState<ReverseAnalysis | null>(null);
@@ -396,6 +387,8 @@ const HistoryService = () => {
     }
   };
 
+  // One line per entry: what happened to what, where it came from and when,
+  // then the way back. An edit's changed fields open under its row.
   const renderEntry = (entry: ActivityEntry) => {
     const meta = ACTION_META[entry.action] ?? ACTION_META.update;
     const { Icon } = meta;
@@ -403,94 +396,87 @@ const HistoryService = () => {
     const isReversed = entry.reversedAt != null;
     const canReverseHere =
       entry.reversible && entry.action !== "reverse" && !isReversed;
+    const open = openEntryIds.has(entry.id);
+    const what = `${t(meta.label)} · ${entityTypeLabel(entry.entityType)}`;
 
     return (
-      <Card key={entry.id} className="border-border bg-card">
-        <CardContent className="p-3.5">
-          <div className="flex items-center gap-3">
-            <span
-              className={cn(
-                "flex h-[var(--control-h)] w-[var(--control-h)] shrink-0 items-center justify-center rounded-md border",
-                meta.pill,
-              )}
-              aria-hidden="true"
-            >
-              <Icon className="h-[18px] w-[18px]" weight="bold" />
-            </span>
+      <li key={entry.id}>
+        <div className="flex min-h-11 items-center gap-3 px-3 py-1.5 text-[0.8125rem]">
+          <span
+            className={cn("flex size-7 shrink-0 items-center justify-center rounded-sm border", ACTION_TONES[meta.tone])}
+            aria-hidden="true"
+          >
+            <Icon className="size-3.5" />
+          </span>
 
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="text-sm font-medium text-foreground">
-                  {t(meta.label)} · {entityTypeLabel(entry.entityType)}
-                </span>
-                {entry.entityLabel ? (
-                  <span className="truncate text-sm text-foreground/90">
-                    {entry.entityLabel}
-                  </span>
-                ) : null}
-                {isReversed ? (
-                  <span className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    {t("Reversed")}
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                {entry.entityPublicId ? (
-                  <span className="font-mono">{entry.entityPublicId}</span>
-                ) : null}
-                <span className="inline-flex items-center gap-1">
-                  <Monitor className="h-3 w-3" />
-                  {changeSourceLabel(entry.changeSource)}
-                </span>
-                <span>·</span>
-                <time dateTime={new Date(entry.createdAt).toISOString()}>
-                  {formatDate(entry.createdAt, { dateStyle: "medium", timeStyle: "short" })}
-                </time>
-              </div>
-            </div>
-
-            {canReverseHere ? (
-              // Tablet/desktop: inline in the row. On mobile it moves to a
-              // full-width button at the bottom of the card (below).
-              <Button
-                variant="outline"
-                size="settings-action"
-                className="hidden shrink-0 md:inline-flex"
-                onClick={() => void openReverse(entry)}
-              >
-                <RotateCcw className="mr-2 h-4 w-4" />
-                {t("Reverse")}
-              </Button>
+          <div className="flex min-w-0 flex-1 items-baseline gap-2">
+            <span className="shrink-0 font-medium text-foreground">{what}</span>
+            {entry.entityLabel ? <span className="min-w-0 truncate text-foreground">{entry.entityLabel}</span> : null}
+            {entry.entityPublicId ? (
+              <span className="hidden shrink-0 font-mono text-xs text-muted-foreground xl:inline">{entry.entityPublicId}</span>
             ) : null}
           </div>
 
-          {diffs.length > 0 ? (
-            <div className="mt-2.5 space-y-1 rounded-md bg-secondary/40 px-2.5 py-2 text-xs">
+          <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground md:inline-flex">
+            <Monitor className="size-3.5" aria-hidden="true" />
+            {changeSourceLabel(entry.changeSource)}
+          </span>
+          <time
+            dateTime={new Date(entry.createdAt).toISOString()}
+            className="shrink-0 text-right text-xs tabular-nums text-muted-foreground"
+          >
+            {formatDate(entry.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+          </time>
+
+          {/* A fixed column, so every row's date ends on the same edge whatever follows it. */}
+          <div className="flex w-32 shrink-0 items-center justify-end gap-1">
+            {diffs.length > 0 ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-expanded={open}
+                aria-label={open ? t("Hide details") : t("Show details")}
+                onClick={() =>
+                  setOpenEntryIds((current) => {
+                    const next = new Set(current);
+                    if (!next.delete(entry.id)) next.add(entry.id);
+                    return next;
+                  })
+                }
+              >
+                <ChevronDown className={cn("transition-transform duration-fast ease-korvin", open && "rotate-180")} />
+              </Button>
+            ) : null}
+            {canReverseHere ? (
+              <Button variant="ghost" size="sm" onClick={() => void openReverse(entry)}>
+                <RotateCcw />
+                {t("Reverse")}
+              </Button>
+            ) : isReversed ? (
+              <Badge variant="secondary" icon={RotateCcw}>
+                {t("Reversed")}
+              </Badge>
+            ) : null}
+          </div>
+        </div>
+
+        {diffs.length > 0 ? (
+          <CollapsibleRegion open={open}>
+            <dl className="space-y-1 border-t border-border bg-secondary/30 py-2 pl-[3.25rem] pr-3 text-xs">
               {diffs.map((d) => (
                 <div key={d.key} className="flex flex-wrap items-baseline gap-x-1.5">
-                  <span className="font-medium text-foreground">{d.label}:</span>
-                  <span className="text-muted-foreground line-through">{d.before}</span>
-                  <span className="text-muted-foreground">→</span>
-                  <span className="text-foreground">{d.after}</span>
+                  <dt className="font-medium text-foreground">{d.label}:</dt>
+                  <dd className="flex flex-wrap items-baseline gap-x-1.5">
+                    <span className="text-muted-foreground line-through">{d.before}</span>
+                    <span className="text-muted-foreground" aria-hidden="true">→</span>
+                    <span className="text-foreground">{d.after}</span>
+                  </dd>
                 </div>
               ))}
-            </div>
-          ) : null}
-
-          {canReverseHere ? (
-            <Button
-              variant="outline"
-              size="settings-action"
-              className="mt-2.5 w-full md:hidden"
-              onClick={() => void openReverse(entry)}
-            >
-              <RotateCcw className="mr-2 h-4 w-4" />
-              {t("Reverse")}
-            </Button>
-          ) : null}
-        </CardContent>
-      </Card>
+            </dl>
+          </CollapsibleRegion>
+        ) : null}
+      </li>
     );
   };
 
@@ -499,49 +485,21 @@ const HistoryService = () => {
   return (
     <ServicePageShell
       title={t("History")}
-      showInitialSkeleton={isInitialLoading && entries.length === 0}
-      initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-      metrics={
-        <div className="korvin-metric-grid">
-          <MetricTile
-            title={t("Total actions")}
-            value={<span className="font-mono tabular-nums">{stats.total}</span>}
-            icon={Clock}
-          />
-          <MetricTile
-            title={t("Reversible")}
-            value={<span className="font-mono tabular-nums">{stats.reversible}</span>}
-            icon={RotateCcw}
-          />
-          <MetricTile
-            title={t("Reversed")}
-            value={<span className="font-mono tabular-nums">{stats.reversed}</span>}
-            icon={CheckCircle2}
-          />
-          <MetricTile
-            title={t("Last 24 hours")}
-            value={<span className="font-mono tabular-nums">{stats.last24h}</span>}
-            icon={CalendarGlyph}
-          />
-        </div>
-      }
+      showInitialSkeleton={isPending}
+      initialSkeleton={<PageSkeleton metrics={0} />}
+      showFatalError={Boolean(error) && !hasResolvedOnce}
+      onRetry={() => void refetch()}
       showEmptyState={hasResolvedOnce && entries.length === 0}
       emptyState={
-        <Card>
-          <CardContent className="py-10">
-            <EmptyState
-              icon={<StaticModuleIcon module="history" className="h-10 w-10" />}
-              title={t("No activity recorded yet.")}
-              description={t(
-                "Actions taken across your organization will appear here as they happen.",
-              )}
-            />
-          </CardContent>
-        </Card>
+        <DataTableZeroState
+          icon={<StaticModuleIcon module="history" />}
+          title={t("No activity recorded yet.")}
+          description={t("Actions taken across your organization will appear here as they happen.")}
+        />
       }
     >
-      <div className="space-y-4 section-change">
-        <SectionHeader title={t("All actions")} />
+      {error && entries.length > 0 ? <StaleDataNotice /> : null}
+      <div className="space-y-4">
         <FilterToolbar
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
@@ -555,16 +513,26 @@ const HistoryService = () => {
         />
         {filteredEntries.length === 0 ? (
           <Card>
-            <CardContent className="py-10">
+            <CardContent className="p-0">
               <EmptyState
-                icon={<StaticModuleIcon module="history" className="h-10 w-10" />}
+                density="compact"
+                icon={<StaticModuleIcon module="history" />}
                 title={t("No matching actions")}
                 description={t("Try adjusting your search or filters.")}
               />
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-2.5">{filteredEntries.map(renderEntry)}</div>
+          days.map(({ day, entries: dayEntries }) => (
+            <section key={day} aria-labelledby={`history-day-${day}`} className="space-y-1.5">
+              <h2 id={`history-day-${day}`} className="korvin-eyebrow px-1">
+                {dayLabel(day)}
+              </h2>
+              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+                {dayEntries.map(renderEntry)}
+              </ul>
+            </section>
+          ))
         )}
       </div>
 
@@ -580,9 +548,11 @@ const HistoryService = () => {
           allowDismiss
         >
           {analyzing ? (
-            <p className="py-2 text-sm text-muted-foreground">
-              {t("Checking dependencies…")}
-            </p>
+            // The dependency check is running: the consequence's place, not a "checking" line.
+            <SkeletonRegion className="space-y-2 py-1">
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-2/3" />
+            </SkeletonRegion>
           ) : blocked ? (
             <div className="space-y-2 rounded-md border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] p-3">
               <div className="flex items-center gap-2 text-sm font-medium text-[hsl(var(--warning-foreground))]">
@@ -601,20 +571,20 @@ const HistoryService = () => {
               </p>
             </div>
           ) : (
-            <p className="py-1 text-sm text-muted-foreground">
+            <p className="py-1 text-sm text-foreground">
               {target ? reverseExplanation(target.action, target.entityType) : ""}
             </p>
           )}
 
           <FormDialogFooter>
             <Button variant="outline" onClick={() => setTarget(null)} disabled={reversing}>
-              <X className="h-4 w-4" />
+              <X />
               {blocked ? t("Close") : t("Cancel")}
             </Button>
-            {!blocked && !analyzing ? (
-              <Button onClick={() => void confirmReverse()} disabled={reversing}>
-                <RotateCcw className="mr-2 h-4 w-4" />
-                {reversing ? t("Reversing…") : t("Reverse")}
+            {!blocked ? (
+              <Button onClick={() => void confirmReverse()} disabled={analyzing} loading={reversing}>
+                <RotateCcw />
+                {t("Reverse")}
               </Button>
             ) : null}
           </FormDialogFooter>

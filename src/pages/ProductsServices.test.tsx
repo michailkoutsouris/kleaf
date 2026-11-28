@@ -391,9 +391,7 @@ describe("/operations/products-services", () => {
 
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
 
-    const storeCatalogSection = screen
-      .getByRole("heading", { name: "Store catalog", level: 2 })
-      .closest("section") as HTMLElement;
+    const storeCatalogSection = screen.getByRole("tabpanel", { name: "Store catalog" });
     const catalogSearchInput = within(storeCatalogSection).getByPlaceholderText(
       /Search catalog/i,
     );
@@ -453,9 +451,7 @@ describe("/operations/products-services", () => {
 
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
 
-    const storeCatalogSection = screen
-      .getByRole("heading", { name: "Store catalog", level: 2 })
-      .closest("section") as HTMLElement;
+    const storeCatalogSection = screen.getByRole("tabpanel", { name: "Store catalog" });
     const catalogTable = within(storeCatalogSection).getByRole("table");
 
     await user.click(within(catalogTable).getByRole("button", { name: "Price" }));
@@ -470,9 +466,7 @@ describe("/operations/products-services", () => {
 
     render(<ProductsServices />);
 
-    await user.click(
-      await screen.findByRole("button", { name: "Expand template library" }),
-    );
+    await user.click(await screen.findByRole("tab", { name: "Template library" }));
 
     expect(await screen.findByText(/Showing 12 of 12 templates/)).toBeInTheDocument();
 
@@ -530,9 +524,7 @@ describe("/operations/products-services", () => {
 
     render(<ProductsServices />);
 
-    await user.click(
-      await screen.findByRole("button", { name: "Expand template library" }),
-    );
+    await user.click(await screen.findByRole("tab", { name: "Template library" }));
 
     // "All" is preselected — every template renders on a single page.
     expect(await screen.findByText(/Showing 12 of 12 templates/)).toBeInTheDocument();

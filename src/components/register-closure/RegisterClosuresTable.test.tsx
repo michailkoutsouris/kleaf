@@ -73,7 +73,7 @@ describe("RegisterClosuresTable", () => {
     mutationSpy.mockResolvedValue(undefined);
   });
 
-  it("renders the updated columns, emphasizes actual sales values, and shows card/bank mismatch warnings", async () => {
+  it("shows one line per closure, marks only what is off, and keeps the expected figures a click away", async () => {
     const user = userEvent.setup();
 
     render(
@@ -86,48 +86,30 @@ describe("RegisterClosuresTable", () => {
       />,
     );
 
-    // Merged columns: one short header per metric, declared over expected.
-    expect(screen.getByRole("button", { name: "Date" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Total (Z)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Card/Bank" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cash" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Register" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Reconciliation" }),
-    ).toBeInTheDocument();
-    // The per-value columns are gone — their data lives inside the stacks.
-    expect(
-      screen.queryByRole("columnheader", { name: "Expected Card/Bank Sales" }),
-    ).not.toBeInTheDocument();
+    for (const name of ["Date", "Location", "Total (Z)", "Card/Bank", "Cash", "Register"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("columnheader", { name: "Reconciliation" })).toBeInTheDocument();
+    // What the sales say is hidden until asked for, under Columns.
+    expect(screen.queryByRole("columnheader", { name: "Expected Card/Bank Sales" })).not.toBeInTheDocument();
 
     const actualRow = screen.getByText("03/03/2026").closest("tr") as HTMLElement;
 
-    // The closure's location renders under its date (one closure per
-    // location per day — the location is part of the row's identity).
+    // One closure per location per day: the location has its own column.
     expect(within(actualRow).getByText("Store A")).toBeInTheDocument();
 
-    // Declared amounts stay emphasized.
-    expect(within(actualRow).getByText("£220.00")).toHaveClass("text-primary");
-    expect(within(actualRow).getByText("£70.00")).toHaveClass("text-primary");
-    expect(within(actualRow).getByText("£150.00")).toHaveClass("text-primary");
-    // Every counterpart value is still visible, labeled on the second line.
-    expect(
-      within(actualRow).getByText("Expected £200.00"),
-    ).toBeInTheDocument();
-    expect(within(actualRow).getByText("Expected £150.00")).toBeInTheDocument();
-    expect(within(actualRow).getByText("Opening £100.00")).toBeInTheDocument();
-    // Mismatches tint the affected value: the expected card line and the
-    // declared closing cash.
-    expect(within(actualRow).getByText("Expected £50.00")).toHaveClass(
-      "text-warning",
-    );
-    expect(within(actualRow).getByText("£248.00")).toHaveClass("text-warning");
+    // A declared amount that matches is plain ink; no accent on every row.
+    expect(within(actualRow).getByText("£220.00")).not.toHaveClass("text-primary");
+    expect(within(actualRow).getByText("£150.00")).not.toHaveAttribute("title");
+    // One that is off takes the warning colour and names what was expected.
+    expect(within(actualRow).getByText("£70.00")).toHaveAttribute("title", "Expected £50.00");
+    expect(within(actualRow).getByText("£248.00")).toHaveAttribute("title", "Expected £250.00");
+    expect(within(actualRow).getByText("2 warnings")).toBeInTheDocument();
+
+    // The suggested day sits in the same columns.
+    const suggested = screen.getByText("Suggested").closest("tr") as HTMLElement;
+    expect(within(suggested).getAllByRole("cell")).toHaveLength(within(actualRow).getAllByRole("cell").length);
+    expect(within(suggested).getByText("£130.00")).toBeInTheDocument(); // the float plus the day's cash
 
     await user.click(actualRow);
 

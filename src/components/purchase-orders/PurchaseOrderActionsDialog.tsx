@@ -11,36 +11,17 @@ import {
   PackageCheck,
   PaperPlaneRight,
   ShieldCheck,
+  Trash2,
 } from "@/components/ui/phosphor-icons";
+import {
+  PO_STATUS_BADGE,
+  purchaseOrderStatusLabel,
+} from "@/components/purchase-orders/purchase-order-ui";
 import { t } from "@/lib/i18n";
 import type {
   PurchaseOrder,
   PurchaseOrderStatus,
 } from "@/lib/storage";
-
-const STATUS_LABELS: Record<PurchaseOrderStatus, string> = {
-  draft: "Draft",
-  pending: "Pending",
-  approved: "Approved",
-  ordered: "Ordered",
-  partial: "Partial",
-  received: "Received",
-  cancelled: "Cancelled",
-  closed: "Closed",
-};
-const STATUS_BADGE: Record<
-  PurchaseOrderStatus,
-  "default" | "secondary" | "outline" | "destructive"
-> = {
-  draft: "outline",
-  pending: "secondary",
-  approved: "default",
-  ordered: "default",
-  partial: "secondary",
-  received: "default",
-  cancelled: "destructive",
-  closed: "outline",
-};
 
 interface PurchaseOrderActionsDialogProps {
   open: boolean;
@@ -49,16 +30,19 @@ interface PurchaseOrderActionsDialogProps {
   order: PurchaseOrder | null;
   busy: boolean;
   /** Valid status transitions from the current status (cancel excluded — that
-   *  lives on the row's delete/cancel control). Computed by the table. */
+   *  is the last, confirmed option). Computed by the table. */
   availableStatuses: PurchaseOrderStatus[];
   canApprove: boolean;
   canReceive: boolean;
+  /** A draft is deleted, a placed order cancelled; the table confirms either. */
+  canDelete: boolean;
   onStatusChange: (order: PurchaseOrder, status: PurchaseOrderStatus) => void;
   onApprove: (order: PurchaseOrder) => void;
   onReceive: (order: PurchaseOrder) => void;
+  onDelete: (order: PurchaseOrder) => void;
 }
 
-// Status transitions surfaced as actions (cancel is handled on the row).
+// Status transitions surfaced as actions (cancel has its own section).
 const STATUS_ACTIONS: Array<{
   target: PurchaseOrderStatus;
   icon: ComponentType<{ className?: string }>;
@@ -111,9 +95,11 @@ export function PurchaseOrderActionsDialog({
   availableStatuses,
   canApprove,
   canReceive,
+  canDelete,
   onStatusChange,
   onApprove,
   onReceive,
+  onDelete,
 }: PurchaseOrderActionsDialogProps) {
   // Pick one action, commit via the footer (no immediate-fire on click).
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -122,7 +108,8 @@ export function PurchaseOrderActionsDialog({
     if (open) setSelectedKey(null);
   }, [open, order?.id]);
 
-  const statusLabel = order ? t(STATUS_LABELS[order.status]) : "";
+  const statusLabel = order ? purchaseOrderStatusLabel(order.status) : "";
+  const unavailable = t("Not available for a {{status}} order.").replace("{{status}}", statusLabel);
 
   const orderActions: Array<ActionsDialogOption & { run: () => void }> = order
     ? [
@@ -161,16 +148,32 @@ export function PurchaseOrderActionsDialog({
         title: t(action.title),
         description: t(action.description),
         enabled: availableStatuses.includes(action.target),
-        reason: t("Not available for a {{status}} order.").replace(
-          "{{status}}",
-          statusLabel,
-        ),
+        reason: unavailable,
         run: () => onStatusChange(order, action.target),
       }))
     : [];
 
+  // Separated from the rest and confirmed by the table before anything changes.
+  const removal: Array<ActionsDialogOption & { run: () => void }> = order
+    ? [
+        {
+          key: "remove",
+          icon: Trash2,
+          accent: ACTION_TONES.danger,
+          title: order.status === "draft" ? t("Delete") : t("Cancel Order"),
+          description:
+            order.status === "draft"
+              ? t("This will permanently delete the draft order. This action cannot be undone.")
+              : t("This will cancel the purchase order. The order will be marked as cancelled but not deleted."),
+          enabled: canDelete,
+          reason: unavailable,
+          run: () => onDelete(order),
+        },
+      ]
+    : [];
+
   const submit = () => {
-    const selected = [...orderActions, ...statusItems].find(
+    const selected = [...orderActions, ...statusItems, ...removal].find(
       (action) => action.key === selectedKey,
     );
     if (selected?.enabled) selected.run();
@@ -185,7 +188,7 @@ export function PurchaseOrderActionsDialog({
       title={t("Order actions")}
       badge={
         order
-          ? { label: statusLabel, variant: STATUS_BADGE[order.status] }
+          ? { label: statusLabel, variant: PO_STATUS_BADGE[order.status] }
           : undefined
       }
       description={order?.id}
@@ -193,6 +196,7 @@ export function PurchaseOrderActionsDialog({
       sections={[
         { key: "order", title: t("Order"), options: orderActions },
         { key: "status", title: t("Status"), options: statusItems },
+        { key: "remove", options: removal },
       ]}
       selectedKey={selectedKey}
       onSelect={setSelectedKey}

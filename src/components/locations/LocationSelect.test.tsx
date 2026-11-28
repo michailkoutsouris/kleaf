@@ -41,6 +41,16 @@ describe("LocationSelect", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("never pre-selects or offers the location it is told to leave out (a transfer's own source)", async () => {
+    locations.list = [location("LOC-AAAA0001", "Central Warehouse", false), location("LOC-BBBB0002", "Downtown Store", true)];
+    const onChange = vi.fn();
+
+    render(<LocationSelect value="" onChange={onChange} excludeId="LOC-BBBB0002" />);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("quick-adds a new location inline and selects it", async () => {
     const user = userEvent.setup();
     locations.list = [location("LOC-AAAA0001", "Central Warehouse", true)];

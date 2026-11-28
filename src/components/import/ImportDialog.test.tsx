@@ -76,8 +76,11 @@ describe("customer import wizard", () => {
     // A column named like a field is matched to it; the others wait for a choice.
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Email" })).toHaveTextContent("Email"));
     expect(screen.getByRole("combobox", { name: "Full Name *" })).toHaveTextContent("Not imported");
-    expect(screen.getByRole("button", { name: "Preview" })).toBeDisabled();
-    expect(screen.getByText("Choose a column for every field marked *.")).toBeInTheDocument();
+    // The step is checked when it is left: each required field without a column says so.
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.getAllByText("Choose a column.")).toHaveLength(2);
+    expect(screen.getByRole("combobox", { name: "Full Name *" })).toHaveAttribute("aria-invalid", "true");
+    expect(previewCustomerImport).not.toHaveBeenCalled();
 
     await chooseColumn(user, "Full Name *", "Name");
     await chooseColumn(user, "Country *", "Land");
@@ -92,6 +95,25 @@ describe("customer import wizard", () => {
     expect(importCustomers).toHaveBeenCalledWith(REQUEST);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Customers imported" }));
+  });
+
+  it("says which step it is on, and Back keeps the file and the columns matched", async () => {
+    const user = userEvent.setup();
+    render(<ImportDialog kind={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
+
+    expect(screen.getByText("Step 1 of 3")).toBeInTheDocument();
+    // Leaving the first step without a file says so under the field.
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose a file to continue.");
+
+    await user.upload(screen.getByLabelText("File"), FILE);
+    expect(await screen.findByText("Step 2 of 3")).toBeInTheDocument();
+    await chooseColumn(user, "Full Name *", "Name");
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText("Step 1 of 3")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("combobox", { name: "Full Name *" })).toHaveTextContent("Name");
   });
 
   it("lists the rows that fail the customer form's checks with row, field and reason, and offers no import", async () => {
@@ -210,7 +232,9 @@ describe("catalog import wizard", () => {
 
     await user.upload(screen.getByLabelText("File"), CATALOG_FILE);
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Price" })).toHaveTextContent("Price"));
-    expect(screen.getByRole("button", { name: "Preview" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose product or service");
+    expect(previewCatalogImport).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("combobox", { name: "Type of every item *" }));
     await user.click(screen.getByRole("option", { name: "Service" }));
@@ -235,7 +259,6 @@ describe("catalog import wizard", () => {
 
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Item type" })).toHaveTextContent("Item type"));
     expect(screen.queryByRole("combobox", { name: "Type of every item *" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Preview" })).toBeEnabled();
   });
 });
 
@@ -257,7 +280,9 @@ describe("opening stock import wizard", () => {
       new File(["SKU;Name;Qty\nBOLT-1;Bolt;120\n"], "stock.csv", { type: "text/csv" }),
     );
     await waitFor(() => expect(screen.getByRole("combobox", { name: "SKU *" })).toHaveTextContent("SKU"));
-    expect(screen.getByRole("button", { name: "Preview" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.getByText("Choose a column.")).toBeInTheDocument();
+    expect(previewOpeningStockImport).not.toHaveBeenCalled();
     await chooseColumn(user, "Quantity *", "Qty");
     await user.click(screen.getByRole("button", { name: "Preview" }));
 

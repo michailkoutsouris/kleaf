@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -9,6 +8,7 @@ import {
   Plus,
   AlertTriangle,
   Box,
+  Download,
   Upload,
   FolderOpen,
   TrendingDown,
@@ -33,13 +33,11 @@ import { createReplenishmentDraft } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { EmptyState, StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice } from "@/components/ui/state";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import {
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { downloadCsv } from "@/lib/csv-export";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -111,6 +109,7 @@ const InventoryService = () => {
     data: suppliersData,
     isPending: suppliersInitialLoading,
     error: supplierServerError,
+    refetch: reloadSuppliers,
   } = useRpcQuery<InventorySupplier[]>(
     api.inventory.listInventorySuppliers,
     {},
@@ -119,6 +118,7 @@ const InventoryService = () => {
     data: categoriesData,
     isPending: categoriesInitialLoading,
     error: categoryServerError,
+    refetch: reloadCategories,
   } = useRpcQuery<InventoryCategory[]>(
     api.inventory.listInventoryCategories,
     {},
@@ -127,6 +127,7 @@ const InventoryService = () => {
     data: itemsData,
     isPending: itemsInitialLoading,
     error: itemServerError,
+    refetch: reloadItems,
   } = useRpcQuery<InventoryItem[]>(
     api.inventory.listInventoryItems,
     {},
@@ -167,6 +168,9 @@ const InventoryService = () => {
   useEffect(() => {
     setMovementsNonce((n) => n + 1);
   }, [itemsFingerprint]);
+
+  // The movement log names the item each movement moved.
+  const itemNames = useMemo(() => new Map(items.map((item) => [item.id, item.name])), [items]);
 
   const handleAddItem = () => {
     setEditingItem(undefined);
@@ -304,38 +308,26 @@ const InventoryService = () => {
     }
   }, [toast, navigate]);
 
+  // Outline buttons first, the page's one primary action last.
   useSetPageActions(
     <>
       {lowStockCount > 0 ? (
-        <Button
-          variant="outline"
-          onClick={handleReplenish}
-          disabled={replenishing}
-        >
-          <Truck className="h-4 w-4" />
-          {replenishing
-            ? t("Creating…")
-            : `${t("Replenish")} (${lowStockCount})`}
+        <Button variant="outline" onClick={handleReplenish} loading={replenishing}>
+          <Truck />
+          {`${t("Replenish")} (${lowStockCount})`}
         </Button>
       ) : null}
+      <Button variant="outline" onClick={handleExportCsv} disabled={items.length === 0}>
+        <Download />
+        {t("Export CSV")}
+      </Button>
       <Button variant="outline" onClick={() => setImportOpen(true)}>
-        <Upload className="h-4 w-4" />
+        <Upload />
         {t("Import opening stock")}
       </Button>
       <Button onClick={handleAddItem}>
         <AnimatedAddIcon />
         {t("Add Item")}
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-        aria-label={t("Export CSV")}
-        title={t("Export CSV")}
-        onClick={handleExportCsv}
-        disabled={items.length === 0}
-      >
-        <Upload className="h-4 w-4" />
       </Button>
     </>,
   );
@@ -359,18 +351,20 @@ const InventoryService = () => {
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
 
-  const showInitialSkeleton = inventoryInitialLoading;
-
+  // The list recipe (DESIGN.md) on a tabbed page. Each state has one home:
+  // the shell draws loading and a failed first load, the zero state invites
+  // the first item, and each table owns its "no match" line.
   return (
     <>
       <ServicePageShell
         title={t("Inventory")}
-        showInitialSkeleton={showInitialSkeleton}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={5}
-          />
-        }
+        showInitialSkeleton={inventoryInitialLoading}
+        showFatalError={Boolean(inventoryServerError) && !hasResolvedInventoryPage}
+        onRetry={() => {
+          void reloadSuppliers();
+          void reloadCategories();
+          void reloadItems();
+        }}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
@@ -413,43 +407,41 @@ const InventoryService = () => {
         }
       >
         <Tabs defaultValue="items" className="space-y-4 section-change">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <TabsList macroKeys>
-              <TabsTrigger value="items">
-                {t("Inventory Items")} ({metrics.totalItems})
-              </TabsTrigger>
-              <TabsTrigger value="categories">
-                {t("Categories")} ({categories.length})
-              </TabsTrigger>
-              <TabsTrigger value="movements">{t("Stock Movements")}</TabsTrigger>
-              <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
-            </TabsList>
-          </div>
+          <TabsList macroKeys>
+            <TabsTrigger value="items">
+              {t("Inventory Items")} ({metrics.totalItems})
+            </TabsTrigger>
+            <TabsTrigger value="categories">
+              {t("Categories")} ({categories.length})
+            </TabsTrigger>
+            <TabsTrigger value="movements">{t("Stock Movements")}</TabsTrigger>
+            <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
+          </TabsList>
 
-          {inventoryServerError ? (
-            <StaleDataNotice />
-          ) : null}
+          {inventoryServerError && items.length > 0 ? <StaleDataNotice /> : null}
 
+          {/* The items tab has no section label: the tab already names the list. */}
           <TabsContent value="items" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Stock list")} />
             {hasResolvedInventoryPage && items.length === 0 ? (
-              <Card>
-                <CardContent className="py-10">
-                  <EmptyState
-                    icon={<StaticModuleIcon module="inventory" className="h-10 w-10" />}
-                    title={t("No inventory items yet")}
-                    description={t(
-                      "Create your first inventory item to start tracking stock movements.",
-                    )}
-                    action={
-                      <Button onClick={handleAddItem}>
-                        <Plus className="h-4 w-4" />
-                        {t("Add Item")}
-                      </Button>
-                    }
-                  />
-                </CardContent>
-              </Card>
+              <DataTableZeroState
+                icon={<StaticModuleIcon module="inventory" />}
+                title={t("No inventory items yet")}
+                description={t(
+                  "Create your first inventory item to start tracking stock movements.",
+                )}
+                action={
+                  <>
+                    <Button variant="outline" onClick={() => setImportOpen(true)}>
+                      <Upload />
+                      {t("Import opening stock")}
+                    </Button>
+                    <Button onClick={handleAddItem}>
+                      <Plus />
+                      {t("Add Item")}
+                    </Button>
+                  </>
+                }
+              />
             ) : (
               <InventoryItemsTable
                 items={items}
@@ -464,14 +456,14 @@ const InventoryService = () => {
             )}
           </TabsContent>
 
+          {/* The categories tab's header (with its Add action) is the manager's own. */}
           <TabsContent value="categories" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Category tree")} />
             <CategoriesManager categories={categories} onUpdate={() => {}} />
           </TabsContent>
 
           <TabsContent value="movements" className="space-y-4">
             <SectionHeader className="pt-1" title={t("Movement log")} />
-            <StockMovementsTable refreshNonce={movementsNonce} />
+            <StockMovementsTable refreshNonce={movementsNonce} itemNames={itemNames} />
           </TabsContent>
 
           <TabsContent value="counts-due" className="space-y-4">
