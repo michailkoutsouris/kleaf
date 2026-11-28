@@ -71,6 +71,16 @@ const renderCrmService = (path = "/operations/crm") =>
     </MemoryRouter>,
   );
 
+/** The activity log sits behind the card's More actions. */
+async function openActivity(user: ReturnType<typeof userEvent.setup>, card: HTMLElement) {
+  const more = t("More actions");
+  const open = t("Open activity");
+  await user.click(within(card).getByRole("button", { name: more }));
+  const dialog = await screen.findByRole("dialog", { name: new RegExp(more) });
+  await user.click(within(dialog).getByRole("radio", { name: new RegExp(open) }));
+  await user.click(within(dialog).getByRole("button", { name: new RegExp(open) }));
+}
+
 const lead: LeadRecord = {
   id: "LED-1",
   title: "Fleet service contract",
@@ -129,7 +139,7 @@ describe("/operations/crm", () => {
   it("moves a draggable lead to another pipeline column", async () => {
     renderCrmService();
 
-    expect(screen.getByLabelText("Open activity")).toBeInTheDocument();
+    expect(screen.getByLabelText("More actions")).toBeInTheDocument();
     expect(screen.getByLabelText("Edit lead")).toBeInTheDocument();
     // Deleting is not a card action: it is set apart in the lead's own dialog.
     expect(screen.queryByLabelText("Delete lead")).not.toBeInTheDocument();
@@ -159,7 +169,9 @@ describe("/operations/crm", () => {
     // At rest the card is a hairline: no shadow, no lift, no module tint.
     expect(card!.className).not.toMatch(/hover:shadow|shadow-(sm|md|lg)|translate|scale|bg-primary/);
     // Its actions are icon buttons, named for assistive tech and the tooltip.
-    for (const name of ["Open activity", "New activity", "Move lead", "Edit lead"]) {
+    // Two frequent actions, then More actions: no more than three on a card.
+    expect(within(card!).getAllByRole("button")).toHaveLength(3);
+    for (const name of ["New activity", "Edit lead", "More actions"]) {
       const action = within(card!).getByRole("button", { name });
       expect(action).toHaveTextContent(/^$/);
       expect(action).toHaveAttribute("data-tip", name);
@@ -304,7 +316,8 @@ describe("/operations/crm", () => {
     });
   });
 
-  it("opens the activity log only from the Activity action", () => {
+  it("opens the activity log only from the Activity action", async () => {
+    const user = userEvent.setup();
     renderCrmService();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
@@ -313,8 +326,8 @@ describe("/operations/crm", () => {
     fireEvent.click(within(card!).getByText("Fleet service contract"));
     expect(screen.queryByText("Activity log · New")).not.toBeInTheDocument();
 
-    fireEvent.click(within(card!).getByLabelText("Open activity"));
-    expect(screen.getByText("Activity log · New")).toBeInTheDocument();
+    await openActivity(user, card!);
+    expect(await screen.findByText("Activity log · New")).toBeInTheDocument();
     expect(
       screen
         .getAllByRole("button", { name: "New activity" })
@@ -344,7 +357,7 @@ describe("/operations/crm", () => {
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
-    await user.click(within(card!).getByLabelText("Open activity"));
+    await openActivity(user, card!);
     const sidecarTrigger = screen
       .getAllByRole("button", { name: "New activity" })
       .find((button) => !card!.contains(button));
@@ -383,7 +396,7 @@ describe("/operations/crm", () => {
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
-    await user.click(within(card!).getByLabelText("Άνοιγμα δραστηριότητας"));
+    await openActivity(user, card!);
     const sidecarTrigger = screen
       .getAllByRole("button", { name: "Νέα δραστηριότητα" })
       .find((button) => !card!.contains(button));
@@ -429,7 +442,7 @@ describe("/operations/crm", () => {
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
-    await user.click(within(card!).getByLabelText("Open activity"));
+    await openActivity(user, card!);
 
     const list = screen.getByRole("list");
     expect(list.parentElement).toHaveClass(
@@ -448,18 +461,18 @@ describe("/operations/crm", () => {
     expect(card).not.toBeNull();
     expect(within(card!).getAllByText("Σύσταση")).toHaveLength(1);
 
-    for (const name of ["Άνοιγμα δραστηριότητας", "Νέα δραστηριότητα", "Επεξεργασία ευκαιρίας"]) {
+    for (const name of ["Νέα δραστηριότητα", "Επεξεργασία ευκαιρίας", "Περισσότερες ενέργειες"]) {
       expect(within(card!).getByLabelText(name)).toHaveTextContent(/^$/);
     }
   });
 
-  it("moves a lead from its card's Move lead action, for those who do not drag", async () => {
+  it("moves a lead from its card's More actions, for those who do not drag", async () => {
     const user = userEvent.setup();
     renderCrmService();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
-    await user.click(within(card!).getByRole("button", { name: "Move lead" }));
-    const dialog = await screen.findByRole("dialog", { name: /Move lead/ });
+    await user.click(within(card!).getByRole("button", { name: "More actions" }));
+    const dialog = await screen.findByRole("dialog", { name: /More actions/ });
     // The stage it is in stays listed, and says why it cannot be picked.
     expect(within(dialog).getByRole("radio", { name: /The lead is in this stage/ })).toBeDisabled();
     await user.click(within(dialog).getByRole("radio", { name: /Offer/ }));

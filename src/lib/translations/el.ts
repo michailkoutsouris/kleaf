@@ -1990,6 +1990,7 @@ export const el: Record<string, string> = {
   "No leads in this stage": "Δεν υπάρχουν ευκαιρίες σε αυτό το στάδιο",
   "No contact assigned": "Δεν έχει οριστεί επαφή",
   "Open activity": "Άνοιγμα δραστηριότητας",
+  "Every call, email, meeting and note so far.": "Κάθε κλήση, email, συνάντηση και σημείωση μέχρι τώρα.",
   "New activity": "Νέα δραστηριότητα",
   "Log activity": "Καταγραφή δραστηριότητας",
   "Date & time": "Ημερομηνία & ώρα",

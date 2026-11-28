@@ -47,10 +47,10 @@ import {
   CircleOff,
   Clock,
   FileText,
-  FlowArrow,
   GripVertical,
   Handshake,
   History,
+  MoreHorizontal,
   Mail,
   NotebookPen,
   Pencil,
@@ -121,6 +121,9 @@ const PIPELINE: Array<{
   { stage: "won", label: "Won", description: "They said yes. The lead becomes a customer.", dotClassName: "bg-success", tone: "success", icon: CheckCircle2 },
   { stage: "lost", label: "Lost", description: "It did not go through.", dotClassName: "bg-destructive", tone: "danger", icon: CircleOff },
 ];
+
+/** The More actions option that opens the activity log; the others are stages. */
+const OPEN_ACTIVITY = "open-activity";
 
 const SOURCE_LABELS: Record<string, string> = {
   referral: "Referral",
@@ -972,16 +975,8 @@ export default function CrmService() {
                                   className="justify-between border-t border-border p-1"
                                   onDragStart={(event) => event.stopPropagation()}
                                 >
-                                  <Button
-                                    type="button"
-                                    draggable={false}
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    onClick={() => setTimelineLead(lead)}
-                                    aria-label={t("Open activity")}
-                                  >
-                                    <History />
-                                  </Button>
+                                  {/* The two frequent actions; the activity log and moving the
+                                      lead (the keyboard's way to do what dragging does) are behind More actions. */}
                                   <Button
                                     type="button"
                                     draggable={false}
@@ -992,30 +987,31 @@ export default function CrmService() {
                                   >
                                     <NotebookPen />
                                   </Button>
-                                  {/* The keyboard's way to do what dragging the card does. */}
-                                  <Button
-                                    type="button"
-                                    draggable={false}
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    onClick={() => {
-                                      setMoveTo(null);
-                                      setMovingFor(lead);
-                                    }}
-                                    aria-label={t("Move lead")}
-                                  >
-                                    <FlowArrow />
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    draggable={false}
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    onClick={() => openLead(lead)}
-                                    aria-label={t("Edit lead")}
-                                  >
-                                    <Pencil />
-                                  </Button>
+                                  <div className="flex items-center">
+                                    <Button
+                                      type="button"
+                                      draggable={false}
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      onClick={() => openLead(lead)}
+                                      aria-label={t("Edit lead")}
+                                    >
+                                      <Pencil />
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      draggable={false}
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        setMoveTo(null);
+                                        setMovingFor(lead);
+                                      }}
+                                      aria-label={t("More actions")}
+                                    >
+                                      <MoreHorizontal />
+                                    </Button>
+                                  </div>
                                 </CardFooter>
                               </Card>
                             );
@@ -1034,11 +1030,25 @@ export default function CrmService() {
       <ActionsDialog
         open={movingFor !== null}
         onClose={() => setMovingFor(null)}
-        title={t("Move lead")}
+        title={t("More actions")}
         description={movingFor?.title}
         sections={[
           {
+            key: "activity",
+            title: t("Activity log"),
+            options: [
+              {
+                key: OPEN_ACTIVITY,
+                icon: History,
+                accent: ACTION_TONES.neutral,
+                title: t("Open activity"),
+                description: t("Every call, email, meeting and note so far."),
+              },
+            ],
+          },
+          {
             key: "stage",
+            title: t("Move lead"),
             options: PIPELINE.map(({ stage, label, description, tone, icon }) => ({
               key: stage,
               icon,
@@ -1056,9 +1066,10 @@ export default function CrmService() {
           const lead = movingFor;
           if (!lead || !moveTo) return;
           setMovingFor(null);
-          void moveLead(lead, moveTo as LeadStage);
+          if (moveTo === OPEN_ACTIVITY) setTimelineLead(lead);
+          else void moveLead(lead, moveTo as LeadStage);
         }}
-        submitLabel={t("Move lead")}
+        submitLabel={moveTo === OPEN_ACTIVITY ? t("Open activity") : t("Move lead")}
       />
 
       <DialogSidecarHost

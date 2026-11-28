@@ -2374,6 +2374,7 @@ export const en: Record<string, string> = {
   "No leads in this stage": "No leads in this stage",
   "No contact assigned": "No contact assigned",
   "Open activity": "Open activity",
+  "Every call, email, meeting and note so far.": "Every call, email, meeting and note so far.",
   "New activity": "New activity",
   "Log activity": "Log activity",
   "Date & time": "Date & time",

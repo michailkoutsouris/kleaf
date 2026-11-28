@@ -1945,6 +1945,7 @@ export const es: Record<string, string> = {
   "No leads in this stage": "No hay oportunidades en esta etapa",
   "No contact assigned": "Sin contacto asignado",
   "Open activity": "Abrir actividad",
+  "Every call, email, meeting and note so far.": "Todas las llamadas, correos, reuniones y notas hasta ahora.",
   "New activity": "Nueva actividad",
   "Log activity": "Registrar actividad",
   "Date & time": "Fecha y hora",
