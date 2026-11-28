@@ -166,7 +166,11 @@ test("the owner works a lead through the pipeline to a customer", async () => {
     ["Kostas P.", "TransHellas"],
   ]);
 
-  await card.getByRole("button", { name: "Open activity" }).click();
+  // The activity log is behind the card's More actions.
+  await card.getByRole("button", { name: "More actions" }).click();
+  const more = page.getByRole("dialog", { name: /^More actions/ });
+  await more.getByRole("radio", { name: /Open activity/ }).click();
+  await more.getByRole("button", { name: "Open activity" }).click();
   const timeline = page.getByRole("dialog").filter({ hasText: "Activity log" });
   await expect(timeline.getByText("Discussed pricing")).toBeVisible();
   await expect(timeline.getByText(/offer → won/)).toBeVisible();
