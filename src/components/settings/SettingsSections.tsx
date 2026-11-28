@@ -15,6 +15,8 @@ interface SettingsCashRegisterSectionProps {
   /** The business currency; null until one is chosen. */
   currency: string | null;
   savingBaseAmount: boolean;
+  /** True once the amount or the currency differs from the saved settings. */
+  dirty: boolean;
   onBaseAmountChange: (value: number) => void;
   onCurrencyChange: (value: string) => void;
   onSave: () => void;
@@ -25,6 +27,7 @@ const SettingsCashRegisterSection = ({
   baseAmount,
   currency,
   savingBaseAmount,
+  dirty,
   onBaseAmountChange,
   onCurrencyChange,
   onSave,
@@ -36,7 +39,7 @@ const SettingsCashRegisterSection = ({
         "Set the base register amount and the business currency",
       )}
       actions={
-        <Button onClick={onSave} loading={savingBaseAmount}>
+        <Button onClick={onSave} disabled={!dirty} loading={savingBaseAmount}>
           <Save className="h-4 w-4" />
           {t("Save Settings")}
         </Button>

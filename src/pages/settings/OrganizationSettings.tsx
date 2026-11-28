@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Save, X } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
-import { BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity";
+import { BusinessFileKeys, BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity";
 import { AgentAccessSettingsCard } from "@/components/settings/AgentAccessSettingsCard";
 import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
@@ -116,6 +116,11 @@ const OrganizationSettings = () => {
     }
   };
 
+  const financialDirty =
+    savedSettings !== undefined &&
+    (baseAmount !== (savedSettings.baseRegisterAmount ?? DEFAULT_SETTINGS.baseRegisterAmount) ||
+      organizationCurrency !== (savedSettings.currency ?? null));
+
   const handleSaveBaseAmount = async () => {
     setSavingBaseAmount(true);
     try {
@@ -160,8 +165,8 @@ const OrganizationSettings = () => {
   const groups = [
     { id: "settings-business", label: t("Business") },
     { id: "settings-documents", label: t("Documents and taxes") },
-    { id: "settings-security", label: t("Security and data") },
     { id: "settings-computer", label: t("This computer") },
+    { id: "settings-security", label: t("Security and data") },
   ];
   const jumpTo = (id: string) => {
     const target = document.getElementById(id);
@@ -280,6 +285,7 @@ const OrganizationSettings = () => {
             onCurrencyChange={setOrganizationCurrency}
             onSave={handleSaveBaseAmount}
             savingBaseAmount={savingBaseAmount}
+            dirty={financialDirty}
           />
 
           {/* ── Business time zone (the business file's) ─ */}
@@ -303,8 +309,16 @@ const OrganizationSettings = () => {
           <ProcurementSettingsCard />
         </div>
 
+        <div {...groupProps("settings-computer")}>
+          {/* ── Formats (this computer) ───────────────── */}
+          <FormatsSettingsCard />
+
+          {/* ── Updates (desktop app only) ─────────────── */}
+          {desktop ? <UpdateSettingsCard api={desktop} /> : null}
+        </div>
+
         <div {...groupProps("settings-security")}>
-          {/* ── Passphrase, recovery key, database key (desktop app) ─ */}
+          {/* ── Passphrase and keyring (desktop app) ─ */}
           <BusinessFileSecurity />
 
           {/* ── Lock (desktop app only) ───────────────── */}
@@ -315,14 +329,9 @@ const OrganizationSettings = () => {
 
           {/* ── Agent access: the local connector and agent grants (desktop app only) ── */}
           {desktop ? <AgentAccessSettingsCard api={desktop} /> : null}
-        </div>
 
-        <div {...groupProps("settings-computer")}>
-          {/* ── Formats (this computer) ───────────────── */}
-          <FormatsSettingsCard />
-
-          {/* ── Updates (desktop app only) ─────────────── */}
-          {desktop ? <UpdateSettingsCard api={desktop} /> : null}
+          {/* ── Recovery key and database key: the dangerous settings, last on the page ── */}
+          <BusinessFileKeys />
         </div>
       </SettingsStack>
     </ServicePageShell>

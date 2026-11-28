@@ -1,5 +1,6 @@
 // Settings → Business file security, in the desktop app only: change the
-// passphrase, issue a new recovery key and reveal the database key. Each asks
+// passphrase, and, in the page's last section (BusinessFileKeys), issue a new
+// recovery key and reveal the database key. Each asks
 // for the secret again (device unlock never counts) and the local service
 // rewraps only one slot of the key envelope, so each takes effect at once.
 // On Linux with a real desktop keyring, "Remember on this computer" adds or
@@ -36,6 +37,35 @@ export function BusinessFileSecurity() {
   return desktop ? <BusinessFileSecuritySection api={desktop} /> : null;
 }
 
+/** The danger section: Settings mounts it last on the page. */
+export function BusinessFileKeys() {
+  return desktop ? <BusinessFileKeysSection api={desktop} /> : null;
+}
+
+// A danger action (a new recovery key, the database key) reads in the danger colour.
+function SectionAction({
+  icon,
+  label,
+  danger = false,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  danger?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      variant="outline"
+      size="settings-action"
+      className={danger ? "korvin-dialog-danger-action" : undefined}
+      onClick={onClick}
+    >
+      <SettingsButtonContent icon={icon} label={label} showLabelOnMobile />
+    </Button>
+  );
+}
+
 export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
   const { toast } = useToast();
   const [open, setOpen] = useState<DialogName | null>(null);
@@ -48,87 +78,102 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
 
   const forget = async () => {
     const reply = await api.forgetOnThisComputer();
-    if (reply.status === 200) setKeyring({ offered: true, on: false });
-    else
+    if (reply.status === 200) {
+      setKeyring({ offered: true, on: false });
+      toast({ title: t("Changes saved") });
+    } else {
       toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
+    }
   };
-  // A danger action (a new recovery key, the database key) reads in the danger colour.
-  const action = (name: DialogName, icon: React.ReactNode, label: string, danger = false) => (
-    <Button
-      variant="outline"
-      size="settings-action"
-      className={danger ? "korvin-dialog-danger-action" : undefined}
-      onClick={() => setOpen(name)}
-    >
-      <SettingsButtonContent icon={icon} label={label} showLabelOnMobile />
-    </Button>
-  );
 
   return (
-    <>
-      <SettingsSection
-        title={t("Business file security")}
-        description={t("The passphrase and the recovery key protect your business file on this computer.")}
-      >
-        <SettingsPanel>
+    <SettingsSection
+      title={t("Business file security")}
+      description={t("The passphrase and the recovery key protect your business file on this computer.")}
+    >
+      <SettingsPanel>
+        <SettingsRow
+          title={t("Passphrase")}
+          description={t(
+            "Change the passphrase you unlock with. If you forgot it, the recovery key proves it's you.",
+          )}
+        >
+          <SectionAction
+            icon={<Key className="h-4 w-4" />}
+            label={t("Change passphrase")}
+            onClick={() => setOpen("passphrase")}
+          />
+        </SettingsRow>
+        {keyring?.offered ? (
           <SettingsRow
-            title={t("Passphrase")}
+            title={t("Remember on this computer")}
             description={t(
-              "Change the passphrase you unlock with. If you forgot it, the recovery key proves it's you.",
+              "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.",
             )}
           >
-            {action("passphrase", <Key className="h-4 w-4" />, t("Change passphrase"))}
+            <Switch
+              aria-label={t("Remember on this computer")}
+              checked={keyring.on}
+              onCheckedChange={(on) => (on ? setOpen("remember") : void forget())}
+            />
           </SettingsRow>
-          {keyring?.offered ? (
-            <SettingsRow
-              title={t("Remember on this computer")}
-              description={t(
-                "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.",
-              )}
-            >
-              <Switch
-                aria-label={t("Remember on this computer")}
-                checked={keyring.on}
-                onCheckedChange={(on) => (on ? setOpen("remember") : void forget())}
-              />
-            </SettingsRow>
-          ) : null}
-        </SettingsPanel>
-      </SettingsSection>
+        ) : null}
+      </SettingsPanel>
 
-      {/* Apart from the rest: each replaces or exposes the key that opens the business file, and asks for the passphrase first. */}
-      <SettingsSection
-        title={t("Recovery key and database key")}
-        description={t(
-          "These change or show the keys that open your business file. Each asks for your passphrase first.",
-        )}
-      >
-        <SettingsPanel>
-          <SettingsRow
-            title={t("Recovery key")}
-            description={t("Retire the old recovery key, for example if a printout was lost.")}
-          >
-            {action("recovery", <KeyRound className="h-4 w-4" />, t("Issue new recovery key"), true)}
-          </SettingsRow>
-          <SettingsRow
-            title={t("Database key (advanced)")}
-            description={t("For opening your business file in standard SQLCipher tools.")}
-          >
-            {action("reveal", <Eye className="h-4 w-4" />, t("Reveal database key"), true)}
-          </SettingsRow>
-        </SettingsPanel>
+      {/* Each dialog mounts only while open, so nothing typed or shown outlives it. */}
+      <Dialog open={open !== null} onOpenChange={(value) => !value && onClose()}>
+        {open === "passphrase" ? <ChangePassphraseDialog api={api} onClose={onClose} /> : null}
+        {open === "remember" ? (
+          <RememberDialog api={api} onClose={onClose} onRemembered={() => setKeyring({ offered: true, on: true })} />
+        ) : null}
+      </Dialog>
+    </SettingsSection>
+  );
+}
 
-        {/* Each dialog mounts only while open, so nothing typed or shown outlives it. */}
-        <Dialog open={open !== null} onOpenChange={(value) => !value && onClose()}>
-          {open === "passphrase" ? <ChangePassphraseDialog api={api} onClose={onClose} /> : null}
-          {open === "recovery" ? <NewRecoveryKeyDialog api={api} onClose={onClose} /> : null}
-          {open === "reveal" ? <RevealKeyDialog api={api} onClose={onClose} /> : null}
-          {open === "remember" ? (
-            <RememberDialog api={api} onClose={onClose} onRemembered={() => setKeyring({ offered: true, on: true })} />
-          ) : null}
-        </Dialog>
-      </SettingsSection>
-    </>
+// Apart from the rest, as the page's last section: each replaces or exposes the key that opens the business file, and asks for the passphrase first.
+export function BusinessFileKeysSection({ api }: { api: KorvinDesktop }) {
+  const [open, setOpen] = useState<Extract<DialogName, "recovery" | "reveal"> | null>(null);
+  const onClose = () => setOpen(null);
+
+  return (
+    <SettingsSection
+      title={t("Recovery key and database key")}
+      description={t(
+        "These change or show the keys that open your business file. Each asks for your passphrase first.",
+      )}
+    >
+      <SettingsPanel>
+        <SettingsRow
+          title={t("Recovery key")}
+          description={t("Retire the old recovery key, for example if a printout was lost.")}
+        >
+          <SectionAction
+            danger
+            icon={<KeyRound className="h-4 w-4" />}
+            label={t("Issue new recovery key")}
+            onClick={() => setOpen("recovery")}
+          />
+        </SettingsRow>
+        <SettingsRow
+          title={t("Database key (advanced)")}
+          description={t("For opening your business file in standard SQLCipher tools.")}
+        >
+          <SectionAction
+            danger
+            icon={<Eye className="h-4 w-4" />}
+            label={t("Reveal database key")}
+            onClick={() => setOpen("reveal")}
+          />
+        </SettingsRow>
+      </SettingsPanel>
+
+      {/* Each dialog mounts only while open, so nothing typed or shown outlives it. */}
+      <Dialog open={open !== null} onOpenChange={(value) => !value && onClose()}>
+        {open === "recovery" ? <NewRecoveryKeyDialog api={api} onClose={onClose} /> : null}
+        {open === "reveal" ? <RevealKeyDialog api={api} onClose={onClose} /> : null}
+      </Dialog>
+    </SettingsSection>
   );
 }
 
