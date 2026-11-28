@@ -803,7 +803,9 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @container shell (min-width: 64rem) {
+  /* Four across from 44rem: a 1024px window with the sidebar open leaves
+     about 46rem of content, and a tile's figure fits a quarter of it. */
+  @container shell (min-width: 44rem) {
     .korvin-metric-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
