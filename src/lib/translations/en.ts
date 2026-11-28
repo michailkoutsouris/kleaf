@@ -3,8 +3,6 @@
 export const en: Record<string, string> = {
   // Layout/Navigation
   Dashboard: "Dashboard",
-  Bills: "Bills",
-  "Store Data": "Store Data",
   Settings: "Settings",
   "Dark mode": "Dark mode",
   "Light mode": "Light mode",

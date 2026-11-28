@@ -9,7 +9,8 @@ import { toast as sonnerToast, useSonner } from "sonner";
  * (mounted via `<Toaster />` in `App.tsx`), which is configured in
  * `@/components/ui/sonner.tsx` for:
  *   - top-right placement, below the navbar
- *   - persistent (no auto-dismiss) until the user clicks the close button
+ *   - confirmations fade after a few seconds (paused while hovered); errors and
+ *     toasts with an action stay until the user dismisses them
  *   - stacked with the most recent toast in front, expanding on hover
  *
  * This hook keeps the existing `{ title, description, variant }` API so the
@@ -25,9 +26,8 @@ export type Toast = {
   description?: React.ReactNode;
   variant?: ToastVariant;
   /**
-   * Optional override. Defaults to `Infinity` so the toast persists until the
-   * user dismisses it via the close button. Pass a finite number (ms) only
-   * when a transient toast is genuinely required.
+   * Optional override (ms). Defaults to CONFIRMATION_MS for a plain
+   * confirmation, and to `Infinity` for errors and toasts with an action.
    */
   duration?: number;
   /**
@@ -46,12 +46,17 @@ type ToastReturn = {
   update: (next: Toast) => void;
 };
 
+// A confirmation that stayed until dismissed piled up over the tab bars; errors
+// and toasts the user may act on still wait for them.
+export const CONFIRMATION_MS = 6000;
+
 const fire = (props: Toast): string | number => {
   const { title, description, variant, duration, id, action } = props;
+  const hasAction = Boolean(action && typeof action === "object" && "onClick" in action);
   const options = {
     id,
     description,
-    duration: duration ?? Infinity,
+    duration: duration ?? (variant === "destructive" || hasAction ? Infinity : CONFIRMATION_MS),
     // Sonner renders actions given as { label, onClick }; legacy ReactNode
     // actions (old Radix shape) remain accepted-but-ignored.
     ...(action && typeof action === "object" && "onClick" in action

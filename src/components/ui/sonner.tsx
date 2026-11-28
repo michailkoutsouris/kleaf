@@ -14,7 +14,8 @@ type ToasterProps = React.ComponentProps<typeof Sonner>;
  *   - top-right of the viewport, just below the top bar.
  *   - `expand={false}` so the stack is compact by default and expands on
  *     hover (Sonner's built-in stack-and-hover-expand behaviour).
- *   - `duration: Infinity` so toasts stay until the user dismisses them.
+ *   - durations are set per toast in `@/hooks/use-toast` (confirmations fade,
+ *     errors stay until dismissed).
  *   - `closeButton` so every toast has an explicit dismiss affordance.
  *     Always visible, sized and styled like the shared table icon-action
  *     button (`size="icon-sm"` ghost variant + `korvin-icon-action`).

@@ -149,7 +149,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
       },
       {
         id: "nav-bills",
-        title: t("Bills"),
+        title: t("Expenses"),
         description: t("Manage expenses and bills"),
         icon: FileText,
         category: t("Navigation"),
@@ -161,7 +161,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
       },
       {
         id: "nav-store-data",
-        title: t("Store Data"),
+        title: t("Register Closure"),
         description: t("Track sales and revenue"),
         icon: TrendingUp,
         category: t("Navigation"),

@@ -102,8 +102,6 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   expect(await stock()).toBe(19);
 
   // The check-in log: the repair order's visit, then a walk-in checked in, out and deleted by hand.
-  // The toasts so far stay until dismissed and sit over the tab bar's right end.
-  await page.getByRole("button", { name: /^Dismiss all/ }).click();
   await page.getByRole("tab", { name: "Check-in log" }).click();
   await expect(page.getByRole("cell", { name: "ABX-1234" })).toBeVisible();
   const autoEntries = page.getByRole("switch", { name: "Open an entry for each new repair order" });

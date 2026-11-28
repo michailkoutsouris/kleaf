@@ -88,8 +88,6 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
 
   // The Audi listed, its asking price edited, then sold and invoiced.
-  // The toasts so far stay until dismissed and sit over the tab bar's right end.
-  await page.getByRole("button", { name: /^Dismiss all/ }).click();
   await page.getByRole("tab", { name: "Sales Listings" }).click();
   await page.getByRole("button", { name: "Add Listing" }).first().click();
   dialog = page.getByRole("dialog", { name: "Add Listing" });

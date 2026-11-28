@@ -3,8 +3,6 @@
 export const fr: Record<string, string> = {
   "404": "404",
   "Dashboard": "Tableau de bord",
-  "Bills": "Factures",
-  "Store Data": "Données du magasin",
   "Settings": "Paramètres",
   "Dark mode": "Mode sombre",
   "Light mode": "Mode clair",

@@ -242,8 +242,6 @@ export const el: Record<string, string> = {
 
   // Layout/Navigation
   Dashboard: "Πίνακας Ελέγχου",
-  Bills: "Λογαριασμοί",
-  "Store Data": "Δεδομένα Καταστήματος",
   Settings: "Ρυθμίσεις",
   "Dark mode": "Σκοτεινή λειτουργία",
   "Light mode": "Φωτεινή λειτουργία",

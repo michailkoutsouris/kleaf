@@ -2,8 +2,6 @@
   "el": {
     "404": "404",
     "Dashboard": "Πίνακας Ελέγχου",
-    "Bills": "Λογαριασμοί",
-    "Store Data": "Δεδομένα Καταστήματος",
     "Settings": "Ρυθμίσεις",
     "Dark mode": "Σκοτεινή λειτουργία",
     "Light mode": "Φωτεινή λειτουργία",
@@ -2305,8 +2303,6 @@
   "en": {
     "404": "404",
     "Dashboard": "Dashboard",
-    "Bills": "Bills",
-    "Store Data": "Store Data",
     "Settings": "Settings",
     "Dark mode": "Dark mode",
     "Light mode": "Light mode",
