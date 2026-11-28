@@ -288,6 +288,9 @@ export function DataTable<TData>({
                   // [data-dt-pinned] — see .korvin-dt-* rules.
                   data-dt-pinned={cell.column.getIsPinned() || undefined}
                   style={getPinningStyles(cell.column)}
+                  // One line per row: a narrow window scrolls the table sideways
+                  // instead of wrapping; long text truncates in its own cell.
+                  className="whitespace-nowrap"
                 >
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </TableCell>

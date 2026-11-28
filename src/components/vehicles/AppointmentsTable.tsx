@@ -357,8 +357,6 @@ const AppointmentsTable = ({
     <>
       <DataTable
         table={table}
-        // One line per row: a narrow window scrolls the table sideways instead of wrapping.
-        className="[&_tbody_td]:whitespace-nowrap"
         summaryLabel={t("appointments")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}
