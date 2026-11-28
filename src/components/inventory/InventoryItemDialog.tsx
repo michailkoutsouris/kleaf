@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import BarcodeScanButton from "@/components/inventory/BarcodeScanButton";
 import CategoryDialog from "@/components/inventory/CategoryDialog";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
@@ -8,7 +8,14 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  FieldSection,
+  FieldToggle,
+} from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -18,9 +25,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/state";
 import { Badge } from "@/components/ui/badge";
 import {
   saveInventoryItem,
@@ -38,21 +46,8 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import {
-  Plus,
-  Save,
-  Trash2,
-  Building2,
-  Star,
-  Info,
-  Tag,
-  Warehouse,
-  Storefront,
-  Factory,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { Plus, Save, Trash2, Star, X } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { sanitizeText } from "@/lib/sanitize";
 import {
@@ -106,6 +101,12 @@ const InventoryItemDialog = ({
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+  // Shown under the field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<Partial<Record<"sku" | "name" | "sellingPrice" | "catalogTemplateId", string>>>({});
+  const clearError = (field: keyof typeof errors) => {
+    if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
+  };
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [availableSuppliers, setAvailableSuppliers] = useState<
     InventorySupplier[]
   >([]);
@@ -213,6 +214,7 @@ const InventoryItemDialog = ({
   // Reset form when dialog opens/closes or item changes
   useEffect(() => {
     if (open) {
+      setErrors({});
       if (item) {
         // Editing existing item
         setSku(item.sku);
@@ -247,7 +249,8 @@ const InventoryItemDialog = ({
           ...defaultManualTemplateState,
           templateName: item.linkedCatalogItemName || item.name,
         });
-        // Suppliers loaded separately
+        // This item's supplier links load separately; the last item's must not linger.
+        setSuppliers(item.suppliers ?? []);
       } else {
         // Adding new item - reset form
         setSku("");
@@ -340,39 +343,29 @@ const InventoryItemDialog = ({
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!sku.trim()) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("SKU is required"),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!name.trim()) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("Item name is required"),
-        variant: "destructive",
-      });
+  const handleSubmit = async () => {
+    // What the form can tell is wrong is said under the field, and the first
+    // such field takes focus; anything the schema refuses below is a toast.
+    const refused: typeof errors = {
+      sku: sku.trim() ? undefined : t("SKU is required"),
+      name: name.trim() ? undefined : t("Item name is required"),
+      sellingPrice:
+        isSellable && !sellingPrice ? t("Selling price is required when the item is sellable") : undefined,
+      catalogTemplateId:
+        isSellable && salesTemplateMode === "template" && !catalogTemplateId
+          ? t("Select a catalog template for the sellable item")
+          : undefined,
+    };
+    setErrors(refused);
+    const firstRefused = (["sku", "name", "sellingPrice", "catalogTemplateId"] as const).find((field) => refused[field]);
+    if (firstRefused) {
+      bodyRef.current?.querySelector<HTMLElement>(`#${firstRefused}`)?.focus();
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      if (isSellable && !sellingPrice) {
-        toast({
-          title: t("Couldn't save changes"),
-          description: t("Selling price is required when the item is sellable"),
-          variant: "destructive",
-        });
-        return;
-      }
-
       const validation = validateInput(inventoryItemSchema, {
         sku: sanitizeText(sku.toUpperCase(), 100),
         barcode: sanitizeText(barcode, 100) || undefined,
@@ -468,14 +461,6 @@ const InventoryItemDialog = ({
             },
           };
         } else {
-          if (!catalogTemplateId) {
-            toast({
-              title: t("Couldn't save changes"),
-              description: t("Select a catalog template for the sellable item"),
-              variant: "destructive",
-            });
-            return;
-          }
           sellableConfig = {
             enabled: true,
             templateId: catalogTemplateId,
@@ -615,6 +600,11 @@ const InventoryItemDialog = ({
     },
   ];
 
+  const margin =
+    costPrice && sellingPrice && parseFloat(costPrice) > 0
+      ? ((parseFloat(sellingPrice) - parseFloat(costPrice)) / parseFloat(costPrice)) * 100
+      : null;
+
   return (
     <DialogSidecarHost
       open={open}
@@ -624,322 +614,217 @@ const InventoryItemDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        contentClassName="max-w-4xl"
+        contentClassName="max-w-3xl"
         title={item ? t("Edit Inventory Item") : t("Add Inventory Item")}
       >
-        <form onSubmit={handleSubmit}>
-          <TabbedFormShell
-            defaultValue="basic"
-            listClassName="grid w-full flex-shrink-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5"
-            triggers={
-              <>
-                <TabsTrigger value="basic">
-                  <Info />
-                  {t("Basic Info")}
-                </TabsTrigger>
-                <TabsTrigger value="pricing">
-                  <Tag />
-                  {t("Pricing")}
-                </TabsTrigger>
-                <TabsTrigger value="stock">
-                  <Warehouse />
-                  {t("Stock Settings")}
-                </TabsTrigger>
-                <TabsTrigger value="sales">
-                  <Storefront />
-                  {t("Sales")}
-                </TabsTrigger>
-                <TabsTrigger value="suppliers">
-                  <Factory />
-                  {t("Suppliers")} ({suppliers.length})
-                </TabsTrigger>
-              </>
-            }
-          >
-            {/* Basic Info Tab */}
-            <TabbedFormContent
-              value="basic"
-              className="space-y-4"
-            >
-              <div className="grid gap-4 md:grid-cols-2">
-                {/* SKU */}
-                <Field>
-                  <FieldLabel htmlFor="sku">
-                    {t("SKU")} <span className="korvin-dialog-required">*</span>
-                  </FieldLabel>
-                  <Input
-                    id="sku"
-                    value={sku}
-                    onChange={(e) => setSku(e.target.value.toUpperCase())}
-                    placeholder={t("e.g., ITEM-001")}
-                    maxLength={100}
-                    required
-                  />
-                </Field>
-
-                {/* Barcode */}
-                <Field>
-                  <FieldLabel htmlFor="barcode">{t("Barcode")}</FieldLabel>
-                  <div className="flex gap-2">
-                    <Input
-                      id="barcode"
-                      value={barcode}
-                      onChange={(e) => setBarcode(e.target.value)}
-                      placeholder={t("Enter barcode")}
-                      maxLength={100}
-                      className="flex-1"
-                    />
-                    <BarcodeScanButton onScan={setBarcode} />
-                  </div>
-                </Field>
-              </div>
-
-              {/* Name */}
+        {/* Not a <form>: inside one, a Select mirrors itself into a native
+            select that drops a value whose options (templates, suppliers) have
+            not loaded yet. The shell wires Enter to the footer's button. */}
+        <div ref={bodyRef}>
+          <FieldSection title={t("Basic Info")}>
+            <div className="grid gap-4 md:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="name">
-                  {t("Item Name")} <span className="korvin-dialog-required">*</span>
+                <FieldLabel htmlFor="sku">
+                  {t("SKU")} <span className="korvin-dialog-required">*</span>
                 </FieldLabel>
                 <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t("Enter item name")}
-                  maxLength={255}
-                  required
+                  id="sku"
+                  value={sku}
+                  onChange={(e) => {
+                    setSku(e.target.value.toUpperCase());
+                    clearError("sku");
+                  }}
+                  placeholder={t("e.g., ITEM-001")}
+                  maxLength={100}
+                  aria-required="true"
+                  aria-invalid={errors.sku ? true : undefined}
+                  aria-describedby={errors.sku ? "sku-error" : undefined}
                 />
+                {errors.sku && <FieldError id="sku-error">{errors.sku}</FieldError>}
               </Field>
 
-              {/* Description */}
               <Field>
-                <FieldLabel htmlFor="description">{t("Description")}</FieldLabel>
-                <Textarea
-                  id="description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={t("Enter item description")}
-                  maxLength={2000}
-                  rows={2}
-                />
-              </Field>
-
-              <div className="grid gap-4 md:grid-cols-3">
-                {/* Category */}
-                <Field>
-                  <FieldLabel>{t("Category")}</FieldLabel>
-                  <Select
-                    value={categoryId}
-                    onValueChange={setCategoryId}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder={t("Select category")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">{t("No category")}</SelectItem>
-                      {allCategories.map((cat) => (
-                        <SelectItem
-                          key={cat.id}
-                          value={cat.id.toString()}
-                        >
-                          {cat.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                {/* Unit */}
-                <Field>
-                  <FieldLabel>{t("Unit")}</FieldLabel>
-                  <Select
-                    value={unit}
-                    onValueChange={setUnit}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {unitOptions.map((u) => (
-                        <SelectItem
-                          key={u.value}
-                          value={u.value}
-                        >
-                          {u.labelKey === u.value ? u.labelKey : t(u.labelKey)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                {/* Status */}
-                <Field>
-                  <FieldLabel>{t("Status")}</FieldLabel>
-                  <Select
-                    value={status}
-                    onValueChange={(v: InventoryItemStatus) => setStatus(v)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="active">{t("Active")}</SelectItem>
-                      <SelectItem value="inactive">{t("Inactive")}</SelectItem>
-                      <SelectItem value="discontinued">
-                        {t("Discontinued")}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {/* Location */}
-                <LocationSelect
-                  value={locationId}
-                  onChange={setLocationId}
-                  id="inventory-item-location"
-                  showQuickAdd={false}
-                />
-
-                {/* Weight */}
-                <Field>
-                  <FieldLabel htmlFor="weight">{t("Weight (kg)")}</FieldLabel>
+                <FieldLabel htmlFor="barcode">{t("Barcode")}</FieldLabel>
+                <div className="flex gap-2">
                   <Input
-                    id="weight"
-                    type="number"
-                    min="0"
-                    max="100000"
-                    step="0.001"
-                    value={weightKg}
-                    onChange={(e) => setWeightKg(e.target.value)}
-                    placeholder="0.000"
+                    id="barcode"
+                    value={barcode}
+                    onChange={(e) => setBarcode(e.target.value)}
+                    placeholder={t("Enter barcode")}
+                    maxLength={100}
+                    className="flex-1"
                   />
-                </Field>
-              </div>
+                  <BarcodeScanButton onScan={setBarcode} />
+                </div>
+              </Field>
+            </div>
 
-              {/* Notes */}
+            <Field>
+              <FieldLabel htmlFor="name">
+                {t("Item Name")} <span className="korvin-dialog-required">*</span>
+              </FieldLabel>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearError("name");
+                }}
+                placeholder={t("Enter item name")}
+                maxLength={255}
+                aria-required="true"
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={errors.name ? "name-error" : undefined}
+              />
+              {errors.name && <FieldError id="name-error">{errors.name}</FieldError>}
+            </Field>
+
+            <div className="grid gap-4 md:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
-                <Textarea
-                  id="notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder={t("Enter any additional notes")}
-                  maxLength={2000}
-                  rows={2}
+                <FieldLabel>{t("Category")}</FieldLabel>
+                <Select value={categoryId} onValueChange={setCategoryId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={t("Select category")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">{t("No category")}</SelectItem>
+                    {allCategories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id.toString()}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              <Field>
+                <FieldLabel>{t("Unit")}</FieldLabel>
+                <Select value={unit} onValueChange={setUnit}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {unitOptions.map((u) => (
+                      <SelectItem key={u.value} value={u.value}>
+                        {u.labelKey === u.value ? u.labelKey : t(u.labelKey)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+
+            <LocationSelect
+              value={locationId}
+              onChange={setLocationId}
+              id="inventory-item-location"
+              showQuickAdd={false}
+            />
+          </FieldSection>
+
+          <FieldSection title={t("Pricing")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="costPrice">
+                  {t("Cost Price")} <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <MoneyInput
+                  id="costPrice"
+                  currencyCode={organizationCurrency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={costPrice}
+                  onChange={(e) => setCostPrice(e.target.value)}
+                  aria-required="true"
                 />
               </Field>
-            </TabbedFormContent>
 
-            {/* Pricing Tab */}
-            <TabbedFormContent
-              value="pricing"
-              className="space-y-4"
-            >
-              <div className="grid gap-4 md:grid-cols-3">
-                {/* Cost Price */}
-                <Field>
-                  <FieldLabel htmlFor="costPrice">
-                    {t("Cost Price")}{" "}
-                    <span className="korvin-dialog-required">*</span>
-                  </FieldLabel>
-                  <MoneyInput
-                    id="costPrice"
-                    currencyCode={organizationCurrency}
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={costPrice}
-                    onChange={(e) => setCostPrice(e.target.value)}
-                    required
-                  />
-                </Field>
+              <Field>
+                <FieldLabel htmlFor="sellingPrice">
+                  {t("Selling Price")}
+                  {isSellable ? (
+                    <> <span className="korvin-dialog-required">*</span></>
+                  ) : null}
+                </FieldLabel>
+                <MoneyInput
+                  id="sellingPrice"
+                  currencyCode={organizationCurrency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={sellingPrice}
+                  onChange={(e) => {
+                    setSellingPrice(e.target.value);
+                    clearError("sellingPrice");
+                  }}
+                  aria-required={isSellable ? "true" : undefined}
+                  aria-invalid={errors.sellingPrice ? true : undefined}
+                  aria-describedby={
+                    errors.sellingPrice ? "sellingPrice-error" : margin !== null ? "sellingPrice-margin" : undefined
+                  }
+                />
+                {errors.sellingPrice ? (
+                  <FieldError id="sellingPrice-error">{errors.sellingPrice}</FieldError>
+                ) : margin !== null ? (
+                  <FieldHint id="sellingPrice-margin">
+                    {t("Profit Margin")}: <span className="font-mono tabular-nums">{margin.toFixed(1)}%</span>
+                    {" · "}
+                    {t("Profit per unit")}:{" "}
+                    <span className="font-mono tabular-nums">
+                      {formatMoney(parseFloat(sellingPrice) - parseFloat(costPrice), organizationCurrency)}
+                    </span>
+                  </FieldHint>
+                ) : null}
+              </Field>
 
-                {/* Selling Price */}
-                <Field>
-                  <FieldLabel htmlFor="sellingPrice">
-                    {t("Selling Price")}
-                    {isSellable ? (
-                      <> <span className="korvin-dialog-required">*</span></>
-                    ) : null}
-                  </FieldLabel>
-                  <MoneyInput
-                    id="sellingPrice"
-                    currencyCode={organizationCurrency}
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={sellingPrice}
-                    onChange={(e) => setSellingPrice(e.target.value)}
-                  />
-                </Field>
+              <Field>
+                <FieldLabel htmlFor="wholesalePrice">{t("Wholesale Price")}</FieldLabel>
+                <MoneyInput
+                  id="wholesalePrice"
+                  currencyCode={organizationCurrency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={wholesalePrice}
+                  onChange={(e) => setWholesalePrice(e.target.value)}
+                />
+              </Field>
 
-                {/* Wholesale Price */}
-                <Field>
-                  <FieldLabel htmlFor="wholesalePrice">{t("Wholesale Price")}</FieldLabel>
-                  <MoneyInput
-                    id="wholesalePrice"
-                    currencyCode={organizationCurrency}
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={wholesalePrice}
-                    onChange={(e) => setWholesalePrice(e.target.value)}
-                  />
-                </Field>
+              {/* The item's default tax group: its purchase and repair-order lines start from it. */}
+              <Field>
+                <FieldLabel htmlFor="taxGroupId">{t("Tax group")}</FieldLabel>
+                <TaxGroupSelect
+                  id="taxGroupId"
+                  value={taxGroupId}
+                  onChange={setTaxGroupId}
+                  inheritLabel={`${t("Automatic")}: ${groupLabel(taxSettings.defaultTaxGroup ?? null)}`}
+                />
+              </Field>
+            </div>
+          </FieldSection>
 
-                {/* The item's default tax group: its purchase and repair-order lines start from it. */}
-                <Field>
-                  <FieldLabel htmlFor="taxGroupId">{t("Tax group")}</FieldLabel>
-                  <TaxGroupSelect
-                    id="taxGroupId"
-                    value={taxGroupId}
-                    onChange={setTaxGroupId}
-                    inheritLabel={`${t("Automatic")}: ${groupLabel(taxSettings.defaultTaxGroup ?? null)}`}
-                  />
-                </Field>
+          <FieldSection title={t("Stock Settings")}>
+            {item ? (
+              <div className="space-y-1">
+                <p className="text-sm text-muted-foreground">
+                  {t("Current Stock")}:{" "}
+                  <span className="font-mono font-medium tabular-nums text-foreground">
+                    {item.currentStock} {formatUnitLabel(item.unit)}
+                  </span>
+                  {(item.reservedStock ?? 0) > 0 ? (
+                    <>
+                      {" "}
+                      ({item.reservedStock} {t("reserved")})
+                    </>
+                  ) : null}
+                </p>
+                <FieldHint>{t("Use stock adjustment to modify current stock levels")}</FieldHint>
               </div>
+            ) : null}
 
-              {costPrice && sellingPrice && (
-                <Card className="korvin-dialog-surface">
-                  <CardContent className="pt-4">
-                    <div className="grid gap-4 md:grid-cols-2 text-sm">
-                      <div>
-                        <span className="text-muted-foreground">
-                          {t("Profit Margin")}:
-                        </span>
-                        <span className="ml-2 font-medium">
-                          {(
-                            ((parseFloat(sellingPrice) -
-                              parseFloat(costPrice)) /
-                              parseFloat(costPrice)) *
-                            100
-                          ).toFixed(1)}
-                          %
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">
-                          {t("Profit per unit")}:
-                        </span>
-                        <span className="ml-2 font-medium">
-                          {formatMoney(
-                            parseFloat(sellingPrice) - parseFloat(costPrice),
-                            organizationCurrency,
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </TabbedFormContent>
-
-            {/* Stock Settings Tab */}
-            <TabbedFormContent
-              value="stock"
-              className="space-y-4"
-            >
-              {!item && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {!item ? (
                 <Field>
                   <FieldLabel htmlFor="currentStock">{t("Initial Stock")}</FieldLabel>
                   <Input
@@ -951,537 +836,439 @@ const InventoryItemDialog = ({
                     value={currentStock}
                     onChange={(e) => setCurrentStock(e.target.value)}
                   />
-                  <p className="text-xs text-muted-foreground">
-                    {t(
-                      "Set the initial stock quantity when creating a new item"
-                    )}
-                  </p>
                 </Field>
-              )}
+              ) : null}
 
-              {item && (
-                <Card className="korvin-dialog-surface">
-                  <CardContent className="pt-4">
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">
-                        {t("Current Stock")}:
-                      </span>
-                      <span className="ml-2 font-semibold text-lg">
-                        {item.currentStock} {formatUnitLabel(item.unit)}
-                      </span>
-                      {item.reservedStock && item.reservedStock > 0 && (
-                        <span className="ml-2 text-muted-foreground">
-                          ({item.reservedStock} {t("reserved")})
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {t("Use stock adjustment to modify current stock levels")}
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
+              <Field>
+                <FieldLabel htmlFor="minimumStock">{t("Minimum Stock")}</FieldLabel>
+                <Input
+                  id="minimumStock"
+                  type="number"
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={minimumStock}
+                  onChange={(e) => setMinimumStock(e.target.value)}
+                />
+              </Field>
 
-              <div className="grid gap-4 md:grid-cols-3">
-                {/* Minimum Stock */}
+              <Field>
+                <FieldLabel htmlFor="reorderPoint">{t("Reorder Point")}</FieldLabel>
+                <Input
+                  id="reorderPoint"
+                  type="number"
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={reorderPoint}
+                  onChange={(e) => setReorderPoint(e.target.value)}
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="reorderQuantity">{t("Reorder Quantity")}</FieldLabel>
+                <Input
+                  id="reorderQuantity"
+                  type="number"
+                  min="1"
+                  max="99999999.99"
+                  step="1"
+                  value={reorderQuantity}
+                  onChange={(e) => setReorderQuantity(e.target.value)}
+                />
+              </Field>
+            </div>
+
+            <FieldToggle
+              htmlFor="trackStock"
+              label={t("Track Stock")}
+              description={t("Enable stock tracking for this item")}
+            >
+              <Switch id="trackStock" checked={trackStock} onCheckedChange={setTrackStock} />
+            </FieldToggle>
+
+            <FieldToggle
+              htmlFor="allowNegative"
+              label={t("Allow Negative Stock")}
+              description={t("Allow stock to go below zero")}
+            >
+              <Switch id="allowNegative" checked={allowNegativeStock} onCheckedChange={setAllowNegativeStock} />
+            </FieldToggle>
+
+            {/* Unit tracking (strict): mode changes only while stock is 0 */}
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="trackingMode">{t("Unit tracking")}</FieldLabel>
+                <Select
+                  value={trackingMode || "__none__"}
+                  onValueChange={(v) => setTrackingMode(v === "__none__" ? "" : (v as "serial" | "lot"))}
+                  disabled={Boolean(item && item.currentStock !== 0 && (item.trackingMode || trackingMode))}
+                >
+                  <SelectTrigger id="trackingMode" aria-describedby="trackingMode-hint">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">{t("None")}</SelectItem>
+                    <SelectItem value="serial">{t("Serial numbers")}</SelectItem>
+                    <SelectItem value="lot">{t("Lots / batches (expiry)")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FieldHint id="trackingMode-hint">
+                  {t("Changeable only while stock is 0. Movements then require serial/lot detail.")}
+                </FieldHint>
+              </Field>
+              {trackingMode === "serial" ? (
                 <Field>
-                  <FieldLabel htmlFor="minimumStock">{t("Minimum Stock")}</FieldLabel>
+                  <FieldLabel htmlFor="warrantyMonths">{t("Warranty (months)")}</FieldLabel>
                   <Input
-                    id="minimumStock"
+                    id="warrantyMonths"
                     type="number"
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={minimumStock}
-                    onChange={(e) => setMinimumStock(e.target.value)}
+                    min={0}
+                    max={240}
+                    value={warrantyMonths}
+                    onChange={(e) => setWarrantyMonths(e.target.value)}
+                    placeholder={t("No warranty")}
                   />
                 </Field>
+              ) : null}
+            </div>
+          </FieldSection>
 
-                {/* Reorder Point */}
-                <Field>
-                  <FieldLabel htmlFor="reorderPoint">{t("Reorder Point")}</FieldLabel>
-                  <Input
-                    id="reorderPoint"
-                    type="number"
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={reorderPoint}
-                    onChange={(e) => setReorderPoint(e.target.value)}
-                  />
-                </Field>
+          <FieldSection title={t("Sales")}>
+            <FieldToggle
+              htmlFor="isSellable"
+              label={t("Sell this inventory item")}
+              description={t("Creates or updates a linked catalog item used in sales.")}
+            >
+              <Switch
+                id="isSellable"
+                checked={isSellable}
+                onCheckedChange={(checked) => {
+                  setIsSellable(checked);
+                  if (!checked) setErrors((current) => ({ ...current, sellingPrice: undefined, catalogTemplateId: undefined }));
+                }}
+              />
+            </FieldToggle>
 
-                {/* Reorder Quantity */}
-                <Field>
-                  <FieldLabel htmlFor="reorderQuantity">
-                    {t("Reorder Quantity")}
-                  </FieldLabel>
-                  <Input
-                    id="reorderQuantity"
-                    type="number"
-                    min="1"
-                    max="99999999.99"
-                    step="1"
-                    value={reorderQuantity}
-                    onChange={(e) => setReorderQuantity(e.target.value)}
-                  />
-                </Field>
-              </div>
+            {item?.linkedCatalogItemId ? (
+              <p className="flex flex-wrap items-center gap-2 text-sm">
+                <Badge variant="secondary">{item.isSellable ? t("Sellable") : t("Linked catalog item")}</Badge>
+                <span className="font-medium">{item.linkedCatalogItemName || item.name}</span>
+                <span className="font-mono text-xs text-muted-foreground">{item.linkedCatalogItemId}</span>
+              </p>
+            ) : null}
 
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <FieldLabel htmlFor="trackStock">{t("Track Stock")}</FieldLabel>
-                    <p className="text-xs text-muted-foreground">
-                      {t("Enable stock tracking for this item")}
-                    </p>
-                  </div>
-                  <Switch
-                    id="trackStock"
-                    checked={trackStock}
-                    onCheckedChange={setTrackStock}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <FieldLabel htmlFor="allowNegative">
-                      {t("Allow Negative Stock")}
-                    </FieldLabel>
-                    <p className="text-xs text-muted-foreground">
-                      {t("Allow stock to go below zero")}
-                    </p>
-                  </div>
-                  <Switch
-                    id="allowNegative"
-                    checked={allowNegativeStock}
-                    onCheckedChange={setAllowNegativeStock}
-                  />
-                </div>
-
-                {/* Unit tracking (strict): mode changes only while stock is 0 */}
+            {isSellable ? (
+              <>
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field>
-                    <FieldLabel htmlFor="trackingMode">{t("Unit tracking")}</FieldLabel>
+                    <FieldLabel>{t("Catalog identity source")}</FieldLabel>
                     <Select
-                      value={trackingMode || "__none__"}
-                      onValueChange={(v) => setTrackingMode(v === "__none__" ? "" : (v as "serial" | "lot"))}
-                      disabled={Boolean(item && item.currentStock !== 0 && (item.trackingMode || trackingMode))}
+                      value={salesTemplateMode}
+                      onValueChange={(value: "template" | "manual") => {
+                        setSalesTemplateMode(value);
+                        clearError("catalogTemplateId");
+                      }}
                     >
-                      <SelectTrigger id="trackingMode">
+                      <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="__none__">{t("None")}</SelectItem>
-                        <SelectItem value="serial">{t("Serial numbers")}</SelectItem>
-                        <SelectItem value="lot">{t("Lots / batches (expiry)")}</SelectItem>
+                        <SelectItem value="template">{t("Use template")}</SelectItem>
+                        <SelectItem value="manual">{t("Manual category")}</SelectItem>
                       </SelectContent>
                     </Select>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("Changeable only while stock is 0. Movements then require serial/lot detail.")}
-                    </p>
                   </Field>
-                  {trackingMode === "serial" ? (
+
+                  {salesTemplateMode === "template" ? (
                     <Field>
-                      <FieldLabel htmlFor="warrantyMonths">{t("Warranty (months)")}</FieldLabel>
-                      <Input
-                        id="warrantyMonths"
-                        type="number"
-                        min={0}
-                        max={240}
-                        value={warrantyMonths}
-                        onChange={(e) => setWarrantyMonths(e.target.value)}
-                        placeholder={t("No warranty")}
-                      />
+                      <FieldLabel htmlFor="catalogTemplateId">
+                        {t("Catalog template")} <span className="korvin-dialog-required">*</span>
+                      </FieldLabel>
+                      <Select
+                        value={catalogTemplateId}
+                        onValueChange={(value) => {
+                          setCatalogTemplateId(value);
+                          clearError("catalogTemplateId");
+                        }}
+                      >
+                        <SelectTrigger
+                          id="catalogTemplateId"
+                          aria-required="true"
+                          aria-invalid={errors.catalogTemplateId ? true : undefined}
+                          aria-describedby={errors.catalogTemplateId ? "catalogTemplateId-error" : undefined}
+                        >
+                          <SelectValue placeholder={t("Select a template")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableTemplates.map((template) => (
+                            <SelectItem key={template.id} value={template.id}>
+                              {template.templateName} · {template.categoryCode}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.catalogTemplateId && (
+                        <FieldError id="catalogTemplateId-error">{errors.catalogTemplateId}</FieldError>
+                      )}
                     </Field>
                   ) : null}
                 </div>
+
+                {salesTemplateMode === "manual" ? (
+                  <CatalogManualTemplateFields
+                    state={manualTemplateState}
+                    onChange={handleManualTemplateChange}
+                    itemTypeOptions={["product"]}
+                  />
+                ) : null}
+
+                <FieldToggle
+                  htmlFor="isMadeInHouse"
+                  label={t("Made in house")}
+                  description={t("Use this when the linked catalog item is produced internally.")}
+                >
+                  <Switch id="isMadeInHouse" checked={isMadeInHouse} onCheckedChange={setIsMadeInHouse} />
+                </FieldToggle>
+              </>
+            ) : null}
+          </FieldSection>
+
+          <FieldSection title={`${t("Suppliers")} (${suppliers.length})`}>
+            {isLoadingDetails ? (
+              <div className="space-y-2" aria-busy="true">
+                <Skeleton className="h-[var(--control-h)] w-full" />
+                <Skeleton className="h-[var(--control-h)] w-2/3" />
               </div>
-            </TabbedFormContent>
-
-            <TabbedFormContent
-              value="sales"
-              className="space-y-4"
-            >
-              <Card className="korvin-dialog-surface">
-                <CardContent className="pt-4 space-y-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <FieldLabel
-                        htmlFor="isSellable"
-                      >
-                        {t("Sell this inventory item")}
-                      </FieldLabel>
-                      <p className="text-xs text-muted-foreground">
-                        {t("Creates or updates a linked catalog item used in sales.")}
-                      </p>
-                    </div>
-                    <Switch
-                      id="isSellable"
-                      checked={isSellable}
-                      onCheckedChange={setIsSellable}
-                    />
-                  </div>
-
-                  {item?.linkedCatalogItemId ? (
-                    <div className="rounded-lg border bg-background/70 p-3 text-sm">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant={item.isSellable ? "default" : "secondary"}>
-                          {item.isSellable ? t("Sellable") : t("Linked catalog item")}
-                        </Badge>
-                        <span className="font-medium">
-                          {item.linkedCatalogItemName || item.name}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {item.linkedCatalogItemId}
-                      </p>
-                    </div>
-                  ) : null}
-
-                  {isSellable ? (
-                    <div className="space-y-4">
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <Field>
-                          <FieldLabel>
-                            {t("Catalog identity source")}
-                          </FieldLabel>
-                          <Select
-                            value={salesTemplateMode}
-                            onValueChange={(value: "template" | "manual") =>
-                              setSalesTemplateMode(value)
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="template">{t("Use template")}</SelectItem>
-                              <SelectItem value="manual">{t("Manual category")}</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                        <Field>
-                          <FieldLabel
-                            htmlFor="linkedSellingPrice"
-                          >
-                            {t("Linked selling price")}
-                          </FieldLabel>
-                          <p className="text-sm text-muted-foreground">
-                            {sellingPrice
-                              ? formatMoney(Number(sellingPrice), organizationCurrency)
-                              : t("Set a selling price in the Pricing tab")}
-                          </p>
-                        </Field>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-4 rounded-lg border bg-background/70 p-4">
-                        <div>
-                          <FieldLabel>
-                            {t("Made in house")}
-                          </FieldLabel>
-                          <p className="text-xs text-muted-foreground">
-                            {t("Use this when the linked catalog item is produced internally.")}
-                          </p>
-                        </div>
-                        <Switch
-                          checked={isMadeInHouse}
-                          onCheckedChange={setIsMadeInHouse}
-                        />
-                      </div>
-
-                      {salesTemplateMode === "template" ? (
-                        <Field>
-                          <FieldLabel>
-                            {t("Catalog template")} <span className="korvin-dialog-required">*</span>
-                          </FieldLabel>
-                          <Select
-                            value={catalogTemplateId}
-                            onValueChange={setCatalogTemplateId}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder={t("Select a template")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {availableTemplates.map((template) => (
-                                <SelectItem key={template.id} value={template.id}>
-                                  {template.templateName} · {template.categoryCode}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                      ) : (
-                        <CatalogManualTemplateFields
-                          state={manualTemplateState}
-                          onChange={handleManualTemplateChange}
-                          itemTypeOptions={["product"]}
-                        />
-                      )}
-                    </div>
+            ) : (
+              <EditableCollectionSection
+                description={t("Link suppliers to this inventory item")}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleAddSupplier}
+                    disabled={availableSuppliers.length === 0}
+                  >
+                    <Plus />
+                    {t("Add Supplier")}
+                  </Button>
+                }
+                isEmpty={suppliers.length === 0}
+                emptyState={
+                  availableSuppliers.length === 0 ? (
+                    <EmptyState density="compact" title={t("No suppliers available. Add suppliers first.")} />
                   ) : (
-                    <p className="text-sm text-muted-foreground">
-                      {t("Keep this off if the item should stay inventory-only and not appear in sales.")}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            </TabbedFormContent>
-
-            {/* Suppliers Tab */}
-            <TabbedFormContent
-              value="suppliers"
-              className="space-y-4"
-            >
-              {isLoadingDetails ? (
-                <div className="text-center py-4 text-muted-foreground">
-                  {t("Loading suppliers...")}
-                </div>
-              ) : (
-                <EditableCollectionSection
-                  description={t("Link suppliers to this inventory item")}
-                  action={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleAddSupplier}
-                      disabled={availableSuppliers.length === 0}
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      {t("Add Supplier")}
-                    </Button>
-                  }
-                  isEmpty={suppliers.length === 0 && availableSuppliers.length > 0}
-                  emptyState={
-                    <div className="korvin-dialog-empty py-8 text-center">
-                      <Building2 className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                      <p>{t("No suppliers linked yet")}</p>
-                      <p className="text-sm">
-                        {t(
-                          "Click 'Add Supplier' to link suppliers to this item"
+                    <EmptyState
+                      density="compact"
+                      title={t("No suppliers linked yet")}
+                      description={t("Click 'Add Supplier' to link suppliers to this item")}
+                    />
+                  )
+                }
+                bodyClassName="space-y-3"
+              >
+                {suppliers.map((supplier, index) => (
+                  <div
+                    key={index}
+                    role="group"
+                    aria-label={`${t("Supplier")} #${index + 1}`}
+                    className="space-y-3 rounded-md border border-border p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">
+                        {t("Supplier")} #{index + 1}
+                        {supplier.isPreferred && (
+                          <Badge icon={Star} variant="default">
+                            {t("Preferred")}
+                          </Badge>
                         )}
                       </p>
+                      <DataTableIconActionButton
+                        type="button"
+                        tone="danger"
+                        onClick={() => handleRemoveSupplier(index)}
+                        aria-label={t("Remove supplier")}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </DataTableIconActionButton>
                     </div>
-                  }
-                  bodyClassName="space-y-4"
-                >
-                  {availableSuppliers.length === 0 && (
-                    <Card className="korvin-dialog-surface">
-                      <CardContent className="pt-4 text-center">
-                        <Building2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                        <p className="text-sm text-muted-foreground">
-                          {t("No suppliers available. Add suppliers first.")}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  )}
 
-                  {suppliers.length > 0 && (
-                    <>
-                      {suppliers.map((supplier, index) => (
-                        <Card key={index}>
-                          <CardHeader className="pb-2">
-                            <div className="flex items-center justify-between">
-                              <CardTitle className="text-sm font-medium font-heading">
-                                {t("Supplier")} #{index + 1}
-                                {supplier.isPreferred && (
-                                  <Badge
-                                    icon={Star}
-                                    variant="default"
-                                    className="ml-2"
-                                  >
-                                    {t("Preferred")}
-                                  </Badge>
-                                )}
-                              </CardTitle>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleRemoveSupplier(index)}
-                                className="korvin-dialog-danger-action"
-                                aria-label={t("Remove supplier")}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </CardHeader>
-                          <CardContent className="space-y-3">
-                            <div className="grid gap-3 md:grid-cols-2">
-                              <Field>
-                                <FieldLabel>
-                                  {t("Supplier")}
-                                </FieldLabel>
-                                <Select
-                                  value={supplier.supplierId || ""}
-                                  onValueChange={(v) =>
-                                    handleSupplierChange(
-                                      index,
-                                      "supplierId",
-                                      v
-                                    )
-                                  }
-                                >
-                                  <SelectTrigger className="h-8">
-                                    <SelectValue
-                                      placeholder={t("Select supplier")}
-                                    />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {availableSuppliers.map((s) => (
-                                      <SelectItem
-                                        key={s.id}
-                                        value={s.id}
-                                      >
-                                        {s.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </Field>
-                              <Field>
-                                <FieldLabel>
-                                  {t("Supplier SKU")}
-                                </FieldLabel>
-                                <Input
-                                  value={supplier.supplierSku || ""}
-                                  onChange={(e) =>
-                                    handleSupplierChange(
-                                      index,
-                                      "supplierSku",
-                                      e.target.value
-                                    )
-                                  }
-                                  placeholder={t("Supplier's product code")}
-                                  maxLength={100}
-                                  className="h-8"
-                                />
-                              </Field>
-                            </div>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <Field>
+                        <FieldLabel>{t("Supplier")}</FieldLabel>
+                        <Select
+                          value={supplier.supplierId || ""}
+                          onValueChange={(v) => handleSupplierChange(index, "supplierId", v)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder={t("Select supplier")} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableSuppliers.map((s) => (
+                              <SelectItem key={s.id} value={s.id}>
+                                {s.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor={`supplier-sku-${index}`}>{t("Supplier SKU")}</FieldLabel>
+                        <Input
+                          id={`supplier-sku-${index}`}
+                          value={supplier.supplierSku || ""}
+                          onChange={(e) => handleSupplierChange(index, "supplierSku", e.target.value)}
+                          placeholder={t("Supplier's product code")}
+                          maxLength={100}
+                        />
+                      </Field>
+                    </div>
 
-                            <div className="grid gap-3 md:grid-cols-3">
-                              <Field>
-                                <FieldLabel>
-                                  {t("Cost Price")}
-                                </FieldLabel>
-                                <MoneyInput
-                                  currencyCode={organizationCurrency}
-                                  min="0"
-                                  max="99999999.99"
-                                  step="0.01"
-                                  value={supplier.costPrice || ""}
-                                  onChange={(e) =>
-                                    handleSupplierChange(
-                                      index,
-                                      "costPrice",
-                                      e.target.value
-                                        ? parseFloat(e.target.value)
-                                        : undefined
-                                    )
-                                  }
-                                  placeholder="0.00"
-                                  className="h-8"
-                                />
-                              </Field>
-                              <Field>
-                                <FieldLabel>
-                                  {t("Lead Time (days)")}
-                                </FieldLabel>
-                                <Input
-                                  type="number"
-                                  min="0"
-                                  max="3650"
-                                  value={supplier.leadTimeDays || ""}
-                                  onChange={(e) =>
-                                    handleSupplierChange(
-                                      index,
-                                      "leadTimeDays",
-                                      e.target.value
-                                        ? parseInt(e.target.value)
-                                        : undefined
-                                    )
-                                  }
-                                  placeholder="0"
-                                  className="h-8"
-                                />
-                              </Field>
-                              <Field>
-                                <FieldLabel>
-                                  {t("Min Order Qty")}
-                                </FieldLabel>
-                                <Input
-                                  type="number"
-                                  min="1"
-                                  max="999999"
-                                  value={supplier.minimumOrderQty || ""}
-                                  onChange={(e) =>
-                                    handleSupplierChange(
-                                      index,
-                                      "minimumOrderQty",
-                                      e.target.value
-                                        ? parseInt(e.target.value)
-                                        : undefined
-                                    )
-                                  }
-                                  placeholder="1"
-                                  className="h-8"
-                                />
-                              </Field>
-                            </div>
+                    <div className="grid gap-3 md:grid-cols-3">
+                      <Field>
+                        <FieldLabel htmlFor={`supplier-cost-${index}`}>{t("Cost Price")}</FieldLabel>
+                        <MoneyInput
+                          id={`supplier-cost-${index}`}
+                          currencyCode={organizationCurrency}
+                          min="0"
+                          max="99999999.99"
+                          step="0.01"
+                          value={supplier.costPrice || ""}
+                          onChange={(e) =>
+                            handleSupplierChange(
+                              index,
+                              "costPrice",
+                              e.target.value ? parseFloat(e.target.value) : undefined,
+                            )
+                          }
+                          placeholder="0.00"
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor={`supplier-lead-${index}`}>{t("Lead Time (days)")}</FieldLabel>
+                        <Input
+                          id={`supplier-lead-${index}`}
+                          type="number"
+                          min="0"
+                          max="3650"
+                          value={supplier.leadTimeDays || ""}
+                          onChange={(e) =>
+                            handleSupplierChange(
+                              index,
+                              "leadTimeDays",
+                              e.target.value ? parseInt(e.target.value) : undefined,
+                            )
+                          }
+                          placeholder="0"
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor={`supplier-moq-${index}`}>{t("Min Order Qty")}</FieldLabel>
+                        <Input
+                          id={`supplier-moq-${index}`}
+                          type="number"
+                          min="1"
+                          max="999999"
+                          value={supplier.minimumOrderQty || ""}
+                          onChange={(e) =>
+                            handleSupplierChange(
+                              index,
+                              "minimumOrderQty",
+                              e.target.value ? parseInt(e.target.value) : undefined,
+                            )
+                          }
+                          placeholder="1"
+                        />
+                      </Field>
+                    </div>
 
-                            <div className="flex items-center space-x-2 pt-1">
-                              <Switch
-                                id={`preferred-${index}`}
-                                checked={supplier.isPreferred || false}
-                                onCheckedChange={(checked) =>
-                                  handleSupplierChange(
-                                    index,
-                                    "isPreferred",
-                                    checked
-                                  )
-                                }
-                              />
-                              <FieldLabel
-                                htmlFor={`preferred-${index}`}
-                                className="cursor-pointer"
-                              >
-                                {t("Preferred Supplier")}
-                              </FieldLabel>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </>
-                  )}
-                </EditableCollectionSection>
-              )}
-            </TabbedFormContent>
-          </TabbedFormShell>
+                    <FieldToggle htmlFor={`preferred-${index}`} label={t("Preferred Supplier")}>
+                      <Switch
+                        id={`preferred-${index}`}
+                        checked={supplier.isPreferred || false}
+                        onCheckedChange={(checked) => handleSupplierChange(index, "isPreferred", checked)}
+                      />
+                    </FieldToggle>
+                  </div>
+                ))}
+              </EditableCollectionSection>
+            )}
+          </FieldSection>
+
+          {/* What is rarely filled in comes last. */}
+          <FieldSection title={t("More details")}>
+            <Field>
+              <FieldLabel htmlFor="description">{t("Description")}</FieldLabel>
+              <Textarea
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={t("Enter item description")}
+                maxLength={2000}
+                rows={2}
+              />
+            </Field>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel>{t("Status")}</FieldLabel>
+                <Select value={status} onValueChange={(v: InventoryItemStatus) => setStatus(v)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">{t("Active")}</SelectItem>
+                    <SelectItem value="inactive">{t("Inactive")}</SelectItem>
+                    <SelectItem value="discontinued">{t("Discontinued")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="weight">{t("Weight (kg)")}</FieldLabel>
+                <Input
+                  id="weight"
+                  type="number"
+                  min="0"
+                  max="100000"
+                  step="0.001"
+                  value={weightKg}
+                  onChange={(e) => setWeightKg(e.target.value)}
+                  placeholder="0.000"
+                />
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+              <Textarea
+                id="notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={t("Enter any additional notes")}
+                maxLength={2000}
+                rows={2}
+              />
+            </Field>
+          </FieldSection>
 
           <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
+            <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
               <X />
               {t("Cancel")}
             </Button>
             <Button
-              type="submit"
-              disabled={isSubmitting || isLoadingDetails}
+              type="button"
+              onClick={() => void handleSubmit()}
+              loading={isSubmitting}
+              disabled={isLoadingDetails}
             >
               {item ? <Save /> : <Plus />}
-              {isSubmitting
-                ? t("Saving...")
-                : item
-                ? t("Update Item")
-                : t("Add Item")}
+              {item ? t("Update Item") : t("Add Item")}
             </Button>
           </FormDialogFooter>
-        </form>
+        </div>
       </FormDialogShell>
     </DialogSidecarHost>
   );
