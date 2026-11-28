@@ -1226,9 +1226,6 @@
     .korvin-report-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    .korvin-report-datecol {
-      grid-column: span 3 / span 3;
-    }
   }
 
   /* Uppercase micro-heading (table group headers, stat captions). */

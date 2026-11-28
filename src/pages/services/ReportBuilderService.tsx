@@ -14,29 +14,23 @@ import {
   YAxis,
 } from "recharts";
 
+import { useReducedMotion } from "motion/react";
+
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ExportReportsDialog } from "@/components/reports/ExportReportsDialog";
 import { SaveReportDialog } from "@/components/reports/SaveReportDialog";
-import {
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageInitialSkeleton, ServicePageShell } from "@/components/services/ServicePageShell";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AnimatedHatchedPattern, GlowFilter, HatchedBarShape } from "@/components/dashboard/EvilCharts";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
-import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { MetricTile } from "@/components/ui/metric-tile";
 import {
   Calculator,
@@ -44,18 +38,14 @@ import {
   ChartLine,
   ChartLineUp,
   ChartPie,
-  ChevronDown,
-  ChevronUp,
   Coins,
   Export,
   FloppyDisk,
-  FunnelSimple,
   Hash,
   Plus,
   RefreshCw,
   type LucideIcon,
   TableChart,
-  Trash2,
   X,
 } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -66,6 +56,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState } from "@/components/ui/state";
 import {
@@ -102,6 +93,7 @@ import {
   reportSummary,
   saveReport,
 } from "@/lib/reports-storage";
+import { cn } from "@/lib/utils";
 
 const CHART_TYPES: ReportChartType[] = ["bar", "line", "area", "pie", "table"];
 const CHART_ICONS: Record<ReportChartType, LucideIcon> = {
@@ -111,11 +103,11 @@ const CHART_ICONS: Record<ReportChartType, LucideIcon> = {
   pie: ChartPie,
   table: TableChart,
 };
-const PIE_COLORS = [
-  "#14b8a6", "#0ea5e9", "#f97316", "#a855f7", "#22c55e",
-  "#ef4444", "#eab308", "#ec4899", "#6366f1", "#06b6d4",
-];
-const ACCENT = "#14b8a6";
+// One accent: every series is the accent, and a pie's slices are steps of it
+// from full strength down, largest first, so no second hue is needed.
+const ACCENT = "hsl(var(--primary))";
+const sliceOpacity = (index: number, count: number) =>
+  count <= 1 ? 1 : 1 - (0.75 * index) / (count - 1);
 
 // ── date-range presets ───────────────────────────────────────────────────────
 const iso = (d: Date) =>
@@ -183,7 +175,7 @@ function FilterRow({
   return (
     <div className="flex w-full items-center gap-2">
       <Select value={filter.field} onValueChange={(field) => onChange({ field, value: "" })}>
-        <SelectTrigger className="w-1/2" aria-label={t("Filters")}>
+        <SelectTrigger className="w-1/2" aria-label={t("Filter by")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -206,9 +198,9 @@ function FilterRow({
           ))}
         </SelectContent>
       </Select>
-      <DataTableIconActionButton type="button" tone="danger" className="shrink-0" onClick={onRemove} aria-label={t("Remove")}>
-        <X className="h-4 w-4" />
-      </DataTableIconActionButton>
+      <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" onClick={onRemove} aria-label={t("Remove filter")}>
+        <X />
+      </Button>
     </div>
   );
 }
@@ -227,6 +219,8 @@ function ReportChart({
   groupLabel: string;
   fmt: (v: number, currency: string | null) => string;
 }) {
+  // Charts draw at once for a person who asked for less motion.
+  const animate = !useReducedMotion();
   const data = result.rows.map((r) => ({ label: r.label, value: r.value, count: r.count }));
   const config: ChartConfig = { value: { label: valueLabel, color: ACCENT } };
   const compact = (v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v));
@@ -245,8 +239,8 @@ function ReportChart({
           {result.rows.map((r) => (
             <TableRow key={`${r.key}:${r.currency ?? ""}`}>
               <TableCell className="font-medium">{r.label}</TableCell>
-              <TableCell className="text-right tabular-nums">{fmt(r.value, r.currency)}</TableCell>
-              <TableCell className="text-right tabular-nums text-muted-foreground">{r.count}</TableCell>
+              <TableCell className="text-right font-mono tabular-nums">{fmt(r.value, r.currency)}</TableCell>
+              <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{r.count}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -255,16 +249,23 @@ function ReportChart({
   }
 
   if (chartType === "pie") {
+    const slices = [...data].sort((a, b) => b.value - a.value);
     return (
       <ChartContainer config={config} className="aspect-auto h-[360px] w-full">
         <PieChart>
-          <defs>
-            <GlowFilter id="evil-glow-report-pie" />
-          </defs>
           <ChartTooltip content={<ChartTooltipContent />} />
-          <Pie data={data} dataKey="value" nameKey="label" outerRadius={130} cornerRadius={4} paddingAngle={2} label={(e) => e.label}>
-            {data.map((_, i) => (
-              <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+          <Pie
+            data={slices}
+            dataKey="value"
+            nameKey="label"
+            outerRadius={130}
+            paddingAngle={1}
+            stroke="hsl(var(--card))"
+            label={(e) => e.label}
+            isAnimationActive={animate}
+          >
+            {slices.map((_, i) => (
+              <Cell key={i} fill={ACCENT} fillOpacity={sliceOpacity(i, slices.length)} />
             ))}
           </Pie>
         </PieChart>
@@ -274,7 +275,7 @@ function ReportChart({
 
   const axes = (
     <>
-      <CartesianGrid vertical={false} strokeDasharray="3 3" />
+      <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
       <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} />
       <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={compact} />
       <ChartTooltip content={<ChartTooltipContent />} />
@@ -285,24 +286,25 @@ function ReportChart({
     <ChartContainer config={config} className="aspect-auto h-[360px] w-full">
       {chartType === "line" ? (
         <LineChart data={data} margin={{ left: 4, right: 12, top: 8 }}>
-          <defs>
-            <GlowFilter id="evil-glow-report-line" />
-          </defs>
           {axes}
-          <Line dataKey="value" stroke="var(--color-value)" strokeWidth={2.5} dot={false} filter="url(#evil-glow-report-line)" />
+          <Line dataKey="value" stroke="var(--color-value)" strokeWidth={2} dot={false} isAnimationActive={animate} />
         </LineChart>
       ) : chartType === "area" ? (
         <AreaChart data={data} margin={{ left: 4, right: 12, top: 8 }}>
-          <defs>
-            <AnimatedHatchedPattern config={config} />
-          </defs>
           {axes}
-          <Area dataKey="value" stroke="var(--color-value)" strokeWidth={2} fill="url(#evil-hatched-area-value)" fillOpacity={1} />
+          <Area
+            dataKey="value"
+            stroke="var(--color-value)"
+            strokeWidth={2}
+            fill="var(--color-value)"
+            fillOpacity={0.12}
+            isAnimationActive={animate}
+          />
         </AreaChart>
       ) : (
         <BarChart data={data} margin={{ left: 4, right: 12, top: 8 }}>
           {axes}
-          <Bar dataKey="value" fill="var(--color-value)" shape={<HatchedBarShape />} radius={4} />
+          <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={72} isAnimationActive={animate} />
         </BarChart>
       )}
     </ChartContainer>
@@ -314,7 +316,12 @@ export default function ReportBuilderService() {
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
 
-  const { data: catalog, isPending: catalogLoading } = useRpcQuery<ReportCatalog>(
+  const {
+    data: catalog,
+    isPending: catalogLoading,
+    error: catalogError,
+    refetch: reloadCatalog,
+  } = useRpcQuery<ReportCatalog>(
     api.reports.getReportSchema,
     {},
   );
@@ -328,17 +335,9 @@ export default function ReportBuilderService() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [reportName, setReportName] = useState("");
   const [saving, setSaving] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(true);
   const [saveOpen, setSaveOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-
-  // Combined Export action in the navbar (top-right).
-  useSetPageActions(
-    <Button type="button" size="sm" variant="outline" onClick={() => setExportOpen(true)}>
-      <Export className="mr-1 h-4 w-4" />
-      {t("Export")}
-    </Button>,
-  );
+  const [deleting, setDeleting] = useState<SavedReportRecord | null>(null);
 
   useEffect(() => {
     if (state || !catalog?.sources.length) return;
@@ -375,7 +374,12 @@ export default function ReportBuilderService() {
     };
   }, [state, source]);
 
-  const { data: result, isFetching } = useRpcQuery<ReportResult>(
+  const {
+    data: result,
+    isFetching,
+    error: resultError,
+    refetch: reloadResult,
+  } = useRpcQuery<ReportResult>(
     api.reports.getReportData,
     (query ?? {}) as unknown as Record<string, unknown>,
     { enabled: !!query },
@@ -482,202 +486,213 @@ export default function ReportBuilderService() {
 
   const aggOptions = metricDef?.aggs ?? ["sum"];
   const hasRows = (result?.rows.length ?? 0) > 0;
+  // The first answer for a selection is on its way: the figures and the chart hold their place.
+  const resultLoading = !result && isFetching;
   const activePreset = DATE_PRESETS.find((p) => { const r = p.range(); return r.from === state?.from && r.to === state?.to; })?.key;
 
-  const controlLabel = (text: string) => <span className="korvin-eyebrow mb-1 block">{text}</span>;
+  // The page's actions, in the top bar: exporting, then the one primary (saving what is shown).
+  useSetPageActions(
+    <>
+      <Button type="button" variant="outline" onClick={() => setExportOpen(true)}>
+        <Export />
+        {t("Export")}
+      </Button>
+      <Button type="button" onClick={() => setSaveOpen(true)} disabled={!query}>
+        <FloppyDisk />
+        {editingId ? t("Update report") : t("Save report")}
+      </Button>
+    </>,
+  );
 
+  // The page reads in the order a report is made: pick up a saved one or
+  // choose what to measure (the first source's defaults already draw a chart),
+  // narrow it, then read the result.
   return (
     <ServicePageShell
       title={t("Reports")}
       showInitialSkeleton={catalogLoading && !catalog}
       initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-      metrics={
-        <div className="korvin-metric-grid">
-          <MetricTile title={t("Total")} value={summary?.total ?? "—"} icon={Coins} />
-          <MetricTile title={t("Average")} value={summary?.average ?? "—"} icon={Calculator} />
-          <MetricTile title={t("Groups")} value={summary ? formatNumber(summary.groups) : "—"} icon={ChartBar} />
-          <MetricTile title={t("Records")} value={summary ? formatNumber(summary.records) : "—"} icon={Hash} />
-        </div>
-      }
+      showFatalError={Boolean(catalogError) && !catalog}
+      onRetry={() => void reloadCatalog()}
     >
       <div className="space-y-4">
-        {/* ── collapsible filters / configuration ──────────────────────── */}
-        <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <Card>
-            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <FunnelSimple className="h-5 w-5 text-[rgb(var(--korvin-page-accent-rgb))]" />
-                  {t("Report")}
-                </CardTitle>
-                <CardDescription className="font-body">{t("Filters & options")}</CardDescription>
+        {/* ── saved reports: one click opens one ───────────────────────── */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h2 className="text-[0.8125rem] font-semibold">{t("Saved reports")}</h2>
+          {saved.length === 0 ? (
+            <p className="text-[0.8125rem] text-muted-foreground">{t("No saved reports yet")}</p>
+          ) : (
+            <ul className="flex flex-wrap items-center gap-2">
+              {saved.map((r) => (
+                <li
+                  key={r.publicId}
+                  className={cn(
+                    "flex items-center rounded-md border border-border",
+                    editingId === r.publicId ? "bg-secondary" : "bg-card",
+                  )}
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="max-w-[16rem] rounded-r-none"
+                    aria-pressed={editingId === r.publicId}
+                    onClick={() => loadSaved(r)}
+                  >
+                    <span className="truncate">{r.name}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="korvin-dialog-danger-action rounded-l-none"
+                    onClick={() => setDeleting(r)}
+                    aria-label={t("Delete report")}
+                  >
+                    <X />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* ── what the report measures ─────────────────────────────────── */}
+        <Card>
+          <CardContent className="space-y-4 p-4">
+            <div className="korvin-report-grid">
+              <Field>
+                <FieldLabel>{t("Data source")}</FieldLabel>
+                <Select value={state?.source ?? ""} onValueChange={onSourceChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {catalog?.sources.map((s) => <SelectItem key={s.key} value={s.key}>{t(s.label)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel>{t("Measure")}</FieldLabel>
+                <Select value={state?.metricField ?? ""} onValueChange={onMetricChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {source?.metrics.map((m) => <SelectItem key={m.field} value={m.field}>{t(m.label)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel>{t("Aggregation")}</FieldLabel>
+                <Select value={state?.agg ?? "sum"} onValueChange={(v) => patch({ agg: v as ReportAgg })} disabled={aggOptions.length <= 1}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {aggOptions.map((a) => <SelectItem key={a} value={a}>{t(AGG_LABELS[a])}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel>{t("Group by")}</FieldLabel>
+                <Select value={state?.groupBy ?? ""} onValueChange={(v) => patch({ groupBy: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {source?.dimensions.map((d) => <SelectItem key={d.field} value={d.field}>{t(d.label)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+
+            {/* The period: a range, or one of the usual ones in a click. */}
+            <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+              <Field className="w-full sm:w-64">
+                <FieldLabel>{t("Date range")}</FieldLabel>
+                <DateRangePicker
+                  className="w-full"
+                  value={{ from: state?.from || undefined, to: state?.to || undefined }}
+                  onChange={(v) => patch({ from: v.from ?? "", to: v.to ?? "" })}
+                />
+              </Field>
+              <div role="group" aria-label={t("Date range")} className="flex flex-wrap items-center gap-1">
+                {DATE_PRESETS.map((p) => (
+                  <Button
+                    key={p.key}
+                    type="button"
+                    size="sm"
+                    variant={activePreset === p.key ? "secondary" : "ghost"}
+                    aria-pressed={activePreset === p.key}
+                    onClick={() => { const r = p.range(); patch({ from: r.from ?? "", to: r.to ?? "" }); }}
+                  >
+                    {t(p.label)}
+                  </Button>
+                ))}
               </div>
-              <div className="flex items-center gap-2 sm:shrink-0">
-                <Button type="button" variant="outline" onClick={resetBuilder}>
-                  <RefreshCw className="mr-1.5 h-4 w-4" />
+              <div className="ml-auto flex items-center gap-1">
+                {source && source.filters.length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => patch({ filters: [...(state?.filters ?? []), { field: source.filters[0].field, value: "" }] })}
+                  >
+                    <Plus />
+                    {t("Add filter")}
+                  </Button>
+                ) : null}
+                <Button type="button" variant="ghost" size="sm" onClick={resetBuilder}>
+                  <RefreshCw />
                   {t("Reset")}
                 </Button>
-                <Button type="button" onClick={() => setSaveOpen(true)} disabled={!query}>
-                  <FloppyDisk className="mr-1.5 h-4 w-4" />
-                  {editingId ? t("Update report") : t("Save report")}
-                </Button>
-                <CollapsibleTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-center px-0 sm:w-[var(--control-h)] sm:min-w-[var(--control-h)] sm:shrink-0"
-                    aria-label={filtersOpen ? t("Collapse") : t("Expand")}
-                  >
-                    {filtersOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-                  </Button>
-                </CollapsibleTrigger>
               </div>
-            </CardHeader>
-            <CollapsibleContent>
-              <CardContent className="space-y-4 pt-0">
-                <div className="korvin-report-grid">
-                  <div>
-                    {controlLabel(t("Data source"))}
-                    <Select value={state?.source ?? ""} onValueChange={onSourceChange}>
-                      <SelectTrigger aria-label={t("Data source")}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {catalog?.sources.map((s) => <SelectItem key={s.key} value={s.key}>{t(s.label)}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    {controlLabel(t("Measure"))}
-                    <Select value={state?.metricField ?? ""} onValueChange={onMetricChange}>
-                      <SelectTrigger aria-label={t("Measure")}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {source?.metrics.map((m) => <SelectItem key={m.field} value={m.field}>{t(m.label)}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    {controlLabel(t("Aggregation"))}
-                    <Select value={state?.agg ?? "sum"} onValueChange={(v) => patch({ agg: v as ReportAgg })} disabled={aggOptions.length <= 1}>
-                      <SelectTrigger aria-label={t("Aggregation")}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {aggOptions.map((a) => <SelectItem key={a} value={a}>{t(AGG_LABELS[a])}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    {controlLabel(t("Group by"))}
-                    <Select value={state?.groupBy ?? ""} onValueChange={(v) => patch({ groupBy: v })}>
-                      <SelectTrigger aria-label={t("Group by")}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {source?.dimensions.map((d) => <SelectItem key={d.field} value={d.field}>{t(d.label)}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
+            </div>
 
-                {/* date range + presets on one row — picker is 1/4 (one grid
-                    column); presets fill the remaining 3/4, each growing evenly */}
-                <div>
-                  {controlLabel(t("Date range"))}
-                  <div className="korvin-report-grid">
-                    <DateRangePicker
-                      className="w-full"
-                      value={{ from: state?.from || undefined, to: state?.to || undefined }}
-                      onChange={(v) => patch({ from: v.from ?? "", to: v.to ?? "" })}
-                    />
-                    <div className="korvin-report-datecol flex flex-wrap items-center gap-2">
-                      {DATE_PRESETS.map((p) => (
-                        <Button
-                          key={p.key}
-                          type="button"
-                          className="flex-1"
-                          variant={activePreset === p.key ? "secondary" : "outline"}
-                          onClick={() => { const r = p.range(); patch({ from: r.from ?? "", to: r.to ?? "" }); }}
-                        >
-                          {t(p.label)}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+            {source && state && state.filters.length > 0 ? (
+              <div className="space-y-2 border-t border-border pt-4">
+                {state.filters.map((f, i) => (
+                  <FilterRow
+                    key={i}
+                    source={state.source}
+                    filter={f}
+                    dims={source.filters}
+                    enabled
+                    onChange={(next) => patch({ filters: state.filters.map((x, xi) => (xi === i ? next : x)) })}
+                    onRemove={() => patch({ filters: state.filters.filter((_, xi) => xi !== i) })}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
 
-                {/* custom filters — one per row, full width */}
-                {source && source.filters.length > 0 ? (
-                  <div>
-                    {controlLabel(t("Filters"))}
-                    <div className="space-y-2">
-                      {state?.filters.map((f, i) => (
-                        <FilterRow
-                          key={i}
-                          source={state.source}
-                          filter={f}
-                          dims={source.filters}
-                          enabled
-                          onChange={(next) => patch({ filters: state.filters.map((x, xi) => (xi === i ? next : x)) })}
-                          onRemove={() => patch({ filters: state.filters.filter((_, xi) => xi !== i) })}
-                        />
-                      ))}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => patch({ filters: [...(state?.filters ?? []), { field: source.filters[0].field, value: "" }] })}
-                      >
-                        <Plus className="mr-1 h-4 w-4" />
-                        {t("Add filter")}
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-
-                {/* saved reports at the bottom */}
-                <div className="border-t pt-3">
-                  {controlLabel(t("Saved reports"))}
-                  {saved.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{t("No saved reports yet")}</p>
-                  ) : (
-                    <ul className="space-y-1">
-                      {saved.map((r) => (
-                        <li key={r.publicId} className={`flex items-center justify-between rounded-md px-2 py-1.5 ${editingId === r.publicId ? "bg-muted" : "hover:bg-muted/60"}`}>
-                          <button type="button" className="flex-1 truncate text-left text-base font-medium" onClick={() => loadSaved(r)}>{r.name}</button>
-                          <DataTableIconActionButton type="button" tone="danger" className="shrink-0" onClick={() => onDelete(r)} aria-label={t("Delete report")}>
-                            <Trash2 className="h-4 w-4" />
-                          </DataTableIconActionButton>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </CardContent>
-            </CollapsibleContent>
-          </Card>
-        </Collapsible>
-
-        {/* ── result — no container; sits directly on the page ─────────── */}
-        <div className="space-y-3">
+        {/* ── the result: its figures, then the chart or the rows ──────── */}
+        <section className="space-y-3">
           <SectionHeader
-            title={reportName.trim() || t("Reports")}
+            className="pt-1"
+            title={reportName.trim() || (source ? t(source.label) : t("Report"))}
             description={source ? `${valueLabel} · ${groupLabel}` : undefined}
           />
-          <Tabs value={state?.chartType ?? "bar"} onValueChange={(v) => patch({ chartType: v as ReportChartType })}>
-            <TabsList>
-              {CHART_TYPES.map((c) => {
-                const Icon = CHART_ICONS[c];
-                return (
-                  <TabsTrigger key={c} value={c} aria-label={t(CHART_LABELS[c])}>
-                    <Icon />
-                    <span className="hidden sm:inline">{t(CHART_LABELS[c])}</span>
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
-          </Tabs>
-          {/* dotted EvilCharts backdrop behind the graph only — no card box */}
-          <div className="relative isolate overflow-hidden">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-[0.5] [background-image:radial-gradient(circle_at_center,hsl(var(--border))_1px,transparent_1.2px)] [background-size:16px_16px]"
-            />
-            <div className={`relative z-10 ${isFetching ? "opacity-60 transition-opacity" : "transition-opacity"}`}>
-              {hasRows && result ? (
+          <div className="korvin-metric-grid">
+            <MetricTile title={t("Total")} value={<span className="font-mono tabular-nums">{summary?.total ?? "—"}</span>} loading={resultLoading} icon={Coins} />
+            <MetricTile title={t("Average")} value={<span className="font-mono tabular-nums">{summary?.average ?? "—"}</span>} loading={resultLoading} icon={Calculator} />
+            <MetricTile title={t("Groups")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.groups) : "—"}</span>} loading={resultLoading} icon={ChartBar} />
+            <MetricTile title={t("Records")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.records) : "—"}</span>} loading={resultLoading} icon={Hash} />
+          </div>
+          <Card>
+            <Tabs value={state?.chartType ?? "bar"} onValueChange={(v) => patch({ chartType: v as ReportChartType })}>
+              <TabsList>
+                {CHART_TYPES.map((c) => {
+                  const Icon = CHART_ICONS[c];
+                  return (
+                    <TabsTrigger key={c} value={c} aria-label={t(CHART_LABELS[c])}>
+                      <Icon />
+                      <span className="hidden sm:inline">{t(CHART_LABELS[c])}</span>
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </Tabs>
+            <CardContent className={cn("p-4 transition-opacity duration-fast", isFetching && result && "opacity-60")}>
+              {resultLoading ? (
+                <Skeleton role="status" aria-label={t("Loading")} className="h-[360px] w-full" />
+              ) : resultError && !result ? (
+                <DataTableErrorState onRetry={() => void reloadResult()} />
+              ) : hasRows && result ? (
                 <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} />
               ) : (
                 <EmptyState
@@ -686,9 +701,9 @@ export default function ReportBuilderService() {
                   description={t("Adjust the filters or date range and try again.")}
                 />
               )}
-            </div>
-          </div>
-        </div>
+            </CardContent>
+          </Card>
+        </section>
       </div>
 
       <SaveReportDialog
@@ -699,6 +714,18 @@ export default function ReportBuilderService() {
         saving={saving}
         summary={configSummary}
         onSave={onSaveConfirm}
+      />
+      <DeleteConfirmDialog
+        open={deleting !== null}
+        title={t("Delete report")}
+        description={t("The saved report is removed. The records it reads are not touched.")}
+        itemName={deleting?.name}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          const report = deleting;
+          setDeleting(null);
+          if (report) void onDelete(report);
+        }}
       />
       <ExportReportsDialog
         open={exportOpen}

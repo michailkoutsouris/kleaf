@@ -314,7 +314,6 @@ const HistoryService = () => {
       else groups.push({ day, entries: [entry] });
     }
     return groups;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the business time zone decides each entry's day
   }, [filteredEntries, businessTimeZone]);
 
   const [target, setTarget] = useState<ActivityEntry | null>(null);
@@ -430,7 +429,7 @@ const HistoryService = () => {
           </time>
 
           {/* A fixed column, so every row's date ends on the same edge whatever follows it. */}
-          <div className="flex w-[8.5rem] shrink-0 items-center justify-end gap-1">
+          <div className="flex w-32 shrink-0 items-center justify-end gap-1">
             {diffs.length > 0 ? (
               <Button
                 variant="ghost"
@@ -449,7 +448,7 @@ const HistoryService = () => {
               </Button>
             ) : null}
             {canReverseHere ? (
-              <Button variant="outline" size="sm" onClick={() => void openReverse(entry)}>
+              <Button variant="ghost" size="sm" onClick={() => void openReverse(entry)}>
                 <RotateCcw />
                 {t("Reverse")}
               </Button>
