@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SectionHeader } from "@/components/ui/section-header";
+import { SettingsPanel } from "@/components/ui/settings-panel";
 import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
@@ -177,7 +178,7 @@ export function ShiftsSection({
         }
       />
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <SettingsPanel>
         {isPending && data === undefined ? (
           <SkeletonRegion className="grid gap-3 p-4">
             <Skeleton className="h-4 w-2/3" />
@@ -244,7 +245,7 @@ export function ShiftsSection({
             </p>
           </>
         )}
-      </div>
+      </SettingsPanel>
 
       <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
         {dialog ? (

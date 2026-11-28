@@ -185,14 +185,14 @@ export function PersonnelAvailabilitySection({
                         const day = hours[key];
                         return (
                           <div key={key} className="korvin-staff-schedule-day">
-                            <label className="flex items-center gap-2 text-sm font-medium">
+                            <label className="flex cursor-pointer items-center gap-2">
                               <Checkbox
                                 checked={day.enabled}
                                 onCheckedChange={(checked) =>
                                   updateDay(key, { enabled: checked === true })
                                 }
                               />
-                              {t(label)}
+                              <span className="text-[0.8125rem] font-medium">{t(label)}</span>
                             </label>
                             <Input
                               type="time"
@@ -255,14 +255,14 @@ export function PersonnelAvailabilitySection({
                           onChange={setOverrideDate}
                           placeholder={t("Pick a date")}
                         />
-                        <label className="flex items-center gap-2 text-sm">
+                        <label className="flex cursor-pointer items-center gap-2">
                           <Checkbox
                             checked={overrideEnabled}
                             onCheckedChange={(checked) =>
                               setOverrideEnabled(checked === true)
                             }
                           />
-                          {t("Working")}
+                          <span className="text-[0.8125rem]">{t("Working")}</span>
                         </label>
                         <Input
                           type="time"

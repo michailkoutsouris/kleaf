@@ -1586,7 +1586,6 @@ a:hover .korvin-animated-plus-mark {
 .korvin-calendar-shell .fc .fc-h-event,
 .korvin-calendar-shell .fc .fc-v-event {
   --korvin-event-color: hsl(var(--muted-foreground));
-  overflow: hidden;
   border: 0 solid var(--korvin-event-color) !important;
   border-inline-start-width: 3px !important;
   border-radius: var(--radius-sm);
@@ -1623,6 +1622,14 @@ a:hover .korvin-animated-plus-mark {
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
   font-weight: 450;
+}
+
+.korvin-calendar-shell .fc .fc-h-event {
+  overflow: hidden;
+}
+
+.korvin-calendar-shell .fc .fc-v-event .fc-event-time {
+  white-space: nowrap;
 }
 
 .korvin-calendar-shell .fc .fc-h-event .fc-event-time {
@@ -1878,7 +1885,9 @@ a:hover .korvin-animated-plus-mark {
 
 .korvin-schedule-grid {
   display: grid;
-  min-width: max-content;
+  min-width: calc(
+    3.5rem + var(--schedule-columns) * var(--schedule-col-min, 9.5rem)
+  );
   align-items: stretch;
   grid-template-columns: 3.5rem repeat(
       var(--schedule-columns),
