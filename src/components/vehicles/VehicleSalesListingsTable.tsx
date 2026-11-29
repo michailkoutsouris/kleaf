@@ -299,6 +299,7 @@ const VehicleSalesListingsTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
+        wide={!related}
         summaryLabel={t("Sales Listings")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

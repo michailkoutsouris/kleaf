@@ -366,6 +366,7 @@ const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovements
       {serverError && movements.length > 0 ? <StaleDataNotice /> : null}
       <DataTable
         table={table}
+        wide
         summaryLabel={t("movements")}
         loading={isLoading}
         error={serverError && movementsData === undefined ? t("Unable to load data. Please try again.") : undefined}

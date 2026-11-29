@@ -673,7 +673,7 @@ export default function ReportBuilderService() {
             <MetricTile title={t("Groups")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.groups) : "—"}</span>} loading={resultLoading} icon={ChartBar} />
             <MetricTile title={t("Records")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.records) : "—"}</span>} loading={resultLoading} icon={Hash} />
           </div>
-          <Card>
+          <Card className="korvin-bleed">
             <Tabs value={state?.chartType ?? "bar"} onValueChange={(v) => patch({ chartType: v as ReportChartType })}>
               <TabsList>
                 {CHART_TYPES.map((c) => {

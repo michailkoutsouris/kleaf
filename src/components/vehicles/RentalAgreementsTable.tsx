@@ -300,6 +300,7 @@ const RentalAgreementsTable = ({
     <>
       <DataTable
         table={table}
+        wide={!related}
         summaryLabel={t("Rental Agreements")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

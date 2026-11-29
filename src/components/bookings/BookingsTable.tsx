@@ -389,6 +389,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
     <>
       <DataTable
         table={table}
+        wide
         filterRequest={filterRequest}
         summaryLabel={t("items")}
         emptyContent={t("No bookings match your search")}

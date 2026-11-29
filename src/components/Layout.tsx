@@ -623,29 +623,28 @@ const Layout = ({ children }: LayoutProps) => {
           <header ref={headRef} data-stuck={stuck ? "" : undefined} className="korvin-drag korvin-page-head">
             <div
               data-page-head-row
-              className={cn(
-                "flex h-[var(--page-strip-h)] shrink-0 items-center gap-3 px-[var(--layout-pad)]",
-                // The window buttons sit over the panel's top-right corner.
-                ownWindowControls && "pr-[calc(11.5rem-var(--panel-inset))]",
-              )}
+              data-window-controls={ownWindowControls ? "" : undefined}
+              className="h-[var(--page-strip-h)] shrink-0 px-[var(--layout-pad)]"
             >
-              <div data-page-head-title className="flex min-w-0 flex-1 items-center">
-                {heading?.breadcrumbs ?? (heading ? <h1 className="korvin-page-title">{heading.title}</h1> : null)}
-              </div>
-
-              {pageActions ? (
-                <div
-                  data-page-actions
-                  // Every action is one control height, whatever size its page gave it.
-                  className="flex shrink-0 items-center gap-2 [&_button]:h-[var(--control-h)] [&_button]:shrink-0 [&_button_svg]:shrink-0"
-                >
-                  {pageActions}
+              <div className="korvin-page-head-col">
+                <div data-page-head-title className="flex min-w-0 flex-1 items-center">
+                  {heading?.breadcrumbs ?? (heading ? <h1 className="korvin-page-title">{heading.title}</h1> : null)}
                 </div>
-              ) : null}
+
+                {pageActions ? (
+                  <div
+                    data-page-actions
+                    // Every action is one control height, whatever size its page gave it.
+                    className="flex shrink-0 items-center gap-2 [&_button]:h-[var(--control-h)] [&_button]:shrink-0 [&_button_svg]:shrink-0"
+                  >
+                    {pageActions}
+                  </div>
+                ) : null}
+              </div>
             </div>
           </header>
 
-          <main id="main" tabIndex={-1} className="px-[var(--layout-pad)] pb-8 pt-6 outline-none">
+          <main id="main" tabIndex={-1} className="overflow-x-clip px-[var(--layout-pad)] pb-8 pt-6 outline-none">
             <div className="korvin-shell-content w-full">{children ?? <Outlet />}</div>
           </main>
         </div>

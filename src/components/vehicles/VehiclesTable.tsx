@@ -304,6 +304,7 @@ const VehiclesTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
+        wide
         summaryLabel={t("Vehicles")}
         pendingRowIds={remove.pendingRowIds}
         onRowClick={(vehicle) =>

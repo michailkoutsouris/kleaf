@@ -814,7 +814,7 @@ export default function CrmService() {
                 </CardContent>
               </Card>
             ) : (
-              <HorizontalScrollFades viewportClassName="pb-2">
+              <HorizontalScrollFades className="korvin-bleed" viewportClassName="pb-2">
                 {/* Five stages fit a 1440px window; a narrower one scrolls the board sideways. */}
                 <div className="grid min-w-[62rem] grid-cols-5 gap-3">
                   {PIPELINE.map(({ stage, label, dotClassName }) => {

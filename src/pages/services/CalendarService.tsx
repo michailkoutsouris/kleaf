@@ -436,7 +436,7 @@ const CalendarService = () => {
           }
         />
 
-        <section className="korvin-calendar-frame" aria-label={t("Calendar")}>
+        <section className="korvin-calendar-frame korvin-bleed" aria-label={t("Calendar")}>
           <header className="korvin-calendar-bar">
             <div className="flex shrink-0 items-center gap-1">
               <Button

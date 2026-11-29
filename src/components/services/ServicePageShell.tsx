@@ -24,7 +24,9 @@ import { cn } from "@/lib/utils";
      shows the trail and the record's heading stays in the page, with
      `media` (its avatar) beside it and `description` (`<DetailFacts>`,
      one line of key facts) under it.
-   • `width="narrow"` keeps a settings or step-by-step page to a readable
+   • A page keeps to the content column, centred in the panel; only its
+     one wide component leaves it (`DataTable wide`, `.korvin-bleed`).
+     `width="narrow"` keeps a settings or step-by-step page to a readable
      column. */
 
 interface ServicePageShellProps {
@@ -49,8 +51,8 @@ interface ServicePageShellProps {
   fatalErrorAction?: ReactNode;
   showEmptyState?: boolean;
   emptyState?: ReactNode;
-  /** "narrow": a readable column for settings and step-by-step pages. */
-  width?: "full" | "narrow";
+  /** "content": the content column (`--content-max`); "narrow": a readable column for settings and step-by-step pages. */
+  width?: "content" | "narrow";
   className?: string;
   children?: ReactNode;
 }
@@ -82,7 +84,7 @@ const ServicePageShell = ({
   fatalErrorAction,
   showEmptyState = false,
   emptyState,
-  width = "full",
+  width = "content",
   className,
   children,
 }: ServicePageShellProps) => {

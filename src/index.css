@@ -87,8 +87,10 @@
     /* The shell: a 240px sidebar that folds to a rail, on the window's canvas,
        and the page in a rounded panel inset from the window's edges. The
        panel's head is the page's title row (a 104px band at rest) that pins
-       as a 48px strip when the page scrolls. Pages use the panel's full width;
-       settings and step-by-step pages keep to a readable column. */
+       as a 48px strip when the page scrolls. A page keeps to a centred
+       content column; only its one wide component (a table with many
+       columns, the calendar, the board, the report's chart) takes the
+       panel's full width (.korvin-bleed). Settings keep a narrower column. */
     --titlebar-h: 3rem;
     --sidebar-w: 15rem;
     --sidebar-rail-w: 3.5rem;
@@ -97,6 +99,7 @@
     --page-strip-h: 3rem;
     /* What the window spends above and below a page's content at rest. */
     --shell-chrome-h: calc(2 * var(--panel-inset) + var(--page-head-h));
+    --content-max: 72rem;
     --content-narrow: 56rem;
 
     /* Compact density on a 4px grid. */
@@ -478,11 +481,6 @@
     }
   }
 
-  .korvin-page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--section-gap);
-  }
 
   .korvin-kicker {
     font-size: 0.68rem;
@@ -523,10 +521,29 @@
     transform: scale(0.682);
   }
 
-  /* Pages use the panel's full width (tables, calendars and boards need the
-     room); settings and step-by-step pages keep to a readable column. */
+  /* A page keeps to the content column, centred in the panel, in line with
+     the head's title and actions. A narrow page (settings) keeps the
+     column's left edge. */
+  .korvin-page {
+    display: flex;
+    max-width: var(--content-max);
+    margin-inline: auto;
+    flex-direction: column;
+    gap: var(--section-gap);
+  }
+
   .korvin-page[data-width="narrow"] {
     max-width: var(--content-narrow);
+    margin-left: max(0px, calc((100% - var(--content-max)) / 2));
+  }
+
+  /* A page's one wide component leaves the column for the panel's full
+     width, centred on the column; what is around it stays in the column.
+     100cqw is the page area (.korvin-shell-content, the nearest container),
+     so the component must sit in a box centred on the column. */
+  .korvin-bleed {
+    width: 100cqw;
+    margin-inline: calc(50% - 50cqw);
   }
 
   /* The list-table frame carries the SAME opaque surface the pinned cells
@@ -828,6 +845,28 @@
     transition:
       background-color var(--dur-fast) var(--ease-out),
       box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  /* The title and actions keep to the content column. On Windows and Linux
+     the window buttons sit over the panel's top-right corner, so the column
+     keeps 168px clear of the panel's edge, counting what its own margin
+     already leaves. */
+  .korvin-page-head-col {
+    display: flex;
+    width: 100%;
+    max-width: var(--content-max);
+    min-width: 0;
+    height: 100%;
+    margin-inline: auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  [data-window-controls] > .korvin-page-head-col {
+    padding-right: max(
+      0px,
+      calc(11.5rem - var(--panel-inset) - var(--layout-pad) - max(0px, (100% - var(--content-max)) / 2))
+    );
   }
 
   .korvin-page-head[data-stuck] {

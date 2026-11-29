@@ -338,6 +338,7 @@ const RepairOrdersTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
+        wide={!related}
         summaryLabel={t("Repair Orders")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

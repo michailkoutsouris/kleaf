@@ -186,6 +186,8 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   pendingRowIds?: ReadonlySet<string>;
   /** Filters set from outside the table (a metric tile's click): each new array replaces the column filters, shown in the toolbar like any other. */
   filterRequest?: ColumnFiltersState;
+  /** The page's wide table: its frame leaves the content column for the panel's full width (`.korvin-bleed`); toolbar and pagination stay in the column. */
+  wide?: boolean;
 }
 
 // Requests already applied: a tab that remounts (Radix unmounts hidden tabs) must not bring back a filter the person cleared.
@@ -210,6 +212,7 @@ export function DataTable<TData>({
   onRetry,
   pendingRowIds,
   filterRequest,
+  wide = false,
   children,
   className,
   ...props
@@ -234,7 +237,10 @@ export function DataTable<TData>({
     // with the border out here the scrollbar stays wholly inside the frame,
     // and overflow-hidden clips it to the rounded corners. rounded-lg matches
     // Card (and so MetricTile), so the table's corners equal the metric tiles'.
-    <div className="korvin-dt-frame overflow-hidden rounded-lg border border-border" aria-busy={loading || undefined}>
+    <div
+      className={cn("korvin-dt-frame overflow-hidden rounded-lg border border-border", wide && "korvin-bleed")}
+      aria-busy={loading || undefined}
+    >
       <Table
         ref={tableRef}
         // The scroller: horizontal only. overflow-y-hidden keeps any 1px

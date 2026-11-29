@@ -586,6 +586,7 @@ const PurchaseOrdersTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
+        wide
         summaryLabel={t("orders")}
         loading={loading}
         error={error}

@@ -378,6 +378,7 @@ export default function AppointmentsTable({
     <>
       <DataTable
         table={table}
+        wide
         summaryLabel={t("appointments")}
         pendingRowIds={pendingRowIds}
         emptyContent={

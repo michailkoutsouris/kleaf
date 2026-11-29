@@ -12,7 +12,7 @@ const ROWS: Row[] = [
   { id: "2", name: "Beta", status: "inactive" },
 ];
 
-function Harness({ filterRequest }: { filterRequest?: ColumnFiltersState }) {
+function Harness({ filterRequest, wide }: { filterRequest?: ColumnFiltersState; wide?: boolean }) {
   const table = useReactTable<Row>({
     data: ROWS,
     columns: [
@@ -23,7 +23,11 @@ function Harness({ filterRequest }: { filterRequest?: ColumnFiltersState }) {
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
   });
-  return <DataTable table={table} filterRequest={filterRequest} hidePagination />;
+  return (
+    <DataTable table={table} filterRequest={filterRequest} wide={wide} hidePagination>
+      <div data-testid="toolbar" />
+    </DataTable>
+  );
 }
 
 describe("DataTable filterRequest", () => {
@@ -38,5 +42,17 @@ describe("DataTable filterRequest", () => {
     expect(screen.getByText("Alpha")).toBeInTheDocument();
     again.rerender(<Harness filterRequest={[{ id: "status", value: ["inactive"] }]} />);
     expect(screen.queryByText("Alpha")).toBeNull();
+  });
+});
+
+describe("DataTable wide", () => {
+  it("lets only the frame leave the content column, never the toolbar beside it", () => {
+    const { rerender } = render(<Harness wide />);
+    const frame = screen.getByRole("table").closest(".korvin-dt-frame")!;
+    expect(frame).toHaveClass("korvin-bleed");
+    expect(screen.getByTestId("toolbar").closest(".korvin-bleed")).toBeNull();
+
+    rerender(<Harness />);
+    expect(screen.getByRole("table").closest(".korvin-dt-frame")).not.toHaveClass("korvin-bleed");
   });
 });

@@ -206,7 +206,8 @@ eyebrow.
 | `--page-head-h` | 104px | The page head at rest: a 56px band, then the title row |
 | `--page-strip-h` | 48px | The title row, and the strip it pins as when the page scrolls |
 | `--shell-chrome-h` | inset × 2 + head | What a frame sized to the window (the calendar) leaves for the shell |
-| `--content-narrow` | 896px | A settings or step-by-step page (`width="narrow"`) |
+| `--content-max` | 1152px | The content column: a page and the head's title and actions, centred in the panel |
+| `--content-narrow` | 896px | A settings or step-by-step page (`width="narrow"`), on the column's left edge |
 | `--layout-pad` | 16-28px | The page's side padding, by window width |
 
 The window is at least 960 by 600. From 1024px the sidebar is open or a rail
@@ -215,9 +216,41 @@ Content is fluid: metric tiles go 1, 2 then 4 across by the content's own
 width (container queries, `korvin-metric-grid`; a row of two or three
 tiles shares the width), a table scrolls sideways
 inside its frame with its actions pinned, and the head's title truncates
-before its actions do. A page uses the panel's full width at every size
-(tables, calendars, timelines, boards and charts need the room); only
-`width="narrow"` pages (Settings) keep to a readable column.
+before its actions do.
+
+### Page width
+
+A page keeps to one content column, at most `--content-max` (1152px) wide
+and centred in the panel: the head's title and actions, the metric tiles,
+tab bars, section headers, toolbars, pagination and cards. Only a page's
+one wide component, where the room is worth having, leaves the column for
+the panel's full width (`.korvin-bleed`, centred on the column): a list
+table opts in with `DataTable wide` (its frame bleeds; its toolbar and
+pagination stay in the column), anything else takes the class. Under about
+1400px of window the panel is narrower than the column anyway, so this
+only shows on wider windows. `width="narrow"` pages (Settings) keep a
+896px column on the content column's left edge.
+
+| Page | Full width | In the column |
+| --- | --- | --- |
+| Dashboard | nothing | everything: no single component needs more than the column |
+| Sales | the sales ledger table (ten columns, notes) | tiles, tabs, toolbar; Receivables and Tax summary (six columns or fewer) |
+| Invoicing, Quotes | nothing | the seven-column tables fit the column |
+| Customers | nothing | the table fits the column |
+| CRM | the board (five stage columns) | tiles, search and filters |
+| Register Closure | nothing | the table is short numeric columns that fit |
+| Products & Services | nothing | the tables fit the column |
+| Inventory | the items table (nine columns) and the stock movements table | tiles, tabs, toolbars; Categories and Counts due (a few columns) |
+| Suppliers & Orders | the purchase orders and expenses tables (eight columns, rows that expand) | tiles, tabs, toolbars; the supplier directory (fits) |
+| Calendar | the calendar frame, with its own date bar and view switch | search and calendar filters |
+| Appointments | the schedule (a column per staff member or day) and its list view | tiles, tabs, the date bar, the staff chips; topics and schedule settings |
+| Vehicles | the fleet, repair orders, appointments, rentals, sales listings and check-in tables (seven to nine columns) | tiles, tabs, section headers, toolbars |
+| Accommodation | the bookings table (nine columns, scrolls sideways in the column) | tiles, toolbar |
+| Reports | the chart card (bar, line, area, pie or table) | saved reports, the builder controls, the summary tiles |
+| History | nothing | each entry is one line; wider would only push Reverse away from its entry |
+| Working Personnel, Locations | nothing | the tables fit the column |
+| Settings | nothing | the narrow column |
+| A customer's, supplier's or vehicle's page | nothing | a record's tables are short and sit with its facts |
 
 ## Elevation
 
@@ -318,10 +351,10 @@ keyboard focus; gone on Escape, press, scroll and pointer-out.
 ```
  ● ● ●  K      ▢  ╭──────────────────────────────────────────────╮ ─ ▢ ✕  (Windows, Linux)
  [Search    ⌘K]   │                                              │
- Dashboard        │   Customers             [Import] [+ Add]     │  head: band + title row, drags the window
+ Dashboard        │     Sales             [Export] [+ Record]    │  head: band + title row, drags the window
  Sales            │                                              │
-  Sales           │ [tile]  [tile]  [tile]  [tile]               │
-  …               │ table, the panel's full width                │  the panel scrolls, not the window
+  Sales           │     [tile] [tile] [tile] [tile]              │  tiles, tabs, toolbars: the content column
+  …               │ wide table: the panel's full width           │  the panel scrolls, not the window
  Settings     🔒  ╰──────────────────────────────────────────────╯
 ```
 
@@ -359,7 +392,8 @@ keyboard focus; gone on Escape, press, scroll and pointer-out.
   the title over, and `useSetPageActions` the actions.
 - **Page**. `ServicePageShell` lays out a refresh error, the metric tiles
   and the content, in that order, and shows the skeleton or the failed-load
-  state instead when the page says so. It uses the panel's full width.
+  state instead when the page says so. It keeps to the content column
+  ("Page width").
 
 There is no Operations card page: `/operations` redirects to the dashboard.
 
@@ -728,8 +762,9 @@ The rollout removed these; review rejects them.
 - Don't set body text at weight 400 or track it wider than 0.
 - Don't put running text on a photograph: only the gate's title and its one
   line of intro, over the shade.
-- Don't cap a page's width or centre it in the panel; only `width="narrow"`
-  pages keep a column.
+- Don't make a page, a toolbar or a tile row full width: only a page's one
+  wide component bleeds (`DataTable wide`, `.korvin-bleed`), and only where
+  "Page width" lists it.
 - Don't load a font, image or icon from the network: everything ships in the app.
 - Don't mark anything over the title bar as draggable, and don't leave a
   layer that opens over it without `no-drag`.

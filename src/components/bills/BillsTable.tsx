@@ -387,6 +387,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     <>
       <DataTable
         table={table}
+        wide
         filterRequest={filterRequest}
         summaryLabel={t("bills")}
         loading={isLoading}
