@@ -212,7 +212,8 @@ eyebrow.
 The window is at least 960 by 600. From 1024px the sidebar is open or a rail
 as the person chose; below 1024px (the dev web build) it is always the rail.
 Content is fluid: metric tiles go 1, 2 then 4 across by the content's own
-width (container queries, `korvin-metric-grid`), a table scrolls sideways
+width (container queries, `korvin-metric-grid`; a row of two or three
+tiles shares the width), a table scrolls sideways
 inside its frame with its actions pinned, and the head's title truncates
 before its actions do. A page uses the panel's full width at every size
 (tables, calendars, timelines, boards and charts need the room); only
@@ -291,7 +292,8 @@ Every shared primitive has all of these, so a page never styles a state.
 - **Disabled**: 50% opacity, no pointer. A disabled option in an actions
   dialog stays visible with its reason.
 - **Loading**: `Button loading` (a spinner in the icon's place, `aria-busy`,
-  a second click ignored); `MetricTile loading`; `DataTable loading`
+  a second click ignored); `MetricTile loading` (the figure, its line and
+  the chart); `DataTable loading`
   (skeleton rows under the real header); `PageSkeleton` and `DetailSkeleton`
   for a page. A spinner is for an action in progress, never for a page or a
   list.
@@ -466,6 +468,7 @@ Checklist:
    Nothing in the page repeats them.
 3. Metric tiles are optional, four at most, in `korvin-metric-grid`, with
    neutral icons. No tile if the number does not change what someone does.
+   Each tile follows "Metric tiles" below.
 4. No `SectionHeader` between the tiles and the table on a page with one
    list. A tabbed page keeps one per tab, and its label never restates the
    page or tab name.
@@ -485,6 +488,49 @@ Checklist:
 7. A delete marks its row pending (`pendingRowIds`) until the list is read
    again; a refusal clears it.
 8. Bulk selection only if the module already has it.
+
+### Metric tiles
+
+`MetricTile` (`ui/metric-tile.tsx`) is the one tile. Top left, a grey icon
+and the label (two lines at most); top right, when the figure depends on
+time, the period switch: a small ghost button that names the period and
+cycles it on each press (All time, Today, 7 days, 30 days, in that order,
+as far as the tile has them). Under them the figure, with a smaller `unit`
+when it is a count of something; a quiet line that puts it in context (the
+span before it, a share of the whole, what the chart shows); and a small
+chart from `ui/metric-charts.tsx`.
+
+- **Periods.** A figure that is a sum over days takes `periods`, built with
+  `seriesPeriods` from a daily series (`lib/metric-series.ts`): each period's
+  total, the span before it as the line ("Yesterday …", "Previous 7 days
+  …") and its days as the chart. A figure that has always been all-time
+  keeps that as its first period, so the tile opens on the figure it always
+  showed. A count of things as they are now (open orders, VIP customers)
+  has no switch. Days are business days: the business time zone decides
+  where midnight falls.
+- **The chart fits the meaning.** `Sparkline` (a line with a soft area) for
+  money over time; `DayBars` for counts per day (today's bar is the accent,
+  `current` moves it for a series that looks ahead); `DayChecks` for a daily
+  routine done or not (the register closed); `DotGrid` for a count out of a
+  small whole; `ProgressRing` for a rate; `ShareBar` for the split of a
+  whole. The accent draws the data; success, warning and danger only where
+  the chart is about that status (paid against owed, overdue, low stock).
+  No chart is better than one that repeats the chart under the tiles or
+  mixes currencies. Charts are `aria-hidden`: the figure and its line carry
+  the meaning. An empty series still draws its frame (a flat line, stubs,
+  empty rings).
+- **Opening the list.** `to` makes the whole tile one link (another page);
+  `onSelect` makes it one button (the list on this page: its tab, and the
+  filter the figure stands for through the table's `filterRequest` or the
+  page's own filter state). One focus stop, the ring round the whole tile,
+  the border darkens under the pointer; the period switch stays its own
+  control. Where the list has no matching filter, the tile opens it
+  unfiltered or not at all; never invent a filter for a tile.
+- **Layout.** In a grid the tiles are subgrids, so a row's labels and
+  figures line up whatever wraps. A narrow tile stacks figure, line and
+  chart; once it has 18rem (a 1920px window, a row of two or three) the
+  chart moves beside the figure. A row of two or three tiles shares the
+  width. `loading` holds the figure, the line and the chart with skeletons.
 
 ### 2. Form dialog
 
