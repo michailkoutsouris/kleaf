@@ -344,6 +344,42 @@ The label is also its tooltip (`TooltipLayer`, mounted once in `App`; any
 element can carry `data-tip`). Shown after 450ms of hover or at once on
 keyboard focus; gone on Escape, press, scroll and pointer-out.
 
+## Pickers
+
+A control that opens a list or a calendar looks like the select, whatever
+it opens.
+
+- **The trigger** (`FIELD_TRIGGER_CLASS`, `FieldTrigger` in
+  `ui/field-trigger.tsx`) is an input's box: `--control-h` tall, the control
+  edge, 10px radius, the input fill, `--control-px` padding, 14px text. The
+  value sits on the left and truncates; one 16px icon at half opacity sits at
+  the right: the chevron for a list, the calendar for a date. Hover darkens
+  the edge, focus and an open popover draw the cobalt edge, `aria-invalid`
+  the red one, disabled is half opacity, an empty one shows its placeholder
+  muted. `Select`, the date, date-time and range pickers, `EntityPicker`,
+  `CountryDropdown` and `CurrencySelect` all use it; the schedule's date bar
+  (`DatePickerField buttonVariant`) is the one plain-button trigger.
+- **An option row** (`.korvin-option`, index.css) is as tall as the control
+  that opened it, in its 14px text, 8px in from the list's edge. The chosen
+  option is ticked on the left (`.korvin-option-inset` with
+  `.korvin-option-check`, or `CommandCheck` in a command list), so every
+  label starts at the same place; a row with a second line grows. The row
+  under the pointer or the keys takes the neutral fill; a disabled one is
+  half opacity. Select, command lists (entity, country, currency), menus and
+  the faceted filters share it.
+- **The calendar** (`Calendar`, `.korvin-cal*` in index.css) opens under its
+  trigger's start edge, with focus on the chosen day (or today) so the arrow
+  keys move at once. Its head is the month and year as quiet text buttons
+  (a native select over each) with the two arrows at its right; day cells are
+  a control square; today is the accent, semibold, with a dot under it; the
+  chosen day is filled with the accent; a range fills its two ends and washes
+  the days between with `--accent-soft`. Every calendar picker ends on
+  `CalendarFooter`: **Today**, always there, then Clear where a picker clears.
+  Today picks the business's today (and closes a date picker), keeps the time
+  of a date-time picker, and in a range does what a click on today does
+  (starts it, or ends it) and turns the months to today. Where the field
+  refuses today (`disabledDates`), the button is disabled.
+
 ## The shell
 
 `Layout` (`src/components/Layout.tsx`) is mounted once above the routes.
@@ -739,6 +775,9 @@ The rollout removed these; review rejects them.
     all in the page head.
 17. **Status drawn with palette colours.** Use `Badge` variants and
     `ACTION_TONES`.
+18. **A picker trigger built from an outline button**, or a list whose rows
+    set their own height and padding. Use `FieldTrigger` (or
+    `FIELD_TRIGGER_CLASS`) and `.korvin-option` ("Pickers").
 
 ## Do
 

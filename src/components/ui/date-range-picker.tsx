@@ -3,14 +3,10 @@ import { addToRange, type DateRange } from "react-day-picker";
 
 import { CalendarIcon } from "@/components/ui/phosphor-icons";
 import { Button } from "@/components/ui/button";
-import { Calendar, CalendarFooter } from "@/components/ui/calendar";
+import { Calendar, CalendarFooter, CalendarPopoverContent } from "@/components/ui/calendar";
 import type { CalendarProps } from "@/components/ui/calendar";
 import { FieldTrigger } from "@/components/ui/field-trigger";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { businessTodayDate, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
@@ -75,10 +71,11 @@ export function DateRangePicker({
           <span className="truncate">{label}</span>
         </FieldTrigger>
       </PopoverTrigger>
-      <PopoverContent className="w-auto overflow-hidden p-0" align={align}>
+      <CalendarPopoverContent align={align}>
         <Calendar
           {...({
             mode: "range",
+            autoFocus: true,
             numberOfMonths: 2,
             showOutsideDays: false,
             selected,
@@ -111,7 +108,7 @@ export function DateRangePicker({
             </Button>
           ) : null}
         </CalendarFooter>
-      </PopoverContent>
+      </CalendarPopoverContent>
     </Popover>
   );
 }

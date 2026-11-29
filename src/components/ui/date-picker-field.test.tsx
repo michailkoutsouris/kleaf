@@ -29,6 +29,13 @@ describe("date pickers follow the format locale", () => {
     expect(screen.getAllByRole("button", { name: /25\. November 2026/ }).length).toBeGreaterThan(0);
   });
 
+  it("opens with focus on the chosen day, so the arrow keys move through days", async () => {
+    setFormatOverride("en-US");
+    await openPicker("2026-11-25");
+
+    expect(document.activeElement).toHaveAccessibleName(/November 25, 2026, selected/);
+  });
+
   it("start the week on Monday for el-GR", async () => {
     setFormatOverride("el-GR");
     expect(weekdays(await openPicker("2026-11-25"))[0]).toBe("Δευτέρα");

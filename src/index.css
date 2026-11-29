@@ -685,7 +685,7 @@
   /* One option row for every list that drops from a field or a button (Select,
      the command lists of the entity, country and currency pickers, menus, the
      faceted filters): as tall as the control that opened it, the control's text
-     size, the neutral fill while highlighted (Radix focus / data-highlighted,
+     size, the neutral fill while highlighted (Radix data-highlighted, keyboard focus,
      cmdk data-selected), the chosen one ticked on the left. cmdk writes
      data-disabled="false" on enabled rows, hence the :not(). */
   .korvin-option {
@@ -705,7 +705,7 @@
     transition: background-color var(--dur-fast) var(--ease-out);
   }
 
-  .korvin-option:is(:focus, [data-highlighted], [data-selected="true"]) {
+  .korvin-option:is(:focus-visible, [data-highlighted], [data-selected="true"]) {
     background-color: hsl(var(--secondary));
   }
 

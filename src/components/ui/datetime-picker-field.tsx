@@ -1,15 +1,11 @@
 import * as React from "react";
 import { CalendarIcon } from "@/components/ui/phosphor-icons";
 
-import { Calendar, CalendarFooter, canPickToday } from "@/components/ui/calendar";
+import { Calendar, CalendarFooter, CalendarPopoverContent, canPickToday } from "@/components/ui/calendar";
 import type { CalendarProps } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { businessTodayDate, formatDate } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
@@ -298,15 +294,13 @@ function DateTimePickerField({
           </FieldTrigger>
         </PopoverTrigger>
 
-        <PopoverContent
-          className="w-auto overflow-hidden p-0"
-          align={align}
-        >
+        <CalendarPopoverContent align={align}>
           <div className="flex items-start max-sm:flex-col">
             <div ref={calendarRef}>
               <Calendar
                 {...({
                   mode: "single",
+                  autoFocus: true,
                   captionLayout: "dropdown",
                   showOutsideDays: false,
                   startMonth: YEAR_RANGE_START,
@@ -348,7 +342,7 @@ function DateTimePickerField({
             }}
             todayDisabled={!canPickToday(disabledDates)}
           />
-        </PopoverContent>
+        </CalendarPopoverContent>
       </Popover>
     </Field>
   );

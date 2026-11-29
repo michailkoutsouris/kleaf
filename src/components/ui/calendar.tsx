@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "@/components/ui/phosphor
 import { DayPicker, dateMatchModifiers, type Matcher } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
+import { PopoverContent } from "@/components/ui/popover";
 import { businessTodayDate, formatDate, weekStartsOn } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -95,4 +96,22 @@ function CalendarFooter({ onToday, todayDisabled, children }: CalendarFooterProp
   );
 }
 
-export { Calendar, CalendarFooter, canPickToday };
+/**
+ * The popover a calendar picker opens in. Its calendar (`autoFocus`) puts focus
+ * on the chosen day, or today, so the arrow keys move through days at once;
+ * the popover's own first-control focus would land on the month arrows.
+ */
+const CalendarPopoverContent = React.forwardRef<
+  React.ElementRef<typeof PopoverContent>,
+  React.ComponentPropsWithoutRef<typeof PopoverContent>
+>(({ className, ...props }, ref) => (
+  <PopoverContent
+    ref={ref}
+    className={cn("w-auto overflow-hidden p-0", className)}
+    onOpenAutoFocus={(event) => event.preventDefault()}
+    {...props}
+  />
+));
+CalendarPopoverContent.displayName = "CalendarPopoverContent";
+
+export { Calendar, CalendarFooter, CalendarPopoverContent, canPickToday };
