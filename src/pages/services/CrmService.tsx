@@ -35,7 +35,8 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { HorizontalScrollFades } from "@/components/ui/horizontal-scroll-fades";
 import { Input } from "@/components/ui/input";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DotGrid, ShareBar } from "@/components/ui/metric-charts";
+import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import {
@@ -458,6 +459,8 @@ export default function CrmService() {
   const metrics = useMemo(() => {
     const open = serverLeads.filter((lead) => !isClosedStage(lead.stage));
     return {
+      total: serverLeads.length,
+      lost: serverLeads.filter((lead) => lead.stage === "lost").length,
       open: open.length,
       openValue: open.reduce((sum, lead) => sum + (lead.valueEstimate ?? 0), 0),
       won: serverLeads.filter((lead) => lead.stage === "won").length,
@@ -720,10 +723,42 @@ export default function CrmService() {
         onRetry={() => void refetch()}
         metrics={
           <div className="korvin-metric-grid">
-            <MetricTile title={t("Open leads")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>} icon={Handshake} />
-            <MetricTile title={t("Pipeline value")} value={<span className="font-mono tabular-nums">{money(metrics.openValue)}</span>} icon={ArrowRight} />
-            <MetricTile title={t("Won")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.won)}</span>} icon={CheckCircle2} />
-            <MetricTile title={t("Follow-ups due")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.dueToday)}</span>} icon={ChatCircle} />
+            <MetricTile
+              title={t("Open leads")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>}
+              hint={shareOfTotal(metrics.open, metrics.total)}
+              chart={<DotGrid filled={metrics.open} total={metrics.total} />}
+              icon={Handshake}
+              onSelect={() => setFilters(EMPTY_FILTERS)}
+            />
+            <MetricTile
+              title={t("Pipeline value")}
+              value={<span className="font-mono tabular-nums">{money(metrics.openValue)}</span>}
+              icon={ArrowRight}
+              onSelect={() => setFilters(EMPTY_FILTERS)}
+            />
+            <MetricTile
+              title={t("Won")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.won)}</span>}
+              hint={`${t("Lost")} ${formatNumber(metrics.lost)}`}
+              chart={
+                <ShareBar
+                  segments={[
+                    { value: metrics.won, tone: "success" },
+                    { value: metrics.lost, tone: "danger" },
+                  ]}
+                />
+              }
+              icon={CheckCircle2}
+            />
+            <MetricTile
+              title={t("Follow-ups due")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.dueToday)}</span>}
+              hint={shareOfTotal(metrics.dueToday, metrics.open)}
+              chart={<DotGrid filled={metrics.dueToday} total={metrics.open} tone="warning" />}
+              icon={ChatCircle}
+              onSelect={() => setFilters({ ...EMPTY_FILTERS, followUp: ["due"] })}
+            />
           </div>
         }
       >

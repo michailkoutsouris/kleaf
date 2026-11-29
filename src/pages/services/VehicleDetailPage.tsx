@@ -6,11 +6,12 @@ import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DotGrid } from "@/components/ui/metric-charts";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
 import { PageSection } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatNumber } from "@/lib/formats";
+import { businessDate, businessToday, formatNumber, formatTimeAgo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
@@ -65,6 +66,9 @@ type VehiclesPageData = {
   }>;
 };
 
+// A repair order that is finished with: the rest are open.
+const CLOSED_REPAIR_STATUSES: string[] = ["completed", "invoiced", "cancelled"];
+
 const VehicleDetailPage = () => {
   const { vehicleId } = useParams<{ vehicleId: string }>();
   const navigate = useNavigate();
@@ -81,10 +85,19 @@ const VehicleDetailPage = () => {
     () => (data?.repairOrders ?? []).filter((order) => order.vehiclePublicId === vehicleId),
     [data, vehicleId],
   );
+  const openRepairOrders = useMemo(
+    () => linkedRepairOrders.filter((order) => !CLOSED_REPAIR_STATUSES.includes(order.status)).length,
+    [linkedRepairOrders],
+  );
   const linkedAppointments = useMemo(
     () => (data?.appointments ?? []).filter((appointment) => appointment.vehiclePublicId === vehicleId),
     [data, vehicleId],
   );
+  const upcomingAppointments = linkedAppointments.filter(
+    (appointment) =>
+      (appointment.status === "scheduled" || appointment.status === "confirmed") &&
+      Date.parse(appointment.scheduledStart) >= Date.now(),
+  ).length;
   const linkedListings = useMemo(
     () => (data?.listings ?? []).filter((listing) => listing.vehiclePublicId === vehicleId),
     [data, vehicleId],
@@ -210,11 +223,15 @@ const VehicleDetailPage = () => {
             <MetricTile
               title={t("Repair Orders")}
               value={<span className="font-mono tabular-nums">{linkedRepairOrders.length}</span>}
+              hint={`${t("Open")} ${formatNumber(openRepairOrders)}`}
+              chart={<DotGrid filled={openRepairOrders} total={linkedRepairOrders.length} />}
               icon={Wrench}
             />
             <MetricTile
               title={t("Appointments")}
               value={<span className="font-mono tabular-nums">{linkedAppointments.length}</span>}
+              hint={`${t("Upcoming")} ${formatNumber(upcomingAppointments)}`}
+              chart={<DotGrid filled={upcomingAppointments} total={linkedAppointments.length} />}
               icon={CalendarGlyph}
             />
             <MetricTile
@@ -223,6 +240,14 @@ const VehicleDetailPage = () => {
                 <span className="font-mono tabular-nums">
                   {vehicle.nextServiceDueDate ? formatVehicleDate(vehicle.nextServiceDueDate) : "—"}
                 </span>
+              }
+              hint={
+                vehicle.nextServiceDueDate ? (
+                  // Overdue is the one state here that needs a colour.
+                  <span className={businessDate(vehicle.nextServiceDueDate) < businessToday() ? "text-destructive" : undefined}>
+                    {formatTimeAgo(vehicle.nextServiceDueDate)}
+                  </span>
+                ) : undefined
               }
               icon={ShieldCheck}
             />

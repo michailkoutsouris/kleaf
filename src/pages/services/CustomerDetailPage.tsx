@@ -30,14 +30,16 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
+import { Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile } from "@/components/ui/metric-tile";
+import { monthlySeries } from "@/lib/metric-series";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { formatDate, formatLocale } from "@/lib/formats";
+import { formatDate, formatLocale, formatNumber, formatTimeAgo, useBusinessTimeZone } from "@/lib/formats";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -246,6 +248,12 @@ const CustomerDetailPage = () => {
       .map(([, value]) => value);
   }, [locale, sales]);
 
+  const businessTimeZone = useBusinessTimeZone(); // memo key: a month is this zone's
+  const spentByMonth = useMemo(
+    () => monthlySeries(sales, (sale) => sale.date, (sale) => Number(sale.amount ?? 0)),
+    [sales, businessTimeZone],
+  );
+
   const chartAverage = useMemo(() => {
     if (chartData.length === 0) return 0;
     const total = chartData.reduce((sum, d) => sum + d.revenue, 0);
@@ -360,22 +368,30 @@ const CustomerDetailPage = () => {
               <MetricTile
                 title={t("Total Spent")}
                 value={<span className="font-mono tabular-nums">{formatAmount(customer.total_purchases)}</span>}
+                hint={t("By month")}
+                chart={<Sparkline values={spentByMonth} />}
                 icon={ShoppingCart}
+                onSelect={() => setHistoryOpen(true)}
               />
               <MetricTile
                 title={t("Avg. Purchase")}
                 value={<span className="font-mono tabular-nums">{formatAmount(customer.average_purchase_value)}</span>}
+                hint={t("{{count}} purchases").replace("{{count}}", formatNumber(sales.length))}
                 icon={Sparkles}
+                onSelect={() => setHistoryOpen(true)}
               />
               <MetricTile
                 title={t("Customer since")}
                 value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.customer_since)}</span>}
+                hint={customer.customer_since ? formatTimeAgo(customer.customer_since) : undefined}
                 icon={CalendarDays}
               />
               <MetricTile
                 title={t("Last Purchase")}
                 value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.last_purchase_date)}</span>}
+                hint={customer.last_purchase_date ? formatTimeAgo(customer.last_purchase_date) : undefined}
                 icon={ShoppingCart}
+                onSelect={() => setHistoryOpen(true)}
               />
             </div>
           ) : undefined
