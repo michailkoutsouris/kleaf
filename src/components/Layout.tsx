@@ -623,7 +623,7 @@ const Layout = ({ children }: LayoutProps) => {
           <header ref={headRef} data-stuck={stuck ? "" : undefined} className="korvin-drag korvin-page-head">
             <div
               data-page-head-row
-              data-window-controls={ownWindowControls ? "" : undefined}
+              data-own-window-controls={ownWindowControls ? "" : undefined}
               className="h-[var(--page-strip-h)] shrink-0 px-[var(--layout-pad)]"
             >
               <div className="korvin-page-head-col">

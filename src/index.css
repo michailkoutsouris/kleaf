@@ -862,7 +862,7 @@
     gap: 0.75rem;
   }
 
-  [data-window-controls] > .korvin-page-head-col {
+  [data-own-window-controls] > .korvin-page-head-col {
     padding-right: max(
       0px,
       calc(11.5rem - var(--panel-inset) - var(--layout-pad) - max(0px, (100% - var(--content-max)) / 2))

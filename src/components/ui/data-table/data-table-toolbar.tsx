@@ -687,7 +687,7 @@ function FacetedFilterControl({
       {/* Universal dropdown surface — same as DropdownMenuContent. */}
       <PopoverContent
         align="start"
-        className="z-[70] w-56 min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md border border-border-strong/80 bg-popover p-1 text-popover-foreground shadow-lg"
+        className="z-[70] max-h-[var(--radix-popover-content-available-height)] w-56 min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md border border-border-strong/80 bg-popover p-1 text-popover-foreground shadow-lg"
       >
         <div role="group" aria-label={title}>
           {options.map((option) => {
