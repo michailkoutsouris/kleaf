@@ -43,7 +43,7 @@ import { businessTodayDate, formatDate, formatLocale, numberFormat, useBusinessT
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { dailySeries, monthToDate } from "@/lib/metric-series";
+import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
 import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "@/lib/sales-trend";
 import { type Bill, type DailySale, type Supplier } from "@/lib/storage";
 
@@ -371,18 +371,10 @@ const Dashboard = () => {
     () => dailySeries(sales, (sale) => sale.date, (sale) => clampMoney(sale.totalAmount)),
     [sales, businessTimeZone],
   );
-  const monthlyIncome = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const sale of sales) totals.set(sale.date.slice(0, 7), (totals.get(sale.date.slice(0, 7)) ?? 0) + clampMoney(sale.totalAmount));
-    const first = [...totals.keys()].sort()[0];
-    if (!first) return [];
-    const series: number[] = [];
-    const now = businessTodayDate();
-    for (const cursor = parseDateKey(`${first}-01`); cursor <= now; cursor.setMonth(cursor.getMonth() + 1)) {
-      series.push(totals.get(toMonthKey(cursor)) ?? 0);
-    }
-    return series;
-  }, [sales, businessTimeZone]);
+  const monthlyIncome = useMemo(
+    () => monthlySeries(sales, (sale) => sale.date, (sale) => clampMoney(sale.totalAmount)),
+    [sales, businessTimeZone],
+  );
 
   const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale]);
 

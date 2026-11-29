@@ -82,13 +82,6 @@ export function periodFigures(series: readonly number[], period: DayPeriod) {
   };
 }
 
-/** Whether a business date falls within a period that ends today. */
-export function inPeriod(date: DateLike, period: DayPeriod, today = businessToday()): boolean {
-  if (date === null || date === undefined || date === "") return false;
-  const key = businessDate(date);
-  return key !== "" && key <= today && key >= lastDayKeys(PERIOD_DAYS[period], today)[0];
-}
-
 /**
  * A running level per business day over the last `days` days, oldest first:
  * how many rows (or how much of `valueOf`) had started by the end of each day.

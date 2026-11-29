@@ -5,7 +5,6 @@ import {
   addDays,
   cumulativeSeries,
   dailySeries,
-  inPeriod,
   lastDayKeys,
   monthlySeries,
   monthToDate,
@@ -69,16 +68,6 @@ describe("periodFigures", () => {
   it("draws a week for today, and the period's own days otherwise", () => {
     expect(periodFigures(series, "today").window).toEqual([54, 55, 56, 57, 58, 59, 60]);
     expect(periodFigures(series, "30d").window).toHaveLength(30);
-  });
-});
-
-describe("inPeriod", () => {
-  it("includes today and the period's first day, nothing before or after", () => {
-    expect(inPeriod("2026-11-29", "today", "2026-11-29")).toBe(true);
-    expect(inPeriod("2026-11-23", "7d", "2026-11-29")).toBe(true);
-    expect(inPeriod("2026-11-22", "7d", "2026-11-29")).toBe(false);
-    expect(inPeriod("2026-11-30", "30d", "2026-11-29")).toBe(false);
-    expect(inPeriod(null, "30d", "2026-11-29")).toBe(false);
   });
 });
 
