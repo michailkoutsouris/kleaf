@@ -320,7 +320,7 @@ const ReceiveItemsDialog = ({
                 <Button type="button" variant="ghost" size="sm" onClick={handleClearAll} disabled={totalToReceive === 0}>
                   {t("Clear All")}
                 </Button>
-                <Button type="button" variant="ghost" size="sm" className="before:right-0" onClick={handleReceiveAll}>
+                <Button type="button" variant="ghost" size="sm" onClick={handleReceiveAll}>
                   {t("Receive All Remaining")}
                 </Button>
               </div>

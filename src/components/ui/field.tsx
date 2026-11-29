@@ -186,10 +186,7 @@ function FieldToggle({
         </FieldLabel>
         {description ? <FieldHint>{description}</FieldHint> : null}
       </div>
-      {/* A switch's invisible hit area reaches past its edge; at the row's end
-          that would widen a scrolling dialog, so it stops at the edge here
-          (the label beside it toggles the control too). */}
-      <div className="flex shrink-0 items-center [&_button]:before:right-0">{children}</div>
+      <div className="flex shrink-0 items-center">{children}</div>
     </div>
   );
 }

@@ -316,11 +316,16 @@ const DialogScrollBody = React.forwardRef<
   const { fadeState, setScrollRef } = useDialogScrollFades(forwardedRef);
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    // A scroller clips on both axes, so it reaches 12px into the dialog's
+    // padding and pads that back: focus rings, halos and invisible hit areas
+    // (12px at most) at an edge are drawn, and never make it scroll when its
+    // content fits. A footer inside sits flush on the bottom edge and keeps
+    // that room in its own padding, so it reads the same pinned or not.
+    <div className="relative -m-3 flex min-h-0 flex-1 flex-col">
       <div
         ref={setScrollRef}
         className={cn(
-          "korvin-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain",
+          "korvin-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 has-[[data-dialog-footer]]:pb-0 [&_[data-dialog-footer]]:pb-3",
           className,
         )}
         {...props}

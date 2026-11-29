@@ -406,7 +406,6 @@ const StockAdjustmentDialog = ({
                       <DataTableIconActionButton
                         type="button"
                         tone="danger"
-                        className="before:right-0"
                         onClick={() => setLotRows((cur) => cur.filter((_, i) => i !== index))}
                         aria-label={t("Remove line")}
                       >

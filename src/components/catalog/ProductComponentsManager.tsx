@@ -481,7 +481,6 @@ const ProductComponentsManager = ({
           type="button"
           variant="ghost"
           size="sm"
-          className="before:right-0"
           onClick={loadData}
           disabled={isSaving}
         >

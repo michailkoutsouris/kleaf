@@ -329,8 +329,8 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
   }
 
   return (
-    <DialogScrollBody className="max-h-[40vh] pr-1">
-      <ul className="divide-y divide-border pb-1">
+    <DialogScrollBody className="max-h-[40vh]">
+      <ul className="divide-y divide-border">
         {activities.map((activity) => (
           <li key={activity.id} className="py-2.5 text-sm first:pt-0">
             <div className="flex items-center justify-between gap-2">

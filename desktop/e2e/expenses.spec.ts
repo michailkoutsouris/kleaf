@@ -50,6 +50,11 @@ test("the owner lists, creates and edits expenses, sees the due recurring expens
   // Create an expense.
   await page.getByRole("button", { name: "Add Bill" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add Bill" });
+  // A form that fits does not scroll, even with its primary button focused: the
+  // scroll body leaves room for focus rings and hit areas at its edges.
+  await dialog.getByRole("button", { name: "Add Bill" }).focus();
+  const body = dialog.locator(".overflow-y-auto").first();
+  expect(await body.evaluate((el) => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth, el.scrollTop])).toEqual([0, 0, 0]);
   await dialog.getByLabel("Name").fill("Electricity, October");
   await dialog.getByRole("combobox", { name: /Supplier/ }).click();
   await page.getByRole("option", { name: "Utility Co", exact: true }).click();
