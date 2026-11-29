@@ -371,8 +371,8 @@ head (`PageImage`, `.korvin-page-image`). It is decorative (`alt=""`,
 `aria-hidden`), 62% of the panel wide and 352px tall, and a radial mask from
 the top-left corner dissolves it to nothing before its right and bottom
 edges, so it is gone well before the panel's middle. It shows at 60%
-opacity in the light theme and 32% in the dark one, so the title
-(foreground on the card colour showing through) stays clearly readable. It
+opacity in the light theme and 26% in the dark one, so the title
+(foreground on the card colour showing through) stays clearly readable; the title and breadcrumbs also keep a halo of the card colour while the head is at rest. It
 scrolls away with the band.
 
 The pictures are `public/page-images/<slug>.jpg`. The slug is the last part

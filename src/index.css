@@ -836,6 +836,15 @@
     backdrop-filter: blur(12px);
   }
 
+  /* Over the landscape, the title and breadcrumbs keep a halo of the card
+     colour, so a busy patch of the picture never sits right behind a letter. */
+  .korvin-page-head:not([data-stuck]) [data-page-head-title] {
+    text-shadow:
+      0 0 2px hsl(var(--card)),
+      0 0 8px hsl(var(--card)),
+      0 0 16px hsl(var(--card));
+  }
+
   /* The page's landscape (PageImage), top-left behind the head. It fades out
      toward the bottom-right well before the panel's corner, sits back further
      in the dark theme, and is invisible until it has loaded, so a missing
@@ -864,7 +873,7 @@
   }
 
   .dark .korvin-page-image[data-shown] {
-    opacity: 0.32;
+    opacity: 0.26;
   }
 
   /* Standard metric-tile grid at the top of every service page. */

@@ -635,7 +635,7 @@ const Layout = ({ children }: LayoutProps) => {
                 ownWindowControls && "pr-[calc(11.5rem-var(--panel-inset))]",
               )}
             >
-              <div className="flex min-w-0 flex-1 items-center">
+              <div data-page-head-title className="flex min-w-0 flex-1 items-center">
                 {heading?.breadcrumbs ?? (heading ? <h1 className="korvin-page-title">{heading.title}</h1> : null)}
               </div>
 
