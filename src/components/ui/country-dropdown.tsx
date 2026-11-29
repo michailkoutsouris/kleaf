@@ -162,7 +162,7 @@ const CountryDropdownComponent = (
           role="combobox"
           aria-expanded={open}
           className={cn(
-            "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between rounded-md border border-input bg-input px-[var(--control-px)] py-1.5 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-muted-foreground/50 focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between rounded-md border border-input bg-input px-[var(--control-px)] py-1.5 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-muted-foreground focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
             slim && "h-8 w-20 px-3 text-xs",
             className,
           )}

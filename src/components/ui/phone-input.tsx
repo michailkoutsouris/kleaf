@@ -132,7 +132,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
     );
 
     const containerClasses = cn(
-      "korvin-field-control flex h-[var(--control-h)] w-full items-center gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-muted-foreground/50 focus-within:border-ring focus-within:outline-none",
+      "korvin-field-control flex h-[var(--control-h)] w-full items-center gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-muted-foreground focus-within:border-ring focus-within:outline-none",
       inline && "rounded-l-none",
       className,
     );

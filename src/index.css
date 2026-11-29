@@ -53,6 +53,8 @@
     --input: 0 0% 100%;
     --border: 0 0% 90.5%;
     --border-strong: 0 0% 84%;
+    /* A control's edge (inputs, checkboxes, an unchecked switch): 3:1 against the card, popover and page (WCAG 1.4.11). */
+    --control-edge: 0 0% 54%;
     --ring: var(--accent);
     --focus: var(--ring);
 
@@ -155,6 +157,7 @@
     --input: 0 0% 11.5%;
     --border: 0 0% 19.5%;
     --border-strong: 0 0% 26%;
+    --control-edge: 0 0% 48%;
     --ring: var(--accent);
 
     --overlay: 0 0% 4%;

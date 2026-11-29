@@ -29,6 +29,7 @@ export default {
         overlay: "hsl(var(--overlay) / <alpha-value>)",
         border: "hsl(var(--border) / <alpha-value>)",
         "border-strong": "hsl(var(--border-strong) / <alpha-value>)",
+        "control-edge": "hsl(var(--control-edge) / <alpha-value>)",
         input: "hsl(var(--input) / <alpha-value>)",
         ring: "hsl(var(--ring) / <alpha-value>)",
         background: "hsl(var(--background) / <alpha-value>)",
@@ -77,9 +78,9 @@ export default {
           foreground: "hsl(var(--destructive-foreground) / <alpha-value>)",
         },
       },
-      // A control's edge is a hairline one step stronger than a card's; its fill stays --input.
+      // A control's edge is --control-edge (3:1, WCAG 1.4.11); its fill stays --input.
       borderColor: {
-        input: "hsl(var(--border-strong) / <alpha-value>)",
+        input: "hsl(var(--control-edge) / <alpha-value>)",
       },
       borderRadius: {
         sm: "var(--radius-sm)",

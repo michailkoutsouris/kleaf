@@ -10,7 +10,7 @@ const Switch = React.forwardRef<
   <SwitchPrimitives.Root
     className={cn(
       // Off is a neutral track a step stronger than a hairline, so it reads on white and on dark cards.
-      "peer relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0 transition-colors duration-fast ease-korvin before:absolute before:-inset-2 before:content-[''] data-[state=checked]:bg-primary data-[state=unchecked]:bg-border-strong disabled:cursor-not-allowed disabled:opacity-50",
+      "peer relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0 transition-colors duration-fast ease-korvin before:absolute before:-inset-2 before:content-[''] data-[state=checked]:bg-primary data-[state=unchecked]:bg-control-edge disabled:cursor-not-allowed disabled:opacity-50",
       className,
     )}
     {...props}

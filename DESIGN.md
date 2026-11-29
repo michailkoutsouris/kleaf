@@ -129,7 +129,8 @@ state.
 | `--secondary` | `#f0f0f0` | `#323232` | Hover and selected fills, neutral chips, the table header tint, skeletons |
 | `--input` | `#ffffff` | `#1d1d1d` | The fill of a control |
 | `--border` | `#e7e7e7` | `#323232` | The hairline: card edges, row dividers, separators |
-| `--border-strong` | `#d6d6d6` | `#424242` | A control's edge (`border-input`), outline buttons |
+| `--border-strong` | `#d6d6d6` | `#424242` | The strong hairline: popovers, menus, outline buttons, toggles |
+| `--control-edge` | `#8a8a8a` | `#7a7a7a` | A control's edge (`border-input`: inputs, selects, checkboxes, radios) and an unchecked switch: 3:1 against card, popover and page (WCAG 1.4.11) |
 | `--foreground` | `#1f1f1f` | `#dedede` | Text and headings; the tooltip's fill |
 | `--secondary-foreground` | `#363636` | `#d9d9d9` | Field labels, text on neutral fills |
 | `--muted-foreground` | `#6b6b6b` | `#9e9e9e` | Secondary text, column headers, placeholders, every resting icon |
