@@ -523,7 +523,9 @@ chart from `ui/metric-charts.tsx`.
 - **Opening the list.** `to` makes the whole tile one link (another page);
   `onSelect` makes it one button (the list on this page: its tab, and the
   filter the figure stands for through the table's `filterRequest` or the
-  page's own filter state). One focus stop, the ring round the whole tile,
+  page's own filter state; a request applies once, so a tab shown again
+  starts unfiltered; another page's list takes it in the link, as the
+  dashboard's Outstanding payments does with `?status=`). One focus stop, the ring round the whole tile,
   the border darkens under the pointer; the period switch stays its own
   control. Where the list has no matching filter, the tile opens it
   unfiltered or not at all; never invent a filter for a tile.
