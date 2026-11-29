@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useSearchParams } from "react-router-dom";
 import { CalendarGlyph, Car, Plus, Tag, Wrench } from "@/components/ui/phosphor-icons";
 
@@ -6,7 +7,9 @@ import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DayBars, DotGrid } from "@/components/ui/metric-charts";
+import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { addDays, dailySeries } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -18,7 +21,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
@@ -88,6 +91,9 @@ type TabValue = "vehicles" | "repair-orders" | "appointments" | "rentals" | "lis
 const VALID_TABS: TabValue[] = ["vehicles", "repair-orders", "appointments", "rentals", "listings", "check-in-log"];
 const LEGACY_TABS: Record<string, TabValue> = { invoicing: "rentals", sales: "listings" };
 
+// The repair-order statuses the server counts as active.
+const OPEN_REPAIR_STATUSES = ["draft", "estimate", "approved", "in_progress", "awaiting_parts"];
+
 const VehiclesService = () => {
   const { formatAmount } = useOrganizationCurrency();
 
@@ -132,6 +138,28 @@ const VehiclesService = () => {
   const productsServices = data?.productsServices ?? [];
   const inventoryItems = data?.inventoryItems ?? [];
   const metrics = data?.metrics;
+  const businessTimeZone = useBusinessTimeZone(); // memo key: this week is this zone's
+  // This week, Sunday to Saturday as the server counts it: a bar per day, today's the accent.
+  const week = useMemo(() => {
+    const today = businessToday();
+    const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+    const due = appointments.filter(
+      (appointment) =>
+        appointment.source !== "closure" && appointment.status !== "cancelled" && appointment.status !== "completed",
+    );
+    return {
+      perDay: dailySeries(due, (appointment) => appointment.scheduledStart, undefined, 7, addDays(today, 6 - weekday)),
+      today: weekday,
+    };
+  }, [appointments, businessTimeZone]);
+
+  // A tile opens its tab with the filters it stands for (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<{ tab: string; filters: ColumnFiltersState }>();
+  const showTab = (tab: string, filters: ColumnFiltersState) => {
+    handleTabChange(tab);
+    setFilterRequest({ tab, filters });
+  };
+  const requested = (tab: string) => (filterRequest?.tab === tab ? filterRequest.filters : undefined);
 
   // ── Dialog state ──────────────────────────────────────────────────
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
@@ -270,22 +298,33 @@ const VehiclesService = () => {
             <MetricTile
               title={t("All Vehicles")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.totalVehicles ?? 0)}</span>}
+              hint={`${t("Rental Fleet")} ${formatNumber(metrics?.rentalFleet ?? 0)} · ${t("Dealer Stock")} ${formatNumber(metrics?.dealerStock ?? 0)}`}
               icon={Car}
+              onSelect={() => showTab("vehicles", [])}
             />
             <MetricTile
               title={t("Active Repair Orders")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.openRepairOrders ?? 0)}</span>}
+              hint={shareOfTotal(metrics?.openRepairOrders ?? 0, repairOrders.length)}
+              chart={<DotGrid filled={metrics?.openRepairOrders ?? 0} total={repairOrders.length} />}
               icon={Wrench}
+              onSelect={() => showTab("repair-orders", [{ id: "status", value: OPEN_REPAIR_STATUSES }])}
             />
             <MetricTile
               title={t("Upcoming This Week")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.upcomingThisWeek ?? 0)}</span>}
+              hint={t("This week")}
+              chart={<DayBars values={week.perDay} current={week.today} />}
               icon={CalendarGlyph}
+              onSelect={() => showTab("appointments", [])}
             />
             <MetricTile
               title={t("Listings Available")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.listingsAvailable ?? 0)}</span>}
+              hint={shareOfTotal(metrics?.listingsAvailable ?? 0, listings.length)}
+              chart={<DotGrid filled={metrics?.listingsAvailable ?? 0} total={listings.length} />}
               icon={Tag}
+              onSelect={() => showTab("listings", [{ id: "listingStatus", value: ["available"] }])}
             />
           </div>
         }
@@ -307,7 +346,7 @@ const VehiclesService = () => {
             {hasResolved && vehicles.length === 0 ? (
               zeroState(t("No vehicles yet"), t("Add your first vehicle to start tracking service history."), "vehicles")
             ) : (
-              <VehiclesTable vehicles={vehicles} customers={customers} onEdit={openEditVehicle} />
+              <VehiclesTable vehicles={vehicles} customers={customers} onEdit={openEditVehicle} filterRequest={requested("vehicles")} />
             )}
           </TabsContent>
           <TabsContent value="repair-orders" className="space-y-4">
@@ -324,6 +363,7 @@ const VehiclesService = () => {
                 vehicles={vehicles}
                 onEdit={openEditRepairOrder}
                 onSendForInvoicing={(order) => setInvoicingRepairOrder(order)}
+                filterRequest={requested("repair-orders")}
               />
             )}
           </TabsContent>
@@ -371,6 +411,7 @@ const VehiclesService = () => {
                 vehicles={vehicles}
                 onEdit={openEditListing}
                 onMarkSold={(listing) => setMarkSoldListing(listing)}
+                filterRequest={requested("listings")}
               />
             )}
           </TabsContent>

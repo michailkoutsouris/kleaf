@@ -9,6 +9,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import { Pencil, Trash2 } from "@/components/ui/phosphor-icons";
 
@@ -48,6 +49,8 @@ interface VehiclesTableProps {
   customers: Customer[];
   onEdit: (vehicle: VehicleRecord) => void;
   onChanged?: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 const VehiclesTable = ({
@@ -55,6 +58,7 @@ const VehiclesTable = ({
   customers,
   onEdit,
   onChanged,
+  filterRequest,
 }: VehiclesTableProps) => {
   const navigate = useNavigate();
   const remove = useRowDelete<VehicleRecord>(
@@ -299,7 +303,7 @@ const VehiclesTable = ({
   return (
     <>
       <DataTable
-        table={table}
+        table={table} filterRequest={filterRequest}
         summaryLabel={t("Vehicles")}
         pendingRowIds={remove.pendingRowIds}
         onRowClick={(vehicle) =>

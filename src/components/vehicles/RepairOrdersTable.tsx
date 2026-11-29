@@ -8,6 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import { Invoice, Pencil, Trash2 } from "@/components/ui/phosphor-icons";
 
@@ -58,6 +59,8 @@ interface RepairOrdersTableProps {
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
   emptyLabel?: string;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 const RepairOrdersTable = ({
@@ -68,6 +71,7 @@ const RepairOrdersTable = ({
   onChanged,
   related = false,
   emptyLabel,
+  filterRequest,
 }: RepairOrdersTableProps) => {
   const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
@@ -333,7 +337,7 @@ const RepairOrdersTable = ({
   return (
     <>
       <DataTable
-        table={table}
+        table={table} filterRequest={filterRequest}
         summaryLabel={t("Repair Orders")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

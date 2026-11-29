@@ -8,6 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import {
   CheckCircle2,
@@ -46,6 +47,8 @@ import {
 interface PersonnelTableProps {
   personnel: Personnel[];
   onEdit: (personnel: Personnel) => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 const employmentTypes: PersonnelEmploymentType[] = [
@@ -82,6 +85,7 @@ const statusBadgeConfig: Record<
 const PersonnelTable = ({
   personnel,
   onEdit,
+  filterRequest,
 }: PersonnelTableProps) => {
   const { toast } = useToast();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -424,7 +428,7 @@ const PersonnelTable = ({
   return (
     <>
       <DataTable
-        table={table}
+        table={table} filterRequest={filterRequest}
         summaryLabel={t("Personnel").toLowerCase()}
         pendingRowIds={pendingRowIds}
       >

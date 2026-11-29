@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import {
   AlertCircle,
   CalendarClock,
@@ -18,11 +19,13 @@ import { Button } from "@/components/ui/button";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DayBars, ProgressRing } from "@/components/ui/metric-charts";
+import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { addDays, dailySeries } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatNumber } from "@/lib/formats";
+import { businessDate, businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/lib/official-job-titles";
@@ -36,10 +39,9 @@ import {
 import { api } from "@/lib/rpc-api";
 
 const calculatePersonnelMetrics = (personnel: Personnel[]): PersonnelMetrics => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const inThirtyDays = new Date(today);
-  inThirtyDays.setDate(inThirtyDays.getDate() + 30);
+  // Business dates: a contract ending today counts, whatever the computer's zone.
+  const today = businessToday();
+  const inThirtyDays = addDays(today, 30);
 
   return {
     totalPersonnel: personnel.length,
@@ -58,13 +60,8 @@ const calculatePersonnelMetrics = (personnel: Personnel[]): PersonnelMetrics => 
         .filter((department): department is string => Boolean(department)),
     ).size,
     contractsEndingSoon: personnel.filter((person) => {
-      if (!person.endDate) return false;
-      const endDate = new Date(person.endDate);
-      return (
-        !Number.isNaN(endDate.getTime()) &&
-        endDate >= today &&
-        endDate <= inThirtyDays
-      );
+      const endDate = person.endDate ? businessDate(person.endDate) : "";
+      return endDate !== "" && endDate >= today && endDate <= inThirtyDays;
     }).length,
   };
 };
@@ -101,11 +98,24 @@ const PersonnelService = () => {
     [personnelRows, personnelNameSort],
   );
 
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const metrics = useMemo(
     () => calculatePersonnelMetrics(personnel),
-    [personnel],
+    [personnel, businessTimeZone],
   );
   const hasResolvedPersonnelPage = personnelRows !== undefined;
+  // Contracts ending, a bar per day from today through the next 30 days.
+  const endingPerDay = useMemo(
+    () => dailySeries(personnel, (person) => person.endDate, undefined, 31, addDays(businessToday(), 30)),
+    [personnel, businessTimeZone],
+  );
+  const [tab, setTab] = useState("team");
+  // A tile opens the team tab with the filters it stands for (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  const showTeam = (filters: ColumnFiltersState) => {
+    setTab("team");
+    setFilterRequest(filters);
+  };
 
   const handleAddPersonnel = (title?: OfficialJobTitle) => {
     setEditingPersonnel(undefined);
@@ -148,27 +158,36 @@ const PersonnelService = () => {
               title={t("Total Personnel")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalPersonnel)}</span>}
               icon={UsersRound}
+              onSelect={() => showTeam([])}
             />
             <MetricTile
               title={t("Active Personnel")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.activePersonnel)}</span>}
+              hint={shareOfTotal(metrics.activePersonnel, metrics.totalPersonnel)}
+              chart={<ProgressRing value={metrics.totalPersonnel ? metrics.activePersonnel / metrics.totalPersonnel : 0} />}
               icon={UserCheck}
+              onSelect={() => showTeam([{ id: "employment", value: ["active"] }])}
             />
             <MetricTile
               title={t("On Leave")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.onLeavePersonnel)}</span>}
+              hint={shareOfTotal(metrics.onLeavePersonnel, metrics.totalPersonnel)}
+              chart={<ProgressRing value={metrics.totalPersonnel ? metrics.onLeavePersonnel / metrics.totalPersonnel : 0} tone="muted" />}
               icon={CalendarClock}
+              onSelect={() => showTeam([{ id: "employment", value: ["on_leave"] }])}
             />
             <MetricTile
               title={t("Ending Soon")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.contractsEndingSoon)}</span>}
+              hint={t("Next 30 days")}
+              chart={<DayBars values={endingPerDay} current={0} />}
               icon={AlertCircle}
             />
           </div>
         }
       >
         {personnelServerError && personnel.length > 0 ? <StaleDataNotice /> : null}
-        <Tabs defaultValue="team" className="space-y-4">
+        <Tabs value={tab} onValueChange={setTab} className="space-y-4">
           <TabsList macroKeys>
             <TabsTrigger value="team">
               {t("Team")} ({personnel.length})
@@ -193,7 +212,7 @@ const PersonnelService = () => {
                 }
               />
             ) : (
-              <PersonnelTable personnel={personnel} onEdit={handleEditPersonnel} />
+              <PersonnelTable personnel={personnel} onEdit={handleEditPersonnel} filterRequest={filterRequest} />
             )}
           </TabsContent>
 
