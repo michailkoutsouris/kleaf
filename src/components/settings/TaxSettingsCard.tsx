@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "r
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Pencil, Plus, Save, X } from "@/components/ui/phosphor-icons";
@@ -188,12 +188,9 @@ function SwitchField({
   ...props
 }: { id: string; label: string; checked: boolean; disabled?: boolean; onCheckedChange: (checked: boolean) => void }) {
   return (
-    <Field className="flex items-center justify-between space-x-2">
-      <FieldLabel htmlFor={id} className="cursor-pointer">
-        {label}
-      </FieldLabel>
+    <FieldToggle htmlFor={id} label={label}>
       <Switch id={id} {...props} />
-    </Field>
+    </FieldToggle>
   );
 }
 
