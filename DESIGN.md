@@ -1,12 +1,13 @@
 # LM Korvin design system
 
-One system for the whole app: white surfaces on a cool canvas, hairlines in
-place of shadows, near-black text, and one accent. This file is what the
+One system for the whole app: white surfaces on a grey canvas, hairlines in
+place of shadows, near-black text, and one accent. Every neutral is a pure
+grey; the only colours are the accent and the status colours. This file is what the
 rollout is held to. The tokens are CSS variables in `src/index.css`; the
 primitives that use them are in `src/components/ui/` (`AGENTS.md`, "Shared UI
 primitives").
 
-Status: **shipped.** The shell (sidebar, top bar, frameless window), the
+Status: **shipped.** The shell (sidebar, page panel, frameless window), the
 gate, the motion system, the states of every shared primitive and every
 module are on the recipes below. Customers (list, dialog, detail page) is the
 reference implementation. New screens follow the checklists literally.
@@ -40,7 +41,8 @@ reference implementation. New screens follow the checklists literally.
   grows out of the control that opened it (`.korvin-pop`); a dialog arrives
   from the direction of what opened it and settles in the centre
   (`.korvin-dialog-pop` with `lib/opened-from.ts`); a page rises 6px into
-  place under a top bar that never moves.
+  place in a panel whose head never moves; scrolled, the head's band slides
+  away and its title shrinks into the pinned strip.
 - *Squash and stretch, exaggerated feedback*: a button gives under the
   pointer (scale 0.97 within 90ms). A row just added to a table is washed
   with the accent for a moment so the eye finds it (`.korvin-row-in`).
@@ -85,7 +87,8 @@ reference implementation. New screens follow the checklists literally.
   default location, the business country), and a dialog opens on the fields
   that matter with the rest below.
 - *Occam, aesthetic-usability*: no decoration that is not information; no
-  watermark icons, gradients or tinted panels.
+  watermark icons, gradients or tinted panels. The one exception is each
+  page's landscape behind its title ("The page image"), kept calm and faded.
 - *Peak-end*: a flow ends on a clear state: the dialog closes, the row
   appears highlighted and a toast names what was saved.
 
@@ -120,29 +123,35 @@ state.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--background` | `#f4f5f6` | `#101113` | The canvas: the window behind every page, the sidebar and the top bar |
-| `--card` | `#ffffff` | `#1c1d1f` | Surfaces: cards, tables, dialogs, the gate's form, the current sidebar item |
-| `--popover` | `#ffffff` | `#232529` | Menus, popovers |
-| `--secondary` | `#eeeff1` | `#2e3238` | Hover and selected fills, neutral chips, the table header tint, skeletons |
-| `--input` | `#ffffff` | `#17181a` | The fill of a control |
-| `--border` | `#e4e7ec` | `#2e3238` | The hairline: card edges, row dividers, separators |
-| `--border-strong` | `#d3d8df` | `#3f4550` | A control's edge (`border-input`), outline buttons |
-| `--foreground` | `#1c1d1f` | `#eeeff1` | Text and headings; the tooltip's fill |
-| `--secondary-foreground` | `#2e3238` | `#eeeff1` | Field labels, text on neutral fills |
-| `--muted-foreground` | `#636b79` | `#9aa3b1` | Secondary text, column headers, placeholders, every resting icon |
-| `--primary` / `--accent` | `#2468e8` | `#538bf3` | The accent: the primary button, links, focus, the active step |
-| `--primary-hover` | `#1754cf` | `#6e9ef7` | The primary button under the pointer; text on the accent wash |
-| `--primary-foreground` | `#ffffff` | `#101113` | Text on the accent |
-| `--accent-soft` | `#e4edff` | `#122649` | The accent wash: selected rows, the accent badge, a row just added |
-| `--destructive` | `#d32222` | `#ed5a5a` | Errors and destructive actions |
-| `--success` | `#147b3b` | `#2abb62` | Success figures and badges |
-| `--warning` | `#ce7f09` | `#f8ae1b` | Warning fills; warning text is `--warning-foreground` on `--warning-bg` |
-| `--overlay` | `#101113` | `#090a0b` | The dim behind a dialog (35% light, 70% dark) |
+| `--background` | `#f5f5f5` | `#1b1b1b` | The canvas: the window, the sidebar on it, the band around the page panel |
+| `--card` | `#ffffff` | `#222222` | Surfaces: the page panel, cards, tables, dialogs, the gate's form, the current sidebar item |
+| `--popover` | `#ffffff` | `#2a2a2a` | Menus, popovers |
+| `--secondary` | `#f0f0f0` | `#323232` | Hover and selected fills, neutral chips, the table header tint, skeletons |
+| `--input` | `#ffffff` | `#1d1d1d` | The fill of a control |
+| `--border` | `#e7e7e7` | `#323232` | The hairline: card edges, row dividers, separators |
+| `--border-strong` | `#d6d6d6` | `#424242` | A control's edge (`border-input`), outline buttons |
+| `--foreground` | `#1f1f1f` | `#dedede` | Text and headings; the tooltip's fill |
+| `--secondary-foreground` | `#363636` | `#d9d9d9` | Field labels, text on neutral fills |
+| `--muted-foreground` | `#6b6b6b` | `#9e9e9e` | Secondary text, column headers, placeholders, every resting icon |
+| `--primary` / `--accent` | `#2468e8` | `#5c8eeb` | The accent: the primary button, links, focus, the active step |
+| `--primary-hover` | `#1754cf` | `#74a0f1` | The primary button under the pointer; text on the accent wash |
+| `--primary-foreground` | `#ffffff` | `#1a1a1a` | Text on the accent |
+| `--accent-soft` | `#e4edff` | `#212f4a` | The accent wash: selected rows, the accent badge, a row just added |
+| `--destructive` | `#be2d2d` | `#db6666` | Errors, overdue, destructive actions |
+| `--success` | `#237044` | `#4ab577` | Paid, done: success figures and badges |
+| `--warning` | `#bc7915` | `#e0aa3e` | Warning fills; warning text is `--warning-foreground` on `--warning-bg` |
+| `--overlay` | `#121212` | `#0a0a0a` | The dim behind a dialog (35% light, 70% dark) |
 
-The reference cobalt is `#266df0`. The light token is two points deeper so
-link text keeps 4.5:1 on the canvas and white keeps it on the button. The grey
-of secondary text is a step deeper than the reference slate for the same
-reason. In the dark theme the accent is lighter and takes dark text.
+Every neutral (the first ten rows and `--overlay`) has 0% saturation: no
+slate, zinc or blue-grey anywhere, in tokens or hard-coded. The dark theme
+is calm on purpose: no pure black or white, text at 87% rather than 94%, and
+hairlines one step off the surface. The status colours are muted and appear
+only where a state needs them. The reference cobalt is `#266df0`; the light
+token is two points deeper so link text keeps 4.5:1 on the canvas and white
+keeps it on the button. In the dark theme the accent is lighter and takes
+dark text. Printed documents and PDFs (`InvoicePreview`, the quote and
+confirmation PDFs, `ReportPdf`) use the same pure greys in hex, since tokens
+do not reach paper.
 
 Semantic tones for a chip or an icon tile come from `ACTION_TONES`
 (`ui/actions-dialog.tsx`): `neutral`, `info`, `success`, `warning`, `danger`.
@@ -164,7 +173,7 @@ eyebrow.
 | Gate intro | 15px / 1.5 | 450 | The line under the gate title |
 | Detail heading | 22px / 1.25, -0.02em | 600 | A detail page's record name (`PageHeader` with breadcrumbs) |
 | Dialog title | 16px, -0.015em | 600 | `FormDialogShell` |
-| Page title | 15px / 20px, -0.015em | 600 | The top bar's h1 |
+| Page title | 22px / 28px, -0.02em | 600 | The page head's h1; drawn at 15px once the head has pinned |
 | Section and card title | 15px, -0.01em | 600 | `SectionHeader`, `CardTitle`; `FieldSection` is 13px |
 | Body | 14px / 1.45 | 450 | Paragraphs, inputs |
 | Control and label | 13px | 500 | Buttons, field labels, tabs, table cells and headers, sidebar links, breadcrumbs |
@@ -190,10 +199,13 @@ eyebrow.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--topbar-h` | 48px | The top bar, the sidebar's head and the gate's logo bar |
+| `--titlebar-h` | 48px | The sidebar's head row, the gate's logo bar, the window buttons |
 | `--sidebar-w` | 240px | The sidebar, open |
 | `--sidebar-rail-w` | 56px | The sidebar as an icon rail (80px on macOS, for the traffic lights) |
-| `--content-max` | 1600px | A page's width limit; the page is centred beyond it |
+| `--panel-inset` | 8px | The canvas around the page panel (top, right, bottom) |
+| `--page-head-h` | 88px | The page head at rest: a 40px band, then the title row |
+| `--page-strip-h` | 48px | The title row, and the strip it pins as when the page scrolls |
+| `--shell-chrome-h` | inset × 2 + head | What a frame sized to the window (the calendar) leaves for the shell |
 | `--content-narrow` | 896px | A settings or step-by-step page (`width="narrow"`) |
 | `--layout-pad` | 16-28px | The page's side padding, by window width |
 
@@ -201,8 +213,10 @@ The window is at least 960 by 600. From 1024px the sidebar is open or a rail
 as the person chose; below 1024px (the dev web build) it is always the rail.
 Content is fluid: metric tiles go 1, 2 then 4 across by the content's own
 width (container queries, `korvin-metric-grid`), a table scrolls sideways
-inside its frame with its actions pinned, and the top bar's title truncates
-before its actions do. At 1920px the page stops growing at 1600px.
+inside its frame with its actions pinned, and the head's title truncates
+before its actions do. A page uses the panel's full width at every size
+(tables, calendars, timelines, boards and charts need the room); only
+`width="narrow"` pages (Settings) keep to a readable column.
 
 ## Elevation
 
@@ -213,9 +227,8 @@ before its actions do. At 1920px the page stops growing at 1600px.
 | Floating | `shadow-lg` | Menus, popovers, date pickers |
 | Modal | `shadow-xl` | Dialogs, the gate card |
 
-Shadows are tinted blue-grey (`rgb(28 40 64 / …)`) at 4-18% in the light
-theme and plain black in the dark one, where the lighter surface carries the
-separation.
+Shadows are neutral black at 3-16% in the light theme and stronger in the
+dark one, where the lighter surface carries the separation.
 
 ## Motion
 
@@ -239,6 +252,8 @@ without asking:
 | Transition | Class | Built into | What it does |
 | --- | --- | --- | --- |
 | Page | `.korvin-page-in` | `PageTransition` (`ServicePageShell`) | Fades in and rises 6px, 220ms |
+| Head pinning | `.korvin-page-head[data-stuck]` | `Layout` | Once the band has scrolled away, the strip's frosted fill and hairline fade in and the title scales to 15px, 150ms |
+| Page image | `.korvin-page-image[data-shown]` | `PageImage` | Fades in once the picture has loaded, 220ms |
 | Popover, menu, select, tooltip | `.korvin-pop` | `PopoverContent`, `DropdownMenuContent`, `ContextMenuContent`, `SelectContent`, `TooltipContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
 | Dialog | `.korvin-dialog-pop` | `DialogContent`, `AlertDialogContent`, `ForceActionDialog` | Arrives from up to 36px toward what opened it, 220ms in, 150ms out |
 | Overlay | `.korvin-overlay` | every modal's dim (`DIALOG_OVERLAY_CLASS`) | Fades, 220ms in, 150ms out |
@@ -300,19 +315,20 @@ keyboard focus; gone on Escape, press, scroll and pointer-out.
 `Layout` (`src/components/Layout.tsx`) is mounted once above the routes.
 
 ```
-┌──────────┬─────────────────────────────────────────────────────┐
-│ ● ● ●  K │ ▢  Customers                    [Import] [+ Add] ─▢✕│  top bar, 48px: drags the window
-│ [Search] ├─────────────────────────────────────────────────────┤
-│ Dashboard│                                                     │
-│ Sales    │   page (max 1600px, centred)                        │
-│  Sales   │                                                     │
-│  …       │                                                     │
-│ Settings🔒│                                                     │
-└──────────┴─────────────────────────────────────────────────────┘
+ ● ● ●  K      ▢  ╭──────────────────────────────────────────────╮ ─ ▢ ✕  (Windows, Linux)
+ [Search    ⌘K]   │ ░░ landscape ░░                              │
+ Dashboard        │ ░ Customers ░░          [Import] [+ Add]     │  head: band + title row, drags the window
+ Sales            │ ░░░░░░░░                                     │
+  Sales           │ [tile]  [tile]  [tile]  [tile]               │
+  …               │ table, the panel's full width                │  the panel scrolls, not the window
+ Settings     🔒  ╰──────────────────────────────────────────────╯
 ```
 
-- **Sidebar** (240px, or a rail). Head: the logo, in the window's drag
-  region. Search (opens the command palette, Ctrl/Cmd+K). Then every module,
+- **Sidebar** (240px, or a rail). It has no fill and no edge: it sits on
+  the window's canvas. Head: the logo and, to its right, the button that
+  folds the sidebar to a rail (in the rail it sits under the logo, or under
+  the traffic lights on macOS); the head is in the window's drag region.
+  Search (opens the command palette, Ctrl/Cmd+K). Then every module,
   grouped (`src/lib/navigation.ts`): Dashboard; Sales (Sales, Invoicing,
   Quotes, Customers, CRM, Register Closure); Stock (Products & Services,
   Inventory); Purchasing (Suppliers & Orders); Schedule (Calendar,
@@ -325,46 +341,79 @@ keyboard focus; gone on Escape, press, scroll and pointer-out.
   links. As a rail, each link shows its icon, is named by `aria-label` and
   has a tooltip. Holding the master key shows the number that jumps to each
   of the first ten modules, in sidebar order.
-- **Top bar** (48px, sticky). The sidebar toggle; then the page's title (the
-  page's one `h1`) or, on a detail page, its breadcrumbs; then the page's
-  actions, primary last; then the window buttons where the OS draws none.
-  A page never renders its own title bar: `PageHeader` (through
-  `ServicePageShell`) hands the title over, and `useSetPageActions` the
-  actions.
+- **Page panel**. The page lives in a card-surface panel with a hairline
+  edge and 14px corners, inset 8px from the window's top, right and bottom
+  (`.korvin-shell-panel`, `[data-shell-scroll]`). The panel is the page's
+  scroll container (the window never scrolls); a new page starts at its
+  top. Its scrollbar starts under the pinned strip.
+- **Page head** (`.korvin-page-head`, the `<header>`). An 88px band whose
+  last 48px is the title row: the page's title (its one `h1`, 22px) or, on
+  a detail page, its breadcrumbs; then the page's actions, primary last.
+  The head is sticky with a negative top, so when the page scrolls the band
+  and the landscape go with it and the title row stays as a slim pinned
+  strip (a frosted card fill, a hairline under it, the title at 15px):
+  "shrink and stay". The tiles start 24px under the title row. A page never
+  renders its own title bar: `PageHeader` (through `ServicePageShell`) hands
+  the title over, and `useSetPageActions` the actions.
 - **Page**. `ServicePageShell` lays out a refresh error, the metric tiles
   and the content, in that order, and shows the skeleton or the failed-load
-  state instead when the page says so.
+  state instead when the page says so. It uses the panel's full width.
 
 There is no Operations card page: `/operations` redirects to the dashboard.
+
+### The page image
+
+Each module has a calm landscape at the top-left of the panel, behind the
+head (`PageImage`, `.korvin-page-image`). It is decorative (`alt=""`,
+`aria-hidden`), 62% of the panel wide and 352px tall, and a radial mask from
+the top-left corner dissolves it to nothing before its right and bottom
+edges, so it is gone well before the panel's middle. It shows at 60%
+opacity in the light theme and 32% in the dark one, so the title
+(foreground on the card colour showing through) stays clearly readable. It
+scrolls away with the band.
+
+The pictures are `public/page-images/<slug>.jpg`. The slug is the last part
+of the module's path (`pageImageSlug` in `src/lib/navigation.ts`, the one
+mapping from route to picture): `dashboard`, `sales`, `invoicing`,
+`quotes`, `customers`, `crm`, `register-closure`, `products-services`,
+`inventory`, `suppliers-orders`, `calendar`, `appointments`, `vehicles`,
+`accommodation`, `reports`, `history`, `personnel`, `locations`, and
+`settings` for `/settings/*`. A record's page uses its module's (a customer
+→ `customers`, a supplier → `suppliers-orders`, a vehicle → `vehicles`).
+The image stays invisible until it has loaded, so a missing file shows
+nothing, takes no space and moves nothing. A new picture is a JPEG of a
+quiet landscape, about 1600 by 900, with calm detail where the title sits.
 
 ### The window's title bar
 
 The window has no native frame on any OS (`desktop/window-chrome.ts`). The
-top bar, the sidebar's head and the gate's logo bar are `-webkit-app-region:
-drag` (`.korvin-drag`); every control inside them, and every layer that can
-open over them (dialogs, overlays, popovers, toasts, the tooltip), is
-`no-drag`, or the OS would take its clicks for a drag. Double-clicking the bar
-maximises as the OS does.
+sidebar's head, the page head and the canvas strip above the panel are
+`-webkit-app-region: drag` (`.korvin-drag`), as is the gate's logo bar;
+every control inside them, and every layer that can open over them
+(dialogs, overlays, popovers, toasts, the tooltip), is `no-drag`, or the OS
+would take its clicks for a drag. Double-clicking a bar maximises as the OS
+does.
 
 | | macOS | Windows | Linux |
 | --- | --- | --- | --- |
 | Frame | `titleBarStyle: "hidden"` | `frame: false` | `frame: false` |
-| Window buttons | The traffic lights, at 16,17 in the sidebar's head (the gate's logo bar when locked) | The top bar's own, far right: minimise, maximise or restore, close | As Windows |
-| Room left for them | 84px before the logo; the rail is 80px wide; none in full screen | None | None |
+| Window buttons | The traffic lights, at 16,17 in the sidebar's head (the gate's logo bar when locked) | The app's own, in the window's top-right corner over the panel, always in view: minimise, maximise or restore, close | As Windows |
+| Room left for them | 84px before the logo; the rail is 80px wide; none in full screen | The page head's row keeps 176px clear at its right end | As Windows |
 | Menu | The system menu bar | The menu button before the window buttons: New Window, Open Business File…, Lock, Quit, with their shortcuts | As Windows |
 | Close on hover | The OS's | Red (`#c42b1c`), white glyph | As Windows |
 
-The top bar's buttons (`WindowControls`) are 46 by 48px, named, focusable,
+The window buttons (`WindowControls`) are 46 by 48px, named, focusable,
 and carry a tooltip; maximise becomes Restore while the window is maximised
 or full screen. The menu button runs the application menu's own items
 (`korvin:menu-command`), so the keyboard shortcuts and the button can never
-drift apart. `KORVIN_WINDOW_CONTROLS=custom` draws the top bar's buttons on
+drift apart. `KORVIN_WINDOW_CONTROLS=custom` draws the app's own buttons on
 macOS, which is how the tests and screenshots reach them there. Windows and
 Linux are verified by reading and by that macOS run only: resizing from the
 edges, Aero Snap by dragging and by Win+arrows, the menu's accelerators
-without a menu bar and the red close hover still need a run on those
-systems (`docs/packaging-spike.md`). Hovering maximise does not open
-Windows 11's snap-layout flyout; that needs the OS's own button.
+without a menu bar, the red close hover and dragging the window by the
+pinned strip of a scrolled page still need a run on those systems
+(`docs/packaging-spike.md`). Hovering maximise does not open Windows 11's
+snap-layout flyout; that needs the OS's own button.
 
 ## The gate
 
@@ -412,7 +461,7 @@ Checklist:
 
 1. `ServicePageShell` gets `title` only: no `description`, no kicker, no
    accent. The title equals the sidebar label.
-2. Page actions go to the top bar through `useSetPageActions`: outline
+2. Page actions go to the page head through `useSetPageActions`: outline
    buttons first, the one primary (cobalt) button last, each with an icon.
    Nothing in the page repeats them.
 3. Metric tiles are optional, four at most, in `korvin-metric-grid`, with
@@ -512,12 +561,12 @@ Checklist:
 Checklist:
 
 1. `breadcrumbs` is a `Breadcrumbs` of two levels: the module (a link) and
-   the record. No "Operations" level. The top bar shows it; the record's
+   the record. No "Operations" level. The page head shows it; the record's
    heading stays in the page as the `h1`.
 2. The heading: `media` (an avatar or icon tile), `title` (the name, plus
    one status badge at most), `description` as `DetailFacts` (five facts at
    most: code, type, a date).
-3. Edit is the page's primary action in the top bar. Other actions are
+3. Edit is the page's primary action in the page head. Other actions are
    outline buttons before it.
 4. `metrics`: four tiles at most, across the page.
 5. Sections follow: related lists as tables (`DataTable hidePagination` for
@@ -617,9 +666,9 @@ The rollout removed these; review rejects them.
     `SectionHeader`; the eyebrow is for a table group label only.
 15. **A greeting or a sentence as the page title.** The title is the page's
     name; the dashboard's greeting is a section inside it.
-16. **In-page buttons that repeat a top-bar action**, and page actions built
-    as a row of same-weight buttons. One primary, the rest outline, all in
-    the top bar.
+16. **In-page buttons that repeat a page-head action**, and page actions
+    built as a row of same-weight buttons. One primary, the rest outline,
+    all in the page head.
 17. **Status drawn with palette colours.** Use `Badge` variants and
     `ACTION_TONES`.
 
@@ -644,7 +693,13 @@ The rollout removed these; review rejects them.
 - Don't round a control more than 10px or a card more than 14px.
 - Don't set body text at weight 400 or track it wider than 0.
 - Don't put running text on a photograph: only the gate's title and its one
-  line of intro, over the shade.
+  line of intro, over the shade, and a page's title over its faded
+  landscape.
+- Don't cap a page's width or centre it in the panel; only `width="narrow"`
+  pages keep a column.
 - Don't load a font, image or icon from the network: everything ships in the app.
 - Don't mark anything over the title bar as draggable, and don't leave a
   layer that opens over it without `no-drag`.
+- Don't scroll the window or listen to its scroll: the page panel
+  (`[data-shell-scroll]`) is what scrolls. Something sticky under the head
+  sticks at `top: var(--page-strip-h)`.

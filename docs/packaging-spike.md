@@ -423,17 +423,21 @@ while it derived the key drops the key and answers `LOCKED`
   both zips and `latest.yml` names an installer for both (#66).
 - **Frameless window: Windows and Linux not yet run.** The window has no
   native frame on any OS (`desktop/window-chrome.ts`); on Windows and Linux
-  the app's top bar draws minimise, maximise and close and a menu button.
+  the app draws minimise, maximise and close and a menu button in the
+  window's top-right corner.
   `desktop/e2e/window-chrome.spec.ts` drives those buttons on macOS
   (`KORVIN_WINDOW_CONTROLS=custom`) and checks the drag regions everywhere,
   but nothing has run on a Windows or Linux machine since the change. To check
   there, by hand: the window resizes from every edge and corner; dragging the
-  top bar moves it and double-clicking maximises; Aero Snap (drag to an edge,
+  page head (at rest and as the pinned strip of a scrolled page), the
+  sidebar's head or the canvas above the panel moves it and double-clicking
+  maximises; clicks on content just under the pinned strip are not taken as
+  drags; Aero Snap (drag to an edge,
   Win+arrows) and the tiling shortcuts of GNOME and KDE work; Ctrl+N, Ctrl+O,
   Ctrl+L and Ctrl+Q work with no menu bar on screen; the close button turns
   red under the pointer and the three buttons follow the theme; the taskbar
   shows the app's icon and name. Windows 11's snap-layout flyout does not
-  open from the top bar's maximise button, which only the OS's own button
+  open from the app's maximise button, which only the OS's own button
   can do.
 
 ## Reproduce locally (macOS)
