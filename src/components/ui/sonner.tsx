@@ -11,7 +11,7 @@ type ToasterProps = React.ComponentProps<typeof Sonner>;
  * `toast(...)` call (the `useToast` hook in `@/hooks/use-toast` forwards into
  * it). Configured per the project notification spec:
  *
- *   - top-right of the viewport, just below the page head's strip.
+ *   - top-right of the viewport, just below the page head's title row at rest, so a toast that stays (Restart to update) never covers the page's actions.
  *   - `expand={false}` so the stack is compact by default and expands on
  *     hover (Sonner's built-in stack-and-hover-expand behaviour).
  *   - durations are set per toast in `@/hooks/use-toast` (confirmations fade,
@@ -40,11 +40,11 @@ const SonnerToaster = ({ ...props }: ToasterProps) => {
         visibleToasts={9}
         closeButton
         offset={{
-          top: showDismissAll ? "calc(var(--panel-inset) + var(--page-strip-h) + 3.5rem)" : "calc(var(--panel-inset) + var(--page-strip-h) + 0.75rem)",
+          top: showDismissAll ? "calc(var(--panel-inset) + var(--page-head-h) + 3.5rem)" : "calc(var(--panel-inset) + var(--page-head-h) + 0.75rem)",
           right: "var(--layout-pad)",
         }}
         mobileOffset={{
-          top: showDismissAll ? "calc(var(--panel-inset) + var(--page-strip-h) + 3.5rem)" : "calc(var(--panel-inset) + var(--page-strip-h) + 0.75rem)",
+          top: showDismissAll ? "calc(var(--panel-inset) + var(--page-head-h) + 3.5rem)" : "calc(var(--panel-inset) + var(--page-head-h) + 0.75rem)",
           right: "var(--layout-pad)",
         }}
         gap={10}
@@ -101,7 +101,7 @@ const SonnerToaster = ({ ...props }: ToasterProps) => {
           // `pointer-events-auto` + `z-[101]` for the same reasons the toasts
           // need them: clickable above a modal dialog's `body{pointer-events:none}`
           // and painting above the toast stack (`z-100`).
-          className="pointer-events-auto korvin-no-drag fixed right-[var(--layout-pad)] top-[calc(var(--panel-inset)+var(--page-strip-h)+0.75rem)] z-[101] inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground shadow-lg transition-colors duration-fast ease-korvin hover:bg-secondary"
+          className="pointer-events-auto korvin-no-drag fixed right-[var(--layout-pad)] top-[calc(var(--panel-inset)+var(--page-head-h)+0.75rem)] z-[101] inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground shadow-lg transition-colors duration-fast ease-korvin hover:bg-secondary"
         >
           <X className="h-3.5 w-3.5" />
           <span>

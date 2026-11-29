@@ -262,7 +262,7 @@ without asking:
 | Row added | `.korvin-row-in` | `DataTable` (tables with `getRowId`) | An accent wash that drains in 1.2s |
 | Row leaving | `tr[data-row-pending]` | `DataTable pendingRowIds` | Dims to 40% and stops taking clicks at once |
 | Press | `active:scale-[0.97]` | `Button` | Gives under the pointer, 90ms |
-| Toast | Sonner's own | `SonnerToaster` | Slides in from the top-right, stacks, fades out |
+| Toast | Sonner's own | `SonnerToaster` | Slides in from the top-right, under the page head's title row (never over its actions), stacks, fades out |
 | Skeleton | `.korvin-skeleton` | `Skeleton` and the skeleton set | A slow sheen, 1.6s |
 | Collapse in place | `CollapsibleRegion` | card details, the toolbar's search | Height and opacity, 200ms |
 | Icon tilt | `.korvin-animated-icon` | `AnimatedIcon` | One tilt after 150ms of hover |
