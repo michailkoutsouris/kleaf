@@ -19,7 +19,7 @@ recipes); `AGENTS.md`, "Shared UI primitives", lists each pattern's one home.
 - Actions: `button.tsx` (states, `loading`, tooltip), `dropdown-menu.tsx`, `command.tsx`
 - Feedback: `sonner.tsx` (toasts), `alert.tsx`, `skeleton.tsx`, `badge.tsx`, `state.tsx`, `tooltip-layer.tsx`
 - Overlays: `dialog.tsx`, `form-dialog-shell.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `popover.tsx`, `tooltip.tsx`
-- Data display: `table.tsx`, `data-table/`, `data-table-state.tsx`, `metric-tile.tsx`, `card.tsx`
+- Data display: `table.tsx`, `data-table/`, `data-table-state.tsx`, `metric-tile.tsx` (+ `metric-charts.tsx`), `card.tsx`
 
 ## Usage notes
 
