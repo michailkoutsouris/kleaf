@@ -52,12 +52,12 @@ export { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "./idle-periods
 /**
  * The window has no native title bar (desktop/window-chrome.ts). `controls`
  * says who draws minimise, maximise and close: "native" is macOS and its
- * traffic lights, "custom" the app's top bar (Windows and Linux).
+ * traffic lights, "custom" the app's own, top-right (Windows and Linux).
  */
 export type WindowChrome = { platform: string; controls: "native" | "custom" };
 export type WindowCommand = "minimize" | "toggle-maximize" | "close";
 export type WindowState = { maximized: boolean; fullScreen: boolean };
-/** The application menu's commands the top bar offers where the OS shows no menu bar. */
+/** The application menu's commands the app offers where the OS shows no menu bar. */
 export type MenuCommand = "new-window" | "open-business-file" | "lock" | "quit" | "zoom-in" | "zoom-out" | "reset-zoom" | "toggle-full-screen";
 
 export type KorvinDesktop = {

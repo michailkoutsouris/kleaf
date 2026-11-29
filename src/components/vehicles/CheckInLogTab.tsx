@@ -94,7 +94,7 @@ export function CheckInLogTab({
   checkInOpen: dialogOpen,
   onCheckInOpenChange: setDialogOpen,
 }: {
-  /** The "Check in a vehicle" dialog: the page's top bar opens it. */
+  /** The "Check in a vehicle" dialog: the page head opens it. */
   checkInOpen: boolean;
   onCheckInOpenChange: (open: boolean) => void;
 }) {

@@ -13,6 +13,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import BrandLogo from "@/components/BrandLogo";
 import CommandPalette from "@/components/CommandPalette";
+import { PageImage } from "@/components/PageImage";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { hasTrafficLights, useWindowState, WindowControls } from "@/components/desktop/WindowControls";
 import { AnimatedIcon } from "@/components/ui/animated-action-icon";
@@ -38,20 +39,31 @@ import {
   navKeyLabelForIndex,
   tabIndexFromCode,
 } from "@/lib/keyboard-macros";
-import { DASHBOARD_PATH, NAV_GROUPS, NAV_MODULES, isNavItemActive, type NavGroup, type NavItem } from "@/lib/navigation";
+import {
+  DASHBOARD_PATH,
+  NAV_GROUPS,
+  NAV_MODULES,
+  isNavItemActive,
+  pageImageSlug,
+  type NavGroup,
+  type NavItem,
+} from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 /**
- * The app shell: the sidebar, the top bar and the page.
+ * The app shell: the sidebar on the window's canvas, and the page in a panel.
  *
  * - The sidebar lists every module, grouped (lib/navigation.ts), so any screen
- *   is one click away. It folds to an icon rail, by the person's choice or on a
- *   window too narrow for it. A group folds to its heading; folded, it still
- *   shows the page you are on.
- * - The top bar is the window's title bar (the window has no native frame): it
- *   carries the page's title (the h1) or a detail page's breadcrumbs, the
- *   page-level actions and, on Windows and Linux, the window buttons. Pages
- *   hand those over through `PageHeader` and `useSetPageActions`.
+ *   is one click away. It folds to an icon rail, by the person's choice (the
+ *   button beside the logo) or on a window too narrow for it. A group folds to
+ *   its heading; folded, it still shows the page you are on.
+ * - The panel is the page's own scroll container. Its head carries the page's
+ *   title (the h1) or a detail page's breadcrumbs and the page-level actions,
+ *   over the page's landscape (PageImage); scrolled, the head pins as a slim
+ *   strip. Pages hand title and actions over through `PageHeader` and
+ *   `useSetPageActions`.
+ * - The window has no native frame: the sidebar's head and the panel's head
+ *   drag it, and on Windows and Linux the window buttons sit top-right.
  *
  * Layout sits above the routes (App.tsx), so it stays mounted across
  * navigation. `children` is for tests that render it without a router outlet.
@@ -449,11 +461,26 @@ const Layout = ({ children }: LayoutProps) => {
     };
   }, [masterKey]);
 
+  // The panel's head pins once the band above the title has scrolled away.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLElement>(null);
+  const [stuck, setStuck] = useState(false);
+  const updateStuck = useCallback(() => {
+    const panel = panelRef.current;
+    const head = headRef.current;
+    const row = head?.querySelector<HTMLElement>("[data-page-head-row]");
+    if (!panel || !head || !row) return;
+    setStuck(panel.scrollTop > 0 && panel.scrollTop >= head.offsetHeight - row.offsetHeight);
+  }, []);
+
   // Layout stays mounted across navigation, so the palette is closed by hand,
-  // and the sidebar is scrolled to the page you are on if a short window hid it.
+  // a new page starts at its top, and the sidebar is scrolled to the page you
+  // are on if a short window hid it.
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
     setCommandPaletteOpen(false);
+    panelRef.current?.scrollTo?.(0, 0);
+    setStuck(false);
     navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
   }, [location.pathname]);
 
@@ -464,9 +491,27 @@ const Layout = ({ children }: LayoutProps) => {
   const searchKeys = desktop?.windowChrome.platform === "darwin" ? "⌘K" : "Ctrl+K";
   // On macOS the rail is wide enough to hold the traffic lights.
   const sidebarWidth = rail ? (trafficLights ? "5rem" : "var(--sidebar-rail-w)") : "var(--sidebar-w)";
+  const imageSlug = pageImageSlug(location.pathname);
+
+  const collapseButton = (
+    <Button
+      variant="ghost"
+      size="icon"
+      data-icon-target="true"
+      data-sidebar-toggle
+      className="shrink-0 text-muted-foreground hover:text-foreground"
+      onClick={() => setSidebarCollapsed((current) => !current)}
+      // A narrow window keeps the rail whatever the choice.
+      disabled={narrow}
+      aria-expanded={!rail}
+      aria-label={rail ? t("Expand sidebar") : t("Collapse sidebar")}
+    >
+      <AnimatedIcon icon={rail ? PanelLeftOpen : PanelLeftClose} className="size-4" />
+    </Button>
+  );
 
   return (
-    <div className="min-h-screen text-foreground" style={{ "--shell-sidebar-w": sidebarWidth } as CSSProperties}>
+    <div className="h-dvh overflow-hidden text-foreground" style={{ "--shell-sidebar-w": sidebarWidth } as CSSProperties}>
       <a
         href="#main"
         className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-2 focus-visible:top-2 focus-visible:z-[60] focus-visible:rounded-md focus-visible:bg-card focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:shadow-lg"
@@ -474,28 +519,38 @@ const Layout = ({ children }: LayoutProps) => {
         {t("Skip to content")}
       </a>
 
-      {/* ── Sidebar ───────────────────────────────────────────────── */}
+      {/* The canvas above the panel drags the window too. */}
+      <div aria-hidden="true" className="korvin-drag fixed inset-x-0 top-0 h-[var(--panel-inset)]" />
+
+      {/* ── Sidebar: on the window's canvas, no fill and no edge ───────── */}
       <aside
         data-desktop-sidebar
         data-state={rail ? "rail" : "open"}
-        className="fixed inset-y-0 left-0 z-40 flex w-[var(--shell-sidebar-w)] flex-col border-r border-border bg-background transition-[width] duration-slow ease-korvin-in-out"
+        className="fixed inset-y-0 left-0 z-40 flex w-[var(--shell-sidebar-w)] flex-col transition-[width] duration-slow ease-korvin-in-out"
       >
-        {/* The head is part of the window's title bar: it drags the window and,
-            on macOS, leaves the traffic lights their corner. */}
+        {/* The head is part of the window's title bar: it drags the window,
+            leaves the traffic lights their corner on macOS, and holds the
+            sidebar's own fold button (beside the logo, or under it in the rail). */}
         <div
           data-sidebar-section="brand"
-          className={cn(
-            "korvin-drag flex h-[var(--topbar-h)] shrink-0 items-center",
-            rail ? "justify-center" : "px-3.5",
-            trafficLights && !rail && "pl-[5.25rem]",
-          )}
+          className={cn("korvin-drag flex shrink-0 flex-col", rail ? "items-center pb-2" : "")}
         >
-          {trafficLights && rail ? null : (
-            // Named by the logo's own text alternative.
-            <Link to={DASHBOARD_PATH} className="inline-flex items-center rounded-sm">
-              <BrandLogo compact={rail} className={rail ? "size-6" : "h-5"} />
-            </Link>
-          )}
+          <div
+            className={cn(
+              "flex h-[var(--titlebar-h)] w-full items-center",
+              rail ? "justify-center" : "gap-2 pl-3.5 pr-2",
+              trafficLights && !rail && "pl-[5.25rem]",
+            )}
+          >
+            {trafficLights && rail ? null : (
+              // Named by the logo's own text alternative.
+              <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm">
+                <BrandLogo compact={rail} className={rail ? "size-6" : "h-5"} />
+              </Link>
+            )}
+            {rail ? null : <div className="ml-auto">{collapseButton}</div>}
+          </div>
+          {rail ? collapseButton : null}
         </div>
 
         <div className={cn("shrink-0 pb-2", rail ? "flex justify-center" : "px-2")}>
@@ -542,7 +597,7 @@ const Layout = ({ children }: LayoutProps) => {
           </VerticalScrollFades>
         </nav>
 
-        <div className={cn("flex shrink-0 gap-1 border-t border-border p-2", rail ? "flex-col items-center" : "items-center")}>
+        <div className={cn("flex shrink-0 gap-1 p-2", rail ? "flex-col items-center" : "items-center")}>
           <SidebarUserPopup collapsed={rail} />
           {desktop ? (
             <Button
@@ -560,49 +615,51 @@ const Layout = ({ children }: LayoutProps) => {
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-col pl-[var(--shell-sidebar-w)] transition-[padding] duration-slow ease-korvin-in-out">
-        {/* ── Top bar: the window's title bar ───────────────────────── */}
-        <header className="korvin-drag sticky top-0 z-30 flex h-[var(--topbar-h)] shrink-0 items-center gap-2 border-b border-border bg-background/85 pl-2 backdrop-blur">
-          <Button
-            variant="ghost"
-            size="icon"
-            data-icon-target="true"
-            className="shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={() => setSidebarCollapsed((current) => !current)}
-            // A narrow window keeps the rail whatever the choice.
-            disabled={narrow}
-            aria-expanded={!rail}
-            aria-label={rail ? t("Expand sidebar") : t("Collapse sidebar")}
-          >
-            <AnimatedIcon icon={rail ? PanelLeftOpen : PanelLeftClose} className="size-4" />
-          </Button>
+      {/* ── The page panel: its own scroll container ───────────────────── */}
+      <div className="h-full py-[var(--panel-inset)] pl-[var(--shell-sidebar-w)] pr-[var(--panel-inset)] transition-[padding] duration-slow ease-korvin-in-out">
+        <div
+          ref={panelRef}
+          data-shell-scroll
+          onScroll={updateStuck}
+          className="korvin-shell-panel relative isolate h-full overflow-y-auto rounded-xl border border-border bg-card"
+        >
+          {imageSlug ? <PageImage key={imageSlug} slug={imageSlug} /> : null}
 
-          <div className="flex min-w-0 flex-1 items-center">
-            {heading?.breadcrumbs ?? (heading ? <h1 className="korvin-topbar-title">{heading.title}</h1> : null)}
-          </div>
-
-          {pageActions ? (
+          {/* The head drags the window; it pins as a slim strip once the band above the title has scrolled away. */}
+          <header ref={headRef} data-stuck={stuck ? "" : undefined} className="korvin-drag korvin-page-head">
             <div
-              data-page-actions
+              data-page-head-row
               className={cn(
-                // Every action is one control height, whatever size its page gave it.
-                "flex shrink-0 items-center gap-2 [&_button]:h-[var(--control-h)] [&_button]:shrink-0 [&_button_svg]:shrink-0",
-                // Past --content-max the page is centred: its actions end where the page does
-                // (100% is the bar less its 0.5rem leading padding).
-                !ownWindowControls && "pr-[calc(max(0px,(100%_+_0.5rem_-_var(--content-max))/2)_+_var(--layout-pad))]",
+                "flex h-[var(--page-strip-h)] shrink-0 items-center gap-3 px-[var(--layout-pad)]",
+                // The window buttons sit over the panel's top-right corner.
+                ownWindowControls && "pr-[calc(11.5rem-var(--panel-inset))]",
               )}
             >
-              {pageActions}
-            </div>
-          ) : null}
-          <WindowControls />
-        </header>
+              <div className="flex min-w-0 flex-1 items-center">
+                {heading?.breadcrumbs ?? (heading ? <h1 className="korvin-page-title">{heading.title}</h1> : null)}
+              </div>
 
-        <main id="main" tabIndex={-1} className="flex-1 outline-none">
-          <div className="mx-auto w-full max-w-[var(--content-max)] px-[var(--layout-pad)] py-5">
+              {pageActions ? (
+                <div
+                  data-page-actions
+                  // Every action is one control height, whatever size its page gave it.
+                  className="flex shrink-0 items-center gap-2 [&_button]:h-[var(--control-h)] [&_button]:shrink-0 [&_button_svg]:shrink-0"
+                >
+                  {pageActions}
+                </div>
+              ) : null}
+            </div>
+          </header>
+
+          <main id="main" tabIndex={-1} className="px-[var(--layout-pad)] pb-8 pt-6 outline-none">
             <div className="korvin-shell-content w-full">{children ?? <Outlet />}</div>
-          </div>
-        </main>
+          </main>
+        </div>
+      </div>
+
+      {/* Windows and Linux: the window buttons, top-right over everything but a modal. */}
+      <div className="fixed right-0 top-0 z-30 flex">
+        <WindowControls />
       </div>
 
       <CommandPalette open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} />

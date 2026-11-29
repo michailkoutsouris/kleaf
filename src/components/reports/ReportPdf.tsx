@@ -22,12 +22,13 @@ Font.register({
   ],
 });
 
-const ACCENT = "#0d9488";
+// The app's one accent (cobalt, --accent in the light theme).
+const ACCENT = "#2468e8";
 const colors = {
-  text: "#111827",
-  muted: "#6b7280",
-  faint: "#f3f4f6",
-  track: "#f1f5f9",
+  text: "#171717",
+  muted: "#737373",
+  faint: "#f5f5f5",
+  track: "#f0f0f0",
 };
 
 const styles = StyleSheet.create({

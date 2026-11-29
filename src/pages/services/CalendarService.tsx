@@ -394,10 +394,10 @@ const CalendarService = () => {
 
   const visibleCount = visibleEvents.length;
 
-  // The time views' recipe (DESIGN.md): title and actions in the top bar, one
+  // The time views' recipe (DESIGN.md): title and actions in the page head, one
   // toolbar (search, which calendars, display), then the calendar in its own
   // frame with the date and the view switch as its header. Drag across empty
-  // time to add an event; the top bar's Add Event does the same from the keyboard.
+  // time to add an event; the page head's Add Event does the same from the keyboard.
   return (
     <>
       <ServicePageShell

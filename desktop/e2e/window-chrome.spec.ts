@@ -1,8 +1,8 @@
-// The window has no native frame on any OS: the app's top bar (and the gate's
-// logo bar) is its title bar. macOS keeps its traffic lights; elsewhere the bar
-// draws minimise, maximise and close and offers the application menu.
-// KORVIN_WINDOW_CONTROLS=custom draws those on macOS too, so they are tested
-// wherever the suite runs.
+// The window has no native frame on any OS: the sidebar's head and the page
+// panel's head (and the gate's logo bar) are its title bar. macOS keeps its
+// traffic lights; elsewhere the window draws minimise, maximise and close
+// top-right and offers the application menu. KORVIN_WINDOW_CONTROLS=custom
+// draws those on macOS too, so they are tested wherever the suite runs.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -51,7 +51,8 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   await createBusinessFile(app, page, join(space.dir, "Frameless.korvin"));
   expect(await appRegion(page, "header")).toBe("drag");
   expect(await appRegion(page, "[data-sidebar-section=brand]")).toBe("drag");
-  expect(await appRegion(page, "header button")).toBe("no-drag");
+  // The sidebar's fold button sits in its head, beside the logo, and takes its own clicks.
+  expect(await appRegion(page, "[data-sidebar-section=brand] [data-sidebar-toggle]")).toBe("no-drag");
 
   if (process.platform === "darwin") {
     // macOS draws the window buttons (its traffic lights) and keeps the menu bar.
@@ -68,7 +69,7 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   expect(await appRegion(page, ".korvin-overlay")).toBe("no-drag");
 });
 
-test("the top bar's own buttons minimise, maximise, restore and close the window, and its menu runs the application menu", async () => {
+test("the window's own buttons minimise, maximise, restore and close the window, and its menu runs the application menu", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData, { KORVIN_WINDOW_CONTROLS: "custom" }));
   const running = app;
@@ -84,8 +85,8 @@ test("the top bar's own buttons minimise, maximise, restore and close the window
 
   await createBusinessFile(running, page, join(space.dir, "Own Controls.korvin"));
 
-  // In the shell: the same buttons, in the top bar, each with a name.
-  const controls = page.locator("header [data-window-controls]");
+  // In the shell: the same buttons, top-right over the page panel, each with a name.
+  const controls = page.locator("[data-window-controls]");
   await expect(controls.getByRole("button")).toHaveCount(4);
   for (const name of ["Application menu", "Minimize", "Maximize", "Close window"]) {
     await expect(controls.getByRole("button", { name })).toBeVisible();
@@ -115,7 +116,7 @@ test("the top bar's own buttons minimise, maximise, restore and close the window
 
   // Close: the last window closing quits the app.
   const closed = new Promise<void>((resolve) => running.on("close", () => resolve()));
-  await page.locator("header [data-window-controls]").getByRole("button", { name: "Close window" }).click();
+  await controls.getByRole("button", { name: "Close window" }).click();
   await closed;
   app = undefined;
 });

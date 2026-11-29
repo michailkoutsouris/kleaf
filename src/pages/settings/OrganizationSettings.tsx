@@ -177,10 +177,12 @@ const OrganizationSettings = () => {
     const update = () => {
       const sections = [...document.querySelectorAll<HTMLElement>("[data-settings-group]")];
       if (!sections.length) return;
+      // The page scrolls in the shell's panel (the window itself outside the shell).
+      const root = groupBarRef.current?.closest<HTMLElement>("[data-shell-scroll]") ?? document.documentElement;
+      const viewBottom = root === document.documentElement ? window.innerHeight : root.getBoundingClientRect().bottom;
       const barBottom = groupBarRef.current?.getBoundingClientRect().bottom ?? 0;
-      const line = barBottom + (window.innerHeight - barBottom) / 3;
-      const root = document.documentElement;
-      const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= root.scrollHeight - 2;
+      const line = barBottom + (viewBottom - barBottom) / 3;
+      const atEnd = root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 2;
       let next = sections[0];
       for (const section of sections) if (section.getBoundingClientRect().top <= line) next = section;
       setCurrentGroup((atEnd ? sections[sections.length - 1] : next).id);
@@ -190,11 +192,12 @@ const OrganizationSettings = () => {
       frame = requestAnimationFrame(update);
     };
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
+    // Captured: a scroll event does not bubble, and the panel is what scrolls.
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", schedule);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", schedule, { capture: true });
       window.removeEventListener("resize", schedule);
     };
   }, []);
@@ -208,7 +211,7 @@ const OrganizationSettings = () => {
     id,
     "data-settings-group": true,
     tabIndex: -1,
-    className: "space-y-8 scroll-mt-[calc(var(--topbar-h)+3.5rem)] outline-none",
+    className: "space-y-8 scroll-mt-[calc(var(--page-strip-h)+3.5rem)] outline-none",
   });
 
   return (
@@ -216,7 +219,7 @@ const OrganizationSettings = () => {
       <nav
         ref={groupBarRef}
         aria-label={t("Settings sections")}
-        className="sticky top-[var(--topbar-h)] z-20 -mx-1 -mt-2 flex flex-wrap gap-1 bg-background/90 px-1 py-2 backdrop-blur"
+        className="sticky top-[var(--page-strip-h)] z-20 -mx-1 -mt-2 flex flex-wrap gap-1 bg-card/90 px-1 py-2 backdrop-blur"
       >
         {groups.map((group) => (
           <Button

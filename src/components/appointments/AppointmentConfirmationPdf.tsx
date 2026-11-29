@@ -14,13 +14,13 @@ Font.register({
 });
 
 const styles = StyleSheet.create({
-  page: { padding: 48, fontFamily: "Noto Sans", fontSize: 11, color: "#111827" },
+  page: { padding: 48, fontFamily: "Noto Sans", fontSize: 11, color: "#171717" },
   business: { fontSize: 12, fontWeight: 700, marginBottom: 24 },
   title: { fontSize: 18, fontWeight: 700, marginBottom: 16 },
   paragraph: { marginBottom: 10 },
-  details: { marginTop: 8, padding: 12, backgroundColor: "#f3f4f6", borderRadius: 4 },
+  details: { marginTop: 8, padding: 12, backgroundColor: "#f5f5f5", borderRadius: 4 },
   row: { flexDirection: "row", marginBottom: 4 },
-  label: { width: 140, color: "#6b7280" },
+  label: { width: 140, color: "#737373" },
   value: { flex: 1, fontWeight: 700 },
 });
 

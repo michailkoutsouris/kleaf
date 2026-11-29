@@ -270,7 +270,7 @@ const CustomerDetailPage = () => {
     setDialogOpen(false);
   };
 
-  // The page-level action sits in the top bar.
+  // The page-level action sits in the page head.
   useSetPageActions(
     customer ? (
       <>

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import Layout from "@/components/Layout";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageActionsProvider } from "@/context/PageActionsContext";
-import { NAV_MODULES } from "@/lib/navigation";
+import { NAV_MODULES, pageImageSlug } from "@/lib/navigation";
 
 const SIDEBAR_COLLAPSED_KEY = "korvin_sidebar_collapsed";
 const CLOSED_GROUPS_KEY = "korvin_nav_closed_groups";
@@ -123,7 +123,7 @@ describe("the shell's sidebar", () => {
   });
 });
 
-describe("the shell's top bar", () => {
+describe("the page panel's head", () => {
   it("shows a list page's title as the page's one h1", () => {
     renderShell("/operations/customers", <PageHeader title="Customers" />);
 
@@ -145,9 +145,68 @@ describe("the shell's top bar", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
+  it("pins as a slim strip once the page is scrolled, and lets go back at the top", () => {
+    const { container } = renderShell("/operations/customers", <PageHeader title="Customers" />);
+    const panel = container.querySelector<HTMLElement>("[data-shell-scroll]")!;
+    const head = screen.getByRole("banner");
+
+    expect(head).not.toHaveAttribute("data-stuck");
+    panel.scrollTop = 120;
+    fireEvent.scroll(panel);
+    expect(head).toHaveAttribute("data-stuck");
+    panel.scrollTop = 0;
+    fireEvent.scroll(panel);
+    expect(head).not.toHaveAttribute("data-stuck");
+  });
+
   it("has no window buttons of its own outside the desktop shell", () => {
     renderShell("/dashboard");
     expect(screen.queryByRole("button", { name: "Close window" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lock" })).not.toBeInTheDocument();
+  });
+});
+
+describe("the page's landscape", () => {
+  it("has one picture per module, a record's page using its module's", () => {
+    const slugs = [
+      ["/dashboard", "dashboard"],
+      ["/operations/sales", "sales"],
+      ["/operations/invoicing", "invoicing"],
+      ["/operations/quotes", "quotes"],
+      ["/operations/customers", "customers"],
+      ["/operations/crm", "crm"],
+      ["/operations/register-closure", "register-closure"],
+      ["/operations/products-services", "products-services"],
+      ["/operations/inventory", "inventory"],
+      ["/operations/suppliers-orders", "suppliers-orders"],
+      ["/operations/calendar", "calendar"],
+      ["/operations/appointments", "appointments"],
+      ["/operations/vehicles", "vehicles"],
+      ["/operations/accommodation", "accommodation"],
+      ["/operations/reports", "reports"],
+      ["/operations/history", "history"],
+      ["/operations/personnel", "personnel"],
+      ["/operations/locations", "locations"],
+      ["/settings/organization", "settings"],
+      ["/operations/customers/customer/42", "customers"],
+      ["/operations/suppliers-orders/supplier/SUP-1", "suppliers-orders"],
+      ["/operations/vehicles/vehicle/VEH-1", "vehicles"],
+      ["/operations/purchase-orders", "suppliers-orders"],
+      ["/nowhere", null],
+    ] as const;
+    for (const [path, slug] of slugs) expect(pageImageSlug(path)).toBe(slug);
+  });
+
+  it("stays invisible until its picture has loaded, so a missing one shows nothing", () => {
+    const { container } = renderShell("/operations/sales");
+    const image = container.querySelector<HTMLImageElement>("img[data-page-image]")!;
+
+    expect(image).toHaveAttribute("src", "/page-images/sales.jpg");
+    expect(image).toHaveAttribute("alt", "");
+    expect(image).not.toHaveAttribute("data-shown");
+    fireEvent.error(image);
+    expect(image).not.toHaveAttribute("data-shown");
+    fireEvent.load(image);
+    expect(image).toHaveAttribute("data-shown");
   });
 });

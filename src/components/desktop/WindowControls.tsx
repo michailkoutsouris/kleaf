@@ -1,6 +1,6 @@
 // The window has no native title bar (desktop/window-chrome.ts). Where the OS
-// draws no window buttons (Windows, Linux), the top bar and the gate's logo
-// bar show these: the application menu, which a frameless window has no menu
+// draws no window buttons (Windows, Linux), the shell (top-right, over the page
+// panel) and the gate's logo bar show these: the application menu, which a frameless window has no menu
 // bar for, then minimise, maximise or restore, and close. On macOS the traffic
 // lights and the system menu bar do the same job and this renders nothing.
 import { Fragment, useEffect, useState } from "react";

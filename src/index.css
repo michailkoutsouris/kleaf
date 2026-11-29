@@ -22,17 +22,18 @@
     --radius-lg: 0.75rem;
     --radius-xl: 0.875rem;
 
-    /* White surfaces on a cool canvas, separated by hairlines. */
-    --background: 210 10% 96.1%;
-    --foreground: 220 5% 11.6%;
+    /* White surfaces on a light grey canvas, separated by hairlines. Every
+       neutral is a pure grey (0% saturation); colour is the accent and status. */
+    --background: 0 0% 96%;
+    --foreground: 0 0% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 220 5% 11.6%;
+    --card-foreground: 0 0% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 5% 11.6%;
-    --secondary: 220 10% 93.9%;
-    --secondary-foreground: 216 10% 20%;
-    /* Slate, a step deeper than the reference so small text keeps AA on the canvas too. */
-    --muted-foreground: 216 10% 43%;
+    --popover-foreground: 0 0% 12%;
+    --secondary: 0 0% 94%;
+    --secondary-foreground: 0 0% 21%;
+    /* Deep enough that small text keeps AA on the canvas and on a hovered row. */
+    --muted-foreground: 0 0% 42%;
 
     /* The one accent: cobalt. A touch deeper than #266df0 so it reads as link
        text on the canvas and under white button text at AA. */
@@ -42,29 +43,30 @@
     --primary: var(--accent);
     --primary-foreground: var(--accent-foreground);
     --primary-hover: 220 80% 45%;
-    --destructive: 0 72% 48%;
+    /* Status colours, muted: they mark a state and nothing else. */
+    --destructive: 0 62% 46%;
     --destructive-foreground: 0 0% 100%;
-    --success: 143 72% 28%;
-    --warning: 36 92% 42%;
+    --success: 145 52% 29%;
+    --warning: 36 80% 41%;
     --danger: var(--destructive);
 
     --input: 0 0% 100%;
-    --border: 218 17% 91%;
-    --border-strong: 215 16% 85.1%;
+    --border: 0 0% 90.5%;
+    --border-strong: 0 0% 84%;
     --ring: var(--accent);
     --focus: var(--ring);
 
-    --overlay: 220 9% 6.9%;
+    --overlay: 0 0% 7%;
 
     /* Elevation is for things that float (menus, dialogs); surfaces at rest
-       get a hairline. Shadows are blue-tinted and faint, never neutral grey. */
-    --shadow-soft-sm: 0 1px 2px rgb(28 40 64 / 0.05);
+       get a hairline. Shadows are neutral and faint. */
+    --shadow-soft-sm: 0 1px 2px rgb(0 0 0 / 0.04);
     --shadow-soft:
-      0 2px 3px -2px rgb(28 40 64 / 0.1), 0 4px 6px -2px rgb(28 40 64 / 0.04);
+      0 2px 3px -2px rgb(0 0 0 / 0.08), 0 4px 6px -2px rgb(0 0 0 / 0.03);
     --shadow-soft-lg:
-      0 2px 6px rgb(28 40 64 / 0.06), 0 6px 20px -2px rgb(28 40 64 / 0.08);
+      0 2px 6px rgb(0 0 0 / 0.05), 0 6px 20px -2px rgb(0 0 0 / 0.07);
     --shadow-soft-xl:
-      0 4px 12px rgb(28 40 64 / 0.08), 0 24px 48px -12px rgb(28 40 64 / 0.18);
+      0 4px 12px rgb(0 0 0 / 0.07), 0 24px 48px -12px rgb(0 0 0 / 0.16);
 
     /* Motion. Durations: instant is press feedback, fast a hover or a small
        state change, med a surface arriving (popover, dialog, toast, page),
@@ -80,12 +82,19 @@
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
     --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
-    /* The shell: a 48px top bar (the window's title bar), a 240px sidebar that
-       folds to a rail, and content that is fluid up to 1600px. */
-    --topbar-h: 3rem;
+    /* The shell: a 240px sidebar that folds to a rail, on the window's canvas,
+       and the page in a rounded panel inset from the window's edges. The
+       panel's head is the page's title row (an 88px band at rest) that pins
+       as a 48px strip when the page scrolls. Pages use the panel's full width;
+       settings and step-by-step pages keep to a readable column. */
+    --titlebar-h: 3rem;
     --sidebar-w: 15rem;
     --sidebar-rail-w: 3.5rem;
-    --content-max: 100rem;
+    --panel-inset: 0.5rem;
+    --page-head-h: 5.5rem;
+    --page-strip-h: 3rem;
+    /* What the window spends above and below a page's content at rest. */
+    --shell-chrome-h: calc(2 * var(--panel-inset) + var(--page-head-h));
     --content-narrow: 56rem;
 
     /* Compact density on a 4px grid. */
@@ -97,16 +106,9 @@
     --table-cell-px: 0.75rem;
     --toolbar-gap: 0.5rem;
 
-    --warning-foreground: 32 80% 28%;
-    --warning-border: 40 82% 72%;
-    --warning-bg: 44 92% 95%;
-
-    --chart-1: 219 81% 52.5%;
-    --chart-2: 143 72% 31%;
-    --chart-3: 36 92% 42%;
-    --chart-4: 0 72% 50%;
-    --chart-5: 262 60% 52%;
-
+    --warning-foreground: 32 70% 28%;
+    --warning-border: 40 65% 74%;
+    --warning-bg: 44 75% 95%;
   }
 
   @media (max-width: 1023px) {
@@ -126,35 +128,36 @@
     --radius-xl: 0;
   }
 
+  /* Calm, low-contrast greys: no pure black or white, soft hairlines. */
   .dark {
-    --background: 220 9% 6.9%;
-    --foreground: 220 10% 93.9%;
-    --card: 220 5% 11.6%;
-    --card-foreground: 220 10% 93.9%;
-    --popover: 220 8% 14.9%;
-    --popover-foreground: 220 10% 93.9%;
-    --secondary: 216 10% 20%;
-    --secondary-foreground: 220 10% 93.9%;
-    --muted-foreground: 216 13% 65%;
+    --background: 0 0% 10.5%;
+    --foreground: 0 0% 87%;
+    --card: 0 0% 13.5%;
+    --card-foreground: 0 0% 87%;
+    --popover: 0 0% 16.5%;
+    --popover-foreground: 0 0% 87%;
+    --secondary: 0 0% 19.5%;
+    --secondary-foreground: 0 0% 85%;
+    --muted-foreground: 0 0% 62%;
 
     /* A lighter cobalt carries text on the dark surfaces; buttons filled
        with it take dark text. */
-    --accent: 219 87% 63.9%;
-    --accent-foreground: 220 9% 6.9%;
-    --accent-soft: 219 60% 18%;
-    --primary-hover: 219 90% 70%;
-    --destructive: 0 80% 64%;
-    --destructive-foreground: 220 9% 6.9%;
-    --success: 143 63% 45%;
-    --warning: 40 94% 54%;
+    --accent: 219 78% 64%;
+    --accent-foreground: 0 0% 10%;
+    --accent-soft: 219 38% 21%;
+    --primary-hover: 219 82% 70%;
+    --destructive: 0 62% 63%;
+    --destructive-foreground: 0 0% 10%;
+    --success: 145 42% 50%;
+    --warning: 40 72% 56%;
     --danger: var(--destructive);
 
-    --input: 220 6% 9.5%;
-    --border: 216 10% 20%;
-    --border-strong: 217 12% 28%;
+    --input: 0 0% 11.5%;
+    --border: 0 0% 19.5%;
+    --border-strong: 0 0% 26%;
     --ring: var(--accent);
 
-    --overlay: 220 9% 4%;
+    --overlay: 0 0% 4%;
 
     --shadow-soft-sm: 0 1px 2px rgb(0 0 0 / 0.3);
     --shadow-soft:
@@ -164,16 +167,9 @@
     --shadow-soft-xl:
       0 4px 12px rgb(0 0 0 / 0.4), 0 24px 56px -12px rgb(0 0 0 / 0.65);
 
-    --warning-foreground: 44 88% 78%;
-    --warning-border: 40 50% 22%;
-    --warning-bg: 40 40% 8%;
-
-    --chart-1: 219 87% 63.9%;
-    --chart-2: 143 63% 45%;
-    --chart-3: 40 94% 54%;
-    --chart-4: 0 78% 61%;
-    --chart-5: 262 60% 62%;
-
+    --warning-foreground: 44 70% 76%;
+    --warning-border: 40 35% 24%;
+    --warning-bg: 40 25% 11%;
   }
 
   html,
@@ -181,13 +177,6 @@
   #root {
     width: 100%;
     min-height: 100%;
-  }
-
-  /* In the app shell, a page long enough to scroll keeps the same width as one
-     that does not, so the content and top-bar actions never shift sideways
-     between pages. (The gate is full-bleed and has no scrollbar to reserve.) */
-  html:has(#main) {
-    scrollbar-gutter: stable;
   }
 
   body {
@@ -295,17 +284,18 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: hsl(var(--background));
+    background: transparent;
   }
 
+  /* The transparent border insets the thumb on whatever surface it scrolls. */
   ::-webkit-scrollbar-thumb {
-    border: 2px solid hsl(var(--background));
+    border: 2px solid transparent;
     border-radius: 999px;
-    background: hsl(var(--border-strong));
+    background: hsl(var(--border-strong)) padding-box;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.6);
+    background: hsl(var(--muted-foreground) / 0.6) padding-box;
   }
 
   /* During theme transition: fade scrollbar out so it doesn't snap.
@@ -331,13 +321,13 @@
     min-height: 100vh;
     flex-direction: column;
     padding: 0 0.5rem 0.5rem;
-    background: #0c0d0f;
+    background: #0d0d0d;
     color: #fff;
   }
 
   .korvin-gate-bar {
     display: flex;
-    height: var(--topbar-h);
+    height: var(--titlebar-h);
     flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
@@ -357,7 +347,7 @@
     flex: 1;
     overflow: hidden;
     border-radius: var(--radius-xl);
-    background: #15171a;
+    background: #171717;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
     isolation: isolate;
   }
@@ -382,15 +372,15 @@
     background:
       radial-gradient(
         ellipse 55% 80% at 50% 38%,
-        rgb(8 9 11 / 0.58),
-        rgb(8 9 11 / 0.14) 70%,
+        rgb(9 9 9 / 0.58),
+        rgb(9 9 9 / 0.14) 70%,
         transparent
       ),
       linear-gradient(
         180deg,
-        rgb(8 9 11 / 0.42),
-        rgb(8 9 11 / 0.22) 45%,
-        rgb(8 9 11 / 0.5)
+        rgb(9 9 9 / 0.42),
+        rgb(9 9 9 / 0.22) 45%,
+        rgb(9 9 9 / 0.5)
       );
   }
 
@@ -424,7 +414,7 @@
     line-height: 1.1;
     letter-spacing: -0.025em;
     text-wrap: balance;
-    text-shadow: 0 1px 18px rgb(8 9 11 / 0.45);
+    text-shadow: 0 1px 18px rgb(9 9 9 / 0.45);
   }
 
   /* The intro under the title: the only running text on the photograph, over
@@ -435,7 +425,7 @@
     font-size: 0.9375rem;
     line-height: 1.5;
     text-wrap: pretty;
-    text-shadow: 0 1px 12px rgb(8 9 11 / 0.7);
+    text-shadow: 0 1px 12px rgb(9 9 9 / 0.7);
   }
 
   .korvin-gate-card {
@@ -501,7 +491,7 @@
 
   /* A page's heading inside the page (a detail page's record name, or any
      page rendered outside the shell). In the shell, a list page's title is
-     the top bar's (.korvin-topbar-title). */
+     the panel head's (.korvin-page-title). */
   .korvin-header-title {
     font-family: var(--font-heading);
     font-size: 1.375rem;
@@ -511,19 +501,27 @@
     text-wrap: balance;
   }
 
-  .korvin-topbar-title {
+  /* The page's title in the panel head: 22px at rest, drawn at 15px once the
+     head has pinned as its slim strip (scaled, so the row never reflows). */
+  .korvin-page-title {
     min-width: 0;
     overflow: hidden;
-    font-size: 0.9375rem;
+    font-size: 1.375rem;
     font-weight: 600;
-    line-height: 1.25rem;
-    letter-spacing: -0.015em;
+    line-height: 1.75rem;
+    letter-spacing: -0.02em;
     text-overflow: ellipsis;
     white-space: nowrap;
+    transform-origin: left center;
+    transition: transform var(--dur-fast) var(--ease-out);
   }
 
-  /* Page widths: fluid up to --content-max; settings and step-by-step pages
-     keep to a readable column. */
+  .korvin-page-head[data-stuck] .korvin-page-title {
+    transform: scale(0.682);
+  }
+
+  /* Pages use the panel's full width (tables, calendars and boards need the
+     room); settings and step-by-step pages keep to a readable column. */
   .korvin-page[data-width="narrow"] {
     max-width: var(--content-narrow);
   }
@@ -800,6 +798,71 @@
   .korvin-shell-content {
     container-type: inline-size;
     container-name: shell;
+  }
+
+  /* ── The page panel (Layout) ─────────────────────────────────────────
+     The page's own scroll container, a card inset from the window. Its
+     scrollbar starts under the pinned strip, so the thumb never runs under
+     the strip or the window buttons. */
+  .korvin-shell-panel {
+    scrollbar-gutter: stable;
+  }
+
+  .korvin-shell-panel::-webkit-scrollbar-track {
+    margin-block: var(--page-strip-h) var(--radius-xl);
+  }
+
+  /* The panel's head: the page's title row at the bottom of an 88px band.
+     Sticky with a negative top, so the band scrolls away until only the row
+     is left, pinned as a slim strip with a frosted fill and a hairline. */
+  .korvin-page-head {
+    position: sticky;
+    top: calc(var(--page-strip-h) - var(--page-head-h));
+    z-index: 30;
+    display: flex;
+    height: var(--page-head-h);
+    flex-direction: column;
+    justify-content: flex-end;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .korvin-page-head[data-stuck] {
+    background-color: hsl(var(--card) / 0.86);
+    box-shadow: inset 0 -1px 0 hsl(var(--border));
+    backdrop-filter: blur(12px);
+  }
+
+  /* The page's landscape (PageImage), top-left behind the head. It fades out
+     toward the bottom-right well before the panel's corner, sits back further
+     in the dark theme, and is invisible until it has loaded, so a missing
+     picture shows nothing and moves nothing. */
+  .korvin-page-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: 62%;
+    height: 22rem;
+    object-fit: cover;
+    pointer-events: none;
+    opacity: 0;
+    mask-image: radial-gradient(
+      ellipse 100% 100% at 0 0,
+      #000 15%,
+      rgb(0 0 0 / 0.55) 50%,
+      transparent 100%
+    );
+    transition: opacity var(--dur-med) var(--ease-out);
+  }
+
+  .korvin-page-image[data-shown] {
+    opacity: 0.6;
+  }
+
+  .dark .korvin-page-image[data-shown] {
+    opacity: 0.32;
   }
 
   .korvin-metric-grid {
@@ -1122,10 +1185,11 @@ tr[data-row-pending="true"] {
 }
 
 /* ── The window's own title bar ──────────────────────────────────────── *
- * The window has no native frame: the top bar, the sidebar's head and   *
- * the gate's logo bar are what the person drags it by. Every control in *
- * them, and every layer that can open over them, opts back out, or the  *
- * OS would take its clicks as a drag.                                   */
+ * The window has no native frame: the sidebar's head, the page panel's  *
+ * head, the canvas above the panel and the gate's logo bar are what the *
+ * person drags it by. Every control in them, and every layer that can   *
+ * open over them, opts back out, or the OS would take its clicks as a   *
+ * drag.                                                                 */
 .korvin-drag {
   -webkit-app-region: drag;
 }
@@ -1154,7 +1218,7 @@ tr[data-row-pending="true"] {
 .korvin-window-control {
   display: inline-flex;
   width: 2.875rem;
-  height: var(--topbar-h);
+  height: var(--titlebar-h);
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -1411,7 +1475,7 @@ a:hover .korvin-animated-plus-mark {
 .korvin-calendar-frame {
   display: flex;
   flex-direction: column;
-  height: max(26rem, calc(100dvh - var(--topbar-h) - 7.25rem));
+  height: max(26rem, calc(100dvh - var(--shell-chrome-h) - 7.25rem));
   overflow: hidden;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-lg);
@@ -1866,7 +1930,7 @@ a:hover .korvin-animated-plus-mark {
 
 /* The grid scrolls inside its frame, so the staff names and the hours stay in sight. */
 .korvin-schedule-scroll {
-  max-height: max(24rem, calc(100dvh - var(--topbar-h) - 4.5rem));
+  max-height: max(24rem, calc(100dvh - var(--shell-chrome-h) - 4.5rem));
   overflow: auto;
 }
 

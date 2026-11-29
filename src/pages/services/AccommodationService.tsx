@@ -79,7 +79,7 @@ const AccommodationService = () => {
     </Button>,
   );
 
-  // The list recipe (DESIGN.md): title and action in the top bar, tiles, then
+  // The list recipe (DESIGN.md): title and action in the page head, tiles, then
   // the table with its own toolbar; each state has one home.
   return (
     <>

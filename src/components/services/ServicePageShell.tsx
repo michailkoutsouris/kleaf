@@ -12,16 +12,16 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /* ── THE page shell (DESIGN.md, "Recipes") ─────────────────────────────
-   Every module page is one of these. It hands the title to the top bar
+   Every module page is one of these. It hands the title to the page head
    and lays the page out in a fixed order: a refresh error, then the
    metric tiles, then the content. While the first load runs it shows
    the page's shape as a skeleton; a load that failed outright shows one
    message and a way to retry.
 
-   • A LIST page passes `title`: the top bar shows it as the h1. Its
-     primary action goes to the top bar through `useSetPageActions`.
-   • A DETAIL page also passes `breadcrumbs` (`<Breadcrumbs>`): the top
-     bar shows the trail and the record's heading stays in the page, with
+   • A LIST page passes `title`: the page head shows it as the h1. Its
+     primary action goes to the head through `useSetPageActions`.
+   • A DETAIL page also passes `breadcrumbs` (`<Breadcrumbs>`): the head
+     shows the trail and the record's heading stays in the page, with
      `media` (its avatar) beside it and `description` (`<DetailFacts>`,
      one line of key facts) under it.
    • `width="narrow"` keeps a settings or step-by-step page to a readable
@@ -33,7 +33,7 @@ interface ServicePageShellProps {
   description?: ReactNode;
   /** In-page actions beside a detail page's heading. */
   actions?: ReactNode;
-  /** A detail page's trail, shown in the top bar. */
+  /** A detail page's trail, shown in the page head. */
   breadcrumbs?: ReactNode;
   /** A detail page's avatar or icon tile, beside its heading. */
   media?: ReactNode;

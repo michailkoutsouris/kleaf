@@ -15,7 +15,6 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import { ScrollToTop } from "./components/ScrollToTop";
 import { RouteInteractionGuard } from "@/components/RouteInteractionGuard";
 import Layout from "@/components/Layout";
 import { useFormatLocale } from "@/lib/formats";
@@ -317,7 +316,6 @@ const PreferenceAwareAppShell = () => {
       <RpcConflictDialog />
       <AppErrorBoundary>
         <PageActionsProvider>
-          <ScrollToTop />
           <RouteInteractionGuard />
           <AppRoutes />
         </PageActionsProvider>

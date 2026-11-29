@@ -2,16 +2,16 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 /**
- * What a page hands to the shell's top bar: its heading (the title, or a
+ * What a page hands to the shell's page head (the panel's title row): its heading (the title, or a
  * detail page's breadcrumbs) and its page-level actions.
  *
  * Pages call `useSetPageHeading(...)` (through `PageHeader` or
  * `ServicePageShell`, never directly) and `useSetPageActions(<JSX>)`; Layout
  * reads both. Setter and value live in separate contexts, so a page, which
- * only consumes the stable setters, never re-renders when the top bar does.
+ * only consumes the stable setters, never re-renders when the head does.
  */
 
-/** A list page's title is the top bar's h1; a detail page shows its breadcrumbs there and keeps its own heading. */
+/** A list page's title is the head's h1; a detail page shows its breadcrumbs there and keeps its own heading. */
 export type PageHeading = { title: ReactNode; breadcrumbs?: ReactNode };
 
 const SetPageActionsContext = createContext<(actions: ReactNode) => void>(
@@ -44,7 +44,7 @@ export const PageActionsProvider = ({ children }: { children: ReactNode }) => {
 };
 
 /**
- * Register page-level actions to display in the top bar. Actions are cleared
+ * Register page-level actions to display in the page head. Actions are cleared
  * when the component unmounts.
  */
 export const useSetPageActions = (actions: ReactNode) => {
@@ -64,7 +64,7 @@ export const usePageActions = (): ReactNode => {
 };
 
 /**
- * Hands the page's heading to the top bar. Returns whether a shell took it:
+ * Hands the page's heading to the page head. Returns whether a shell took it:
  * false means the page must draw the heading itself.
  */
 export const useSetPageHeading = (

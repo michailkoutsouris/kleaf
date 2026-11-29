@@ -2781,7 +2781,7 @@ export const fr: Record<string, string> = {
   "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.": "Les factures et les reçus impriment ce compte et la référence de paiement RF du document, pour les clients qui paient par virement.",
   "The account customers pay into.": "Le compte sur lequel les clients paient.",
 
-  // The shell: sidebar groups, the top bar and the window's own title bar.
+  // The shell: sidebar groups, the page head and the window's own title bar.
   "Purchasing": "Achats",
   "Workshop": "Atelier",
   "Stays": "Séjours",

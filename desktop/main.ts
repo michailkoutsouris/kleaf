@@ -336,7 +336,7 @@ function createUpdater() {
 
 let updates: ReturnType<typeof createUpdates>;
 
-/** Who draws minimise, maximise and close: macOS, or the app's top bar (window-chrome.ts). */
+/** Who draws minimise, maximise and close: macOS, or the app itself (window-chrome.ts). */
 const WINDOW_CONTROLS = windowControls(process.platform, process.env.KORVIN_WINDOW_CONTROLS);
 
 function createWindow() {
@@ -347,7 +347,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 600,
     title: "LM Korvin",
-    // No native title bar on any OS: the app's top bar is the window's.
+    // No native title bar on any OS: the sidebar's head and the page panel's head are the window's.
     ...frameOptions(WINDOW_CONTROLS),
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
@@ -370,7 +370,7 @@ function createWindow() {
   });
   // A page's beforeunload must never keep records on screen through a lock.
   win.webContents.on("will-prevent-unload", (event) => event.preventDefault());
-  // The top bar draws the maximise button and the room for the traffic lights from this.
+  // The app draws the maximise button and the room for the traffic lights from this.
   const sendWindowState = () => win.webContents.send("korvin:window-state", windowState(win));
   win.on("maximize", sendWindowState);
   win.on("unmaximize", sendWindowState);
@@ -407,7 +407,7 @@ function buildMenu() {
     },
     { role: "editMenu" },
     {
-      // The view menu's own items, with ids so the top bar's menu button can run them.
+      // The view menu's own items, with ids so the app's menu button can run them.
       label: "View",
       submenu: [
         { role: "reload" },
@@ -499,7 +499,7 @@ function registerIpc() {
     const win = fromApp(event);
     if (isWindowCommand(command)) runWindowCommand(win, command);
   });
-  // The top bar's menu button runs the application menu's own items, so each command has one definition.
+  // The app's menu button runs the application menu's own items, so each command has one definition.
   ipcMain.handle("korvin:menu-command", (event, id: unknown) => {
     const win = fromApp(event);
     // A role item (zoom, full screen) acts on the window and page it is handed.

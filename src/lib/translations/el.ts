@@ -3345,7 +3345,7 @@ export const el: Record<string, string> = {
   "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.": "Τα τιμολόγια και οι αποδείξεις τυπώνουν αυτόν τον λογαριασμό και τον κωδικό πληρωμής RF του παραστατικού, για πελάτες που πληρώνουν με τραπεζική μεταφορά.",
   "The account customers pay into.": "Ο λογαριασμός στον οποίο πληρώνουν οι πελάτες.",
 
-  // The shell: sidebar groups, the top bar and the window's own title bar.
+  // The shell: sidebar groups, the page head and the window's own title bar.
   "Purchasing": "Αγορές",
   "Workshop": "Συνεργείο",
   "Stays": "Διαμονές",

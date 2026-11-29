@@ -22,7 +22,7 @@ export function AppointmentConfirmationActions({ confirmation }: { confirmation:
       <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
         {confirmation.details.map(([label, value]) => (
           <div key={label} className="contents">
-            <dt className="text-gray-600">{label}</dt>
+            <dt className="text-[#525252]">{label}</dt>
             <dd className="font-semibold">{value}</dd>
           </div>
         ))}

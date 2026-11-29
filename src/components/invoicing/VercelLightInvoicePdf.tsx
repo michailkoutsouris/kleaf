@@ -34,13 +34,13 @@ Font.register({
 
 const colors = {
   page: "#ffffff",
-  border: "#e5e7eb",
-  faintBorder: "#f3f4f6",
-  text: "#111827",
-  strong: "#111827",
-  muted: "#6b7280",
-  dim: "#6b7280",
-  soft: "#4b5563",
+  border: "#e5e5e5",
+  faintBorder: "#f5f5f5",
+  text: "#171717",
+  strong: "#171717",
+  muted: "#737373",
+  dim: "#737373",
+  soft: "#525252",
 };
 
 const styles = StyleSheet.create({
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     fontSize: 8.5,
   },
   factValue: {
-    color: "#374151",
+    color: "#404040",
     fontSize: 8.5,
     width: 70,
   },
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   partyDetail: {
-    color: "#6b7280",
+    color: "#737373",
     fontSize: 8,
     lineHeight: 1.25,
     marginBottom: 2,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   numeric: {
-    color: "#374151",
+    color: "#404040",
     fontSize: 8.5,
   },
   footer: {
@@ -239,13 +239,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   detailsText: {
-    color: "#6b7280",
+    color: "#737373",
     fontSize: 8,
     lineHeight: 1.45,
     marginBottom: 4,
   },
   detailValue: {
-    color: "#374151",
+    color: "#404040",
   },
   totalsBlock: {
     borderBottom: `1 solid ${colors.border}`,
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     fontSize: 9,
   },
   totalValue: {
-    color: "#374151",
+    color: "#404040",
     fontSize: 9,
   },
   grandTotalBlock: {
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   wordsValue: {
-    color: "#374151",
+    color: "#404040",
     fontSize: 9,
   },
 });

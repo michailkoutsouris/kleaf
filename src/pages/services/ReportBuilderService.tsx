@@ -490,7 +490,7 @@ export default function ReportBuilderService() {
   const resultLoading = !result && isFetching;
   const activePreset = DATE_PRESETS.find((p) => { const r = p.range(); return r.from === state?.from && r.to === state?.to; })?.key;
 
-  // The page's actions, in the top bar: exporting, then the one primary (saving what is shown).
+  // The page's actions, in the page head: exporting, then the one primary (saving what is shown).
   useSetPageActions(
     <>
       <Button type="button" variant="outline" onClick={() => setExportOpen(true)}>

@@ -7,11 +7,12 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /* ── A page's heading ──────────────────────────────────────────────────
-   In the shell the heading belongs to the top bar (Layout):
+   In the shell the heading belongs to the page panel's head (Layout),
+   the row at the top that pins as a slim strip when the page scrolls:
 
-   • a list page, or any page with no breadcrumbs: the title is the top
-     bar's h1 and this renders nothing for it;
-   • a detail page (it passes `breadcrumbs`): the top bar shows the
+   • a list page, or any page with no breadcrumbs: the title is the
+     head's h1 and this renders nothing for it;
+   • a detail page (it passes `breadcrumbs`): the head shows the
      breadcrumbs, and the record's own heading (name, key facts) stays
      here as the h1, with its `description` and `actions`.
 
@@ -20,11 +21,11 @@ import { cn } from "@/lib/utils";
 
 interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   title: React.ReactNode;
-  /** A detail page's line under its heading. A list page has none: its title is in the top bar. */
+  /** A detail page's line under its heading. A list page has none: its title is in the panel's head. */
   description?: React.ReactNode;
-  /** In-page actions beside a detail page's heading. Page-level actions go to the top bar (`useSetPageActions`). */
+  /** In-page actions beside a detail page's heading. Page-level actions go to the panel's head (`useSetPageActions`). */
   actions?: React.ReactNode;
-  /** A detail page's trail (`<Breadcrumbs>`), shown in the top bar. */
+  /** A detail page's trail (`<Breadcrumbs>`), shown in the panel's head. */
   breadcrumbs?: React.ReactNode;
   /** What stands for the record beside its heading: an avatar or an icon tile. */
   media?: React.ReactNode;

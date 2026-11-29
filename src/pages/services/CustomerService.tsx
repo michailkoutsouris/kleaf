@@ -124,7 +124,7 @@ const CustomerService = () => {
     </div>
   );
 
-  // The list recipe (DESIGN.md): title and actions in the top bar, tiles, then
+  // The list recipe (DESIGN.md): title and actions in the page head, tiles, then
   // the table with its own toolbar. Each state has one home: the shell draws
   // loading and a failed first load, the zero state invites the first record,
   // and the table owns "no match".

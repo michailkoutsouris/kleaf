@@ -224,7 +224,7 @@ const VehiclesService = () => {
     setEditingRental(undefined);
   };
 
-  // ── The tab's one primary action, in the top bar ─────────────────
+  // ── The tab's one primary action, in the page head ─────────────────
   const ADD_ACTIONS: Record<TabValue, { label: string; onClick: () => void }> = {
     vehicles: { label: t("Add Vehicle"), onClick: openAddVehicle },
     "repair-orders": { label: t("Add Repair Order"), onClick: openAddRepairOrder },
