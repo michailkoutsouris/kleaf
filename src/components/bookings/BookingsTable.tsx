@@ -8,6 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -69,9 +70,11 @@ interface BookingsTableProps {
   bookings: Booking[];
   onEdit: (booking: Booking) => void;
   onUpdate: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
-const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
+const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTableProps) => {
   const { toast } = useToast();
   const touristTaxLabel = useTouristTaxLabel();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -386,6 +389,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
     <>
       <DataTable
         table={table}
+        filterRequest={filterRequest}
         summaryLabel={t("items")}
         emptyContent={t("No bookings match your search")}
         pendingRowIds={pendingRowIds}

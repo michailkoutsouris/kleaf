@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import {
   AlertTriangle,
   Banknote,
@@ -65,6 +66,8 @@ type RegisterClosurePageMetrics = {
 };
 
 const RegisterClosureService = () => {
+  // A tile opens the list below it unfiltered (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
   const [closureDialog, setClosureDialog] = useState<{
     open: boolean;
     closure?: RegisterClosureRecord;
@@ -325,6 +328,7 @@ const RegisterClosureService = () => {
                   ...seriesPeriods(metric.series, { format: formatMetricAmount, chart: metric.dayChart ?? "line" }),
                 }}
                 icon={metric.icon}
+                onSelect={() => setFilterRequest([])}
               />
             ))}
           </div>
@@ -352,6 +356,7 @@ const RegisterClosureService = () => {
             baseRegisterAmount={baseRegisterAmount ?? 100}
             locationNames={locationNames}
             onEdit={handleEditClosure}
+            filterRequest={filterRequest}
           />
         )}
       </ServicePageShell>

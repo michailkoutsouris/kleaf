@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
 
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,8 @@ type AccommodationPageData = {
 };
 
 const AccommodationService = () => {
+  // A tile opens the list below it unfiltered (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [editingBooking, setEditingBooking] = useState<Booking | undefined>(
     undefined
@@ -114,6 +117,7 @@ const AccommodationService = () => {
                 ...seriesPeriods(bookingSeries.byDay, { format: (value) => formatNumber(value) }),
               }}
               icon={FileText}
+              onSelect={() => setFilterRequest([])}
             />
             <MetricTile
               title={t("Confirmed")}
@@ -121,6 +125,7 @@ const AccommodationService = () => {
               hint={shareOfTotal(metrics.confirmedBookings, metrics.totalBookings)}
               chart={<ProgressRing value={metrics.totalBookings ? metrics.confirmedBookings / metrics.totalBookings : 0} />}
               icon={CheckCircle2}
+              onSelect={() => setFilterRequest([])}
             />
           </div>
         }
@@ -139,7 +144,7 @@ const AccommodationService = () => {
             }
           />
         ) : (
-          <BookingsTable bookings={bookings} onEdit={handleEditBooking} onUpdate={() => {}} />
+          <BookingsTable bookings={bookings} onEdit={handleEditBooking} onUpdate={() => {}} filterRequest={filterRequest} />
         )}
       </ServicePageShell>
 

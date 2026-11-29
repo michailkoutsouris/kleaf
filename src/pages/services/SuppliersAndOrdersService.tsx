@@ -5,7 +5,7 @@ import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
-import { dailySeries } from "@/lib/metric-series";
+import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import {
@@ -34,7 +34,7 @@ import BillsTable from "@/components/bills/BillsTable";
 import RecurringExpensesPanel from "@/components/bills/RecurringExpensesPanel";
 import ReceiveItemsDialog from "@/components/purchase-orders/ReceiveItemsDialog";
 import { DayBars, DotGrid } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { MetricTile, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaleDataNotice } from "@/components/ui/state";
@@ -54,8 +54,9 @@ type ProcurementPageMetrics = {
   totalOrders: number;
   activeOrders: number;
   receivedOrders: number;
-  /** Orders received per day, the last 30 days. */
+  /** Orders received per day (the metric series' days), and per month since the first. */
   receivedPerDay: number[];
+  receivedByMonth: number[];
   /** What the open orders are worth, one total per currency. */
   pendingValue: string;
 };
@@ -298,7 +299,8 @@ const SuppliersAndOrdersService = () => {
       totalOrders: orders.length,
       activeOrders: openOrders.length,
       receivedOrders: received.length,
-      receivedPerDay: dailySeries(received, (order) => order.receivedDate).slice(-30),
+      receivedPerDay: dailySeries(received, (order) => order.receivedDate),
+      receivedByMonth: monthlySeries(received, (order) => order.receivedDate),
       // Never added across currencies (an order keeps its supplier's).
       pendingValue: formatTotalsByCurrency(
         openOrders.map((order) => ({ amount: order.total || 0, currency: order.currency || currencyCode })),
@@ -384,9 +386,15 @@ const SuppliersAndOrdersService = () => {
             />
             <MetricTile
               title={t("Received")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.receivedOrders)}</span>}
-              hint={t("Last 30 days")}
-              chart={<DayBars values={metrics.receivedPerDay} />}
+              periods={{
+                all: {
+                  value: <span className="font-mono tabular-nums">{formatNumber(metrics.receivedOrders)}</span>,
+                  hint: t("By month"),
+                  chart: <DayBars values={metrics.receivedByMonth.slice(-12)} />,
+                },
+                // Orders received in the period, by received date.
+                ...seriesPeriods(metrics.receivedPerDay, { format: (value) => formatNumber(value) }),
+              }}
               icon={Mailbox}
               onSelect={() => showTab("orders", [{ id: "status", value: ["received"] }])}
             />

@@ -66,8 +66,8 @@ import {
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Dialog } from "@/components/ui/dialog";
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
-import { MetricTile } from "@/components/ui/metric-tile";
-import { dailySeries, monthToDate } from "@/lib/metric-series";
+import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
+import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
 import {
   Select,
   SelectContent,
@@ -245,7 +245,8 @@ const InvoicingService = () => {
       totalAmount,
       monthAmount,
       drafts,
-      perDay: dailySeries(invoices, (invoice) => invoice.issueDate).slice(-30),
+      perDay: dailySeries(invoices, (invoice) => invoice.issueDate),
+      byMonth: monthlySeries(invoices, (invoice) => invoice.issueDate),
       monthPerDay: oneCurrency
         ? monthToDate(dailySeries(invoices, (invoice) => invoice.issueDate, (invoice) => Number(invoice.totals.payableAmount) || 0))
         : null,
@@ -684,9 +685,15 @@ const InvoicingService = () => {
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Generated invoices")}
-              value={<span className="font-mono tabular-nums">{formatNumber(invoices.length)}</span>}
-              hint={t("Last 30 days")}
-              chart={<DayBars values={metrics.perDay} />}
+              periods={{
+                all: {
+                  value: <span className="font-mono tabular-nums">{formatNumber(invoices.length)}</span>,
+                  hint: t("By month"),
+                  chart: <DayBars values={metrics.byMonth.slice(-12)} />,
+                },
+                // Invoices issued in the period, by issue date.
+                ...seriesPeriods(metrics.perDay, { format: (value) => formatNumber(value) }),
+              }}
               icon={Invoice}
               onSelect={() => invoiceTable.resetColumnFilters()}
             />
@@ -694,18 +701,21 @@ const InvoicingService = () => {
               title={t("Total invoiced")}
               value={<span className="font-mono tabular-nums">{metrics.totalAmount}</span>}
               icon={Coins}
+              onSelect={() => invoiceTable.resetColumnFilters()}
             />
             <MetricTile
               title={t("Invoiced this month")}
               value={<span className="font-mono tabular-nums">{metrics.monthAmount}</span>}
               chart={metrics.monthPerDay ? <Sparkline values={metrics.monthPerDay} /> : undefined}
               icon={CalendarCheck}
+              onSelect={() => invoiceTable.resetColumnFilters()}
             />
             <MetricTile
               title={t("Drafts to issue")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.drafts)}</span>}
               hint={metrics.drafts > 0 ? t("Waiting to be issued") : t("All issued")}
               icon={FileText}
+              onSelect={() => invoiceTable.resetColumnFilters()}
             />
           </div>
         }

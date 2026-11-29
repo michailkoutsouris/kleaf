@@ -9,6 +9,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import {
   TableCell,
@@ -65,6 +66,8 @@ interface RegisterClosuresTableProps {
   /** LOC- publicId → display name, for each closure's Location column. */
   locationNames?: Record<string, string>;
   onEdit: (closure: RegisterClosureRecord) => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
@@ -116,6 +119,7 @@ const RegisterClosuresTable = ({
   baseRegisterAmount,
   locationNames,
   onEdit,
+  filterRequest,
 }: RegisterClosuresTableProps) => {
   const { toast } = useToast();
   const { formatAmount, currencyCode } = useOrganizationCurrency();
@@ -559,6 +563,7 @@ const RegisterClosuresTable = ({
     <>
       <DataTable
         table={table}
+        filterRequest={filterRequest}
         summaryLabel={t("register closures")}
         beforeRows={suggestionRows}
         emptyContent={visibleSuggestions.length > 0 ? null : undefined}

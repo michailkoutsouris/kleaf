@@ -5,13 +5,15 @@ import { describe, expect, it } from "vitest";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 
-const ROWS = [
+type Row = { id: string; name: string; status: string };
+
+const ROWS: Row[] = [
   { id: "1", name: "Alpha", status: "active" },
   { id: "2", name: "Beta", status: "inactive" },
 ];
 
 function Harness({ filterRequest }: { filterRequest?: ColumnFiltersState }) {
-  const table = useReactTable({
+  const table = useReactTable<Row>({
     data: ROWS,
     columns: [
       { id: "name", accessorKey: "name" },
