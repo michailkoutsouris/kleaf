@@ -8,6 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -57,6 +58,8 @@ import {
 interface LocationsTableProps {
   locations: LocationRecord[];
   onEdit: (location: LocationRecord) => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 const typeLabel = (type: string) =>
@@ -84,6 +87,7 @@ const TYPE_CHIP: Record<
 const LocationsTable = ({
   locations,
   onEdit,
+  filterRequest,
 }: LocationsTableProps) => {
   const { toast } = useToast();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -286,7 +290,7 @@ const LocationsTable = ({
   return (
     <>
       <DataTable
-        table={table}
+        table={table} filterRequest={filterRequest}
         summaryLabel={t("locations")}
         pendingRowIds={pendingRowIds}
         rowContextMenu={(location) => (

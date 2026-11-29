@@ -63,13 +63,16 @@ function Sparkline({ values, tone = "accent", className }: { values: readonly nu
   );
 }
 
-/** One bar per day: counts over time. The last bar (today) is full accent, the days before it lighter. */
-function DayBars({ values, tone = "accent", className }: { values: readonly number[]; tone?: MetricTone; className?: string }) {
+/**
+ * One bar per day: counts over time. Today's bar (the last, or `current` for
+ * a series that looks ahead) is full accent, the other days lighter.
+ */
+function DayBars({ values, tone = "accent", current = values.length - 1, className }: { values: readonly number[]; tone?: MetricTone; current?: number; className?: string }) {
   const max = Math.max(0, ...values);
   return (
     <Frame className={cn("flex items-end", values.length > 14 ? "gap-px" : "gap-[3px]", className)}>
       {values.map((value, index) => {
-        const last = index === values.length - 1;
+        const last = index === current;
         return (
           <span
             key={index}

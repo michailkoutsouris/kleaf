@@ -1,3 +1,4 @@
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
@@ -17,7 +18,8 @@ import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DotGrid } from "@/components/ui/metric-charts";
+import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -115,6 +117,9 @@ const LocationsService = () => {
     [locations],
   );
 
+  // A tile's click filters the table below (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+
   const count = (value: number) => (
     <span className="font-mono tabular-nums">{formatNumber(value)}</span>
   );
@@ -131,10 +136,29 @@ const LocationsService = () => {
         onRetry={() => void refetch()}
         metrics={
           <div className="korvin-metric-grid">
-            <MetricTile title={t("Locations")} value={count(metrics.total)} icon={MapPin} />
-            <MetricTile title={t("Warehouses")} value={count(metrics.warehouses)} icon={Warehouse} />
-            <MetricTile title={t("Stores")} value={count(metrics.stores)} icon={Building2} />
-            <MetricTile title={t("Default location")} value={metrics.defaultName} icon={Star} />
+            <MetricTile
+              title={t("Locations")}
+              value={count(metrics.total)}
+              icon={MapPin}
+              onSelect={() => setFilterRequest([])}
+            />
+            <MetricTile
+              title={t("Warehouses")}
+              value={count(metrics.warehouses)}
+              hint={shareOfTotal(metrics.warehouses, metrics.total)}
+              chart={<DotGrid filled={metrics.warehouses} total={metrics.total} />}
+              icon={Warehouse}
+              onSelect={() => setFilterRequest([{ id: "type", value: ["warehouse"] }])}
+            />
+            <MetricTile
+              title={t("Stores")}
+              value={count(metrics.stores)}
+              hint={shareOfTotal(metrics.stores, metrics.total)}
+              chart={<DotGrid filled={metrics.stores} total={metrics.total} />}
+              icon={Building2}
+              onSelect={() => setFilterRequest([{ id: "type", value: ["store"] }])}
+            />
+            <MetricTile title={t("Default location")} value={metrics.defaultName} hint={t("New records start here")} icon={Star} />
           </div>
         }
       >
@@ -154,7 +178,7 @@ const LocationsService = () => {
             }
           />
         ) : (
-          <LocationsTable locations={locations} onEdit={handleEditLocation} />
+          <LocationsTable locations={locations} onEdit={handleEditLocation} filterRequest={filterRequest} />
         )}
       </ServicePageShell>
 

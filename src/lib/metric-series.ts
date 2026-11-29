@@ -26,13 +26,15 @@ const DAY_MS = 86_400_000;
 /** The last `days` business dates ("YYYY-MM-DD"), oldest first, ending on `today`. */
 export function lastDayKeys(days: number, today = businessToday()): string[] {
   // Calendar arithmetic on the key in UTC: no daylight-saving day is 23 or 25 hours long there.
-  const end = Date.parse(`${today}T00:00:00Z`);
-  return Array.from({ length: days }, (_, index) =>
-    new Date(end - (days - 1 - index) * DAY_MS).toISOString().slice(0, 10),
-  );
+  return Array.from({ length: days }, (_, index) => addDays(today, index - (days - 1)));
 }
 
 type DateLike = string | number | Date | null | undefined;
+
+/** The business date `days` after (or before, negative) a "YYYY-MM-DD" key. */
+export function addDays(key: string, days: number): string {
+  return new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
 
 /**
  * One total per business day over the last `days` days, oldest first: each

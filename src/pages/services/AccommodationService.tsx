@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { formatNumber } from "@/lib/formats";
+import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
 
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
@@ -9,7 +9,9 @@ import BookingsTable from "@/components/bookings/BookingsTable";
 import BookingDialog from "@/components/bookings/BookingDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DayBars, ProgressRing } from "@/components/ui/metric-charts";
+import { MetricTile, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
+import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -40,6 +42,14 @@ const AccommodationService = () => {
   // The local service returns its own rows; the table and dialog work in the window's shape.
   const bookings = useMemo(() => (data?.bookings ?? []).map(mapConvexBooking), [data?.bookings]);
   const metrics = data?.metrics ?? { totalBookings: bookings.length, confirmedBookings: 0 };
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  const bookingSeries = useMemo(
+    () => ({
+      byDay: dailySeries(bookings, (booking) => booking.booking_date),
+      byMonth: monthlySeries(bookings, (booking) => booking.booking_date),
+    }),
+    [bookings, businessTimeZone],
+  );
 
   // Set browser tab title
   useEffect(() => {
@@ -94,20 +104,22 @@ const AccommodationService = () => {
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Total Bookings")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.totalBookings)}
-                </span>
-              }
+              periods={{
+                all: {
+                  value: <span className="font-mono tabular-nums">{formatNumber(metrics.totalBookings)}</span>,
+                  hint: t("By month"),
+                  chart: <DayBars values={bookingSeries.byMonth.slice(-12)} />,
+                },
+                // Bookings made in the period, by booking date.
+                ...seriesPeriods(bookingSeries.byDay, { format: (value) => formatNumber(value) }),
+              }}
               icon={FileText}
             />
             <MetricTile
               title={t("Confirmed")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.confirmedBookings)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.confirmedBookings)}</span>}
+              hint={shareOfTotal(metrics.confirmedBookings, metrics.totalBookings)}
+              chart={<ProgressRing value={metrics.totalBookings ? metrics.confirmedBookings / metrics.totalBookings : 0} />}
               icon={CheckCircle2}
             />
           </div>

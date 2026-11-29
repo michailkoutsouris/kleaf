@@ -19,7 +19,9 @@ import {
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DayBars, DotGrid } from "@/components/ui/metric-charts";
+import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { addDays, dailySeries } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsStack } from "@/components/ui/settings-panel";
 import { StaleDataNotice } from "@/components/ui/state";
@@ -30,7 +32,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
@@ -66,6 +68,9 @@ type AppointmentSettingsData = {
 type TabValue = "appointments" | "potential-sales" | "schedule-settings";
 
 const VALID_TABS: TabValue[] = ["appointments", "potential-sales", "schedule-settings"];
+
+// The statuses the server counts as upcoming (getAppointmentsPageData).
+const UPCOMING_STATUSES = new Set(["scheduled", "confirmed", "in_progress"]);
 
 function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
   return appointments.filter(
@@ -148,6 +153,18 @@ const AppointmentsService = () => {
     [personnelRows],
   );
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
+  const openAppointments = countOpenAppointments(regularAppointments);
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  // The week ahead, a bar per day, as the server counts it: open appointments from now on.
+  const upcomingPerDay = useMemo(() => {
+    const now = Date.now();
+    const upcoming = regularAppointments.filter(
+      (appointment) =>
+        Date.parse(appointment.scheduledStart ?? "") >= now &&
+        UPCOMING_STATUSES.has(appointment.status ?? "scheduled"),
+    );
+    return dailySeries(upcoming, (appointment) => appointment.scheduledStart, undefined, 7, addDays(businessToday(), 6));
+  }, [regularAppointments, businessTimeZone]);
   const potentialSalesCount = catalog.filter(
     (item) => item.isPotentialSale !== false,
   ).length;
@@ -272,16 +289,18 @@ const AppointmentsService = () => {
                   )}
                 </span>
               }
+              hint={t("Next 7 days")}
+              chart={<DayBars values={upcomingPerDay} current={0} />}
               icon={CalendarGlyph}
+              onSelect={() => handleTabChange("appointments")}
             />
             <MetricTile
               title={t("Open Appointments")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(countOpenAppointments(regularAppointments))}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(openAppointments)}</span>}
+              hint={shareOfTotal(openAppointments, regularAppointments.length)}
+              chart={<DotGrid filled={openAppointments} total={regularAppointments.length} />}
               icon={CheckCircle2}
+              onSelect={() => handleTabChange("appointments")}
             />
           </div>
         }
