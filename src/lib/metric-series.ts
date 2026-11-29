@@ -25,7 +25,6 @@ const DAY_MS = 86_400_000;
 
 /** The last `days` business dates ("YYYY-MM-DD"), oldest first, ending on `today`. */
 export function lastDayKeys(days: number, today = businessToday()): string[] {
-  // Calendar arithmetic on the key in UTC: no daylight-saving day is 23 or 25 hours long there.
   return Array.from({ length: days }, (_, index) => addDays(today, index - (days - 1)));
 }
 
@@ -33,7 +32,10 @@ type DateLike = string | number | Date | null | undefined;
 
 /** The business date `days` after (or before, negative) a "YYYY-MM-DD" key. */
 export function addDays(key: string, days: number): string {
-  return new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+  // Arithmetic on the key itself (read as UTC, where no day is 23 or 25 hours), not on a moment.
+  const day = new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
 }
 
 /**

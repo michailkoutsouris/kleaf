@@ -79,7 +79,6 @@ const MetricTile = (props: MetricTileProps) => {
   const view: MetricView = props.periods
     ? (props.periods[current!] as MetricView)
     : (props as MetricView);
-  const linked = Boolean(to || onSelect);
   const describedBy = `${id}-figure${view.hint ? ` ${id}-hint` : ""}`;
 
   const label = to ? (
@@ -105,7 +104,6 @@ const MetricTile = (props: MetricTileProps) => {
 
   return (
     <Card
-      data-linked={linked || undefined}
       className={cn("korvin-metric-tile flex flex-col gap-3 p-4", className)}
     >
       {/* The period switch drops under the label when a narrow tile cannot hold both. */}
