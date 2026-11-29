@@ -8,6 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -49,6 +50,8 @@ interface InventoryItemsTableProps {
   onTransferStock: (item: InventoryItem) => void;
   onViewTracking: (item: InventoryItem) => void;
   onUpdate: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 // The common status is neutral: the accent is not spent on every row.
@@ -92,6 +95,7 @@ const InventoryItemsTable = ({
   onTransferStock,
   onViewTracking,
   onUpdate,
+  filterRequest,
 }: InventoryItemsTableProps) => {
   const { toast } = useToast();
   const { formatAmount: formatCurrency, currencyCode } = useOrganizationCurrency();
@@ -414,7 +418,7 @@ const InventoryItemsTable = ({
   // this table owns search, filters and "no match".
   return (
     <>
-      <DataTable table={table} summaryLabel={t("items")} pendingRowIds={pendingRowIds}>
+      <DataTable table={table} filterRequest={filterRequest} summaryLabel={t("items")} pendingRowIds={pendingRowIds}>
         <DataTableToolbar table={table} />
       </DataTable>
 

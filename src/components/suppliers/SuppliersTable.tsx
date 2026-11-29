@@ -8,6 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
 import { ClipboardList, Pencil, Trash2 } from "@/components/ui/phosphor-icons";
@@ -59,6 +60,8 @@ interface SuppliersTableProps {
   orders?: PurchaseOrder[];
   onEdit: (supplier: InventorySupplier) => void;
   onUpdate: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 const getSupplierDetailPath = (supplierId: string) =>
@@ -72,6 +75,7 @@ const SuppliersTable = ({
   orders = [],
   onEdit,
   onUpdate,
+  filterRequest,
 }: SuppliersTableProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -384,7 +388,7 @@ const SuppliersTable = ({
   return (
     <>
       <DataTable
-        table={supplierTable}
+        table={supplierTable} filterRequest={filterRequest}
         summaryLabel={t("suppliers")}
         pendingRowIds={pendingRowIds}
         onRowClick={(supplier) => navigate(getSupplierDetailPath(supplier.id))}

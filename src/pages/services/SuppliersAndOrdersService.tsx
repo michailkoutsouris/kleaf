@@ -3,7 +3,10 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatNumber } from "@/lib/formats";
+import type { ColumnFiltersState } from "@tanstack/react-table";
+import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { dailySeries } from "@/lib/metric-series";
+import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import {
   Plus,
@@ -30,7 +33,8 @@ import BillDialog from "@/components/bills/BillDialog";
 import BillsTable from "@/components/bills/BillsTable";
 import RecurringExpensesPanel from "@/components/bills/RecurringExpensesPanel";
 import ReceiveItemsDialog from "@/components/purchase-orders/ReceiveItemsDialog";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DayBars, DotGrid } from "@/components/ui/metric-charts";
+import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaleDataNotice } from "@/components/ui/state";
@@ -47,10 +51,16 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type ProcurementPageMetrics = {
   suppliers: number;
+  totalOrders: number;
   activeOrders: number;
   receivedOrders: number;
-  pendingValue: number;
+  /** Orders received per day, the last 30 days. */
+  receivedPerDay: number[];
+  /** What the open orders are worth, one total per currency. */
+  pendingValue: string;
 };
+
+const OPEN_ORDER_STATUSES = ["pending", "approved", "ordered", "partial"];
 
 const SuppliersAndOrdersService = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -277,29 +287,32 @@ const SuppliersAndOrdersService = () => {
     setReceivingOrder(null);
   };
 
+  const { currencyCode } = useOrganizationCurrency();
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const metrics = useMemo<ProcurementPageMetrics>(() => {
-    const activeOrders = orders.filter((order) =>
-      ["pending", "approved", "ordered", "partial"].includes(order.status),
-    ).length;
-    const receivedOrders = orders.filter(
-      (order) => order.status === "received",
-    ).length;
-    const pendingValue = orders
-      .filter((order) =>
-        ["pending", "approved", "ordered", "partial"].includes(order.status),
-      )
-      .reduce((sum, order) => sum + (order.total || 0), 0);
+    const openOrders = orders.filter((order) => OPEN_ORDER_STATUSES.includes(order.status));
+    const received = orders.filter((order) => order.status === "received");
 
     return {
       suppliers: suppliers.length,
-      activeOrders,
-      receivedOrders,
-      pendingValue,
+      totalOrders: orders.length,
+      activeOrders: openOrders.length,
+      receivedOrders: received.length,
+      receivedPerDay: dailySeries(received, (order) => order.receivedDate).slice(-30),
+      // Never added across currencies (an order keeps its supplier's).
+      pendingValue: formatTotalsByCurrency(
+        openOrders.map((order) => ({ amount: order.total || 0, currency: order.currency || currencyCode })),
+        currencyCode,
+      ),
     };
-  }, [orders, procurementData?.metrics, suppliers.length]);
+  }, [orders, suppliers.length, currencyCode, businessTimeZone]);
 
-
-  const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  // A tile opens its tab with the filters it stands for (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<{ tab: string; filters: ColumnFiltersState }>();
+  const showTab = (tab: string, filters: ColumnFiltersState) => {
+    handleTabChange(tab);
+    setFilterRequest({ tab, filters });
+  };
 
   // The page's first load is the supplier list (every tab needs it); the orders
   // and the expenses load inside their own tables, so a tab never remounts.
@@ -348,39 +361,31 @@ const SuppliersAndOrdersService = () => {
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Total Suppliers")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.suppliers)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.suppliers)}</span>}
               icon={Factory}
+              onSelect={() => showTab("suppliers", [])}
             />
             <MetricTile
               title={t("Active Orders")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.activeOrders)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeOrders)}</span>}
+              hint={shareOfTotal(metrics.activeOrders, metrics.totalOrders)}
+              chart={<DotGrid filled={metrics.activeOrders} total={metrics.totalOrders} />}
               icon={Clock}
+              onSelect={() => showTab("orders", [{ id: "status", value: OPEN_ORDER_STATUSES }])}
             />
             <MetricTile
               title={t("Received")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.receivedOrders)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.receivedOrders)}</span>}
+              hint={t("Last 30 days")}
+              chart={<DayBars values={metrics.receivedPerDay} />}
               icon={Mailbox}
+              onSelect={() => showTab("orders", [{ id: "status", value: ["received"] }])}
             />
             <MetricTile
               title={t("Pending Value")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatCurrency(metrics.pendingValue)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{metrics.pendingValue}</span>}
               icon={Coins}
+              onSelect={() => showTab("orders", [{ id: "status", value: OPEN_ORDER_STATUSES }])}
             />
           </div>
         }
@@ -427,6 +432,7 @@ const SuppliersAndOrdersService = () => {
                 orders={orders}
                 onEdit={handleEditSupplier}
                 onUpdate={() => {}}
+                filterRequest={filterRequest?.tab === "suppliers" ? filterRequest.filters : undefined}
               />
             )}
           </TabsContent>
@@ -455,6 +461,7 @@ const SuppliersAndOrdersService = () => {
                 loading={procurementInitialLoading}
                 error={procurementError && procurementData === undefined ? t("Couldn't load data") : undefined}
                 onRetry={() => void reloadProcurement()}
+                filterRequest={filterRequest?.tab === "orders" ? filterRequest.filters : undefined}
               />
             )}
           </TabsContent>

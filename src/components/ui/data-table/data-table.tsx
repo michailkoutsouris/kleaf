@@ -217,7 +217,6 @@ export function DataTable<TData>({
     table.setColumnFilters(filterRequest);
     table.setPageIndex(0);
     // A new request is a new array; the table instance is the page's own.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterRequest]);
   usePinnedScrollFlags(tableRef);
   // Only a table that names its rows can tell a new row from a re-sorted one.

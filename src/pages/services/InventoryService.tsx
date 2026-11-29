@@ -1,3 +1,4 @@
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,8 @@ import { TrackingDialog } from "@/components/inventory/TrackingDialog";
 import { createReplenishmentDraft } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DotGrid, ProgressRing } from "@/components/ui/metric-charts";
+import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice } from "@/components/ui/state";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -350,6 +352,13 @@ const InventoryService = () => {
 
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  const [tab, setTab] = useState("items");
+  // A tile opens the items tab with the filters it stands for (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  const showItems = (filters: ColumnFiltersState) => {
+    setTab("items");
+    setFilterRequest(filters);
+  };
 
   // The list recipe (DESIGN.md) on a tabbed page. Each state has one home:
   // the shell draws loading and a failed first load, the zero state invites
@@ -369,44 +378,39 @@ const InventoryService = () => {
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Active Items")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.activeItems)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeItems)}</span>}
+              hint={shareOfTotal(metrics.activeItems, metrics.totalItems)}
+              chart={<ProgressRing value={metrics.totalItems ? metrics.activeItems / metrics.totalItems : 0} />}
               icon={Box}
+              onSelect={() => showItems([{ id: "status", value: ["active"] }])}
             />
             <MetricTile
               title={t("Low Stock")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.lowStockItems)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.lowStockItems)}</span>}
+              hint={shareOfTotal(metrics.lowStockItems, metrics.totalItems)}
+              chart={<DotGrid filled={metrics.lowStockItems} total={metrics.totalItems} tone="warning" />}
               icon={TrendingDown}
+              onSelect={() => showItems([{ id: "currentStock", value: ["low"] }])}
             />
             <MetricTile
               title={t("Out of Stock")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.outOfStockItems)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.outOfStockItems)}</span>}
+              hint={shareOfTotal(metrics.outOfStockItems, metrics.totalItems)}
+              chart={<DotGrid filled={metrics.outOfStockItems} total={metrics.totalItems} tone="danger" />}
               icon={AlertTriangle}
+              onSelect={() => showItems([{ id: "currentStock", value: ["out"] }])}
             />
             <MetricTile
               title={t("Inventory Value")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatCurrency(metrics.inventoryValue)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatCurrency(metrics.inventoryValue)}</span>}
+              hint={t("At cost")}
               icon={FolderOpen}
+              onSelect={() => showItems([])}
             />
           </div>
         }
       >
-        <Tabs defaultValue="items" className="space-y-4">
+        <Tabs value={tab} onValueChange={setTab} className="space-y-4">
           <TabsList macroKeys>
             <TabsTrigger value="items">
               {t("Inventory Items")} ({metrics.totalItems})
@@ -452,6 +456,7 @@ const InventoryService = () => {
                 onTransferStock={handleTransferStock}
                 onViewTracking={handleViewTracking}
                 onUpdate={() => {}}
+                filterRequest={filterRequest}
               />
             )}
           </TabsContent>

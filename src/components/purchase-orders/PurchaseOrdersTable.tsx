@@ -9,6 +9,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +72,8 @@ interface PurchaseOrdersTableProps {
   /** The load failed and there is nothing to show. */
   error?: ReactNode;
   onRetry?: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 // Valid manual status transitions surfaced in the inline status dropdown.
@@ -209,6 +212,7 @@ const PurchaseOrdersTable = ({
   loading,
   error,
   onRetry,
+  filterRequest,
 }: PurchaseOrdersTableProps) => {
   const { toast } = useToast();
   const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(
@@ -581,7 +585,7 @@ const PurchaseOrdersTable = ({
   return (
     <>
       <DataTable
-        table={table}
+        table={table} filterRequest={filterRequest}
         summaryLabel={t("orders")}
         loading={loading}
         error={error}
