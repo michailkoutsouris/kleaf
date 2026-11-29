@@ -50,14 +50,18 @@ function TableSkeleton({ rows = 8, columns = 5, className }: { rows?: number; co
   );
 }
 
-/** Metric tiles that are loading. */
+/** Metric tiles that are loading: the label, the figure and its line, the chart. */
 function MetricTilesSkeleton({ count = 4, className }: { count?: number; className?: string }) {
   return (
     <div aria-hidden="true" className={cn("korvin-metric-grid", className)}>
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-6 w-20" />
+          <Skeleton className="my-1 h-3 w-24" />
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+          <Skeleton className="h-10 w-full rounded-md" />
         </div>
       ))}
     </div>

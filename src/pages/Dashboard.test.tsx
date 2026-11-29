@@ -30,8 +30,9 @@ const renderDashboard = () =>
       </MemoryRouter>
     </TooltipProvider>,
   );
-const tileText = (title: string) => screen.getByText(title).closest("[data-slot], div")!.parentElement!.textContent;
-const todaysSales = () => screen.getByText("Today's Sales").closest("[data-slot], div")!.parentElement!.textContent;
+const tileText = (title: string) => screen.getByText(title, { exact: true }).closest(".korvin-metric-tile")!.textContent;
+// The Sales tile opens on Today.
+const todaysSales = () => tileText("Sales");
 
 describe("the dashboard's today", () => {
   const computerZone = process.env.TZ;

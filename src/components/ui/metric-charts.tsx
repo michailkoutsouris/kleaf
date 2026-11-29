@@ -116,7 +116,8 @@ function DotGrid({ filled, total, tone = "accent", max = 24, className }: { fill
   const lit = total > 0 ? Math.round((Math.min(filled, total) / total) * dots) : 0;
   return (
     <Frame className={cn("flex items-center", className)}>
-      <div className="grid grid-flow-col grid-rows-3 gap-[3px]">
+      {/* One line of dots for a handful, up to three lines for more. */}
+      <div className="grid grid-flow-col gap-[3px]" style={{ gridTemplateRows: `repeat(${dots <= 8 ? 1 : dots <= 16 ? 2 : 3}, auto)` }}>
         {Array.from({ length: Math.max(dots, 1) }, (_, index) => (
           <span
             key={index}

@@ -300,7 +300,6 @@ export const el: Record<string, string> = {
 
   // Dashboard
   "Outstanding payments": "Εκκρεμείς οφειλές",
-  "Today's Sales": "Σημερινές Πωλήσεις",
   "This Month": "Αυτό το Μήνα",
 
   // Bills Page
@@ -3531,4 +3530,21 @@ export const el: Record<string, string> = {
   "This vehicle has not been rented out yet.": "Αυτό το όχημα δεν έχει ενοικιαστεί ακόμη.",
   "Vehicle details": "Στοιχεία οχήματος",
   "Work": "Εργασίες",
+  // Metric tiles
+  "7 days": "7 ημέρες",
+  "30 days": "30 ημέρες",
+  "Change the period of {{title}}": "Αλλαγή περιόδου: {{title}}",
+  "Previous 7 days": "Προηγούμενες 7 ημέρες",
+  "Previous 30 days": "Προηγούμενες 30 ημέρες",
+  "{{share}} of the total": "{{share}} του συνόλου",
+  "Per customer": "Ανά πελάτη",
+  "By month": "Ανά μήνα",
+  "Waiting to be issued": "Περιμένουν έκδοση",
+  "All issued": "Όλα έχουν εκδοθεί",
+  "At cost": "Σε τιμή κόστους",
+  "Closed {{count}} of 7 days": "Κλείσιμο {{count}} από 7 ημέρες",
+  "{{count}} with a mismatch": "{{count}} με απόκλιση",
+  "All time": "Από την αρχή",
+  "New records start here": "Οι νέες εγγραφές ξεκινούν εδώ",
+  "{{count}} purchases": "{{count}} αγορές",
 };

@@ -8,7 +8,13 @@ import { ChevronRight, type LucideIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { DAY_PERIODS, type DayPeriod, METRIC_PERIODS, type MetricPeriod, periodFigures } from "@/lib/metric-series";
+import {
+  DAY_PERIODS,
+  type DayPeriod,
+  METRIC_PERIODS,
+  type MetricPeriod,
+  periodFigures,
+} from "@/lib/metric-series";
 import { cn } from "@/lib/utils";
 
 /** What a tile shows: the figure, its unit, one line of context and a small chart (ui/metric-charts.tsx). */
@@ -48,7 +54,12 @@ type MetricTileProps = MetricTileBase &
       }
   );
 
-const PERIOD_LABELS: Record<MetricPeriod, string> = { all: "All time", today: "Today", "7d": "7 days", "30d": "30 days" };
+const PERIOD_LABELS: Record<MetricPeriod, string> = {
+  all: "All time",
+  today: "Today",
+  "7d": "7 days",
+  "30d": "30 days",
+};
 
 /**
  * THE metric tile: a grey icon and the label, the figure, a line of context
@@ -58,19 +69,34 @@ const PERIOD_LABELS: Record<MetricPeriod, string> = { all: "All time", today: "T
 const MetricTile = (props: MetricTileProps) => {
   const { title, icon: Icon, loading = false, to, onSelect, className } = props;
   const id = React.useId();
-  const available = props.periods ? METRIC_PERIODS.filter((period) => props.periods?.[period]) : [];
-  const [period, setPeriod] = React.useState<MetricPeriod | undefined>(props.defaultPeriod ?? available[0]);
+  const available = props.periods
+    ? METRIC_PERIODS.filter((period) => props.periods?.[period])
+    : [];
+  const [period, setPeriod] = React.useState<MetricPeriod | undefined>(
+    props.defaultPeriod ?? available[0],
+  );
   const current = period && available.includes(period) ? period : available[0];
-  const view: MetricView = props.periods ? (props.periods[current!] as MetricView) : (props as MetricView);
+  const view: MetricView = props.periods
+    ? (props.periods[current!] as MetricView)
+    : (props as MetricView);
   const linked = Boolean(to || onSelect);
   const describedBy = `${id}-figure${view.hint ? ` ${id}-hint` : ""}`;
 
   const label = to ? (
-    <Link to={to} className="korvin-metric-hit" aria-describedby={loading ? undefined : describedBy}>
+    <Link
+      to={to}
+      className="korvin-metric-hit"
+      aria-describedby={loading ? undefined : describedBy}
+    >
       {title}
     </Link>
   ) : onSelect ? (
-    <button type="button" onClick={onSelect} className="korvin-metric-hit" aria-describedby={loading ? undefined : describedBy}>
+    <button
+      type="button"
+      onClick={onSelect}
+      className="korvin-metric-hit"
+      aria-describedby={loading ? undefined : describedBy}
+    >
       {title}
     </button>
   ) : (
@@ -78,19 +104,36 @@ const MetricTile = (props: MetricTileProps) => {
   );
 
   return (
-    <Card data-linked={linked || undefined} className={cn("korvin-metric-tile flex flex-col gap-3 p-4", className)}>
-      <div className="flex min-h-6 items-center gap-2">
-        {/* Neutral, like every resting icon: a tile's colour would be a module's. */}
-        {Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
-        {/* A label, not a heading: tiles sit under the page title and would skip a level. */}
-        <p className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-muted-foreground">{label}</p>
+    <Card
+      data-linked={linked || undefined}
+      className={cn("korvin-metric-tile flex flex-col gap-3 p-4", className)}
+    >
+      {/* The period switch drops under the label when a narrow tile cannot hold both. */}
+      <div className="flex min-h-6 flex-wrap items-start gap-x-2 gap-y-1">
+        <div className="flex min-w-0 flex-1 basis-32 items-start gap-2">
+          {/* Neutral, like every resting icon: a tile's colour would be a module's. */}
+          {Icon ? (
+            <Icon
+              aria-hidden
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            />
+          ) : null}
+          {/* A label, not a heading: tiles sit under the page title and would skip a level. Two lines at most. */}
+          <p className="line-clamp-2 min-w-0 flex-1 text-[0.8125rem] font-medium leading-5 text-muted-foreground">
+            {label}
+          </p>
+        </div>
         {available.length > 1 && current ? (
           <Button
             type="button"
             variant="ghost"
-            className="korvin-metric-period"
+            className="korvin-metric-period ml-auto h-6 gap-0.5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
             aria-label={`${t(PERIOD_LABELS[current])}. ${t("Change the period of {{title}}").replace("{{title}}", title)}`}
-            onClick={() => setPeriod(available[(available.indexOf(current) + 1) % available.length])}
+            onClick={() =>
+              setPeriod(
+                available[(available.indexOf(current) + 1) % available.length],
+              )
+            }
           >
             {t(PERIOD_LABELS[current])}
             <ChevronRight />
@@ -98,31 +141,50 @@ const MetricTile = (props: MetricTileProps) => {
         ) : null}
       </div>
       <div className="korvin-metric-body">
-        <div className="min-w-0">
+        <div className="korvin-metric-layout">
           {loading ? (
-            <Skeleton className="my-0.5 h-6 w-24" />
+            <Skeleton className="korvin-metric-figure my-1 h-5 w-24" />
           ) : (
             <p id={`${id}-figure`} className="korvin-metric-figure">
               {view.value}
-              {view.unit ? <span className="ml-1.5 text-[0.8125rem] font-medium tracking-normal text-muted-foreground">{view.unit}</span> : null}
+              {view.unit ? (
+                <span className="ml-1.5 text-[0.8125rem] font-medium tracking-normal text-muted-foreground">
+                  {view.unit}
+                </span>
+              ) : null}
             </p>
           )}
+          {view.chart ? (
+            <div className="korvin-metric-chart">
+              {loading ? (
+                <Skeleton className="h-10 w-full rounded-md" />
+              ) : (
+                view.chart
+              )}
+            </div>
+          ) : null}
           {loading ? (
-            <Skeleton className="mt-2 h-3 w-28" />
+            <Skeleton className="korvin-metric-hint h-3 w-28" />
           ) : view.hint ? (
-            <p id={`${id}-hint`} className="mt-1 truncate text-xs text-muted-foreground">
+            <p
+              id={`${id}-hint`}
+              className="korvin-metric-hint truncate text-xs text-muted-foreground"
+            >
               {view.hint}
             </p>
           ) : null}
         </div>
-        {view.chart ? <div className="korvin-metric-chart">{loading ? <Skeleton className="h-10 w-full rounded-md" /> : view.chart}</div> : null}
       </div>
     </Card>
   );
 };
 
 /** The span before a day period, as the line under its figure names it (a `t()` key). */
-const PREVIOUS_PERIOD_LABELS: Record<DayPeriod, string> = { today: "Yesterday", "7d": "Previous 7 days", "30d": "Previous 30 days" };
+const PREVIOUS_PERIOD_LABELS: Record<DayPeriod, string> = {
+  today: "Yesterday",
+  "7d": "Previous 7 days",
+  "30d": "Previous 30 days",
+};
 
 /**
  * The three day-period views of a figure that is a sum over days (takings,
@@ -133,7 +195,15 @@ const PREVIOUS_PERIOD_LABELS: Record<DayPeriod, string> = { today: "Yesterday", 
  */
 function seriesPeriods(
   series: readonly number[],
-  { format, chart = "bars", unit }: { format: (value: number) => string; chart?: "bars" | "line"; unit?: (value: number) => React.ReactNode },
+  {
+    format,
+    chart = "bars",
+    unit,
+  }: {
+    format: (value: number) => string;
+    chart?: "bars" | "line";
+    unit?: (value: number) => React.ReactNode;
+  },
 ): Record<DayPeriod, MetricView> {
   const views = {} as Record<DayPeriod, MetricView>;
   for (const period of DAY_PERIODS) {
@@ -142,7 +212,12 @@ function seriesPeriods(
       value: <span className="font-mono tabular-nums">{format(current)}</span>,
       unit: unit?.(current),
       hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${format(previous)}`,
-      chart: chart === "line" ? <Sparkline values={window} /> : <DayBars values={window} />,
+      chart:
+        chart === "line" ? (
+          <Sparkline values={window} />
+        ) : (
+          <DayBars values={window} />
+        ),
     };
   }
   return views;
@@ -150,6 +225,9 @@ function seriesPeriods(
 
 /** "12% of the total": a part's share, for the line under its figure. */
 const shareOfTotal = (part: number, total: number) =>
-  t("{{share}} of the total").replace("{{share}}", numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0));
+  t("{{share}} of the total").replace(
+    "{{share}}",
+    numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0),
+  );
 
 export { MetricTile, PREVIOUS_PERIOD_LABELS, seriesPeriods, shareOfTotal };

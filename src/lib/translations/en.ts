@@ -66,7 +66,6 @@ export const en: Record<string, string> = {
 
   // Dashboard
   "Outstanding payments": "Outstanding payments",
-  "Today's Sales": "Today's Sales",
   "This Month": "This Month",
 
   // Bills Page
@@ -3464,4 +3463,21 @@ export const en: Record<string, string> = {
   "This vehicle has not been rented out yet.": "This vehicle has not been rented out yet.",
   "Vehicle details": "Vehicle details",
   "Work": "Work",
+  // Metric tiles
+  "7 days": "7 days",
+  "30 days": "30 days",
+  "Change the period of {{title}}": "Change the period of {{title}}",
+  "Previous 7 days": "Previous 7 days",
+  "Previous 30 days": "Previous 30 days",
+  "{{share}} of the total": "{{share}} of the total",
+  "Per customer": "Per customer",
+  "By month": "By month",
+  "Waiting to be issued": "Waiting to be issued",
+  "All issued": "All issued",
+  "At cost": "At cost",
+  "Closed {{count}} of 7 days": "Closed {{count}} of 7 days",
+  "{{count}} with a mismatch": "{{count}} with a mismatch",
+  "All time": "All time",
+  "New records start here": "New records start here",
+  "{{count}} purchases": "{{count}} purchases",
 };

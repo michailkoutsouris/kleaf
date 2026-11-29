@@ -182,9 +182,9 @@ describe("/operations/sales", () => {
 
     // The quarter's tax is a tab away from the ledger.
     await userEvent.setup().click(screen.getByRole("tab", { name: "Tax summary" }));
-    expect(screen.getByText("VAT collected").parentElement?.nextElementSibling).toHaveTextContent("£1.20");
-    expect(screen.getByText("Net sales").parentElement?.nextElementSibling).toHaveTextContent("£60.00");
-    expect(screen.getByText("Gross").parentElement?.nextElementSibling).toHaveTextContent("£61.20");
+    expect(screen.getByText("VAT collected").closest(".korvin-metric-tile")).toHaveTextContent("£1.20");
+    expect(screen.getByText("Net sales").closest(".korvin-metric-tile")).toHaveTextContent("£60.00");
+    expect(screen.getByText("Gross").closest(".korvin-metric-tile")).toHaveTextContent("£61.20");
     vi.useRealTimers();
   });
 

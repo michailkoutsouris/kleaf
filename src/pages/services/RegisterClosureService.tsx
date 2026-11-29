@@ -255,7 +255,7 @@ const RegisterClosureService = () => {
       key: "totalDeclaredSales",
       title: t("Total Declared Sales"),
       value: formatMetricAmount(metrics.totalDeclaredSales),
-      hint: t("Closed {{count}} of the last 7 days").replace("{{count}}", String(closedDays.filter(Boolean).length)),
+      hint: t("Closed {{count}} of 7 days").replace("{{count}}", String(closedDays.filter(Boolean).length)),
       chart: <DayChecks days={closedDays} />,
       series: series.declared,
       icon: Coins,
