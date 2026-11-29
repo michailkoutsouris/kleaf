@@ -184,7 +184,8 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     expect(found.items?.map((item) => item.name)).toEqual(["Espresso cup"]);
     const all = await search();
     expect(all.items?.map((item) => item.name)).toEqual(["Coffee beans 1kg", "Espresso cup", "Milk frother"]);
-    expect(JSON.stringify(all)).not.toMatch(/price|cost|18\.4|3\.2|59/i);
+    // The random ids are left out: one can contain "59".
+    expect(JSON.stringify(all.items?.map(({ id: _id, ...item }) => item))).not.toMatch(/price|cost|18\.4|3\.2|59/i);
   });
 
   it("is refused with a missing, unknown or revoked token", async () => {
