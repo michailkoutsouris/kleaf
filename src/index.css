@@ -86,14 +86,14 @@
 
     /* The shell: a 240px sidebar that folds to a rail, on the window's canvas,
        and the page in a rounded panel inset from the window's edges. The
-       panel's head is the page's title row (an 88px band at rest) that pins
+       panel's head is the page's title row (a 104px band at rest) that pins
        as a 48px strip when the page scrolls. Pages use the panel's full width;
        settings and step-by-step pages keep to a readable column. */
     --titlebar-h: 3rem;
     --sidebar-w: 15rem;
     --sidebar-rail-w: 3.5rem;
     --panel-inset: 0.5rem;
-    --page-head-h: 5.5rem;
+    --page-head-h: 6.5rem;
     --page-strip-h: 3rem;
     /* What the window spends above and below a page's content at rest. */
     --shell-chrome-h: calc(2 * var(--panel-inset) + var(--page-head-h));
@@ -814,7 +814,7 @@
     margin-block: var(--page-strip-h) var(--radius-xl);
   }
 
-  /* The panel's head: the page's title row at the bottom of an 88px band.
+  /* The panel's head: the page's title row at the bottom of a 104px band.
      Sticky with a negative top, so the band scrolls away until only the row
      is left, pinned as a slim strip with a frosted fill and a hairline. */
   .korvin-page-head {
@@ -834,46 +834,6 @@
     background-color: hsl(var(--card) / 0.86);
     box-shadow: inset 0 -1px 0 hsl(var(--border));
     backdrop-filter: blur(12px);
-  }
-
-  /* Over the landscape, the title and breadcrumbs keep a halo of the card
-     colour, so a busy patch of the picture never sits right behind a letter. */
-  .korvin-page-head:not([data-stuck]) [data-page-head-title] {
-    text-shadow:
-      0 0 2px hsl(var(--card)),
-      0 0 8px hsl(var(--card)),
-      0 0 16px hsl(var(--card));
-  }
-
-  /* The page's landscape (PageImage), top-left behind the head. It fades out
-     toward the bottom-right well before the panel's corner, sits back further
-     in the dark theme, and is invisible until it has loaded, so a missing
-     picture shows nothing and moves nothing. */
-  .korvin-page-image {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: -1;
-    width: 62%;
-    height: 22rem;
-    object-fit: cover;
-    pointer-events: none;
-    opacity: 0;
-    mask-image: radial-gradient(
-      ellipse 100% 100% at 0 0,
-      #000 15%,
-      rgb(0 0 0 / 0.55) 50%,
-      transparent 100%
-    );
-    transition: opacity var(--dur-med) var(--ease-out);
-  }
-
-  .korvin-page-image[data-shown] {
-    opacity: 0.6;
-  }
-
-  .dark .korvin-page-image[data-shown] {
-    opacity: 0.26;
   }
 
   /* Standard metric-tile grid at the top of every service page. */

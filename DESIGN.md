@@ -87,8 +87,7 @@ reference implementation. New screens follow the checklists literally.
   default location, the business country), and a dialog opens on the fields
   that matter with the rest below.
 - *Occam, aesthetic-usability*: no decoration that is not information; no
-  watermark icons, gradients or tinted panels. The one exception is each
-  page's landscape behind its title ("The page image"), kept calm and faded.
+  watermark icons, pictures, gradients or tinted panels in a page.
 - *Peak-end*: a flow ends on a clear state: the dialog closes, the row
   appears highlighted and a toast names what was saved.
 
@@ -204,7 +203,7 @@ eyebrow.
 | `--sidebar-w` | 240px | The sidebar, open |
 | `--sidebar-rail-w` | 56px | The sidebar as an icon rail (80px on macOS, for the traffic lights) |
 | `--panel-inset` | 8px | The canvas around the page panel (top, right, bottom) |
-| `--page-head-h` | 88px | The page head at rest: a 40px band, then the title row |
+| `--page-head-h` | 104px | The page head at rest: a 56px band, then the title row |
 | `--page-strip-h` | 48px | The title row, and the strip it pins as when the page scrolls |
 | `--shell-chrome-h` | inset × 2 + head | What a frame sized to the window (the calendar) leaves for the shell |
 | `--content-narrow` | 896px | A settings or step-by-step page (`width="narrow"`) |
@@ -255,7 +254,6 @@ without asking:
 | --- | --- | --- | --- |
 | Page | `.korvin-page-in` | `PageTransition` (`ServicePageShell`) | Fades in and rises 6px, 220ms |
 | Head pinning | `.korvin-page-head[data-stuck]` | `Layout` | Once the band has scrolled away, the strip's frosted fill and hairline fade in and the title scales to 15px, 150ms |
-| Page image | `.korvin-page-image[data-shown]` | `PageImage` | Fades in once the picture has loaded, 220ms |
 | Popover, menu, select, tooltip | `.korvin-pop` | `PopoverContent`, `DropdownMenuContent`, `ContextMenuContent`, `SelectContent`, `TooltipContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
 | Dialog | `.korvin-dialog-pop` | `DialogContent`, `AlertDialogContent`, `ForceActionDialog` | Arrives from up to 36px toward what opened it, 220ms in, 150ms out |
 | Overlay | `.korvin-overlay` | every modal's dim (`DIALOG_OVERLAY_CLASS`) | Fades, 220ms in, 150ms out |
@@ -319,9 +317,9 @@ keyboard focus; gone on Escape, press, scroll and pointer-out.
 
 ```
  ● ● ●  K      ▢  ╭──────────────────────────────────────────────╮ ─ ▢ ✕  (Windows, Linux)
- [Search    ⌘K]   │ ░░ landscape ░░                              │
- Dashboard        │ ░ Customers ░░          [Import] [+ Add]     │  head: band + title row, drags the window
- Sales            │ ░░░░░░░░                                     │
+ [Search    ⌘K]   │                                              │
+ Dashboard        │   Customers             [Import] [+ Add]     │  head: band + title row, drags the window
+ Sales            │                                              │
   Sales           │ [tile]  [tile]  [tile]  [tile]               │
   …               │ table, the panel's full width                │  the panel scrolls, not the window
  Settings     🔒  ╰──────────────────────────────────────────────╯
@@ -349,11 +347,12 @@ keyboard focus; gone on Escape, press, scroll and pointer-out.
   (`.korvin-shell-panel`, `[data-shell-scroll]`). The panel is the page's
   scroll container (the window never scrolls); a new page starts at its
   top. Its scrollbar starts under the pinned strip.
-- **Page head** (`.korvin-page-head`, the `<header>`). An 88px band whose
+- **Page head** (`.korvin-page-head`, the `<header>`). A 104px band whose
   last 48px is the title row: the page's title (its one `h1`, 22px) or, on
   a detail page, its breadcrumbs; then the page's actions, primary last.
-  The head is sticky with a negative top, so when the page scrolls the band
-  and the landscape go with it and the title row stays as a slim pinned
+  The 56px above the title row keep it clear of the panel's top edge. The
+  head is sticky with a negative top, so when the page scrolls the band
+  goes with it and the title row stays as a slim pinned
   strip (a frosted card fill, a hairline under it, the title at 15px):
   "shrink and stay". The tiles start 24px under the title row. A page never
   renders its own title bar: `PageHeader` (through `ServicePageShell`) hands
@@ -363,29 +362,6 @@ keyboard focus; gone on Escape, press, scroll and pointer-out.
   state instead when the page says so. It uses the panel's full width.
 
 There is no Operations card page: `/operations` redirects to the dashboard.
-
-### The page image
-
-Each module has a calm landscape at the top-left of the panel, behind the
-head (`PageImage`, `.korvin-page-image`). It is decorative (`alt=""`,
-`aria-hidden`), 62% of the panel wide and 352px tall, and a radial mask from
-the top-left corner dissolves it to nothing before its right and bottom
-edges, so it is gone well before the panel's middle. It shows at 60%
-opacity in the light theme and 26% in the dark one, so the title
-(foreground on the card colour showing through) stays clearly readable; the title and breadcrumbs also keep a halo of the card colour while the head is at rest. It
-scrolls away with the band.
-
-The pictures are `public/page-images/<slug>.jpg`. The slug is the last part
-of the module's path (`pageImageSlug` in `src/lib/navigation.ts`, the one
-mapping from route to picture): `dashboard`, `sales`, `invoicing`,
-`quotes`, `customers`, `crm`, `register-closure`, `products-services`,
-`inventory`, `suppliers-orders`, `calendar`, `appointments`, `vehicles`,
-`accommodation`, `reports`, `history`, `personnel`, `locations`, and
-`settings` for `/settings/*`. A record's page uses its module's (a customer
-→ `customers`, a supplier → `suppliers-orders`, a vehicle → `vehicles`).
-The image stays invisible until it has loaded, so a missing file shows
-nothing, takes no space and moves nothing. A new picture is a JPEG of a
-quiet landscape, about 1600 by 900, with calm detail where the title sits.
 
 ### The window's title bar
 
@@ -751,8 +727,7 @@ The rollout removed these; review rejects them.
 - Don't round a control more than 10px or a card more than 14px.
 - Don't set body text at weight 400 or track it wider than 0.
 - Don't put running text on a photograph: only the gate's title and its one
-  line of intro, over the shade, and a page's title over its faded
-  landscape.
+  line of intro, over the shade.
 - Don't cap a page's width or centre it in the panel; only `width="narrow"`
   pages keep a column.
 - Don't load a font, image or icon from the network: everything ships in the app.

@@ -13,7 +13,6 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import BrandLogo from "@/components/BrandLogo";
 import CommandPalette from "@/components/CommandPalette";
-import { PageImage } from "@/components/PageImage";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { hasTrafficLights, useWindowState, WindowControls } from "@/components/desktop/WindowControls";
 import { AnimatedIcon } from "@/components/ui/animated-action-icon";
@@ -44,7 +43,6 @@ import {
   NAV_GROUPS,
   NAV_MODULES,
   isNavItemActive,
-  pageImageSlug,
   type NavGroup,
   type NavItem,
 } from "@/lib/navigation";
@@ -58,10 +56,9 @@ import { cn } from "@/lib/utils";
  *   button beside the logo) or on a window too narrow for it. A group folds to
  *   its heading; folded, it still shows the page you are on.
  * - The panel is the page's own scroll container. Its head carries the page's
- *   title (the h1) or a detail page's breadcrumbs and the page-level actions,
- *   over the page's landscape (PageImage); scrolled, the head pins as a slim
- *   strip. Pages hand title and actions over through `PageHeader` and
- *   `useSetPageActions`.
+ *   title (the h1) or a detail page's breadcrumbs and the page-level actions;
+ *   scrolled, the head pins as a slim strip. Pages hand title and actions
+ *   over through `PageHeader` and `useSetPageActions`.
  * - The window has no native frame: the sidebar's head and the panel's head
  *   drag it, and on Windows and Linux the window buttons sit top-right.
  *
@@ -491,7 +488,6 @@ const Layout = ({ children }: LayoutProps) => {
   const searchKeys = desktop?.windowChrome.platform === "darwin" ? "⌘K" : "Ctrl+K";
   // On macOS the rail is wide enough to hold the traffic lights.
   const sidebarWidth = rail ? (trafficLights ? "5rem" : "var(--sidebar-rail-w)") : "var(--sidebar-w)";
-  const imageSlug = pageImageSlug(location.pathname);
 
   const collapseButton = (
     <Button
@@ -623,8 +619,6 @@ const Layout = ({ children }: LayoutProps) => {
           onScroll={updateStuck}
           className="korvin-shell-panel relative isolate h-full overflow-y-auto rounded-xl border border-border bg-card"
         >
-          {imageSlug ? <PageImage key={imageSlug} slug={imageSlug} /> : null}
-
           {/* The head drags the window; it pins as a slim strip once the band above the title has scrolled away. */}
           <header ref={headRef} data-stuck={stuck ? "" : undefined} className="korvin-drag korvin-page-head">
             <div

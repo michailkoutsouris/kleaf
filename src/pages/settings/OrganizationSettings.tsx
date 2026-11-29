@@ -182,7 +182,7 @@ const OrganizationSettings = () => {
       const viewBottom = root === document.documentElement ? window.innerHeight : root.getBoundingClientRect().bottom;
       const bar = groupBarRef.current?.getBoundingClientRect();
       const barBottom = bar?.bottom ?? 0;
-      // Pinned under the page head's strip, the bar takes a fill; at rest it shows the page image.
+      // Pinned under the page head's strip, the bar takes a fill; at rest it has none.
       const headBottom = root.querySelector(".korvin-page-head")?.getBoundingClientRect().bottom ?? 0;
       groupBarRef.current?.toggleAttribute("data-stuck", (bar?.top ?? 0) - headBottom < 1);
       const line = barBottom + (viewBottom - barBottom) / 3;

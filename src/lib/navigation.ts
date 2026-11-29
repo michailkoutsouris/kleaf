@@ -99,15 +99,3 @@ const under = (pathname: string, path: string) => pathname === path || pathname.
 /** Whether `pathname` is the item's page or a page under it (a customer's page is under Customers). */
 export const isNavItemActive = (pathname: string, item: NavItem) =>
   under(pathname, item.path) || (item.aliases ?? []).some((alias) => under(pathname, alias));
-
-/**
- * The page's landscape: `public/page-images/<slug>.jpg`, shown top-left in
- * the page panel (PageImage). A module's slug is the last part of its path
- * (Suppliers & Orders → "suppliers-orders"); a record's page uses its
- * module's picture. Null where a page has none.
- */
-export const pageImageSlug = (pathname: string): string | null => {
-  if (under(pathname, "/settings")) return "settings";
-  const item = NAV_GROUPS.flatMap((group) => group.items).find((entry) => isNavItemActive(pathname, entry));
-  return item ? (item.path.split("/").pop() ?? null) : null;
-};
