@@ -313,6 +313,15 @@ const SuppliersAndOrdersService = () => {
     handleTabChange(tab);
     setFilterRequest({ tab, filters });
   };
+  // The dashboard's Outstanding payments tile names the bill statuses it counted.
+  const requestedBillStatus = searchParams.get("status");
+  useEffect(() => {
+    if (!requestedBillStatus) return;
+    setFilterRequest({ tab: "bills", filters: [{ id: "status", value: requestedBillStatus.split(",") }] });
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("status");
+    setSearchParams(nextParams, { replace: true });
+  }, [requestedBillStatus]);
 
   // The page's first load is the supplier list (every tab needs it); the orders
   // and the expenses load inside their own tables, so a tab never remounts.
@@ -495,6 +504,7 @@ const SuppliersAndOrdersService = () => {
                   setIsBillDialogOpen(true);
                 }}
                 onUpdate={() => {}}
+                filterRequest={filterRequest?.tab === "bills" ? filterRequest.filters : undefined}
               />
             )}
           </TabsContent>

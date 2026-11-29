@@ -83,4 +83,11 @@ describe("the dashboard's outstanding payments", () => {
     expect(text).toContain("€40.00");
     expect(text).not.toContain("150");
   });
+
+  it("open the bills still owed, filtered to them", () => {
+    page.bills = [{ id: "POR-1", supplierId: "SUP-1", amount: 10, currency: null, paidAmount: 0, status: "unpaid", date: "2026-11-01" }];
+    renderDashboard();
+    const link = screen.getByText("Outstanding payments").closest(".korvin-metric-tile")!.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("/operations/suppliers-orders?tab=bills&status=unpaid,partially_paid");
+  });
 });

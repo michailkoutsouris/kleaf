@@ -534,7 +534,7 @@ const Dashboard = () => {
                     />
                   }
                   icon={Coins}
-                  to="/operations/suppliers-orders?tab=bills"
+                  to="/operations/suppliers-orders?tab=bills&status=unpaid,partially_paid"
                 />
                 <MetricTile
                   title={t("All time income")}

@@ -8,6 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import { Pencil, Wallet, Trash2 } from "@/components/ui/phosphor-icons";
 
@@ -43,6 +44,8 @@ interface BillsTableProps {
   onRetry?: () => void;
   onEdit: (bill: Bill) => void;
   onUpdate: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 const parseDateString = (dateStr: string): string | null => {
@@ -54,7 +57,7 @@ const parseDateString = (dateStr: string): string | null => {
 // The list recipe (DESIGN.md): single-line rows that open the bill, three row
 // actions at most, and every state drawn by the table. The page owns the
 // zero state (no bills at all) and the Add Bill action.
-const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, onUpdate }: BillsTableProps) => {
+const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, onUpdate, filterRequest }: BillsTableProps) => {
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -384,6 +387,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     <>
       <DataTable
         table={table}
+        filterRequest={filterRequest}
         summaryLabel={t("bills")}
         loading={isLoading}
         error={error}

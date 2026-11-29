@@ -188,6 +188,9 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   filterRequest?: ColumnFiltersState;
 }
 
+// Requests already applied: a tab that remounts (Radix unmounts hidden tabs) must not bring back a filter the person cleared.
+const appliedFilterRequests = new WeakSet<ColumnFiltersState>();
+
 const SKELETON_ROWS = 8;
 const SKELETON_WIDTHS = ["w-32", "w-44", "w-24", "w-20", "w-28", "w-16"];
 
@@ -213,7 +216,8 @@ export function DataTable<TData>({
 }: DataTableProps<TData>) {
   const tableRef = React.useRef<HTMLTableElement>(null);
   React.useEffect(() => {
-    if (!filterRequest) return;
+    if (!filterRequest || appliedFilterRequests.has(filterRequest)) return;
+    appliedFilterRequests.add(filterRequest);
     table.setColumnFilters(filterRequest);
     table.setPageIndex(0);
     // A new request is a new array; the table instance is the page's own.
