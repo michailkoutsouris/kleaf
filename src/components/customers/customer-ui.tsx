@@ -2,9 +2,6 @@ import {
   Building2,
   CircleOff,
   Crown,
-  Mail,
-  MapPin,
-  Phone,
   Sparkles,
   User,
   UserCheck,
@@ -23,8 +20,6 @@ import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
-import { formatCountryDisplayName } from "@/shared/country";
-import { formatPhoneDisplayValue } from "@/shared/phone";
 import { formatDate } from "@/lib/formats";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { type Customer } from "@/lib/storage";
@@ -121,19 +116,6 @@ function getCustomerTypeMeta(customerType: Customer["customer_type"]): {
   return { icon: User, label: t("Individual") };
 }
 
-function getCountryLabel(country: Customer["country"]) {
-  return formatCountryDisplayName(
-    country);
-}
-
-function getCustomerLocation(customer: Customer) {
-  return (
-    [customer.city, getCountryLabel(customer.country)]
-      .filter(Boolean)
-      .join(", ") || t("Not recorded")
-  );
-}
-
 function getCustomerAddress(customer: Customer) {
   return (
     formatAddressDisplay(
@@ -145,35 +127,6 @@ function getCustomerAddress(customer: Customer) {
       },
     ) || t("Not recorded")
   );
-}
-
-function getCustomerContactItems(customer: Customer): Array<{
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}> {
-  const items: Array<{ icon: LucideIcon; label: string; value: string }> = [];
-
-  if (customer.email) {
-    items.push({ icon: Mail, label: t("Email"), value: customer.email });
-  }
-
-  if (customer.phone) {
-    items.push({
-      icon: Phone,
-      label: t("Phone"),
-      value: formatPhoneDisplayValue(customer.phone) || customer.phone,
-    });
-  }
-
-  const location = [customer.city, getCountryLabel(customer.country)]
-    .filter(Boolean)
-    .join(", ");
-  if (location) {
-    items.push({ icon: MapPin, label: t("Location"), value: location });
-  }
-
-  return items;
 }
 
 function CustomerSegmentBadge({
@@ -232,7 +185,6 @@ export {
   CustomerSegmentBadge,
   formatCustomerDate,
   getCustomerAddress,
-  getCustomerContactItems,
   getCustomerInitials,
   getCustomerTypeMeta,
 };

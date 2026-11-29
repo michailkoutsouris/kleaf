@@ -95,8 +95,8 @@ alignment from one content column per page. Every value is a token.
 
 **Usability.**
 
-- *Progressive disclosure*: a list opens as a table with the columns that
-  matter; more columns, the card view and filters are one click away. A long
+- *Progressive disclosure*: a list is a table (never cards) with the columns
+  that matter; more columns and filters are one click away. A long
   form is one scrolling page of sections, never tabs that hide fields.
 - *Recognition over recall*: every icon-only button has a name and a tooltip;
   shortcuts are shown on the button they trigger (`Esc`, `↵`, `⌘K`).
@@ -421,7 +421,7 @@ Checklist:
    list. A tabbed page keeps one per tab, and its label never restates the
    page or tab name.
 5. The table is the `ui/data-table/` kit: `DataTableToolbar` as its child
-   (search, faceted filters, Columns; a card view is a toggle in `trailing`),
+   (search, faceted filters, Columns; every list is table-only, no card view),
    single-line rows, `getRowId`, actions pinned right as always-visible
    `DataTableIconActionButton`s inside `DataTableRowActions` (three at most;
    the rest behind a last "More actions" button that opens an

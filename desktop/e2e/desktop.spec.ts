@@ -29,8 +29,7 @@ import { es } from "../../src/lib/translations/es";
 import { fr } from "../../src/lib/translations/fr";
 import { it as italian } from "../../src/lib/translations/it";
 
-// The customer list shows cards ("Edit") or a table ("Edit customer").
-const EDIT = /^Edit( customer)?$/;
+const EDIT = "Edit customer";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;

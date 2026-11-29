@@ -38,8 +38,8 @@ import type { DataTableOption } from "./types";
 
    • Search: a button that unfolds a full-width field ABOVE the control
      row (animated). It stays open while it holds a query. Driven by the
-     first text-variant column, or by searchValue/onSearchChange when a
-     view outside the table shares the same query (card grids).
+     first text-variant column, or by searchValue/onSearchChange when the
+     search runs outside the column filters.
    • Filters: faceted popovers declared as column `meta`
      (variant select/multiSelect + options).
    • Columns: visibility toggles for hideable columns.
@@ -47,9 +47,9 @@ import type { DataTableOption } from "./types";
    Every dropdown here is MODAL — opening one freezes page scroll so the
    list can't drift under the popover while you pick values.
 
-   Extra per-table controls go in `children` (before Columns) and view
-   toggles in `trailing` (after it). Tables with neither search nor
-   filters simply omit the toolbar.
+   Extra per-table controls go in `children` (before Columns). Lists are
+   table-only: there is no card view or view toggle. Tables with neither
+   search nor filters simply omit the toolbar.
 
    Non-table surfaces (kanban / timeline / calendar) get the SAME search
    and filter controls through `FilterToolbar` below — same pieces, plain
@@ -59,16 +59,12 @@ interface DataTableToolbarProps<TData> extends React.ComponentProps<"div"> {
   table: Table<TData>;
   /** Custom controls for filters not expressible as column metadata. */
   leading?: React.ReactNode;
-  /** Controlled search value — for views sharing the query (card grids). */
+  /** Controlled search value — for a search outside the column filters. */
   searchValue?: string;
   /** Controlled search change handler. */
   onSearchChange?: (value: string) => void;
   /** Placeholder for the controlled search. */
   searchPlaceholder?: string;
-  /** Hide the Columns dropdown (e.g. a card view with no columns). */
-  showViewOptions?: boolean;
-  /** Controls rendered AFTER the Columns dropdown (e.g. a view toggle). */
-  trailing?: React.ReactNode;
 }
 
 export function DataTableToolbar<TData>({
@@ -77,8 +73,6 @@ export function DataTableToolbar<TData>({
   searchValue,
   onSearchChange,
   searchPlaceholder,
-  showViewOptions = true,
-  trailing,
   children,
   className,
   ...props
@@ -143,8 +137,7 @@ export function DataTableToolbar<TData>({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {children}
-          {showViewOptions ? <DataTableViewOptions table={table} /> : null}
-          {trailing}
+          <DataTableViewOptions table={table} />
         </div>
       </div>
     </div>
@@ -406,7 +399,7 @@ function ClearAllButton({ onClick }: { onClick: () => void }) {
 }
 
 /* ── Display panel ─────────────────────────────────────────────────────
-   The card-view counterpart to the Columns selector: a dropdown-looking
+   Display options beside the Columns selector: a dropdown-looking
    panel holding arbitrary controls (density switches, sort pickers,
    sliders). Built on Popover, NOT DropdownMenu — a Radix menu swallows
    Tab and only roves between menu items, which makes interactive

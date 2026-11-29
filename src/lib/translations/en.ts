@@ -585,22 +585,15 @@ export const en: Record<string, string> = {
   "No recorded sales yet": "No recorded sales yet",
   "Sales linked to this customer will start building the chart automatically.":
     "Sales linked to this customer will start building the chart automatically.",
-  "Waiting for first sale": "Waiting for first sale",
   "Business details": "Business details",
   Granted: "Granted",
   "Not granted": "Not granted",
-  "Sort by": "Sort by",
-  "Sort direction": "Sort direction",
-  Ascending: "Ascending",
-  Descending: "Descending",
   Page: "Page",
   selected: "selected",
   "First page": "First page",
   "Previous page": "Previous page",
   "Next page": "Next page",
   "Last page": "Last page",
-  "Show as cards": "Show as cards",
-  "Show as table": "Show as table",
   History: "History",
   "Contact details": "Contact details",
   "Address details": "Address details",
@@ -621,7 +614,6 @@ export const en: Record<string, string> = {
   Sales: "Sales",
   "Track and analyze customer sales transactions":
     "Track and analyze customer sales transactions",
-  "No customers match your filters": "No customers match your filters",
   "Customers with Sales": "Customers with Sales",
   "Total Transactions": "Total Transactions",
   "Record Sale": "Record Sale",
@@ -1757,8 +1749,6 @@ export const en: Record<string, string> = {
   "No bookings match your search": "No bookings match your search",
   "Add your first customer to start building purchase history and reporting.":
     "Add your first customer to start building purchase history and reporting.",
-  "Try adjusting your search or filters to find what you need.":
-    "Try adjusting your search or filters to find what you need.",
   Title: "Title",
   "Add categories to organize your inventory items and keep product lists easy to scan.":
     "Add categories to organize your inventory items and keep product lists easy to scan.",
@@ -1915,11 +1905,6 @@ export const en: Record<string, string> = {
   "No inventory items available. Add an inventory item first.":
     "No inventory items available. Add an inventory item first.",
   "Please review category details": "Please review category details",
-  "Always show full cards": "Always show full cards",
-  "Turn off to keep cards compact until you open more details.":
-    "Turn off to keep cards compact until you open more details.",
-  "Hide more info": "Hide more info",
-  "Show more info": "Show more info",
   appointments: "appointments",
   "Add products or services first, then make them available for appointments.":
     "Add products or services first, then make them available for appointments.",

@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import CustomersTable from "@/components/customers/CustomersTable";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -93,75 +93,7 @@ const renderCustomersTable = () =>
     </TooltipProvider>,
   );
 
-describe("CustomersTable card display", () => {
-  const originalMatchMedia = window.matchMedia;
-
-  beforeEach(() => {
-    window.localStorage.removeItem("korvin_customers_card_display");
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      value: (query: string) => ({
-        matches: query === "(hover: hover)",
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }),
-    });
-  });
-
-  afterEach(() => {
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      value: originalMatchMedia,
-    });
-    window.localStorage.removeItem("korvin_customers_card_display");
-  });
-
-  it("keeps cards compact until show-more is clicked and can persist full-card mode", async () => {
-    const user = userEvent.setup();
-
-    renderCustomersTable();
-    await user.click(screen.getByRole("button", { name: /show as cards/i }));
-
-    const customerCard = screen
-      .getByText("Petros Example")
-      .closest('[data-card-display-mode]');
-
-    expect(customerCard).toHaveAttribute("data-card-display-mode", "compact");
-    expect(customerCard).toHaveAttribute("data-card-expanded", "false");
-    expect(
-      within(customerCard as HTMLElement).queryByText("Independent account"),
-    ).not.toBeInTheDocument();
-    expect(within(customerCard as HTMLElement).getByText("individual")).toBeInTheDocument();
-
-    fireEvent.mouseEnter(customerCard as HTMLElement);
-    expect(customerCard).toHaveAttribute("data-card-expanded", "false");
-
-    await user.click(
-      within(customerCard as HTMLElement).getByRole("button", { name: /show more info/i }),
-    );
-    expect(customerCard).toHaveAttribute("data-card-expanded", "true");
-
-    await user.click(
-      within(customerCard as HTMLElement).getByRole("button", { name: /hide more info/i }),
-    );
-    expect(customerCard).toHaveAttribute("data-card-expanded", "false");
-
-    // Card-only display controls now live in the toolbar's "Display" menu.
-    await user.click(screen.getByRole("button", { name: /display/i }));
-    await user.click(screen.getByRole("switch", { name: /always show full cards/i }));
-
-    expect(customerCard).toHaveAttribute("data-card-display-mode", "expanded");
-    expect(customerCard).toHaveAttribute("data-card-expanded", "true");
-    expect(window.localStorage.getItem("korvin_customers_card_display")).toBe(
-      "expanded",
-    );
-  });
-
+describe("CustomersTable", () => {
   it("opens as a table and filters customer type from its toolbar, with the type column hidden", async () => {
     const user = userEvent.setup();
 

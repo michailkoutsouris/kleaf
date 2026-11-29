@@ -27,10 +27,6 @@ export const el: Record<string, string> = {
   "Browse inventory items, or type to filter": "Περιηγηθείτε στα είδη αποθήκης ή πληκτρολογήστε για φιλτράρισμα",
   "No inventory items available. Add an inventory item first.": "Δεν υπάρχουν διαθέσιμα είδη αποθήκης. Προσθέστε πρώτα ένα είδος αποθήκης.",
   "Please review category details": "Παρακαλώ ελέγξτε τα στοιχεία κατηγορίας",
-  "Always show full cards": "Να εμφανίζονται πάντα πλήρεις κάρτες",
-  "Turn off to keep cards compact until you open more details.": "Απενεργοποιήστε το για να παραμένουν οι κάρτες συμπαγείς μέχρι να εμφανίσετε περισσότερες πληροφορίες.",
-  "Hide more info": "Απόκρυψη περισσότερων πληροφοριών",
-  "Show more info": "Εμφάνιση περισσότερων πληροφοριών",
   "appointments": "ραντεβού",
   "Add products or services first, then make them available for appointments.": "Προσθέστε πρώτα προϊόντα ή υπηρεσίες και μετά κάντε τα διαθέσιμα στα ραντεβού.",
   "This booking will be permanently deleted.": "Η κράτηση θα διαγραφεί οριστικά.",
@@ -830,16 +826,9 @@ export const el: Record<string, string> = {
   "No recorded sales yet": "Δεν υπάρχουν ακόμη καταγεγραμμένες πωλήσεις",
   "Sales linked to this customer will start building the chart automatically.":
     "Οι πωλήσεις που συνδέονται με αυτόν τον πελάτη θα αρχίσουν να χτίζουν αυτόματα το γράφημα.",
-  "Waiting for first sale": "Αναμονή για την πρώτη πώληση",
   "Business details": "Στοιχεία επιχείρησης",
   Granted: "Δόθηκε",
   "Not granted": "Δεν δόθηκε",
-  "Sort by": "Ταξινόμηση κατά",
-  "Sort direction": "Κατεύθυνση ταξινόμησης",
-  Ascending: "Αύξουσα",
-  Descending: "Φθίνουσα",
-  "Show as cards": "Εμφάνιση ως κάρτες",
-  "Show as table": "Εμφάνιση ως πίνακας",
   "Contact details": "Στοιχεία επικοινωνίας",
   "Address details": "Στοιχεία διεύθυνσης",
   "Customer sales": "Πωλήσεις πελάτη",
@@ -902,8 +891,6 @@ export const el: Record<string, string> = {
   Sales: "Πωλήσεις",
   "Track and analyze customer sales transactions":
     "Παρακολούθηση και ανάλυση συναλλαγών πωλήσεων πελατών",
-  "No customers match your filters":
-    "Δεν υπάρχουν πελάτες που να ταιριάζουν με τα φίλτρα σας",
   "Customers with Sales": "Πελάτες με Πωλήσεις",
   "Total Transactions": "Σύνολο Συναλλαγών",
   "Record Sale": "Καταχώρηση Πώλησης",
@@ -2615,8 +2602,6 @@ export const el: Record<string, string> = {
     "Καμία κράτηση δεν ταιριάζει με την αναζήτησή σας",
   "Add your first customer to start building purchase history and reporting.":
     "Προσθέστε τον πρώτο σας πελάτη για να αρχίσετε να χτίζετε ιστορικό αγορών και αναφορές.",
-  "Try adjusting your search or filters to find what you need.":
-    "Δοκιμάστε να προσαρμόσετε την αναζήτηση ή τα φίλτρα σας για να βρείτε αυτό που χρειάζεστε.",
   Title: "Τίτλος",
   "Add categories to organize your inventory items and keep product lists easy to scan.":
     "Προσθέστε κατηγορίες για να οργανώσετε τα είδη αποθήκης και να κρατήσετε τις λίστες προϊόντων ευανάγνωστες.",
