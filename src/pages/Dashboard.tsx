@@ -27,6 +27,7 @@ import {
   TrendingUp,
 } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
+import { useSetPageActions } from "@/context/PageActionsContext";
 import {
   Select,
   SelectContent,
@@ -427,20 +428,20 @@ const Dashboard = () => {
     return t("Good evening");
   })();
 
-  const quickActions = (
+  // The quick actions are the page's actions: they sit in the page head and stay in its pinned strip.
+  useSetPageActions(
     <>
       {QUICK_ACTIONS.map((action) => (
         <Button
           key={action.label}
           variant="outline"
-          size="lg"
           onClick={() => navigate(action.to, "create" in action ? { state: { create: action.create } } : undefined)}
         >
           <action.icon />
           {t(action.label)}
         </Button>
       ))}
-    </>
+    </>,
   );
 
   return (
@@ -458,7 +459,6 @@ const Dashboard = () => {
           <SectionHeader
             title={greeting}
             description={formatDate(businessTodayDate(), { weekday: "long", day: "numeric", month: "long" })}
-            actions={quickActions}
           />
 
           {!hasAnyData ? (
