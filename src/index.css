@@ -682,6 +682,53 @@
     box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.16);
   }
 
+  /* One option row for every list that drops from a field or a button (Select,
+     the command lists of the entity, country and currency pickers, menus, the
+     faceted filters): as tall as the control that opened it, the control's text
+     size, the neutral fill while highlighted (Radix focus / data-highlighted,
+     cmdk data-selected), the chosen one ticked on the left. cmdk writes
+     data-disabled="false" on enabled rows, hence the :not(). */
+  .korvin-option {
+    position: relative;
+    display: flex;
+    min-height: var(--control-h);
+    cursor: default;
+    user-select: none;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: hsl(var(--foreground));
+    outline: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .korvin-option:is(:focus, [data-highlighted], [data-selected="true"]) {
+    background-color: hsl(var(--secondary));
+  }
+
+  .korvin-option:is([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"]) {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  /* Room on the left for the tick, so every label starts at the same x. */
+  .korvin-option-inset {
+    padding-left: 2rem;
+  }
+
+  .korvin-option-check {
+    position: absolute;
+    left: 0.5rem;
+    display: flex;
+    height: 1rem;
+    width: 1rem;
+    align-items: center;
+    justify-content: center;
+  }
+
   .korvin-field-label[for]:has(+ .korvin-field-control),
   .korvin-field-label[for]:has(+ div > .korvin-field-control) {
     display: inline-flex;
@@ -1594,30 +1641,256 @@ a:hover .korvin-animated-plus-mark {
   }
 }
 
-/* ── react-day-picker v9: neutralise bundled style.css defaults ────── *
- * All visual styling is owned by calendar.tsx via Tailwind classNames  *
- * and shadcn component overrides. These rules only tame the bundled    *
- * react-day-picker/style.css so it doesn't fight the component.       */
-.rdp-root {
-  --rdp-accent-color: hsl(var(--primary));
-  --rdp-accent-background-color: hsl(var(--primary) / 0.14);
-  --rdp-day_button-border-radius: var(--radius-sm);
-  --rdp-day_button-border: 1px solid transparent;
-  --rdp-selected-border: 1px solid hsl(var(--primary) / 0.45);
-  --rdp-outside-opacity: 1;
-  --rdp-disabled-opacity: 1;
-  --rdp-weekday-opacity: 1;
-  --rdp-today-color: inherit;
+/* ── Calendar picker (react-day-picker, ui/calendar.tsx) ─────────────── *
+ * A compact head: the month and year as quiet text buttons (a native
+ * select laid over each, so the list and its keys are the system's), the
+ * arrows at the head's right. Day cells are a control tall; today is the
+ * accent with a dot under it, the chosen day is filled with the accent and
+ * a range is washed between its two filled ends. The cell (td) carries
+ * react-day-picker's data-today / data-selected and the range classes. */
+.korvin-cal {
+  --cal-cell: var(--control-h);
+  padding: 0.75rem 0.75rem 0.5rem;
 }
 
-/* Prevent rdp bundled CSS from forcing oversized text on selected/caption */
-.rdp-selected {
-  font-size: inherit;
+.korvin-cal-months {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .korvin-cal-months {
+    flex-direction: row;
+  }
+}
+
+.korvin-cal-month {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.korvin-cal-nav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.125rem;
+}
+
+.korvin-cal-nav-button {
+  position: relative;
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: hsl(var(--muted-foreground));
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+/* A 32px hit area round the 28px arrow. */
+.korvin-cal-nav-button::before {
+  content: "";
+  position: absolute;
+  inset: -0.125rem;
+}
+
+.korvin-cal-nav-button:hover {
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+}
+
+.korvin-cal-nav-button[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.korvin-cal-caption {
+  display: flex;
+  height: 1.75rem;
+  align-items: center;
+  /* Room for the arrows, which sit over the last month's head. */
+  padding-right: 3.75rem;
+}
+
+.korvin-cal-caption-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.korvin-cal-caption-label > svg {
+  height: 0.75rem;
+  width: 0.75rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.korvin-cal-dropdowns {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-left: -0.375rem;
+}
+
+.korvin-cal-dropdown-root {
+  position: relative;
+  display: inline-flex;
+  height: 1.75rem;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.korvin-cal-dropdown-root:hover {
+  background-color: hsl(var(--secondary));
+}
+
+.korvin-cal-dropdown-root:has(select:focus-visible) {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* The native select is invisible over its label: the label is what shows. */
+.korvin-cal-dropdown {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.korvin-cal-grid {
+  border-collapse: collapse;
+}
+
+.korvin-cal-weekday {
+  height: 1.75rem;
+  width: var(--cal-cell);
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+
+.korvin-cal-day {
+  height: var(--cal-cell);
+  width: var(--cal-cell);
+  padding: 0;
+  text-align: center;
+}
+
+.korvin-cal-day-button {
+  position: relative;
+  display: inline-flex;
+  height: var(--cal-cell);
+  width: var(--cal-cell);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.korvin-cal-day-button:hover {
+  background-color: hsl(var(--secondary));
+}
+
+.korvin-cal-day-button:disabled {
+  pointer-events: none;
+  color: hsl(var(--muted-foreground));
+  opacity: 0.45;
+}
+
+.korvin-cal-day[data-outside] > .korvin-cal-day-button {
+  color: hsl(var(--muted-foreground));
+}
+
+.korvin-cal-day[data-today] > .korvin-cal-day-button {
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+
+.korvin-cal-day[data-today] > .korvin-cal-day-button::after {
+  content: "";
+  position: absolute;
+  bottom: 0.25rem;
+  left: 50%;
+  height: 0.25rem;
+  width: 0.25rem;
+  margin-left: -0.125rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+}
+
+.korvin-cal-day[data-selected] > .korvin-cal-day-button {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 500;
+}
+
+.korvin-cal-day[data-selected] > .korvin-cal-day-button:hover {
+  background-color: hsl(var(--primary-hover));
+}
+
+/* A range: the wash runs under the days between its ends (rounded where a
+   week breaks it), the ends keep the accent fill. */
+.korvin-cal-range-start,
+.korvin-cal-range-middle,
+.korvin-cal-range-end {
+  background-color: hsl(var(--accent-soft));
+}
+
+.korvin-cal-range-start,
+.korvin-cal-range-middle:first-child {
+  border-start-start-radius: var(--radius-sm);
+  border-end-start-radius: var(--radius-sm);
+}
+
+.korvin-cal-range-end,
+.korvin-cal-range-middle:last-child {
+  border-start-end-radius: var(--radius-sm);
+  border-end-end-radius: var(--radius-sm);
+}
+
+.korvin-cal-day.korvin-cal-range-middle > .korvin-cal-day-button {
+  background-color: transparent;
+  color: hsl(var(--foreground));
   font-weight: inherit;
 }
-.rdp-month_caption {
-  font-size: inherit;
-  font-weight: inherit;
+
+.korvin-cal-day.korvin-cal-range-middle > .korvin-cal-day-button:hover {
+  background-color: hsl(var(--accent) / 0.14);
+}
+
+.korvin-cal-day.korvin-cal-range-middle[data-today] > .korvin-cal-day-button {
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+
+.korvin-cal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-top: 1px solid hsl(var(--border));
+  padding: 0.375rem 0.5rem;
 }
 
 /* ── Calendar (FullCalendar) ─────────────────────────────────────────── *

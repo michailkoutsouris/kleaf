@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DatePickerField } from "@/components/ui/date-picker-field";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { setBusinessTimeZone, setFormatOverride } from "@/lib/formats";
 
 afterEach(() => setFormatOverride(null));
@@ -66,5 +67,58 @@ describe("date pickers' today is the business time zone's", () => {
     const grid = await openPicker("");
 
     expect(within(grid).getByRole("button", { name: `Today, ${today}` })).toBeInTheDocument();
+  });
+});
+
+describe("every calendar picker ends on Today", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    setBusinessTimeZone(null);
+  });
+
+  const at = (now: string) => {
+    setFormatOverride("en-US");
+    setBusinessTimeZone("Europe/Athens");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(now));
+  };
+
+  it("picks the business's today and closes", async () => {
+    at("2026-11-30T10:00:00Z");
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<DatePickerField valueType="string" value="2026-01-15" onChange={onChange} />);
+    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByRole("button", { name: "Today" }));
+
+    expect(onChange).toHaveBeenCalledWith("2026-11-30");
+    expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+  });
+
+  it("cannot pick today when the field refuses it", async () => {
+    at("2026-11-30T10:00:00Z");
+    const user = userEvent.setup();
+    render(
+      <DatePickerField
+        valueType="string"
+        value=""
+        onChange={() => {}}
+        disabledDates={(date) => date.getDate() === 30}
+      />,
+    );
+    await user.click(screen.getByRole("button"));
+
+    expect(screen.getByRole("button", { name: "Today" })).toBeDisabled();
+  });
+
+  it("ends a started range on today", async () => {
+    at("2026-11-30T10:00:00Z");
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<DateRangePicker value={{ from: "2026-11-02", to: "2026-11-02" }} onChange={onChange} />);
+    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByRole("button", { name: "Today" }));
+
+    expect(onChange).toHaveBeenCalledWith({ from: "2026-11-02", to: "2026-11-30" });
   });
 });

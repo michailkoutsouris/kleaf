@@ -1,16 +1,16 @@
 import * as React from "react";
 import { CalendarIcon } from "@/components/ui/phosphor-icons";
 
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar, CalendarFooter, canPickToday } from "@/components/ui/calendar";
 import type { CalendarProps } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { FieldTrigger } from "@/components/ui/field-trigger";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { formatDate } from "@/lib/formats";
+import { businessTodayDate, formatDate } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
@@ -218,6 +218,8 @@ function DateTimePickerField({
   describedBy,
 }: DateTimePickerFieldProps) {
   const [open, setOpen] = React.useState(false);
+  // The month shown; undefined until Today moves it, so it opens on the value's month.
+  const [month, setMonth] = React.useState<Date | undefined>();
   const [timeHeight, setTimeHeight] = React.useState(288);
   const observerRef = React.useRef<ResizeObserver | null>(null);
 
@@ -272,25 +274,28 @@ function DateTimePickerField({
         </FieldLabel>
       )}
 
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (next) setMonth(undefined);
+        }}
+      >
         <PopoverTrigger asChild>
-          <Button
+          <FieldTrigger
             id={id}
-            type="button"
-            variant="outline"
+            icon={CalendarIcon}
             disabled={disabled}
+            placeholder={!value}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
-            className={cn(
-              "w-full justify-start text-left font-normal focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-ring",
-              !value && "text-muted-foreground",
-            )}
           >
-            <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
-            {value
-              ? formatDate(value, displayFormat)
-              : placeholder || t("Pick date & time")}
-          </Button>
+            <span className="truncate">
+              {value
+                ? formatDate(value, displayFormat)
+                : placeholder || t("Pick date & time")}
+            </span>
+          </FieldTrigger>
         </PopoverTrigger>
 
         <PopoverContent
@@ -309,6 +314,8 @@ function DateTimePickerField({
                   selected: value,
                   onSelect: handleSelectDate,
                   defaultMonth: value,
+                  month,
+                  onMonthChange: setMonth,
                   disabled: disabledDates,
                 } as CalendarProps)}
               />
@@ -333,6 +340,14 @@ function DateTimePickerField({
               />
             </div>
           </div>
+          <CalendarFooter
+            onToday={() => {
+              const today = businessTodayDate();
+              handleSelectDate(today);
+              setMonth(today);
+            }}
+            todayDisabled={!canPickToday(disabledDates)}
+          />
         </PopoverContent>
       </Popover>
     </Field>

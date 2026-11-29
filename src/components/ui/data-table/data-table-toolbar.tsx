@@ -708,7 +708,7 @@ function FacetedFilterControl({
                     handleSelect(option.value);
                   }
                 }}
-                className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-2 text-left text-sm outline-none transition-colors duration-fast hover:bg-secondary hover:text-secondary-foreground focus-visible:bg-secondary focus-visible:text-secondary-foreground"
+                className="korvin-option w-full text-left hover:bg-secondary"
               >
                 <Checkbox
                   checked={isSelected}
