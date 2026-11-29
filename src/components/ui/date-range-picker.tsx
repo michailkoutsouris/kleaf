@@ -75,7 +75,6 @@ export function DateRangePicker({
         <Calendar
           {...({
             mode: "range",
-            autoFocus: true,
             numberOfMonths: 2,
             showOutsideDays: false,
             selected,

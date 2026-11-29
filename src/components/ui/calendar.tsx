@@ -97,9 +97,11 @@ function CalendarFooter({ onToday, todayDisabled, children }: CalendarFooterProp
 }
 
 /**
- * The popover a calendar picker opens in. Its calendar (`autoFocus`) puts focus
- * on the chosen day, or today, so the arrow keys move through days at once;
- * the popover's own first-control focus would land on the month arrows.
+ * The popover a calendar picker opens in. It opens with focus on the chosen
+ * day, or today (the grid's one tabbable day), so the arrow keys move through
+ * days at once; the popover's own first-control focus would land on the month
+ * arrows. (react-day-picker's autoFocus cannot do it inside a dialog: it runs
+ * before the popover's focus scope and the dialog's takes focus back.)
  */
 const CalendarPopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverContent>,
@@ -108,7 +110,12 @@ const CalendarPopoverContent = React.forwardRef<
   <PopoverContent
     ref={ref}
     className={cn("w-auto overflow-hidden p-0", className)}
-    onOpenAutoFocus={(event) => event.preventDefault()}
+    onOpenAutoFocus={(event) => {
+      const day = (event.target as HTMLElement).querySelector<HTMLElement>(".korvin-cal-day-button[tabindex='0']");
+      if (!day) return;
+      event.preventDefault();
+      day.focus();
+    }}
     {...props}
   />
 ));

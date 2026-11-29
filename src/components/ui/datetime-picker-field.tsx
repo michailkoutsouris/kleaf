@@ -300,7 +300,6 @@ function DateTimePickerField({
               <Calendar
                 {...({
                   mode: "single",
-                  autoFocus: true,
                   captionLayout: "dropdown",
                   showOutsideDays: false,
                   startMonth: YEAR_RANGE_START,
