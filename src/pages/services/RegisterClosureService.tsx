@@ -21,7 +21,9 @@ import {
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DayChecks, DotGrid, ShareBar } from "@/components/ui/metric-charts";
+import { MetricTile, seriesPeriods, shareOfTotal, type MetricView } from "@/components/ui/metric-tile";
+import { dailySeries, lastDayKeys } from "@/lib/metric-series";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -29,7 +31,7 @@ import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatMoney } from "@/shared/currency";
-import { businessToday, formatLocale } from "@/lib/formats";
+import { businessToday, formatLocale, useBusinessTimeZone } from "@/lib/formats";
 import { api } from "@/lib/rpc-api";
 
 interface RegisterClosureMetricProjection {
@@ -41,7 +43,19 @@ interface RegisterClosureMetricProjection {
   title: string;
   value: string;
   icon: LucideIcon;
+  /** The all-time view; the tile also cycles through the last day, 7 and 30 days of `series`. */
+  hint: MetricView["hint"];
+  chart: MetricView["chart"];
+  series: number[];
+  dayChart?: "line" | "bars";
 }
+
+/** How far a closure's drawer was off (cash total mismatches), as an absolute amount. */
+const cashMismatch = (closure: RegisterClosureRecord) =>
+  closure.warnings.reduce(
+    (sum, warning) => (warning.type === "cash_total_mismatch" ? sum + Math.abs(warning.variance) : sum),
+    0,
+  );
 
 type RegisterClosurePageMetrics = {
   totalCashSales: number;
@@ -208,18 +222,7 @@ const RegisterClosureService = () => {
         (sum, closure) => sum + closure.cardSales,
         0,
       ),
-      totalCashMismatch: closures.reduce(
-        (sum, closure) =>
-          sum +
-          closure.warnings.reduce((warningSum, warning) => {
-            if (warning.type !== "cash_total_mismatch") {
-              return warningSum;
-            }
-
-            return warningSum + Math.abs(warning.variance);
-          }, 0),
-        0,
-      ),
+      totalCashMismatch: closures.reduce((sum, closure) => sum + cashMismatch(closure), 0),
     };
   }, [closures]);
 
@@ -228,29 +231,75 @@ const RegisterClosureService = () => {
     [currency, locale],
   );
 
+  const businessTimeZone = useBusinessTimeZone(); // memo key: the last week is this zone's
+  // The register's last week: a check for each day it was closed.
+  const closedDays = useMemo(() => {
+    const dates = new Set(closures.map((closure) => closure.date));
+    return lastDayKeys(7).map((day) => dates.has(day));
+  }, [closures, businessTimeZone]);
+  const mismatchedClosures = closures.filter((closure) => cashMismatch(closure) > 0).length;
+  const series = useMemo(() => {
+    const byDay = (valueOf: (closure: RegisterClosureRecord) => number) =>
+      dailySeries(closures, (closure) => closure.date, valueOf);
+    return {
+      declared: byDay((closure) => closure.totalSales),
+      card: byDay((closure) => closure.cardSales),
+      cash: byDay((closure) => closure.cashSales),
+      mismatch: byDay(cashMismatch),
+    };
+  }, [closures, businessTimeZone]);
+  const tenderTotal = metrics.totalCardSales + metrics.totalCashSales;
+
   const registerClosureMetrics: RegisterClosureMetricProjection[] = [
     {
       key: "totalDeclaredSales",
       title: t("Total Declared Sales"),
       value: formatMetricAmount(metrics.totalDeclaredSales),
+      hint: t("Closed {{count}} of the last 7 days").replace("{{count}}", String(closedDays.filter(Boolean).length)),
+      chart: <DayChecks days={closedDays} />,
+      series: series.declared,
       icon: Coins,
     },
     {
       key: "totalCardSales",
       title: t("Total Card Sales"),
       value: formatMetricAmount(metrics.totalCardSales),
+      hint: shareOfTotal(metrics.totalCardSales, tenderTotal),
+      chart: (
+        <ShareBar
+          segments={[
+            { value: metrics.totalCardSales, tone: "accent" },
+            { value: metrics.totalCashSales, tone: "muted" },
+          ]}
+        />
+      ),
+      series: series.card,
       icon: CreditCard,
     },
     {
       key: "totalCashSales",
       title: t("Total Cash Sales"),
       value: formatMetricAmount(metrics.totalCashSales),
+      hint: shareOfTotal(metrics.totalCashSales, tenderTotal),
+      chart: (
+        <ShareBar
+          segments={[
+            { value: metrics.totalCashSales, tone: "accent" },
+            { value: metrics.totalCardSales, tone: "muted" },
+          ]}
+        />
+      ),
+      series: series.cash,
       icon: Banknote,
     },
     {
       key: "totalCashMismatch",
       title: t("Total Cash Mismatch"),
       value: formatMetricAmount(metrics.totalCashMismatch),
+      hint: t("{{count}} with a mismatch").replace("{{count}}", String(mismatchedClosures)),
+      chart: <DotGrid filled={mismatchedClosures} total={closures.length} tone="danger" />,
+      series: series.mismatch,
+      dayChart: "bars",
       icon: AlertTriangle,
     },
   ];
@@ -271,9 +320,10 @@ const RegisterClosureService = () => {
               <MetricTile
                 key={metric.key}
                 title={metric.title}
-                value={
-                  <span className="font-mono tabular-nums">{metric.value}</span>
-                }
+                periods={{
+                  all: { value: <span className="font-mono tabular-nums">{metric.value}</span>, hint: metric.hint, chart: metric.chart },
+                  ...seriesPeriods(metric.series, { format: formatMetricAmount, chart: metric.dayChart ?? "line" }),
+                }}
                 icon={metric.icon}
               />
             ))}

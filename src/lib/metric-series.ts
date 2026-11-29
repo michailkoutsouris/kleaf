@@ -6,12 +6,17 @@
 
 import { businessDate, businessToday } from "@/lib/formats";
 
-/** The periods a tile's switch cycles through, in order. */
-export type MetricPeriod = "today" | "7d" | "30d";
+/** The periods a tile's switch cycles through, in order. "all" is for a figure that has always been all-time. */
+export type MetricPeriod = "all" | "today" | "7d" | "30d";
 
-export const METRIC_PERIODS: readonly MetricPeriod[] = ["today", "7d", "30d"];
+/** A period that ends today and counts whole days. */
+export type DayPeriod = Exclude<MetricPeriod, "all">;
 
-export const PERIOD_DAYS: Record<MetricPeriod, number> = { today: 1, "7d": 7, "30d": 30 };
+export const METRIC_PERIODS: readonly MetricPeriod[] = ["all", "today", "7d", "30d"];
+
+export const DAY_PERIODS: readonly DayPeriod[] = ["today", "7d", "30d"];
+
+export const PERIOD_DAYS: Record<DayPeriod, number> = { today: 1, "7d": 7, "30d": 30 };
 
 /** How many days a series holds: the longest period and the one before it. */
 export const SERIES_DAYS = 60;
@@ -64,7 +69,7 @@ const sum = (values: readonly number[]) => values.reduce((total, value) => total
  * of days before them, and `window` the days a tile draws (a week for today,
  * so today's bar has days to stand against).
  */
-export function periodFigures(series: readonly number[], period: MetricPeriod) {
+export function periodFigures(series: readonly number[], period: DayPeriod) {
   const days = PERIOD_DAYS[period];
   return {
     current: sum(series.slice(-days)),
@@ -74,7 +79,7 @@ export function periodFigures(series: readonly number[], period: MetricPeriod) {
 }
 
 /** Whether a business date falls within a period that ends today. */
-export function inPeriod(date: DateLike, period: MetricPeriod, today = businessToday()): boolean {
+export function inPeriod(date: DateLike, period: DayPeriod, today = businessToday()): boolean {
   if (date === null || date === undefined || date === "") return false;
   const key = businessDate(date);
   return key !== "" && key <= today && key >= lastDayKeys(PERIOD_DAYS[period], today)[0];
@@ -107,4 +112,33 @@ export function cumulativeSeries<T>(
 /** The days of the current month so far, as a slice of a daily series ending today. */
 export function monthToDate(series: readonly number[], today = businessToday()): number[] {
   return series.slice(-Number(today.slice(8, 10)));
+}
+
+/** One total per month, oldest first, from the month of the first dated row to this one. */
+export function monthlySeries<T>(
+  rows: readonly T[],
+  dateOf: (row: T) => DateLike,
+  valueOf: (row: T) => number = () => 1,
+  today = businessToday(),
+): number[] {
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    const date = dateOf(row);
+    if (date === null || date === undefined || date === "") continue;
+    const month = businessDate(date).slice(0, 7);
+    const value = valueOf(row);
+    if (month && Number.isFinite(value)) totals.set(month, (totals.get(month) ?? 0) + value);
+  }
+  const first = [...totals.keys()].sort()[0];
+  if (!first) return [];
+  const series: number[] = [];
+  let [year, month] = first.split("-").map(Number);
+  const end = today.slice(0, 7);
+  for (let key = first; key <= end; ) {
+    series.push(totals.get(key) ?? 0);
+    month += 1;
+    if (month > 12) [year, month] = [year + 1, 1];
+    key = `${year}-${String(month).padStart(2, "0")}`;
+  }
+  return series;
 }

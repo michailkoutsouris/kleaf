@@ -17,14 +17,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DayBars, ProgressRing, ShareBar, Sparkline } from "@/components/ui/metric-charts";
+import { MetricTile, PREVIOUS_PERIOD_LABELS, seriesPeriods, shareOfTotal, type MetricView } from "@/components/ui/metric-tile";
+import { DAY_PERIODS, dailySeries, type DayPeriod, monthlySeries, periodFigures } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { businessToday, formatDate, formatNumber } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -314,6 +316,33 @@ const SalesService = () => {
     };
   }, [pageData?.metrics, sales]);
 
+  // The tiles' periods: each sale counts on its business date.
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  const tileSeries = useMemo(() => {
+    const amount = (sale: CustomerSaleRecord) => Number(sale.amount) || 0;
+    return {
+      revenue: dailySeries(sales, (sale) => sale.date, amount),
+      count: dailySeries(sales, (sale) => sale.date),
+      revenueByMonth: monthlySeries(sales, (sale) => sale.date, amount),
+      countByMonth: monthlySeries(sales, (sale) => sale.date),
+    };
+  }, [sales, businessTimeZone]);
+  const averagePeriods = Object.fromEntries(
+    DAY_PERIODS.map((period) => {
+      const revenue = periodFigures(tileSeries.revenue, period);
+      const count = periodFigures(tileSeries.count, period);
+      const average = (total: number, n: number) => (n > 0 ? total / n : 0);
+      return [
+        period,
+        {
+          value: <span className="font-mono tabular-nums">{formatVatAmount(average(revenue.current, count.current))}</span>,
+          hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${formatVatAmount(average(revenue.previous, count.previous))}`,
+        },
+      ];
+    }),
+  ) as Record<DayPeriod, MetricView>;
+  const [tab, setTab] = useState("ledger");
+
   const vatQuarterSwitcher = (
     <Select value={String(vatQuarter)} onValueChange={(v) => setVatQuarter(Number(v))}>
       <SelectTrigger className="w-40" aria-label={t("Quarter")}>
@@ -344,27 +373,48 @@ const SalesService = () => {
             <MetricTile
               title={t("Customers with Sales")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.customersWithSales)}</span>}
+              hint={shareOfTotal(metrics.customersWithSales, customers.length)}
+              chart={<ProgressRing value={customers.length ? metrics.customersWithSales / customers.length : 0} />}
               icon={Users}
             />
             <MetricTile
               title={t("Total Revenue")}
-              value={<span className="font-mono tabular-nums">{formatVatAmount(metrics.totalRevenue)}</span>}
+              periods={{
+                all: {
+                  value: <span className="font-mono tabular-nums">{formatVatAmount(metrics.totalRevenue)}</span>,
+                  hint: t("By month"),
+                  chart: <Sparkline values={tileSeries.revenueByMonth} />,
+                },
+                ...seriesPeriods(tileSeries.revenue, { format: formatVatAmount, chart: "line" }),
+              }}
               icon={Coins}
+              onSelect={() => setTab("ledger")}
             />
             <MetricTile
               title={t("Total Transactions")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalTransactions)}</span>}
+              periods={{
+                all: {
+                  value: <span className="font-mono tabular-nums">{formatNumber(metrics.totalTransactions)}</span>,
+                  hint: t("By month"),
+                  chart: <DayBars values={tileSeries.countByMonth.slice(-12)} />,
+                },
+                ...seriesPeriods(tileSeries.count, { format: (value) => formatNumber(value) }),
+              }}
               icon={TrendingUp}
+              onSelect={() => setTab("ledger")}
             />
             <MetricTile
               title={t("Average Transaction")}
-              value={<span className="font-mono tabular-nums">{formatVatAmount(metrics.averageTransaction)}</span>}
+              periods={{
+                all: { value: <span className="font-mono tabular-nums">{formatVatAmount(metrics.averageTransaction)}</span> },
+                ...averagePeriods,
+              }}
               icon={Calculator}
             />
           </div>
         }
       >
-        <Tabs defaultValue="ledger" className="w-full space-y-4">
+        <Tabs value={tab} onValueChange={setTab} className="w-full space-y-4">
           <TabsList macroKeys>
             <TabsTrigger value="ledger">{t("Sales ledger")}</TabsTrigger>
             <TabsTrigger value="receivables" className="gap-2">
@@ -424,6 +474,15 @@ const SalesService = () => {
                   <MetricTile
                     title={t("VAT collected")}
                     value={<span className="font-mono tabular-nums">{formatVatAmount(vatSummary.vat)}</span>}
+                    hint={shareOfTotal(vatSummary.vat, vatSummary.gross)}
+                    chart={
+                      <ShareBar
+                        segments={[
+                          { value: vatSummary.vat, tone: "accent" },
+                          { value: vatSummary.net, tone: "muted" },
+                        ]}
+                      />
+                    }
                   />
                   <MetricTile
                     title={t("Net sales")}

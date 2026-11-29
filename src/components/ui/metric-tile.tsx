@@ -8,7 +8,7 @@ import { ChevronRight, type LucideIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { METRIC_PERIODS, type MetricPeriod, periodFigures } from "@/lib/metric-series";
+import { DAY_PERIODS, type DayPeriod, METRIC_PERIODS, type MetricPeriod, periodFigures } from "@/lib/metric-series";
 import { cn } from "@/lib/utils";
 
 /** What a tile shows: the figure, its unit, one line of context and a small chart (ui/metric-charts.tsx). */
@@ -38,7 +38,7 @@ type MetricTileProps = MetricTileBase &
   (
     | (MetricView & { periods?: undefined; defaultPeriod?: undefined })
     | {
-        /** A view per period: a switch in the corner cycles them (Today, 7 days, 30 days). Only for a figure that depends on time. */
+        /** A view per period: a switch in the corner cycles them (All time, Today, 7 days, 30 days). Only for a figure that depends on time. */
         periods: Partial<Record<MetricPeriod, MetricView>>;
         defaultPeriod?: MetricPeriod;
         value?: undefined;
@@ -48,7 +48,7 @@ type MetricTileProps = MetricTileBase &
       }
   );
 
-const PERIOD_LABELS: Record<MetricPeriod, string> = { today: "Today", "7d": "7 days", "30d": "30 days" };
+const PERIOD_LABELS: Record<MetricPeriod, string> = { all: "All time", today: "Today", "7d": "7 days", "30d": "30 days" };
 
 /**
  * THE metric tile: a grey icon and the label, the figure, a line of context
@@ -121,25 +121,27 @@ const MetricTile = (props: MetricTileProps) => {
   );
 };
 
-const PREVIOUS_LABELS: Record<MetricPeriod, string> = { today: "Yesterday", "7d": "Previous 7 days", "30d": "Previous 30 days" };
+/** The span before a day period, as the line under its figure names it (a `t()` key). */
+const PREVIOUS_PERIOD_LABELS: Record<DayPeriod, string> = { today: "Yesterday", "7d": "Previous 7 days", "30d": "Previous 30 days" };
 
 /**
- * The three period views of a figure that is a sum over days (takings, orders
- * placed): the period's total, the same span before it as context, and the
- * days drawn as a line (money, `chart: "line"`) or a bar per day (counts).
- * `series` is a daily series of at least 60 days (lib/metric-series.ts).
+ * The three day-period views of a figure that is a sum over days (takings,
+ * orders placed): the period's total, the same span before it as context, and
+ * the days drawn as a line (money, `chart: "line"`) or a bar per day (counts).
+ * `series` is a daily series of at least 60 days (lib/metric-series.ts). A
+ * figure that has always been all-time adds its own `all` view first.
  */
 function seriesPeriods(
   series: readonly number[],
   { format, chart = "bars", unit }: { format: (value: number) => string; chart?: "bars" | "line"; unit?: (value: number) => React.ReactNode },
-): Record<MetricPeriod, MetricView> {
-  const views = {} as Record<MetricPeriod, MetricView>;
-  for (const period of METRIC_PERIODS) {
+): Record<DayPeriod, MetricView> {
+  const views = {} as Record<DayPeriod, MetricView>;
+  for (const period of DAY_PERIODS) {
     const { current, previous, window } = periodFigures(series, period);
     views[period] = {
       value: <span className="font-mono tabular-nums">{format(current)}</span>,
       unit: unit?.(current),
-      hint: `${t(PREVIOUS_LABELS[period])} ${format(previous)}`,
+      hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${format(previous)}`,
       chart: chart === "line" ? <Sparkline values={window} /> : <DayBars values={window} />,
     };
   }
@@ -150,4 +152,4 @@ function seriesPeriods(
 const shareOfTotal = (part: number, total: number) =>
   t("{{share}} of the total").replace("{{share}}", numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0));
 
-export { MetricTile, seriesPeriods, shareOfTotal };
+export { MetricTile, PREVIOUS_PERIOD_LABELS, seriesPeriods, shareOfTotal };
