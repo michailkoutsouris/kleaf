@@ -538,6 +538,15 @@ Checklist:
 7. While saving, the primary button is `loading`; nothing else changes.
 8. A dialog that only shows a record uses `allowDismiss`; one with a form
    does not.
+9. No sizing of its own beyond a width (`contentClassName="max-w-*"`): the
+   shell caps the height at the viewport and the body scrolls only when the
+   form is taller than that, its edge fades showing only while there is more
+   to see. The scroll body keeps 12px of room on every side (inside the
+   dialog's padding), so focus rings, halos and hit areas at an edge are
+   never cut and never make a form that fits scroll. No `max-h`, `overflow`
+   or padding hacks per dialog, no `before:right-0` guards; a list inside a
+   dialog that needs its own cap (a timeline, a preview table) takes a
+   `max-h-*` on that list.
 
 ### 3. Detail page
 
