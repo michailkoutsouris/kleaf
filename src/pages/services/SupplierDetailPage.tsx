@@ -35,9 +35,8 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { DotGrid, Sparkline } from "@/components/ui/metric-charts";
+import { DotGrid } from "@/components/ui/metric-charts";
 import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
-import { monthlySeries } from "@/lib/metric-series";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
 import { PageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -45,7 +44,7 @@ import { EmptyState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { formatDate, formatLocale, formatTimeAgo, useBusinessTimeZone } from "@/lib/formats";
+import { formatDate, formatLocale, formatTimeAgo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import {
@@ -195,17 +194,6 @@ const SupplierDetailPage = () => {
   const pendingValue = useMemo(
     () => openOrders.reduce((sum, order) => sum + Number(order.total ?? 0), 0),
     [openOrders],
-  );
-  const businessTimeZone = useBusinessTimeZone(); // memo key: a month is this zone's
-  // Purchase volume by month, counted as the figure is: cancelled orders left out.
-  const volumeByMonth = useMemo(
-    () =>
-      monthlySeries(
-        orders.filter((order) => order.status !== "cancelled"),
-        (order) => order.orderDate,
-        (order) => Number(order.total ?? 0),
-      ),
-    [orders, businessTimeZone],
   );
   const lastOrderDate = useMemo(() => {
     const sorted = [...orders]
@@ -369,8 +357,6 @@ const SupplierDetailPage = () => {
                     {formatSupplierCurrency(totalOrderValue, supplierCurrency)}
                   </span>
                 }
-                hint={t("By month")}
-                chart={<Sparkline values={volumeByMonth} />}
                 icon={ShoppingCart}
               />
               <MetricTile

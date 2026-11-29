@@ -110,7 +110,7 @@ function DayChecks({ days, className }: { days: ReadonlyArray<boolean | null>; c
   );
 }
 
-/** Dots for a count out of a small whole (vehicles out of the fleet). Over `max` dots, each dot stands for a share. */
+/** Dots for a count out of a small whole (vehicles out of the fleet). Over `max` dots, each dot stands for a share; an empty whole draws none. */
 function DotGrid({ filled, total, tone = "accent", max = 24, className }: { filled: number; total: number; tone?: MetricTone; max?: number; className?: string }) {
   const dots = Math.min(Math.max(total, 0), max);
   const lit = total > 0 ? Math.round((Math.min(filled, total) / total) * dots) : 0;
@@ -118,7 +118,7 @@ function DotGrid({ filled, total, tone = "accent", max = 24, className }: { fill
     <Frame className={cn("flex items-center", className)}>
       {/* One line of dots for a handful, up to three lines for more. */}
       <div className="grid grid-flow-col gap-[3px]" style={{ gridTemplateRows: `repeat(${dots <= 8 ? 1 : dots <= 16 ? 2 : 3}, auto)` }}>
-        {Array.from({ length: Math.max(dots, 1) }, (_, index) => (
+        {Array.from({ length: dots }, (_, index) => (
           <span
             key={index}
             className="size-2 rounded-full"

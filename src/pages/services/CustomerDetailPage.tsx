@@ -30,16 +30,14 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { monthlySeries } from "@/lib/metric-series";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
-import { formatDate, formatLocale, formatNumber, formatTimeAgo, useBusinessTimeZone } from "@/lib/formats";
+import { formatDate, formatLocale, formatNumber, formatTimeAgo } from "@/lib/formats";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -248,12 +246,6 @@ const CustomerDetailPage = () => {
       .map(([, value]) => value);
   }, [locale, sales]);
 
-  const businessTimeZone = useBusinessTimeZone(); // memo key: a month is this zone's
-  const spentByMonth = useMemo(
-    () => monthlySeries(sales, (sale) => sale.date, (sale) => Number(sale.amount ?? 0)),
-    [sales, businessTimeZone],
-  );
-
   const chartAverage = useMemo(() => {
     if (chartData.length === 0) return 0;
     const total = chartData.reduce((sum, d) => sum + d.revenue, 0);
@@ -368,8 +360,6 @@ const CustomerDetailPage = () => {
               <MetricTile
                 title={t("Total Spent")}
                 value={<span className="font-mono tabular-nums">{formatAmount(customer.total_purchases)}</span>}
-                hint={t("By month")}
-                chart={<Sparkline values={spentByMonth} />}
                 icon={ShoppingCart}
                 onSelect={() => setHistoryOpen(true)}
               />
