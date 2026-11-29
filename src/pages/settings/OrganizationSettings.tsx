@@ -180,7 +180,11 @@ const OrganizationSettings = () => {
       // The page scrolls in the shell's panel (the window itself outside the shell).
       const root = groupBarRef.current?.closest<HTMLElement>("[data-shell-scroll]") ?? document.documentElement;
       const viewBottom = root === document.documentElement ? window.innerHeight : root.getBoundingClientRect().bottom;
-      const barBottom = groupBarRef.current?.getBoundingClientRect().bottom ?? 0;
+      const bar = groupBarRef.current?.getBoundingClientRect();
+      const barBottom = bar?.bottom ?? 0;
+      // Pinned under the page head's strip, the bar takes a fill; at rest it shows the page image.
+      const headBottom = root.querySelector(".korvin-page-head")?.getBoundingClientRect().bottom ?? 0;
+      groupBarRef.current?.toggleAttribute("data-stuck", (bar?.top ?? 0) - headBottom < 1);
       const line = barBottom + (viewBottom - barBottom) / 3;
       const atEnd = root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 2;
       let next = sections[0];
@@ -219,7 +223,7 @@ const OrganizationSettings = () => {
       <nav
         ref={groupBarRef}
         aria-label={t("Settings sections")}
-        className="sticky top-[var(--page-strip-h)] z-20 -mx-1 -mt-2 flex flex-wrap gap-1 bg-card/90 px-1 py-2 backdrop-blur"
+        className="sticky top-[var(--page-strip-h)] z-20 -mx-1 -mt-2 flex flex-wrap gap-1 px-1 py-2 data-[stuck]:bg-card/90 data-[stuck]:backdrop-blur"
       >
         {groups.map((group) => (
           <Button

@@ -65,7 +65,8 @@ function Sparkline({ values, tone = "accent", className }: { values: readonly nu
 
 /**
  * One bar per day: counts over time. Today's bar (the last, or `current` for
- * a series that looks ahead) is full accent, the other days lighter.
+ * a series that looks ahead) is full accent, the other days lighter. A bar is
+ * at most 16px wide, so a short series stays bars, not one block.
  */
 function DayBars({ values, tone = "accent", current = values.length - 1, className }: { values: readonly number[]; tone?: MetricTone; current?: number; className?: string }) {
   const max = Math.max(0, ...values);
@@ -76,7 +77,7 @@ function DayBars({ values, tone = "accent", current = values.length - 1, classNa
         return (
           <span
             key={index}
-            className="min-w-0 flex-1 rounded-[2px]"
+            className="min-w-0 max-w-4 flex-1 rounded-[2px]"
             style={{
               height: value > 0 && max > 0 ? `${Math.max(12, (value / max) * 100)}%` : "2px",
               backgroundColor: value > 0 ? TONE_COLOR[tone] : TRACK,
