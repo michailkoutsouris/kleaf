@@ -65,7 +65,9 @@ import {
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Dialog } from "@/components/ui/dialog";
+import { DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile } from "@/components/ui/metric-tile";
+import { dailySeries, monthToDate } from "@/lib/metric-series";
 import {
   Select,
   SelectContent,
@@ -76,7 +78,7 @@ import {
 import { StaleDataNotice } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
-import { businessToday, formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
@@ -214,6 +216,7 @@ const InvoicingService = () => {
     language: languageOverrides[invoice.publicId] ?? invoice.language,
   });
 
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const metrics = useMemo(() => {
     // One total per currency: invoices in different currencies are never added together.
     const totalAmount = formatTotalsByCurrency(
@@ -235,12 +238,19 @@ const InvoicingService = () => {
     );
     // What still waits to be issued.
     const drafts = invoices.filter((invoice) => invoice.documentNumber == null && invoice.cancelledAt == null).length;
+    const currencyOf = (invoice: InvoiceRecord) => invoice.totals.currency || invoice.currency || businessCurrency;
+    // A line of amounts only while every invoice is in one currency: amounts are never added across currencies.
+    const oneCurrency = new Set(invoices.map(currencyOf)).size <= 1;
     return {
       totalAmount,
       monthAmount,
       drafts,
+      perDay: dailySeries(invoices, (invoice) => invoice.issueDate).slice(-30),
+      monthPerDay: oneCurrency
+        ? monthToDate(dailySeries(invoices, (invoice) => invoice.issueDate, (invoice) => Number(invoice.totals.payableAmount) || 0))
+        : null,
     };
-  }, [invoices, businessCurrency]);
+  }, [invoices, businessCurrency, businessTimeZone]);
 
   const handlePreview = (invoice: InvoiceRecord) => {
     const displayInvoice = getDisplayInvoice(invoice);
@@ -675,7 +685,10 @@ const InvoicingService = () => {
             <MetricTile
               title={t("Generated invoices")}
               value={<span className="font-mono tabular-nums">{formatNumber(invoices.length)}</span>}
+              hint={t("Last 30 days")}
+              chart={<DayBars values={metrics.perDay} />}
               icon={Invoice}
+              onSelect={() => invoiceTable.resetColumnFilters()}
             />
             <MetricTile
               title={t("Total invoiced")}
@@ -685,11 +698,13 @@ const InvoicingService = () => {
             <MetricTile
               title={t("Invoiced this month")}
               value={<span className="font-mono tabular-nums">{metrics.monthAmount}</span>}
+              chart={metrics.monthPerDay ? <Sparkline values={metrics.monthPerDay} /> : undefined}
               icon={CalendarCheck}
             />
             <MetricTile
               title={t("Drafts to issue")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.drafts)}</span>}
+              hint={metrics.drafts > 0 ? t("Waiting to be issued") : t("All issued")}
               icon={FileText}
             />
           </div>

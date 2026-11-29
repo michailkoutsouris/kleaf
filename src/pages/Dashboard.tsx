@@ -13,7 +13,8 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { ShareBar, Sparkline } from "@/components/ui/metric-charts";
+import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import {
   CashRegister,
   ClipboardList,
@@ -41,6 +42,7 @@ import { businessTodayDate, formatDate, formatLocale, numberFormat, useBusinessT
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { dailySeries, monthToDate } from "@/lib/metric-series";
 import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "@/lib/sales-trend";
 import { type Bill, type DailySale, type Supplier } from "@/lib/storage";
 
@@ -363,6 +365,24 @@ const Dashboard = () => {
     };
   }, [bills, dashboardData?.metrics, sales, businessTimeZone, currencyCode]);
 
+  // The tiles' pictures: the days' takings, and every month's since the first sale.
+  const salesSeries = useMemo(
+    () => dailySeries(sales, (sale) => sale.date, (sale) => clampMoney(sale.totalAmount)),
+    [sales, businessTimeZone],
+  );
+  const monthlyIncome = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const sale of sales) totals.set(sale.date.slice(0, 7), (totals.get(sale.date.slice(0, 7)) ?? 0) + clampMoney(sale.totalAmount));
+    const first = [...totals.keys()].sort()[0];
+    if (!first) return [];
+    const series: number[] = [];
+    const now = businessTodayDate();
+    for (const cursor = parseDateKey(`${first}-01`); cursor <= now; cursor.setMonth(cursor.getMonth() + 1)) {
+      series.push(totals.get(toMonthKey(cursor)) ?? 0);
+    }
+    return series;
+  }, [sales, businessTimeZone]);
+
   const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale]);
 
   const salesTrendData = useMemo(
@@ -392,6 +412,13 @@ const Dashboard = () => {
   const revenueAverage = revenueData[0]?.average ?? 0;
   const bestWeekday = Math.max(0, ...salesTrendData.map((item) => item.revenue));
   const unpaidBills = bills.filter((bill) => bill.status !== "paid").length;
+  const sellingPeriods = seriesPeriods(salesSeries, { format: formatMoney, chart: "line" });
+  // Today's figure is the dashboard's own (the server's, when it sends one), as before.
+  sellingPeriods.today = {
+    ...sellingPeriods.today,
+    value: <span className="font-mono tabular-nums">{formatMoney(metrics.todaySales)}</span>,
+    hint: `${t("Yesterday")} ${formatMoney(metrics.yesterdaySales)}`,
+  };
 
   const greeting = (() => {
     const hour = new Date().getHours();
@@ -468,16 +495,18 @@ const Dashboard = () => {
 
               <div className="korvin-metric-grid">
                 <MetricTile
-                  title={t("Today's Sales")}
-                  value={<span className="font-mono tabular-nums">{formatMoney(metrics.todaySales)}</span>}
-                  hint={`${t("Yesterday")} ${formatMoney(metrics.yesterdaySales)}`}
+                  title={t("Sales")}
+                  periods={sellingPeriods}
                   icon={ShoppingCart}
+                  to="/operations/register-closure"
                 />
                 <MetricTile
                   title={t("This Month")}
                   value={<span className="font-mono tabular-nums">{formatMoney(metrics.monthSales)}</span>}
                   hint={`${t("Last month")} ${formatMoney(metrics.lastMonthSales)}`}
+                  chart={<Sparkline values={monthToDate(salesSeries)} />}
                   icon={TrendingUp}
+                  to="/operations/register-closure"
                 />
                 <MetricTile
                   title={t("Outstanding payments")}
@@ -495,12 +524,25 @@ const Dashboard = () => {
                     </span>
                   }
                   hint={t("{{count}} unpaid bills").replace("{{count}}", String(unpaidBills))}
+                  chart={
+                    // Bills still owed against bills settled: counts, so currencies never mix.
+                    <ShareBar
+                      segments={[
+                        { value: unpaidBills, tone: "warning" },
+                        { value: bills.length - unpaidBills, tone: "success" },
+                      ]}
+                    />
+                  }
                   icon={Coins}
+                  to="/operations/suppliers-orders?tab=bills"
                 />
                 <MetricTile
                   title={t("All time income")}
                   value={<span className="font-mono tabular-nums">{formatMoney(metrics.allTimeIncome)}</span>}
+                  hint={t("By month")}
+                  chart={<Sparkline values={monthlyIncome} />}
                   icon={Store}
+                  to="/operations/register-closure"
                 />
               </div>
 

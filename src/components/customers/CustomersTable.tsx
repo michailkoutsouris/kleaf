@@ -7,6 +7,7 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
+  type ColumnFiltersState,
   type ColumnDef,
 } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
@@ -67,6 +68,8 @@ interface CustomersTableProps {
   customers: Customer[];
   onEdit: (customer: Customer) => void;
   onUpdate: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 const getCustomerDetailPath = (customerId: string) =>
@@ -76,6 +79,7 @@ const CustomersTable = ({
   customers,
   onEdit,
   onUpdate,
+  filterRequest,
 }: CustomersTableProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -396,6 +400,7 @@ const CustomersTable = ({
         table={customerTable}
         summaryLabel={t("customers")}
         pendingRowIds={pendingRowIds}
+        filterRequest={filterRequest}
         onRowClick={(customer) => navigate(getCustomerDetailPath(customer.id))}
       >
         <DataTableToolbar

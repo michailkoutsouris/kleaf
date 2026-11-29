@@ -38,7 +38,8 @@ import {
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DotGrid, ProgressRing, ShareBar } from "@/components/ui/metric-charts";
+import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
@@ -56,7 +57,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { formatMoney } from "@/shared/currency";
+import { formatMoney, formatTotalsByCurrency } from "@/shared/currency";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -142,17 +143,20 @@ const QuotesService = () => {
       .map((name) => ({ value: name, label: name }));
   }, [quotes]);
 
-  const metrics = useMemo(
-    () => ({
+  const metrics = useMemo(() => {
+    const count = (status: QuoteStatus) => quotes.filter((q) => q.status === status).length;
+    const open = quotes.filter((q) => q.status === "draft" || q.status === "sent");
+    return {
       total: quotes.length,
-      open: quotes.filter((q) => q.status === "draft" || q.status === "sent").length,
-      accepted: quotes.filter((q) => q.status === "accepted").length,
-      openValue: quotes
-        .filter((q) => q.status === "draft" || q.status === "sent")
-        .reduce((s, q) => s + q.total, 0),
-    }),
-    [quotes],
-  );
+      draft: count("draft"),
+      sent: count("sent"),
+      open: open.length,
+      accepted: count("accepted"),
+      declined: count("declined"),
+      // One total per currency: quotes in different currencies are never added together.
+      openValue: formatTotalsByCurrency(open.map((q) => ({ amount: q.total, currency: q.currency || currencyCode })), currencyCode),
+    };
+  }, [quotes, currencyCode]);
 
   const handleNew = useCallback(() => {
     setDialog({ open: true });
@@ -449,10 +453,44 @@ const QuotesService = () => {
         onRetry={() => void refetch()}
         metrics={
           <div className="korvin-metric-grid">
-            <MetricTile title={t("Quotes")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.total)}</span>} icon={FileText} />
-            <MetricTile title={t("Open")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>} icon={PaperPlaneRight} />
-            <MetricTile title={t("Accepted")} value={<span className="font-mono tabular-nums">{formatNumber(metrics.accepted)}</span>} icon={CheckCircle2} />
-            <MetricTile title={t("Open value")} value={<span className="font-mono tabular-nums">{money(metrics.openValue)}</span>} icon={ArrowRight} />
+            <MetricTile
+              title={t("Quotes")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.total)}</span>}
+              chart={
+                <ShareBar
+                  segments={[
+                    { value: metrics.draft, tone: "muted" },
+                    { value: metrics.sent, tone: "accent" },
+                    { value: metrics.accepted, tone: "success" },
+                    { value: metrics.declined, tone: "danger" },
+                  ]}
+                />
+              }
+              icon={FileText}
+              onSelect={() => quoteTable.resetColumnFilters()}
+            />
+            <MetricTile
+              title={t("Open")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>}
+              hint={`${t("Draft")} ${formatNumber(metrics.draft)} · ${t("Sent")} ${formatNumber(metrics.sent)}`}
+              chart={<DotGrid filled={metrics.open} total={metrics.total} />}
+              icon={PaperPlaneRight}
+              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["draft", "sent"] }])}
+            />
+            <MetricTile
+              title={t("Accepted")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.accepted)}</span>}
+              hint={shareOfTotal(metrics.accepted, metrics.total)}
+              chart={<ProgressRing value={metrics.total ? metrics.accepted / metrics.total : 0} tone="success" />}
+              icon={CheckCircle2}
+              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["accepted"] }])}
+            />
+            <MetricTile
+              title={t("Open value")}
+              value={<span className="font-mono tabular-nums">{metrics.openValue}</span>}
+              icon={ArrowRight}
+              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["draft", "sent"] }])}
+            />
           </div>
         }
       >

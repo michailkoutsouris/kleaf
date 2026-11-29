@@ -1,48 +1,153 @@
 import * as React from "react";
-import type { LucideIcon } from "@/components/ui/phosphor-icons";
+import { Link, type To } from "react-router-dom";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { DayBars, Sparkline } from "@/components/ui/metric-charts";
+import { ChevronRight, type LucideIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
+import { numberFormat } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import { METRIC_PERIODS, type MetricPeriod, periodFigures } from "@/lib/metric-series";
+import { cn } from "@/lib/utils";
 
-type MetricTileProps = {
-  title: string;
+/** What a tile shows: the figure, its unit, one line of context and a small chart (ui/metric-charts.tsx). */
+export type MetricView = {
   value: React.ReactNode;
-  /** The figure is still loading: its place holds a skeleton, the label stays. */
-  loading?: boolean;
+  /** A word after the figure, smaller ("orders", "items"); money carries its own symbol. */
+  unit?: React.ReactNode;
   /** One quiet line under the figure that puts it in context (yesterday's figure under today's). */
   hint?: React.ReactNode;
+  /** The picture on the right (under the figure when the tile is narrow); decorative, the figure carries the meaning. */
+  chart?: React.ReactNode;
+};
+
+type MetricTileBase = {
+  title: string;
   icon?: LucideIcon;
+  /** The figure is still loading: the figure and the chart hold skeletons, the label stays. */
+  loading?: boolean;
+  /** The list behind the figure, on another page: the whole tile becomes one link. */
+  to?: To;
+  /** The list behind the figure, on this page (a tab, a filter): the whole tile becomes one button. */
+  onSelect?: () => void;
   className?: string;
 };
 
-const MetricTile = ({
-  title,
-  value,
-  loading = false,
-  hint,
-  icon: Icon,
-  className,
-}: MetricTileProps) => {
+type MetricTileProps = MetricTileBase &
+  (
+    | (MetricView & { periods?: undefined; defaultPeriod?: undefined })
+    | {
+        /** A view per period: a switch in the corner cycles them (Today, 7 days, 30 days). Only for a figure that depends on time. */
+        periods: Partial<Record<MetricPeriod, MetricView>>;
+        defaultPeriod?: MetricPeriod;
+        value?: undefined;
+        unit?: undefined;
+        hint?: undefined;
+        chart?: undefined;
+      }
+  );
+
+const PERIOD_LABELS: Record<MetricPeriod, string> = { today: "Today", "7d": "7 days", "30d": "30 days" };
+
+/**
+ * THE metric tile: a grey icon and the label, the figure, a line of context
+ * and a small chart. A tile with `to` or `onSelect` is one focus stop that
+ * opens the list behind it; its period switch stays a control of its own.
+ */
+const MetricTile = (props: MetricTileProps) => {
+  const { title, icon: Icon, loading = false, to, onSelect, className } = props;
+  const id = React.useId();
+  const available = props.periods ? METRIC_PERIODS.filter((period) => props.periods?.[period]) : [];
+  const [period, setPeriod] = React.useState<MetricPeriod | undefined>(props.defaultPeriod ?? available[0]);
+  const current = period && available.includes(period) ? period : available[0];
+  const view: MetricView = props.periods ? (props.periods[current!] as MetricView) : (props as MetricView);
+  const linked = Boolean(to || onSelect);
+  const describedBy = `${id}-figure${view.hint ? ` ${id}-hint` : ""}`;
+
+  const label = to ? (
+    <Link to={to} className="korvin-metric-hit" aria-describedby={loading ? undefined : describedBy}>
+      {title}
+    </Link>
+  ) : onSelect ? (
+    <button type="button" onClick={onSelect} className="korvin-metric-hit" aria-describedby={loading ? undefined : describedBy}>
+      {title}
+    </button>
+  ) : (
+    title
+  );
+
   return (
-    <Card className={className}>
-      <CardContent className="flex flex-col gap-1.5 p-4">
-        <div className="flex items-center justify-between gap-3">
-          {/* A label, not a heading: tiles sit under the page title and would skip a level. */}
-          <p className="text-[0.8125rem] font-medium text-muted-foreground">{title}</p>
-          {Icon ? (
-            // Neutral, like every resting icon: a tile's colour would be a module's.
-            <Icon aria-hidden className="h-4 w-4 text-muted-foreground" />
+    <Card data-linked={linked || undefined} className={cn("korvin-metric-tile flex flex-col gap-3 p-4", className)}>
+      <div className="flex min-h-6 items-center gap-2">
+        {/* Neutral, like every resting icon: a tile's colour would be a module's. */}
+        {Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
+        {/* A label, not a heading: tiles sit under the page title and would skip a level. */}
+        <p className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-muted-foreground">{label}</p>
+        {available.length > 1 && current ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="korvin-metric-period"
+            aria-label={`${t(PERIOD_LABELS[current])}. ${t("Change the period of {{title}}").replace("{{title}}", title)}`}
+            onClick={() => setPeriod(available[(available.indexOf(current) + 1) % available.length])}
+          >
+            {t(PERIOD_LABELS[current])}
+            <ChevronRight />
+          </Button>
+        ) : null}
+      </div>
+      <div className="korvin-metric-body">
+        <div className="min-w-0">
+          {loading ? (
+            <Skeleton className="my-0.5 h-6 w-24" />
+          ) : (
+            <p id={`${id}-figure`} className="korvin-metric-figure">
+              {view.value}
+              {view.unit ? <span className="ml-1.5 text-[0.8125rem] font-medium tracking-normal text-muted-foreground">{view.unit}</span> : null}
+            </p>
+          )}
+          {loading ? (
+            <Skeleton className="mt-2 h-3 w-28" />
+          ) : view.hint ? (
+            <p id={`${id}-hint`} className="mt-1 truncate text-xs text-muted-foreground">
+              {view.hint}
+            </p>
           ) : null}
         </div>
-        {loading ? (
-          <Skeleton className="my-1 h-5 w-20" />
-        ) : (
-          <p className="text-[1.375rem] font-semibold leading-7 tracking-[-0.02em]">{value}</p>
-        )}
-        {hint && !loading ? <p className="truncate text-xs text-muted-foreground">{hint}</p> : null}
-      </CardContent>
+        {view.chart ? <div className="korvin-metric-chart">{loading ? <Skeleton className="h-10 w-full rounded-md" /> : view.chart}</div> : null}
+      </div>
     </Card>
   );
 };
 
-export { MetricTile };
+const PREVIOUS_LABELS: Record<MetricPeriod, string> = { today: "Yesterday", "7d": "Previous 7 days", "30d": "Previous 30 days" };
+
+/**
+ * The three period views of a figure that is a sum over days (takings, orders
+ * placed): the period's total, the same span before it as context, and the
+ * days drawn as a line (money, `chart: "line"`) or a bar per day (counts).
+ * `series` is a daily series of at least 60 days (lib/metric-series.ts).
+ */
+function seriesPeriods(
+  series: readonly number[],
+  { format, chart = "bars", unit }: { format: (value: number) => string; chart?: "bars" | "line"; unit?: (value: number) => React.ReactNode },
+): Record<MetricPeriod, MetricView> {
+  const views = {} as Record<MetricPeriod, MetricView>;
+  for (const period of METRIC_PERIODS) {
+    const { current, previous, window } = periodFigures(series, period);
+    views[period] = {
+      value: <span className="font-mono tabular-nums">{format(current)}</span>,
+      unit: unit?.(current),
+      hint: `${t(PREVIOUS_LABELS[period])} ${format(previous)}`,
+      chart: chart === "line" ? <Sparkline values={window} /> : <DayBars values={window} />,
+    };
+  }
+  return views;
+}
+
+/** "12% of the total": a part's share, for the line under its figure. */
+const shareOfTotal = (part: number, total: number) =>
+  t("{{share}} of the total").replace("{{share}}", numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0));
+
+export { MetricTile, seriesPeriods, shareOfTotal };

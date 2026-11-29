@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import { businessDate, businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { Plus, Users, UserPlus, Crown, TrendingUp } from "@/components/ui/phosphor-icons";
@@ -11,7 +12,9 @@ import {
 } from "@/lib/storage";
 import CustomersTable from "@/components/customers/CustomersTable";
 import CustomerDialog from "@/components/customers/CustomerDialog";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { DayBars, ProgressRing, Sparkline } from "@/components/ui/metric-charts";
+import { cumulativeSeries, dailySeries, monthToDate } from "@/lib/metric-series";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -29,6 +32,10 @@ type CustomerServiceMetrics = {
   newThisMonth: number;
   vipCustomers: number;
   avgPurchaseValue: number;
+  /** Customers on the books at the end of each of the last 30 days. */
+  customerLevel: number[];
+  /** New customers per day this month. */
+  newPerDay: number[];
 };
 
 const CustomerService = () => {
@@ -75,7 +82,10 @@ const CustomerService = () => {
     const totalPurchaseValue = customers.reduce((sum, customer) => {
       return sum + Number(customer.average_purchase_value ?? 0);
     }, 0);
+    const since = (customer: Customer) => customer.customer_since;
     return {
+      customerLevel: cumulativeSeries(customers, since),
+      newPerDay: monthToDate(dailySeries(customers, since)),
       totalCustomers: customers.length,
       newThisMonth: customers.filter((customer) =>
         businessDate(customer.customer_since ?? "").startsWith(currentMonthPrefix),
@@ -91,6 +101,8 @@ const CustomerService = () => {
   // ── Handlers ───────────────────────────────────────────────────────
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  // A tile's click filters the table below (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
 
   const handleAddCustomer = () => {
     setEditingCustomer(undefined);
@@ -140,21 +152,29 @@ const CustomerService = () => {
             <MetricTile
               title={t("Total Customers")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalCustomers)}</span>}
+              hint={t("Last 30 days")}
+              chart={<Sparkline values={metrics.customerLevel} />}
               icon={Users}
+              onSelect={() => setFilterRequest([])}
             />
             <MetricTile
               title={t("New This Month")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.newThisMonth)}</span>}
+              chart={<DayBars values={metrics.newPerDay} />}
               icon={UserPlus}
             />
             <MetricTile
               title={t("VIP Customers")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.vipCustomers)}</span>}
+              hint={shareOfTotal(metrics.vipCustomers, metrics.totalCustomers)}
+              chart={<ProgressRing value={metrics.totalCustomers ? metrics.vipCustomers / metrics.totalCustomers : 0} />}
               icon={Crown}
+              onSelect={() => setFilterRequest([{ id: "segment", value: ["vip"] }])}
             />
             <MetricTile
               title={t("Avg Purchase Value")}
               value={<span className="font-mono tabular-nums">{formatCurrency(metrics.avgPurchaseValue)}</span>}
+              hint={t("Per customer")}
               icon={TrendingUp}
             />
           </div>
@@ -180,7 +200,7 @@ const CustomerService = () => {
             }
           />
         ) : (
-          <CustomersTable customers={customers} onEdit={handleEditCustomer} onUpdate={() => {}} />
+          <CustomersTable customers={customers} onEdit={handleEditCustomer} onUpdate={() => {}} filterRequest={filterRequest} />
         )}
       </ServicePageShell>
 

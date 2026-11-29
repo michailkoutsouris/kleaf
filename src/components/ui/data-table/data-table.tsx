@@ -1,6 +1,7 @@
 import {
   flexRender,
   type Column,
+  type ColumnFiltersState,
   type Table as TanstackTable,
 } from "@tanstack/react-table";
 import * as React from "react";
@@ -183,6 +184,8 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   onRetry?: () => void;
   /** Rows being removed or saved: dimmed and inert until the list is read again (row ids, see `getRowId`). */
   pendingRowIds?: ReadonlySet<string>;
+  /** Filters set from outside the table (a metric tile's click): each new array replaces the column filters, shown in the toolbar like any other. */
+  filterRequest?: ColumnFiltersState;
 }
 
 const SKELETON_ROWS = 8;
@@ -203,11 +206,19 @@ export function DataTable<TData>({
   error,
   onRetry,
   pendingRowIds,
+  filterRequest,
   children,
   className,
   ...props
 }: DataTableProps<TData>) {
   const tableRef = React.useRef<HTMLTableElement>(null);
+  React.useEffect(() => {
+    if (!filterRequest) return;
+    table.setColumnFilters(filterRequest);
+    table.setPageIndex(0);
+    // A new request is a new array; the table instance is the page's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterRequest]);
   usePinnedScrollFlags(tableRef);
   // Only a table that names its rows can tell a new row from a re-sorted one.
   const newRowIds = useNewRowIds(table, !loading && Boolean(table.options.getRowId));
