@@ -295,7 +295,7 @@ function DateTimePickerField({
         </PopoverTrigger>
 
         <CalendarPopoverContent align={align}>
-          <div className="flex items-start max-sm:flex-col">
+          <div className="flex items-start">
             <div ref={calendarRef}>
               <Calendar
                 {...({
@@ -315,7 +315,7 @@ function DateTimePickerField({
             </div>
             <div
               style={{ height: timeHeight }}
-              className="flex border-t border-border max-sm:w-full max-sm:justify-center sm:border-l sm:border-t-0 [&>*+*]:border-l [&>*+*]:border-border"
+              className="flex border-l border-border [&>*+*]:border-l [&>*+*]:border-border"
             >
               <TimeColumn
                 label={t("Hour")}

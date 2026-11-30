@@ -84,22 +84,22 @@
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
     --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
-    /* The shell: a 240px sidebar that folds to a rail, on the window's canvas,
-       and the page in a rounded panel inset from the window's edges. The
-       panel's head is the page's title row (a 104px band at rest) that pins
-       as a 48px strip when the page scrolls. A page keeps to a centred
-       content column; only its one wide component (a table with many
-       columns, the calendar, the board, the report's chart) takes the
-       panel's full width (.korvin-bleed). Settings keep a narrower column. */
+    /* The shell: a 240px sidebar on the window's canvas (hidden altogether
+       when the person collapses it), and the page in a rounded panel inset
+       from the window's edges. The panel's head is the page's title row (a
+       120px band at rest) that pins as a 48px strip when the page scrolls.
+       A page keeps to a centred 1440px content column; only its one wide
+       component (a table with many columns, the calendar, the board, the
+       report's chart) takes the panel's full width (.korvin-bleed).
+       Settings keep a narrower column. */
     --titlebar-h: 3rem;
     --sidebar-w: 15rem;
-    --sidebar-rail-w: 3.5rem;
     --panel-inset: 0.5rem;
-    --page-head-h: 6.5rem;
+    --page-head-h: 7.5rem;
     --page-strip-h: 3rem;
     /* What the window spends above and below a page's content at rest. */
     --shell-chrome-h: calc(2 * var(--panel-inset) + var(--page-head-h));
-    --content-max: 72rem;
+    --content-max: 90rem;
     --content-narrow: 56rem;
 
     /* Compact density on a 4px grid. */
@@ -114,15 +114,6 @@
     --warning-foreground: 32 70% 28%;
     --warning-border: 40 65% 74%;
     --warning-bg: 44 75% 95%;
-  }
-
-  @media (max-width: 1023px) {
-    :root {
-      --layout-pad: clamp(0.875rem, 4vw, 1.25rem);
-      --section-gap: 1rem;
-      --control-h: 2.75rem;
-      --control-px: 0.875rem;
-    }
   }
 
   .sharp {
@@ -502,15 +493,15 @@
     text-wrap: balance;
   }
 
-  /* The page's title in the panel head: 22px at rest, drawn at 15px once the
+  /* The page's title in the panel head: 28px at rest, drawn at 15px once the
      head has pinned as its slim strip (scaled, so the row never reflows). */
   .korvin-page-title {
     min-width: 0;
     overflow: hidden;
-    font-size: 1.375rem;
+    font-size: 1.75rem;
     font-weight: 600;
-    line-height: 1.75rem;
-    letter-spacing: -0.02em;
+    line-height: 2.25rem;
+    letter-spacing: -0.025em;
     text-overflow: ellipsis;
     white-space: nowrap;
     transform-origin: left center;
@@ -518,7 +509,7 @@
   }
 
   .korvin-page-head[data-stuck] .korvin-page-title {
-    transform: scale(0.682);
+    transform: scale(0.536);
   }
 
   /* A page keeps to the content column, centred in the panel, in line with
@@ -878,7 +869,7 @@
     margin-block: var(--page-strip-h) var(--radius-xl);
   }
 
-  /* The panel's head: the page's title row at the bottom of a 104px band.
+  /* The panel's head: the page's title row at the bottom of a 120px band.
      Sticky with a negative top, so the band scrolls away until only the row
      is left, pinned as a slim strip with a frosted fill and a hairline. */
   .korvin-page-head {
@@ -897,7 +888,9 @@
   /* The title and actions keep to the content column. On Windows and Linux
      the window buttons sit over the panel's top-right corner, so the column
      keeps 168px clear of the panel's edge, counting what its own margin
-     already leaves. */
+     already leaves. On macOS with the sidebar hidden, the traffic lights
+     sit over the panel's top-left corner, so the column starts 84px from
+     the window's left edge, as the sidebar's logo does. */
   .korvin-page-head-col {
     display: flex;
     width: 100%;
@@ -913,6 +906,13 @@
     padding-right: max(
       0px,
       calc(11.5rem - var(--panel-inset) - var(--layout-pad) - max(0px, (100% - var(--content-max)) / 2))
+    );
+  }
+
+  [data-traffic-lights] > .korvin-page-head-col {
+    padding-left: max(
+      0px,
+      calc(5.25rem - var(--panel-inset) - var(--layout-pad) - max(0px, (100% - var(--content-max)) / 2))
     );
   }
 
@@ -1890,14 +1890,7 @@ a:hover .korvin-animated-plus-mark {
 .korvin-cal-months {
   position: relative;
   display: flex;
-  flex-direction: column;
   gap: 1.25rem;
-}
-
-@media (min-width: 640px) {
-  .korvin-cal-months {
-    flex-direction: row;
-  }
 }
 
 .korvin-cal-month {

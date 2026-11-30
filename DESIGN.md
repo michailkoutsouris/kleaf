@@ -174,9 +174,9 @@ eyebrow.
 | --- | --- | --- | --- |
 | Gate title | 28-40px / 1.1, -0.025em | 600 | The one heading on a gate screen |
 | Gate intro | 15px / 1.5 | 450 | The line under the gate title |
+| Page title | 28px / 36px, -0.025em | 600 | The page head's h1; drawn at 15px once the head has pinned |
 | Detail heading | 22px / 1.25, -0.02em | 600 | A detail page's record name (`PageHeader` with breadcrumbs) |
 | Dialog title | 16px, -0.015em | 600 | `FormDialogShell` |
-| Page title | 22px / 28px, -0.02em | 600 | The page head's h1; drawn at 15px once the head has pinned |
 | Section and card title | 15px, -0.01em | 600 | `SectionHeader`, `CardTitle`; `FieldSection` is 13px |
 | Body | 14px / 1.45 | 450 | Paragraphs, inputs |
 | Control and label | 13px | 500 | Buttons, field labels, tabs, table cells and headers, sidebar links, breadcrumbs |
@@ -188,7 +188,7 @@ eyebrow.
 - Spacing steps: 4, 8, 12, 16, 20, 24, 32, 40px. Inside a group 8-12px;
   between groups 16-24px; a card's padding is 16px, a dialog's 20px, the
   gate card's 24px; a page's sections are `--section-gap` (16px) apart.
-- Controls are `--control-h` (32px; 40px on the gate, 44px under 1024px wide).
+- Controls are `--control-h` (32px; 40px on the gate).
   Table cells are padded 6px by 12px. Sidebar links are 30px a pixel apart.
 - **Hit areas**: 32px at least for any control (a 28px icon button and a
   16px checkbox reach it through an invisible `::before`); 40px for the
@@ -204,17 +204,18 @@ eyebrow.
 | --- | --- | --- |
 | `--titlebar-h` | 48px | The sidebar's head row, the gate's logo bar, the window buttons |
 | `--sidebar-w` | 240px | The sidebar, open |
-| `--sidebar-rail-w` | 56px | The sidebar as an icon rail (80px on macOS, for the traffic lights) |
 | `--panel-inset` | 8px | The canvas around the page panel (top, right, bottom) |
-| `--page-head-h` | 104px | The page head at rest: a 56px band, then the title row |
+| `--page-head-h` | 120px | The page head at rest: a 72px band, then the title row |
 | `--page-strip-h` | 48px | The title row, and the strip it pins as when the page scrolls |
 | `--shell-chrome-h` | inset × 2 + head | What a frame sized to the window (the calendar) leaves for the shell |
-| `--content-max` | 1152px | The content column: a page and the head's title and actions, centred in the panel |
+| `--content-max` | 1440px | The content column: a page and the head's title and actions, centred in the panel |
 | `--content-narrow` | 896px | A settings or step-by-step page (`width="narrow"`), on the column's left edge |
 | `--layout-pad` | 16-28px | The page's side padding, by window width |
 
-The window is at least 960 by 600. From 1024px the sidebar is open or a rail
-as the person chose; below 1024px (the dev web build) it is always the rail.
+The window is at least 1024 by 680 (`desktop/main.ts`): with the sidebar
+open that leaves the page a 734px column, four tiles across, and it fits a
+1366 by 768 screen's work area. The sidebar is open or hidden, as the person
+chose, at any width; there is no narrow layout.
 Content is fluid: metric tiles go 1, 2 then 4 across by the content's own
 width (container queries, `korvin-metric-grid`; a row of two or three
 tiles shares the width), a table scrolls sideways
@@ -223,15 +224,17 @@ before its actions do.
 
 ### Page width
 
-A page keeps to one content column, at most `--content-max` (1152px) wide
+A page keeps to one content column, at most `--content-max` (1440px) wide
 and centred in the panel: the head's title and actions, the metric tiles,
 tab bars, section headers, toolbars, pagination and cards. Only a page's
 one wide component, where the room is worth having, leaves the column for
 the panel's full width (`.korvin-bleed`, centred on the column): a list
 table opts in with `DataTable wide` (its frame bleeds; its toolbar and
-pagination stay in the column), anything else takes the class. Under about
-1400px of window the panel is narrower than the column anyway, so this
-only shows on wider windows. `width="narrow"` pages (Settings) keep a
+pagination stay in the column), anything else takes the class. 1440px
+holds a dense ten-column table or a two-column form without stretching a
+line past reading length; under about 1750px of window (1510px with the
+sidebar hidden) the panel is narrower than the column anyway, so this only
+shows on wider windows. `width="narrow"` pages (Settings) keep a
 896px column on the content column's left edge.
 
 | Page | Full width | In the column |
@@ -274,7 +277,7 @@ dark one, where the lighter surface carries the separation.
 | `--dur-instant` | 90ms | Press feedback; a floating layer leaving |
 | `--dur-fast` | 150ms | Hover, a small state change, a popover arriving, a dialog leaving |
 | `--dur-med` | 220ms | A dialog, an overlay or a page arriving |
-| `--dur-slow` | 320ms | The sidebar folding |
+| `--dur-slow` | 320ms | The sidebar hiding and showing |
 | `--ease-out` (`--ease`) | `cubic-bezier(0.16, 1, 0.3, 1)` | What arrives |
 | `--ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | What leaves |
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | What moves (the sidebar) |
@@ -403,10 +406,13 @@ it opens.
  Settings     🔒  ╰──────────────────────────────────────────────╯
 ```
 
-- **Sidebar** (240px, or a rail). It has no fill and no edge: it sits on
+- **Sidebar** (240px, or hidden). It has no fill and no edge: it sits on
   the window's canvas. Head: the logo and, to its right, the button that
-  folds the sidebar to a rail (in the rail it sits under the logo, or under
-  the traffic lights on macOS); the head is in the window's drag region.
+  hides the sidebar; the head is in the window's drag region. Hidden, the
+  sidebar slides away and leaves nothing behind (no icon rail): the panel
+  takes the window's width and the button that shows the sidebar again
+  leads the page head's row, focused when the other one hid it. The choice
+  is remembered on this computer.
   Search (opens the command palette, Ctrl/Cmd+K). Then every module,
   grouped (`src/lib/navigation.ts`): Dashboard; Sales (Sales, Invoicing,
   Quotes, Customers, CRM, Register Closure); Stock (Products & Services,
@@ -417,18 +423,22 @@ it opens.
   on. Foot: Settings (theme, corners, language, business profile, report an
   issue, about) and Lock. The current page is `aria-current="page"`: a white
   raised chip with dark, semibold text. Up, Down, Home and End move between
-  links. As a rail, each link shows its icon, is named by `aria-label` and
-  has a tooltip. Holding the master key shows the number that jumps to each
+  links. Holding the master key shows the number that jumps to each
   of the first ten modules, in sidebar order.
 - **Page panel**. The page lives in a card-surface panel with a hairline
   edge and 14px corners, inset 8px from the window's top, right and bottom
   (`.korvin-shell-panel`, `[data-shell-scroll]`). The panel is the page's
   scroll container (the window never scrolls); a new page starts at its
   top. Its scrollbar starts under the pinned strip.
-- **Page head** (`.korvin-page-head`, the `<header>`). A 104px band whose
-  last 48px is the title row: the page's title (its one `h1`, 22px) or, on
-  a detail page, its breadcrumbs; then the page's actions, primary last.
-  The 56px above the title row keep it clear of the panel's top edge. The
+- **Page head** (`.korvin-page-head`, the `<header>`). A 120px band whose
+  last 48px is the title row: with the sidebar hidden, the button that
+  shows it; the page's title (its one `h1`, 28px) or, on a detail page, its
+  breadcrumbs; then the page's actions, primary last. The 72px above the
+  title row keep it clear of the panel's top edge (and of the traffic
+  lights when the sidebar is hidden on macOS). The title is the largest
+  heading in the shell: a detail page's record name and a tile's figure are
+  22px (only a hero tile's one figure is larger, as a number, not a
+  heading), section titles 15px. The
   head is sticky with a negative top, so when the page scrolls the band
   goes with it and the title row stays as a slim pinned
   strip (a frosted card fill, a hairline under it, the title at 15px):
@@ -455,8 +465,8 @@ does.
 | | macOS | Windows | Linux |
 | --- | --- | --- | --- |
 | Frame | `titleBarStyle: "hidden"` | `frame: false` | `frame: false` |
-| Window buttons | The traffic lights, at 16,17 in the sidebar's head (the gate's logo bar when locked) | The app's own, in the window's top-right corner over the panel, always in view: minimise, maximise or restore, close | As Windows |
-| Room left for them | 84px before the logo; the rail is 80px wide; none in full screen | The page head's row keeps 176px clear at its right end | As Windows |
+| Window buttons | The traffic lights, at 16,17: in the sidebar's head, over the panel's top-left corner when the sidebar is hidden, in the gate's logo bar when locked | The app's own, in the window's top-right corner over the panel, always in view: minimise, maximise or restore, close | As Windows |
+| Room left for them | 84px before the logo; with the sidebar hidden, the page head's row starts 84px from the window's left edge (`data-traffic-lights`); none in full screen | The page head's row keeps 176px clear at its right end | As Windows |
 | Menu | The system menu bar | The menu button before the window buttons: New Window, Open Business File…, Lock, Quit, with their shortcuts | As Windows |
 | Close on hover | The OS's | Red (`#c42b1c`), white glyph | As Windows |
 

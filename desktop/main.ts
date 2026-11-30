@@ -343,9 +343,10 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
-    // The shell's layout holds down to 1024px wide; below this it would only clip.
-    minWidth: 960,
-    minHeight: 600,
+    // The shell with its sidebar open: a 1024px window leaves the page a 734px column
+    // (four tiles across); 680px fits a 1366x768 screen's work area and a full form dialog.
+    minWidth: 1024,
+    minHeight: 680,
     title: "LM Korvin",
     // No native title bar on any OS: the sidebar's head and the page panel's head are the window's.
     ...frameOptions(WINDOW_CONTROLS),

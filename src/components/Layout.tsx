@@ -52,9 +52,9 @@ import { cn } from "@/lib/utils";
  * The app shell: the sidebar on the window's canvas, and the page in a panel.
  *
  * - The sidebar lists every module, grouped (lib/navigation.ts), so any screen
- *   is one click away. It folds to an icon rail, by the person's choice (the
- *   button beside the logo) or on a window too narrow for it. A group folds to
- *   its heading; folded, it still shows the page you are on.
+ *   is one click away. The button beside the logo hides it altogether; the
+ *   button that shows it again then leads the page head's row. A group folds
+ *   to its heading; folded, it still shows the page you are on.
  * - The panel is the page's own scroll container. Its head carries the page's
  *   title (the h1) or a detail page's breadcrumbs and the page-level actions;
  *   scrolled, the head pins as a slim strip. Pages hand title and actions
@@ -71,8 +71,6 @@ interface LayoutProps {
 
 const SIDEBAR_COLLAPSED_KEY = "korvin_sidebar_collapsed";
 const CLOSED_GROUPS_KEY = "korvin_nav_closed_groups";
-/** Below this width the sidebar is always the rail. */
-const NARROW_QUERY = "(max-width: 1023px)";
 
 const getInitialSidebarCollapsed = () =>
   typeof window !== "undefined" && window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
@@ -85,19 +83,6 @@ const readClosedGroups = (): string[] => {
     return [];
   }
 };
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() => typeof window.matchMedia === "function" && window.matchMedia(query).matches);
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const list = window.matchMedia(query);
-    const update = () => setMatches(list.matches);
-    update();
-    list.addEventListener("change", update);
-    return () => list.removeEventListener("change", update);
-  }, [query]);
-  return matches;
-}
 
 /** Up, Down, Home and End move between the sidebar's links, as in a menu; Tab still works. */
 const moveNavFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
@@ -117,12 +102,10 @@ const moveNavFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
 const NavLinkItem = memo(function NavLinkItem({
   item,
   active,
-  rail,
   macroKey,
 }: {
   item: NavItem;
   active: boolean;
-  rail: boolean;
   /** The key that jumps here, shown in the icon's place while the master key is held. */
   macroKey: string | null;
 }) {
@@ -134,14 +117,10 @@ const NavLinkItem = memo(function NavLinkItem({
       to={item.path}
       data-icon-target="true"
       aria-current={active ? "page" : undefined}
-      // The rail shows only the icon: the link is named, and the tooltip shows the name.
-      aria-label={rail ? label : undefined}
-      data-tip={rail ? label : undefined}
       className={cn(
         // 30px rows a pixel apart; the ::before fills the gap, so each link is a 32px target.
         // scroll-my-8: scrolled into view, the current page clears the sidebar's 28px edge fade.
-        "relative flex h-[1.875rem] shrink-0 scroll-my-8 items-center rounded-md border text-[0.8125rem] font-medium transition-[background-color,border-color,color] duration-fast ease-korvin before:absolute before:-inset-y-px before:inset-x-0 before:content-['']",
-        rail ? "w-9 justify-center" : "min-w-0 gap-2.5 px-2",
+        "relative flex h-[1.875rem] min-w-0 shrink-0 scroll-my-8 items-center gap-2.5 rounded-md border px-2 text-[0.8125rem] font-medium transition-[background-color,border-color,color] duration-fast ease-korvin before:absolute before:-inset-y-px before:inset-x-0 before:content-['']",
         active
           ? "border-border bg-card font-semibold text-foreground shadow-xs"
           : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground",
@@ -156,7 +135,7 @@ const NavLinkItem = memo(function NavLinkItem({
           <AnimatedIcon icon={item.icon} className="size-4" />
         )}
       </span>
-      {rail ? null : <span className="min-w-0 flex-1 truncate">{label}</span>}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
     </Link>
   );
 });
@@ -164,7 +143,6 @@ const NavLinkItem = memo(function NavLinkItem({
 const NavGroupSection = memo(function NavGroupSection({
   group,
   pathname,
-  rail,
   closed,
   onToggle,
   macroActive,
@@ -172,7 +150,6 @@ const NavGroupSection = memo(function NavGroupSection({
 }: {
   group: NavGroup;
   pathname: string;
-  rail: boolean;
   closed: boolean;
   onToggle: (id: string) => void;
   macroActive: boolean;
@@ -180,13 +157,13 @@ const NavGroupSection = memo(function NavGroupSection({
   macroKeys: Map<string, string>;
 }) {
   useLanguage(); // re-render this memo'd section when the language changes
-  // A folded group keeps the page you are on in view. The rail has no headings to fold by.
-  const items = closed && !rail ? group.items.filter((item) => isNavItemActive(pathname, item)) : group.items;
+  // A folded group keeps the page you are on in view.
+  const items = closed ? group.items.filter((item) => isNavItemActive(pathname, item)) : group.items;
   const listId = `nav-group-${group.id}`;
 
   return (
-    <div data-sidebar-section={group.id} className={cn("flex flex-col", rail && "items-center border-t border-border pt-2 first:border-t-0 first:pt-0")}>
-      {group.label && !rail ? (
+    <div data-sidebar-section={group.id} className="flex flex-col">
+      {group.label ? (
         <button
           type="button"
           aria-expanded={!closed}
@@ -204,13 +181,12 @@ const NavGroupSection = memo(function NavGroupSection({
           />
         </button>
       ) : null}
-      <div id={listId} className={cn("flex flex-col gap-px", rail && "items-center gap-1")}>
+      <div id={listId} className="flex flex-col gap-px">
         {items.map((item) => (
           <NavLinkItem
             key={item.path}
             item={item}
             active={isNavItemActive(pathname, item)}
-            rail={rail}
             macroKey={macroActive ? (macroKeys.get(item.path) ?? null) : null}
           />
         ))}
@@ -231,10 +207,9 @@ const Layout = ({ children }: LayoutProps) => {
   const ownWindowControls = desktop?.windowChrome.controls === "custom";
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  // Collapsed, the sidebar is hidden altogether, not folded to icons.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(getInitialSidebarCollapsed);
   const [closedGroups, setClosedGroups] = useState(readClosedGroups);
-  const narrow = useMediaQuery(NARROW_QUERY);
-  const rail = sidebarCollapsed || narrow;
 
   const toggleGroup = useCallback((id: string) => {
     setClosedGroups((current) => {
@@ -282,8 +257,19 @@ const Layout = ({ children }: LayoutProps) => {
     }
   }, [location.pathname]);
 
+  // Hiding or showing the sidebar by its button hands focus to the button that undoes it.
+  const collapseRef = useRef<HTMLButtonElement>(null);
+  const expandRef = useRef<HTMLButtonElement>(null);
+  const focusToggleRef = useRef(false);
+  const toggleSidebar = useCallback(() => {
+    focusToggleRef.current = true;
+    setSidebarCollapsed((current) => !current);
+  }, []);
   useEffect(() => {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, sidebarCollapsed ? "1" : "0");
+    if (!focusToggleRef.current) return;
+    focusToggleRef.current = false;
+    (sidebarCollapsed ? expandRef : collapseRef).current?.focus();
   }, [sidebarCollapsed]);
 
   useEffect(() => {
@@ -486,28 +472,12 @@ const Layout = ({ children }: LayoutProps) => {
   }, []);
 
   const searchKeys = desktop?.windowChrome.platform === "darwin" ? "⌘K" : "Ctrl+K";
-  // On macOS the rail is wide enough to hold the traffic lights.
-  const sidebarWidth = rail ? (trafficLights ? "5rem" : "var(--sidebar-rail-w)") : "var(--sidebar-w)";
-
-  const collapseButton = (
-    <Button
-      variant="ghost"
-      size="icon"
-      data-icon-target="true"
-      data-sidebar-toggle
-      className="shrink-0 text-muted-foreground hover:text-foreground"
-      onClick={() => setSidebarCollapsed((current) => !current)}
-      // A narrow window keeps the rail whatever the choice.
-      disabled={narrow}
-      aria-expanded={!rail}
-      aria-label={rail ? t("Expand sidebar") : t("Collapse sidebar")}
-    >
-      <AnimatedIcon icon={rail ? PanelLeftOpen : PanelLeftClose} className="size-4" />
-    </Button>
-  );
 
   return (
-    <div className="h-dvh overflow-hidden text-foreground" style={{ "--shell-sidebar-w": sidebarWidth } as CSSProperties}>
+    <div
+      className="h-dvh overflow-hidden text-foreground"
+      style={{ "--shell-sidebar-w": sidebarCollapsed ? "var(--panel-inset)" : "var(--sidebar-w)" } as CSSProperties}
+    >
       <a
         href="#main"
         className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-2 focus-visible:top-2 focus-visible:z-[60] focus-visible:rounded-md focus-visible:bg-card focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:shadow-lg"
@@ -519,70 +489,67 @@ const Layout = ({ children }: LayoutProps) => {
       <div aria-hidden="true" className="korvin-drag fixed inset-x-0 top-0 h-[var(--panel-inset)]" />
 
       {/* ── Sidebar: on the window's canvas, no fill and no edge ───────── */}
+      {/* Hidden, it slides away and then leaves the page and the tab order (visibility). */}
       <aside
         data-desktop-sidebar
-        data-state={rail ? "rail" : "open"}
-        className="fixed inset-y-0 left-0 z-40 flex w-[var(--shell-sidebar-w)] flex-col transition-[width] duration-slow ease-korvin-in-out"
+        data-state={sidebarCollapsed ? "closed" : "open"}
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 flex w-[var(--sidebar-w)] flex-col transition-[transform,visibility] duration-slow ease-korvin-in-out",
+          sidebarCollapsed && "invisible -translate-x-full",
+        )}
       >
         {/* The head is part of the window's title bar: it drags the window,
             leaves the traffic lights their corner on macOS, and holds the
-            sidebar's own fold button (beside the logo, or under it in the rail). */}
+            button that hides the sidebar, beside the logo. */}
         <div
           data-sidebar-section="brand"
-          className={cn("korvin-drag flex shrink-0 flex-col", rail ? "items-center pb-2" : "")}
+          className={cn("korvin-drag flex h-[var(--titlebar-h)] shrink-0 items-center gap-2 pl-3.5 pr-2", trafficLights && "pl-[5.25rem]")}
         >
-          <div
-            className={cn(
-              "flex h-[var(--titlebar-h)] w-full items-center",
-              rail ? "justify-center" : "gap-2 pl-3.5 pr-2",
-              trafficLights && !rail && "pl-[5.25rem]",
-            )}
+          {/* Named by the logo's own text alternative. */}
+          <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm">
+            <BrandLogo className="h-5" />
+          </Link>
+          <Button
+            ref={collapseRef}
+            variant="ghost"
+            size="icon"
+            data-icon-target="true"
+            data-sidebar-toggle
+            className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={toggleSidebar}
+            aria-expanded
+            aria-label={t("Collapse sidebar")}
           >
-            {trafficLights && rail ? null : (
-              // Named by the logo's own text alternative.
-              <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm">
-                <BrandLogo compact={rail} className={rail ? "size-6" : "h-5"} />
-              </Link>
-            )}
-            {rail ? null : <div className="ml-auto">{collapseButton}</div>}
-          </div>
-          {rail ? collapseButton : null}
+            <AnimatedIcon icon={PanelLeftClose} className="size-4" />
+          </Button>
         </div>
 
-        <div className={cn("shrink-0 pb-2", rail ? "flex justify-center" : "px-2")}>
+        <div className="shrink-0 px-2 pb-2">
           <Button
             variant="outline"
             data-icon-target="true"
             data-sidebar-search
-            className={cn("text-muted-foreground hover:text-foreground", rail ? "w-9 px-0" : "w-full min-w-0 justify-start gap-2.5 px-2")}
+            className="w-full min-w-0 justify-start gap-2.5 px-2 text-muted-foreground hover:text-foreground"
             onClick={handleSearchOpen}
-            // The rail shows only the icon; open, the visible label names the button.
-            aria-label={rail ? t("Search") : undefined}
-            tooltip={rail ? t("Search") : undefined}
             aria-keyshortcuts="Control+K Meta+K"
           >
             <AnimatedIcon icon={Search} className="size-4" />
-            {rail ? null : (
-              <>
-                <span className="min-w-0 flex-1 truncate text-left">{t("Search")}</span>
-                {/* Not part of the name: aria-keyshortcuts announces it. */}
-                <kbd aria-hidden="true" className="rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4">
-                  {searchKeys}
-                </kbd>
-              </>
-            )}
+            <span className="min-w-0 flex-1 truncate text-left">{t("Search")}</span>
+            {/* Not part of the name: aria-keyshortcuts announces it. */}
+            <kbd aria-hidden="true" className="rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4">
+              {searchKeys}
+            </kbd>
           </Button>
         </div>
 
         <nav ref={navRef} aria-label={t("Main navigation")} className="min-h-0 flex-1" onKeyDown={moveNavFocus}>
           <VerticalScrollFades className="h-full" viewportClassName="h-full">
-            <div className={cn("flex flex-col pb-3", rail ? "gap-2 px-0" : "gap-1.5 px-2")}>
+            <div className="flex flex-col gap-1.5 px-2 pb-3">
               {NAV_GROUPS.map((group) => (
                 <NavGroupSection
                   key={group.id}
                   group={group}
                   pathname={location.pathname}
-                  rail={rail}
                   closed={closedGroups.includes(group.id)}
                   onToggle={toggleGroup}
                   macroActive={macroActive}
@@ -593,14 +560,14 @@ const Layout = ({ children }: LayoutProps) => {
           </VerticalScrollFades>
         </nav>
 
-        <div className={cn("flex shrink-0 gap-1 p-2", rail ? "flex-col items-center" : "items-center")}>
-          <SidebarUserPopup collapsed={rail} />
+        <div className="flex shrink-0 items-center gap-1 p-2">
+          <SidebarUserPopup />
           {desktop ? (
             <Button
               variant="ghost"
               size="icon"
               data-icon-target="true"
-              className={cn("shrink-0 text-muted-foreground hover:text-foreground", rail && "w-9")}
+              className="shrink-0 text-muted-foreground hover:text-foreground"
               aria-label={t("Lock")}
               aria-keyshortcuts="Control+L Meta+L"
               onClick={() => void desktop?.lock()}
@@ -624,9 +591,26 @@ const Layout = ({ children }: LayoutProps) => {
             <div
               data-page-head-row
               data-own-window-controls={ownWindowControls ? "" : undefined}
+              // With the sidebar hidden, macOS's traffic lights sit over the panel's corner.
+              data-traffic-lights={sidebarCollapsed && trafficLights ? "" : undefined}
               className="h-[var(--page-strip-h)] shrink-0 px-[var(--layout-pad)]"
             >
               <div className="korvin-page-head-col">
+                {sidebarCollapsed ? (
+                  <Button
+                    ref={expandRef}
+                    variant="ghost"
+                    size="icon"
+                    data-icon-target="true"
+                    data-sidebar-toggle
+                    className="shrink-0 text-muted-foreground hover:text-foreground"
+                    onClick={toggleSidebar}
+                    aria-expanded={false}
+                    aria-label={t("Expand sidebar")}
+                  >
+                    <AnimatedIcon icon={PanelLeftOpen} className="size-4" />
+                  </Button>
+                ) : null}
                 <div data-page-head-title className="flex min-w-0 flex-1 items-center">
                   {heading?.breadcrumbs ?? (heading ? <h1 className="korvin-page-title">{heading.title}</h1> : null)}
                 </div>

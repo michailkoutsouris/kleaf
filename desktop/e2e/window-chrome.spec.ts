@@ -53,6 +53,22 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   expect(await appRegion(page, "[data-sidebar-section=brand]")).toBe("drag");
   // The sidebar's fold button sits in its head, beside the logo, and takes its own clicks.
   expect(await appRegion(page, "[data-sidebar-section=brand] [data-sidebar-toggle]")).toBe("no-drag");
+  // The window never gets narrower or shorter than the shell with its sidebar open needs.
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getMinimumSize())).toEqual([1024, 680]);
+
+  // Hidden, the sidebar leaves nothing behind; the button that shows it again leads the page head's row.
+  await page.locator("[data-sidebar-section=brand] [data-sidebar-toggle]").click();
+  await expect(page.locator("[data-desktop-sidebar]")).toBeHidden();
+  const expand = page.locator("header").getByRole("button", { name: "Expand sidebar" });
+  await expect(expand).toBeFocused();
+  expect(await appRegion(page, "header [data-sidebar-toggle]")).toBe("no-drag");
+  if (process.platform === "darwin") {
+    // It sits after the traffic lights (16px in, three 14px lights 8px apart), never under them.
+    expect((await expand.boundingBox())!.x).toBeGreaterThanOrEqual(16 + 3 * 14 + 2 * 8);
+  }
+  await expand.click();
+  await expect(page.locator("[data-desktop-sidebar]")).toBeVisible();
+  await expect(page.locator("header [data-sidebar-toggle]")).toHaveCount(0);
 
   if (process.platform === "darwin") {
     // macOS draws the window buttons (its traffic lights) and keeps the menu bar.

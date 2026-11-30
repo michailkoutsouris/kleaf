@@ -11,9 +11,7 @@ const SIDEBAR_COLLAPSED_KEY = "korvin_sidebar_collapsed";
 const CLOSED_GROUPS_KEY = "korvin_nav_closed_groups";
 
 vi.mock("@/components/BrandLogo", () => ({
-  default: ({ compact }: { compact?: boolean }) => (
-    <div>{compact ? "Brand compact" : "Brand"}</div>
-  ),
+  default: () => <div>Brand</div>,
 }));
 
 vi.mock("@/components/CommandPalette", () => ({
@@ -82,19 +80,28 @@ describe("the shell's sidebar", () => {
     expect(screen.queryByRole("link", { name: "Customers" })).not.toBeInTheDocument();
   });
 
-  it("folds to an icon rail whose links keep their names", () => {
-    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
-    const { container } = renderShell("/operations/crm");
+  it("hides altogether, leaves the button that shows it at the head of the page, and remembers the choice", () => {
+    const { container, unmount } = renderShell("/operations/crm", <PageHeader title="CRM" />);
+    const sidebar = container.querySelector("[data-desktop-sidebar]");
+    const head = screen.getByRole("banner");
 
-    expect(container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "rail");
-    expect(screen.getByRole("link", { name: "CRM" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "CRM" })).toHaveAttribute("data-tip", "CRM");
-    // No group headings in the rail, so nothing is folded away there.
-    expect(screen.queryByRole("button", { name: "Sales" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
+    expect(within(head).queryByRole("button", { name: "Expand sidebar" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
 
+    expect(sidebar).toHaveAttribute("data-state", "closed");
+    expect(sidebar).toHaveClass("invisible");
+    const expand = within(head).getByRole("button", { name: "Expand sidebar" });
+    expect(expand).toHaveAttribute("aria-expanded", "false");
+    expect(expand).toHaveFocus();
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
+
+    unmount();
+    const again = renderShell("/operations/crm", <PageHeader title="CRM" />);
+    expect(again.container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "closed");
     fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
-    expect(container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "open");
+    expect(again.container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "open");
+    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Expand sidebar" })).not.toBeInTheDocument();
     expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
   });
 

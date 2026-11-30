@@ -12,7 +12,7 @@ function renderPopup() {
     <MemoryRouter initialEntries={["/dashboard"]}>
       <UserPreferencesSyncProvider>
         <Routes>
-          <Route path="/dashboard" element={<SidebarUserPopup collapsed={false} />} />
+          <Route path="/dashboard" element={<SidebarUserPopup />} />
           <Route path="/settings/organization" element={<p>Business profile page</p>} />
         </Routes>
       </UserPreferencesSyncProvider>

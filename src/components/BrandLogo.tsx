@@ -3,11 +3,10 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface BrandLogoProps {
-  compact?: boolean;
   className?: string;
 }
 
-const BrandLogo = ({ compact = false, className }: BrandLogoProps) => {
+const BrandLogo = ({ className }: BrandLogoProps) => {
   const [logoError, setLogoError] = useState(false);
 
   if (logoError) {
@@ -20,18 +19,6 @@ const BrandLogo = ({ compact = false, className }: BrandLogoProps) => {
       >
         LM Korvin
       </span>
-    );
-  }
-
-  if (compact) {
-    return (
-      <img
-        src="/favicon.svg"
-        alt="LM Korvin"
-        className={cn("h-8 w-8 select-none", className)}
-        onError={() => setLogoError(true)}
-        draggable="false"
-      />
     );
   }
 

@@ -32,12 +32,8 @@ import { newIssueUrl } from "@/lib/project-links";
 import { cn } from "@/lib/utils";
 import { APP_VERSION } from "@/lib/version";
 
-interface SidebarUserPopupProps {
-  collapsed: boolean;
-}
-
 /** The sidebar's settings menu: this computer's preferences and the business settings. */
-export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
+export default function SidebarUserPopup() {
   const navigate = useNavigate();
   const {
     theme,
@@ -263,32 +259,19 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
     <>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
-          {collapsed ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              data-icon-target="true"
-              className="w-9 text-muted-foreground hover:text-foreground"
-              aria-label={t("Settings")}
-            >
-              <AnimatedIcon icon={Settings} className="size-4" />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              data-icon-target="true"
-              className="min-w-0 flex-1 justify-start gap-2.5 px-2 text-left text-muted-foreground hover:text-foreground"
-            >
-              <AnimatedIcon icon={Settings} className="size-4 shrink-0" />
-              <span className="truncate">{t("Settings")}</span>
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="ghost"
+            data-icon-target="true"
+            className="min-w-0 flex-1 justify-start gap-2.5 px-2 text-left text-muted-foreground hover:text-foreground"
+          >
+            <AnimatedIcon icon={Settings} className="size-4 shrink-0" />
+            <span className="truncate">{t("Settings")}</span>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           side="top"
-          align={collapsed ? "center" : "start"}
+          align="start"
           sideOffset={8}
           className="z-[120] w-fit max-w-[calc(100vw-1rem)]"
         >
