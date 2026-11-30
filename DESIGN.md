@@ -411,7 +411,10 @@ it opens.
   date-time picker's hour and minute columns alone, seven rows tall, with
   focus on the chosen hour (an empty one opens on its default time, 09:00,
   not midnight); it shows the time in the format locale, and an optional one
-  ends on Clear. Relative periods (Last 7 days, This week, a dashboard's
+  ends on Clear. Each column is a listbox with one Tab stop: the arrow keys
+  (looping), Home, End and typed digits pick within it. With an outside label,
+  a picker's chosen value is its trigger's description, since the label
+  replaces the text as its name. Relative periods (Last 7 days, This week, a dashboard's
   timeframe) stay preset choices in their filter or select; a calendar
   appears only where a day is picked.
 

@@ -180,10 +180,10 @@ describe("the time picker", () => {
     // It opens on the chosen hour, so the keys start there.
     expect(document.activeElement).toHaveTextContent("17");
     const minutes = screen.getByLabelText("Minute");
-    await user.click(within(minutes).getAllByRole("button", { name: "30" }).find((b) => b.tabIndex === 0)!);
+    await user.click(within(minutes).getByRole("option", { name: "30" }));
     expect(onChange).toHaveBeenLastCalledWith("17:30");
     const hours = screen.getByLabelText("Hour");
-    await user.click(within(hours).getAllByRole("button", { name: "08" }).find((b) => b.tabIndex === 0)!);
+    await user.click(within(hours).getByRole("option", { name: "08" }));
     expect(onChange).toHaveBeenLastCalledWith("08:05");
   });
 
@@ -196,8 +196,40 @@ describe("the time picker", () => {
     await user.click(screen.getByRole("button", { name: "Start" }));
     // It opens on the default hour, not midnight.
     expect(document.activeElement).toHaveTextContent("09");
-    await user.click(within(screen.getByLabelText("Hour")).getAllByRole("button", { name: "14" }).find((b) => b.tabIndex === 0)!);
+    await user.click(within(screen.getByLabelText("Hour")).getByRole("option", { name: "14" }));
     expect(onChange).toHaveBeenLastCalledWith("14:00");
+  });
+
+  it("is a listbox per column: one Tab stop, arrows and typed digits pick", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<TimePickerField value="23:00" onChange={onChange} aria-label="End" />);
+    await user.click(screen.getByRole("button", { name: /End/ }));
+    const hours = screen.getByRole("listbox", { name: "Hour" });
+    expect(within(hours).getByRole("option", { name: "23" })).toHaveAttribute("aria-selected", "true");
+    expect(within(hours).getAllByRole("option").filter((o) => o.tabIndex === 0)).toHaveLength(1);
+
+    await user.keyboard("{ArrowDown}");
+    expect(onChange).toHaveBeenLastCalledWith("00:00");
+    expect(document.activeElement).toHaveTextContent("00");
+    rerender(<TimePickerField value="00:00" onChange={onChange} aria-label="End" />);
+    await user.keyboard("18");
+    expect(onChange).toHaveBeenLastCalledWith("18:00");
+    expect(document.activeElement).toHaveTextContent("18");
+  });
+
+  it("adds the chosen value to an outside label's name as its description", () => {
+    setFormatOverride("en-US");
+    render(
+      <>
+        <label htmlFor="t">Start</label>
+        <TimePickerField id="t" value="09:30" onChange={() => {}} />
+        <label htmlFor="d">From</label>
+        <DatePickerField id="d" valueType="string" value="2026-05-01" onChange={() => {}} />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Start" })).toHaveAccessibleDescription("9:30 AM");
+    expect(screen.getByRole("button", { name: "From" })).toHaveAccessibleDescription("May 1, 2026");
   });
 
   it("clears to an empty string only when clearable", async () => {

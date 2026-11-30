@@ -131,6 +131,37 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
     };
   }, [cycle, total]);
 
+  const middle = baseCopy * n;
+  // The column's one Tab stop: the chosen value, else the one it opens on.
+  const current = selected ?? fallback;
+  const typedRef = React.useRef({ text: "", at: 0 });
+
+  // A listbox's keys: arrows (looping), Home/End and typed digits ("1","8" is 18)
+  // move the choice within the middle copy; the choice follows, as a native spinner's does.
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const at = values.indexOf(current);
+    let next = -1;
+    if (event.key === "ArrowDown") next = (at + 1) % n;
+    else if (event.key === "ArrowUp") next = (at - 1 + n) % n;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = n - 1;
+    else if (/^\d$/.test(event.key)) {
+      const typed = typedRef.current;
+      const now = Date.now();
+      typed.text = now - typed.at < 1000 ? (typed.text + event.key).slice(-2) : event.key;
+      typed.at = now;
+      next = values.indexOf(Number(typed.text));
+      if (next < 0) next = values.indexOf(Number(event.key));
+    }
+    if (next < 0) return;
+    event.preventDefault();
+    onSelect(values[next]);
+    centerAbsIndex(middle + next);
+    viewportRef.current
+      ?.querySelector<HTMLElement>(`[data-index='${middle + next}']`)
+      ?.focus({ preventScroll: true });
+  };
+
   return (
     // Outer item stretches to the row height (= calendar height) so the column
     // ends flush with the calendar (no bottom "chin"); the inner scroller takes
@@ -138,24 +169,30 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
     <div className="flex w-16 shrink-0 flex-col">
       <div
         ref={viewportRef}
+        role="listbox"
         data-time-column=""
         aria-label={label}
+        onKeyDown={onKeyDown}
         className="korvin-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <div className="flex flex-col px-1.5">
           {Array.from({ length: n * repeat }, (_, i) => {
             const value = values[i % n];
             const active = selected === value;
+            // The middle copy is the listbox; the copies around it are the
+            // loop's scenery, hidden from assistive tech and from Tab.
+            const inMiddle = Math.floor(i / n) === baseCopy;
             return (
               <button
                 key={i}
                 type="button"
-                // Tab walks the middle copy only: the copies around it are the
-                // loop's scenery, and the first and last sit at the ends the
-                // column never rests at.
-                tabIndex={Math.floor(i / n) === baseCopy ? undefined : -1}
+                role={inMiddle ? "option" : undefined}
+                aria-selected={inMiddle ? active : undefined}
+                aria-hidden={inMiddle ? undefined : true}
+                tabIndex={inMiddle && value === current ? 0 : -1}
                 data-active={active}
                 data-value={value}
+                data-index={i}
                 onClick={() => {
                   onSelect(value);
                   centerAbsIndex(i, true);
@@ -223,6 +260,7 @@ function DateTimePickerField({
   describedBy,
 }: DateTimePickerFieldProps) {
   const [open, setOpen] = React.useState(false);
+  const valueId = React.useId();
   // The month shown; undefined until Today moves it, so it opens on the value's month.
   const [month, setMonth] = React.useState<Date | undefined>();
   const [timeHeight, setTimeHeight] = React.useState(288);
@@ -293,9 +331,10 @@ function DateTimePickerField({
             disabled={disabled}
             placeholder={!value}
             aria-invalid={invalid || undefined}
-            aria-describedby={describedBy}
+            // The label replaces the text as the name, so the chosen moment describes the trigger.
+            aria-describedby={[describedBy, id ? valueId : undefined].filter(Boolean).join(" ") || undefined}
           >
-            <span className="truncate">
+            <span id={valueId} className="truncate">
               {value
                 ? formatDate(value, displayFormat)
                 : placeholder || t("Pick date & time")}
@@ -401,6 +440,7 @@ function TimePickerField({
   align = "start",
 }: TimePickerFieldProps) {
   const [open, setOpen] = React.useState(false);
+  const valueId = React.useId();
   const match = /^(\d{2}):(\d{2})/.exec(value);
   const hour = match ? Number(match[1]) : null;
   const minute = match ? Number(match[2]) : null;
@@ -419,10 +459,11 @@ function TimePickerField({
           disabled={disabled}
           placeholder={!match}
           aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
+          // An outside label (htmlFor=id) replaces the text as the name, so the time describes it.
+          aria-describedby={[describedBy, id && !ariaLabel ? valueId : undefined].filter(Boolean).join(" ") || undefined}
           className={className}
         >
-          <span className="truncate">
+          <span id={valueId} className="truncate">
             {shown ?? (placeholder || t("Pick a time"))}
           </span>
         </FieldTrigger>
@@ -433,9 +474,7 @@ function TimePickerField({
         // Focus lands on the chosen hour (or the default one), not the scroller's end.
         onOpenAutoFocus={(event) => {
           const column = (event.target as HTMLElement).querySelector("[data-time-column]");
-          const target =
-            column?.querySelector<HTMLElement>("button[data-active='true']:not([tabindex='-1'])") ??
-            column?.querySelector<HTMLElement>(`button[data-value='${defH || 0}']:not([tabindex='-1'])`);
+          const target = column?.querySelector<HTMLElement>("button[tabindex='0']");
           if (!target) return;
           event.preventDefault();
           target.focus({ preventScroll: true });

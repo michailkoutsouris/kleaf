@@ -405,6 +405,8 @@ const StockAdjustmentDialog = ({
                         aria-label={t("Expiry date")}
                         placeholder={t("Expiry date")}
                         displayFormat={{ dateStyle: "medium" }}
+                        // A lot can keep for decades; the shared picker's range stops five years out.
+                        calendarProps={{ endMonth: new Date(new Date().getFullYear() + 30, 11) }}
                         clearable
                       />
                       <DataTableIconActionButton

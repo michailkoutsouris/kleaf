@@ -126,6 +126,7 @@ function DatePickerField(props: DatePickerFieldProps) {
   } = props;
 
   const [open, setOpen] = React.useState(false);
+  const valueId = React.useId();
 
   // Normalise value → Date | undefined regardless of mode
   const selectedDate: Date | undefined =
@@ -162,7 +163,8 @@ function DatePickerField(props: DatePickerFieldProps) {
     // A label replaces a button's text as its name, so the chosen date joins it.
     "aria-label": ariaLabel && displayText ? `${ariaLabel}, ${displayText}` : ariaLabel,
     "aria-invalid": invalid || undefined,
-    "aria-describedby": describedBy,
+    // An outside label (htmlFor=id) also replaces the text, so the date describes the trigger.
+    "aria-describedby": [describedBy, id && !ariaLabel ? valueId : undefined].filter(Boolean).join(" ") || undefined,
   };
 
   return (
@@ -185,7 +187,7 @@ function DatePickerField(props: DatePickerFieldProps) {
               className={cn("w-full justify-start text-left font-normal", triggerClassName)}
             >
               <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
-              {triggerContent ?? displayText ?? (placeholder || t("Pick a date"))}
+              <span id={valueId}>{triggerContent ?? displayText ?? (placeholder || t("Pick a date"))}</span>
             </Button>
           ) : (
             <FieldTrigger
@@ -195,7 +197,7 @@ function DatePickerField(props: DatePickerFieldProps) {
               placeholder={!selectedDate}
               className={triggerClassName}
             >
-              <span className="truncate">
+              <span id={valueId} className="truncate">
                 {triggerContent ?? displayText ?? (placeholder || t("Pick a date"))}
               </span>
             </FieldTrigger>

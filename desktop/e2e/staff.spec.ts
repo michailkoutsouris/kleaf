@@ -62,9 +62,9 @@ test("the owner records a staff member without a job title, adds one later and l
   await page.getByRole("tab", { name: "Shifts" }).click();
   await page.getByRole("button", { name: "Add shift" }).click();
   const shift = page.getByRole("dialog", { name: "Add shift" });
-  // The end time comes from the shared time picker's hour column (Tab's copy of it).
+  // The end time comes from the shared time picker's hour column.
   await shift.getByRole("button", { name: "End" }).click();
-  await page.getByLabel("Hour").locator("button:not([tabindex='-1'])", { hasText: /^18$/ }).click();
+  await page.getByRole("listbox", { name: "Hour" }).getByRole("option", { name: "18", exact: true }).click();
   await expect(shift.getByRole("button", { name: "End" })).toHaveText(/18:00|6:00\sPM/);
   await page.keyboard.press("Escape");
   await shift.getByRole("button", { name: "Add shift" }).click();
