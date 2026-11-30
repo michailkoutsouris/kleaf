@@ -338,6 +338,9 @@ let updates: ReturnType<typeof createUpdates>;
 
 /** Who draws minimise, maximise and close: macOS, or the app itself (window-chrome.ts). */
 const WINDOW_CONTROLS = windowControls(process.platform, process.env.KORVIN_WINDOW_CONTROLS);
+// Test runs (desktop/e2e) keep their windows hidden so the person at the computer keeps it:
+// Chromium still renders, lays out and screenshots a hidden window.
+const BACKGROUND_WINDOWS = process.env.KORVIN_BACKGROUND_WINDOWS === "1";
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -347,6 +350,7 @@ function createWindow() {
     // (four tiles across); 680px fits a 1366x768 screen's work area and a full form dialog.
     minWidth: 1024,
     minHeight: 680,
+    show: !BACKGROUND_WINDOWS,
     title: "LM Korvin",
     // No native title bar on any OS: the sidebar's head and the page panel's head are the window's.
     ...frameOptions(WINDOW_CONTROLS),
@@ -701,7 +705,7 @@ if (!app.requestSingleInstanceLock()) {
     const path = commandLineFile(argv, cwd);
     if (!path) return void createWindow();
     const win = focusedOrFirst() ?? createWindow();
-    win.focus();
+    if (!BACKGROUND_WINDOWS) win.focus();
     void openBusinessFileAt(win, path);
   });
 

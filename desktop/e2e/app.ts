@@ -46,7 +46,8 @@ export async function launch(
   const app = await electron.launch({
     // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
     ...(PACKAGED ? { executablePath: PACKAGED, args: [...TEST_SWITCHES, ...switches], chromiumSandbox: true } : { args: [MAIN, ...switches] }),
-    env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env },
+    // Hidden windows, so a run doesn't take over the screen; KORVIN_FOREGROUND=1 shows them.
+    env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...(process.env.KORVIN_FOREGROUND === "1" ? {} : { KORVIN_BACKGROUND_WINDOWS: "1" }), ...env },
   });
   const page = await app.firstWindow();
   // The tests read English text; the language choice lives on this computer.

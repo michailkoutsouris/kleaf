@@ -86,6 +86,8 @@ test("the window is frameless: the page fills it, the bars drag it and their con
 });
 
 test("the window's own buttons minimise, maximise, restore and close the window, and its menu runs the application menu", async () => {
+  // Minimising needs a window on screen that may take the foreground: run with KORVIN_FOREGROUND=1.
+  test.skip(process.env.KORVIN_FOREGROUND !== "1", "needs a foreground window (KORVIN_FOREGROUND=1)");
   let page: Page;
   ({ app, page } = await launch(space.userData, { KORVIN_WINDOW_CONTROLS: "custom" }));
   const running = app;
