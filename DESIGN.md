@@ -216,7 +216,11 @@ eyebrow.
 The window is at least 1024 by 680 (`desktop/main.ts`): with the sidebar
 open that leaves the page a 734px column, four tiles across, and it fits a
 1366 by 768 screen's work area. The sidebar is open or hidden, as the person
-chose, at any width; there is no narrow layout.
+chose, at any width; there is no narrow layout. Tailwind's `sm:`, `md:` and
+`lg:` (640, 768, 1024px) therefore always apply: the shared primitives write
+the wide layout unprefixed, and the prefixed classes left in pages are inert
+and get folded the same way when a page is next touched. Write new layouts
+unprefixed; `xl:` and `2xl:` still mean something.
 Content is fluid: metric tiles go 1, 2 then 4 across by the content's own
 width (container queries, `korvin-metric-grid`; a row of two or three
 tiles shares the width), a table scrolls sideways

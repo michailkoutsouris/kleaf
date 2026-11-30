@@ -37,7 +37,7 @@ const PageHeader = ({ title, description, actions, breadcrumbs, media, className
   if (!ownHeading && !actions) return null;
 
   return (
-    <div className={cn("flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between", className)} {...props}>
+    <div className={cn("flex items-end justify-between gap-3", className)} {...props}>
       {ownHeading ? (
         <div className="flex min-w-0 items-center gap-4">
           {media ? <div className="shrink-0">{media}</div> : null}
@@ -48,7 +48,7 @@ const PageHeader = ({ title, description, actions, breadcrumbs, media, className
           </div>
         </div>
       ) : null}
-      {actions ? <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:justify-end">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div> : null}
     </div>
   );
 };

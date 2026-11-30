@@ -71,14 +71,14 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
     <div
       ref={ref}
       className={cn(
-        "grid gap-4 border-b border-border px-4 py-4 last:border-b-0 sm:px-5",
+        "grid gap-4 border-b border-border px-5 py-4 last:border-b-0",
         stacked
           ? "grid-cols-1"
           : cn(
-              "sm:items-center",
+              "items-center",
               wideControl
-                ? "sm:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]"
-                : "sm:grid-cols-[minmax(0,1fr)_minmax(12rem,20rem)]",
+                ? "grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]"
+                : "grid-cols-[minmax(0,1fr)_minmax(12rem,20rem)]",
             ),
         className,
       )}
@@ -98,7 +98,7 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
           the input's default ~20ch width, re-clipping the value. */}
       <div
         className={cn(
-          !stacked && (wideControl ? "sm:w-full" : "sm:justify-self-end"),
+          !stacked && (wideControl ? "w-full" : "justify-self-end"),
           controlClassName,
         )}
       >

@@ -215,7 +215,7 @@ function FieldSection({
     <section
       data-slot="field-section"
       className={cn(
-        "grid gap-x-6 gap-y-3 border-t border-border py-5 first:border-t-0 first:pt-1 last:pb-1 md:grid-cols-[10.5rem_minmax(0,1fr)]",
+        "grid gap-x-6 gap-y-3 border-t border-border py-5 first:border-t-0 first:pt-1 last:pb-1 grid-cols-[10.5rem_minmax(0,1fr)]",
         className,
       )}
       {...props}

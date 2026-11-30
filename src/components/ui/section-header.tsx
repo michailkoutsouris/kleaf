@@ -15,7 +15,7 @@ const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps>(
     <div
       ref={ref}
       className={cn(
-        "flex flex-col gap-2 md:flex-row md:items-center md:justify-between",
+        "flex items-center justify-between gap-2",
         className,
       )}
       {...props}
