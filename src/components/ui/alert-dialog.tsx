@@ -86,7 +86,7 @@ const AlertDialogContent = React.forwardRef<
           if (!event.defaultPrevented) returnFocus.restore(event);
         }}
         className={cn(
-          "korvin-dialog-pop fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-5 text-foreground shadow-xl outline-none duration-fast",
+          "korvin-dialog-pop korvin-dialog-firm fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-5 text-foreground shadow-xl outline-none",
           className
         )}
         {...props}

@@ -174,7 +174,7 @@ export function isInteractionInFloatingLayer(
 }
 
 /**
- * The dim behind every modal surface (dialog, alert, sheet, sidecar): a plain
+ * The dim behind every modal surface (dialog, alert, forced action, sidecar): a plain
  * dim, no frosted glass, so the page stays legible behind it. It fades with
  * the named overlay motion and is never part of the window's drag region.
  */

@@ -20,7 +20,7 @@ type ToasterProps = React.ComponentProps<typeof Sonner>;
  *     Always visible, sized and styled like the shared table icon-action
  *     button (`size="icon-sm"` ghost variant + `korvin-icon-action`).
  *   - newest toast renders at the front of the stack (Sonner default).
- *   - `zIndex: 100` so the toast stack paints ABOVE an open dialog/sheet/alert
+ *   - `zIndex: 100` so the toast stack paints ABOVE an open dialog/alert
  *     (overlay `z-50`, sidecar arrows `z-61`, popovers `z-70`) — otherwise a
  *     dialog's `backdrop-blur` overlay covers the toasts (blurred + unclickable).
  */

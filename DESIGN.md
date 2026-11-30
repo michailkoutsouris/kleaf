@@ -47,14 +47,17 @@ reference implementation. New screens follow the checklists literally.
   pointer (scale 0.97 within 90ms). A row just added to a table is washed
   with the accent for a moment so the eye finds it (`.korvin-row-in`).
 - *Anticipation, follow through*: a row being deleted steps back at once and
-  leaves when the business file confirms (`pendingRowIds`); the add mark
-  lands with the one overshoot (`--ease-spring`).
+  leaves when the business file confirms (`pendingRowIds`); a dialog lands
+  on the spring with a slight overshoot and, closing, swells a hair before it
+  shrinks away; the add mark lands with the same spring (`--ease-spring`).
 - *Secondary action*: an icon tilts once when its button has been hovered for
   150ms (`.korvin-animated-icon`). That is the only decorative motion.
 - *Pose to pose*: states are distinct poses (rest, hover, pressed, focused,
   selected, disabled, loading); only the change between two is animated.
 - *Purposeful*: no motion loops, none delays input (what leaves stops taking
-  the pointer at once), and all of it stops under `prefers-reduced-motion`.
+  the pointer at once), and all of it stops under `prefers-reduced-motion`,
+  except that modal surfaces still cross-fade so it stays clear where a
+  dialog went.
 
 **UX psychology.**
 
@@ -275,7 +278,7 @@ dark one, where the lighter surface carries the separation.
 | `--ease-out` (`--ease`) | `cubic-bezier(0.16, 1, 0.3, 1)` | What arrives |
 | `--ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | What leaves |
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | What moves (the sidebar) |
-| `--ease-spring` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | The one overshoot |
+| `--ease-spring` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | The overshoot: a dialog landing, the add mark |
 
 Tailwind has them as `duration-instant|fast|med|slow` and
 `ease-korvin|korvin-in|korvin-in-out|korvin-spring`.
@@ -288,7 +291,9 @@ without asking:
 | Page | `.korvin-page-in` | `PageTransition` (`ServicePageShell`) | Fades in and rises 6px, 220ms |
 | Head pinning | `.korvin-page-head[data-stuck]` | `Layout` | Once the band has scrolled away, the strip's frosted fill and hairline fade in and the title scales to 15px, 150ms |
 | Popover, menu, select, tooltip | `.korvin-pop` | `PopoverContent`, `DropdownMenuContent`, `ContextMenuContent`, `SelectContent`, `TooltipContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
-| Dialog | `.korvin-dialog-pop` | `DialogContent`, `AlertDialogContent`, `ForceActionDialog` | Arrives from up to 36px toward what opened it, 220ms in, 150ms out |
+| Dialog | `.korvin-dialog-pop` | `DialogContent`, the sidecar host (`.korvin-dialog-flow`) | Opening: fades in over 150ms (ease-out) while it travels from up to 36px toward what opened it (`lib/opened-from.ts`, else 8px below) and scales from 0.95 on the spring over 220ms, landing with a slight overshoot. Closing, 150ms ease-in: swells to 1.008 in the first 30% (anticipation), then fades, shrinks to 0.96 and drifts half-way back toward its opener |
+| Alert | `.korvin-dialog-pop.korvin-dialog-firm` | `AlertDialogContent`, `ForceActionDialog` | The dialog motion, firmer: scales from 0.97 on ease-out, no overshoot |
+| Related pane | `.korvin-sidecar-pane` | `DialogSidecarHost` | Slides 16px out from behind the host and scales from 0.97 on the spring, 220ms; leaves the way it came, 150ms ease-in, before it unmounts. The host glides to its new place each time (FLIP on the motion tokens) and the quick-add buttons (`.korvin-sidecar-actions`) follow it in 60ms late |
 | Overlay | `.korvin-overlay` | every modal's dim (`DIALOG_OVERLAY_CLASS`) | Fades, 220ms in, 150ms out |
 | Row added | `.korvin-row-in` | `DataTable` (tables with `getRowId`) | An accent wash that drains in 1.2s |
 | Row leaving | `tr[data-row-pending]` | `DataTable pendingRowIds` | Dims to 40% and stops taking clicks at once |
@@ -302,7 +307,11 @@ Rules: animate transform and opacity only; leave no transform on a settled
 element (no permanent `transform-gpu` or `will-change`); what leaves gets
 `pointer-events: none` so it never blocks a click; never write a duration or
 a curve by hand. Under `prefers-reduced-motion: reduce` every animation and
-transition is cut to nothing and skeletons stop their sheen.
+transition is cut to nothing and skeletons stop their sheen; dialogs, alerts,
+the related pane and the overlay only cross-fade (150ms), and the host's
+glide is skipped. A modal's exit is a `[data-state="closed"]` keyframe, so
+Radix keeps it mounted until the exit has played; never set an
+`animation-duration` on one (tailwindcss-animate's `duration-*` does).
 
 ## States
 

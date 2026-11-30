@@ -112,7 +112,7 @@ const ForceActionDialogContent = React.forwardRef<
           }
         }}
         className={cn(
-          "korvin-dialog-pop korvin-scrollbar-hidden fixed left-[50%] top-[50%] z-[90] grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-4 text-foreground shadow-xl outline-none duration-fast sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)]",
+          "korvin-dialog-pop korvin-dialog-firm korvin-scrollbar-hidden fixed left-[50%] top-[50%] z-[90] grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-4 text-foreground shadow-xl outline-none sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)]",
           className,
         )}
         {...props}

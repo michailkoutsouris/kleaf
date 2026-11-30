@@ -1283,12 +1283,36 @@
   }
 }
 
-/* A dialog arrives from the direction of what opened it (--korvin-from-x/y,
-   set by useOpenedFrom) and settles in the centre; it leaves faster than it
-   came. For the centred dialog, whose resting transform is the centring
-   translate. */
+/* Dialogs. One motion for every modal surface, tuned by three variables:
+   - opening: it fades in fast while it travels from the direction of what
+     opened it (--korvin-from-x/y, lib/opened-from.ts) and scales up on the
+     spring, so it lands with a slight overshoot and settles (follow-through);
+   - closing: it swells a hair first (anticipation), then shrinks back toward
+     its opener and fades, faster than it came;
+   - --korvin-dialog-base is the resting transform the motion wraps: the
+     centring translate of a fixed, centred dialog, or none for the sidecar,
+     which is flex-centred (.korvin-dialog-flow).
+   Alerts and forced actions are firmer (.korvin-dialog-firm): a shorter
+   travel and no overshoot. Nothing is left transformed once it settles. */
+.korvin-dialog-pop {
+  --korvin-dialog-base: translate(-50%, -50%);
+  --korvin-dialog-scale: 0.95;
+  --korvin-dialog-settle: var(--ease-spring);
+}
+
+.korvin-dialog-flow {
+  --korvin-dialog-base: translate(0, 0);
+}
+
+.korvin-dialog-firm {
+  --korvin-dialog-scale: 0.97;
+  --korvin-dialog-settle: var(--ease-out);
+}
+
 .korvin-dialog-pop[data-state="open"] {
-  animation: korvin-dialog-in var(--dur-med) var(--ease-out);
+  animation:
+    korvin-page-fade var(--dur-fast) var(--ease-out),
+    korvin-dialog-in var(--dur-med) var(--korvin-dialog-settle);
 }
 
 .korvin-dialog-pop[data-state="closed"] {
@@ -1298,21 +1322,65 @@
 
 @keyframes korvin-dialog-in {
   from {
-    opacity: 0;
-    transform: translate(-50%, -50%)
-      translate(var(--korvin-from-x, 0px), var(--korvin-from-y, 10px))
-      scale(0.96);
+    transform: var(--korvin-dialog-base)
+      translate(var(--korvin-from-x, 0px), var(--korvin-from-y, 8px))
+      scale(var(--korvin-dialog-scale));
+  }
+  to {
+    transform: var(--korvin-dialog-base);
   }
 }
 
 @keyframes korvin-dialog-out {
+  30% {
+    opacity: 1;
+    transform: var(--korvin-dialog-base) translate(0, 0) scale(1.008);
+  }
   to {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.98);
+    transform: var(--korvin-dialog-base)
+      translate(
+        calc(var(--korvin-from-x, 0px) * 0.5),
+        calc(var(--korvin-from-y, 8px) * 0.5)
+      )
+      scale(0.96);
   }
 }
 
-/* The dim behind a dialog or sheet. */
+/* A related dialog arriving beside the sidecar host: it slides out from
+   behind the host on the spring, and leaves the way it came. The host then
+   glides back to the centre (dialog-sidecar.tsx) and the quick-add buttons
+   follow it in, a beat late. */
+.korvin-sidecar-pane[data-state="open"] {
+  animation:
+    korvin-page-fade var(--dur-fast) var(--ease-out),
+    korvin-sidecar-in var(--dur-med) var(--ease-spring);
+}
+
+.korvin-sidecar-pane[data-state="closed"] {
+  animation: korvin-sidecar-out var(--dur-fast) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+.korvin-sidecar-actions {
+  animation: korvin-sidecar-in var(--dur-med) var(--ease-out) 60ms backwards;
+}
+
+@keyframes korvin-sidecar-in {
+  from {
+    opacity: 0;
+    transform: translate(-16px, 0) scale(0.97);
+  }
+}
+
+@keyframes korvin-sidecar-out {
+  to {
+    opacity: 0;
+    transform: translate(-12px, 0) scale(0.97);
+  }
+}
+
+/* The dim behind every modal surface. */
 .korvin-overlay[data-state="open"] {
   animation: korvin-page-fade var(--dur-med) var(--ease-out);
 }
@@ -1325,6 +1393,24 @@
 @keyframes korvin-fade-out {
   to {
     opacity: 0;
+  }
+}
+
+/* Reduced motion: modal surfaces still cross-fade, so it is clear where a
+   dialog went, but nothing moves or scales. These beat the global cut at
+   the end of this file on specificity. */
+@media (prefers-reduced-motion: reduce) {
+  .korvin-overlay[data-state="open"],
+  .korvin-dialog-pop[data-state="open"],
+  .korvin-sidecar-pane[data-state="open"],
+  .korvin-sidecar-actions {
+    animation: korvin-page-fade var(--dur-fast) var(--ease-out) !important;
+  }
+
+  .korvin-overlay[data-state="closed"],
+  .korvin-dialog-pop[data-state="closed"],
+  .korvin-sidecar-pane[data-state="closed"] {
+    animation: korvin-fade-out var(--dur-fast) var(--ease-in) forwards !important;
   }
 }
 

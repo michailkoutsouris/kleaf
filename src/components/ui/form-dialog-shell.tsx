@@ -398,7 +398,7 @@ const FormDialogShell = ({
           // behaviour) — the `-2rem`/`-3rem` accounts for the host overlay's
           // p-4/sm:p-6 padding (which gives the shadow room) so the card + its
           // padding still fit the screen without a second, page-level scrollbar.
-          "korvin-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden overscroll-contain rounded-xl border border-border bg-card p-5 text-foreground shadow-xl w-[calc(100vw-2rem)] max-h-[calc(100dvh_-_2rem_-_var(--sidecar-strip-h,0px))] sm:max-h-[calc(100dvh_-_3rem_-_var(--sidecar-strip-h,0px))]",
+          "korvin-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden outline-none overscroll-contain rounded-xl border border-border bg-card p-5 text-foreground shadow-xl w-[calc(100vw-2rem)] max-h-[calc(100dvh_-_2rem_-_var(--sidecar-strip-h,0px))] sm:max-h-[calc(100dvh_-_3rem_-_var(--sidecar-strip-h,0px))]",
           // Each dialog keeps its ORIGINAL size (its own contentClassName) even
           // as a sidecar pane. When a second pane opens beside it and the two
           // don't fit, the host overlay scrolls horizontally (desktop); on
