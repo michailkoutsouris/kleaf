@@ -1,26 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useSearchParams } from "react-router-dom";
-import {
-  CalendarGlyph,
-  Car,
-  Plus,
-  Tag,
-  Wrench,
-} from "@/components/ui/phosphor-icons";
+import { CalendarGlyph, Car, Plus, Tag, Wrench } from "@/components/ui/phosphor-icons";
 
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
-import {
-  OPERATION_PAGE_ACCENTS,
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { Breakdown, DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { addDays, dailySeries } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState } from "@/components/ui/state";
+import { StaleDataNotice } from "@/components/ui/state";
 import {
   Tabs,
   TabsContent,
@@ -28,7 +21,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
@@ -52,6 +45,7 @@ import MarkSoldDialog from "@/components/vehicles/MarkSoldDialog";
 import RentalAgreementDialog from "@/components/vehicles/RentalAgreementDialog";
 import RentalAgreementsTable from "@/components/vehicles/RentalAgreementsTable";
 import CloseRentalDialog from "@/components/vehicles/CloseRentalDialog";
+import { formatVehicleDate } from "@/components/vehicles/vehicle-ui";
 import { createRepairOrderInvoice } from "@/lib/invoices-storage";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -91,13 +85,14 @@ type VehiclesPageData = {
   };
 };
 
-type TabValue = "vehicles" | "repair-orders" | "appointments" | "invoicing";
-const VALID_TABS: TabValue[] = [
-  "vehicles",
-  "repair-orders",
-  "appointments",
-  "invoicing",
-];
+// The address keeps the tab, so a reload or a link lands on it. "invoicing"
+// (listings and rentals together), "sales" and "rentals" are older addresses.
+type TabValue = "vehicles" | "repair-orders" | "appointments" | "rentals" | "listings" | "check-in-log";
+const VALID_TABS: TabValue[] = ["vehicles", "repair-orders", "appointments", "rentals", "listings", "check-in-log"];
+const LEGACY_TABS: Record<string, TabValue> = { invoicing: "rentals", sales: "listings" };
+
+// The repair-order statuses the server counts as active.
+const OPEN_REPAIR_STATUSES = ["draft", "estimate", "approved", "in_progress", "awaiting_parts"];
 
 const VehiclesService = () => {
   const { formatAmount } = useOrganizationCurrency();
@@ -107,15 +102,9 @@ const VehiclesService = () => {
   }, []);
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get("tab");
-  const legacyRequestedTab =
-    requestedTab === "sales" || requestedTab === "rentals"
-      ? "invoicing"
-      : requestedTab;
-  const initialTab: TabValue =
-    legacyRequestedTab && VALID_TABS.includes(legacyRequestedTab as TabValue)
-      ? (legacyRequestedTab as TabValue)
-      : "vehicles";
+  const requestedTab = searchParams.get("tab") ?? "";
+  const resolvedTab = LEGACY_TABS[requestedTab] ?? requestedTab;
+  const initialTab: TabValue = VALID_TABS.includes(resolvedTab as TabValue) ? (resolvedTab as TabValue) : "vehicles";
   const [activeTab, setActiveTab] = useState<TabValue>(initialTab);
 
   const handleTabChange = (next: string) => {
@@ -130,13 +119,16 @@ const VehiclesService = () => {
   };
 
   // ── Server data (stale-while-revalidate) ──────────────────────────
-  const { data: pageData, isPending: isInitialLoading } = useRpcQuery(
-    api.pageData.getVehiclesPageData,
-    {},
-  );
+  const {
+    data: pageData,
+    isPending: isInitialLoading,
+    error: pageError,
+    refetch,
+  } = useRpcQuery(api.pageData.getVehiclesPageData, {});
 
   const data = pageData as VehiclesPageData | undefined;
   const hasResolved = pageData !== undefined;
+  const [checkInOpen, setCheckInOpen] = useState(false);
   const vehicles = data?.vehicles ?? [];
   const repairOrders = data?.repairOrders ?? [];
   const appointments = data?.appointments ?? [];
@@ -146,6 +138,29 @@ const VehiclesService = () => {
   const productsServices = data?.productsServices ?? [];
   const inventoryItems = data?.inventoryItems ?? [];
   const metrics = data?.metrics;
+  const otherVehicles = Math.max(0, (metrics?.totalVehicles ?? 0) - (metrics?.rentalFleet ?? 0) - (metrics?.dealerStock ?? 0));
+  const businessTimeZone = useBusinessTimeZone(); // memo key: this week is this zone's
+  // This week, Sunday to Saturday as the server counts it: a bar per day, today's the accent.
+  const week = useMemo(() => {
+    const today = businessToday();
+    const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+    const due = appointments.filter(
+      (appointment) =>
+        appointment.source !== "closure" && appointment.status !== "cancelled" && appointment.status !== "completed",
+    );
+    return {
+      perDay: dailySeries(due, (appointment) => appointment.scheduledStart, undefined, 7, addDays(today, 6 - weekday)),
+      today: weekday,
+    };
+  }, [appointments, businessTimeZone]);
+
+  // A tile opens its tab with the filters it stands for (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<{ tab: string; filters: ColumnFiltersState }>();
+  const showTab = (tab: string, filters: ColumnFiltersState) => {
+    handleTabChange(tab);
+    setFilterRequest({ tab, filters });
+  };
+  const requested = (tab: string) => (filterRequest?.tab === tab ? filterRequest.filters : undefined);
 
   // ── Dialog state ──────────────────────────────────────────────────
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
@@ -238,276 +253,187 @@ const VehiclesService = () => {
     setEditingRental(undefined);
   };
 
-  // ── Tab-specific add button ───────────────────────────────────────
-  const addAction = useMemo(() => {
-    switch (activeTab) {
-      case "repair-orders":
-        return (
-          <Button onClick={openAddRepairOrder}>
-            <AnimatedAddIcon />
-            {t("Add Repair Order")}
-          </Button>
-        );
-      case "appointments":
-        return (
-          <Button onClick={openAddAppointment}>
-            <AnimatedAddIcon />
-            {t("Add Appointment")}
-          </Button>
-        );
-      case "invoicing":
-        return (
-          <div className="flex items-center gap-2">
-            <Button onClick={openAddListing}>
-              <AnimatedAddIcon />
-              {t("Add Listing")}
-            </Button>
-            <Button variant="outline" onClick={openAddRental}>
-              <AnimatedAddIcon />
-              {t("Add Rental")}
-            </Button>
-          </div>
-        );
-      case "vehicles":
-      default:
-        return (
-          <Button onClick={openAddVehicle}>
-            <AnimatedAddIcon />
-            {t("Add Vehicle")}
-          </Button>
-        );
-    }
-  }, [activeTab]);
+  // ── The tab's one primary action, in the page head ─────────────────
+  const ADD_ACTIONS: Record<TabValue, { label: string; onClick: () => void }> = {
+    vehicles: { label: t("Add Vehicle"), onClick: openAddVehicle },
+    "repair-orders": { label: t("Add Repair Order"), onClick: openAddRepairOrder },
+    appointments: { label: t("Add Appointment"), onClick: openAddAppointment },
+    rentals: { label: t("Add Rental"), onClick: openAddRental },
+    listings: { label: t("Add Listing"), onClick: openAddListing },
+    "check-in-log": { label: t("Check in a vehicle"), onClick: () => setCheckInOpen(true) },
+  };
+  const addAction = ADD_ACTIONS[activeTab];
 
-  useSetPageActions(addAction);
+  useSetPageActions(
+    <Button onClick={addAction.onClick}>
+      <AnimatedAddIcon />
+      {addAction.label}
+    </Button>,
+  );
+
+  // One home per state (DESIGN.md, "List page"): the shell draws the first
+  // load and a failed one; an empty list invites its first record.
+  const zeroState = (title: string, description: string, tab: TabValue) => (
+    <DataTableZeroState
+      icon={<StaticModuleIcon module="vehicles" />}
+      title={title}
+      description={description}
+      action={
+        <Button onClick={ADD_ACTIONS[tab].onClick}>
+          <Plus className="h-4 w-4" />
+          {ADD_ACTIONS[tab].label}
+        </Button>
+      }
+    />
+  );
 
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.vehicles}
-        kicker={t(
-          "Service shop, garage, dealership and rentals — in one operation",
-        )}
         title={t("Vehicles")}
-        description={t(
-          "Manage vehicles, repair orders, appointments, sales listings and rentals",
-        )}
         showInitialSkeleton={isInitialLoading}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
-          />
-        }
+        showFatalError={Boolean(pageError) && !hasResolved}
+        onRetry={() => void refetch()}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="breakdown"
               title={t("All Vehicles")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics?.totalVehicles ?? 0)}
-                </span>
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics?.totalVehicles ?? 0)}</span>}
+              chart={
+                <Breakdown
+                  segments={[
+                    { key: "rental", label: t("Rental Fleet"), value: metrics?.rentalFleet ?? 0, display: formatNumber(metrics?.rentalFleet ?? 0), tone: "accent" },
+                    { key: "dealer", label: t("Dealer Stock"), value: metrics?.dealerStock ?? 0, display: formatNumber(metrics?.dealerStock ?? 0), tone: "soft" },
+                    // The rest of the fleet (customers' vehicles in for service), so the bar is the whole.
+                    ...(otherVehicles > 0
+                      ? [{ key: "other", label: t("Other"), value: otherVehicles, display: formatNumber(otherVehicles), tone: "muted" as const }]
+                      : []),
+                  ]}
+                />
               }
               icon={Car}
+              onSelect={() => showTab("vehicles", [])}
             />
             <MetricTile
+              variant="progress"
               title={t("Active Repair Orders")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics?.openRepairOrders ?? 0)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics?.openRepairOrders ?? 0)}</span>}
+              unit={ofTotal(formatNumber(repairOrders.length))}
+              chart={<Meter part={metrics?.openRepairOrders ?? 0} total={repairOrders.length} />}
               icon={Wrench}
+              onSelect={() => showTab("repair-orders", [{ id: "status", value: OPEN_REPAIR_STATUSES }])}
             />
             <MetricTile
               title={t("Upcoming This Week")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics?.upcomingThisWeek ?? 0)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics?.upcomingThisWeek ?? 0)}</span>}
+              hint={t("This week")}
+              chart={<DayBars values={week.perDay} current={week.today} />}
               icon={CalendarGlyph}
+              onSelect={() => showTab("appointments", [])}
             />
             <MetricTile
+              variant="progress"
               title={t("Listings Available")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics?.listingsAvailable ?? 0)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics?.listingsAvailable ?? 0)}</span>}
+              unit={ofTotal(formatNumber(listings.length))}
+              chart={<Meter part={metrics?.listingsAvailable ?? 0} total={listings.length} tone="success" />}
               icon={Tag}
+              onSelect={() => showTab("listings", [{ id: "listingStatus", value: ["available"] }])}
             />
           </div>
         }
       >
-        <div className="space-y-4 section-change">
-          <Tabs
-            value={activeTab}
-            onValueChange={handleTabChange}
-            className="space-y-4"
-          >
-            <TabsList macroKeys>
-              <TabsTrigger value="vehicles">
-                {t("Vehicles")} ({vehicles.length})
-              </TabsTrigger>
-              <TabsTrigger value="repair-orders">
-                {t("Repair Orders")} ({repairOrders.length})
-              </TabsTrigger>
-              <TabsTrigger value="appointments">
-                {t("Appointments")} ({appointments.length})
-              </TabsTrigger>
-              <TabsTrigger value="invoicing">
-                {t("Invoicing")} ({listings.length + rentals.length})
-              </TabsTrigger>
-              <TabsTrigger value="check-in-log">
-                {t("Check-in log")}
-              </TabsTrigger>
-            </TabsList>
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-4">
+          <TabsList macroKeys>
+            <TabsTrigger value="vehicles">{t("Vehicles")}</TabsTrigger>
+            <TabsTrigger value="repair-orders">{t("Repair Orders")}</TabsTrigger>
+            <TabsTrigger value="appointments">{t("Appointments")}</TabsTrigger>
+            <TabsTrigger value="rentals">{t("Rentals")}</TabsTrigger>
+            <TabsTrigger value="listings">{t("Sales Listings")}</TabsTrigger>
+            <TabsTrigger value="check-in-log">{t("Check-in log")}</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="vehicles" className="space-y-4">
-              <SectionHeader className="pt-1" title={t("Fleet")} />
-              {hasResolved && vehicles.length === 0 ? (
-                <Card>
-                  <CardContent className="py-10">
-                    <EmptyState
-                      icon={<StaticModuleIcon module="vehicles" className="h-10 w-10" />}
-                      title={t("No vehicles yet")}
-                      description={t(
-                        "Add your first vehicle to start tracking service history.",
-                      )}
-                      action={
-                        <Button onClick={openAddVehicle}>
-                          <Plus className="h-4 w-4" />
-                          {t("Add Vehicle")}
-                        </Button>
-                      }
-                    />
-                  </CardContent>
-                </Card>
-              ) : (
-                <VehiclesTable
-                  vehicles={vehicles}
-                  customers={customers}
-                  onEdit={openEditVehicle}
-                />
-              )}
-            </TabsContent>
-            <TabsContent value="repair-orders" className="space-y-4">
-              <SectionHeader className="pt-1" title={t("Workshop jobs")} />
-              {hasResolved && repairOrders.length === 0 ? (
-                <Card>
-                  <CardContent className="py-10">
-                    <EmptyState
-                      icon={<StaticModuleIcon module="vehicles" className="h-10 w-10" />}
-                      title={t("No repair orders yet")}
-                      description={t(
-                        "Add your first repair order to track parts, labor and totals.",
-                      )}
-                      action={
-                        <Button onClick={openAddRepairOrder}>
-                          <Plus className="h-4 w-4" />
-                          {t("Add Repair Order")}
-                        </Button>
-                      }
-                    />
-                  </CardContent>
-                </Card>
-              ) : (
-                <RepairOrdersTable
-                  repairOrders={repairOrders}
-                  vehicles={vehicles}
-                  onEdit={openEditRepairOrder}
-                  onSendForInvoicing={(order) => setInvoicingRepairOrder(order)}
-                />
-              )}
-            </TabsContent>
-            <TabsContent value="appointments" className="space-y-4">
-              <SectionHeader className="pt-1" title={t("Service bookings")} />
-              {hasResolved && appointments.length === 0 ? (
-                <Card>
-                  <CardContent className="py-10">
-                    <EmptyState
-                      icon={<StaticModuleIcon module="appointments" className="h-10 w-10" />}
-                      title={t("No appointments yet")}
-                      description={t(
-                        "Add your first appointment to schedule a service slot.",
-                      )}
-                      action={
-                        <Button onClick={openAddAppointment}>
-                          <Plus className="h-4 w-4" />
-                          {t("Add Appointment")}
-                        </Button>
-                      }
-                    />
-                  </CardContent>
-                </Card>
-              ) : (
-                <AppointmentsTable
-                  appointments={appointments}
-                  vehicles={vehicles}
-                  onEdit={openEditAppointment}
-                />
-              )}
-            </TabsContent>
-            <TabsContent value="invoicing" className="space-y-4">
-              <SectionHeader className="pt-1" title={t("Issued documents")} />
-              {hasResolved && listings.length === 0 && rentals.length === 0 ? (
-                <Card>
-                  <CardContent className="py-10">
-                    <EmptyState
-                      icon={<StaticModuleIcon module="vehicles" className="h-10 w-10" />}
-                      title={t("No invoicing records yet")}
-                      description={t(
-                        "Add a sales listing or rental agreement to track vehicle revenue.",
-                      )}
-                      action={
-                        <div className="flex flex-wrap items-center justify-center gap-2">
-                          <Button onClick={openAddListing}>
-                            <Plus className="h-4 w-4" />
-                            {t("Add Listing")}
-                          </Button>
-                          <Button variant="outline" onClick={openAddRental}>
-                            <Plus className="h-4 w-4" />
-                            {t("Add Rental")}
-                          </Button>
-                        </div>
-                      }
-                    />
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="space-y-6">
-                  <div className="space-y-3">
-                    <h3 className="text-sm font-semibold">
-                      {t("Sales Listings")} ({listings.length})
-                    </h3>
-                    <VehicleSalesListingsTable
-                      listings={listings}
-                      vehicles={vehicles}
-                      onEdit={openEditListing}
-                      onMarkSold={(listing) => setMarkSoldListing(listing)}
-                    />
-                  </div>
-                  <div className="space-y-3">
-                    <h3 className="text-sm font-semibold">
-                      {t("Rental Agreements")} ({rentals.length})
-                    </h3>
-                    <RentalAgreementsTable
-                      rentals={rentals}
-                      vehicles={vehicles}
-                      customers={customers}
-                      onEdit={openEditRental}
-                      onClose={(rental) => setClosingRental(rental)}
-                    />
-                  </div>
-                </div>
-              )}
-            </TabsContent>
-            <TabsContent value="check-in-log" className="space-y-4">
-              <CheckInLogTab />
-            </TabsContent>
-          </Tabs>
-        </div>
+          {pageError && hasResolved ? <StaleDataNotice /> : null}
+
+          <TabsContent value="vehicles" className="space-y-4">
+            <SectionHeader className="pt-1" title={t("Fleet")} />
+            {hasResolved && vehicles.length === 0 ? (
+              zeroState(t("No vehicles yet"), t("Add your first vehicle to start tracking service history."), "vehicles")
+            ) : (
+              <VehiclesTable vehicles={vehicles} customers={customers} onEdit={openEditVehicle} filterRequest={requested("vehicles")} />
+            )}
+          </TabsContent>
+          <TabsContent value="repair-orders" className="space-y-4">
+            <SectionHeader className="pt-1" title={t("Workshop jobs")} />
+            {hasResolved && repairOrders.length === 0 ? (
+              zeroState(
+                t("No repair orders yet"),
+                t("Add your first repair order to track parts, labor and totals."),
+                "repair-orders",
+              )
+            ) : (
+              <RepairOrdersTable
+                repairOrders={repairOrders}
+                vehicles={vehicles}
+                onEdit={openEditRepairOrder}
+                onSendForInvoicing={(order) => setInvoicingRepairOrder(order)}
+                filterRequest={requested("repair-orders")}
+              />
+            )}
+          </TabsContent>
+          <TabsContent value="appointments" className="space-y-4">
+            <SectionHeader className="pt-1" title={t("Service bookings")} />
+            {hasResolved && appointments.length === 0 ? (
+              zeroState(
+                t("No appointments yet"),
+                t("Add your first appointment to schedule a service slot."),
+                "appointments",
+              )
+            ) : (
+              <AppointmentsTable appointments={appointments} vehicles={vehicles} onEdit={openEditAppointment} />
+            )}
+          </TabsContent>
+          <TabsContent value="rentals" className="space-y-4">
+            <SectionHeader className="pt-1" title={t("Agreements")} />
+            {hasResolved && rentals.length === 0 ? (
+              zeroState(
+                t("No rental agreements yet"),
+                t("Rent out a car from your rental fleet: its pickup, return and price."),
+                "rentals",
+              )
+            ) : (
+              <RentalAgreementsTable
+                rentals={rentals}
+                vehicles={vehicles}
+                customers={customers}
+                onEdit={openEditRental}
+                onClose={(rental) => setClosingRental(rental)}
+              />
+            )}
+          </TabsContent>
+          <TabsContent value="listings" className="space-y-4">
+            <SectionHeader className="pt-1" title={t("For sale")} />
+            {hasResolved && listings.length === 0 ? (
+              zeroState(
+                t("No sales listings yet"),
+                t("List a car from your dealer stock with its asking price."),
+                "listings",
+              )
+            ) : (
+              <VehicleSalesListingsTable
+                listings={listings}
+                vehicles={vehicles}
+                onEdit={openEditListing}
+                onMarkSold={(listing) => setMarkSoldListing(listing)}
+                filterRequest={requested("listings")}
+              />
+            )}
+          </TabsContent>
+          <TabsContent value="check-in-log" className="space-y-4">
+            <CheckInLogTab checkInOpen={checkInOpen} onCheckInOpenChange={setCheckInOpen} />
+          </TabsContent>
+        </Tabs>
       </ServicePageShell>
 
       <>
@@ -562,23 +488,8 @@ const VehiclesService = () => {
           open={Boolean(invoicingRepairOrder)}
           onClose={() => setInvoicingRepairOrder(null)}
           title={t("Send for invoicing")}
-          description={t(
-            "Confirm the invoice details before generating the saved invoice snapshot.",
-          )}
           requirePaymentMethod
           defaultPaymentMethod="cash"
-          sourceSummary={
-            invoicingRepairOrder ? (
-              <div className="space-y-1">
-                <div className="font-medium">
-                  {invoicingRepairOrder.publicId}
-                </div>
-                <div className="text-muted-foreground">
-                  {invoicingRepairOrder.complaint || t("Repair order")}
-                </div>
-              </div>
-            ) : null
-          }
           sourceDetails={
             invoicingRepairOrder
               ? [
@@ -586,9 +497,12 @@ const VehiclesService = () => {
                     label: t("Repair Order"),
                     value: invoicingRepairOrder.publicId,
                   },
+                  ...(invoicingRepairOrder.complaint
+                    ? [{ label: t("Complaint"), value: invoicingRepairOrder.complaint }]
+                    : []),
                   {
                     label: t("Opened"),
-                    value: invoicingRepairOrder.openedAt || "—",
+                    value: invoicingRepairOrder.openedAt ? formatVehicleDate(invoicingRepairOrder.openedAt) : "—",
                   },
                   {
                     label: t("Items"),

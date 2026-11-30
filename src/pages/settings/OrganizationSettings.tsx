@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
-import { Loader2, Pencil, Save, X } from "@/components/ui/phosphor-icons";
+import { useEffect, useRef, useState } from "react";
+import { Save, X } from "@/components/ui/phosphor-icons";
 
-import PageTransition from "@/components/PageTransition";
-import { BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { BusinessFileKeys, BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity";
 import { AgentAccessSettingsCard } from "@/components/settings/AgentAccessSettingsCard";
 import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
-import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsCashRegisterSection } from "@/components/settings/SettingsSections";
 import { BusinessTimeZoneSettingsCard } from "@/components/settings/BusinessTimeZoneSettingsCard";
 import { DocumentNoticeSettingsCard } from "@/components/settings/DocumentNoticeSettingsCard";
@@ -38,7 +37,6 @@ import {
 } from "@/components/ui/settings-panel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PageHeader } from "@/components/ui/glass";
 import { formatMoney } from "@/shared/currency";
 
 const EMPTY_PROFILE: BusinessProfile = {
@@ -62,6 +60,7 @@ const OrganizationSettings = () => {
   const { data: savedProfile } = useRpcQuery<BusinessProfile & { version: number }>(
     api.businessProfile.getBusinessProfile,
   );
+  // True from the first change until it is saved or discarded: the saved profile is not reloaded over it.
   const [editMode, setEditMode] = useState(false);
   const [metadata, setMetadata] = useState<BusinessProfile>(EMPTY_PROFILE);
   const [saving, setSaving] = useState(false);
@@ -117,6 +116,11 @@ const OrganizationSettings = () => {
     }
   };
 
+  const financialDirty =
+    savedSettings !== undefined &&
+    (baseAmount !== (savedSettings.baseRegisterAmount ?? DEFAULT_SETTINGS.baseRegisterAmount) ||
+      organizationCurrency !== (savedSettings.currency ?? null));
+
   const handleSaveBaseAmount = async () => {
     setSavingBaseAmount(true);
     try {
@@ -148,18 +152,95 @@ const OrganizationSettings = () => {
     <SettingsRow wideControl title={title} description={description}>
       <Input
         value={metadata[field]}
-        onChange={(e) => setMetadata({ ...metadata, [field]: e.target.value })}
-        disabled={!editMode}
+        onChange={(e) => {
+          setMetadata({ ...metadata, [field]: e.target.value });
+          setEditMode(true);
+        }}
         aria-label={title}
       />
     </SettingsRow>
   );
 
+  // The page's topics, in the order they appear; the bar under the title jumps to each.
+  const groups = [
+    { id: "settings-business", label: t("Business") },
+    { id: "settings-documents", label: t("Documents and taxes") },
+    { id: "settings-computer", label: t("This computer") },
+    { id: "settings-security", label: t("Security and data") },
+  ];
+  // The bar marks the group in view: the last one whose top is in the upper third
+  // of what shows under the bar, or the last group once the page is scrolled to its end.
+  const groupBarRef = useRef<HTMLElement>(null);
+  const [currentGroup, setCurrentGroup] = useState(groups[0].id);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      const sections = [...document.querySelectorAll<HTMLElement>("[data-settings-group]")];
+      if (!sections.length) return;
+      // The page scrolls in the shell's panel (the window itself outside the shell).
+      const root = groupBarRef.current?.closest<HTMLElement>("[data-shell-scroll]") ?? document.documentElement;
+      const viewBottom = root === document.documentElement ? window.innerHeight : root.getBoundingClientRect().bottom;
+      const bar = groupBarRef.current?.getBoundingClientRect();
+      const barBottom = bar?.bottom ?? 0;
+      // Pinned under the page head's strip, the bar takes a fill; at rest it has none.
+      const headBottom = root.querySelector(".korvin-page-head")?.getBoundingClientRect().bottom ?? 0;
+      groupBarRef.current?.toggleAttribute("data-stuck", (bar?.top ?? 0) - headBottom < 1);
+      const line = barBottom + (viewBottom - barBottom) / 3;
+      const atEnd = root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 2;
+      let next = sections[0];
+      for (const section of sections) if (section.getBoundingClientRect().top <= line) next = section;
+      setCurrentGroup((atEnd ? sections[sections.length - 1] : next).id);
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    // Captured: a scroll event does not bubble, and the panel is what scrolls.
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+  const jumpTo = (id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.scrollIntoView({ block: "start" });
+    target.focus({ preventScroll: true });
+  };
+  const groupProps = (id: string) => ({
+    id,
+    "data-settings-group": true,
+    tabIndex: -1,
+    className: "space-y-8 scroll-mt-[calc(3.5rem-var(--focus-room))] outline-none",
+  });
+
   return (
-    <PageTransition>
-      <div className="korvin-page">
-        <PageHeader title={t("Settings")} />
-        <SettingsStack>
+    <ServicePageShell title={t("Settings")} width="narrow">
+      <nav
+        ref={groupBarRef}
+        aria-label={t("Settings sections")}
+        className="sticky top-[var(--page-strip-h)] z-20 -mx-1 -mt-2 flex flex-wrap gap-1 px-1 py-2 data-[stuck]:bg-card/90 data-[stuck]:backdrop-blur"
+      >
+        {groups.map((group) => (
+          <Button
+            key={group.id}
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-current={currentGroup === group.id ? "true" : undefined}
+            className="aria-[current=true]:bg-secondary aria-[current=true]:text-foreground"
+            onClick={() => jumpTo(group.id)}
+          >
+            {group.label}
+          </Button>
+        ))}
+      </nav>
+      <SettingsStack>
+        <div {...groupProps("settings-business")}>
           {/* ── Business profile ───────────────────────────────────── */}
           <SettingsSection
             title={t("Business profile")}
@@ -167,62 +248,21 @@ const OrganizationSettings = () => {
               "The issuer details printed on your business documents. All of them are optional.",
             )}
             actions={
-              editMode ? (
-                <>
-                  <Button
-                    size="settings-action"
-                    onClick={handleSaveMetadata}
-                    disabled={saving}
-                    aria-label={saving ? t("Saving...") : t("Save details")}
-                    title={saving ? t("Saving...") : t("Save details")}
-                  >
-                    <SettingsButtonContent
-                      icon={
-                        saving ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Save className="h-4 w-4" />
-                        )
-                      }
-                      label={saving ? t("Saving...") : t("Save details")}
-                      showLabelOnMobile
-                    />
+              <>
+                {editMode ? (
+                  <Button variant="outline" onClick={() => setEditMode(false)} disabled={saving}>
+                    <X className="h-4 w-4" />
+                    {t("Discard changes")}
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="settings-action"
-                    onClick={() => setEditMode(false)}
-                    disabled={saving}
-                    aria-label={t("Cancel")}
-                    title={t("Cancel")}
-                  >
-                    <SettingsButtonContent
-                      icon={<X className="h-4 w-4" />}
-                      label={t("Cancel")}
-                      showLabelOnMobile
-                    />
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="settings-action"
-                  onClick={() => setEditMode(true)}
-                  aria-label={t("Edit")}
-                  title={t("Edit")}
-                >
-                  <SettingsButtonContent
-                    icon={<Pencil className="h-4 w-4" />}
-                    label={t("Edit")}
-                    showLabelOnMobile
-                  />
+                ) : null}
+                <Button onClick={handleSaveMetadata} disabled={!editMode} loading={saving}>
+                  <Save className="h-4 w-4" />
+                  {t("Save details")}
                 </Button>
-              )
+              </>
             }
           >
             <SettingsPanel>
-              {/* Fields stay inputs and go disabled outside edit mode, so the
-                  row layout doesn't reflow when Edit is toggled. */}
               {textRow(
                 "companyName",
                 t("Company Name"),
@@ -257,13 +297,13 @@ const OrganizationSettings = () => {
               >
                 <Textarea
                   value={metadata.businessProfession}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setMetadata({
                       ...metadata,
                       businessProfession: e.target.value,
-                    })
-                  }
-                  disabled={!editMode}
+                    });
+                    setEditMode(true);
+                  }}
                   rows={2}
                   className="min-h-0 resize-y"
                   aria-label={t("Business Profession")}
@@ -282,11 +322,6 @@ const OrganizationSettings = () => {
             </SettingsPanel>
           </SettingsSection>
 
-          {/* ── Backups (desktop app only) ────────────────────────── */}
-          <BackupSettingsCard />
-
-          {/* ── Passphrase, recovery key, database key (desktop app) ─ */}
-          <BusinessFileSecurity />
 
           {/* ── Cash Register ────────────────────────────────────── */}
           <SettingsCashRegisterSection
@@ -297,8 +332,14 @@ const OrganizationSettings = () => {
             onCurrencyChange={setOrganizationCurrency}
             onSave={handleSaveBaseAmount}
             savingBaseAmount={savingBaseAmount}
+            dirty={financialDirty}
           />
 
+          {/* ── Business time zone (the business file's) ─ */}
+          <BusinessTimeZoneSettingsCard />
+        </div>
+
+        <div {...groupProps("settings-documents")}>
           {/* ── Tax codes and tax groups (seeded from the country preset) ── */}
           <TaxSettingsCard />
 
@@ -313,24 +354,34 @@ const OrganizationSettings = () => {
 
           {/* ── Procurement approvals ───────────────── */}
           <ProcurementSettingsCard />
+        </div>
 
-          {/* ── Business time zone (the business file's) ─ */}
-          <BusinessTimeZoneSettingsCard />
-
+        <div {...groupProps("settings-computer")}>
           {/* ── Formats (this computer) ───────────────── */}
           <FormatsSettingsCard />
+
+          {/* ── Updates (desktop app only) ─────────────── */}
+          {desktop ? <UpdateSettingsCard api={desktop} /> : null}
+        </div>
+
+        <div {...groupProps("settings-security")}>
+          {/* ── Passphrase and keyring (desktop app) ─ */}
+          <BusinessFileSecurity />
 
           {/* ── Lock (desktop app only) ───────────────── */}
           {desktop ? <IdlePeriodSettingsCard api={desktop} /> : null}
 
-          {/* ── Updates (desktop app only) ─────────────── */}
-          {desktop ? <UpdateSettingsCard api={desktop} /> : null}
+          {/* ── Backups (desktop app only) ────────────────────────── */}
+          <BackupSettingsCard />
 
           {/* ── Agent access: the local connector and agent grants (desktop app only) ── */}
           {desktop ? <AgentAccessSettingsCard api={desktop} /> : null}
-        </SettingsStack>
-      </div>
-    </PageTransition>
+
+          {/* ── Recovery key and database key: the dangerous settings, last on the page ── */}
+          <BusinessFileKeys />
+        </div>
+      </SettingsStack>
+    </ServicePageShell>
   );
 };
 

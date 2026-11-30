@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import {
   AlertTriangle,
   Banknote,
   CreditCard,
-  Upload,
+  Download,
   Coins,
   Plus,
   type LucideIcon,
@@ -20,21 +21,19 @@ import {
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { MetricTile } from "@/components/ui/metric-tile";
-import { SectionHeader } from "@/components/ui/section-header";
-import { EmptyState } from "@/components/ui/state";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { Breakdown, DayChecks, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, type MetricVariant, type MetricView, ofTotal, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
+import { dailySeries, lastDayKeys } from "@/lib/metric-series";
+import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatMoney } from "@/shared/currency";
-import { businessToday, formatLocale } from "@/lib/formats";
+import { businessToday, formatDate, formatLocale, useBusinessTimeZone } from "@/lib/formats";
 import { api } from "@/lib/rpc-api";
-
-const REGISTER_CLOSURE_ACCENT =
-  "korvin-page-accent korvin-page-accent-register-closure";
 
 interface RegisterClosureMetricProjection {
   key:
@@ -45,7 +44,22 @@ interface RegisterClosureMetricProjection {
   title: string;
   value: string;
   icon: LucideIcon;
+  variant: MetricVariant;
+  /** The all-time view; the tile also cycles through the last day, 7 and 30 days of `series`. */
+  hint?: MetricView["hint"];
+  unit?: MetricView["unit"];
+  chart?: MetricView["chart"];
+  items?: MetricView["items"];
+  series: number[];
+  dayChart?: "line" | "bars";
 }
+
+/** How far a closure's drawer was off (cash total mismatches), as an absolute amount. */
+const cashMismatch = (closure: RegisterClosureRecord) =>
+  closure.warnings.reduce(
+    (sum, warning) => (warning.type === "cash_total_mismatch" ? sum + Math.abs(warning.variance) : sum),
+    0,
+  );
 
 type RegisterClosurePageMetrics = {
   totalCashSales: number;
@@ -55,6 +69,8 @@ type RegisterClosurePageMetrics = {
 };
 
 const RegisterClosureService = () => {
+  // A tile opens the list below it unfiltered (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
   const [closureDialog, setClosureDialog] = useState<{
     open: boolean;
     closure?: RegisterClosureRecord;
@@ -67,8 +83,12 @@ const RegisterClosureService = () => {
   }, []);
 
   // ── Server data (stale-while-revalidate) ────────────────────────────
-  const { data: pageData, isPending: registerClosureInitialLoading } =
-    useRpcQuery<{
+  const {
+    data: pageData,
+    isPending: registerClosureInitialLoading,
+    error: pageError,
+    refetch: reloadPage,
+  } = useRpcQuery<{
       closures?: RegisterClosureRecord[];
       suggestions?: Array<{
         date: string;
@@ -183,20 +203,13 @@ const RegisterClosureService = () => {
 
   useSetPageActions(
     <>
+      <Button variant="outline" onClick={handleExportCsv} disabled={closures.length === 0}>
+        <Download />
+        {t("Export CSV")}
+      </Button>
       <Button onClick={handleAddClosure}>
         <AnimatedAddIcon />
         {t("Add Closure")}
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-        aria-label={t("Export CSV")}
-        title={t("Export CSV")}
-        onClick={handleExportCsv}
-        disabled={closures.length === 0}
-      >
-        <Upload className="h-4 w-4" />
       </Button>
     </>,
   );
@@ -215,18 +228,7 @@ const RegisterClosureService = () => {
         (sum, closure) => sum + closure.cardSales,
         0,
       ),
-      totalCashMismatch: closures.reduce(
-        (sum, closure) =>
-          sum +
-          closure.warnings.reduce((warningSum, warning) => {
-            if (warning.type !== "cash_total_mismatch") {
-              return warningSum;
-            }
-
-            return warningSum + Math.abs(warning.variance);
-          }, 0),
-        0,
-      ),
+      totalCashMismatch: closures.reduce((sum, closure) => sum + cashMismatch(closure), 0),
     };
   }, [closures]);
 
@@ -235,92 +237,143 @@ const RegisterClosureService = () => {
     [currency, locale],
   );
 
+  const businessTimeZone = useBusinessTimeZone(); // memo key: the last week is this zone's
+  // The register's last week: a check for each day it was closed.
+  const closedDays = useMemo(() => {
+    const dates = new Set(closures.map((closure) => closure.date));
+    return lastDayKeys(7).map((day) => dates.has(day));
+  }, [closures, businessTimeZone]);
+  // The closures whose cash did not add up, the latest first.
+  const mismatchedClosures = closures
+    .filter((closure) => cashMismatch(closure) > 0)
+    .sort((left, right) => right.date.localeCompare(left.date));
+  const series = useMemo(() => {
+    const byDay = (valueOf: (closure: RegisterClosureRecord) => number) =>
+      dailySeries(closures, (closure) => closure.date, valueOf);
+    return {
+      declared: byDay((closure) => closure.totalSales),
+      card: byDay((closure) => closure.cardSales),
+      cash: byDay((closure) => closure.cashSales),
+      mismatch: byDay(cashMismatch),
+    };
+  }, [closures, businessTimeZone]);
+  const tenderTotal = metrics.totalCardSales + metrics.totalCashSales;
+
   const registerClosureMetrics: RegisterClosureMetricProjection[] = [
     {
       key: "totalDeclaredSales",
       title: t("Total Declared Sales"),
-      value: isLoading ? "-" : formatMetricAmount(metrics.totalDeclaredSales),
+      variant: "hero",
+      value: formatMetricAmount(metrics.totalDeclaredSales),
+      hint: t("Closed {{count}} of 7 days").replace("{{count}}", String(closedDays.filter(Boolean).length)),
+      chart: <DayChecks days={closedDays} />,
+      series: series.declared,
       icon: Coins,
     },
     {
       key: "totalCardSales",
       title: t("Total Card Sales"),
-      value: isLoading ? "-" : formatMetricAmount(metrics.totalCardSales),
+      variant: "breakdown",
+      value: formatMetricAmount(metrics.totalCardSales),
+      hint: shareOfTotal(metrics.totalCardSales, tenderTotal),
+      chart: (
+        <Breakdown
+          segments={[
+            { key: "card", label: t("Card"), value: metrics.totalCardSales, display: formatMetricAmount(metrics.totalCardSales), tone: "accent" },
+            { key: "cash", label: t("Cash"), value: metrics.totalCashSales, display: formatMetricAmount(metrics.totalCashSales), tone: "muted" },
+          ]}
+        />
+      ),
+      series: series.card,
       icon: CreditCard,
     },
     {
       key: "totalCashSales",
       title: t("Total Cash Sales"),
-      value: isLoading ? "-" : formatMetricAmount(metrics.totalCashSales),
+      variant: "progress",
+      value: formatMetricAmount(metrics.totalCashSales),
+      unit: ofTotal(formatMetricAmount(tenderTotal)),
+      chart: <Meter part={metrics.totalCashSales} total={tenderTotal} />,
+      series: series.cash,
       icon: Banknote,
     },
     {
       key: "totalCashMismatch",
       title: t("Total Cash Mismatch"),
-      value: isLoading ? "-" : formatMetricAmount(metrics.totalCashMismatch),
+      variant: "attention",
+      value: formatMetricAmount(metrics.totalCashMismatch),
+      hint: t("{{count}} with a mismatch").replace("{{count}}", String(mismatchedClosures.length)),
+      items: mismatchedClosures.map((closure) => ({
+        key: closure.id,
+        label: formatDate(closure.date),
+        detail: formatMetricAmount(cashMismatch(closure)),
+      })),
+      series: series.mismatch,
+      dayChart: "bars",
       icon: AlertTriangle,
     },
   ];
 
   const hasRegisterClosureRows = closures.length > 0 || suggestions.length > 0;
-  const showInitialSkeleton = registerClosureInitialLoading;
 
   return (
     <>
       <ServicePageShell
-        backgroundClassName={REGISTER_CLOSURE_ACCENT}
-        kicker={t("Daily register reconciliation")}
         title={t("Register Closure")}
-        description={t(
-          "Record and reconcile daily register closings against recorded sales.",
-        )}
-        showInitialSkeleton={showInitialSkeleton}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
-          />
-        }
+        showInitialSkeleton={isLoading}
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
+        showFatalError={Boolean(pageError) && !hasResolvedRegisterClosurePage}
+        onRetry={() => void reloadPage()}
         metrics={
           <div className="korvin-metric-grid">
             {registerClosureMetrics.map((metric) => (
               <MetricTile
                 key={metric.key}
+                variant={metric.variant}
+                tone="danger"
                 title={metric.title}
-                value={
-                  <span className="font-mono tabular-nums">{metric.value}</span>
-                }
+                periods={{
+                  all: {
+                    value: <span className="font-mono tabular-nums">{metric.value}</span>,
+                    hint: metric.hint,
+                    unit: metric.unit,
+                    chart: metric.chart,
+                    items: metric.items,
+                  },
+                  ...seriesPeriods(metric.series, { format: formatMetricAmount, chart: metric.dayChart ?? "line" }),
+                }}
                 icon={metric.icon}
+                onSelect={() => setFilterRequest([])}
               />
             ))}
           </div>
         }
       >
-        <div className="space-y-4 section-change">
-          <SectionHeader title={t("Closing log")} />
-
-          {!hasRegisterClosureRows && hasResolvedRegisterClosurePage && !isLoading ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="register-closure" className="h-10 w-10" />}
-                  title={t("No register closures yet")}
-                  description={t(
-                    "Add your first register closure to start tracking daily reconciliation.",
-                  )}
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <RegisterClosuresTable
-              closures={closures}
-              suggestions={suggestions}
-              baseRegisterAmount={baseRegisterAmount ?? 100}
-              locationNames={locationNames}
-              onEdit={handleEditClosure}
-            />
-          )}
-        </div>
+        {pageError && hasResolvedRegisterClosurePage ? <StaleDataNotice /> : null}
+        {!hasRegisterClosureRows && hasResolvedRegisterClosurePage ? (
+          <DataTableZeroState
+            icon={<StaticModuleIcon module="register-closure" />}
+            title={t("No register closures yet")}
+            description={t(
+              "Add your first register closure to start tracking daily reconciliation.",
+            )}
+            action={
+              <Button onClick={handleAddClosure}>
+                <Plus />
+                {t("Add Closure")}
+              </Button>
+            }
+          />
+        ) : (
+          <RegisterClosuresTable
+            closures={closures}
+            suggestions={suggestions}
+            baseRegisterAmount={baseRegisterAmount ?? 100}
+            locationNames={locationNames}
+            onEdit={handleEditClosure}
+            filterRequest={filterRequest}
+          />
+        )}
       </ServicePageShell>
 
       <RegisterClosureDialog

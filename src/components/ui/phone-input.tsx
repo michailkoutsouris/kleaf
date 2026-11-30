@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { GlobeIcon } from "@/components/ui/phosphor-icons";
-import { CircleFlag } from "react-circle-flags";
+import { CountryFlag } from "@/components/ui/country-flag";
 
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -132,7 +132,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
     );
 
     const containerClasses = cn(
-      "korvin-field-control flex h-[var(--control-h)] w-full items-center gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-border-strong/70 focus-within:border-ring focus-within:outline-none",
+      "korvin-field-control flex h-[var(--control-h)] w-full items-center gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-muted-foreground focus-within:border-ring focus-within:outline-none",
       inline && "rounded-l-none",
       className,
     );
@@ -140,9 +140,9 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
     return (
       <div className={containerClasses}>
         {!inline ? (
-          <div className="inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full">
+          <div className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center">
             {countryAlpha2 ? (
-              <CircleFlag countryCode={countryAlpha2.toLowerCase()} height={20} />
+              <CountryFlag code={countryAlpha2} />
             ) : (
               <GlobeIcon className="h-4 w-4 text-muted-foreground" />
             )}

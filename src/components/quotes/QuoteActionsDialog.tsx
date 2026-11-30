@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
+import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/quote-status";
 import {
-  ACTION_ACCENTS,
+  ACTION_TONES,
   ActionsDialog,
   type ActionsDialogOption,
 } from "@/components/ui/actions-dialog";
@@ -13,21 +14,6 @@ import {
 import { t } from "@/lib/i18n";
 import { type QuoteRecord, type QuoteStatus } from "@/lib/quotes-storage";
 
-const STATUS_LABELS: Record<QuoteStatus, string> = {
-  draft: "Draft",
-  sent: "Sent",
-  accepted: "Accepted",
-  declined: "Declined",
-};
-const STATUS_VARIANT: Record<
-  QuoteStatus,
-  "secondary" | "outline" | "destructive"
-> = {
-  draft: "outline",
-  sent: "secondary",
-  accepted: "secondary",
-  declined: "destructive",
-};
 
 interface QuoteActionsDialogProps {
   open: boolean;
@@ -89,7 +75,7 @@ export function QuoteActionsDialog({
         {
           key: "send",
           icon: PaperPlaneRight,
-          accent: ACTION_ACCENTS.sky,
+          accent: ACTION_TONES.info,
           title: t("Mark as sent"),
           description: t("Record that you sent this quote to the customer."),
           enabled: status === "draft",
@@ -99,7 +85,7 @@ export function QuoteActionsDialog({
         {
           key: "accept",
           icon: CheckCircle2,
-          accent: ACTION_ACCENTS.emerald,
+          accent: ACTION_TONES.success,
           title: t("Accept & convert to sale"),
           description: t("Accept the quote and create a sale from its lines."),
           enabled: editable,
@@ -109,7 +95,7 @@ export function QuoteActionsDialog({
         {
           key: "decline",
           icon: CircleOff,
-          accent: ACTION_ACCENTS.rose,
+          accent: ACTION_TONES.danger,
           title: t("Mark as declined"),
           description: t("Record that the customer declined this quote."),
           enabled: editable,
@@ -128,13 +114,12 @@ export function QuoteActionsDialog({
     <ActionsDialog
       open={open}
       onClose={onClose}
-      module="quotes"
       loading={!quote}
       busy={busy}
       title={t("Quote actions")}
       badge={
         quote
-          ? { label: t(STATUS_LABELS[status]), variant: STATUS_VARIANT[status] }
+          ? { label: t(QUOTE_STATUS_LABELS[status]), variant: QUOTE_STATUS_VARIANT[status] }
           : undefined
       }
       description={quote?.id}

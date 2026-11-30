@@ -1,7 +1,7 @@
 import * as React from "react";
 import { type DialogProps } from "@radix-ui/react-dialog";
 import { Command as CommandPrimitive } from "cmdk";
-import { Search } from "@/components/ui/phosphor-icons";
+import { Check, Search } from "@/components/ui/phosphor-icons";
 
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -47,7 +47,7 @@ const CommandInput = React.forwardRef<
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
-        "flex h-11 w-full rounded-lg bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-9 w-full rounded-lg bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -107,15 +107,17 @@ const CommandItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <CommandPrimitive.Item
     ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none data-[disabled=true]:pointer-events-none data-[selected='true']:bg-secondary data-[selected=true]:text-foreground data-[disabled=true]:opacity-50",
-      className,
-    )}
+    className={cn("korvin-option", className)}
     {...props}
   />
 ));
 
 CommandItem.displayName = CommandPrimitive.Item.displayName;
+
+/** The tick in front of a picker's option: shown on the chosen one, kept as room on the rest. */
+const CommandCheck = ({ checked }: { checked: boolean }) => (
+  <Check aria-hidden className={cn("h-4 w-4 shrink-0", checked ? "opacity-100" : "opacity-0")} />
+);
 
 const CommandShortcut = ({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) => {
   return <span className={cn("ml-auto text-xs tracking-wide text-muted-foreground", className)} {...props} />;
@@ -129,4 +131,5 @@ export {
   CommandEmpty,
   CommandGroup,
   CommandItem,
+  CommandCheck,
 };

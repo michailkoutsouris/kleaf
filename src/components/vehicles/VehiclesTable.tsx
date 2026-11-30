@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getCoreRowModel,
@@ -9,6 +9,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import { Pencil, Trash2 } from "@/components/ui/phosphor-icons";
 
@@ -19,18 +20,14 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
+  DataTableDateText,
   DataTableNumericText,
   DataTablePlaceholder,
   DataTablePrimaryText,
-  DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { useToast } from "@/hooks/use-toast";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
@@ -44,6 +41,7 @@ import {
   formatVehicleHeadline,
   translateLabel,
 } from "./vehicle-ui";
+import { useRowDelete } from "./use-row-delete";
 import type { Customer } from "@/lib/storage";
 
 interface VehiclesTableProps {
@@ -51,6 +49,8 @@ interface VehiclesTableProps {
   customers: Customer[];
   onEdit: (vehicle: VehicleRecord) => void;
   onChanged?: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 const VehiclesTable = ({
@@ -58,42 +58,19 @@ const VehiclesTable = ({
   customers,
   onEdit,
   onChanged,
+  filterRequest,
 }: VehiclesTableProps) => {
-  const { toast } = useToast();
   const navigate = useNavigate();
-  const [pendingDelete, setPendingDelete] = useState<VehicleRecord | null>(
-    null,
+  const remove = useRowDelete<VehicleRecord>(
+    (vehicle, { cascade }) => deleteVehicle(vehicle.publicId, cascade),
+    onChanged,
   );
-  const [deleting, setDeleting] = useState(false);
 
   const customerByPublicId = useMemo(() => {
     const map = new Map<string, Customer>();
     customers.forEach((customer) => map.set(customer.id, customer));
     return map;
   }, [customers]);
-
-  const handleConfirmDelete = async ({ cascade }: { cascade: boolean }) => {
-    if (!pendingDelete) return;
-    setDeleting(true);
-    try {
-      await deleteVehicle(pendingDelete.publicId, cascade);
-      toast({
-        title: t("Deleted"),
-        description: t("The item has been removed."),
-      });
-      onChanged?.();
-      setPendingDelete(null);
-    } catch (error) {
-      toast({
-        title: t("Couldn't delete"),
-        description:
-          error instanceof Error ? error.message : t("Failed to delete"),
-        variant: "destructive",
-      });
-    } finally {
-      setDeleting(false);
-    }
-  };
 
   const columns = useMemo<ColumnDef<VehicleRecord>[]>(
     () => [
@@ -104,19 +81,9 @@ const VehiclesTable = ({
           <DataTableColumnHeader column={column} label={t("Vehicle")} />
         ),
         cell: ({ row }) => (
-          <DataTableTextStack>
-            <DataTablePrimaryText>
-              {formatVehicleHeadline(row.original) || "—"}
-            </DataTablePrimaryText>
-            <DataTableSecondaryText>
-              {row.original.licensePlate ? (
-                <DataTableCodeText>
-                  {row.original.licensePlate}
-                </DataTableCodeText>
-              ) : null}
-              {row.original.vin ? ` · VIN ${row.original.vin}` : ""}
-            </DataTableSecondaryText>
-          </DataTableTextStack>
+          <DataTablePrimaryText data-row-primary>
+            {formatVehicleHeadline(row.original) || row.original.publicId}
+          </DataTablePrimaryText>
         ),
         sortingFn: (a, b) =>
           formatVehicleHeadline(a.original).localeCompare(
@@ -146,6 +113,36 @@ const VehiclesTable = ({
           placeholder: t("Search..."),
         },
         enableHiding: false,
+      },
+      {
+        id: "licensePlate",
+        accessorFn: (row) => row.licensePlate ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("License Plate")} />
+        ),
+        cell: ({ row }) =>
+          row.original.licensePlate ? (
+            <DataTableCodeText>{row.original.licensePlate}</DataTableCodeText>
+          ) : (
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
+        meta: { label: t("License Plate") },
+      },
+      {
+        // Off until asked for in Columns: the plate identifies a car day to day.
+        id: "vin",
+        accessorFn: (row) => row.vin ?? "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("VIN")} />
+        ),
+        cell: ({ row }) =>
+          row.original.vin ? (
+            <DataTableCodeText>{row.original.vin}</DataTableCodeText>
+          ) : (
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          ),
+        enableSorting: false,
+        meta: { label: t("VIN") },
       },
       {
         id: "ownership",
@@ -203,7 +200,7 @@ const VehiclesTable = ({
             ? customerByPublicId.get(row.original.customerPublicId)
             : undefined;
           return customer ? (
-            <DataTablePrimaryText>{customer.full_name}</DataTablePrimaryText>
+            customer.full_name
           ) : (
             <DataTablePlaceholder>—</DataTablePlaceholder>
           );
@@ -240,7 +237,9 @@ const VehiclesTable = ({
         ),
         cell: ({ row }) =>
           row.original.nextServiceDueDate ? (
-            formatVehicleDate(row.original.nextServiceDueDate)
+            <DataTableDateText>
+              {formatVehicleDate(row.original.nextServiceDueDate)}
+            </DataTableDateText>
           ) : (
             <DataTablePlaceholder>—</DataTablePlaceholder>
           ),
@@ -255,8 +254,7 @@ const VehiclesTable = ({
         header: () => <span className="sr-only">{t("Actions")}</span>,
         cell: ({ row }) => (
           // Always-visible action buttons — never a dots menu.
-          <div
-            className="flex items-center justify-end gap-1"
+          <DataTableRowActions
             onClick={(event) => event.stopPropagation()}
           >
             <DataTableIconActionButton
@@ -268,18 +266,18 @@ const VehiclesTable = ({
             <DataTableIconActionButton
               aria-label={t("Delete")}
               tone="danger"
-              onClick={() => setPendingDelete(row.original)}
+              onClick={() => remove.ask(row.original)}
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
-          </div>
+          </DataTableRowActions>
         ),
         enableSorting: false,
         enableHiding: false,
         size: 88,
       },
     ],
-    [customerByPublicId, onEdit],
+    [customerByPublicId, onEdit, remove.ask],
   );
 
   const table = useReactTable({
@@ -288,7 +286,7 @@ const VehiclesTable = ({
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "vehicle", desc: false }],
-      columnVisibility: { fuel: false },
+      columnVisibility: { fuel: false, vin: false },
       // "All" preselected — pagination kicks in only when the user picks a size.
       pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
       // Actions stay visible while the table scrolls horizontally.
@@ -302,23 +300,13 @@ const VehiclesTable = ({
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (vehicles.length === 0) {
-    return (
-      <DataTableZeroState
-        icon={<StaticModuleIcon module="vehicles" className="h-10 w-10" />}
-        title={t("No vehicles match your filters")}
-        description={t(
-          "Try adjusting your search or filters to find what you need.",
-        )}
-      />
-    );
-  }
-
   return (
     <>
       <DataTable
-        table={table}
+        table={table} filterRequest={filterRequest}
+        wide
         summaryLabel={t("Vehicles")}
+        pendingRowIds={remove.pendingRowIds}
         onRowClick={(vehicle) =>
           navigate(`/operations/vehicles/vehicle/${vehicle.publicId}`)
         }
@@ -326,15 +314,15 @@ const VehiclesTable = ({
         <DataTableToolbar table={table} />
       </DataTable>
       <DeleteConfirmDialog
-        open={Boolean(pendingDelete)}
+        open={Boolean(remove.pending)}
         entityType="vehicle"
-        entityId={pendingDelete?.publicId ?? undefined}
-        onCancel={() => setPendingDelete(null)}
+        entityId={remove.pending?.publicId ?? undefined}
+        onCancel={remove.cancel}
         title={t("Delete Vehicle")}
         description={t("This action cannot be undone.")}
-        itemName={pendingDelete ? formatVehicleHeadline(pendingDelete) : undefined}
-        onConfirm={handleConfirmDelete}
-        isLoading={deleting}
+        itemName={remove.pending ? formatVehicleHeadline(remove.pending) : undefined}
+        onConfirm={remove.confirm}
+        isLoading={remove.deleting}
       />
     </>
   );

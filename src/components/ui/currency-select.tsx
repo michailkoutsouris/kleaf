@@ -1,10 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { CheckIcon, ChevronDown, Coins } from "@/components/ui/phosphor-icons";
+import { ChevronDown, Coins } from "@/components/ui/phosphor-icons";
 import { useLocation } from "react-router-dom";
 
-import { CommandGroup, CommandItem } from "@/components/ui/command";
+import { CommandCheck, CommandGroup, CommandItem } from "@/components/ui/command";
+import { FIELD_TRIGGER_CLASS, FIELD_TRIGGER_ICON_CLASS } from "@/components/ui/field-trigger";
+import { useFieldLabelId } from "@/components/ui/field";
 import { SearchableCommandPopover } from "@/components/ui/searchable-command-popover";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -86,6 +88,7 @@ export const CurrencySelect = React.forwardRef<
   ) => {
     const location = useLocation();
     const [open, setOpen] = React.useState(false);
+    const fieldLabelId = useFieldLabelId();
     const localizedOptions = React.useMemo<CurrencyOption[]>(
       () =>
         currencies.map((currency) => ({
@@ -137,8 +140,9 @@ export const CurrencySelect = React.forwardRef<
             disabled={disabled}
             role="combobox"
             aria-expanded={open}
+            aria-labelledby={props["aria-label"] ? undefined : fieldLabelId}
             className={cn(
-              "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-border-strong/70 focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+              FIELD_TRIGGER_CLASS,
               small && "h-8 px-3 text-xs",
               className,
             )}
@@ -163,7 +167,7 @@ export const CurrencySelect = React.forwardRef<
                 </span>
               </div>
             )}
-            <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+            <ChevronDown className={FIELD_TRIGGER_ICON_CLASS} />
           </button>
         }
         filter={filterCurrencyOption}
@@ -179,9 +183,9 @@ export const CurrencySelect = React.forwardRef<
               key={currency.code}
               value={currency.displayLabel}
               keywords={currency.searchAliases}
-              className="relative flex w-full cursor-default select-none items-center rounded-sm py-2 pl-3 pr-8 text-sm outline-none data-[selected=true]:bg-secondary/90 data-[selected=true]:text-foreground"
               onSelect={() => handleSelect(currency)}
             >
+              <CommandCheck checked={currency.code === selectedCurrency?.code} />
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                 <span className="shrink-0 font-medium text-foreground/80">
                   {currency.code}
@@ -191,14 +195,6 @@ export const CurrencySelect = React.forwardRef<
                   {getCurrencyInputSuffix(currency.code)}
                 </span>
               </div>
-              <CheckIcon
-                className={cn(
-                  "absolute right-2 h-4 w-4 shrink-0",
-                  currency.code === selectedCurrency?.code
-                    ? "opacity-100"
-                    : "opacity-0",
-                )}
-              />
             </CommandItem>
           ))}
         </CommandGroup>

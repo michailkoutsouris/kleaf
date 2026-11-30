@@ -60,7 +60,7 @@ export function RadioOptionCard({
         onClick={onSelect}
         className={cn(
           "flex w-full items-start gap-3 p-3 text-left",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+          "",
           "disabled:cursor-not-allowed disabled:opacity-50",
         )}
       >

@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { Check, X } from "@/components/ui/phosphor-icons";
-import type { OperationModuleId } from "@/lib/operation-modules";
 import { t } from "@/lib/i18n";
 
 /**
@@ -30,7 +29,7 @@ import { t } from "@/lib/i18n";
 export type ActionsDialogOption = {
   key: string;
   icon: ComponentType<{ className?: string }>;
-  /** Icon-badge accent classes (bg/text/border) — the only place colour lives. */
+  /** Icon-badge tone classes (`ACTION_TONES`) — the only place colour lives. */
   accent: string;
   title: string;
   description: string;
@@ -50,27 +49,23 @@ export type ActionsDialogSection = {
   options: ActionsDialogOption[];
 };
 
-/** Icon-badge accents shared by every actions dialog (colour lives here only). */
-export const ACTION_ACCENTS = {
-  slate:
-    "bg-slate-500/10 text-slate-600 border-slate-500/30 dark:text-slate-400",
-  amber:
-    "bg-amber-500/10 text-amber-600 border-amber-500/30 dark:text-amber-400",
-  emerald:
-    "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 dark:text-emerald-400",
-  sky: "bg-sky-500/10 text-sky-600 border-sky-500/30 dark:text-sky-400",
-  indigo:
-    "bg-indigo-500/10 text-indigo-600 border-indigo-500/30 dark:text-indigo-400",
-  violet:
-    "bg-violet-500/10 text-violet-600 border-violet-500/30 dark:text-violet-400",
-  rose: "bg-rose-500/10 text-rose-600 border-rose-500/30 dark:text-rose-400",
+/**
+ * Icon-badge tones for an option, by what the action means (never by module):
+ * `neutral` for a plain step, `info` for the one that moves the record on,
+ * `success`, `warning` and `danger` for what their names say.
+ */
+export const ACTION_TONES = {
+  neutral: "bg-secondary text-muted-foreground border-border",
+  info: "bg-accent-soft text-primary-hover border-primary/20",
+  success: "bg-success/10 text-success border-success/25",
+  warning:
+    "bg-[hsl(var(--warning-bg))] text-[hsl(var(--warning-foreground))] border-[hsl(var(--warning-border))]",
+  danger: "bg-destructive/10 text-destructive border-destructive/25",
 } as const;
 
 interface ActionsDialogProps {
   open: boolean;
   onClose: () => void;
-  /** Page accent + icon beside the title (same as FormDialogShell). */
-  module?: OperationModuleId;
   title: ReactNode;
   /** Status badge rendered beside the title. */
   badge?: { label: string; variant?: BadgeProps["variant"] };
@@ -98,7 +93,6 @@ interface ActionsDialogProps {
 export function ActionsDialog({
   open,
   onClose,
-  module,
   title,
   badge,
   description,
@@ -122,7 +116,6 @@ export function ActionsDialog({
     return (
       <Dialog open={open} onOpenChange={(o) => (!o ? onClose() : undefined)}>
         <FormDialogShell
-          module={module}
           contentClassName={contentClassName}
           allowDismiss
         >
@@ -141,7 +134,6 @@ export function ActionsDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (!o ? onClose() : undefined)}>
       <FormDialogShell
-        module={module}
         contentClassName={contentClassName}
         allowDismiss
         title={
@@ -206,7 +198,7 @@ export function ActionsDialog({
             <X />
             {cancelLabel ?? t("Cancel")}
           </Button>
-          <Button type="button" onClick={onSubmit} disabled={!canSubmit}>
+          <Button type="button" onClick={onSubmit} disabled={!canSubmit} loading={busy}>
             {submitIcon ?? <Check />}
             {submitLabel ?? t("Apply")}
           </Button>

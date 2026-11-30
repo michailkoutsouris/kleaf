@@ -116,7 +116,7 @@ describe("CustomerSaleDialog", () => {
       expect(screen.getByRole("button", { name: /add sale/i })).toBeInTheDocument();
     });
     await waitFor(() => {
-      expect(screen.getByText("Olive Oil")).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: /Catalog item/ })).toHaveTextContent("Olive Oil");
     });
 
     fireEvent.click(screen.getByRole("button", { name: /add sale/i }));
@@ -133,8 +133,71 @@ describe("CustomerSaleDialog", () => {
   });
 });
 
+/** The line's tax group, behind the line's "Tax group and note" button. */
+const openTaxGroup = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole("button", { name: "Tax group and note" }));
+  return screen.findByRole("combobox", { name: "Tax group" });
+};
+
 /** The amount shown beside a summary label. */
 const amountBeside = (label: string) => screen.getByText(label).nextElementSibling;
+
+describe("CustomerSaleDialog editing", () => {
+  // The lists arrive after the dialog has the sale: inside a <form>, Radix's
+  // native mirror of a Select resets a value whose option is not there yet.
+  it("shows the saved customer and item once their lists have loaded", async () => {
+    getCustomers.mockResolvedValue([{ id: "CUS-AAAA1111", full_name: "Maria Buyer" }]);
+    getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    render(
+      <CustomerSaleDialog
+        open
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+        sale={{
+          id: "SAL-AAAA1111",
+          customerId: "CUS-AAAA1111",
+          customerName: "Maria Buyer",
+          date: "2026-03-03",
+          amount: 32,
+          paymentMethod: "card",
+          notes: "Paid at the counter",
+          items: [{ id: "SLI-AAAA1111", catalogItemId: "PSV-AAAA1111", quantity: 2, unitPrice: 16, discountAmount: 0, lineTotal: 32, notes: "Gift wrap" }],
+        }}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Customer" })).toHaveTextContent("Maria Buyer"));
+    expect(screen.getByRole("combobox", { name: /Catalog item/ })).toHaveTextContent("Olive Oil");
+    expect(screen.getByRole("combobox", { name: "Payment Method" })).toHaveTextContent("Card");
+    expect(screen.getByRole("spinbutton", { name: /Quantity/ })).toHaveValue(2);
+    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("Paid at the counter");
+    // A line saved with a note opens showing it.
+    expect(screen.getByRole("textbox", { name: "Item notes" })).toHaveValue("Gift wrap");
+  });
+});
+
+describe("CustomerSaleDialog validation", () => {
+  it("says what is wrong under the line's field, focuses it and saves nothing", async () => {
+    const user = userEvent.setup();
+    getCustomers.mockResolvedValue([]);
+    getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    saveCustomerSale.mockClear();
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
+
+    const quantity = await screen.findByRole("spinbutton", { name: /Quantity/ });
+    await user.clear(quantity);
+    await user.click(screen.getByRole("button", { name: /add sale/i }));
+
+    expect(await screen.findByText("Quantity must be greater than zero")).toBeInTheDocument();
+    expect(quantity).toHaveAttribute("aria-invalid", "true");
+    expect(quantity).toHaveFocus();
+    expect(saveCustomerSale).not.toHaveBeenCalled();
+
+    // Corrected, the reason goes.
+    await user.type(quantity, "2");
+    expect(screen.queryByText("Quantity must be greater than zero")).not.toBeInTheDocument();
+  });
+});
 
 describe("CustomerSaleDialog taxes", () => {
   const widget = {
@@ -168,7 +231,7 @@ describe("CustomerSaleDialog taxes", () => {
     saveCustomerSale.mockResolvedValue(undefined);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
 
-    const taxGroup = await screen.findByRole("combobox", { name: "Tax group" });
+    const taxGroup = await openTaxGroup(user);
     // 11.20 with GST 5% + PST 7% included: 1.20 of tax.
     expect(taxGroup).toHaveTextContent("Automatic: GST + PST");
     expect(amountBeside("Tax")).toHaveTextContent("€1.20");
@@ -199,7 +262,7 @@ describe("CustomerSaleDialog taxes", () => {
     getCatalogItems.mockResolvedValue([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
 
-    await screen.findByRole("combobox", { name: "Tax group" });
+    await openTaxGroup(user);
     await user.click(screen.getByRole("combobox", { name: "Customer" }));
     await user.click(await screen.findByRole("option", { name: "Exporter" }));
 
@@ -213,7 +276,7 @@ describe("CustomerSaleDialog taxes", () => {
     getCatalogItems.mockResolvedValue([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
 
-    await screen.findByRole("combobox", { name: "Tax group" });
+    await openTaxGroup(user);
     expect(amountBeside("Line total")).toHaveTextContent("€11.20");
     await user.click(screen.getByRole("combobox", { name: "Customer" }));
     await user.click(await screen.findByRole("option", { name: "Trade buyer" }));

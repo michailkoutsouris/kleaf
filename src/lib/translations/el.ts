@@ -27,30 +27,20 @@ export const el: Record<string, string> = {
   "Browse inventory items, or type to filter": "Περιηγηθείτε στα είδη αποθήκης ή πληκτρολογήστε για φιλτράρισμα",
   "No inventory items available. Add an inventory item first.": "Δεν υπάρχουν διαθέσιμα είδη αποθήκης. Προσθέστε πρώτα ένα είδος αποθήκης.",
   "Please review category details": "Παρακαλώ ελέγξτε τα στοιχεία κατηγορίας",
-  "Always show full cards": "Να εμφανίζονται πάντα πλήρεις κάρτες",
-  "Turn off to keep cards compact until you open more details.": "Απενεργοποιήστε το για να παραμένουν οι κάρτες συμπαγείς μέχρι να εμφανίσετε περισσότερες πληροφορίες.",
-  "Hide more info": "Απόκρυψη περισσότερων πληροφοριών",
-  "Show more info": "Εμφάνιση περισσότερων πληροφοριών",
   "appointments": "ραντεβού",
   "Add products or services first, then make them available for appointments.": "Προσθέστε πρώτα προϊόντα ή υπηρεσίες και μετά κάντε τα διαθέσιμα στα ραντεβού.",
   "This booking will be permanently deleted.": "Η κράτηση θα διαγραφεί οριστικά.",
-  "LM Korvin is a business management platform for managing operations, customers, inventory, suppliers, and financial reporting in one workspace.": "Το LM Korvin είναι μια πλατφόρμα επιχειρηματικής διαχείρισης για λειτουργίες, πελάτες, αποθήκη, προμηθευτές και οικονομικές αναφορές, όλα σε έναν χώρο εργασίας.",
   "m": "λ",
   "h": "ώ",
   "Couldn't save": "Δεν ήταν δυνατή η αποθήκευση",
-  "Collapse recurring expenses": "Σύμπτυξη επαναλαμβανόμενων εξόδων",
-  "Expand recurring expenses": "Ανάπτυξη επαναλαμβανόμενων εξόδων",
   "No sales recorded in this quarter.": "Δεν έχουν καταγραφεί πωλήσεις για αυτό το τρίμηνο.",
   "Drag to resize this column. Double-click to auto-fit.": "Σύρετε για αλλαγή μεγέθους αυτής της στήλης. Διπλό κλικ για αυτόματη προσαρμογή.",
   "Drag to resize this row. Double-click to auto-fit.": "Σύρετε για αλλαγή μεγέθους αυτής της γραμμής. Διπλό κλικ για αυτόματη προσαρμογή.",
-  "Drag any divider line to resize a column or row. Double-click a divider to auto-fit that column or row.": "Σύρετε οποιοδήποτε διαχωριστικό για να αλλάξετε το μέγεθος μιας στήλης ή γραμμής. Διπλό κλικ σε ένα διαχωριστικό για αυτόματη προσαρμογή της συγκεκριμένης στήλης ή γραμμής.",
-  "Reset calendar layout": "Επαναφορά διάταξης ημερολογίου",
   "Reset layout": "Επαναφορά διάταξης",
   "quotes": "προσφορές",
   "Supplied products": "Προϊόντα που προμηθεύει",
   "No linked products yet": "Δεν υπάρχουν συνδεδεμένα προϊόντα ακόμα",
   "Products linked to this supplier appear here.": "Τα προϊόντα που συνδέονται με αυτόν τον προμηθευτή εμφανίζονται εδώ.",
-  "No supplier SKU": "Χωρίς SKU προμηθευτή",
   "Revenue per transaction date": "Έσοδα ανά ημερομηνία συναλλαγής",
   "Vehicle not found": "Το όχημα δεν βρέθηκε",
   "This vehicle may have been deleted.": "Αυτό το όχημα μπορεί να έχει διαγραφεί.",
@@ -187,7 +177,6 @@ export const el: Record<string, string> = {
   "Delete Repair Order": "Διαγραφή Εντολής Επισκευής",
   "Converted to Repair Order": "Μετατράπηκε σε Εντολή Επισκευής",
   "Delete Rental": "Διαγραφή Ενοικίασης",
-  "Try adjusting your search or filters to broaden the results.": "Δοκιμάστε να προσαρμόσετε την αναζήτηση ή τα φίλτρα σας για να διευρύνετε τα αποτελέσματα.",
   "The template library is still empty for this organization.": "Η βιβλιοθήκη προτύπων είναι ακόμη κενή για αυτόν τον οργανισμό.",
   "Add your first manual item or pull in a template to start building the store catalog.": "Προσθέστε το πρώτο σας χειροκίνητο στοιχείο ή ένα πρότυπο από τη βιβλιοθήκη για να αρχίσετε να δημιουργείτε τον κατάλογο καταστήματος.",
   "Financial settings updated": "Οι οικονομικές ρυθμίσεις ενημερώθηκαν",
@@ -202,7 +191,6 @@ export const el: Record<string, string> = {
   "Total (Z)": "Σύνολο (Ζ)",
   "Card/Bank": "Κάρτα/Τράπεζα",
   Register: "Ταμείο",
-  Opening: "Άνοιγμα",
   // Register-closures period filter — full labels ("Last 30 days" already
   // exists further down).
   "Last 7 days": "Τελευταίες 7 ημέρες",
@@ -219,6 +207,7 @@ export const el: Record<string, string> = {
   "Financial Settings": "Οικονομικές Ρυθμίσεις",
   "Set the base register amount and the business currency": "Ορίστε το βασικό ποσό ταμείου και το νόμισμα της επιχείρησης",
   "Business currency": "Νόμισμα επιχείρησης",
+  "Step {{step}} of {{total}}": "Βήμα {{step}} από {{total}}",
   "Choose your business country": "Επιλέξτε τη χώρα της επιχείρησής σας",
   "Your business currency, taxes and document rules start from this country's preset.": "Το νόμισμα, οι φόροι και οι κανόνες παραστατικών της επιχείρησής σας ξεκινούν από την προεπιλογή αυτής της χώρας.",
   "Business country": "Χώρα επιχείρησης",
@@ -226,7 +215,6 @@ export const el: Record<string, string> = {
   "Choose your business currency.": "Επιλέξτε το νόμισμα της επιχείρησής σας.",
   "Chosen when this business file was created. Its country preset filled in the business currency, taxes and document rules.": "Επιλέχθηκε όταν δημιουργήθηκε αυτό το αρχείο επιχείρησης. Η προεπιλογή της χώρας συμπλήρωσε το νόμισμα, τους φόρους και τους κανόνες παραστατικών.",
   "The one currency for every price, total and document in this business file": "Το νόμισμα όλων των τιμών, των συνόλων και των παραστατικών σε αυτό το αρχείο επιχείρησης",
-  "Application Information": "Πληροφορίες Εφαρμογής",
   // Shorter than "Save payment settings"/"Save organization details" so the
   // Greek fits the fixed 15rem settings-action button.
   "Save details": "Αποθήκευση στοιχείων",
@@ -247,13 +235,9 @@ export const el: Record<string, string> = {
     "Ο κωδικός SWIFT της τράπεζάς σας, για εμβάσματα από το εξωτερικό.",
   "Leave empty to disable approvals.":
     "Αφήστε το κενό για να απενεργοποιήσετε τις εγκρίσεις.",
-  "The build currently running in this browser.":
-    "Η έκδοση που εκτελείται αυτή τη στιγμή σε αυτό το πρόγραμμα περιήγησης.",
 
   // Layout/Navigation
   Dashboard: "Πίνακας Ελέγχου",
-  Bills: "Λογαριασμοί",
-  "Store Data": "Δεδομένα Καταστήματος",
   Settings: "Ρυθμίσεις",
   "Dark mode": "Σκοτεινή λειτουργία",
   "Light mode": "Φωτεινή λειτουργία",
@@ -274,7 +258,6 @@ export const el: Record<string, string> = {
   "Backspace jumps back to the previous page; hold it to peek and release to snap back.":
     "Το Backspace επιστρέφει στην προηγούμενη σελίδα· κρατήστε το για προεπισκόπηση και αφήστε το για να επιστρέψετε.",
   "Business Profession": "Επάγγελμα",
-  "Business Address": "Διεύθυνση επιχείρησης",
   "Not Available": "Μη Διαθέσιμο",
   "No data": "Χωρίς δεδομένα",
   "First Name": "Όνομα",
@@ -316,12 +299,8 @@ export const el: Record<string, string> = {
   Done: "Ολοκληρώθηκε",
 
   // Dashboard
-  "Overview of your business metrics":
-    "Επισκόπηση των μετρικών της επιχείρησής σας",
   "Outstanding payments": "Εκκρεμείς οφειλές",
-  "Today's Sales": "Σημερινές Πωλήσεις",
   "This Month": "Αυτό το Μήνα",
-  "Store Information": "Πληροφορίες Καταστήματος",
 
   // Bills Page
   "Add Bill": "Προσθήκη Λογαριασμού",
@@ -378,8 +357,6 @@ export const el: Record<string, string> = {
   // Register Closure
   "Register Closure": "Κλείσιμο Ταμείου",
   "Daily register reconciliation": "Ημερήσια συμφωνία ταμείου",
-  "Record and reconcile daily register closings against recorded sales.":
-    "Καταγραφή και συμφωνία ημερήσιου κλεισίματος ταμείου με τις καταγεγραμμένες πωλήσεις.",
   "Add Closure": "Νέο Κλείσιμο",
   "Edit Closure": "Επεξεργασία Κλεισίματος",
   "New Register Closure": "Νέο Κλείσιμο Ταμείου",
@@ -477,28 +454,16 @@ export const el: Record<string, string> = {
 
   // 404 Page
   "404": "404",
-  "Oops! Page not found": "Ουπς! Η σελίδα δεν βρέθηκε",
   "Return to Home": "Επιστροφή στην Αρχική",
   "Go Back": "Πίσω",
 
   // Status badges
-  UNPAID: "ΑΝΕΞΟΦΛΗΤΟ",
-  "PARTIALLY PAID": "ΜΕΡΙΚΩΣ ΠΛΗΡΩΜΕΝΟ",
-  PAID: "ΠΛΗΡΩΜΕΝΟ",
 
   // App Information
   "About LM Korvin": "Σχετικά με το LM Korvin",
   Version: "Έκδοση",
 
   // Display Settings
-  "Display Settings": "Ρυθμίσεις Εμφάνισης",
-  "Customize the appearance of the application":
-    "Προσαρμόστε την εμφάνιση της εφαρμογής",
-  Theme: "Θέμα",
-  Light: "Φωτεινό",
-  Dark: "Σκοτεινό",
-  "Choose your preferred color scheme":
-    "Επιλέξτε το προτιμώμενό σας χρωματικό σχέδιο",
 
   // Cash Variance
   "All time income": "Συνολικά έσοδα",
@@ -506,18 +471,7 @@ export const el: Record<string, string> = {
   // Charts
   "Sales Trend": "Τάση Πωλήσεων",
   "Last 30 days": "Τελευταίες 30 ημέρες",
-  "Bills Status": "Κατάσταση Λογαριασμών",
-  "Payment distribution": "Κατανομή πληρωμών",
-  "Payment Methods": "Μέθοδοι Πληρωμής",
-  "POS vs Cash vs Cash Variance payments - Per 1 Month":
-    "POS vs Μετρητά vs Απόκλιση Μετρητών - Ανά 1 Μήνα",
-  "Revenue Comparison": "Σύγκριση Εσόδων",
-  "Monthly revenue over time": "Μηνιαία έσοδα ανά περίοδο",
-  "Top Suppliers": "Κορυφαίοι Προμηθευτές",
-  "By bill amount": "Κατά ποσό λογαριασμού",
-  POS: "POS",
   Cash: "Μετρητά",
-  "Cash Variance": "Απόκλιση Μετρητών",
   "1 Month": "1 Μήνας",
   "3 Months": "3 Μήνες",
   "6 Months": "6 Μήνες",
@@ -528,8 +482,6 @@ export const el: Record<string, string> = {
   Summer: "Καλοκαίρι",
   Fall: "Φθινόπωρο",
   Winter: "Χειμώνας",
-  "Payments Made": "Πληρωθέντα",
-  "Outstanding Balance": "Εκκρεμείς Οφειλές",
   Average: "Μέσος όρος",
   Total: "Σύνολο",
   Revenue: "Έσοδα",
@@ -605,22 +557,11 @@ export const el: Record<string, string> = {
   // Services
   Services: "Υπηρεσίες",
   Operations: "Λειτουργίες",
-  "Coming Soon": "Σύντομα",
-  "More features are being developed": "Περισσότερες λειτουργίες αναπτύσσονται",
-  "Pin operation to sidebar": "Καρφίτσωμα λειτουργίας στην πλαϊνή μπάρα",
-  "Unpin operation from sidebar":
-    "Ξεκαρφίτσωμα λειτουργίας από την πλαϊνή μπάρα",
-  "Star operations to pin them here.":
-    "Προσθέστε αστέρι στις λειτουργίες για να καρφιτσωθούν εδώ.",
 
   // Accommodation
   Accommodation: "Καταλύματα",
-  "Manage Airbnb/Booking.com bookings and tax submissions":
-    "Διαχείριση κρατήσεων Airbnb/Booking.com και υποβολής φόρων",
   "Total Bookings": "Σύνολο Κρατήσεων",
   "Tourist or city tax": "Τουριστικός ή δημοτικός φόρος",
-  "View and manage your accommodation bookings":
-    "Δείτε και διαχειριστείτε τις κρατήσεις καταλύματός σας",
   Platform: "Πλατφόρμα",
   Airbnb: "Airbnb",
   "Booking.com": "Booking.com",
@@ -684,15 +625,7 @@ export const el: Record<string, string> = {
 
   // Customer Management - Greek Translations
   Customers: "Πελάτες",
-  "Track and manage customer information":
-    "Παρακολούθηση και διαχείριση πληροφοριών πελατών",
   "Working Personnel": "Εργαζόμενο Προσωπικό",
-  "Manage workforce records, official titles and compliance":
-    "Διαχείριση μητρώου προσωπικού, επίσημων τίτλων και συμμόρφωσης",
-  "Manage active personnel and workforce compliance":
-    "Διαχείριση ενεργού προσωπικού και εργασιακής συμμόρφωσης",
-  "Personnel directory, official ESCO titles, employment details, and compliance-ready records.":
-    "Κατάλογος προσωπικού, επίσημοι τίτλοι ESCO, στοιχεία απασχόλησης και έτοιμες εγγραφές συμμόρφωσης.",
   Personnel: "Προσωπικό",
   "Add Personnel": "Προσθήκη Προσωπικού",
   "Edit Personnel": "Επεξεργασία Προσωπικού",
@@ -707,14 +640,10 @@ export const el: Record<string, string> = {
   "Add your first personnel record with an official ESCO title.":
     "Προσθέστε την πρώτη εγγραφή προσωπικού με επίσημο τίτλο ESCO.",
   "No personnel found": "Δεν βρέθηκε προσωπικό",
-  "Adjust your search or filters.":
-    "Προσαρμόστε την αναζήτηση ή τα φίλτρα σας.",
   "Search personnel": "Αναζήτηση προσωπικού",
   "Official job title library": "Βιβλιοθήκη επίσημων τίτλων",
   "Search ESCO official occupations and start a personnel record with the selected title.":
     "Αναζητήστε επίσημα επαγγέλματα ESCO και ξεκινήστε εγγραφή προσωπικού με τον επιλεγμένο τίτλο.",
-  "Collapse job title library": "Σύμπτυξη βιβλιοθήκης τίτλων",
-  "Expand job title library": "Ανάπτυξη βιβλιοθήκης τίτλων",
   "Search by title, ESCO code or ISCO group":
     "Αναζήτηση ανά τίτλο, κωδικό ESCO ή ομάδα ISCO",
   "job titles": "τίτλους εργασίας",
@@ -722,7 +651,6 @@ export const el: Record<string, string> = {
   "ISCO group": "Ομάδα ISCO",
   "ISCO major group": "Κύρια ομάδα ISCO",
   "ESCO code": "Κωδικός ESCO",
-  "No Tax ID": "Χωρίς ΑΦΜ",
   "Armed forces occupations": "Ένοπλες δυνάμεις",
   Managers: "Διευθυντές",
   Professionals: "Επαγγελματίες",
@@ -759,10 +687,7 @@ export const el: Record<string, string> = {
   "Social Insurance Number": "Αριθμός Κοινωνικής Ασφάλισης",
   "Emergency Contact": "Επαφή Έκτακτης Ανάγκης",
   "Emergency Phone": "Τηλέφωνο Έκτακτης Ανάγκης",
-  Dates: "Ημερομηνίες",
   "Not Set": "Μη Ορισμένο",
-  "No location": "Χωρίς τοποθεσία",
-  "No contact": "Χωρίς επικοινωνία",
   "Personnel record updated successfully":
     "Η εγγραφή προσωπικού ενημερώθηκε με επιτυχία",
   "Personnel record added successfully":
@@ -789,8 +714,6 @@ export const el: Record<string, string> = {
   salary: "Μισθός",
   hourly: "Ωριαία",
   contract: "Σύμβαση",
-  "Build and maintain strong customer relationships":
-    "Δημιουργήστε και διατηρήστε ισχυρές σχέσεις με τους πελάτες",
   "Add Customer": "Προσθήκη Πελάτη",
   "Edit Customer": "Επεξεργασία Πελάτη",
   "Delete Customer": "Διαγραφή Πελάτη",
@@ -895,7 +818,6 @@ export const el: Record<string, string> = {
   "Independent account": "Ανεξάρτητος λογαριασμός",
   "No contact details yet": "Δεν υπάρχουν ακόμη στοιχεία επικοινωνίας",
   "Customer since": "Πελάτης από",
-  "Loading customer workspace...": "Φόρτωση χώρου εργασίας πελάτη...",
   "No customer found": "Δεν βρέθηκε πελάτης",
   "This customer record could not be located.":
     "Δεν ήταν δυνατός ο εντοπισμός αυτής της εγγραφής πελάτη.",
@@ -903,22 +825,14 @@ export const el: Record<string, string> = {
   "No recorded sales yet": "Δεν υπάρχουν ακόμη καταγεγραμμένες πωλήσεις",
   "Sales linked to this customer will start building the chart automatically.":
     "Οι πωλήσεις που συνδέονται με αυτόν τον πελάτη θα αρχίσουν να χτίζουν αυτόματα το γράφημα.",
-  "Waiting for first sale": "Αναμονή για την πρώτη πώληση",
   "Business details": "Στοιχεία επιχείρησης",
   Granted: "Δόθηκε",
   "Not granted": "Δεν δόθηκε",
-  "Sort by": "Ταξινόμηση κατά",
-  "Sort direction": "Κατεύθυνση ταξινόμησης",
-  Ascending: "Αύξουσα",
-  Descending: "Φθίνουσα",
-  "Show as cards": "Εμφάνιση ως κάρτες",
-  "Show as table": "Εμφάνιση ως πίνακας",
   "Contact details": "Στοιχεία επικοινωνίας",
   "Address details": "Στοιχεία διεύθυνσης",
   "Customer sales": "Πωλήσεις πελάτη",
 
   // Supplier detail + views
-  "Loading supplier workspace...": "Φόρτωση χώρου εργασίας προμηθευτή...",
   "No supplier found": "Δεν βρέθηκε προμηθευτής",
   "This supplier record could not be located.":
     "Δεν ήταν δυνατός ο εντοπισμός αυτής της εγγραφής προμηθευτή.",
@@ -926,22 +840,15 @@ export const el: Record<string, string> = {
   "Purchase volume": "Όγκος παραγγελιών",
   "Total order value per date for this supplier":
     "Συνολική αξία παραγγελιών ανά ημερομηνία για αυτόν τον προμηθευτή",
-  "Orders you send to this supplier will start building the chart automatically.":
-    "Οι παραγγελίες που στέλνετε σε αυτόν τον προμηθευτή θα αρχίσουν να δημιουργούν το γράφημα αυτόματα.",
-  "Linked Items": "Συνδεδεμένα είδη",
   "Open Orders": "Ανοιχτές παραγγελίες",
   Unrated: "Χωρίς αξιολόγηση",
 
   // Inventory Management
-  "Manage your product inventory and stock levels":
-    "Διαχειριστείτε το απόθεμα και τα επίπεδα αποθέματος των προϊόντων σας",
   "Purchase Orders": "Παραγγελίες",
   "Quarter 1": "1ο Τρίμηνο",
   "Quarter 2": "2ο Τρίμηνο",
   "Quarter 3": "3ο Τρίμηνο",
   "Quarter 4": "4ο Τρίμηνο",
-  "Covers recorded customer sales for the selected quarter. VAT is derived from gross (VAT-inclusive) line totals.":
-    "Καλύπτει τις καταχωρημένες πωλήσεις πελατών για το επιλεγμένο τρίμηνο. Ο ΦΠΑ υπολογίζεται από τα μεικτά (με ΦΠΑ) σύνολα γραμμών.",
   "VAT rate": "Συντελεστής ΦΠΑ",
   // ── New feature strings (2026-07): reminders, receivables, recurring
   //    expenses, receive-now, CSV/VAT, products/services advanced ──
@@ -959,16 +866,10 @@ export const el: Record<string, string> = {
   "Amount paid so far": "Ποσό που πληρώθηκε μέχρι τώρα",
   Outstanding: "Υπόλοιπο",
   "Recurring expenses": "Επαναλαμβανόμενα έξοδα",
-  "Rent, utilities, subscriptions — generate each period's bill in one click.":
-    "Ενοίκιο, λογαριασμοί, συνδρομές — δημιουργήστε τον λογαριασμό κάθε περιόδου με ένα κλικ.",
   "Add recurring expense": "Προσθήκη επαναλαμβανόμενου εξόδου",
   "Update recurring expense": "Ενημέρωση επαναλαμβανόμενου εξόδου",
   "The recurring expense was saved.": "Το επαναλαμβανόμενο έξοδο αποθηκεύτηκε.",
   "The recurring expense was removed.": "Το επαναλαμβανόμενο έξοδο αφαιρέθηκε.",
-  "Suppliers, purchase orders, and expenses":
-    "Προμηθευτές, παραγγελίες αγοράς και έξοδα",
-  "Manage your suppliers and purchase orders, and track the expenses, payments, and recurring bills that pay them — all from this page.":
-    "Διαχειριστείτε τους προμηθευτές και τις παραγγελίες αγοράς σας, και παρακολουθήστε τα έξοδα, τις πληρωμές και τους επαναλαμβανόμενους λογαριασμούς που τα πληρώνουν — όλα από αυτήν τη σελίδα.",
   "Edit recurring expense": "Επεξεργασία επαναλαμβανόμενου εξόδου",
   "No recurring expenses yet.": "Δεν υπάρχουν ακόμη επαναλαμβανόμενα έξοδα.",
   Cadence: "Συχνότητα",
@@ -979,10 +880,7 @@ export const el: Record<string, string> = {
   "An expense bill was created and the next due date advanced.":
     "Δημιουργήθηκε λογαριασμός εξόδου και η επόμενη ημερομηνία λήξης προχώρησε.",
   "Couldn't create bill": "Δεν ήταν δυνατή η δημιουργία λογαριασμού",
-  "Name and next due date are required":
-    "Το όνομα και η ημερομηνία επόμενης λήξης είναι υποχρεωτικά",
   "e.g. Office rent": "π.χ. Ενοίκιο γραφείου",
-  "Advanced options": "Προχωρημένες επιλογές",
   "Export CSV": "Εξαγωγή CSV",
   "Net sales": "Καθαρές πωλήσεις",
   "VAT collected": "ΦΠΑ που εισπράχθηκε",
@@ -990,13 +888,8 @@ export const el: Record<string, string> = {
 
   // Advanced Reports
   Sales: "Πωλήσεις",
-  "Revenue and customer transactions": "Έσοδα και συναλλαγές πελατών",
-  "Monitor revenue, transaction volume, and customer purchase history in one place.":
-    "Παρακολουθήστε έσοδα, όγκο συναλλαγών και ιστορικό αγορών πελατών σε ένα σημείο.",
   "Track and analyze customer sales transactions":
     "Παρακολούθηση και ανάλυση συναλλαγών πωλήσεων πελατών",
-  "No customers match your filters":
-    "Δεν υπάρχουν πελάτες που να ταιριάζουν με τα φίλτρα σας",
   "Customers with Sales": "Πελάτες με Πωλήσεις",
   "Total Transactions": "Σύνολο Συναλλαγών",
   "Record Sale": "Καταχώρηση Πώλησης",
@@ -1018,10 +911,8 @@ export const el: Record<string, string> = {
   "Pick a date": "Επιλέξτε ημερομηνία",
   "Purchase cost": "Κόστος αγοράς",
   "No purchase cost recorded": "Δεν έχει καταγραφεί κόστος αγοράς",
-  View: "Προβολή",
   "Converted to sale": "Μετατράπηκε σε πώληση",
   "No items on this quote.": "Δεν υπάρχουν είδη σε αυτήν την προσφορά.",
-  "View quote": "Προβολή προσφοράς",
   "Quote actions": "Ενέργειες προσφοράς",
   "Order actions": "Ενέργειες παραγγελίας",
   "Manage payment": "Διαχείριση πληρωμής",
@@ -1069,7 +960,6 @@ export const el: Record<string, string> = {
   "Order date": "Ημερομηνία παραγγελίας",
   "Expected date": "Αναμενόμενη ημερομηνία",
   "No items on this order.": "Δεν υπάρχουν είδη σε αυτήν την παραγγελία.",
-  "View order": "Προβολή παραγγελίας",
   Lifecycle: "Κύκλος ζωής",
   "Record that you sent this quote to the customer.":
     "Καταγράψτε ότι στείλατε αυτήν την προσφορά στον πελάτη.",
@@ -1093,6 +983,7 @@ export const el: Record<string, string> = {
   "Your changes were saved.": "Οι αλλαγές σας αποθηκεύτηκαν.",
   "The quote is ready to send.": "Η προσφορά είναι έτοιμη για αποστολή.",
   "Pick date & time": "Επιλέξτε ημερομηνία & ώρα",
+  "Pick a time": "Επιλέξτε ώρα",
   Hour: "Ώρα",
   Minute: "Λεπτό",
   "Payment Method": "Μέθοδος Πληρωμής",
@@ -1103,8 +994,6 @@ export const el: Record<string, string> = {
   // Products & Services Catalog
   "Products & Services": "Προϊόντα & Υπηρεσίες",
   "Template library": "Βιβλιοθήκη προτύπων",
-  "Collapse template library": "Σύμπτυξη βιβλιοθήκης προτύπων",
-  "Expand template library": "Ανάπτυξη βιβλιοθήκης προτύπων",
   "Manual template details": "Στοιχεία χειροκίνητου προτύπου",
   "Provide the AADE category information for this manual entry.":
     "Συμπληρώστε τα στοιχεία ΚΑΔ της ΑΑΔΕ για αυτήν τη χειροκίνητη καταχώρηση.",
@@ -1138,8 +1027,6 @@ export const el: Record<string, string> = {
   "Template description (optional)": "Περιγραφή προτύπου (προαιρετική)",
   "This appears in bookkeeping exports only.":
     "Αφορά μόνο τις εξαγωγές λογιστικής.",
-  "Search Greek government templates and add them to your catalog.":
-    "Αναζητήστε τα πρότυπα της ΑΑΔΕ και προσθέστε τα στον κατάλογό σας.",
   "Add manual item": "Προσθήκη χειροκίνητου στοιχείου",
   "Search by name, category or code": "Αναζήτηση με όνομα, κατηγορία ή κωδικό",
   Products: "Προϊόντα",
@@ -1147,7 +1034,6 @@ export const el: Record<string, string> = {
   Template: "Πρότυπο",
   Unit: "Μονάδα",
   VAT: "ΦΠΑ",
-  "Catalog active badge": "ΕΝΕΡΓΟ",
   "Catalog inactive badge": "ΑΝΕΝΕΡΓΟ",
   Add: "Προσθήκη",
   Price: "Τιμή",
@@ -1169,17 +1055,12 @@ export const el: Record<string, string> = {
   "Report name is required": "Απαιτείται όνομα αναφοράς.",
   "Saving…": "Αποθήκευση…",
   // Locations module
-  "Warehouse & site management": "Διαχείριση αποθηκών & εγκαταστάσεων",
   "Create your first location with the New location button.":
     "Δημιουργήστε την πρώτη σας τοποθεσία με το κουμπί Νέα τοποθεσία.",
   Locations: "Τοποθεσίες",
   locations: "τοποθεσίες",
   "Warehouses, stores and business sites":
     "Αποθήκες, καταστήματα και εγκαταστάσεις",
-  "Warehouses, stores and business sites. Every product, service, person and order belongs to one.":
-    "Αποθήκες, καταστήματα και εγκαταστάσεις. Κάθε προϊόν, υπηρεσία, εργαζόμενος και παραγγελία ανήκει σε μία.",
-  "Warehouses, stores, offices and other business sites.":
-    "Αποθήκες, καταστήματα, γραφεία και άλλες εγκαταστάσεις της επιχείρησης.",
   "New location": "Νέα τοποθεσία",
   "Edit location": "Επεξεργασία τοποθεσίας",
   "Delete location": "Διαγραφή τοποθεσίας",
@@ -1262,8 +1143,6 @@ export const el: Record<string, string> = {
   "Made in house": "Παρασκευάζεται εσωτερικά",
   "Enable this if sales should consume inventory components instead of finished stock.":
     "Ενεργοποιήστε το αν οι πωλήσεις πρέπει να καταναλώνουν συστατικά αποθέματος αντί για έτοιμο απόθεμα.",
-  "After saving, use the Components tab to link the inventory items this product consumes.":
-    "Μετά την αποθήκευση, χρησιμοποιήστε την καρτέλα Συστατικά για να συνδέσετε τα είδη αποθέματος που καταναλώνει αυτό το προϊόν.",
   "Default price": "Προεπιλεγμένη τιμή",
   "Select unit": "Επιλέξτε μονάδα",
   "Unit label": "Ετικέτα μονάδας",
@@ -1273,7 +1152,6 @@ export const el: Record<string, string> = {
   "Bundle items": "Στοιχεία πακέτου",
   "bundle items": "στοιχεία πακέτου",
   components: "συστατικά",
-  "Catalog item sections": "Ενότητες στοιχείου καταλόγου",
   "Save this catalog item first, then return here to link the inventory components it consumes.":
     "Αποθηκεύστε πρώτα αυτό το στοιχείο καταλόγου και μετά επιστρέψτε εδώ για να συνδέσετε τα είδη αποθέματος που καταναλώνει.",
 
@@ -1285,8 +1163,6 @@ export const el: Record<string, string> = {
   "Sale items": "Είδη πώλησης",
   "Show details": "Εμφάνιση λεπτομερειών",
   "Hide details": "Απόκρυψη λεπτομερειών",
-  "Choose products or services from your catalog. Totals update automatically.":
-    "Επιλέξτε προϊόντα ή υπηρεσίες από τον κατάλογό σας. Τα σύνολα ενημερώνονται αυτόματα.",
   "Add item": "Προσθήκη γραμμής",
   "No catalog entries yet. Create them under Products & Services before recording sales.":
     "Δεν υπάρχουν ακόμα εγγραφές καταλόγου. Δημιουργήστε τις στις Προϊόντα & Υπηρεσίες πριν καταγράψετε πωλήσεις.",
@@ -1300,9 +1176,7 @@ export const el: Record<string, string> = {
   "Invalid line item data": "Μη έγκυρα δεδομένα γραμμής",
 
   // Coming Soon Features
-  "Shipping Management": "Διαχείριση Αποστολών",
   Appointments: "Ραντεβού",
-  "Payment Processing": "Επεξεργασία Πληρωμών",
 
   // Gmail Integration
   Refresh: "Ανανέωση",
@@ -1345,9 +1219,6 @@ export const el: Record<string, string> = {
   "Add contact people for this supplier":
     "Προσθέστε άτομα επικοινωνίας για αυτόν τον προμηθευτή",
   "No contacts added yet": "Δεν έχουν προστεθεί επαφές ακόμα",
-  "Click 'Add Contact' to add supplier contacts":
-    "Κάντε κλικ στο 'Προσθήκη Επαφής' για να προσθέσετε επαφές",
-  "Loading contacts...": "Φόρτωση επαφών...",
   "e.g., Sales Manager": "π.χ., Υπεύθυνος Πωλήσεων",
   "Legal Name": "Επωνυμία",
   "Tax Office": "Δ.Ο.Υ.",
@@ -1364,7 +1235,6 @@ export const el: Record<string, string> = {
   "Add Contact": "Προσθήκη Επαφής",
   "Primary Contact": "Κύρια Επαφή",
   Primary: "Κύρια",
-  Secondary: "Δευτερεύουσα",
   Greece: "Ελλάδα",
   "Contact name": "Όνομα επαφής",
   "Enter supplier name": "Εισάγετε όνομα προμηθευτή",
@@ -1374,7 +1244,6 @@ export const el: Record<string, string> = {
   "Enter credit limit": "Εισάγετε πιστωτικό όριο",
   "Enter bank name": "Εισάγετε όνομα τράπεζας",
   "Enter IBAN": "Εισάγετε IBAN",
-  "No suppliers yet": "Δεν υπάρχουν προμηθευτές",
   "Search suppliers (name, code, email, tax ID)...":
     "Αναζήτηση προμηθευτών (όνομα, κωδικός, email, ΑΦΜ)...",
   // Supplier Type enum values (Greek)
@@ -1488,7 +1357,6 @@ export const el: Record<string, string> = {
   "Internal Notes": "Εσωτερικές Σημειώσεις",
 
   // Product Components (BOM) (Greek)
-  Components: "Συστατικά",
   "Add Component": "Προσθήκη Συστατικού",
   "Waste %": "Φύρα %",
   "Component Cost": "Κόστος Συστατικού",
@@ -1508,7 +1376,6 @@ export const el: Record<string, string> = {
   // removed duplicate: Items
   // removed duplicate: Status
   // removed duplicate: Actions
-  "Open menu": "Άνοιγμα μενού",
   // removed duplicate: "View Details"
   // removed duplicate: Edit
   // removed duplicate: Delete
@@ -1547,8 +1414,6 @@ export const el: Record<string, string> = {
     "Εσωτερικές σημειώσεις (μη ορατές στον προμηθευτή)",
   // removed duplicate: "Add Item"
   "Search inventory items...": "Αναζήτηση ειδών αποθήκης...",
-  "No items added yet. Search and add items above.":
-    "Δεν υπάρχουν είδη ακόμα. Αναζητήστε και προσθέστε είδη παραπάνω.",
   Item: "Είδος",
   Qty: "Ποσ.",
   // removed duplicate: Price
@@ -1578,14 +1443,9 @@ export const el: Record<string, string> = {
   "Receipt Notes": "Σημειώσεις Παραλαβής",
   "Notes about this receipt (optional)":
     "Σημειώσεις για αυτή την παραλαβή (προαιρετικό)",
-  "Receipt Summary": "Σύνοψη Παραλαβής",
-  "Items to receive": "Είδη προς παραλαβή",
   items: "είδη",
-  "Total quantity": "Συνολική ποσότητα",
-  "After receiving": "Μετά την παραλαβή",
   "Order Complete": "Ολοκλήρωση Παραγγελίας",
   "Partial Receipt": "Μερική Παραλαβή",
-  "Processing...": "Επεξεργασία...",
   "Please enter quantities to receive":
     "Παρακαλώ εισάγετε ποσότητες προς παραλαβή",
   "All items received. Order completed!":
@@ -1596,9 +1456,6 @@ export const el: Record<string, string> = {
   "Failed to load order details": "Αποτυχία φόρτωσης στοιχείων παραγγελίας",
 
   // Product Components Manager - Additional translations (Greek)
-  "Bill of Materials (BOM)": "Κατάλογος Υλικών (BOM)",
-  "Link inventory items as components of this product to track material costs and calculate profit margins.":
-    "Συνδέστε είδη αποθήκης ως συστατικά αυτού του προϊόντος για παρακολούθηση κόστους υλικών και υπολογισμό περιθωρίων κέρδους.",
   Stock: "Απόθεμα",
   "No inventory items found matching your search.":
     "Δεν βρέθηκαν είδη αποθήκης που να ταιριάζουν με την αναζήτησή σας.",
@@ -1642,14 +1499,9 @@ export const el: Record<string, string> = {
   Back: "Πίσω",
   "Batch/Lot": "Παρτίδα/Lot",
   "Batch/Lot Number": "Αριθμός Παρτίδας/Lot",
-  "Browse official template references, then curate your own catalog for fast POS entry.":
-    "Δείτε επίσημες αναφορές προτύπων και έπειτα διαμορφώστε τον δικό σας κατάλογο για γρήγορη καταχώριση POS.",
-  "Build your catalog and standard pricing":
-    "Δημιουργήστε τον κατάλογο και τις βασικές τιμές σας",
   CRM: "CRM",
   "Cannot delete category with items":
     "Δεν μπορεί να διαγραφεί κατηγορία με είδη",
-  "Catalog and template management": "Διαχείριση καταλόγου και προτύπων",
   "Category added successfully": "Η κατηγορία προστέθηκε επιτυχώς",
   "Category deleted successfully": "Η κατηγορία διαγράφηκε επιτυχώς",
   "Category name": "Όνομα κατηγορίας",
@@ -1668,7 +1520,6 @@ export const el: Record<string, string> = {
   "Delete category": "Διαγραφή κατηγορίας",
   "Delete sale": "Διαγραφή πώλησης",
   "Delete supplier": "Διαγραφή προμηθευτή",
-  "Deleting...": "Διαγραφή...",
   "Description (optional)": "Περιγραφή (προαιρετικό)",
   Details: "Λεπτομέρειες",
   Discontinued: "Καταργημένο",
@@ -1716,13 +1567,9 @@ export const el: Record<string, string> = {
   Line: "Γραμμή",
   "Link suppliers to this inventory item":
     "Συνδέστε προμηθευτές με αυτό το είδος αποθέματος",
-  "Loading stock movements...": "Φόρτωση κινήσεων αποθέματος...",
-  "Loading suppliers...": "Φόρτωση προμηθευτών...",
   "Low Stock": "Χαμηλό Απόθεμα",
   "Manage customer information": "Διαχείριση πληροφοριών πελατών",
   "Manage inventory items": "Διαχείριση ειδών αποθέματος",
-  "Manage your inventory items and stock levels":
-    "Διαχειριστείτε τα είδη αποθέματος και τα επίπεδα στοκ",
   "Min Order Qty": "Ελάχιστη Ποσότητα Παραγγελίας",
   "Name is required": "Το όνομα είναι υποχρεωτικό",
   Navigation: "Πλοήγηση",
@@ -1730,13 +1577,9 @@ export const el: Record<string, string> = {
   "New Stock": "Νέο Απόθεμα",
   "New Stock Level": "Νέο Επίπεδο Αποθέματος",
   "New stock": "Νέο απόθεμα",
-  "No bills have been recorded yet.":
-    "Δεν έχουν καταχωρηθεί ακόμη λογαριασμοί.",
   "No bookings available": "Δεν υπάρχουν διαθέσιμες κρατήσεις",
   "No category": "Χωρίς κατηγορία",
   "No customers yet": "Δεν υπάρχουν ακόμη πελάτες",
-  "No payment method records are available for this month.":
-    "Δεν υπάρχουν εγγραφές τρόπων πληρωμής για αυτόν τον μήνα.",
   "No revenue records are available for the selected timeframe.":
     "Δεν υπάρχουν εγγραφές εσόδων για το επιλεγμένο χρονικό διάστημα.",
   "No sales data exists for this seasonal window yet.":
@@ -1751,7 +1594,6 @@ export const el: Record<string, string> = {
   "Failed to remove supplier link.": "Αποτυχία αφαίρεσης σύνδεσης προμηθευτή.",
   "No suppliers linked yet": "Δεν έχουν συνδεθεί ακόμη προμηθευτές",
   "Number of Guests": "Αριθμός Επισκεπτών",
-  "Operational modules": "Λειτουργικές ενότητες",
   "Out of Stock": "Εκτός Αποθέματος",
   "Please complete the security check":
     "Παρακαλώ ολοκληρώστε τον έλεγχο ασφαλείας",
@@ -1777,21 +1619,14 @@ export const el: Record<string, string> = {
   "Catalog identity source": "Πηγή ταυτότητας καταλόγου",
   "Use template": "Χρήση προτύπου",
   "Manual category": "Χειροκίνητη κατηγορία",
-  "Linked selling price": "Συνδεδεμένη τιμή πώλησης",
-  "Set a selling price in the Pricing tab":
-    "Ορίστε τιμή πώλησης στην καρτέλα Τιμολόγηση",
   "Catalog template": "Πρότυπο καταλόγου",
   "Select a template": "Επιλέξτε πρότυπο",
-  "Keep this off if the item should stay inventory-only and not appear in sales.":
-    "Αφήστε το κλειστό αν το είδος πρέπει να παραμείνει μόνο στο απόθεμα και να μην εμφανίζεται στις πωλήσεις.",
   "Selling price is required when the item is sellable":
     "Η τιμή πώλησης είναι υποχρεωτική όταν το είδος είναι πωλήσιμο",
   "Select a catalog template for the sellable item":
     "Επιλέξτε πρότυπο καταλόγου για το πωλήσιμο είδος",
   "Use this when the linked catalog item is produced internally.":
     "Χρησιμοποιήστε το όταν το συνδεδεμένο στοιχείο καταλόγου παράγεται εσωτερικά.",
-  "Profiles, order history and sales contribution remain unchanged with clearer visual hierarchy.":
-    "Τα προφίλ, το ιστορικό παραγγελιών και η συμβολή πωλήσεων παραμένουν ίδια, με καθαρότερη οπτική ιεράρχηση.",
   "Profit per unit": "Κέρδος ανά μονάδα",
   Quantity: "Ποσότητα",
   "Quantity must be greater than zero":
@@ -1806,7 +1641,6 @@ export const el: Record<string, string> = {
   Role: "Ρόλος",
   "SKU is required": "Το SKU είναι υποχρεωτικό",
   "Sale ID": "ID Πώλησης",
-  "Sale total for": "Σύνολο πώλησης για",
   Save: "Αποθήκευση",
   "Search by notes or batch number...":
     "Αναζήτηση με σημειώσεις ή αριθμό παρτίδας...",
@@ -1814,25 +1648,16 @@ export const el: Record<string, string> = {
     "Αναζήτηση ειδών (όνομα, SKU, barcode)...",
   "Select a catalog item": "Επιλέξτε ένα είδος καταλόγου",
   "Select category": "Επιλέξτε κατηγορία",
-  Sell: "Πώληση",
   "Set To": "Ορισμός σε",
-  "Set the initial stock quantity when creating a new item":
-    "Ορίστε την αρχική ποσότητα αποθέματος κατά τη δημιουργία νέου είδους",
   "Stock Settings": "Ρυθμίσεις Αποθέματος",
   "Stock Status": "Κατάσταση Αποθέματος",
   "Stock adjusted successfully": "Το απόθεμα προσαρμόστηκε επιτυχώς",
-  "Stock visibility, movement history and replenishment actions are preserved with clearer card grouping.":
-    "Η ορατότητα αποθέματος, το ιστορικό κινήσεων και οι ενέργειες αναπλήρωσης διατηρούνται με καθαρότερη ομαδοποίηση καρτών.",
   "Supplier SKU": "SKU Προμηθευτή",
-  "Supplier balances will appear once bills are added.":
-    "Τα υπόλοιπα προμηθευτών θα εμφανιστούν μόλις προστεθούν λογαριασμοί.",
   "Supplier's product code": "Κωδικός προϊόντος προμηθευτή",
   "The supplier has been created successfully.":
     "Ο προμηθευτής δημιουργήθηκε επιτυχώς.",
   "This adjustment would result in negative stock":
     "Αυτή η προσαρμογή θα οδηγούσε σε αρνητικό απόθεμα",
-  "This receipt will complete the order. All ordered items will be fully received and stock levels will be updated.":
-    "Αυτή η παραλαβή θα ολοκληρώσει την παραγγελία. Όλα τα παραγγελθέντα είδη θα παραληφθούν πλήρως και τα επίπεδα αποθέματος θα ενημερωθούν.",
   "This record was modified by another session. Close and reopen to see the latest data.":
     "Αυτή η εγγραφή τροποποιήθηκε από άλλη συνεδρία. Κλείστε και ανοίξτε ξανά για να δείτε τα πιο πρόσφατα δεδομένα.",
   "This will cancel the purchase order. The order will be marked as cancelled but not deleted.":
@@ -1849,12 +1674,10 @@ export const el: Record<string, string> = {
     "Χρησιμοποιήστε προσαρμογή αποθέματος για να αλλάξετε τα τρέχοντα επίπεδα",
   "e.g., ITEM-001": "π.χ., ITEM-001",
   "https://example.com": "https://example.com",
-  "Close menu": "Κλείσιμο μενού",
   movements: "κινήσεις",
   reserved: "δεσμευμένο",
   suppliers: "προμηθευτές",
   Language: "Γλώσσα",
-  "Select your preferred language": "Επιλέξτε την προτιμώμενη γλώσσα σας",
   Filters: "Φίλτρα",
   Columns: "Στήλες",
   "Copy ID": "Αντιγραφή κωδικού",
@@ -1894,8 +1717,6 @@ export const el: Record<string, string> = {
   "Reapply my changes": "Επανεφαρμογή των αλλαγών μου",
   // ── Vehicles operation ─────────────────────────────────────────────
   Vehicles: "Οχήματα",
-  "Manage vehicles, repair orders, appointments, sales listings and rentals":
-    "Διαχείριση οχημάτων, εντολών επισκευής, ραντεβού, αγγελιών πώλησης και ενοικιάσεων",
   "Schedule service appointments and configure appointment sale prompts":
     "Προγραμματισμός ραντεβού σέρβις και ρύθμιση προτεινόμενων πωλήσεων",
   "Choose a service before saving the appointment.":
@@ -1967,23 +1788,15 @@ export const el: Record<string, string> = {
   "Room / resource": "Χώρος / πόρος",
   "Optional room or resource": "Προαιρετικός χώρος ή πόρος",
   "Optional bay or lift": "Προαιρετική θέση ή ανυψωτήρας",
-  "Vehicle (optional)": "Όχημα (προαιρετικά)",
   "Link a vehicle if relevant": "Συνδέστε όχημα, αν είναι σχετικό",
-  "Service shop, garage, dealership and rentals — in one operation":
-    "Συνεργείο, αντιπροσωπεία και ενοικιάσεις — σε μία λειτουργία",
   "Repair Orders": "Εντολές Επισκευής",
   "Sales Listings": "Αγγελίες Πώλησης",
   "Rental Fleet": "Στόλος Ενοικιάσεων",
   Invoicing: "Τιμολόγηση",
-  "Generated invoice documents": "Παραστατικά τιμολόγησης",
   "Preview and download generated invoice documents":
     "Προεπισκόπηση και λήψη παραστατικών τιμολόγησης",
-  "Preview, download and remove generated invoice snapshots.":
-    "Προεπισκόπηση, λήψη και αφαίρεση αποθηκευμένων παραστατικών.",
   "Generated invoices": "Παραστατικά",
   "Total invoiced": "Σύνολο τιμολογημένο",
-  "Invoiced sources": "Τιμολογημένες πηγές",
-  "Greek invoices": "Ελληνικά παραστατικά",
   "Search invoices": "Αναζήτηση παραστατικών",
   invoices: "παραστατικά",
   "Invoice preview": "Προεπισκόπηση παραστατικού",
@@ -1992,7 +1805,6 @@ export const el: Record<string, string> = {
   "Customer sale": "Πώληση πελάτη",
   "Vehicle sale": "Πώληση οχήματος",
   "Vehicle rental": "Ενοικίαση οχήματος",
-  "Loading invoices...": "Φόρτωση παραστατικών...",
   "No invoices yet": "Δεν υπάρχουν παραστατικά ακόμα",
   "Send a sale, repair order, vehicle sale or rental for invoicing to generate the first invoice.":
     "Στείλτε πώληση, εντολή επισκευής, πώληση οχήματος ή ενοικίαση για τιμολόγηση για να δημιουργηθεί το πρώτο παραστατικό.",
@@ -2033,13 +1845,8 @@ export const el: Record<string, string> = {
   "Quote updated": "Η προσφορά ενημερώθηκε",
   "Couldn't save the quote": "Δεν ήταν δυνατή η αποθήκευση της προσφοράς",
   "Create quote": "Δημιουργία προσφοράς",
-  "Sales offers": "Προσφορές πώλησης",
-  "Prepare price offers for customers and convert accepted ones into sales.":
-    "Ετοιμάστε προσφορές τιμών για πελάτες και μετατρέψτε τις αποδεκτές σε πωλήσεις.",
   "Prepare price offers and convert them into sales":
     "Ετοιμάστε προσφορές τιμών και μετατρέψτε τις σε πωλήσεις",
-  "A sales offer you can convert into a sale once accepted.":
-    "Μια προσφορά πώλησης που μπορείτε να μετατρέψετε σε πώληση μόλις γίνει αποδεκτή.",
   "No catalog entries yet. Create them under Products & Services before preparing a quote.":
     "Δεν υπάρχουν είδη καταλόγου ακόμα. Δημιουργήστε τα στα Προϊόντα & Υπηρεσίες πριν ετοιμάσετε προσφορά.",
   "No quotes yet": "Δεν υπάρχουν προσφορές ακόμα",
@@ -2136,10 +1943,6 @@ export const el: Record<string, string> = {
   "Look up": "Αναζήτηση",
   "No serial found with that number.":
     "Δεν βρέθηκε σειριακός με αυτόν τον αριθμό.",
-  "No serials yet — receive stock with serial numbers to register units.":
-    "Δεν υπάρχουν σειριακοί ακόμα — παραλάβετε απόθεμα με σειριακούς αριθμούς.",
-  "No lots yet — receive stock with lot allocations to register batches.":
-    "Δεν υπάρχουν παρτίδες ακόμα — παραλάβετε απόθεμα με κατανομές παρτίδων.",
   Out: "Εξήλθε",
   "Warranty until": "Εγγύηση έως",
   "Warranty expired": "Η εγγύηση έληξε",
@@ -2151,15 +1954,12 @@ export const el: Record<string, string> = {
   Removed: "Αφαιρέθηκε",
   "Track sales leads through the pipeline":
     "Παρακολουθήστε ευκαιρίες πώλησης στη διοχέτευση",
-  "Leads, follow-ups and an activity log — from first contact to customer.":
-    "Ευκαιρίες, follow-ups και ημερολόγιο ενεργειών — από την πρώτη επαφή μέχρι τον πελάτη.",
   "Open leads": "Ανοιχτές ευκαιρίες",
   "Pipeline value": "Αξία διοχέτευσης",
   Won: "Κερδισμένη",
   Lost: "Χαμένη",
   Contacted: "Σε επαφή",
   "Follow-ups due": "Εκκρεμή follow-ups",
-  "Sales pipeline": "Διοχέτευση πωλήσεων",
   "Search leads": "Αναζήτηση ευκαιριών",
   "Showing {{shown}} of {{total}} leads":
     "Εμφάνιση {{shown}} από {{total}} ευκαιρίες",
@@ -2175,7 +1975,7 @@ export const el: Record<string, string> = {
   "No leads in this stage": "Δεν υπάρχουν ευκαιρίες σε αυτό το στάδιο",
   "No contact assigned": "Δεν έχει οριστεί επαφή",
   "Open activity": "Άνοιγμα δραστηριότητας",
-  Activity: "Δραστηριότητα",
+  "Every call, email, meeting and note so far.": "Κάθε κλήση, email, συνάντηση και σημείωση μέχρι τώρα.",
   "New activity": "Νέα δραστηριότητα",
   "Log activity": "Καταγραφή δραστηριότητας",
   "Date & time": "Ημερομηνία & ώρα",
@@ -2378,10 +2178,8 @@ export const el: Record<string, string> = {
   Receivables: "Απαιτήσεις",
   "over 90 days": "άνω των 90 ημερών",
   open: "ανοιχτές",
-  oldest: "παλαιότερη",
   d: "η",
   Replenish: "Αναπλήρωση",
-  "Creating…": "Δημιουργία…",
   "Nothing to replenish": "Δεν υπάρχει τίποτα για αναπλήρωση",
   "No items are below their reorder point.":
     "Κανένα είδος δεν είναι κάτω από το σημείο αναπαραγγελίας.",
@@ -2398,15 +2196,12 @@ export const el: Record<string, string> = {
   "Available at source": "Διαθέσιμο στην πηγή",
   "Destination location": "Τοποθεσία προορισμού",
   "Exceeds available stock": "Υπερβαίνει το διαθέσιμο απόθεμα",
-  "Transferring…": "Μεταφορά…",
   "Search by plate or record...": "Αναζήτηση με πινακίδα ή εγγραφή...",
   entries: "εγγραφές",
   Plate: "Πινακίδα",
   "On premises": "Στις εγκαταστάσεις",
   "Delete entry": "Διαγραφή εγγραφής",
   "Delete entry?": "Διαγραφή εγγραφής;",
-  "Entry deleted": "Η εγγραφή διαγράφηκε",
-  "Couldn't delete the entry": "Δεν ήταν δυνατή η διαγραφή της εγγραφής",
   Wash: "Πλύσιμο",
   Parking: "Πάρκινγκ",
   "Not configured": "Μη ρυθμισμένο",
@@ -2420,7 +2215,6 @@ export const el: Record<string, string> = {
   "Issue credit note?": "Έκδοση πιστωτικού;",
   "Credit note issued": "Το πιστωτικό εκδόθηκε",
   "Couldn't issue the credit note": "Δεν ήταν δυνατή η έκδοση του πιστωτικού",
-  "Issuing…": "Έκδοση…",
   "Credit note": "Πιστωτικό τιμολόγιο",
   "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.":
     "Θα εκδοθεί αριθμημένο πιστωτικό που πιστώνει πλήρως αυτό το παραστατικό. Είναι νόμιμο παραστατικό — μπορεί να ακυρωθεί εκ των υστέρων αλλά όχι να επεξεργαστεί.",
@@ -2434,18 +2228,11 @@ export const el: Record<string, string> = {
   "This removes the generated invoice snapshot. The source transaction stays unchanged.":
     "Αφαιρείται το αποθηκευμένο παραστατικό. Η αρχική συναλλαγή παραμένει αμετάβλητη.",
   "Send for invoicing": "Αποστολή για τιμολόγηση",
-  "Confirm the invoice details before generating the saved invoice snapshot.":
-    "Επιβεβαιώστε τα στοιχεία πριν δημιουργηθεί το αποθηκευμένο παραστατικό.",
-  "Confirm the sale details before generating the invoice.":
-    "Επιβεβαιώστε τα στοιχεία πώλησης πριν δημιουργηθεί το παραστατικό.",
-  "Confirm the rental return details before generating the invoice.":
-    "Επιβεβαιώστε τα στοιχεία επιστροφής πριν δημιουργηθεί το παραστατικό.",
   "Invoice created": "Το παραστατικό δημιουργήθηκε",
   "The invoice is ready for preview and download.":
     "Το παραστατικό είναι έτοιμο για προεπισκόπηση και λήψη.",
   "View invoice": "Προβολή παραστατικού",
   "Create Invoice": "Δημιουργία Παραστατικού",
-  "Creating...": "Δημιουργία...",
   "Couldn't create invoice": "Δεν ήταν δυνατή η δημιουργία παραστατικού",
   "Failed to create invoice.": "Αποτυχία δημιουργίας παραστατικού.",
   "Issue date is required.": "Η ημερομηνία έκδοσης είναι υποχρεωτική.",
@@ -2497,9 +2284,6 @@ export const el: Record<string, string> = {
     "Προσθέστε το πρώτο όχημα για να ξεκινήσετε την παρακολούθηση ιστορικού σέρβις.",
   "No repair orders yet": "Δεν υπάρχουν εντολές επισκευής ακόμα",
   "No appointments yet": "Δεν υπάρχουν ραντεβού ακόμα",
-  "No invoicing records yet": "Δεν υπάρχουν εγγραφές τιμολόγησης ακόμα",
-  "Add a sales listing or rental agreement to track vehicle revenue.":
-    "Προσθέστε αγγελία πώλησης ή σύμβαση ενοικίασης για παρακολούθηση εσόδων οχήματος.",
   Petrol: "Βενζίνη",
   Diesel: "Πετρέλαιο",
   Hybrid: "Υβριδικό",
@@ -2593,8 +2377,6 @@ export const el: Record<string, string> = {
   "Four-wheel drive (4×4)": "Τετρακίνητο 4×4",
   // Vehicle dialog tabs
   "Service Intervals": "Διαστήματα Σέρβις",
-  Header: "Επικεφαλίδα",
-  "Diagnosis & Notes": "Διάγνωση & Σημειώσεις",
   Acquisition: "Απόκτηση",
   Schedule: "Πρόγραμμα",
   // Picker labels and helpers
@@ -2614,15 +2396,7 @@ export const el: Record<string, string> = {
   "Search makes": "Αναζήτηση μάρκας",
   "Search models": "Αναζήτηση μοντέλου",
   "Free text": "Ελεύθερο κείμενο",
-  "Move to": "Μετάβαση σε",
   "Couldn't update": "Αδυναμία ενημέρωσης",
-  "No vehicles match your filters": "Κανένα όχημα δεν ταιριάζει με τα φίλτρα",
-  "No repair orders match your filters":
-    "Καμία εντολή επισκευής δεν ταιριάζει με τα φίλτρα",
-  "No sales listings match your filters":
-    "Καμία αγγελία πώλησης δεν ταιριάζει με τα φίλτρα",
-  "No rental agreements match your filters":
-    "Κανένα συμβόλαιο ενοικίασης δεν ταιριάζει με τα φίλτρα",
   "Add your first repair order to track parts, labor and totals.":
     "Προσθέστε την πρώτη εντολή επισκευής για να καταγράφετε ανταλλακτικά, εργατικά και σύνολα.",
   "Add your first appointment to schedule a service slot.":
@@ -2702,36 +2476,25 @@ export const el: Record<string, string> = {
     "Αυτή η εγγραφή εξακολουθεί να αναφέρεται από άλλες εγγραφές.",
   dependent: "εξαρτώμενο",
   dependents: "εξαρτώμενα",
-  Checking: "Έλεγχος",
   // Operations → History (activity log + reversal)
   History: "Ιστορικό",
-  "Review every action taken and reverse changes":
-    "Δείτε κάθε ενέργεια και αναιρέστε αλλαγές",
-  "Every action taken in your organization. Owners and admins can reverse a change when nothing depends on it.":
-    "Κάθε ενέργεια στον οργανισμό σας. Οι ιδιοκτήτες και διαχειριστές μπορούν να αναιρέσουν μια αλλαγή όταν τίποτα δεν εξαρτάται από αυτήν.",
   action: "ενέργεια",
   actions: "ενέργειες",
-  "All actions": "Όλες οι ενέργειες",
   Action: "Ενέργεια",
   Type: "Τύπος",
   "Search by entity, ID or person…": "Αναζήτηση ανά οντότητα, ID ή άτομο…",
   "No matching actions": "Καμία αντίστοιχη ενέργεια",
   "Try adjusting your search or filters.":
     "Δοκιμάστε να προσαρμόσετε την αναζήτηση ή τα φίλτρα.",
-  "Total actions": "Σύνολο ενεργειών",
-  Reversible: "Αναιρέσιμες",
-  "Last 24 hours": "Τελευταίες 24 ώρες",
   "No activity recorded yet.": "Δεν έχει καταγραφεί καμία ενέργεια ακόμη.",
   "Actions taken across your organization will appear here as they happen.":
     "Οι ενέργειες στον οργανισμό σας θα εμφανίζονται εδώ καθώς συμβαίνουν.",
   Reverse: "Αναίρεση",
   "Reverse action?": "Αναίρεση ενέργειας;",
-  "Checking dependencies…": "Έλεγχος εξαρτήσεων…",
   "Can't reverse — other records depend on it":
     "Δεν γίνεται αναίρεση — άλλες εγγραφές εξαρτώνται από αυτήν",
   "Remove or reverse those first, then try again.":
     "Αφαιρέστε ή αναιρέστε πρώτα εκείνες και δοκιμάστε ξανά.",
-  "Reversing…": "Αναίρεση…",
   Reversed: "Αναιρέθηκε",
   Unknown: "Άγνωστο",
   "Action reversed": "Η ενέργεια αναιρέθηκε",
@@ -2822,60 +2585,33 @@ export const el: Record<string, string> = {
   "Unable to load this section": "Δεν ήταν δυνατή η φόρτωση αυτής της ενότητας",
   "A connection issue prevented the page from loading. This is usually temporary.":
     "Ένα πρόβλημα σύνδεσης εμπόδισε τη φόρτωση της σελίδας. Αυτό είναι συνήθως προσωρινό.",
-  "App version": "Έκδοση εφαρμογής",
   Command: "Εντολή",
   "Command dialog": "Παράθυρο εντολής",
   "Rounded corners": "Στρογγυλεμένες γωνίες",
   "Sharp corners": "Αιχμηρές γωνίες",
-  "No bills yet": "Δεν υπάρχουν ακόμη λογαριασμοί",
-  "Add your first bill to start tracking payables, due dates and balances.":
-    "Προσθέστε τον πρώτο σας λογαριασμό για να αρχίσετε να παρακολουθείτε υποχρεώσεις, ημερομηνίες λήξης και υπόλοιπα.",
   "Bill removed": "Η εγγραφή αφαιρέθηκε",
-  "The entry has been removed from Core successfully.":
-    "Η εγγραφή αφαιρέθηκε επιτυχώς από τα Βασικά.",
-  "This entry will be deleted if it is still a draft. Otherwise it will be cancelled and removed from Core.":
-    "Αυτή η εγγραφή θα διαγραφεί αν είναι ακόμη πρόχειρη. Διαφορετικά θα ακυρωθεί και θα αφαιρεθεί από τα Βασικά.",
   "Amount is managed from Suppliers & Orders for item-based orders.":
     "Το ποσό διαχειρίζεται από τους Προμηθευτές και τις Παραγγελίες για εγγραφές με είδη.",
   "Purchase order saved successfully":
     "Η παραγγελία αγοράς αποθηκεύτηκε επιτυχώς",
   Reservation: "Κράτηση",
   Listing: "Καταχώριση",
-  "No bookings yet": "Δεν υπάρχουν ακόμη κρατήσεις",
   "Add your first booking to start tracking guest stays and revenue.":
     "Προσθέστε την πρώτη σας κράτηση για να αρχίσετε να παρακολουθείτε διαμονές και έσοδα.",
   "No bookings match your search":
     "Καμία κράτηση δεν ταιριάζει με την αναζήτησή σας",
   "Add your first customer to start building purchase history and reporting.":
     "Προσθέστε τον πρώτο σας πελάτη για να αρχίσετε να χτίζετε ιστορικό αγορών και αναφορές.",
-  "Try adjusting your search or filters to find what you need.":
-    "Δοκιμάστε να προσαρμόσετε την αναζήτηση ή τα φίλτρα σας για να βρείτε αυτό που χρειάζεστε.",
   Title: "Τίτλος",
   "Add categories to organize your inventory items and keep product lists easy to scan.":
     "Προσθέστε κατηγορίες για να οργανώσετε τα είδη αποθήκης και να κρατήσετε τις λίστες προϊόντων ευανάγνωστες.",
   "Edit category": "Επεξεργασία κατηγορίας",
-  "Add your first inventory item to start tracking stock levels.":
-    "Προσθέστε το πρώτο σας είδος αποθήκης για να αρχίσετε να παρακολουθείτε τα επίπεδα stock.",
   "No stock movements yet": "Δεν υπάρχουν ακόμη κινήσεις αποθέματος",
   "Inventory changes will appear here as items are received, sold or adjusted.":
     "Οι αλλαγές αποθέματος θα εμφανίζονται εδώ καθώς τα είδη παραλαμβάνονται, πωλούνται ή προσαρμόζονται.",
   Resources: "Πόροι",
   Beta: "Beta",
-  "Create your first purchase order to track incoming stock and supplier commitments.":
-    "Δημιουργήστε την πρώτη σας παραγγελία αγοράς για να παρακολουθείτε εισερχόμενο stock και δεσμεύσεις προμηθευτών.",
-  "Loading sales...": "Φόρτωση πωλήσεων...",
-  Greek: "Ελληνικά",
   English: "Αγγλικά",
-  "Greek (Ελληνικά)": "Ελληνικά (Greek)",
-  "LM Korvin logo": "Λογότυπο LM Korvin",
-  "Add your first supplier to start tracking sourcing, pricing and performance.":
-    "Προσθέστε τον πρώτο σας προμηθευτή για να αρχίσετε να παρακολουθείτε προμήθειες, τιμολόγηση και απόδοση.",
-  "No suppliers match your filters":
-    "Κανένας προμηθευτής δεν ταιριάζει με τα φίλτρα σας",
-  "1M": "1Μ",
-  "3M": "3Μ",
-  "6M": "6Μ",
-  "12M": "12Μ",
   All: "Όλα",
   "Search locations...": "Αναζήτηση τοποθεσιών...",
   Reset: "Επαναφορά",
@@ -2891,24 +2627,15 @@ export const el: Record<string, string> = {
   Display: "Εμφάνιση",
   "Topic library": "Βιβλιοθήκη θεμάτων",
   "Working hours": "Ωράριο εργασίας",
-  "Stock list": "Λίστα αποθέματος",
   "Category tree": "Δέντρο κατηγοριών",
   "Movement log": "Ημερολόγιο κινήσεων",
   Fleet: "Στόλος",
   "Workshop jobs": "Εργασίες συνεργείου",
   "Service bookings": "Ραντεβού service",
-  "Issued documents": "Εκδοθέντα παραστατικά",
-  "Client book": "Βιβλίο πελατών",
   "Team roster": "Κατάσταση προσωπικού",
-  "Quote log": "Ημερολόγιο προσφορών",
   "Sales ledger": "Καθολικό πωλήσεων",
-  "Reservation book": "Βιβλίο κρατήσεων",
-  "Closing log": "Ημερολόγιο κλεισίματος",
   Period: "Περίοδος",
   "Inventory only": "Μόνο απόθεμα",
-  "Loading bookings": "Φόρτωση κρατήσεων",
-  "Booking records are being prepared.":
-    "Προετοιμάζονται οι εγγραφές κρατήσεων.",
   "No customer sales yet": "Δεν υπάρχουν ακόμη πωλήσεις πελατών",
   "Record your first customer sale to unlock transaction history and reporting.":
     "Καταγράψτε την πρώτη σας πώληση πελάτη για να ξεκλειδώσετε ιστορικό συναλλαγών και αναφορές.",
@@ -2918,13 +2645,6 @@ export const el: Record<string, string> = {
   Calendar: "Ημερολόγιο",
   "Plan and review operational dates across every module":
     "Προγραμματίστε και ελέγξτε ημερομηνίες λειτουργιών σε κάθε ενότητα",
-  "Plan and review operational dates across every module.":
-    "Προγραμματίστε και ελέγξτε ημερομηνίες λειτουργιών σε κάθε ενότητα.",
-  "Operations schedule": "Πρόγραμμα λειτουργιών",
-  "Visible Events": "Ορατά Γεγονότα",
-  "All Events": "Όλα τα Γεγονότα",
-  "Upcoming Events": "Επερχόμενα Γεγονότα",
-  "Selected Calendars": "Επιλεγμένα Ημερολόγια",
   "Search events": "Αναζήτηση γεγονότων",
   "Calendar views": "Προβολές ημερολογίου",
   "Show all calendars": "Εμφάνιση όλων των ημερολογίων",
@@ -2947,8 +2667,6 @@ export const el: Record<string, string> = {
     "Κανένα γεγονός δεν ταιριάζει με την τρέχουσα επιλογή ημερολογίων.",
   "Add Event": "Προσθήκη Γεγονότος",
   "Edit Event": "Επεξεργασία Γεγονότος",
-  "Create a calendar event or repeating series.":
-    "Δημιουργήστε ένα γεγονός ημερολογίου ή επαναλαμβανόμενη σειρά.",
   "Event title": "Τίτλος γεγονότος",
   Color: "Χρώμα",
   "All-day event": "Ολοήμερο γεγονός",
@@ -3011,8 +2729,6 @@ export const el: Record<string, string> = {
     "Επιλέξτε τουλάχιστον ένα ημερολόγιο για εξαγωγή.",
   // ── Reports (report builder) — only keys not already translated above ──────
   Reports: "Αναφορές",
-  "Build charts and export from your business data":
-    "Δημιουργήστε γραφήματα και εξαγωγές από τα δεδομένα της επιχείρησής σας",
   "Saved reports": "Αποθηκευμένες αναφορές",
   "No saved reports yet": "Δεν υπάρχουν ακόμη αποθηκευμένες αναφορές",
   "Save report": "Αποθήκευση αναφοράς",
@@ -3079,8 +2795,6 @@ export const el: Record<string, string> = {
   "Card sales": "Πωλήσεις κάρτας",
   // Report builder v2 (collapsible filters, tabs, export dialog, presets)
   Report: "Αναφορά",
-  "Filters & options": "Φίλτρα & επιλογές",
-  "Report configuration": "Διαμόρφωση αναφοράς",
   "This week": "Αυτή η εβδομάδα",
   "This month": "Αυτός ο μήνας",
   "Last month": "Προηγούμενος μήνας",
@@ -3097,9 +2811,6 @@ export const el: Record<string, string> = {
     "Μόνο αποθηκευμένες αναφορές μπορούν να εξαχθούν",
   "Save a report first to export it.":
     "Αποθηκεύστε πρώτα μια αναφορά για να την εξάγετε.",
-  "Exporting…": "Εξαγωγή…",
-  Collapse: "Σύμπτυξη",
-  Expand: "Ανάπτυξη",
   "Your report is available in the saved list.":
     "Η αναφορά σας είναι διαθέσιμη στη λίστα αποθηκευμένων.",
   "The saved report was removed.": "Η αποθηκευμένη αναφορά αφαιρέθηκε.",
@@ -3107,26 +2818,20 @@ export const el: Record<string, string> = {
   // ── Appointment booking (formerly a separate table)
   "Appointment topics": "Θέματα ραντεβού",
   "Appointment topic": "Θέμα ραντεβού",
-  "Available Appointment Topics": "Διαθέσιμα θέματα ραντεβού",
   "Appointment topic enabled": "Το θέμα ραντεβού ενεργοποιήθηκε",
   "Appointment topic disabled": "Το θέμα ραντεβού απενεργοποιήθηκε",
   "Enable appointment topic": "Ενεργοποίηση θέματος ραντεβού",
   "Disable appointment topic": "Απενεργοποίηση θέματος ραντεβού",
-  "Not available for appointments": "Μη διαθέσιμο για ραντεβού",
   "Unable to update appointment topic":
     "Δεν ήταν δυνατή η ενημέρωση του θέματος ραντεβού",
   "This catalog item can now be assigned to staff and offered for appointments.":
     "Αυτό το είδος καταλόγου μπορεί πλέον να ανατεθεί σε προσωπικό και να προσφέρεται για ραντεβού.",
   "This catalog item is no longer available as an appointment topic.":
     "Αυτό το είδος καταλόγου δεν είναι πλέον διαθέσιμο ως θέμα ραντεβού.",
-  "Choose which products and services can be used as appointment topics.":
-    "Επιλέξτε ποια προϊόντα και υπηρεσίες μπορούν να χρησιμοποιηθούν ως θέματα ραντεβού.",
   "No appointment topics yet": "Δεν υπάρχουν ακόμη θέματα ραντεβού",
   "No appointment topics match your search":
     "Κανένα θέμα ραντεβού δεν ταιριάζει στην αναζήτησή σας",
   "Search appointment topics": "Αναζήτηση θεμάτων ραντεβού",
-  "Showing {{current}} of {{total}} appointment topics":
-    "Εμφάνιση {{current}} από {{total}} θέματα ραντεβού",
   "Enable an active appointment topic first.":
     "Ενεργοποιήστε πρώτα ένα ενεργό θέμα ραντεβού.",
   "Staff appointment topics": "Θέματα ραντεβού προσωπικού",
@@ -3149,7 +2854,6 @@ export const el: Record<string, string> = {
     "Δεσμεύστε ένα ή περισσότερα μέλη προσωπικού για ένα εύρος ημερομηνιών, μέρος ημέρας ή επαναλαμβανόμενο μοτίβο.",
   "Choose at least one staff member and a date range.":
     "Επιλέξτε τουλάχιστον ένα μέλος προσωπικού και ένα εύρος ημερομηνιών.",
-  "Closure is incomplete": "Το κλείσιμο δεν είναι πλήρες",
   "Pick a date range": "Επιλέξτε εύρος ημερομηνιών",
   Recurrence: "Επανάληψη",
   "No recurrence": "Χωρίς επανάληψη",
@@ -3347,8 +3051,6 @@ export const el: Record<string, string> = {
   "File": "Αρχείο",
   "Match each customer field to a column of your file, or leave it out.": "Αντιστοιχίστε κάθε πεδίο πελάτη σε μια στήλη του αρχείου σας ή αφήστε το εκτός.",
   "Not imported": "Δεν εισάγεται",
-  "Choose a column for every field marked *.": "Επιλέξτε στήλη για κάθε πεδίο με *.",
-  "Importing…": "Εισαγωγή…",
   "Preview": "Προεπισκόπηση",
   "Customer import": "Εισαγωγή πελατών",
   "This removes every customer this import created.": "Αυτό αφαιρεί όλους τους πελάτες που δημιούργησε αυτή η εισαγωγή.",
@@ -3379,8 +3081,6 @@ export const el: Record<string, string> = {
   "Time zone": "Ζώνη ώρας",
   "Today in this time zone:": "Σήμερα σε αυτή τη ζώνη ώρας:",
   "Schedule settings": "Ρυθμίσεις προγράμματος",
-  "Staff scheduling": "Προγραμματισμός προσωπικού",
-  "Manage staff availability, services and appointments": "Διαχειριστείτε τη διαθεσιμότητα του προσωπικού, τις υπηρεσίες και τα ραντεβού",
   "Save schedule settings": "Αποθήκευση ρυθμίσεων προγράμματος",
   "The schedule rules were updated.": "Οι κανόνες του προγράμματος ενημερώθηκαν.",
   "Schedules, today and reporting periods follow the business time zone.": "Τα προγράμματα, η σημερινή ημέρα και οι περίοδοι αναφορών ακολουθούν τη ζώνη ώρας της επιχείρησης.",
@@ -3405,7 +3105,6 @@ export const el: Record<string, string> = {
   "This staff member is off at that time.": "Αυτό το μέλος του προσωπικού δεν εργάζεται εκείνη την ώρα.",
   "This staff member's topics, prices and durations now apply to the schedule.": "Τα θέματα, οι τιμές και οι διάρκειες αυτού του μέλους του προσωπικού ισχύουν πλέον στο πρόγραμμα.",
   "The staff calendar was updated.": "Το ημερολόγιο του προσωπικού ενημερώθηκε.",
-  "Use the business catalog as the shared topic list for staff schedules.": "Χρησιμοποιήστε τον κατάλογο της επιχείρησης ως κοινή λίστα θεμάτων για τα προγράμματα του προσωπικού.",
   "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "{{label}}: η τιμή δεν φαίνεται έγκυρη. Ελέγξτε για τυπογραφικό λάθος· μπορείτε πάντως να την αποθηκεύσετε.",
 
   // Agent access (local connector, agent grants)
@@ -3645,4 +3344,208 @@ export const el: Record<string, string> = {
   "Bank account": "Τραπεζικός λογαριασμός",
   "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.": "Τα τιμολόγια και οι αποδείξεις τυπώνουν αυτόν τον λογαριασμό και τον κωδικό πληρωμής RF του παραστατικού, για πελάτες που πληρώνουν με τραπεζική μεταφορά.",
   "The account customers pay into.": "Ο λογαριασμός στον οποίο πληρώνουν οι πελάτες.",
+
+  // The shell: sidebar groups, the page head and the window's own title bar.
+  "Purchasing": "Αγορές",
+  "Workshop": "Συνεργείο",
+  "Stays": "Διαμονές",
+  "Main navigation": "Κύρια πλοήγηση",
+  "Skip to content": "Μετάβαση στο περιεχόμενο",
+  "Breadcrumb": "Διαδρομή πλοήγησης",
+  "Application menu": "Μενού εφαρμογής",
+  "Minimize": "Ελαχιστοποίηση",
+  "Maximize": "Μεγιστοποίηση",
+  "Close window": "Κλείσιμο παραθύρου",
+  "New Window": "Νέο παράθυρο",
+  "Open Business File…": "Άνοιγμα αρχείου επιχείρησης…",
+  "Zoom In": "Μεγέθυνση",
+  "Zoom Out": "Σμίκρυνση",
+  "Actual Size": "Πραγματικό μέγεθος",
+  "Toggle Full Screen": "Εναλλαγή πλήρους οθόνης",
+  "Quit": "Έξοδος",
+  "A numbered note for the goods of this sale, to travel with them.": "Αριθμημένο δελτίο για τα εμπορεύματα αυτής της πώλησης, που τα συνοδεύει.",
+  "The receipts and invoices you issued for this sale outside the app.": "Οι αποδείξεις και τα τιμολόγια που εκδώσατε για αυτή την πώληση εκτός εφαρμογής.",
+  "Removes the sale from the ledger. You confirm before anything is deleted.": "Αφαιρεί την πώληση από το καθολικό. Επιβεβαιώνετε πριν διαγραφεί οτιδήποτε.",
+  "Sale actions": "Ενέργειες πώλησης",
+  "Documents": "Παραστατικά",
+  "Tax group and note": "Ομάδα φόρου και σημείωση",
+  "More actions": "Περισσότερες ενέργειες",
+  "Open sales": "Ανοιχτές πωλήσεις",
+  "Oldest (days)": "Παλαιότερη (ημέρες)",
+  "Aging by customer": "Ενηλικίωση ανά πελάτη",
+  "Nothing outstanding": "Κανένα ανεξόφλητο υπόλοιπο",
+  "Sales recorded as unpaid or partially paid are listed here until they are settled.": "Οι πωλήσεις που καταχωρίζονται ως ανεξόφλητες ή μερικώς εξοφλημένες εμφανίζονται εδώ μέχρι να εξοφληθούν.",
+  "Tax summary": "Σύνοψη φόρου",
+  "Transactions": "Συναλλαγές",
+  "Collected by quarter": "Εισπράξεις ανά τρίμηνο",
+  "Sales by day": "Πωλήσεις ανά ημέρα",
+  "Tax is added up from each sale line as it was saved.": "Ο φόρος αθροίζεται από κάθε γραμμή πώλησης όπως αποθηκεύτηκε.",
+  "Issue the document first.": "Εκδώστε πρώτα το παραστατικό.",
+  "This document was cancelled.": "Αυτό το παραστατικό ακυρώθηκε.",
+  "This document already has a credit note.": "Αυτό το παραστατικό έχει ήδη πιστωτικό.",
+  "Only an invoice or a receipt can be credited.": "Πιστωτικό εκδίδεται μόνο για τιμολόγιο ή απόδειξη.",
+  "Print the document as its PDF shows it.": "Εκτύπωση του παραστατικού όπως το δείχνει το PDF του.",
+  "Save the PDF and open a draft in your mail app. Nothing is sent.": "Αποθήκευση του PDF και άνοιγμα πρόχειρου στην εφαρμογή αλληλογραφίας σας. Δεν αποστέλλεται τίποτα.",
+  "The PDF is being prepared.": "Το PDF ετοιμάζεται.",
+  "Move the delivery on: issued, in transit, delivered.": "Προχωρήστε την παράδοση: εκδόθηκε, σε μεταφορά, παραδόθηκε.",
+  "The goods were delivered.": "Τα εμπορεύματα παραδόθηκαν.",
+  "The tax documents you issued for this one outside the app.": "Τα φορολογικά παραστατικά που εκδώσατε για αυτό εκτός εφαρμογής.",
+  "A numbered credit note that fully credits this document.": "Αριθμημένο πιστωτικό που πιστώνει πλήρως αυτό το παραστατικό.",
+  "Removes the saved document. You confirm before anything is deleted.": "Αφαιρεί το αποθηκευμένο παραστατικό. Επιβεβαιώνετε πριν διαγραφεί οτιδήποτε.",
+  "Document actions": "Ενέργειες παραστατικού",
+  "Follow-up": "Συνέχεια",
+  "Document number is required": "Ο αριθμός παραστατικού είναι υποχρεωτικός",
+  "Authority mark is required": "Η σήμανση της αρχής είναι υποχρεωτική",
+  "Recorded": "Καταχωρισμένα",
+  "This removes the record from this business file. The document you issued is not affected.": "Αφαιρείται η καταχώριση από αυτό το αρχείο επιχείρησης. Το παραστατικό που εκδώσατε δεν επηρεάζεται.",
+  "The period must end on or after the day it starts.": "Η περίοδος πρέπει να λήγει την ημέρα που αρχίζει ή αργότερα.",
+  "CSV format": "Μορφή CSV",
+  "Movement": "Διακίνηση",
+  "Addresses": "Διευθύνσεις",
+  "Invoiced this month": "Τιμολογήθηκαν αυτόν τον μήνα",
+  "Drafts to issue": "Πρόχειρα προς έκδοση",
+  "Go to Sales": "Μετάβαση στις Πωλήσεις",
+  "Expected Total Sales": "Αναμενόμενες Συνολικές Πωλήσεις",
+  "Expected Cash Sales": "Αναμενόμενες Πωλήσεις Μετρητών",
+  "Say what happened.": "Γράψτε τι συνέβη.",
+  "Move lead": "Μετακίνηση ευκαιρίας",
+  "The lead is in this stage.": "Η ευκαιρία βρίσκεται σε αυτό το στάδιο.",
+  "Just captured: nobody has been in touch yet.": "Μόλις καταχωρίστηκε: δεν έχει γίνει ακόμη επικοινωνία.",
+  "You have been in touch.": "Έχει γίνει επικοινωνία.",
+  "An offer is with them.": "Έχει σταλεί προσφορά.",
+  "They said yes. The lead becomes a customer.": "Είπαν ναι. Η ευκαιρία γίνεται πελάτης.",
+  "It did not go through.": "Δεν προχώρησε.",
+  "Classification": "Ταξινόμηση",
+  "Production": "Παραγωγή",
+  "Changes here are saved right away.": "Οι αλλαγές εδώ αποθηκεύονται αμέσως.",
+  "Choose the file": "Επιλογή αρχείου",
+  "Match the columns": "Αντιστοίχιση στηλών",
+  "Review and import": "Έλεγχος και εισαγωγή",
+  "Choose a file to continue.": "Επιλέξτε ένα αρχείο για να συνεχίσετε.",
+  "Chosen: {{name}}. Choose another file to replace it.": "Επιλέχθηκε: {{name}}. Επιλέξτε άλλο αρχείο για να το αντικαταστήσετε.",
+  "Choose a column.": "Επιλέξτε μια στήλη.",
+  "Nothing is saved until you choose Import. You can undo an import from History.": "Τίποτα δεν αποθηκεύεται μέχρι να επιλέξετε Εισαγωγή. Μπορείτε να αναιρέσετε μια εισαγωγή από το Ιστορικό.",
+  "Enter what is on the shelf; the recorded stock is set to the count.": "Καταχωρίστε ό,τι υπάρχει στο ράφι· το καταγεγραμμένο απόθεμα γίνεται ίσο με την καταμέτρηση.",
+  "Move part of this item's stock to another location.": "Μεταφέρετε μέρος του αποθέματος αυτού του είδους σε άλλη τοποθεσία.",
+  "The lots received, what is left of each and when it expires.": "Οι παρτίδες που παραλήφθηκαν, τι απομένει από καθεμία και πότε λήγει.",
+  "Every serial number received, its status and its warranty.": "Κάθε σειριακός αριθμός που παραλήφθηκε, η κατάστασή του και η εγγύησή του.",
+  "Removes the item with its stock history. You confirm before anything is deleted.": "Αφαιρεί το είδος μαζί με το ιστορικό αποθέματός του. Επιβεβαιώνετε πριν διαγραφεί οτιδήποτε.",
+  "Item actions": "Ενέργειες είδους",
+  "More details": "Περισσότερα στοιχεία",
+  "Choose where the stock goes.": "Επιλέξτε πού πηγαίνει το απόθεμα.",
+  "Left at source": "Απομένει στην προέλευση",
+  "Warranty check": "Έλεγχος εγγύησης",
+  "No serials yet": "Δεν υπάρχουν ακόμη σειριακοί αριθμοί",
+  "Receive stock with serial numbers to register units.": "Παραλάβετε απόθεμα με σειριακούς αριθμούς για να καταχωρίσετε μονάδες.",
+  "Warranty": "Εγγύηση",
+  "No lots yet": "Δεν υπάρχουν ακόμη παρτίδες",
+  "Receive stock with lot allocations to register batches.": "Παραλάβετε απόθεμα με κατανομές παρτίδων για να καταχωρίσετε παρτίδες.",
+  "Received on": "Παραλήφθηκε στις",
+  "To change the default, make another location the default.": "Για να αλλάξετε την προεπιλογή, ορίστε άλλη τοποθεσία ως προεπιλεγμένη.",
+  "New records start at this location.": "Οι νέες εγγραφές ξεκινούν σε αυτή την τοποθεσία.",
+  "Choose another image": "Επιλογή άλλης εικόνας",
+  "PNG, JPEG or WebP. You place the round crop after choosing it.": "PNG, JPEG ή WebP. Τοποθετείτε την κυκλική περικοπή αφού την επιλέξετε.",
+  "Drag the picture to place it; scroll or use the slider to zoom.": "Σύρετε την εικόνα για να την τοποθετήσετε· κάντε κύλιση ή χρησιμοποιήστε το ρυθμιστικό για μεγέθυνση.",
+  "Page not found": "Η σελίδα δεν βρέθηκε",
+  "Deactivate item": "Απενεργοποίηση είδους",
+  "Activate item": "Ενεργοποίηση είδους",
+  "Starter templates": "Πρότυπα εκκίνησης",
+  "Cost price is required": "Η τιμή κόστους είναι υποχρεωτική",
+  "Costs": "Κόστη",
+  "Notes per item": "Σημειώσεις ανά είδος",
+  "Add a note to single lines of this receipt.": "Προσθέστε σημείωση σε μεμονωμένες γραμμές αυτής της παραλαβής.",
+  "{{units}} to receive now, on {{lines}} of {{total}} lines": "{{units}} προς παραλαβή τώρα, σε {{lines}} από {{total}} γραμμές",
+  "Yesterday": "Χθες",
+  "Filter by": "Φιλτράρισμα κατά",
+  "Remove filter": "Αφαίρεση φίλτρου",
+  "The saved report is removed. The records it reads are not touched.": "Η αποθηκευμένη αναφορά αφαιρείται. Οι εγγραφές που διαβάζει δεν επηρεάζονται.",
+  "of {{total}}": "από {{total}}",
+  "{{share}} of the total": "{{share}} του συνόλου",
+  "{{count}} with a mismatch": "{{count}} με απόκλιση",
+  "All clear": "Όλα εντάξει",
+  "{{count}} more": "{{count}} ακόμη",
+  "Season": "Εποχή",
+  "Show fewer": "Εμφάνιση λιγότερων",
+  "Show all {{count}}": "Εμφάνιση και των {{count}}",
+  "Record a sale": "Καταχώριση πώλησης",
+  "Close the register": "Κλείσιμο ταμείου",
+  "To collect": "Προς είσπραξη",
+  "To pay": "Προς πληρωμή",
+  "Last order": "Τελευταία παραγγελία",
+  "No expenses yet": "Δεν υπάρχουν ακόμη έξοδα",
+  "Record a bill when it arrives and mark it paid when you pay it.": "Καταχωρίστε έναν λογαριασμό όταν φτάσει και σημειώστε τον ως εξοφλημένο όταν τον πληρώσετε.",
+  "Bill date is required": "Η ημερομηνία λογαριασμού είναι υποχρεωτική",
+  "The bill has been removed from the expense ledger.": "Ο λογαριασμός αφαιρέθηκε από το καθολικό εξόδων.",
+  "This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.": "Ο λογαριασμός θα διαγραφεί αν είναι ακόμη πρόχειρος. Διαφορετικά θα ακυρωθεί και θα αφαιρεθεί από το καθολικό εξόδων.",
+  "Next due date is required": "Η επόμενη ημερομηνία λήξης είναι υποχρεωτική",
+  "{{count}} due": "{{count}} σε λήξη",
+  "Rent, utilities, subscriptions: create each period's bill in one click.": "Ενοίκιο, λογαριασμοί κοινής ωφέλειας, συνδρομές: δημιουργήστε τον λογαριασμό κάθε περιόδου με ένα κλικ.",
+  "{{count}} set up, none due": "{{count}} καταχωρισμένα, κανένα σε λήξη",
+  "Delete recurring expense?": "Διαγραφή επαναλαμβανόμενου εξόδου;",
+  "No more bills will be created from it. The bills it already created stay in the ledger.": "Δεν θα δημιουργούνται πλέον λογαριασμοί από αυτό. Οι λογαριασμοί που έχει ήδη δημιουργήσει παραμένουν στο καθολικό.",
+  "Check-in date is required": "Η ημερομηνία άφιξης είναι υποχρεωτική",
+  "Check-out date is required": "Η ημερομηνία αναχώρησης είναι υποχρεωτική",
+  "Confirmation": "Επιβεβαίωση",
+  "Delete event": "Διαγραφή συμβάντος",
+  "Event": "Συμβάν",
+  "Files": "Αρχεία",
+  "Its events show when the calendar page opens.": "Τα συμβάντα του εμφανίζονται όταν ανοίγει η σελίδα του ημερολογίου.",
+  "Job titles": "Τίτλοι εργασίας",
+  "Nothing scheduled this week.": "Δεν υπάρχει τίποτα προγραμματισμένο αυτή την εβδομάδα.",
+  "One calendar file per calendar.": "Ένα αρχείο ημερολογίου ανά ημερολόγιο.",
+  "Pay": "Αμοιβή",
+  "Pick a start time for the appointment.": "Επιλέξτε ώρα έναρξης για το ραντεβού.",
+  "Shifts": "Βάρδιες",
+  "Team": "Ομάδα",
+  "When": "Πότε",
+  "appointment topics": "θέματα ραντεβού",
+  // ── Stage 2, batch 5: Workshop and Settings
+  "Agreements": "Συμβάσεις",
+  "Automatic update checks turned off": "Ο αυτόματος έλεγχος ενημερώσεων απενεργοποιήθηκε",
+  "Automatic update checks turned on": "Ο αυτόματος έλεγχος ενημερώσεων ενεργοποιήθηκε",
+  "Discard changes": "Απόρριψη αλλαγών",
+  "Documents and taxes": "Παραστατικά και φόροι",
+  "Engine": "Κινητήρας",
+  "Enter the vehicle's plate.": "Εισαγάγετε την πινακίδα του οχήματος.",
+  "For sale": "Προς πώληση",
+  "Handover": "Παράδοση και επιστροφή",
+  "Job": "Εργασία",
+  "List a car from your dealer stock with its asking price.": "Καταχωρίστε ένα αυτοκίνητο από το απόθεμά σας με την τιμή πώλησής του.",
+  "Local connector turned off": "Ο τοπικός σύνδεσμος απενεργοποιήθηκε",
+  "Local connector turned on": "Ο τοπικός σύνδεσμος ενεργοποιήθηκε",
+  "More options": "Περισσότερες επιλογές",
+  "No appointments for this vehicle yet.": "Δεν υπάρχουν ακόμη ραντεβού για αυτό το όχημα.",
+  "No rental agreements yet": "Δεν υπάρχουν ακόμη συμβάσεις ενοικίασης",
+  "No repair orders for this vehicle yet.": "Δεν υπάρχουν ακόμη εντολές επισκευής για αυτό το όχημα.",
+  "No sales listings yet": "Δεν υπάρχουν ακόμη αγγελίες πώλησης",
+  "Order discount": "Έκπτωση εντολής",
+  "Pick when the appointment starts.": "Επιλέξτε πότε ξεκινά το ραντεβού.",
+  "Recovery key and database key": "Κλειδί ανάκτησης και κλειδί βάσης δεδομένων",
+  "Registration": "Ταξινόμηση",
+  "Rent out a car from your rental fleet: its pickup, return and price.": "Ενοικιάστε ένα αυτοκίνητο του στόλου σας: παραλαβή, επιστροφή και τιμή.",
+  "Return Time": "Ώρα επιστροφής",
+  "Revoke agent grant?": "Ανάκληση της άδειας πράκτορα;",
+  "Security and data": "Ασφάλεια και δεδομένα",
+  "Settings sections": "Ενότητες ρυθμίσεων",
+  "Specifications": "Προδιαγραφές",
+  "The agent can no longer read this business file. To let it back in, create a new grant.": "Ο πράκτορας δεν θα μπορεί πλέον να διαβάζει αυτό το αρχείο επιχείρησης. Για να του επιτρέψετε ξανά την πρόσβαση, δημιουργήστε νέα άδεια.",
+  "These change or show the keys that open your business file. Each asks for your passphrase first.": "Αυτές οι ενέργειες αλλάζουν ή εμφανίζουν τα κλειδιά που ανοίγουν το αρχείο της επιχείρησής σας. Η καθεμία ζητά πρώτα τη φράση πρόσβασης.",
+  "This computer": "Αυτός ο υπολογιστής",
+  "This vehicle has not been listed for sale.": "Αυτό το όχημα δεν έχει καταχωριστεί προς πώληση.",
+  "This vehicle has not been rented out yet.": "Αυτό το όχημα δεν έχει ενοικιαστεί ακόμη.",
+  "Vehicle details": "Στοιχεία οχήματος",
+  "Work": "Εργασίες",
+  // Metric tiles
+  "7 days": "7 ημέρες",
+  "30 days": "30 ημέρες",
+  "Change the period of {{title}}": "Αλλαγή περιόδου: {{title}}",
+  "Previous 7 days": "Προηγούμενες 7 ημέρες",
+  "Previous 30 days": "Προηγούμενες 30 ημέρες",
+  "Per customer": "Ανά πελάτη",
+  "By month": "Ανά μήνα",
+  "At cost": "Σε τιμή κόστους",
+  "Closed {{count}} of 7 days": "Κλείσιμο {{count}} από 7 ημέρες",
+  "All time": "Από την αρχή",
+  "New records start here": "Οι νέες εγγραφές ξεκινούν εδώ",
+  "{{count}} purchases": "{{count}} αγορές",
 };

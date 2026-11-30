@@ -47,8 +47,10 @@ export function IdlePeriodSettingsCard({ api }: { api: KorvinDesktop }) {
     setSaving(true);
     try {
       const reply = await api.setIdlePeriod(Number(value));
-      if (reply.status === 200) setMinutes(Number(value));
-      else
+      if (reply.status === 200) {
+        setMinutes(Number(value));
+        toast({ title: t("Changes saved"), description: periodLabel(Number(value)) });
+      } else
         toast({
           title: t("Couldn't save changes"),
           description: desktopErrorText(reply.body),

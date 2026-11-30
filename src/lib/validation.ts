@@ -9,7 +9,6 @@ import {
   normalizePhoneToE164,
   type PhoneContext,
 } from "../shared/phone";
-import { OPERATION_MODULE_IDS } from "./operation-modules";
 
 /**
  * International Tax ID (VAT/TIN) validation patterns
@@ -1113,14 +1112,12 @@ export const userPreferencesPatchSchema = z
     theme: userThemeSchema.optional(),
     language: userLanguageSchema.optional(),
     borderRadius: userBorderRadiusSchema.optional(),
-    pinnedOperations: z.array(z.enum(OPERATION_MODULE_IDS)).optional(),
   })
   .refine(
     (data) =>
       data.theme !== undefined ||
       data.language !== undefined ||
-      data.borderRadius !== undefined ||
-      data.pinnedOperations !== undefined,
+      data.borderRadius !== undefined,
     {
       message: "At least one preference must be provided",
     },

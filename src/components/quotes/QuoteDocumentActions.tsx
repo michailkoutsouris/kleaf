@@ -12,7 +12,7 @@ const renderPdf = async (quote: QuoteDocument) => (await import("@/components/qu
 function Party({ title, party }: { title: string; party: QuoteDocument["business"] }) {
   return (
     <div>
-      <p className="text-gray-600">{title}</p>
+      <p className="text-[#525252]">{title}</p>
       <p className="font-semibold">{party?.name ?? "—"}</p>
       {party?.details.map((line) => <p key={line}>{line}</p>)}
     </div>
@@ -33,6 +33,7 @@ export function QuoteDocumentActions({
   return (
     <DocumentActions
       label={t("For the customer")}
+      hideLabel
       draft={document}
       renderPdf={() => renderPdf(document)}
       savedMessage={t("The quote was saved and a draft opened in your mail app.")}
@@ -42,7 +43,7 @@ export function QuoteDocumentActions({
       <dl className="flex gap-8">
         {document.facts.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-gray-600">{label}</dt>
+            <dt className="text-[#525252]">{label}</dt>
             <dd>{value}</dd>
           </div>
         ))}
@@ -65,7 +66,7 @@ export function QuoteDocumentActions({
             <TableRow key={index}>
               <TableCell>
                 <p className="font-semibold">{line.name}</p>
-                <p className="text-gray-600">{line.note}</p>
+                <p className="text-[#525252]">{line.note}</p>
               </TableCell>
               <TableCell className="text-right">{line.quantity}</TableCell>
               <TableCell className="text-right">{line.unitPrice}</TableCell>
@@ -77,7 +78,7 @@ export function QuoteDocumentActions({
       <dl className="ml-auto grid w-72 grid-cols-2 gap-y-1">
         {[...document.totals, document.total].map(([label, value]) => (
           <div key={label} className="contents">
-            <dt className="text-gray-600">{label}</dt>
+            <dt className="text-[#525252]">{label}</dt>
             <dd className="text-right font-semibold">{value}</dd>
           </div>
         ))}

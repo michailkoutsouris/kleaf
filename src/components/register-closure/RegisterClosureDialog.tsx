@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   ReconciliationHint,
@@ -143,7 +143,8 @@ const RegisterClosureDialog = ({
     defaultValues: emptyForm,
     mode: "onSubmit",
   });
-  const { watch, setValue, handleSubmit, reset, formState } = form;
+  const { watch, setValue, handleSubmit, reset, formState, clearErrors } = form;
+  const formRef = useRef<HTMLDivElement>(null);
 
   const date = watch("date");
   const locationId = watch("locationId");
@@ -321,13 +322,49 @@ const RegisterClosureDialog = ({
     }
   };
 
-  const onInvalid = (errors: unknown) => {
+  // Where each field's control is, in the order the form shows them: the
+  // first one a refused save names takes the focus.
+  const FIELD_IDS: Array<[keyof FormShape, string]> = [
+    ["locationId", "register-closure-location"],
+    ["cashSales", "register-closure-cash-sales"],
+    ["cardSales", "register-closure-card-sales"],
+    ["totalSales", "register-closure-total-sales"],
+    ["openingCash", "register-closure-opening-cash"],
+    ["closingCash", "register-closure-closing-cash"],
+    ["notes", "register-closure-notes"],
+  ];
+
+  const onInvalid = (errors: Partial<Record<keyof FormShape, unknown>>) => {
+    const first = FIELD_IDS.find(([name]) => errors[name]);
+    if (first) {
+      formRef.current?.querySelector<HTMLElement>(`#${first[1]}`)?.focus();
+      return;
+    }
+    // Nothing on screen can show it (the date is always set): say it once.
     toast({
       title: t("Validation error"),
       description: getFirstErrorMessage(errors) ?? t("Validation failed"),
       variant: "destructive",
     });
   };
+
+  /** A field's value changed: the reason it was refused for no longer stands. */
+  const change = (name: keyof FormShape, value: string) => {
+    setValue(name, value, { shouldValidate: false });
+    // The total and the note are checked against the amounts, so they are asked again too.
+    clearErrors(name === "notes" || name === "locationId" || name === "date" ? name : [name, "totalSales", "notes"]);
+  };
+  const reasonFor = (name: keyof FormShape) => {
+    const message = formState.errors[name]?.message;
+    return typeof message === "string" && message ? t(message) : undefined;
+  };
+  /** A control's error wiring: the red edge and the reason's id. */
+  const invalid = (name: keyof FormShape) => ({
+    "aria-invalid": reasonFor(name) ? (true as const) : undefined,
+    "aria-describedby": reasonFor(name) ? `register-closure-${name}-error` : undefined,
+  });
+  const reason = (name: keyof FormShape) =>
+    reasonFor(name) ? <FieldError id={`register-closure-${name}-error`}>{reasonFor(name)}</FieldError> : null;
 
   const formatAmount = (value: number) =>
     formatNumber(value, {
@@ -337,7 +374,6 @@ const RegisterClosureDialog = ({
       maximumFractionDigits: 2,
     });
 
-  const notesError = formState.errors.notes?.message;
   const showExpectedSales = !isMultiLocation;
 
   const sidecarActions: SidecarAction[] = [
@@ -366,246 +402,234 @@ const RegisterClosureDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="register-closure"
         title={isEdit ? t("Edit Register Closure") : t("New Register Closure")}
-        contentClassName="sm:max-w-2xl"
+        // Narrow enough that its New location button still fits beside it in a 1024px window.
+        contentClassName="sm:max-w-3xl"
       >
-        <div className="space-y-5 py-1">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <DatePickerField
-              label={t("Date")}
-              valueType="string"
-              value={date}
-              onChange={(next) =>
-                setValue("date", next ?? "", { shouldValidate: false })
-              }
-              required
-              disabledDates={disableFutureDates}
-            />
-
-            <LocationSelect
-              value={locationId}
-              onChange={(next) =>
-                setValue("locationId", next, { shouldValidate: false })
-              }
-              id="register-closure-location"
-              showQuickAdd={false}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="register-closure-cash-sales">
-                {t("Cash Sales")}{" "}
-                <span className="korvin-dialog-required">*</span>
-              </FieldLabel>
-              <MoneyInput
-                id="register-closure-cash-sales"
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
-                placeholder={t("Total cash sales for the day")}
-                value={cashSales}
-                onChange={(e) =>
-                  setValue("cashSales", e.target.value, {
-                    shouldValidate: false,
-                  })
-                }
+        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+            resets a value whose option has not loaded yet (the location). The footer's
+            primary button saves; the shell sends Enter to it. */}
+        <div ref={formRef}>
+          <FieldSection title={t("Day")}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <DatePickerField
+                label={t("Date")}
+                valueType="string"
+                value={date}
+                onChange={(next) => change("date", next ?? "")}
                 required
+                disabledDates={disableFutureDates}
               />
-              {showExpectedSales ? (
-                <ReconciliationHint
-                  expected={expectedDay.cashSales}
-                  variance={
-                    hasCash ? r2(declaredCash - expectedDay.cashSales) : null
-                  }
-                  currencyCode={organizationCurrency}
+
+              <div className="grid gap-1.5">
+                <LocationSelect
+                  value={locationId}
+                  onChange={(next) => change("locationId", next)}
+                  id="register-closure-location"
+                  showQuickAdd={false}
                 />
-              ) : null}
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="register-closure-card-sales">
-                {t("Card Sales")}{" "}
-                <span className="korvin-dialog-required">*</span>
-              </FieldLabel>
-              <MoneyInput
-                id="register-closure-card-sales"
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
-                placeholder={t("Total card/POS sales for the day")}
-                value={cardSales}
-                onChange={(e) =>
-                  setValue("cardSales", e.target.value, {
-                    shouldValidate: false,
-                  })
-                }
-                required
-              />
-              {showExpectedSales ? (
-                <ReconciliationHint
-                  expected={expectedDay.cardSales}
-                  variance={
-                    hasCard ? r2(declaredCard - expectedDay.cardSales) : null
-                  }
-                  currencyCode={organizationCurrency}
-                />
-              ) : null}
-            </Field>
-          </div>
-
-          <Field>
-            <FieldLabel htmlFor="register-closure-total-sales">
-              {t("Total Sales")}
-            </FieldLabel>
-            <MoneyInput
-              id="register-closure-total-sales"
-              currencyCode={organizationCurrency}
-              min="0"
-              step="0.01"
-              placeholder={t("Enter total to auto-fill the other")}
-              value={totalSales}
-              onChange={(e) =>
-                setValue("totalSales", e.target.value, {
-                  shouldValidate: false,
-                })
-              }
-              onBlur={handleTotalBlur}
-            />
-            {showExpectedSales ? (
-              <ReconciliationHint
-                expected={expectedDay.totalSales}
-                variance={
-                  hasTotal ? r2(declaredTotal - expectedDay.totalSales) : null
-                }
-                currencyCode={organizationCurrency}
-              />
-            ) : null}
-          </Field>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="register-closure-opening-cash">
-                {t("Opening Cash")}
-              </FieldLabel>
-              <MoneyInput
-                id="register-closure-opening-cash"
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
-                placeholder={t("Opening cash at start of day")}
-                value={openingCash}
-                onChange={(e) =>
-                  setValue("openingCash", e.target.value, {
-                    shouldValidate: false,
-                  })
-                }
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="register-closure-measured-income">
-                {t("Measured daily income")}
-              </FieldLabel>
-              <MoneyInput
-                id="register-closure-measured-income"
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
-                placeholder={t("Z total + unregistered cash")}
-                value={measuredIncomeInput}
-                onChange={(e) => setMeasuredIncomeInput(e.target.value)}
-              />
-            </Field>
-          </div>
-
-          <Field>
-            <FieldLabel htmlFor="register-closure-closing-cash">
-              {t("Closing Cash")}{" "}
-              <span className="korvin-dialog-required">*</span>
-            </FieldLabel>
-            <MoneyInput
-              id="register-closure-closing-cash"
-              currencyCode={organizationCurrency}
-              min="0"
-              step="0.01"
-              placeholder={t("Counted cash in register at end of day")}
-              value={closingCash}
-              onChange={(e) =>
-                setValue("closingCash", e.target.value, {
-                  shouldValidate: false,
-                })
-              }
-              required
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <ReconciliationHint
-                expected={expectedDrawer}
-                variance={drawerVariance}
-                currencyCode={organizationCurrency}
-              />
-              {hasClosing ? (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    {t("To bank")}:{" "}
-                    <span className="font-mono tabular-nums">
-                      {formatAmount(toBank)}
-                    </span>
-                  </span>
-                  <VarianceStatusBadge variance={drawerVariance ?? 0} />
-                </div>
-              ) : null}
+                {reason("locationId")}
+              </div>
             </div>
-          </Field>
+          </FieldSection>
 
-          <Field>
-            <FieldLabel htmlFor="register-closure-notes">
-              {t("Notes")}
-            </FieldLabel>
-            <Textarea
-              id="register-closure-notes"
-              placeholder={t("Optional notes about this closure")}
-              value={notes}
-              onChange={(e) =>
-                setValue("notes", e.target.value, { shouldValidate: false })
-              }
-              rows={2}
-            />
-            {typeof notesError === "string" && notesError ? (
-              <FieldError>{t(notesError)}</FieldError>
-            ) : null}
-          </Field>
+          <FieldSection title={t("Sales")}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="register-closure-cash-sales">
+                  {t("Cash Sales")}{" "}
+                  <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <MoneyInput
+                  id="register-closure-cash-sales"
+                  currencyCode={organizationCurrency}
+                  min="0"
+                  step="0.01"
+                  placeholder={t("Total cash sales for the day")}
+                  value={cashSales}
+                  onChange={(e) => change("cashSales", e.target.value)}
+                  aria-required="true"
+                  {...invalid("cashSales")}
+                />
+                {reason("cashSales")}
+                {showExpectedSales ? (
+                  <ReconciliationHint
+                    expected={expectedDay.cashSales}
+                    variance={
+                      hasCash ? r2(declaredCash - expectedDay.cashSales) : null
+                    }
+                    currencyCode={organizationCurrency}
+                  />
+                ) : null}
+              </Field>
 
-          {liveWarnings.length > 0 ? (
-            <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/5 p-3">
-              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning" />
-              <p className="text-sm text-foreground">
+              <Field>
+                <FieldLabel htmlFor="register-closure-card-sales">
+                  {t("Card Sales")}{" "}
+                  <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <MoneyInput
+                  id="register-closure-card-sales"
+                  currencyCode={organizationCurrency}
+                  min="0"
+                  step="0.01"
+                  placeholder={t("Total card/POS sales for the day")}
+                  value={cardSales}
+                  onChange={(e) => change("cardSales", e.target.value)}
+                  aria-required="true"
+                  {...invalid("cardSales")}
+                />
+                {reason("cardSales")}
+                {showExpectedSales ? (
+                  <ReconciliationHint
+                    expected={expectedDay.cardSales}
+                    variance={
+                      hasCard ? r2(declaredCard - expectedDay.cardSales) : null
+                    }
+                    currencyCode={organizationCurrency}
+                  />
+                ) : null}
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="register-closure-total-sales">
+                  {t("Total Sales")}
+                </FieldLabel>
+                <MoneyInput
+                  id="register-closure-total-sales"
+                  currencyCode={organizationCurrency}
+                  min="0"
+                  step="0.01"
+                  placeholder={t("Enter total to auto-fill the other")}
+                  value={totalSales}
+                  onChange={(e) => change("totalSales", e.target.value)}
+                  onBlur={handleTotalBlur}
+                  {...invalid("totalSales")}
+                />
+                {reason("totalSales")}
+                {showExpectedSales ? (
+                  <ReconciliationHint
+                    expected={expectedDay.totalSales}
+                    variance={
+                      hasTotal ? r2(declaredTotal - expectedDay.totalSales) : null
+                    }
+                    currencyCode={organizationCurrency}
+                  />
+                ) : null}
+              </Field>
+            </div>
+          </FieldSection>
+
+          <FieldSection title={t("Register")}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="register-closure-opening-cash">
+                  {t("Opening Cash")}
+                </FieldLabel>
+                <MoneyInput
+                  id="register-closure-opening-cash"
+                  currencyCode={organizationCurrency}
+                  min="0"
+                  step="0.01"
+                  placeholder={t("Opening cash at start of day")}
+                  value={openingCash}
+                  onChange={(e) => change("openingCash", e.target.value)}
+                  {...invalid("openingCash")}
+                />
+                {reason("openingCash")}
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="register-closure-measured-income">
+                  {t("Measured daily income")}
+                </FieldLabel>
+                <MoneyInput
+                  id="register-closure-measured-income"
+                  currencyCode={organizationCurrency}
+                  min="0"
+                  step="0.01"
+                  placeholder={t("Z total + unregistered cash")}
+                  value={measuredIncomeInput}
+                  onChange={(e) => setMeasuredIncomeInput(e.target.value)}
+                />
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor="register-closure-closing-cash">
+                {t("Closing Cash")}{" "}
+                <span className="korvin-dialog-required">*</span>
+              </FieldLabel>
+              <MoneyInput
+                id="register-closure-closing-cash"
+                currencyCode={organizationCurrency}
+                min="0"
+                step="0.01"
+                placeholder={t("Counted cash in register at end of day")}
+                value={closingCash}
+                onChange={(e) => change("closingCash", e.target.value)}
+                aria-required="true"
+                {...invalid("closingCash")}
+              />
+              {reason("closingCash")}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <ReconciliationHint
+                  expected={expectedDrawer}
+                  variance={drawerVariance}
+                  currencyCode={organizationCurrency}
+                />
+                {hasClosing ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {t("To bank")}:{" "}
+                      <span className="font-mono tabular-nums">
+                        {formatAmount(toBank)}
+                      </span>
+                    </span>
+                    <VarianceStatusBadge variance={drawerVariance ?? 0} />
+                  </div>
+                ) : null}
+              </div>
+            </Field>
+          </FieldSection>
+
+          <FieldSection title={t("Notes")}>
+            <Field>
+              <FieldLabel htmlFor="register-closure-notes" className="sr-only">
+                {t("Notes")}
+              </FieldLabel>
+              <Textarea
+                id="register-closure-notes"
+                placeholder={t("Optional notes about this closure")}
+                value={notes}
+                onChange={(e) => change("notes", e.target.value)}
+                rows={2}
+                {...invalid("notes")}
+              />
+              {reason("notes")}
+            </Field>
+
+            {liveWarnings.length > 0 ? (
+              <p className="flex items-start gap-2 rounded-md border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] px-3 py-2 text-[0.8125rem] text-[hsl(var(--warning-foreground))]">
+                <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0" />
                 {t(
                   "Saving will record {{count}} reconciliation warning(s)",
                 ).replace("{{count}}", String(liveWarnings.length))}
               </p>
-            </div>
-          ) : null}
-        </div>
+            ) : null}
+          </FieldSection>
 
-        <FormDialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={loading}>
-            <X />
-            {t("Cancel")}
-          </Button>
-          <Button
-            onClick={handleSubmit(onSubmit, onInvalid)}
-            disabled={loading || !date}
-          >
-            {isEdit ? <Save /> : <Plus />}
-            {loading
-              ? t("Saving...")
-              : isEdit
-                ? t("Update Register Closure")
-                : t("Add Register Closure")}
-          </Button>
-        </FormDialogFooter>
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
+              <X />
+              {t("Cancel")}
+            </Button>
+            <Button type="button" onClick={handleSubmit(onSubmit, onInvalid)} loading={loading} disabled={!date}>
+              {isEdit ? <Save /> : <Plus />}
+              {isEdit ? t("Update Register Closure") : t("Add Register Closure")}
+            </Button>
+          </FormDialogFooter>
+        </div>
       </FormDialogShell>
     </DialogSidecarHost>
   );

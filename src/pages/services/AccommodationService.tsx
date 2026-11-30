@@ -1,21 +1,22 @@
 import { useState, useEffect, useMemo } from "react";
-import { formatNumber } from "@/lib/formats";
+import type { ColumnFiltersState } from "@tanstack/react-table";
+import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
-import { Plus, Loader2, AlertTriangle, FileText, CheckCircle2 } from "@/components/ui/phosphor-icons";
+import { Plus, FileText, CheckCircle2 } from "@/components/ui/phosphor-icons";
 import { type Booking, mapConvexBooking } from "@/lib/storage";
 import BookingsTable from "@/components/bookings/BookingsTable";
 import BookingDialog from "@/components/bookings/BookingDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { MetricTile } from "@/components/ui/metric-tile";
-import { EmptyState } from "@/components/ui/state";
+import { DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
+import { dailySeries, monthlySeries } from "@/lib/metric-series";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { SectionHeader } from "@/components/ui/section-header";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
@@ -28,6 +29,8 @@ type AccommodationPageData = {
 };
 
 const AccommodationService = () => {
+  // A tile opens the list below it unfiltered (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [editingBooking, setEditingBooking] = useState<Booking | undefined>(
     undefined
@@ -42,6 +45,14 @@ const AccommodationService = () => {
   // The local service returns its own rows; the table and dialog work in the window's shape.
   const bookings = useMemo(() => (data?.bookings ?? []).map(mapConvexBooking), [data?.bookings]);
   const metrics = data?.metrics ?? { totalBookings: bookings.length, confirmedBookings: 0 };
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  const bookingSeries = useMemo(
+    () => ({
+      byDay: dailySeries(bookings, (booking) => booking.booking_date),
+      byMonth: monthlySeries(bookings, (booking) => booking.booking_date),
+    }),
+    [bookings, businessTimeZone],
+  );
 
   // Set browser tab title
   useEffect(() => {
@@ -75,90 +86,67 @@ const AccommodationService = () => {
   };
 
   useSetPageActions(
-    <>
-      <Button onClick={handleAddBooking}>
-        <AnimatedAddIcon />
-        {t("Add Booking")}
-      </Button>
-    </>
+    <Button onClick={handleAddBooking}>
+      <AnimatedAddIcon />
+      {t("Add Booking")}
+    </Button>,
   );
 
+  // The list recipe (DESIGN.md): title and action in the page head, tiles, then
+  // the table with its own toolbar; each state has one home.
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.accommodation}
-        kicker={t("View and manage your accommodation bookings")}
         title={t("Accommodation")}
-        description={t("Manage accommodation bookings")}
         onRetry={() => void refetch()}
         showInitialSkeleton={isLoading}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={2}
-            metricsGridClassName="korvin-metric-grid"
-            contentHeightClassName="h-[300px]"
-          />
-        }
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={2} />}
         showFatalError={isError && data === undefined}
         fatalErrorTitle={t("Failed to load bookings. Please try again.")}
-        fatalErrorIcon={<AlertTriangle className="h-5 w-5" />}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
               title={t("Total Bookings")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.totalBookings)}
-                </span>
-              }
+              periods={{
+                all: {
+                  value: <span className="font-mono tabular-nums">{formatNumber(metrics.totalBookings)}</span>,
+                  hint: t("By month"),
+                  chart: <DayBars values={bookingSeries.byMonth.slice(-12)} />,
+                },
+                // Bookings made in the period, by booking date.
+                ...seriesPeriods(bookingSeries.byDay, { format: (value) => formatNumber(value) }),
+              }}
               icon={FileText}
+              onSelect={() => setFilterRequest([])}
             />
             <MetricTile
+              variant="progress"
               title={t("Confirmed")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.confirmedBookings)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.confirmedBookings)}</span>}
+              unit={ofTotal(formatNumber(metrics.totalBookings))}
+              chart={<Meter part={metrics.confirmedBookings} total={metrics.totalBookings} tone="success" />}
               icon={CheckCircle2}
+              onSelect={() => setFilterRequest([])}
             />
           </div>
         }
       >
-        <div className="space-y-4 section-change">
-          <SectionHeader title={t("Reservation book")} />
-          {isLoading ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  density="compact"
-                  className="border-0 bg-transparent py-8"
-                  icon={<Loader2 className="h-5 w-5 animate-spin" />}
-                  title={t("Loading bookings")}
-                  description={t("Booking records are being prepared.")}
-                />
-              </CardContent>
-            </Card>
-          ) : bookings.length === 0 ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="accommodation" className="h-10 w-10" />}
-                  title={t("No bookings available")}
-                  description={t("Add your first booking to start tracking guest stays and revenue.")}
-                  action={
-                    <Button onClick={handleAddBooking}>
-                      <Plus className="h-4 w-4" />
-                      {t("Add Booking")}
-                    </Button>
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <BookingsTable bookings={bookings} onEdit={handleEditBooking} onUpdate={() => {}} />
-          )}
-        </div>
+        {isError && bookings.length > 0 ? <StaleDataNotice /> : null}
+        {data !== undefined && bookings.length === 0 ? (
+          <DataTableZeroState
+            icon={<StaticModuleIcon module="accommodation" />}
+            title={t("No bookings available")}
+            description={t("Add your first booking to start tracking guest stays and revenue.")}
+            action={
+              <Button onClick={handleAddBooking}>
+                <Plus />
+                {t("Add Booking")}
+              </Button>
+            }
+          />
+        ) : (
+          <BookingsTable bookings={bookings} onEdit={handleEditBooking} onUpdate={() => {}} filterRequest={filterRequest} />
+        )}
       </ServicePageShell>
 
       <BookingDialog

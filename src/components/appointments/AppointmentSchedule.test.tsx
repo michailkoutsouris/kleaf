@@ -100,15 +100,15 @@ describe("AppointmentSchedule platform toggles", () => {
       expect(group).toHaveClass(
         "h-[var(--control-h)]",
         "rounded-lg",
-        "bg-secondary/50",
+        "bg-secondary",
         "p-0.5",
       );
       expect(group).not.toHaveClass("border", "border-border");
       expect(group.querySelector('[aria-hidden="true"]')).toHaveClass(
         "absolute",
         "rounded-md",
-        "bg-background",
-        "shadow-sm",
+        "border-muted-foreground",
+        "bg-card",
       );
     }
   });
@@ -188,7 +188,6 @@ describe("AppointmentSchedule platform toggles", () => {
       name: "New appointment 09:00",
     });
     expect(quickCreate).toHaveTextContent("09:00–09:30");
-    expect(quickCreate).toHaveStyle("--staff-color: #3b82f6");
   });
 
   describe("week view", () => {
@@ -198,7 +197,7 @@ describe("AppointmentSchedule platform toggles", () => {
       setFormatOverride(locale);
       const { container, unmount } = renderSchedule();
       await userEvent.setup().click(screen.getByRole("radio", { name: "Week view" }));
-      const day = container.querySelector(".korvin-schedule-column-head small")?.textContent;
+      const day = container.querySelector(".korvin-schedule-column-head strong")?.textContent;
       unmount();
       return day;
     };

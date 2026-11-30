@@ -30,8 +30,9 @@ const renderDashboard = () =>
       </MemoryRouter>
     </TooltipProvider>,
   );
-const tileText = (title: string) => screen.getByText(title).closest("[data-slot], div")!.parentElement!.textContent;
-const todaysSales = () => screen.getByText("Today's Sales").closest("[data-slot], div")!.parentElement!.textContent;
+const tileText = (title: string) => screen.getByText(title, { exact: true }).closest(".korvin-metric-tile")!.textContent;
+// The Sales tile opens on Today.
+const todaysSales = () => tileText("Sales");
 
 describe("the dashboard's today", () => {
   const computerZone = process.env.TZ;
@@ -81,5 +82,12 @@ describe("the dashboard's outstanding payments", () => {
     expect(text).toContain("£110.00");
     expect(text).toContain("€40.00");
     expect(text).not.toContain("150");
+  });
+
+  it("open the bills still owed, filtered to them", () => {
+    page.bills = [{ id: "POR-1", supplierId: "SUP-1", amount: 10, currency: null, paidAmount: 0, status: "unpaid", date: "2026-11-01" }];
+    renderDashboard();
+    const link = screen.getByText("Outstanding payments").closest(".korvin-metric-tile")!.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("/operations/suppliers-orders?tab=bills&status=unpaid,partially_paid");
   });
 });

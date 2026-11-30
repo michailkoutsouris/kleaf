@@ -1,16 +1,6 @@
 The fonts in this folder are licensed under the SIL Open Font License, Version 1.1.
 None of them declares a Reserved Font Name.
 
-GeistVariable.woff2, GeistItalicVariable.woff2, GeistMonoVariable.woff2,
-GeistMonoItalicVariable.woff2:
-Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
-
-InterGreek.woff2, InterGreekExt.woff2 (Greek subsets of Inter):
-Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
-
-JetBrainsMonoGreek.woff2 (a Greek subset of JetBrains Mono):
-Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
-
 NotoSans-Regular.ttf, NotoSans-Bold.ttf:
 Copyright 2015-2021 Google LLC. All Rights Reserved.
 

@@ -37,7 +37,8 @@ describe("Business profile settings", () => {
         <OrganizationSettings />
       </MemoryRouter>,
     );
-    await user.click(screen.getByRole("button", { name: "Edit" }));
+    // The fields are editable at once; Save is enabled by the first change.
+    expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
 
     const typed = {
       companyName: ["Company Name", "Example Trading Ltd"],
@@ -88,5 +89,18 @@ describe("Business country", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("textbox", { name: "Business country" })).toHaveValue("Greece");
+  });
+});
+
+describe("Settings sections bar", () => {
+  it("marks the one group in view", () => {
+    render(
+      <MemoryRouter>
+        <OrganizationSettings />
+      </MemoryRouter>,
+    );
+    const bar = screen.getByRole("navigation", { name: "Settings sections" });
+    const current = [...bar.querySelectorAll("button")].filter((button) => button.getAttribute("aria-current") === "true");
+    expect(current).toHaveLength(1);
   });
 });

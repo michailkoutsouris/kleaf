@@ -3,9 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
-import { Download, Loader2, X } from "@/components/ui/phosphor-icons";
+import { ACTION_TONES } from "@/components/ui/actions-dialog";
+import { FieldSection } from "@/components/ui/field";
+import { Download, FileText, TableChart, X } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { RadioOptionCard } from "@/components/ui/radio-option-card";
+import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
 import { downloadCsv } from "@/lib/csv-export";
 import { businessToday, formatDate } from "@/lib/formats";
@@ -23,9 +26,9 @@ import {
 import { type ReportPdfSection, downloadReportPdf } from "@/components/reports/ReportPdf";
 
 type ExportFormat = "pdf" | "csv";
-const FORMATS: Array<{ value: ExportFormat; title: string; subtitle: string }> = [
-  { value: "pdf", title: "PDF document", subtitle: "Print-ready report with chart and table" },
-  { value: "csv", title: "CSV spreadsheet", subtitle: "Raw rows for a spreadsheet" },
+const FORMATS: Array<{ value: ExportFormat; title: string; subtitle: string; icon: typeof FileText }> = [
+  { value: "pdf", title: "PDF document", subtitle: "Print-ready report with chart and table", icon: FileText },
+  { value: "csv", title: "CSV spreadsheet", subtitle: "Raw rows for a spreadsheet", icon: TableChart },
 ];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -141,53 +144,40 @@ export function ExportReportsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <FormDialogShell
-        module="reports"
         title={t("Export reports")}
         description={t("Only saved reports can be exported")}
         contentClassName="sm:max-w-lg"
       >
         {noneSaved ? (
-          <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-            {t("Save a report first to export it.")}
-          </div>
+          <EmptyState density="compact" icon={<Download />} title={t("Save a report first to export it.")} />
         ) : (
-          <div className="space-y-5">
-            <div>
-              <p className="korvin-eyebrow mb-2">{t("Format")}</p>
-              <RadioGroup value={format} onValueChange={(v) => setFormat(v as ExportFormat)} className="grid gap-2">
+          <div>
+            <FieldSection title={t("Format")} className="md:grid-cols-1">
+              <div role="radiogroup" aria-label={t("Format")} className="grid gap-2 sm:grid-cols-2">
                 {FORMATS.map((f) => (
-                  <label
+                  <RadioOptionCard
                     key={f.value}
-                    htmlFor={`fmt-${f.value}`}
-                    className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition-colors ${format === f.value ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}
-                  >
-                    <RadioGroupItem value={f.value} id={`fmt-${f.value}`} className="mt-0.5" />
-                    <span className="space-y-0.5">
-                      <span className="block text-sm font-medium">{t(f.title)}</span>
-                      <span className="block text-xs text-muted-foreground">{t(f.subtitle)}</span>
-                    </span>
+                    selected={format === f.value}
+                    icon={f.icon}
+                    accent={ACTION_TONES.neutral}
+                    title={t(f.title)}
+                    description={t(f.subtitle)}
+                    onSelect={() => setFormat(f.value)}
+                  />
+                ))}
+              </div>
+            </FieldSection>
+
+            <FieldSection title={t("Select reports to export")} className="md:grid-cols-1">
+              <div className="divide-y divide-border rounded-lg border border-border">
+                {saved.map((r) => (
+                  <label key={r.publicId} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-secondary/50">
+                    <Checkbox checked={selected.has(r.publicId)} onCheckedChange={() => toggle(r.publicId)} />
+                    <span className="truncate">{r.name}</span>
                   </label>
                 ))}
-              </RadioGroup>
-            </div>
-
-            <div>
-              <p className="korvin-eyebrow mb-2">{t("Select reports to export")}</p>
-              <div className="grid gap-2">
-                {saved.map((r) => {
-                  const on = selected.has(r.publicId);
-                  return (
-                    <label
-                      key={r.publicId}
-                      className={`flex cursor-pointer items-center gap-3 rounded-md border p-2.5 text-sm transition-colors ${on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}
-                    >
-                      <Checkbox checked={on} onCheckedChange={() => toggle(r.publicId)} />
-                      <span className="truncate">{r.name}</span>
-                    </label>
-                  );
-                })}
               </div>
-            </div>
+            </FieldSection>
           </div>
         )}
 
@@ -196,9 +186,9 @@ export function ExportReportsDialog({
             <X />
             {t("Cancel")}
           </Button>
-          <Button onClick={runExport} disabled={busy || noneSaved || chosen.length === 0}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download />}
-            {busy ? t("Exporting…") : t("Export")}
+          <Button onClick={runExport} loading={busy} disabled={noneSaved || chosen.length === 0}>
+            <Download />
+            {t("Export")}
           </Button>
         </FormDialogFooter>
       </FormDialogShell>

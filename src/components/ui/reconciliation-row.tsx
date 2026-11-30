@@ -124,7 +124,7 @@ export function ReconciliationTriple({
 }) {
   return (
     <div
-      className={cn("grid grid-cols-1 gap-3 text-sm sm:grid-cols-3", className)}
+      className={cn("grid grid-cols-3 gap-3 text-sm", className)}
     >
       <div>
         <p className="korvin-eyebrow">{t("Declared")}</p>

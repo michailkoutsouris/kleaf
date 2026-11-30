@@ -1,43 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  CalendarGlyph,
-  CalendarCheck,
-  Car,
-  ChevronRight,
-  Edit,
-  Fuel,
-  Gauge,
-  Hash,
-  Key,
-  Palette,
-  ShieldCheck,
-  Tag,
-  UserRound,
-  Wrench,
-  type LucideIcon,
-} from "@/components/ui/phosphor-icons";
+import { ArrowLeft, CalendarGlyph, Car, Gauge, Pencil, ShieldCheck, Wrench } from "@/components/ui/phosphor-icons";
 
-import {
-  OPERATION_PAGE_ACCENTS,
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DotGrid } from "@/components/ui/metric-charts";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { SectionHeader } from "@/components/ui/section-header";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
+import { PageSection } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatNumber } from "@/lib/formats";
+import { businessDate, businessToday, formatNumber, formatTimeAgo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import type { Customer } from "@/lib/storage";
 import type {
   RentalAgreementRecord,
@@ -57,6 +33,7 @@ import CloseRentalDialog from "@/components/vehicles/CloseRentalDialog";
 import VehicleSalesListingsTable from "@/components/vehicles/VehicleSalesListingsTable";
 import VehicleSalesListingDialog from "@/components/vehicles/VehicleSalesListingDialog";
 import MarkSoldDialog from "@/components/vehicles/MarkSoldDialog";
+import { VehicleColorSwatch } from "@/components/vehicles/VehicleColorSwatch";
 import {
   VEHICLE_FUEL_LABELS,
   VEHICLE_OWNERSHIP_LABELS,
@@ -89,76 +66,8 @@ type VehiclesPageData = {
   }>;
 };
 
-const COLOR_SWATCH_CLASSES: Record<string, string> = {
-  black: "bg-zinc-950",
-  white: "bg-white",
-  silver: "bg-slate-300",
-  gray: "bg-zinc-500",
-  grey: "bg-zinc-500",
-  blue: "bg-blue-600",
-  red: "bg-red-600",
-  green: "bg-emerald-600",
-  yellow: "bg-yellow-400",
-  orange: "bg-orange-500",
-  brown: "bg-amber-900",
-};
-
-const getColorSwatchClass = (color?: string) => {
-  if (!color) return "bg-muted";
-  return COLOR_SWATCH_CLASSES[color.trim().toLowerCase()] ?? "bg-muted";
-};
-
-const BrandBadge = ({ make }: { make?: string }) => {
-  const label = make?.trim() || "—";
-  const initials = label === "—" ? "—" : label.slice(0, 2).toUpperCase();
-
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-sm font-semibold tracking-wide text-foreground">
-        {initials}
-      </div>
-      <div className="min-w-0">
-        <div className="text-xs uppercase tracking-wide text-muted-foreground">
-          {t("Make")}
-        </div>
-        <div className="truncate text-sm font-semibold">{label}</div>
-      </div>
-    </div>
-  );
-};
-
-const LicensePlate = ({ value }: { value?: string }) => (
-  <span className="inline-flex min-h-8 items-center overflow-hidden rounded border border-foreground/70 bg-background text-sm font-semibold uppercase tracking-[0.12em] text-foreground shadow-sm">
-    <span className="flex h-8 items-center bg-primary px-1.5 text-[0.56rem] font-bold tracking-normal text-primary-foreground">
-      GR
-    </span>
-    <span className="px-3 font-mono">{value || "—"}</span>
-  </span>
-);
-
-const VehicleInfoItem = ({
-  icon: Icon,
-  label,
-  value,
-  children,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value?: React.ReactNode;
-  children?: React.ReactNode;
-}) => (
-  <div className="flex min-w-0 items-start gap-3 rounded-md border border-border bg-card/70 p-3">
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-muted-foreground">
-      <Icon className="h-4 w-4" />
-    </div>
-    <div className="min-w-0 space-y-1">
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">
-        {label}
-      </div>
-      <div className="min-w-0 text-sm font-medium">{children ?? value ?? "—"}</div>
-    </div>
-  </div>
-);
+// A repair order that is finished with: the rest are open.
+const CLOSED_REPAIR_STATUSES: string[] = ["completed", "invoiced", "cancelled"];
 
 const VehicleDetailPage = () => {
   const { vehicleId } = useParams<{ vehicleId: string }>();
@@ -168,423 +77,381 @@ const VehicleDetailPage = () => {
     document.title = `LM Korvin - ${t("Vehicle")}`;
   }, []);
 
-  const { data: pageData, isPending: isInitialLoading } = useRpcQuery(
-    api.pageData.getVehiclesPageData,
-    {},
-  );
+  const { data: pageData, isPending, error, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, {});
   const data = pageData as VehiclesPageData | undefined;
 
-  const vehicle = useMemo(
-    () =>
-      data?.vehicles.find((candidate) => candidate.publicId === vehicleId),
+  const vehicle = useMemo(() => data?.vehicles.find((candidate) => candidate.publicId === vehicleId), [data, vehicleId]);
+  const linkedRepairOrders = useMemo(
+    () => (data?.repairOrders ?? []).filter((order) => order.vehiclePublicId === vehicleId),
     [data, vehicleId],
   );
-
-  const linkedRepairOrders = useMemo(
-    () =>
-      (data?.repairOrders ?? []).filter(
-        (order) => order.vehiclePublicId === vehicleId,
-      ),
-    [data, vehicleId],
+  const openRepairOrders = useMemo(
+    () => linkedRepairOrders.filter((order) => !CLOSED_REPAIR_STATUSES.includes(order.status)).length,
+    [linkedRepairOrders],
   );
   const linkedAppointments = useMemo(
-    () =>
-      (data?.appointments ?? []).filter(
-        (appointment) => appointment.vehiclePublicId === vehicleId,
-      ),
+    () => (data?.appointments ?? []).filter((appointment) => appointment.vehiclePublicId === vehicleId),
     [data, vehicleId],
   );
+  const upcomingAppointments = linkedAppointments.filter(
+    (appointment) =>
+      (appointment.status === "scheduled" || appointment.status === "confirmed") &&
+      Date.parse(appointment.scheduledStart) >= Date.now(),
+  ).length;
   const linkedListings = useMemo(
-    () =>
-      (data?.listings ?? []).filter(
-        (listing) => listing.vehiclePublicId === vehicleId,
-      ),
+    () => (data?.listings ?? []).filter((listing) => listing.vehiclePublicId === vehicleId),
     [data, vehicleId],
   );
   const linkedRentals = useMemo(
-    () =>
-      (data?.rentals ?? []).filter(
-        (rental) => rental.vehiclePublicId === vehicleId,
-      ),
+    () => (data?.rentals ?? []).filter((rental) => rental.vehiclePublicId === vehicleId),
     [data, vehicleId],
   );
-  const owner = useMemo(() => {
-    if (!vehicle?.customerPublicId) return undefined;
-    return data?.customers.find(
-      (customer) => customer.id === vehicle.customerPublicId,
-    );
-  }, [data, vehicle]);
+  const owner = useMemo(
+    () => (vehicle?.customerPublicId ? data?.customers.find((customer) => customer.id === vehicle.customerPublicId) : undefined),
+    [data, vehicle],
+  );
 
-  // Dialog state
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
   const [repairDialogOpen, setRepairDialogOpen] = useState(false);
-  const [editingRepairOrder, setEditingRepairOrder] =
-    useState<RepairOrderRecord>();
+  const [editingRepairOrder, setEditingRepairOrder] = useState<RepairOrderRecord>();
   const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false);
-  const [editingAppointment, setEditingAppointment] =
-    useState<ServiceAppointmentRecord>();
+  const [editingAppointment, setEditingAppointment] = useState<ServiceAppointmentRecord>();
   const [listingDialogOpen, setListingDialogOpen] = useState(false);
-  const [editingListing, setEditingListing] =
-    useState<VehicleSalesListingRecord>();
-  const [markSoldListing, setMarkSoldListing] =
-    useState<VehicleSalesListingRecord | null>(null);
+  const [editingListing, setEditingListing] = useState<VehicleSalesListingRecord>();
+  const [markSoldListing, setMarkSoldListing] = useState<VehicleSalesListingRecord | null>(null);
   const [rentalDialogOpen, setRentalDialogOpen] = useState(false);
   const [editingRental, setEditingRental] = useState<RentalAgreementRecord>();
-  const [closingRental, setClosingRental] =
-    useState<RentalAgreementRecord | null>(null);
+  const [closingRental, setClosingRental] = useState<RentalAgreementRecord | null>(null);
 
-  const breadcrumb = (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      <Link
-        to="/operations"
-        className="transition-colors hover:text-foreground"
-      >
-        {t("Operations")}
-      </Link>
-      <ChevronRight className="h-4 w-4" />
-      <Link
-        to="/operations/vehicles"
-        className="transition-colors hover:text-foreground"
-      >
-        {t("Vehicles")}
-      </Link>
-      {vehicle ? (
-        <>
-          <ChevronRight className="h-4 w-4" />
-          <span className="text-foreground">
-            {formatVehicleHeadline(vehicle) || vehicle.publicId}
-          </span>
-        </>
-      ) : null}
-    </div>
+  const headline = vehicle ? formatVehicleHeadline(vehicle) || vehicle.publicId : "";
+
+  // Two levels (DESIGN.md, "Detail page"): the module, then the record.
+  const breadcrumbs = (
+    <Breadcrumbs
+      items={[{ label: t("Vehicles"), to: "/operations/vehicles" }, ...(vehicle ? [{ label: headline }] : [])]}
+    />
   );
 
   useSetPageActions(
     vehicle ? (
       <Button onClick={() => setVehicleDialogOpen(true)}>
-        <Edit className="h-4 w-4" />
+        <Pencil className="h-4 w-4" />
         {t("Edit Vehicle")}
       </Button>
     ) : null,
   );
 
+  const backToList = (
+    <Button onClick={() => navigate("/operations/vehicles")}>
+      <ArrowLeft className="h-4 w-4" />
+      {t("Back to Vehicles")}
+    </Button>
+  );
 
-  if (isInitialLoading || !data) {
+  if (!vehicle) {
+    const missing = data !== undefined;
     return (
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.vehicles}
-        title={t("Vehicle")}
-        showInitialSkeleton
-        initialSkeleton={
-          <ServicePageInitialSkeleton metricsCount={3} />
-        }
+        title={t("Vehicles")}
+        breadcrumbs={breadcrumbs}
+        showInitialSkeleton={isPending}
+        showFatalError={missing || Boolean(error)}
+        onRetry={missing ? undefined : () => void refetch()}
+        fatalErrorTitle={missing ? t("Vehicle not found") : undefined}
+        fatalErrorDescription={missing ? t("This vehicle may have been deleted.") : undefined}
+        fatalErrorAction={missing ? backToList : undefined}
       />
     );
   }
 
-  if (!vehicle) {
-    return (
-      <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.vehicles}
-        title={t("Vehicle not found")}
-        description={t("This vehicle may have been deleted.")}
-      >
-        <Button variant="outline" onClick={() => navigate("/operations/vehicles")}>
-          <ArrowLeft className="h-4 w-4" />
-          {t("Back to Vehicles")}
-        </Button>
-      </ServicePageShell>
-    );
-  }
+  const notRecorded = <span className="font-normal text-muted-foreground">{t("Not recorded")}</span>;
+  const date = (value?: string | null) => (value ? formatVehicleDate(value) : notRecorded);
+  const sold = vehicle.ownership === "dealer_stock";
+  const rented = vehicle.ownership === "rental_fleet";
 
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.vehicles}
-        breadcrumbs={breadcrumb}
-        kicker={translateLabel(VEHICLE_OWNERSHIP_LABELS, vehicle.ownership)}
-        title={formatVehicleHeadline(vehicle) || vehicle.publicId}
+        breadcrumbs={breadcrumbs}
+        media={
+          <div className="flex size-12 items-center justify-center rounded-lg border border-border bg-secondary text-muted-foreground">
+            <Car className="h-6 w-6" />
+          </div>
+        }
+        title={
+          <span className="inline-flex flex-wrap items-center gap-2.5">
+            <span>{headline}</span>
+            <Badge variant="secondary" icon={null}>
+              {translateLabel(VEHICLE_OWNERSHIP_LABELS, vehicle.ownership)}
+            </Badge>
+          </span>
+        }
         description={
-          [vehicle.licensePlate, vehicle.vin]
-            .filter(Boolean)
-            .join(" · ") || undefined
+          <DetailFacts
+            items={[
+              { label: t("Code"), value: <span className="font-mono tabular-nums">{vehicle.publicId}</span> },
+              ...(vehicle.licensePlate
+                ? [{ label: t("License Plate"), value: <span className="font-mono">{vehicle.licensePlate}</span> }]
+                : []),
+              ...(vehicle.vin ? [{ label: t("VIN"), value: <span className="font-mono">{vehicle.vin}</span> }] : []),
+              ...(owner
+                ? [
+                    {
+                      label: t("Customer"),
+                      value: (
+                        <Link to={`/operations/customers/customer/${owner.id}`} className="text-primary hover:underline">
+                          {owner.full_name}
+                        </Link>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
         }
         metrics={
-          <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-              <MetricTile
-                title={t("Mileage")}
-                value={
-                  typeof vehicle.mileage === "number" ? (
-                    <span className="font-mono tabular-nums">
-                      {formatNumber(vehicle.mileage)}
-                    </span>
-                  ) : (
-                    "—"
-                  )
-                }
-                icon={Gauge}
-              />
-              <MetricTile
-                title={t("Repair Orders")}
-                value={
-                  <span className="font-mono tabular-nums">
-                    {linkedRepairOrders.length}
+          <div className="korvin-metric-grid">
+            <MetricTile
+              variant="status"
+              title={t("Mileage")}
+              value={
+                <span className="font-mono tabular-nums">
+                  {typeof vehicle.mileage === "number" ? formatNumber(vehicle.mileage) : "—"}
+                </span>
+              }
+              icon={Gauge}
+            />
+            <MetricTile
+              title={t("Repair Orders")}
+              value={<span className="font-mono tabular-nums">{linkedRepairOrders.length}</span>}
+              hint={`${t("Open")} ${formatNumber(openRepairOrders)}`}
+              chart={<DotGrid filled={openRepairOrders} total={linkedRepairOrders.length} />}
+              icon={Wrench}
+            />
+            <MetricTile
+              title={t("Appointments")}
+              value={<span className="font-mono tabular-nums">{linkedAppointments.length}</span>}
+              hint={`${t("Upcoming")} ${formatNumber(upcomingAppointments)}`}
+              chart={<DotGrid filled={upcomingAppointments} total={linkedAppointments.length} />}
+              icon={CalendarGlyph}
+            />
+            <MetricTile
+              variant="status"
+              title={t("Next Service Due")}
+              value={
+                <span className="font-mono tabular-nums">
+                  {vehicle.nextServiceDueDate ? formatVehicleDate(vehicle.nextServiceDueDate) : "—"}
+                </span>
+              }
+              hint={
+                vehicle.nextServiceDueDate ? (
+                  // Overdue is the one state here that needs a colour.
+                  <span className={businessDate(vehicle.nextServiceDueDate) < businessToday() ? "text-destructive" : undefined}>
+                    {formatTimeAgo(vehicle.nextServiceDueDate)}
                   </span>
-                }
-                icon={Wrench}
-              />
-              <MetricTile
-                title={t("Appointments")}
-                value={
-                  <span className="font-mono tabular-nums">
-                    {linkedAppointments.length}
-                  </span>
-                }
-                icon={CalendarGlyph}
-              />
-              <MetricTile
-                title={t("Next Service Due")}
-                value={
-                  vehicle.nextServiceDueDate ? (
-                    formatVehicleDate(vehicle.nextServiceDueDate)
-                  ) : (
-                    "—"
-                  )
-                }
-                icon={Key}
-              />
-            </div>
-
-            <div className="rounded-md border border-border bg-card/60 p-4">
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                <div className="rounded-md border border-border bg-card/70 p-3">
-                  <BrandBadge make={vehicle.make} />
-                </div>
-                <VehicleInfoItem icon={Car} label={t("Model")}>
-                  <span>{vehicle.model || "—"}</span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={CalendarCheck} label={t("Year")}>
-                  <span>{vehicle.year ?? "—"}</span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={Hash} label={t("License Plate")}>
-                  <LicensePlate value={vehicle.licensePlate} />
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={Palette} label={t("Color")}>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "h-3.5 w-3.5 rounded-full border border-border",
-                        getColorSwatchClass(vehicle.color),
-                      )}
-                    />
-                    {vehicle.color || "—"}
-                  </span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={Fuel} label={t("Fuel Type")}>
-                  <span>
-                    {vehicle.fuelType
-                      ? translateLabel(VEHICLE_FUEL_LABELS, vehicle.fuelType)
-                      : "—"}
-                  </span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={Wrench} label={t("Transmission")}>
-                  <span>
-                    {vehicle.transmission
-                      ? translateLabel(
-                          VEHICLE_TRANSMISSION_LABELS,
-                          vehicle.transmission,
-                        )
-                      : "—"}
-                  </span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={Gauge} label={t("Engine Size (cc)")}>
-                  <span>{vehicle.engineSizeCc ?? "—"}</span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={Gauge} label={t("Engine Power (kW)")}>
-                  <span>{vehicle.enginePowerKw ?? "—"}</span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={CalendarCheck} label={t("First Registration")}>
-                  <span>
-                    {vehicle.firstRegistrationDate
-                      ? formatVehicleDate(vehicle.firstRegistrationDate)
-                      : "—"}
-                  </span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={ShieldCheck} label={t("MOT / KTEO Due")}>
-                  <span>
-                    {vehicle.motDueDate
-                      ? formatVehicleDate(vehicle.motDueDate)
-                      : "—"}
-                  </span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={ShieldCheck} label={t("Insurance Expiry")}>
-                  <span>
-                    {vehicle.insuranceExpiryDate
-                      ? formatVehicleDate(vehicle.insuranceExpiryDate)
-                      : "—"}
-                  </span>
-                </VehicleInfoItem>
-                <VehicleInfoItem icon={UserRound} label={t("Customer")}>
-                  {owner ? (
-                    <Link
-                      to={`/operations/customers/customer/${owner.id}`}
-                      className="transition-colors hover:text-primary hover:underline"
-                    >
-                      {owner.full_name}
-                    </Link>
-                  ) : (
-                    "—"
-                  )}
-                </VehicleInfoItem>
-                {vehicle.vin ? (
-                  <VehicleInfoItem icon={Hash} label={t("VIN")}>
-                    <span className="font-mono text-xs">{vehicle.vin}</span>
-                  </VehicleInfoItem>
-                ) : null}
-                {vehicle.notes ? (
-                  <VehicleInfoItem icon={Tag} label={t("Notes")}>
-                    <span>{vehicle.notes}</span>
-                  </VehicleInfoItem>
-                ) : null}
-              </div>
-            </div>
+                ) : undefined
+              }
+              icon={ShieldCheck}
+            />
           </div>
         }
       >
-        <div className="mt-6 space-y-4 section-change">
-          <Tabs defaultValue="service-history" className="space-y-4">
-            <TabsList macroKeys>
-              <TabsTrigger value="service-history">
-                {t("Repair Orders")} ({linkedRepairOrders.length})
-              </TabsTrigger>
-              <TabsTrigger value="appointments">
-                {t("Appointments")} ({linkedAppointments.length})
-              </TabsTrigger>
-              {vehicle.ownership === "dealer_stock" ||
-              vehicle.ownership === "rental_fleet" ? (
-                <TabsTrigger value="invoicing">
-                  {t("Invoicing")} ({linkedListings.length + linkedRentals.length})
-                </TabsTrigger>
-              ) : null}
-            </TabsList>
+        <div className="flex flex-col gap-[var(--section-gap)]">
+          <PageSection title={t("Repair Orders")}>
+            <RepairOrdersTable
+              related
+              emptyLabel={t("No repair orders for this vehicle yet.")}
+              repairOrders={linkedRepairOrders}
+              vehicles={[vehicle]}
+              onEdit={(order) => {
+                setEditingRepairOrder(order);
+                setRepairDialogOpen(true);
+              }}
+            />
+          </PageSection>
 
-            <TabsContent value="service-history" className="space-y-4">
-              <SectionHeader className="pt-1" title={t("Workshop jobs")} />
-              <RepairOrdersTable
-                repairOrders={linkedRepairOrders}
+          <PageSection title={t("Appointments")}>
+            <AppointmentsTable
+              related
+              emptyLabel={t("No appointments for this vehicle yet.")}
+              appointments={linkedAppointments}
+              vehicles={[vehicle]}
+              onEdit={(appointment) => {
+                setEditingAppointment(appointment);
+                setAppointmentDialogOpen(true);
+              }}
+            />
+          </PageSection>
+
+          {sold ? (
+            <PageSection title={t("Sales Listings")}>
+              <VehicleSalesListingsTable
+                related
+                emptyLabel={t("This vehicle has not been listed for sale.")}
+                listings={linkedListings}
                 vehicles={[vehicle]}
-                onEdit={(order) => {
-                  setEditingRepairOrder(order);
-                  setRepairDialogOpen(true);
+                onEdit={(listing) => {
+                  setEditingListing(listing);
+                  setListingDialogOpen(true);
                 }}
+                onMarkSold={(listing) => setMarkSoldListing(listing)}
               />
-            </TabsContent>
-            <TabsContent value="appointments" className="space-y-4">
-              <SectionHeader className="pt-1" title={t("Service bookings")} />
-              <AppointmentsTable
-                appointments={linkedAppointments}
+            </PageSection>
+          ) : null}
+
+          {rented ? (
+            <PageSection title={t("Rental Agreements")}>
+              <RentalAgreementsTable
+                related
+                emptyLabel={t("This vehicle has not been rented out yet.")}
+                rentals={linkedRentals}
                 vehicles={[vehicle]}
-                onEdit={(appointment) => {
-                  setEditingAppointment(appointment);
-                  setAppointmentDialogOpen(true);
+                customers={data?.customers ?? []}
+                onEdit={(rental) => {
+                  setEditingRental(rental);
+                  setRentalDialogOpen(true);
                 }}
+                onClose={(rental) => setClosingRental(rental)}
               />
-            </TabsContent>
-            {vehicle.ownership === "dealer_stock" ||
-            vehicle.ownership === "rental_fleet" ? (
-              <TabsContent value="invoicing" className="space-y-4">
-                <SectionHeader className="pt-1" title={t("Issued documents")} />
-                {vehicle.ownership === "dealer_stock" ? (
-                  <VehicleSalesListingsTable
-                    listings={linkedListings}
-                    vehicles={[vehicle]}
-                    onEdit={(listing) => {
-                      setEditingListing(listing);
-                      setListingDialogOpen(true);
-                    }}
-                    onMarkSold={(listing) => setMarkSoldListing(listing)}
-                  />
-                ) : null}
-                {vehicle.ownership === "rental_fleet" ? (
-                  <RentalAgreementsTable
-                    rentals={linkedRentals}
-                    vehicles={[vehicle]}
-                    customers={data.customers}
-                    onEdit={(rental) => {
-                      setEditingRental(rental);
-                      setRentalDialogOpen(true);
-                    }}
-                    onClose={(rental) => setClosingRental(rental)}
-                  />
-                ) : null}
-              </TabsContent>
-            ) : null}
-          </Tabs>
+            </PageSection>
+          ) : null}
+
+          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("Vehicle details")}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <FactList
+                  items={[
+                    { label: t("Make"), value: vehicle.make || notRecorded },
+                    { label: t("Model"), value: vehicle.model || notRecorded },
+                    { label: t("Year"), value: vehicle.year ?? notRecorded },
+                    {
+                      label: t("Color"),
+                      value: vehicle.color ? (
+                        <span className="inline-flex items-center gap-2">
+                          <VehicleColorSwatch color={vehicle.color} />
+                          {t(vehicle.color)}
+                        </span>
+                      ) : (
+                        notRecorded
+                      ),
+                    },
+                  ]}
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("Engine")}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <FactList
+                  items={[
+                    {
+                      label: t("Fuel Type"),
+                      value: vehicle.fuelType ? translateLabel(VEHICLE_FUEL_LABELS, vehicle.fuelType) : notRecorded,
+                    },
+                    {
+                      label: t("Transmission"),
+                      value: vehicle.transmission
+                        ? translateLabel(VEHICLE_TRANSMISSION_LABELS, vehicle.transmission)
+                        : notRecorded,
+                    },
+                    { label: t("Engine Size (cc)"), value: vehicle.engineSizeCc ?? notRecorded },
+                    { label: t("Engine Power (kW)"), value: vehicle.enginePowerKw ?? notRecorded },
+                  ]}
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("Registration")}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <FactList
+                  items={[
+                    { label: t("First Registration"), value: date(vehicle.firstRegistrationDate) },
+                    { label: t("MOT / KTEO Due"), value: date(vehicle.motDueDate) },
+                    { label: t("Insurance Expiry"), value: date(vehicle.insuranceExpiryDate) },
+                  ]}
+                />
+              </CardContent>
+            </Card>
+          </section>
+
+          {vehicle.notes ? (
+            <PageSection title={t("Notes")}>
+              <Card>
+                <CardContent className="whitespace-pre-wrap pt-4 text-sm">{vehicle.notes}</CardContent>
+              </Card>
+            </PageSection>
+          ) : null}
         </div>
       </ServicePageShell>
 
-      <>
-        <VehicleDialog
-          open={vehicleDialogOpen}
-          onClose={() => setVehicleDialogOpen(false)}
-          vehicle={vehicle}
-          customers={data.customers}
-        />
-        <RepairOrderDialog
-          open={repairDialogOpen}
-          onClose={() => {
-            setRepairDialogOpen(false);
-            setEditingRepairOrder(undefined);
-          }}
-          repairOrder={editingRepairOrder}
-          vehicles={data.vehicles}
-          customers={data.customers}
-          productsServices={data.productsServices}
-          inventoryItems={data.inventoryItems}
-        />
-        <AppointmentDialog
-          open={appointmentDialogOpen}
-          onClose={() => {
-            setAppointmentDialogOpen(false);
-            setEditingAppointment(undefined);
-          }}
-          appointment={editingAppointment}
-          vehicles={data.vehicles}
-          customers={data.customers}
-        />
-        <VehicleSalesListingDialog
-          open={listingDialogOpen}
-          onClose={() => {
-            setListingDialogOpen(false);
-            setEditingListing(undefined);
-          }}
-          listing={editingListing}
-          vehicles={data.vehicles}
-          customers={data.customers}
-        />
-        <MarkSoldDialog
-          open={Boolean(markSoldListing)}
-          onClose={() => setMarkSoldListing(null)}
-          listing={markSoldListing}
-          customers={data.customers}
-        />
-        <RentalAgreementDialog
-          open={rentalDialogOpen}
-          onClose={() => {
-            setRentalDialogOpen(false);
-            setEditingRental(undefined);
-          }}
-          rental={editingRental}
-          vehicles={data.vehicles}
-          customers={data.customers}
-        />
-        <CloseRentalDialog
-          open={Boolean(closingRental)}
-          onClose={() => setClosingRental(null)}
-          rental={closingRental}
-        />
-      </>
+      <VehicleDialog
+        open={vehicleDialogOpen}
+        onClose={() => setVehicleDialogOpen(false)}
+        vehicle={vehicle}
+        customers={data?.customers ?? []}
+      />
+      {data ? (
+        <>
+          <RepairOrderDialog
+            open={repairDialogOpen}
+            onClose={() => {
+              setRepairDialogOpen(false);
+              setEditingRepairOrder(undefined);
+            }}
+            repairOrder={editingRepairOrder}
+            vehicles={data.vehicles}
+            customers={data.customers}
+            productsServices={data.productsServices}
+            inventoryItems={data.inventoryItems}
+          />
+          <AppointmentDialog
+            open={appointmentDialogOpen}
+            onClose={() => {
+              setAppointmentDialogOpen(false);
+              setEditingAppointment(undefined);
+            }}
+            appointment={editingAppointment}
+            vehicles={data.vehicles}
+            customers={data.customers}
+          />
+          <VehicleSalesListingDialog
+            open={listingDialogOpen}
+            onClose={() => {
+              setListingDialogOpen(false);
+              setEditingListing(undefined);
+            }}
+            listing={editingListing}
+            vehicles={data.vehicles}
+            customers={data.customers}
+          />
+          <MarkSoldDialog
+            open={Boolean(markSoldListing)}
+            onClose={() => setMarkSoldListing(null)}
+            listing={markSoldListing}
+            customers={data.customers}
+          />
+          <RentalAgreementDialog
+            open={rentalDialogOpen}
+            onClose={() => {
+              setRentalDialogOpen(false);
+              setEditingRental(undefined);
+            }}
+            rental={editingRental}
+            vehicles={data.vehicles}
+            customers={data.customers}
+          />
+          <CloseRentalDialog open={Boolean(closingRental)} onClose={() => setClosingRental(null)} rental={closingRental} />
+        </>
+      ) : null}
     </>
   );
 };

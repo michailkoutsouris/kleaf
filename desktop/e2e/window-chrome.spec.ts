@@ -1,0 +1,140 @@
+// The window has no native frame on any OS: the sidebar's head and the page
+// panel's head (and the gate's logo bar) are its title bar. macOS keeps its
+// traffic lights; elsewhere the window draws minimise, maximise and close
+// top-right and offers the application menu. KORVIN_WINDOW_CONTROLS=custom
+// draws those on macOS too, so they are tested wherever the suite runs.
+import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { join } from "node:path";
+
+import { createBusinessFile, launch, unlock, workspace } from "./app";
+
+let space: Awaited<ReturnType<typeof workspace>>;
+let app: ElectronApplication | undefined;
+
+test.beforeEach(async () => {
+  space = await workspace();
+});
+test.afterEach(async () => {
+  await app?.close().catch(() => undefined);
+  app = undefined;
+  await space.cleanup();
+});
+
+const windowInfo = (application: ElectronApplication) =>
+  application.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows()[0];
+    return {
+      window: win.getBounds(),
+      content: win.getContentBounds(),
+      maximized: win.isMaximized(),
+      minimized: win.isMinimized(),
+      resizable: win.isResizable(),
+    };
+  });
+
+/** The CSS app-region of the element matching `selector`, which is what makes a bar drag the window. */
+const appRegion = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((element) => getComputedStyle(element).getPropertyValue("-webkit-app-region"));
+
+test("the window is frameless: the page fills it, the bars drag it and their controls do not", async () => {
+  let page: Page;
+  ({ app, page } = await launch(space.userData));
+  const info = await windowInfo(app);
+  // No title bar and no borders of the OS's own: the content is the whole window.
+  expect(info.content).toEqual(info.window);
+  expect(info.resizable).toBe(true);
+
+  // The gate's logo bar is the title bar of a locked window.
+  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  expect(await appRegion(page, ".korvin-gate-bar")).toBe("drag");
+
+  await createBusinessFile(app, page, join(space.dir, "Frameless.korvin"));
+  expect(await appRegion(page, "header")).toBe("drag");
+  expect(await appRegion(page, "[data-sidebar-section=brand]")).toBe("drag");
+  // The sidebar's fold button sits in its head, beside the logo, and takes its own clicks.
+  expect(await appRegion(page, "[data-sidebar-section=brand] [data-sidebar-toggle]")).toBe("no-drag");
+  // The window never gets narrower or shorter than the shell with its sidebar open needs.
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getMinimumSize())).toEqual([1024, 680]);
+
+  // Hidden, the sidebar leaves nothing behind; the button that shows it again leads the page head's row.
+  await page.locator("[data-sidebar-section=brand] [data-sidebar-toggle]").click();
+  await expect(page.locator("[data-desktop-sidebar]")).toBeHidden();
+  const expand = page.locator("header").getByRole("button", { name: "Expand sidebar" });
+  await expect(expand).toBeFocused();
+  expect(await appRegion(page, "header [data-sidebar-toggle]")).toBe("no-drag");
+  if (process.platform === "darwin") {
+    // It sits after the traffic lights (16px in, three 14px lights 8px apart), never under them.
+    expect((await expand.boundingBox())!.x).toBeGreaterThanOrEqual(16 + 3 * 14 + 2 * 8);
+  }
+  await expand.click();
+  await expect(page.locator("[data-desktop-sidebar]")).toBeVisible();
+  await expect(page.locator("header [data-sidebar-toggle]")).toHaveCount(0);
+
+  if (process.platform === "darwin") {
+    // macOS draws the window buttons (its traffic lights) and keeps the menu bar.
+    await expect(page.locator("[data-window-controls]")).toHaveCount(0);
+  } else {
+    await expect(page.getByRole("button", { name: "Close window" })).toBeVisible();
+  }
+
+  // A dialog over the bar must take its own clicks, not drag the window.
+  await page.goto("app://korvin/operations/customers");
+  await page.getByRole("button", { name: "Add Customer" }).first().click();
+  await expect(page.getByRole("dialog", { name: "Add Customer" })).toBeVisible();
+  expect(await appRegion(page, "[role=dialog]")).toBe("no-drag");
+  expect(await appRegion(page, ".korvin-overlay")).toBe("no-drag");
+});
+
+test("the window's own buttons minimise, maximise, restore and close the window, and its menu runs the application menu", async () => {
+  // Minimising needs a window on screen that may take the foreground: run with KORVIN_FOREGROUND=1.
+  test.skip(process.env.KORVIN_FOREGROUND !== "1", "needs a foreground window (KORVIN_FOREGROUND=1)");
+  let page: Page;
+  ({ app, page } = await launch(space.userData, { KORVIN_WINDOW_CONTROLS: "custom" }));
+  const running = app;
+  expect((await windowInfo(running)).content).toEqual((await windowInfo(running)).window);
+
+  // On the gate, before any business file is open.
+  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  await page.getByRole("button", { name: "Maximize" }).click();
+  await expect.poll(async () => (await windowInfo(running)).maximized).toBe(true);
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect.poll(async () => (await windowInfo(running)).maximized).toBe(false);
+  await expect(page.getByRole("button", { name: "Maximize" })).toBeVisible();
+
+  await createBusinessFile(running, page, join(space.dir, "Own Controls.korvin"));
+
+  // In the shell: the same buttons, top-right over the page panel, each with a name.
+  const controls = page.locator("[data-window-controls]");
+  await expect(controls.getByRole("button")).toHaveCount(4);
+  for (const name of ["Application menu", "Minimize", "Maximize", "Close window"]) {
+    await expect(controls.getByRole("button", { name })).toBeVisible();
+  }
+
+  await controls.getByRole("button", { name: "Minimize" }).click();
+  await expect.poll(async () => (await windowInfo(running)).minimized).toBe(true);
+  await running.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].restore());
+  await expect.poll(async () => (await windowInfo(running)).minimized).toBe(false);
+
+  // The menu button stands in for the menu bar a frameless window has no room for.
+  await controls.getByRole("button", { name: "Application menu" }).click();
+  for (const name of ["New Window", "Open Business File…", "Lock", "Zoom In", "Zoom Out", "Actual Size", "Toggle Full Screen", "Quit"]) {
+    await expect(page.getByRole("menuitem", { name: new RegExp(`^${name}`) })).toBeVisible();
+  }
+  // The view menu's role items act on this window's page.
+  const zoom = () => running.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getZoomLevel());
+  await page.getByRole("menuitem", { name: /^Zoom In/ }).click();
+  await expect.poll(zoom).toBeGreaterThan(0);
+  await controls.getByRole("button", { name: "Application menu" }).click();
+  await page.getByRole("menuitem", { name: /^Actual Size/ }).click();
+  await expect.poll(zoom).toBe(0);
+  await controls.getByRole("button", { name: "Application menu" }).click();
+  await page.getByRole("menuitem", { name: /^Lock/ }).click();
+  await unlock(page);
+  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+
+  // Close: the last window closing quits the app.
+  const closed = new Promise<void>((resolve) => running.on("close", () => resolve()));
+  await controls.getByRole("button", { name: "Close window" }).click();
+  await closed;
+  app = undefined;
+});

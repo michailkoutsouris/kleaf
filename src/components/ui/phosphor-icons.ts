@@ -104,6 +104,8 @@ export { LockSimpleIcon as LockSimple } from "@phosphor-icons/react/dist/csr/Loc
 export { LockOpenIcon as Unlock } from "@phosphor-icons/react/dist/csr/LockOpen";
 export { MailboxIcon as Mailbox } from "@phosphor-icons/react/dist/csr/Mailbox";
 export { MagnifyingGlassIcon as Search, MagnifyingGlassIcon as SearchIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+export { MagnifyingGlassMinusIcon as ZoomOut } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
+export { MagnifyingGlassPlusIcon as ZoomIn } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
 export { MapPinIcon as MapPin, MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
 export { MinusIcon as Minus, MinusIcon } from "@phosphor-icons/react/dist/csr/Minus";
 export { MoneyIcon as Banknote } from "@phosphor-icons/react/dist/csr/Money";

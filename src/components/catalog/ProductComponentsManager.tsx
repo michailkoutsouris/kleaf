@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState, LoadingState } from "@/components/ui/state";
+import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
+import { FactList } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/state";
 import {
   Table,
   TableBody,
@@ -15,7 +17,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,16 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Plus,
-  Trash2,
-  Calculator,
-  AlertTriangle,
-  RefreshCw,
-  Info,
-  X,
-} from "@/components/ui/phosphor-icons";
-import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { Trash2, RefreshCw, X } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { formatUnitLabel } from "@/lib/unit-options";
@@ -279,33 +271,27 @@ const ProductComponentsManager = ({
 
   if (isLoading) {
     return (
-      <LoadingState density="compact" className="py-8" label={t("Loading...")} />
+      <div className="space-y-2" aria-busy="true">
+        <Skeleton className="h-[var(--control-h)] w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
     );
   }
 
-  return (
-    <div className="space-y-4">
-      {/* Info Banner */}
-      <Card className="border-border-strong bg-secondary/70">
-        <CardContent className="py-3">
-          <div className="flex items-start gap-3">
-            <Info className="mt-0.5 h-5 w-5 text-primary" />
-            <div className="text-sm text-foreground">
-              <p className="font-medium">{t("Bill of Materials (BOM)")}</p>
-              <p className="text-muted-foreground">
-                {t(
-                  "Link inventory items as components of this product to track material costs and calculate profit margins."
-                )}
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+  const grossProfit = product.defaultPrice - totalComponentCost;
 
-      {/* Add Component Search */}
-      <div className="space-y-2">
-        <Label>{t("Add Component")}</Label>
+  return (
+    // The fields here save on their own: Enter must not reach the dialog's Save.
+    <div
+      className="space-y-4"
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.stopPropagation();
+      }}
+    >
+      <Field>
+        <FieldLabel htmlFor="component-search">{t("Add Component")}</FieldLabel>
         <SearchField
+          id="component-search"
           placeholder={t("Search inventory items...")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -313,250 +299,192 @@ const ProductComponentsManager = ({
           clearLabel={t("Clear search")}
           disabled={isSaving}
         />
-
         {availableItems.length > 0 ? (
-          <Card>
+          <div className="rounded-md border border-border">
             {!searchQuery && (
-              <div className="px-3 pt-2 text-xs text-muted-foreground">
+              <FieldHint className="px-3 pt-2">
                 {t("Browse inventory items, or type to filter")}
-              </div>
+              </FieldHint>
             )}
             <ScrollArea className="max-h-48">
-              <div className="p-2 space-y-1">
+              <div className="space-y-0.5 p-1">
                 {availableItems.map((item) => (
                   <Button
                     key={item.id}
+                    type="button"
                     variant="ghost"
-                    className="w-full justify-start text-left h-auto py-2"
+                    className="h-auto w-full justify-between gap-3 px-2 py-1.5 text-left"
                     onClick={() => handleAddComponent(item)}
                     disabled={isSaving}
                   >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex flex-col items-start">
-                        <span className="font-medium">{item.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {item.sku} • {formatUnitLabel(item.unit)}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-sm font-medium">
-                          {formatCurrency(item.costPrice)}
-                        </span>
-                        <div className="text-xs text-muted-foreground">
-                          {t("Stock")}: {item.currentStock}
-                        </div>
-                      </div>
-                    </div>
+                    <span className="min-w-0 truncate">
+                      {item.name}
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {item.sku} · {formatUnitLabel(item.unit)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {t("Stock")}: {item.currentStock}
+                      <span className="ml-3 font-mono tabular-nums text-foreground">
+                        {formatCurrency(item.costPrice)}
+                      </span>
+                    </span>
                   </Button>
                 ))}
               </div>
             </ScrollArea>
-          </Card>
-        ) : searchQuery ? (
-          <EmptyState
-            density="compact"
-            className="border-0 bg-transparent py-2"
-            title={t("No inventory items found matching your search.")}
-          />
+          </div>
         ) : (
-          <EmptyState
-            density="compact"
-            className="border-0 bg-transparent py-2"
-            title={t("No inventory items available. Add an inventory item first.")}
-          />
+          <FieldHint>
+            {searchQuery
+              ? t("No inventory items found matching your search.")
+              : t("No inventory items available. Add an inventory item first.")}
+          </FieldHint>
         )}
-      </div>
+      </Field>
 
-      {/* Components Table */}
       {components.length === 0 ? (
         <EmptyState
-          icon={<StaticModuleIcon module="products-services" className="h-10 w-10" />}
+          density="compact"
           title={t("No components added yet.")}
           description={t("Search and add inventory items as components above.")}
         />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("Item")}</TableHead>
-              <TableHead className="w-24">{t("Qty")}</TableHead>
-              <TableHead className="w-24">{t("Unit Cost")}</TableHead>
-              <TableHead className="w-24">{t("Waste %")}</TableHead>
-              <TableHead className="w-28 text-right">{t("Total")}</TableHead>
-              <TableHead className="w-12"></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {components.map((component) => (
-              <TableRow key={component.id || component.inventoryItemId}>
-                <TableCell>
-                  <div>
-                    <div className="font-medium">{component.itemName}</div>
-                    <div className="text-xs text-muted-foreground flex items-center gap-2">
-                      {component.sku && <span>{component.sku}</span>}
-                      {component.unit && (
-                        <Badge
-                          variant="outline"
-                          className="text-xs"
-                        >
-                          {formatUnitLabel(component.unit)}
-                        </Badge>
-                      )}
+        <>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("Item")}</TableHead>
+                <TableHead className="w-24">{t("Qty")}</TableHead>
+                <TableHead className="w-24">{t("Unit Cost")}</TableHead>
+                <TableHead className="w-24">{t("Waste %")}</TableHead>
+                <TableHead className="w-28 text-right">{t("Total")}</TableHead>
+                <TableHead className="w-10">
+                  <span className="sr-only">{t("Actions")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {components.map((component) => (
+                <TableRow key={component.id || component.inventoryItemId}>
+                  <TableCell>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-medium">{component.itemName}</span>
+                      {component.sku ? (
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                          {component.sku}
+                        </span>
+                      ) : null}
                       {component.currentStock !== undefined &&
-                        component.currentStock <
-                          component.quantityRequired && (
-                          <Badge
-                            variant="outline"
-                            icon={AlertTriangle}
-                            className="border border-destructive/30 bg-destructive/10 text-xs text-destructive"
-                          >
-                            {t("Low stock")}
-                          </Badge>
+                        component.currentStock < component.quantityRequired && (
+                          <Badge variant="warning">{t("Low stock")}</Badge>
                         )}
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Input
-                    type="number"
-                    min="0.001"
-                    step="0.001"
-                    value={component.quantityRequired}
-                    onChange={(e) =>
-                      handleQuantityChange(component, Number(e.target.value))
-                    }
-                    className="w-20"
-                    disabled={isSaving}
-                  />
-                </TableCell>
-                <TableCell className="text-sm">
-                  {formatCurrency(component.unitCost)}
-                </TableCell>
-                <TableCell>
-                  <Input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="1"
-                    value={component.wastePercent || 0}
-                    onChange={(e) =>
-                      handleWasteChange(component, Number(e.target.value))
-                    }
-                    className="w-16"
-                    disabled={isSaving}
-                  />
-                </TableCell>
-                <TableCell className="text-right font-medium">
-                  {formatCurrency(
-                    component.totalCost ||
-                      component.quantityRequired *
-                        component.unitCost *
-                        (1 + (component.wastePercent || 0) / 100)
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    onClick={() => setDeleteDialog({ open: true, component })}
-                    disabled={isSaving}
-                    aria-label={t("Remove component")}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-
-      {/* Cost Summary */}
-      {components.length > 0 && (
-        <Card>
-          <CardHeader className="py-3">
-            <CardTitle className="text-sm flex items-center gap-2 font-heading">
-              <Calculator className="h-4 w-4" />
-              {t("Cost Summary")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  {t("Component Cost")}
-                </p>
-                <p className="text-lg font-semibold">
-                  {formatCurrency(totalComponentCost)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  {t("Selling Price")}
-                </p>
-                <p className="text-lg font-semibold">
-                  {formatCurrency(product.defaultPrice)}
-                </p>
-              </div>
-            </div>
-
-            <Separator />
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  {t("Gross Profit")}
-                </p>
-                <p
-                  className={`text-lg font-semibold ${
-                    product.defaultPrice - totalComponentCost >= 0
-                      ? "text-foreground"
-                      : "text-destructive"
-                  }`}
-                >
-                  {formatCurrency(product.defaultPrice - totalComponentCost)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  {t("Profit Margin")}
-                </p>
-                <div className="flex items-center gap-2">
-                  <p
-                    className={`text-lg font-semibold ${
-                      profitMargin >= 0 ? "text-foreground" : "text-destructive"
-                    }`}
-                  >
-                    {profitMargin.toFixed(1)}%
-                  </p>
-                  {profitMargin < 20 && profitMargin >= 0 && (
-                    <Badge
-                      variant="outline"
-                      icon={AlertTriangle}
-                      className="bg-secondary"
+                  </TableCell>
+                  <TableCell>
+                    <Input
+                      type="number"
+                      min="0.001"
+                      step="0.001"
+                      value={component.quantityRequired}
+                      onChange={(e) =>
+                        handleQuantityChange(component, Number(e.target.value))
+                      }
+                      className="w-20"
+                      disabled={isSaving}
+                      aria-label={`${t("Qty")}: ${component.itemName}${component.unit ? ` (${formatUnitLabel(component.unit)})` : ""}`}
+                    />
+                  </TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">
+                    {formatCurrency(component.unitCost)}
+                  </TableCell>
+                  <TableCell>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={component.wastePercent || 0}
+                      onChange={(e) =>
+                        handleWasteChange(component, Number(e.target.value))
+                      }
+                      className="w-16"
+                      disabled={isSaving}
+                      aria-label={`${t("Waste %")}: ${component.itemName}`}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
+                    {formatCurrency(
+                      component.totalCost ||
+                        component.quantityRequired *
+                          component.unitCost *
+                          (1 + (component.wastePercent || 0) / 100)
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <DataTableIconActionButton
+                      type="button"
+                      tone="danger"
+                      onClick={() => setDeleteDialog({ open: true, component })}
+                      disabled={isSaving}
+                      aria-label={t("Remove component")}
                     >
-                      {t("Low margin")}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+                      <Trash2 className="h-4 w-4" />
+                    </DataTableIconActionButton>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          <div className="space-y-2">
+            <p className="text-[0.8125rem] font-medium text-foreground">{t("Cost Summary")}</p>
+            <FactList
+              items={[
+                {
+                  label: t("Component Cost"),
+                  value: <span className="font-mono tabular-nums">{formatCurrency(totalComponentCost)}</span>,
+                },
+                {
+                  label: t("Selling Price"),
+                  value: <span className="font-mono tabular-nums">{formatCurrency(product.defaultPrice)}</span>,
+                },
+                {
+                  label: t("Gross Profit"),
+                  value: (
+                    <span className={grossProfit >= 0 ? "font-mono tabular-nums" : "font-mono tabular-nums text-destructive"}>
+                      {formatCurrency(grossProfit)}
+                    </span>
+                  ),
+                },
+                {
+                  label: t("Profit Margin"),
+                  value: (
+                    <>
+                      {profitMargin < 20 && profitMargin >= 0 && (
+                        <Badge variant="warning">{t("Low margin")}</Badge>
+                      )}
+                      <span className={profitMargin >= 0 ? "font-mono tabular-nums" : "font-mono tabular-nums text-destructive"}>
+                        {profitMargin.toFixed(1)}%
+                      </span>
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </div>
+        </>
       )}
 
-      {/* Refresh Button */}
       <div className="flex justify-end">
         <Button
-          variant="outline"
+          type="button"
+          variant="ghost"
           size="sm"
           onClick={loadData}
-          disabled={isLoading || isSaving}
+          disabled={isSaving}
         >
-          <RefreshCw
-            className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
-          />
+          <RefreshCw />
           {t("Refresh")}
         </Button>
       </div>

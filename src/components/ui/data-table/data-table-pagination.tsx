@@ -51,7 +51,7 @@ export function DataTablePagination<TData>({
   return (
     <div
       className={cn(
-        "flex w-full flex-col-reverse items-center justify-between gap-3 sm:flex-row sm:gap-6",
+        "flex w-full items-center justify-between gap-6",
         className,
       )}
       {...props}
@@ -68,7 +68,7 @@ export function DataTablePagination<TData>({
           </>
         )}
       </div>
-      <div className="flex flex-col-reverse items-center gap-3 sm:flex-row sm:gap-5">
+      <div className="flex items-center gap-5">
         <div className="flex items-center gap-2">
           <p className="whitespace-nowrap text-xs text-muted-foreground">
             {t("Rows per page")}
@@ -103,7 +103,6 @@ export function DataTablePagination<TData>({
             aria-label={t("First page")}
             variant="outline"
             size="icon-sm"
-            className="hidden lg:inline-flex"
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
@@ -131,7 +130,6 @@ export function DataTablePagination<TData>({
             aria-label={t("Last page")}
             variant="outline"
             size="icon-sm"
-            className="hidden lg:inline-flex"
             onClick={() => table.setPageIndex(Math.max(0, table.getPageCount() - 1))}
             disabled={!table.getCanNextPage()}
           >

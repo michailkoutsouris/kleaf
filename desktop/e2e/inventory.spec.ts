@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { choose, createBusinessFile, goTo, launch, mutate, workspace } from "./app";
+import { choose, createBusinessFile, goTo, launch, mutate, rowAction, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -62,12 +62,10 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   await add.getByRole("textbox", { name: /SKU/ }).fill("BOLT-8");
   await add.getByRole("textbox", { name: /Item Name/ }).fill("Bolt M8");
   await choose(add.getByRole("combobox", { name: "Category" }), "Engine parts");
-  await add.getByRole("tab", { name: "Pricing" }).click();
+  // One page of sections: pricing, stock and suppliers are further down, not behind tabs.
   await add.getByLabel(/Cost Price/).fill("1.25");
-  await add.getByRole("tab", { name: "Stock Settings" }).click();
   await add.getByLabel("Initial Stock").fill("10");
   await add.getByLabel("Minimum Stock").fill("2");
-  await add.getByRole("tab", { name: /Suppliers/ }).click();
   await add.getByRole("button", { name: "Add Supplier" }).click();
   await choose(add.getByRole("combobox", { name: "Supplier" }), "Acme Parts");
   await add.getByRole("button", { name: "Add Item" }).click();
@@ -79,7 +77,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   await row("Bolt M8").getByRole("button", { name: "Edit item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit Inventory Item" });
   await edit.getByRole("textbox", { name: /Item Name/ }).fill("Bolt M8 zinc");
-  await edit.getByRole("tab", { name: /Suppliers \(1\)/ }).click();
+  await expect(edit.getByRole("heading", { name: "Suppliers (1)" })).toBeVisible();
   await expect(edit.getByRole("combobox", { name: "Supplier" })).toHaveText("Acme Parts");
   await edit.getByRole("button", { name: "Update Item" }).click();
   await expect(edit).toBeHidden();
@@ -88,14 +86,14 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   // A stock movement: 7 out leaves 3.
   await row("Bolt M8 zinc").getByRole("button", { name: "Adjust Stock" }).click();
   const adjust = page.getByRole("dialog", { name: "Adjust Stock" });
-  await adjust.getByRole("button", { name: "Remove" }).click();
+  await adjust.getByRole("radio", { name: "Remove" }).click();
   await adjust.getByLabel(/Quantity/).fill("7");
   await adjust.getByRole("button", { name: /Adjust Stock|Save/ }).last().click();
   await expect(adjust).toBeHidden();
   await expect(row("Bolt M8 zinc").getByRole("cell").filter({ hasText: /^3/ })).not.toHaveCount(0);
 
   // A transfer of 2 to the store: a second row for the same SKU there.
-  await row("Bolt M8 zinc").getByRole("button", { name: "Transfer stock" }).click();
+  await rowAction(page, row("Bolt M8 zinc"), "Transfer stock");
   const transfer = page.getByRole("dialog", { name: "Transfer stock" });
   await choose(transfer.getByRole("combobox", { name: /Destination location/ }), /^Downtown Store/);
   await transfer.getByLabel(/Quantity/).fill("2");

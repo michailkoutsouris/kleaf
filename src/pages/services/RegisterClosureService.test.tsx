@@ -24,17 +24,17 @@ vi.mock("@/components/services/ServicePageShell", () => ({
   ServicePageShell: ({
     metrics,
     children,
-    showEmptyState,
-    emptyState,
+    showInitialSkeleton,
+    initialSkeleton,
   }: {
     metrics?: ReactNode;
     children?: ReactNode;
-    showEmptyState?: boolean;
-    emptyState?: ReactNode;
+    showInitialSkeleton?: boolean;
+    initialSkeleton?: ReactNode;
   }) => (
     <div>
-      {metrics}
-      {showEmptyState ? emptyState : children}
+      {showInitialSkeleton ? initialSkeleton : metrics}
+      {showInitialSkeleton ? null : children}
     </div>
   ),
   ServicePageInitialSkeleton: () => <div data-testid="service-page-skeleton" />,
@@ -127,18 +127,13 @@ describe("/operations/register-closure", () => {
     expect(screen.getByText("Total Card/Bank Sales")).toBeInTheDocument();
     expect(screen.getByText("Total Cash Mismatch")).toBeInTheDocument();
 
-    expect(
-      screen.getByText(formatMoney(200, "USD")),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(formatMoney(300, "USD")),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(formatMoney(100, "USD")),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(formatMoney(12, "USD")),
-    ).toBeInTheDocument();
+    // Each tile's figure; a breakdown's legend and an attention tile's records repeat amounts beside it.
+    const figures = screen
+      .getAllByText((_, element) => element?.classList.contains("korvin-metric-figure") ?? false)
+      .map((figure) => figure.firstChild?.textContent);
+    expect(figures).toEqual(
+      expect.arrayContaining([200, 300, 100, 12].map((amount) => formatMoney(amount, "USD"))),
+    );
   });
 
   it("renders the table when suggestions exist even without saved closures", () => {
@@ -159,7 +154,7 @@ describe("/operations/register-closure", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows placeholder values for the metric projection while loading", () => {
+  it("shows the page skeleton, not placeholder figures, while the first load runs", () => {
     useRpcQueryMock.mockReturnValue({
       data: undefined,
       isPending: true,
@@ -167,11 +162,8 @@ describe("/operations/register-closure", () => {
 
     render(<RegisterClosureService />);
 
-    expect(screen.getByText("Total Cash Sales")).toBeInTheDocument();
-    expect(screen.getByText("Total Declared Sales")).toBeInTheDocument();
-    expect(screen.getByText("Total Card/Bank Sales")).toBeInTheDocument();
-    expect(screen.getByText("Total Cash Mismatch")).toBeInTheDocument();
-
-    expect(screen.getAllByText("-")).toHaveLength(4);
+    expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
+    expect(screen.queryByText("Total Cash Sales")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("register-closures-table")).not.toBeInTheDocument();
   });
 });

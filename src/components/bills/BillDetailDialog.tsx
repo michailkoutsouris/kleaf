@@ -1,18 +1,26 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 
-import { ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
-import { Badge } from "@/components/ui/badge";
+import { BillStatusBadge, ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
 import { Button } from "@/components/ui/button";
 import {
   DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
+import { FieldSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { PricingSummary } from "@/components/ui/pricing-summary";
-import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
+import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { FactList } from "@/components/ui/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Wallet, X } from "@/components/ui/phosphor-icons";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -21,31 +29,11 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Bill, PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
 
-const STATUS_LABEL: Record<Bill["status"], string> = {
-  unpaid: "UNPAID",
-  partially_paid: "PARTIALLY PAID",
-  paid: "PAID",
-};
-const STATUS_VARIANT: Record<
-  Bill["status"],
-  "success" | "warning" | "destructive"
-> = {
-  unpaid: "destructive",
-  partially_paid: "warning",
-  paid: "success",
-};
-
-// The activity log stores the server-side payment status ("unpaid" | "partial"
-// | "paid").
-const PS_LABEL: Record<string, string> = {
-  unpaid: "UNPAID",
-  partial: "PARTIALLY PAID",
-  paid: "PAID",
-};
-const PS_VARIANT: Record<string, "success" | "warning" | "destructive"> = {
-  unpaid: "destructive",
-  partial: "warning",
-  paid: "success",
+// The activity log stores the local service's payment status ("unpaid" | "partial" | "paid").
+const BILL_STATUS_OF: Record<string, Bill["status"]> = {
+  unpaid: "unpaid",
+  partial: "partially_paid",
+  paid: "paid",
 };
 
 type ActivityEntry = {
@@ -77,6 +65,10 @@ export function BillDetailDialog({
   supplierName,
   onSaved,
 }: BillDetailDialogProps) {
+  // The bill last shown stays while the dialog closes, so it leaves with its content.
+  const shown = useRef(bill);
+  if (bill) shown.current = bill;
+  const view = bill ?? shown.current;
 
   // Payment management is offered as a sidecar pane beside the read-only view.
   const sidecarActions: SidecarAction[] =
@@ -158,31 +150,10 @@ export function BillDetailDialog({
       minute: "2-digit",
     });
 
-  if (!bill) {
-    return (
-      <DialogSidecarHost
-        open={open}
-        onOpenChange={(o) => (!o ? onClose() : undefined)}
-        actions={[]}
-      >
-        <FormDialogShell
-          module="suppliers-orders"
-          contentClassName="sm:max-w-2xl"
-          allowDismiss
-        >
-          <div className="korvin-dialog-empty p-6 text-sm">{t("Loading…")}</div>
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              <X />
-              {t("Close")}
-            </Button>
-          </FormDialogFooter>
-        </FormDialogShell>
-      </DialogSidecarHost>
-    );
-  }
+  if (!view) return null;
 
-  const remaining = Math.max(0, bill.amount - bill.paidAmount);
+  const remaining = Math.max(0, view.amount - view.paidAmount);
+  const code = String(view.id);
 
   return (
     <DialogSidecarHost
@@ -191,143 +162,89 @@ export function BillDetailDialog({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="suppliers-orders"
         contentClassName="sm:max-w-2xl"
         allowDismiss
         title={
           <span className="inline-flex items-center gap-2">
-            {bill.name || String(bill.id)}
-            <Badge variant={STATUS_VARIANT[bill.status]}>
-              {t(STATUS_LABEL[bill.status])}
-            </Badge>
+            {view.name || code}
+            <BillStatusBadge status={view.status} />
           </span>
         }
         description={supplierName}
       >
-        <div className="space-y-6">
-          {/* Pricing — pinned at the top (universal pricing block). */}
-          <PricingSummary
-            currency={full?.currency}
-            rows={[
-              { label: t("Paid"), value: bill.paidAmount },
-              { label: t("Remaining"), value: remaining },
-            ]}
-            total={bill.amount}
-          />
+        <FactList
+          items={[
+            { label: t("Reference"), value: <span className="font-mono tabular-nums">{code}</span> },
+            { label: t("Date"), value: view.date ? formatDate(view.date) : "—" },
+            ...(full?.supplierEmail ? [{ label: t("Email"), value: full.supplierEmail }] : []),
+            ...(full?.supplierPhone ? [{ label: t("Phone"), value: full.supplierPhone }] : []),
+          ]}
+        />
 
-          {/* Meta */}
-          <div className="korvin-dialog-surface p-4">
-            <SummaryStack>
-              <SummaryStackRow
-                label={t("Supplier")}
-                value={supplierName}
-                labelClassName="text-muted-foreground"
-                valueClassName="font-medium"
-              />
-              {full?.supplierEmail ? (
-                <SummaryStackRow
-                  label={t("Email")}
-                  value={full.supplierEmail}
-                  labelClassName="text-muted-foreground"
-                />
-              ) : null}
-              {full?.supplierPhone ? (
-                <SummaryStackRow
-                  label={t("Phone")}
-                  value={full.supplierPhone}
-                  labelClassName="text-muted-foreground"
-                />
-              ) : null}
-              <SummaryStackRow
-                label={t("Date")}
-                value={bill.date || "—"}
-                labelClassName="text-muted-foreground"
-              />
-              <SummaryStackRow
-                label={t("Reference")}
-                value={String(bill.id)}
-                labelClassName="text-muted-foreground"
-                valueClassName="font-mono text-xs"
-              />
-            </SummaryStack>
-          </div>
-
-          {/* Line items (item-based orders only) */}
+        {/* One column: the figures need the dialog's whole width. */}
+        <FieldSection title={t("Amount")} className="mt-5 border-t md:grid-cols-1">
+          {/* Lines only on an expense that came from an order with items. */}
           {items.length > 0 ? (
-            <div className="space-y-2">
-              <div className="korvin-eyebrow">{t("Items")}</div>
-              <div className="space-y-2">
-                {items.map((item, index) => {
-                  const lineTotal =
-                    item.lineTotal ?? item.quantityOrdered * item.unitPrice;
-                  return (
-                    <div
-                      key={item.id ?? index}
-                      className="korvin-panel flex items-start justify-between gap-4 p-4"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-medium">
-                          {item.itemName || item.description || t("Item")}
-                        </div>
-                        <div className="text-xs text-muted-foreground tabular-nums">
-                          {item.quantityOrdered} × {money(item.unitPrice)}
-                        </div>
-                      </div>
-                      <div className="whitespace-nowrap text-sm font-medium tabular-nums">
-                        {money(lineTotal)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : null}
-
-
-          {full?.notes && full.notes !== bill.name ? (
-            <div className="space-y-2">
-              <div className="korvin-eyebrow">{t("Notes")}</div>
-              <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                {full.notes}
-              </p>
-            </div>
-          ) : null}
-
-          {/* Payment status timeline */}
-          {paymentEvents.length > 0 ? (
-            <div className="space-y-2">
-              <div className="korvin-eyebrow">{t("Payment history")}</div>
-              <div className="space-y-2">
-                {paymentEvents.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="korvin-panel flex items-center justify-between gap-3 p-3"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Badge variant={PS_VARIANT[ev.status] ?? "outline"}>
-                        {t(PS_LABEL[ev.status] ?? ev.status)}
-                      </Badge>
-                      {ev.status !== "unpaid" ? (
-                        <span className="text-xs tabular-nums text-muted-foreground">
-                          {money(ev.paidAmount)}
-                        </span>
-                      ) : null}
-                      {ev.isCreate ? (
-                        <span className="text-xs text-muted-foreground">
-                          {t("Created")}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="whitespace-nowrap text-xs text-muted-foreground">
-                      {formatDateTime(ev.at)}
-                      {ev.actor ? ` · ${ev.actor}` : ""}
-                    </div>
-                  </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("Item")}</TableHead>
+                  <TableHead className="text-right">{t("Ordered")}</TableHead>
+                  <TableHead className="text-right">{t("Unit cost")}</TableHead>
+                  <TableHead className="text-right">{t("Line total")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((item, index) => (
+                  <TableRow key={item.id ?? index}>
+                    <TableCell className="font-medium">{item.itemName || item.description || t("Item")}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {money(item.lineTotal ?? item.quantityOrdered * item.unitPrice)}
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </div>
-            </div>
+              </TableBody>
+            </Table>
           ) : null}
-        </div>
+          <LineItemTotals>
+            <LineItemTotalRow label={t("Paid")} value={money(view.paidAmount)} />
+            <LineItemTotalRow label={t("Remaining")} value={money(remaining)} />
+            <LineItemTotalRow total label={t("Total")} value={money(view.amount)} />
+          </LineItemTotals>
+        </FieldSection>
+
+        {full?.notes && full.notes !== view.name ? (
+          <FieldSection title={t("Notes")} className="md:grid-cols-1">
+            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{full.notes}</p>
+          </FieldSection>
+        ) : null}
+
+        {/* From creation onward; each entry carries what had been paid by then. */}
+        {paymentEvents.length > 0 ? (
+          <FieldSection title={t("Payment history")} className="md:grid-cols-1">
+            <FactList
+              items={paymentEvents.map((ev) => ({
+                label: (
+                  <span className="inline-flex items-center gap-2">
+                    <BillStatusBadge status={BILL_STATUS_OF[ev.status] ?? "unpaid"} />
+                    {ev.status !== "unpaid" ? (
+                      <span className="font-mono tabular-nums">{money(ev.paidAmount)}</span>
+                    ) : null}
+                    {ev.isCreate ? t("Created") : null}
+                  </span>
+                ),
+                value: (
+                  <span className="whitespace-nowrap font-normal text-muted-foreground">
+                    {formatDateTime(ev.at)}
+                    {ev.actor ? ` · ${ev.actor}` : ""}
+                  </span>
+                ),
+              }))}
+            />
+          </FieldSection>
+        ) : null}
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>

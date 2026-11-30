@@ -6,7 +6,7 @@ import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 describe("VerticalScrollFades", () => {
   it("hides the scrollbar and fades only toward hidden content", async () => {
     const { container } = render(
-      <VerticalScrollFades surface="sidebar" viewportClassName="px-2">
+      <VerticalScrollFades viewportClassName="px-2">
         <div>Tall content</div>
       </VerticalScrollFades>,
     );
@@ -32,8 +32,8 @@ describe("VerticalScrollFades", () => {
       "overflow-x-hidden",
       "px-2",
     );
-    expect(topFade).toHaveClass("from-sidebar");
-    expect(bottomFade).toHaveClass("from-sidebar");
+    expect(topFade).toHaveClass("from-background");
+    expect(bottomFade).toHaveClass("from-background");
 
     Object.defineProperties(viewport, {
       clientHeight: { configurable: true, value: 400 },

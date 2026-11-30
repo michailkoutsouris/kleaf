@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import {
   getCreditStatus,
@@ -17,7 +17,9 @@ import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldWarning } from "@/components/ui/field";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
+import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -31,7 +33,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { formatISO } from "date-fns";
-import { PlusCircle, Trash2, Banknote, CreditCard, Landmark, Wallet, X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { Trash2, Banknote, CreditCard, Landmark, SlidersHorizontal, Wallet, X, Save, Plus } from "@/components/ui/phosphor-icons";
 import {
   getCustomers,
   getCatalogItems,
@@ -44,8 +46,6 @@ import {
 } from "@/lib/storage";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { LineItemSectionShell } from "@/components/ui/line-item-section-shell";
-import { SummaryStack, SummaryStackRow } from "@/components/ui/summary-stack";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes, lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
@@ -66,7 +66,13 @@ type DraftSaleItem = {
   /** A tracked item's chosen units: serial numbers one per line, or lots with their quantities. */
   serials: string;
   lots: Array<{ lotNumber: string; quantity: string }>;
+  /** The line's tax group and note are shown (they are folded away until asked for, or already set). */
+  showMore: boolean;
 };
+
+/** What is wrong with the form, by field: "items", or a line's field as `${index}.${field}`. */
+type SaleErrors = Record<string, string>;
+const LINE_FIELDS = ["catalogItemId", "quantity", "unitPrice", "discountAmount"] as const;
 
 /** The units a line chose of its tracked item, as the sale saves them (none: the oldest go first). */
 const chosenUnits = (row: DraftSaleItem, trackingMode: StoreCatalogItem["trackingMode"]) => {
@@ -111,6 +117,16 @@ const CustomerSaleDialog = ({
   const [itemRows, setItemRows] = useState<DraftSaleItem[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [creditStatus, setCreditStatus] = useState<CreditStatus | null>(null);
+  // Shown under the field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<SaleErrors>({});
+  const formRef = useRef<HTMLDivElement>(null);
+  const clearError = (key: string) =>
+    setErrors((current) => {
+      if (!(key in current)) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
 
   const catalogMap = useMemo(() => {
     const map = new Map<string, StoreCatalogItem>();
@@ -118,22 +134,12 @@ const CustomerSaleDialog = ({
     return map;
   }, [catalogItems]);
 
-  const selectedCustomerName = useMemo(() => {
-    if (customerId === "unknown") {
-      return t("Unknown customer");
-    }
-    const match = customers.find((c) => c.id === customerId);
-    return match?.full_name || t("Unknown customer");
-  }, [customerId, customers]);
-
   const getCatalogHelperText = (catalog?: StoreCatalogItem) => {
     if (!catalog) {
       return "";
     }
-    const details = [
-      `${catalog.categoryCode} · ${catalog.categoryLabel}`,
-      formatUnitLabel(catalog.unitLabel),
-    ];
+    // The classification is optional: a line with none starts at its unit.
+    const details = [catalog.categoryCode, catalog.categoryLabel, formatUnitLabel(catalog.unitLabel)].filter(Boolean);
     if (catalog.managedFromInventory) {
       details.push(t("Managed from inventory"));
     }
@@ -151,6 +157,7 @@ const CustomerSaleDialog = ({
 
   useEffect(() => {
     if (open) {
+      setErrors({});
       loadCustomers();
       loadCatalog();
       if (sale) {
@@ -178,6 +185,8 @@ const CustomerSaleDialog = ({
           // The units the line took stay chosen, so an edit sells the same ones.
           serials: (item.serials ?? []).join("\n"),
           lots: (item.lots ?? []).map((lot) => ({ lotNumber: lot.lotNumber, quantity: String(lot.quantity) })),
+          // A line saved with a note opens showing it (its tax group is in the line's caption).
+          showMore: Boolean(item.notes),
         }));
         setItemRows(mappedItems);
       } else {
@@ -239,6 +248,25 @@ const CustomerSaleDialog = ({
     const parsedCustomerId =
       customerId === "unknown" || customerId === "" ? null : customerId;
 
+    // Each field says what is wrong under itself; the first one takes the focus.
+    const refused: SaleErrors = {};
+    if (!itemRows.length) refused.items = t("Add at least one product or service");
+    itemRows.forEach((row, index) => {
+      if (!row.catalogItemId) refused[`${index}.catalogItemId`] = t("Select a catalog item");
+      const quantity = Number(row.quantity);
+      if (!Number.isFinite(quantity) || quantity <= 0) refused[`${index}.quantity`] = t("Quantity must be greater than zero");
+      const unitPrice = Number(row.unitPrice);
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) refused[`${index}.unitPrice`] = t("Unit price must be valid");
+      const discountAmount = Number(row.discountAmount || 0);
+      if (!Number.isFinite(discountAmount) || discountAmount < 0) refused[`${index}.discountAmount`] = t("Discount must be zero or positive");
+    });
+    setErrors(refused);
+    const firstRefused = Object.keys(refused)[0];
+    if (firstRefused) {
+      formRef.current?.querySelector<HTMLElement>(`[data-field="${firstRefused}"]`)?.focus();
+      return;
+    }
+
     let preparedItems: Array<{
       catalogItemId: string;
       quantity: number;
@@ -248,55 +276,16 @@ const CustomerSaleDialog = ({
       notes?: string;
       serials?: string[];
       lots?: Array<{ lotNumber: string; quantity: number }>;
-    }> = [];
+    }> = itemRows.map((row) => ({
+      catalogItemId: String(row.catalogItemId),
+      quantity: Number(row.quantity),
+      unitPrice: Number(row.unitPrice),
+      discountAmount: Number(row.discountAmount || 0),
+      taxGroupId: row.taxGroupId || undefined,
+      notes: row.notes?.trim() ? row.notes.trim() : undefined,
+    }));
 
     try {
-      if (!itemRows.length) {
-        throw new Error(t("Add at least one product or service"));
-      }
-
-      preparedItems = itemRows.map((row, index) => {
-        const catalogId = String(row.catalogItemId);
-        if (!catalogId) {
-          throw new Error(
-            `${t("Select a catalog item")} (${t("Line")} ${index + 1})`
-          );
-        }
-
-        const quantity = Number(row.quantity);
-        if (!Number.isFinite(quantity) || quantity <= 0) {
-          throw new Error(
-            `${t("Quantity must be greater than zero")} (${t("Line")} ${
-              index + 1
-            })`
-          );
-        }
-
-        const unitPrice = Number(row.unitPrice);
-        if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
-          throw new Error(
-            `${t("Unit price must be valid")} (${t("Line")} ${index + 1})`
-          );
-        }
-
-        const discountAmount = Number(row.discountAmount || 0);
-        if (!Number.isFinite(discountAmount) || discountAmount < 0) {
-          throw new Error(
-            `${t("Discount must be zero or positive")} (${t("Line")} ${
-              index + 1
-            })`
-          );
-        }
-
-        return {
-          catalogItemId: catalogId,
-          quantity,
-          unitPrice,
-          discountAmount,
-          taxGroupId: row.taxGroupId || undefined,
-          notes: row.notes?.trim() ? row.notes.trim() : undefined,
-        };
-      });
       const validation = validateInput(customerSaleSchema, {
         customerId: parsedCustomerId,
         date: formatISO(date, { representation: "date" }),
@@ -385,6 +374,7 @@ const CustomerSaleDialog = ({
     const defaultItem =
       catalogItems.find((entry) => entry.isActive) ?? catalogItems[0];
     setItemRows((prev) => [...prev, createDraftItem(defaultItem)]);
+    clearError("items");
   };
 
   // Customer-specific pricing: ask the server's price oracle for the line's
@@ -427,6 +417,7 @@ const CustomerSaleDialog = ({
 
   const handleRemoveItem = (index: number) => {
     setItemRows((prev) => prev.filter((_, idx) => idx !== index));
+    setErrors({}); // the lines below move up: an error would point at the wrong one
   };
 
   const selectedCustomer = customers.find((c) => c.id === customerId);
@@ -548,6 +539,15 @@ const CustomerSaleDialog = ({
     },
   ];
 
+  /** A line field's error wiring: the red edge, the reason's id and where focus goes. */
+  const invalid = (key: string) => ({
+    "data-field": key,
+    "aria-invalid": errors[key] ? (true as const) : undefined,
+    "aria-describedby": errors[key] ? `sale-error-${key}` : undefined,
+  });
+  const reason = (key: string) =>
+    errors[key] ? <FieldError id={`sale-error-${key}`}>{errors[key]}</FieldError> : null;
+
   return (
     <DialogSidecarHost
       open={open}
@@ -557,408 +557,402 @@ const CustomerSaleDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="sales"
-        contentClassName="max-w-4xl"
+        // Narrow enough that its quick-add buttons still fit beside it in a 1024px window.
+        contentClassName="max-w-3xl"
         title={sale ? t("Edit Customer Sale") : t("Record Customer Sale")}
       >
-        <div className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field>
-              <FieldLabel>{t("Customer")}</FieldLabel>
-              <Select
-                value={customerId}
-                onValueChange={setCustomerId}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t("Select customer")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unknown">
-                    {t("Unknown customer")}
-                  </SelectItem>
-                  {customers.map((customer) => (
-                    <SelectItem
-                      key={customer.id}
-                      value={customer.id.toString()}
-                    >
-                      {customer.full_name}
-                      {customer.company_name && ` (${customer.company_name})`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+          resets a value whose option has not loaded yet (the customer, the catalog item).
+          The footer's primary button saves; the shell sends Enter to it. */}
+        <div ref={formRef}>
+          <FieldSection title={t("Details")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel>{t("Customer")}</FieldLabel>
+                <Select value={customerId} onValueChange={setCustomerId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={t("Select customer")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="unknown">{t("Unknown customer")}</SelectItem>
+                    {customers.map((customer) => (
+                      <SelectItem key={customer.id} value={customer.id.toString()}>
+                        {customer.full_name}
+                        {customer.company_name && customer.company_name !== customer.full_name && ` (${customer.company_name})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
 
-            <DatePickerField
-              label={t("Date")}
-              required
-              value={date}
-              onChange={setDate}
-              disabledDates={(date) => date > new Date()}
-            />
+              <DatePickerField
+                label={t("Date")}
+                required
+                value={date}
+                onChange={setDate}
+                disabledDates={(date) => date > new Date()}
+              />
+            </div>
+          </FieldSection>
 
-            <Field>
-              <FieldLabel>{t("Payment Method")}</FieldLabel>
-              <Select
-                value={paymentMethod}
-                onValueChange={setPaymentMethod}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cash">
-                    <span className="inline-flex items-center gap-2">
-                      <Banknote className="h-4 w-4" />
-                      {t("Cash")}
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="card">
-                    <span className="inline-flex items-center gap-2">
-                      <CreditCard className="h-4 w-4" />
-                      {t("Card")}
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="transfer">
-                    <span className="inline-flex items-center gap-2">
-                      <Landmark className="h-4 w-4" />
-                      {t("Bank Transfer")}
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="other">
-                    <span className="inline-flex items-center gap-2">
-                      <Wallet className="h-4 w-4" />
-                      {t("Other")}
-                    </span>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
+          <FieldSection title={t("Line items")} className="md:grid-cols-1">
+            {!hasCatalogItems && !catalogLoading ? (
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t("No catalog entries yet. Create them under Products & Services before recording sales.")}
+              </p>
+            ) : null}
 
-            <Field>
-              <FieldLabel>{t("Payment Status")}</FieldLabel>
-              <Select
-                value={paymentStatus}
-                onValueChange={(v) => setPaymentStatus(v as "paid" | "partial" | "unpaid")}
+            {itemRows.length > 0 ? (
+              <LineItemList>
+                {itemRows.map((row, index) => {
+                  const catalog = row.catalogItemId ? catalogMap.get(row.catalogItemId) : undefined;
+                  const { gross: lineTotal, tax: lineTax } = lineTaxes[index];
+                  const moreId = `sale-line-more-${index}`;
+                  return (
+                    <LineItemRow key={index}>
+                      <LineItemFields>
+                        <Field>
+                          <FieldLabel>
+                            {t("Catalog item")} <span className="korvin-dialog-required">*</span>
+                          </FieldLabel>
+                          <Select
+                            value={row.catalogItemId ? row.catalogItemId : ""}
+                            onValueChange={(value) => {
+                              handleCatalogChange(index, value);
+                              clearError(`${index}.catalogItemId`);
+                            }}
+                          >
+                            <SelectTrigger aria-required="true" {...invalid(`${index}.catalogItemId`)}>
+                              <SelectValue placeholder={t("Select item")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {catalogItems.map((item) => (
+                                <SelectItem key={item.id} value={item.id.toString()}>
+                                  {item.customName}
+                                  {!item.isActive && ` (${t("Inactive")})`}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`sale-line-quantity-${index}`}>
+                            {t("Quantity")} <span className="korvin-dialog-required">*</span>
+                          </FieldLabel>
+                          <Input
+                            id={`sale-line-quantity-${index}`}
+                            type="number"
+                            min="0.0001"
+                            max="99999999.99"
+                            step="0.01"
+                            value={row.quantity}
+                            onChange={(e) => {
+                              updateItemRow(index, { quantity: e.target.value });
+                              clearError(`${index}.quantity`);
+                            }}
+                            onBlur={(e) => resolveRowPrice(index, row.catalogItemId, Number(e.target.value))}
+                            aria-required="true"
+                            {...invalid(`${index}.quantity`)}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`sale-line-price-${index}`}>
+                            {t("Unit price")} <span className="korvin-dialog-required">*</span>
+                          </FieldLabel>
+                          <MoneyInput
+                            id={`sale-line-price-${index}`}
+                            currencyCode={organizationCurrency}
+                            min="0.0001"
+                            max="99999999.99"
+                            step="0.01"
+                            value={row.unitPrice}
+                            onChange={(e) => {
+                              updateItemRow(index, { unitPrice: e.target.value });
+                              clearError(`${index}.unitPrice`);
+                            }}
+                            aria-required="true"
+                            {...invalid(`${index}.unitPrice`)}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`sale-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                          <MoneyInput
+                            id={`sale-line-discount-${index}`}
+                            currencyCode={organizationCurrency}
+                            min="0"
+                            max="99999999.99"
+                            step="0.01"
+                            value={row.discountAmount}
+                            onChange={(e) => {
+                              updateItemRow(index, { discountAmount: e.target.value });
+                              clearError(`${index}.discountAmount`);
+                            }}
+                            {...invalid(`${index}.discountAmount`)}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
+                          <LineItemFigure>{formatMoney(lineTotal, organizationCurrency)}</LineItemFigure>
+                        </Field>
+                        <LineItemActions>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t("Tax group and note")}
+                            aria-expanded={row.showMore}
+                            aria-controls={moreId}
+                            data-state={row.showMore ? "on" : "off"}
+                            onClick={() => updateItemRow(index, { showMore: !row.showMore })}
+                          >
+                            <SlidersHorizontal />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => handleRemoveItem(index)}
+                            disabled={itemRows.length === 1}
+                            className="korvin-dialog-danger-action"
+                            aria-label={t("Remove item")}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </LineItemActions>
+                      </LineItemFields>
+
+                      {/* The line's reasons, together: a column 88px wide cannot hold one. */}
+                      {LINE_FIELDS.some((field) => errors[`${index}.${field}`]) ? (
+                        <div className="grid gap-0.5">{LINE_FIELDS.map((field) => <span key={field}>{reason(`${index}.${field}`)}</span>)}</div>
+                      ) : null}
+
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span className="min-w-0 truncate">{getCatalogHelperText(catalog)}</span>
+                        <span className="flex shrink-0 items-baseline gap-1.5">
+                          {/* What the line is taxed with shows without opening it. */}
+                          <span>{taxGroupLabel(row.taxGroupId || automaticTaxGroup(row))} ·</span>
+                          <span>{t("Tax")}</span>
+                          <span className="font-mono tabular-nums">{formatMoney(lineTax, organizationCurrency)}</span>
+                        </span>
+                      </div>
+
+                      <CollapsibleRegion open={row.showMore}>
+                        <div id={moreId} className="grid gap-3 md:grid-cols-2">
+                          <Field>
+                            <FieldLabel htmlFor={`sale-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                            <TaxGroupSelect
+                              id={`sale-line-tax-group-${index}`}
+                              value={row.taxGroupId}
+                              onChange={(taxGroupId) => updateItemRow(index, { taxGroupId })}
+                              inheritLabel={`${t("Automatic")}: ${taxGroupLabel(automaticTaxGroup(row))}`}
+                            />
+                          </Field>
+                          <Field>
+                            <FieldLabel htmlFor={`sale-line-notes-${index}`}>{t("Item notes")}</FieldLabel>
+                            <Input
+                              id={`sale-line-notes-${index}`}
+                              value={row.notes}
+                              onChange={(e) => updateItemRow(index, { notes: e.target.value })}
+                              placeholder={t("Optional line item note")}
+                              maxLength={500}
+                            />
+                          </Field>
+                        </div>
+                      </CollapsibleRegion>
+
+                      {catalog?.trackingMode === "serial" ? (
+                        <Field>
+                          <FieldLabel htmlFor={`sale-line-serials-${index}`}>{t("Serial numbers")}</FieldLabel>
+                          <Textarea
+                            id={`sale-line-serials-${index}`}
+                            value={row.serials}
+                            onChange={(e) => updateItemRow(index, { serials: e.target.value })}
+                            placeholder={t("One serial per line, matching the quantity")}
+                            rows={2}
+                            aria-describedby={`sale-line-serials-hint-${index}`}
+                          />
+                          <p id={`sale-line-serials-hint-${index}`} className="text-xs text-muted-foreground">
+                            {t("Leave empty to sell the oldest serials first")}
+                          </p>
+                        </Field>
+                      ) : null}
+                      {catalog?.trackingMode === "lot" ? (
+                        <div className="space-y-2">
+                          <FieldLabel>{t("Lot allocations")}</FieldLabel>
+                          {row.lots.map((lot, lotIndex) => {
+                            const setLot = (updates: Partial<DraftSaleItem["lots"][number]>) =>
+                              updateItemRow(index, { lots: row.lots.map((l, i) => (i === lotIndex ? { ...l, ...updates } : l)) });
+                            return (
+                              <div key={lotIndex} className="grid grid-cols-[1fr_88px_auto] items-center gap-2">
+                                <Input
+                                  value={lot.lotNumber}
+                                  onChange={(e) => setLot({ lotNumber: e.target.value })}
+                                  placeholder={t("Lot number")}
+                                  aria-label={t("Lot number")}
+                                />
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  step="any"
+                                  value={lot.quantity}
+                                  onChange={(e) => setLot({ quantity: e.target.value })}
+                                  placeholder={t("Qty")}
+                                  aria-label={t("Quantity")}
+                                />
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => updateItemRow(index, { lots: row.lots.filter((_, i) => i !== lotIndex) })}
+                                  aria-label={t("Remove line")}
+                                >
+                                  <X />
+                                </Button>
+                              </div>
+                            );
+                          })}
+                          <div>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => updateItemRow(index, { lots: [...row.lots, { lotNumber: "", quantity: row.quantity }] })}
+                            >
+                              <Plus />
+                              {t("Add lot")}
+                            </Button>
+                          </div>
+                          <p className="text-xs text-muted-foreground">{t("Leave empty to take the earliest-expiring lots first")}</p>
+                        </div>
+                      ) : null}
+                    </LineItemRow>
+                  );
+                })}
+              </LineItemList>
+            ) : null}
+            {reason("items")}
+
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleAddItem}
+                disabled={!hasCatalogItems || catalogLoading}
               >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="paid">{t("Paid")}</SelectItem>
-                  <SelectItem value="partial">{t("Partially Paid")}</SelectItem>
-                  <SelectItem value="unpaid">{t("Unpaid (on credit)")}</SelectItem>
-                </SelectContent>
-              </Select>
-              {paymentStatus === "partial" ? (
-                <Input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  placeholder={t("Amount paid so far")}
-                  value={paidAmountInput}
-                  onChange={(e) => setPaidAmountInput(e.target.value)}
-                  className="mt-2"
-                />
+                <Plus />
+                {t("Add item")}
+              </Button>
+              {itemRows.length > 0 ? (
+                <LineItemTotals>
+                  <LineItemTotalRow label={t("Net")} value={formatMoney(saleNet, organizationCurrency)} />
+                  <LineItemTotalRow label={t("Total tax")} value={formatMoney(saleTax, organizationCurrency)} />
+                  <LineItemTotalRow total label={t("Total")} value={formatMoney(saleTotal, organizationCurrency)} />
+                </LineItemTotals>
               ) : null}
-            </Field>
+            </div>
+          </FieldSection>
 
+          <FieldSection title={t("Payment")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel>{t("Payment Method")}</FieldLabel>
+                <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cash">
+                      <span className="inline-flex items-center gap-2">
+                        <Banknote className="h-4 w-4" />
+                        {t("Cash")}
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="card">
+                      <span className="inline-flex items-center gap-2">
+                        <CreditCard className="h-4 w-4" />
+                        {t("Card")}
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="transfer">
+                      <span className="inline-flex items-center gap-2">
+                        <Landmark className="h-4 w-4" />
+                        {t("Bank Transfer")}
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="other">
+                      <span className="inline-flex items-center gap-2">
+                        <Wallet className="h-4 w-4" />
+                        {t("Other")}
+                      </span>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              <Field>
+                <FieldLabel>{t("Payment Status")}</FieldLabel>
+                <Select
+                  value={paymentStatus}
+                  onValueChange={(v) => setPaymentStatus(v as "paid" | "partial" | "unpaid")}
+                >
+                  <SelectTrigger aria-describedby={creditExceeded ? "sale-credit-warning" : undefined}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="paid">{t("Paid")}</SelectItem>
+                    <SelectItem value="partial">{t("Partially Paid")}</SelectItem>
+                    <SelectItem value="unpaid">{t("Unpaid (on credit)")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                {creditExceeded && creditStatus ? (
+                  <FieldWarning id="sale-credit-warning">
+                    {t("Credit limit warning")}: {formatMoney(creditStatus.outstanding, organizationCurrency)} {t("outstanding of")} {formatMoney(creditStatus.creditLimit ?? 0, organizationCurrency)} {t("limit — this sale exceeds it.")}
+                  </FieldWarning>
+                ) : null}
+              </Field>
+
+              {paymentStatus === "partial" ? (
+                <Field>
+                  <FieldLabel htmlFor="sale-paid-amount">{t("Amount paid so far")}</FieldLabel>
+                  <MoneyInput
+                    id="sale-paid-amount"
+                    currencyCode={organizationCurrency}
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    value={paidAmountInput}
+                    onChange={(e) => setPaidAmountInput(e.target.value)}
+                  />
+                </Field>
+              ) : null}
+            </div>
+          </FieldSection>
+
+          <FieldSection title={t("Notes")}>
             <Field>
-              <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+              <FieldLabel htmlFor="notes" className="sr-only">{t("Notes")}</FieldLabel>
               <Textarea
                 id="notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t("Optional notes visible in reports")}
                 maxLength={2000}
-                rows={3}
+                rows={2}
               />
             </Field>
-          </div>
+          </FieldSection>
 
-          <LineItemSectionShell
-            title={t("Line items")}
-            description={
-              t(
-                "Choose products or services from your catalog. Totals update automatically."
-              )
-            }
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleAddItem}
-                disabled={!hasCatalogItems || catalogLoading}
-              >
-                <PlusCircle className="h-4 w-4 mr-2" />
-                {t("Add item")}
-              </Button>
-            }
-            isEmpty={!hasCatalogItems && !catalogLoading}
-            emptyState={
-              <div className="korvin-dialog-empty p-4 text-sm">
-                {t(
-                  "No catalog entries yet. Create them under Products & Services before recording sales."
-                )}
-              </div>
-            }
-            bodyClassName="space-y-4"
-            summary={
-              itemRows.length > 0 ? (
-                <div className="korvin-dialog-surface p-4 flex flex-col gap-1">
-                  <SummaryStack>
-                    <div className="text-sm text-muted-foreground">
-                      {`${t("Sale total for")} ${selectedCustomerName}`}
-                    </div>
-                    <div className="text-2xl font-semibold">
-                      {formatMoney(saleTotal, organizationCurrency)}
-                    </div>
-                    <SummaryStackRow
-                      label={t("Net")}
-                      labelClassName="text-muted-foreground"
-                      value={formatMoney(saleNet, organizationCurrency)}
-                    />
-                    <SummaryStackRow
-                      label={t("Total tax")}
-                      labelClassName="text-muted-foreground"
-                      value={formatMoney(saleTax, organizationCurrency)}
-                    />
-                  </SummaryStack>
-                  {creditExceeded && creditStatus ? (
-                    <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
-                      {t("Credit limit warning")}: {formatMoney(creditStatus.outstanding, organizationCurrency)} {t("outstanding of")} {formatMoney(creditStatus.creditLimit ?? 0, organizationCurrency)} {t("limit — this sale exceeds it.")}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null
-            }
-          >
-            {itemRows.map((row, index) => {
-              const catalog =
-                row.catalogItemId
-                  ? catalogMap.get(row.catalogItemId)
-                  : undefined;
-              const { gross: lineTotal, tax: lineTax } = lineTaxes[index];
-              return (
-                <div
-                  key={index}
-                  className="korvin-panel p-4 space-y-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-medium">
-                      {`${t("Line")} ${index + 1}`}
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveItem(index)}
-                      disabled={itemRows.length === 1}
-                      className="korvin-dialog-danger-action"
-                      aria-label={t("Remove item")}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <Field>
-                      <FieldLabel>{t("Catalog item")} <span className="korvin-dialog-required">*</span></FieldLabel>
-                      <Select
-                        value={row.catalogItemId ? row.catalogItemId : ""}
-                        onValueChange={(value) =>
-                          handleCatalogChange(index, value)
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder={t("Select item")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {catalogItems.map((item) => (
-                            <SelectItem
-                              key={item.id}
-                              value={item.id.toString()}
-                            >
-                              {item.customName}
-                              {!item.isActive && ` (${t("Inactive")})`}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {catalog && (
-                        <p className="text-xs text-muted-foreground">
-                          {getCatalogHelperText(catalog)}
-                        </p>
-                      )}
-                    </Field>
-                    <Field>
-                      <FieldLabel>{t("Quantity")} <span className="korvin-dialog-required">*</span></FieldLabel>
-                      <Input
-                        type="number"
-                        min="0.0001"
-                        max="99999999.99"
-                        step="0.01"
-                        value={row.quantity}
-                        onChange={(e) =>
-                          updateItemRow(index, { quantity: e.target.value })
-                        }
-                        onBlur={(e) =>
-                          resolveRowPrice(index, row.catalogItemId, Number(e.target.value))
-                        }
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel>{t("Unit price")} <span className="korvin-dialog-required">*</span></FieldLabel>
-                      <MoneyInput
-                        currencyCode={organizationCurrency}
-                        min="0.0001"
-                        max="99999999.99"
-                        step="0.01"
-                        value={row.unitPrice}
-                        onChange={(e) =>
-                          updateItemRow(index, { unitPrice: e.target.value })
-                        }
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <Field>
-                      <FieldLabel htmlFor={`sale-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
-                      <TaxGroupSelect
-                        id={`sale-line-tax-group-${index}`}
-                        value={row.taxGroupId}
-                        onChange={(taxGroupId) => updateItemRow(index, { taxGroupId })}
-                        inheritLabel={`${t("Automatic")}: ${taxGroupLabel(automaticTaxGroup(row))}`}
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel>{t("Discount")}</FieldLabel>
-                      <MoneyInput
-                        currencyCode={organizationCurrency}
-                        min="0"
-                        max="99999999.99"
-                        step="0.01"
-                        value={row.discountAmount}
-                        onChange={(e) =>
-                          updateItemRow(index, {
-                            discountAmount: e.target.value,
-                          })
-                        }
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel>{t("Item notes")}</FieldLabel>
-                      <Input
-                        value={row.notes}
-                        onChange={(e) =>
-                          updateItemRow(index, { notes: e.target.value })
-                        }
-                        placeholder={t("Optional line item note")}
-                        maxLength={500}
-                      />
-                    </Field>
-                  </div>
-
-                  {catalog?.trackingMode === "serial" ? (
-                    <Field>
-                      <FieldLabel htmlFor={`sale-line-serials-${index}`}>{t("Serial numbers")}</FieldLabel>
-                      <Textarea
-                        id={`sale-line-serials-${index}`}
-                        value={row.serials}
-                        onChange={(e) => updateItemRow(index, { serials: e.target.value })}
-                        placeholder={t("One serial per line, matching the quantity")}
-                        rows={2}
-                      />
-                      <p className="text-xs text-muted-foreground">{t("Leave empty to sell the oldest serials first")}</p>
-                    </Field>
-                  ) : null}
-                  {catalog?.trackingMode === "lot" ? (
-                    <div className="space-y-2">
-                      <FieldLabel>{t("Lot allocations")}</FieldLabel>
-                      {row.lots.map((lot, lotIndex) => {
-                        const setLot = (updates: Partial<DraftSaleItem["lots"][number]>) =>
-                          updateItemRow(index, { lots: row.lots.map((l, i) => (i === lotIndex ? { ...l, ...updates } : l)) });
-                        return (
-                          <div key={lotIndex} className="grid grid-cols-[1fr_88px_auto] items-center gap-2">
-                            <Input
-                              value={lot.lotNumber}
-                              onChange={(e) => setLot({ lotNumber: e.target.value })}
-                              placeholder={t("Lot number")}
-                              aria-label={t("Lot number")}
-                            />
-                            <Input
-                              type="number"
-                              min={0}
-                              step="any"
-                              value={lot.quantity}
-                              onChange={(e) => setLot({ quantity: e.target.value })}
-                              placeholder={t("Qty")}
-                              aria-label={t("Quantity")}
-                            />
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => updateItemRow(index, { lots: row.lots.filter((_, i) => i !== lotIndex) })}
-                              aria-label={t("Remove line")}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        );
-                      })}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => updateItemRow(index, { lots: [...row.lots, { lotNumber: "", quantity: row.quantity }] })}
-                      >
-                        <Plus className="h-4 w-4 mr-2" />
-                        {t("Add lot")}
-                      </Button>
-                      <p className="text-xs text-muted-foreground">{t("Leave empty to take the earliest-expiring lots first")}</p>
-                    </div>
-                  ) : null}
-
-                  <SummaryStack className="space-y-1">
-                    <SummaryStackRow
-                      label={t("Tax")}
-                      labelClassName="text-muted-foreground"
-                      value={formatMoney(lineTax, organizationCurrency)}
-                    />
-                    <SummaryStackRow
-                      label={t("Line total")}
-                      labelClassName="text-muted-foreground"
-                      valueClassName="font-semibold"
-                      value={formatMoney(lineTotal, organizationCurrency)}
-                    />
-                  </SummaryStack>
-                </div>
-              );
-            })}
-          </LineItemSectionShell>
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
+              <X />
+              {t("Cancel")}
+            </Button>
+            <Button type="button" onClick={() => void handleSave()} loading={loading}>
+              {sale ? <Save /> : <Plus />}
+              {sale ? t("Update Sale") : t("Add Sale")}
+            </Button>
+          </FormDialogFooter>
         </div>
-
-        <FormDialogFooter>
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={loading}
-          >
-            <X />
-            {t("Cancel")}
-          </Button>
-          <Button
-            onClick={handleSave}
-            disabled={loading}
-          >
-            {sale ? <Save /> : <Plus />}
-            {loading ? t("Saving...") : sale ? t("Update Sale") : t("Add Sale")}
-          </Button>
-        </FormDialogFooter>
       </FormDialogShell>
     </DialogSidecarHost>
   );
@@ -975,4 +969,5 @@ const createDraftItem = (catalog?: StoreCatalogItem): DraftSaleItem => ({
   notes: "",
   serials: "",
   lots: [],
+  showMore: false,
 });

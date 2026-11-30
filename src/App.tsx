@@ -1,10 +1,11 @@
 import { Toaster } from "@/components/ui/toaster";
+import { TooltipLayer } from "@/components/ui/tooltip-layer";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { IconContext } from "@/components/ui/phosphor-icons";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import { lazy, Suspense } from "react";
-import { Spinner } from "@/components/ui/spinner";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import {
   BrowserRouter,
   Routes,
@@ -14,7 +15,6 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import { ScrollToTop } from "./components/ScrollToTop";
 import { RouteInteractionGuard } from "@/components/RouteInteractionGuard";
 import Layout from "@/components/Layout";
 import { useFormatLocale } from "@/lib/formats";
@@ -22,7 +22,6 @@ import { useBusinessCountrySync } from "@/hooks/use-business-country-sync";
 import { useBusinessTimeZoneSync } from "@/hooks/use-business-time-zone-sync";
 import { useLanguage } from "@/lib/i18n";
 import { PageActionsProvider } from "@/context/PageActionsContext";
-import { PageBackgroundProvider } from "@/context/PageBackgroundContext";
 import {
   UserPreferencesSyncProvider,
   useUserPreferencesSync,
@@ -42,7 +41,6 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const OrganizationSettings = lazy(
   () => import("./pages/settings/OrganizationSettings"),
 );
-const Operations = lazy(() => import("./pages/Operations"));
 const AccommodationService = lazy(
   () => import("./pages/services/AccommodationService"),
 );
@@ -90,13 +88,8 @@ const CalendarService = lazy(() => import("./pages/services/CalendarService"));
 const HistoryService = lazy(() => import("./pages/services/HistoryService"));
 const ProductsServices = lazy(() => import("./pages/ProductsServices"));
 
-/** Content-area fallback while a route chunk downloads (the Layout shell —
- *  sidebar/navbar — stays mounted above this). */
-const RouteChunkFallback = () => (
-  <div className="flex h-[50vh] items-center justify-center">
-    <Spinner className="size-6 text-muted-foreground" />
-  </div>
-);
+/** While a page's chunk loads, its place holds the shape of a page (the shell stays mounted). */
+const RouteChunkFallback = () => <PageSkeleton />;
 
 /**
  * Layout-level route. Renders the persistent `<Layout>` shell once
@@ -157,7 +150,6 @@ const AppRoutes = () => {
           path="/settings/organization"
           element={<OrganizationSettings />}
         />
-        <Route path="/operations" element={<Operations />} />
         <Route
           path="/operations/products-services"
           element={<ProductsServices />}
@@ -202,10 +194,14 @@ const AppRoutes = () => {
         />
         <Route path="/operations/calendar" element={<CalendarService />} />
         <Route path="/operations/history" element={<HistoryService />} />
+        {/* An address with no page says so inside the shell: the sidebar is the way out. */}
+        <Route path="*" element={<NotFound />} />
       </Route>
 
       {/* Redirect-only routes — no element to render under <Layout>, so they
           stay at the top level and resolve to a `<Navigate />` immediately. */}
+      {/* The Operations card page is gone: the sidebar lists every module. */}
+      <Route path="/operations" element={<Navigate to="/dashboard" replace />} />
       {/* /core retired 2026-07: its tabs live in their canonical pages
           (Suppliers & Orders — incl. the Expenses tab — and Register Closure). */}
       <Route
@@ -238,10 +234,7 @@ const AppRoutes = () => {
       />
 
       {/* Legacy services routes */}
-      <Route
-        path="/services"
-        element={<LegacyPathRedirect to="/operations" />}
-      />
+      <Route path="/services" element={<Navigate to="/dashboard" replace />} />
       <Route
         path="/services/products-services"
         element={<LegacyPathRedirect to="/operations/products-services" />}
@@ -306,7 +299,6 @@ const AppRoutes = () => {
         path="/services/appointments"
         element={<LegacyPathRedirect to="/operations/appointments" />}
       />
-        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );
@@ -324,11 +316,8 @@ const PreferenceAwareAppShell = () => {
       <RpcConflictDialog />
       <AppErrorBoundary>
         <PageActionsProvider>
-          <PageBackgroundProvider>
-            <ScrollToTop />
-            <RouteInteractionGuard />
-            <AppRoutes />
-          </PageBackgroundProvider>
+          <RouteInteractionGuard />
+          <AppRoutes />
         </PageActionsProvider>
       </AppErrorBoundary>
     </KeyboardMacroProvider>
@@ -340,6 +329,7 @@ const App = () => (
     <IconContext.Provider value={{ weight: "bold" }}>
       <TooltipProvider>
         <Toaster />
+        <TooltipLayer />
         <BusinessFileGate>
           {desktop ? <UpdateReadyNotice api={desktop} /> : null}
           <BrowserRouter

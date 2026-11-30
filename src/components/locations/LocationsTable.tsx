@@ -8,6 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -37,11 +38,12 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
-import { DataTableCodeText } from "@/components/ui/data-table-content";
-import { ACTION_ACCENTS } from "@/components/ui/actions-dialog";
-import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import {
+  DataTableCodeText,
+  DataTablePlaceholder,
+  DataTablePrimaryText,
+} from "@/components/ui/data-table-content";
 import { LOCATION_TYPE_LABELS } from "@/components/locations/LocationDialog";
 import { copyText } from "@/lib/desktop";
 import {
@@ -56,39 +58,45 @@ import {
 interface LocationsTableProps {
   locations: LocationRecord[];
   onEdit: (location: LocationRecord) => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 const typeLabel = (type: string) =>
   t(LOCATION_TYPE_LABELS[type as LocationType] ?? type);
 
 /* ── Type chips ────────────────────────────────────────────────────────
-   Colour lives on the chip only (ACTION_ACCENTS vocabulary); the same
-   icons feed the faceted filter options. */
+   A location's type is not a status, so its chip is neutral: the icon
+   tells the types apart. The same icons feed the faceted filter options. */
 
 const TYPE_CHIP: Record<
   LocationType,
-  { icon: ComponentType<{ className?: string }>; accent: string }
+  { icon: ComponentType<{ className?: string }> }
 > = {
-  warehouse: { icon: Warehouse, accent: ACTION_ACCENTS.amber },
-  store: { icon: Storefront, accent: ACTION_ACCENTS.sky },
-  office: { icon: Building2, accent: ACTION_ACCENTS.violet },
-  garage: { icon: Car, accent: ACTION_ACCENTS.indigo },
-  site: { icon: MapPin, accent: ACTION_ACCENTS.emerald },
-  other: { icon: BuildingApartment, accent: ACTION_ACCENTS.slate },
+  warehouse: { icon: Warehouse },
+  store: { icon: Storefront },
+  office: { icon: Building2 },
+  garage: { icon: Car },
+  site: { icon: MapPin },
+  other: { icon: BuildingApartment },
 };
 
-/* ── Main table (DiceUI data-table composition, locations preview) ──── */
+/* ── Main table: the list recipe (DESIGN.md). The page owns the empty
+   dataset; this table owns search, filters and "no match". ─────────── */
 
 const LocationsTable = ({
   locations,
   onEdit,
+  filterRequest,
 }: LocationsTableProps) => {
   const { toast } = useToast();
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     location: LocationRecord | null;
   }>({ open: false, location: null });
-  const [isDeleting, setIsDeleting] = useState(false);
+  // The row being deleted steps back at once and stays so until the list is
+  // read again without it; a refusal brings it back.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
 
   const copyToClipboard = async (value: string) => {
     try {
@@ -104,17 +112,19 @@ const LocationsTable = ({
   };
 
   const confirmDelete = async ({ cascade }: { cascade: boolean }) => {
-    if (!deleteDialog.location) return;
+    const location = deleteDialog.location;
+    if (!location) return;
 
-    setIsDeleting(true);
+    setPendingRowIds(new Set([location.publicId]));
     try {
-      await deleteLocation(deleteDialog.location.publicId, { cascade });
+      await deleteLocation(location.publicId, { cascade });
       toast({
         title: t("Location deleted"),
-        description: deleteDialog.location.name,
+        description: location.name,
       });
       setDeleteDialog({ open: false, location: null });
     } catch (error) {
+      setPendingRowIds(new Set());
       const message =
         error instanceof Error ? error.message : t("Please try again.");
       toast({
@@ -122,8 +132,6 @@ const LocationsTable = ({
         description: t(message),
         variant: "destructive",
       });
-    } finally {
-      setIsDeleting(false);
     }
   };
 
@@ -136,21 +144,13 @@ const LocationsTable = ({
           <DataTableColumnHeader column={column} label={t("Name")} />
         ),
         cell: ({ row }) => (
-          <>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="font-semibold leading-tight text-foreground">
-                {row.original.name}
-              </span>
-              {row.original.isDefault ? (
-                <Badge icon={Star}>{t("Default")}</Badge>
-              ) : null}
-            </div>
-            {row.original.code ? (
-              <DataTableCodeText className="mt-1 block">
-                {row.original.code}
-              </DataTableCodeText>
+          <span className="flex min-w-0 items-center gap-2">
+            <DataTablePrimaryText>{row.original.name}</DataTablePrimaryText>
+            {/* The one accent in the list: the location new records start from. */}
+            {row.original.isDefault ? (
+              <Badge icon={Star}>{t("Default")}</Badge>
             ) : null}
-          </>
+          </span>
         ),
         // The toolbar's text filter searches across everything the row
         // shows, matching the previous search behaviour.
@@ -175,6 +175,20 @@ const LocationsTable = ({
         enableHiding: false,
       },
       {
+        id: "code",
+        accessorKey: "code",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Code")} />
+        ),
+        cell: ({ row }) =>
+          row.original.code ? (
+            <DataTableCodeText>{row.original.code}</DataTableCodeText>
+          ) : (
+            <DataTablePlaceholder>-</DataTablePlaceholder>
+          ),
+        meta: { label: t("Code") },
+      },
+      {
         id: "type",
         accessorKey: "type",
         header: ({ column }) => (
@@ -183,7 +197,7 @@ const LocationsTable = ({
         cell: ({ row }) => {
           const chip = TYPE_CHIP[row.original.type] ?? TYPE_CHIP.other;
           return (
-            <Badge icon={chip.icon} className={chip.accent}>
+            <Badge variant="secondary" icon={chip.icon}>
               {typeLabel(row.original.type)}
             </Badge>
           );
@@ -207,11 +221,8 @@ const LocationsTable = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("City")} />
         ),
-        cell: ({ row }) => (
-          <span className="text-muted-foreground">
-            {row.original.city || "—"}
-          </span>
-        ),
+        cell: ({ row }) =>
+          row.original.city || <DataTablePlaceholder>-</DataTablePlaceholder>,
         meta: { label: t("City") },
       },
       {
@@ -220,11 +231,8 @@ const LocationsTable = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Phone")} />
         ),
-        cell: ({ row }) => (
-          <span className="text-muted-foreground">
-            {row.original.phone || "—"}
-          </span>
-        ),
+        cell: ({ row }) =>
+          row.original.phone || <DataTablePlaceholder>-</DataTablePlaceholder>,
         enableSorting: false,
         meta: { label: t("Phone") },
       },
@@ -234,8 +242,7 @@ const LocationsTable = ({
       id: "actions",
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => (
-        // Always-visible action buttons — never a dots menu.
-        <div className="flex items-center justify-end gap-1">
+        <DataTableRowActions>
           <DataTableIconActionButton
             aria-label={t("Edit location")}
             onClick={() => onEdit(row.original)}
@@ -251,7 +258,7 @@ const LocationsTable = ({
           >
             <Trash2 className="h-4 w-4" />
           </DataTableIconActionButton>
-        </div>
+        </DataTableRowActions>
       ),
       enableSorting: false,
       enableHiding: false,
@@ -280,23 +287,12 @@ const LocationsTable = ({
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (locations.length === 0) {
-    return (
-      <DataTableZeroState
-        icon={<StaticModuleIcon module="locations" className="h-10 w-10" />}
-        title={t("No locations yet")}
-        description={t(
-          "Create your first location — new products, personnel and orders require one.",
-        )}
-      />
-    );
-  }
-
   return (
     <>
       <DataTable
-        table={table}
+        table={table} filterRequest={filterRequest}
         summaryLabel={t("locations")}
+        pendingRowIds={pendingRowIds}
         rowContextMenu={(location) => (
           <>
             <ContextMenuItem onSelect={() => onEdit(location)}>
@@ -349,7 +345,6 @@ const LocationsTable = ({
         open={deleteDialog.open}
         onCancel={() => setDeleteDialog({ open: false, location: null })}
         onConfirm={confirmDelete}
-        isLoading={isDeleting}
         title={t("Delete location?")}
         description={t(
           "Records assigned to this location must be reassigned before it can be deleted.",

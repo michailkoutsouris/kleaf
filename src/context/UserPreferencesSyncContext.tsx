@@ -15,7 +15,6 @@ import {
 import { triggerThemeTransition } from "@/lib/theme-transition";
 import {
   DEFAULT_USER_PREFERENCES,
-  normalizePinnedOperationsPreference,
   resolveThemeIsDark,
   type BorderRadiusPreference,
   type ThemePreference,
@@ -30,8 +29,7 @@ import {
 export type UserPreferenceField =
   | "theme"
   | "language"
-  | "borderRadius"
-  | "pinnedOperations";
+  | "borderRadius";
 
 type PreferenceMutationResult = { success: boolean; error?: string };
 
@@ -54,10 +52,6 @@ type UserPreferencesSyncContextValue = UserPreferenceValues & {
   ) => Promise<PreferenceMutationResult>;
   setBorderRadiusPreference: (
     borderRadius: BorderRadiusPreference,
-  ) => Promise<PreferenceMutationResult>;
-  setPinnedOperationsPreference: (
-    pinnedOperations: string[],
-    options?: { force?: boolean },
   ) => Promise<PreferenceMutationResult>;
 };
 
@@ -95,8 +89,6 @@ function readInitialPreferences(): UserPreferenceValues {
     // The language t() already renders in (i18n remembers it on its own).
     language: getLanguage(),
     borderRadius: normalizeBorderRadiusPreference(cached?.borderRadius),
-    // Pins persist through lib/operation-pins, which re-applies them here.
-    pinnedOperations: [],
   };
 }
 
@@ -121,10 +113,6 @@ export function UserPreferencesSyncProvider({
           patch.borderRadius !== undefined
             ? normalizeBorderRadiusPreference(patch.borderRadius)
             : current.borderRadius,
-        pinnedOperations:
-          patch.pinnedOperations !== undefined
-            ? normalizePinnedOperationsPreference(patch.pinnedOperations)
-            : current.pinnedOperations,
       };
       // Push only the visual fields that changed, so an unrelated change never
       // re-applies a stale theme; the cache is refreshed from all of them.
@@ -187,50 +175,24 @@ export function UserPreferencesSyncProvider({
     [commitPreferencePatch],
   );
 
-  const setPinnedOperationsPreference = useCallback(
-    async (
-      pinnedOperations: string[],
-      options?: { force?: boolean },
-    ) => {
-      const normalizedPinnedOperations =
-        normalizePinnedOperationsPreference(pinnedOperations);
-      if (
-        !options?.force &&
-        JSON.stringify(normalizedPinnedOperations) ===
-        JSON.stringify(snapshotRef.current.pinnedOperations)
-      ) {
-        return { success: true } satisfies PreferenceMutationResult;
-      }
-
-      return commitPreferencePatch({
-        pinnedOperations: normalizedPinnedOperations,
-      });
-    },
-    [commitPreferencePatch],
-  );
-
   const value = useMemo<UserPreferencesSyncContextValue>(
     () => ({
       theme: snapshot.theme,
       language: snapshot.language,
       borderRadius: snapshot.borderRadius,
-      pinnedOperations: snapshot.pinnedOperations,
       isDark: resolveThemeIsDark(snapshot.theme),
       isSharp: snapshot.borderRadius === "sharp",
       pendingFields: NOTHING_PENDING,
       setThemePreference,
       setLanguagePreference,
       setBorderRadiusPreference,
-      setPinnedOperationsPreference,
     }),
     [
       setBorderRadiusPreference,
       setLanguagePreference,
-      setPinnedOperationsPreference,
       setThemePreference,
       snapshot.borderRadius,
       snapshot.language,
-      snapshot.pinnedOperations,
       snapshot.theme,
     ],
   );

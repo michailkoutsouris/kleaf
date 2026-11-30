@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { countries } from "country-data-list";
-import { CheckIcon, ChevronDown, Globe } from "@/components/ui/phosphor-icons";
-import { CircleFlag } from "react-circle-flags";
+import { ChevronDown, Globe } from "@/components/ui/phosphor-icons";
+import { CountryFlag } from "@/components/ui/country-flag";
 
-import { CommandGroup, CommandItem } from "@/components/ui/command";
+import { CommandCheck, CommandGroup, CommandItem } from "@/components/ui/command";
+import { FIELD_TRIGGER_CLASS, FIELD_TRIGGER_ICON_CLASS } from "@/components/ui/field-trigger";
 import { SearchableCommandPopover } from "@/components/ui/searchable-command-popover";
 import { getLanguage, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -162,7 +163,7 @@ const CountryDropdownComponent = (
           role="combobox"
           aria-expanded={open}
           className={cn(
-            "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-border-strong/70 focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            FIELD_TRIGGER_CLASS,
             slim && "h-8 w-20 px-3 text-xs",
             className,
           )}
@@ -170,12 +171,7 @@ const CountryDropdownComponent = (
         >
           {selectedCountry ? (
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <div className="inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full">
-                <CircleFlag
-                  countryCode={selectedCountry.alpha2.toLowerCase()}
-                  height={20}
-                />
-              </div>
+              <CountryFlag code={selectedCountry.alpha2} />
               {!slim ? (
                 <span className="truncate">
                   {formatCountryDisplayName(selectedCountry.alpha3) ||
@@ -190,7 +186,7 @@ const CountryDropdownComponent = (
               {resolvedPlaceholder}
             </span>
           )}
-          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+          <ChevronDown className={FIELD_TRIGGER_ICON_CLASS} />
         </button>
       }
       filter={filterCountryOption}
@@ -204,19 +200,13 @@ const CountryDropdownComponent = (
           <CommandItem
             value="__clear_country__"
             keywords={["clear", "reset", "none", "empty"]}
-            className="relative flex w-full cursor-default select-none items-center rounded-sm py-2 pl-3 pr-8 text-sm outline-none data-[selected=true]:bg-secondary/90 data-[selected=true]:text-foreground"
             onSelect={() => handleSelect(null)}
           >
+            <CommandCheck checked={!selectedCountry} />
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
               <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="truncate">{resolvedClearLabel}</span>
             </div>
-            <CheckIcon
-              className={cn(
-                "absolute right-2 h-4 w-4 shrink-0",
-                selectedCountry ? "opacity-0" : "opacity-100",
-              )}
-            />
           </CommandItem>
         ) : null}
 
@@ -225,26 +215,13 @@ const CountryDropdownComponent = (
             key={option.alpha3}
             value={`${option.displayLabel} ${option.alpha3} ${option.alpha2}`}
             keywords={option.searchAliases}
-            className="relative flex w-full cursor-default select-none items-center rounded-sm py-2 pl-3 pr-8 text-sm outline-none data-[selected=true]:bg-secondary/90 data-[selected=true]:text-foreground"
             onSelect={() => handleSelect(option)}
           >
+            <CommandCheck checked={option.alpha3 === selectedCountry?.alpha3} />
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <div className="inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full">
-                <CircleFlag
-                  countryCode={option.alpha2.toLowerCase()}
-                  height={20}
-                />
-              </div>
+              <CountryFlag code={option.alpha2} />
               <span className="truncate">{option.displayLabel}</span>
             </div>
-            <CheckIcon
-              className={cn(
-                "absolute right-2 h-4 w-4 shrink-0",
-                option.alpha3 === selectedCountry?.alpha3
-                  ? "opacity-100"
-                  : "opacity-0",
-              )}
-            />
           </CommandItem>
         ))}
       </CommandGroup>

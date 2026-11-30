@@ -1,32 +1,20 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
-  Banknote,
-  Building2,
   CalendarDays,
-  ChevronRight,
   ClipboardList,
-  Globe,
-  Landmark,
-  Mail,
-  NotebookPen,
-  PackageCheck,
-  PackageOpen,
+  Coins,
   Pencil,
-  Phone,
   ShoppingCart,
-  Star,
-  UserCircle2,
-  type LucideIcon,
 } from "@/components/ui/phosphor-icons";
 
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
-import { ChartCardSurface } from "@/components/dashboard/ChartCardSurface";
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
 import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
-import { SupplierOrderHistoryDialog } from "@/components/suppliers/SupplierOrderHistoryDialog";
+import { SupplierOrdersTable } from "@/components/suppliers/SupplierOrderHistoryDialog";
 import {
   SupplierCountryFigure,
   SupplierRating,
@@ -38,11 +26,6 @@ import {
   getSupplierPaymentTermsLabel,
   getSupplierTypeMeta,
 } from "@/components/suppliers/supplier-ui";
-import {
-  OPERATION_PAGE_ACCENTS,
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,16 +34,17 @@ import {
   DataTableCodeText,
   DataTablePlaceholder,
   DataTablePrimaryText,
-  DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
+import { PageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState, LoadingState } from "@/components/ui/state";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { EmptyState } from "@/components/ui/state";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { formatDate, formatLocale } from "@/lib/formats";
+import { formatDate, formatLocale, formatTimeAgo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import {
@@ -71,7 +55,6 @@ import {
   type PurchaseOrder,
   type PurchaseOrderStatus,
 } from "@/lib/storage";
-import { cn } from "@/lib/utils";
 import { formatPhoneDisplayValue } from "@/shared/phone";
 import { api } from "@/lib/rpc-api";
 
@@ -93,7 +76,6 @@ const SupplierDetailPage = () => {
   const [avatarOverrideUrl, setAvatarOverrideUrl] = useState<
     string | null | undefined
   >(undefined);
-  const [historyOpen, setHistoryOpen] = useState(false);
 
   const parsedSupplierId = supplierId?.trim() ?? "";
   const hasValidSupplierId = parsedSupplierId.length > 0;
@@ -201,10 +183,6 @@ const SupplierDetailPage = () => {
       orders.filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status)),
     [orders],
   );
-  const receivedOrders = useMemo(
-    () => orders.filter((order) => order.status === "received"),
-    [orders],
-  );
   const totalOrderValue = useMemo(
     () =>
       orders.reduce((sum, order) => {
@@ -257,28 +235,14 @@ const SupplierDetailPage = () => {
 
   const supplierCurrency = supplier?.currency;
 
+  // Two levels (DESIGN.md, "Detail page"): the module, then the record.
   const breadcrumb = (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      <Link
-        to="/operations"
-        className="transition-colors hover:text-foreground"
-      >
-        {t("Operations")}
-      </Link>
-      <ChevronRight className="h-4 w-4" />
-      <Link
-        to="/operations/suppliers-orders"
-        className="transition-colors hover:text-foreground"
-      >
-        {t("Suppliers & Orders")}
-      </Link>
-      {supplier ? (
-        <>
-          <ChevronRight className="h-4 w-4" />
-          <span className="text-foreground">{supplier.name}</span>
-        </>
-      ) : null}
-    </div>
+    <Breadcrumbs
+      items={[
+        { label: t("Suppliers & Orders"), to: "/operations/suppliers-orders" },
+        ...(supplier ? [{ label: supplier.name }] : []),
+      ]}
+    />
   );
 
   const handleEdit = () => {
@@ -304,7 +268,6 @@ const SupplierDetailPage = () => {
   if (!hasValidSupplierId) {
     return (
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.suppliersOrders}
         title={t("Suppliers & Orders")}
         breadcrumbs={breadcrumb}
         showFatalError
@@ -320,80 +283,94 @@ const SupplierDetailPage = () => {
     );
   }
 
+  const notRecorded = <span className="font-normal text-muted-foreground">{t("Not recorded")}</span>;
+  const phoneText = (phone: string | null | undefined) => (phone ? formatPhoneDisplayValue(phone) || phone : null);
+
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.suppliersOrders}
         breadcrumbs={breadcrumb}
+        media={
+          supplier ? (
+            <ProfileAvatarButton
+              imageUrl={displayedAvatarUrl}
+              name={supplier.name}
+              fallback={
+                displayedAvatarUrl ? (
+                  supplierInitials
+                ) : supplierTypeMeta ? (
+                  <supplierTypeMeta.icon className="h-6 w-6" />
+                ) : (
+                  supplierInitials
+                )
+              }
+              localImage={{ kind: "supplier", id: supplier.id }}
+              onUpdate={() => setAvatarDialogOpen(true)}
+              onRemove={handleRemoveAvatar}
+              ariaLabel={t("Change profile photo")}
+            />
+          ) : undefined
+        }
         title={
           supplier ? (
-            <span className="inline-flex items-center gap-4">
-              <span className="shrink-0">
-                <ProfileAvatarButton
-                  imageUrl={displayedAvatarUrl}
-                  name={supplier.name}
-                  fallback={
-                    displayedAvatarUrl ? (
-                      supplierInitials
-                    ) : supplierTypeMeta ? (
-                      <supplierTypeMeta.icon className="h-6 w-6" />
-                    ) : (
-                      supplierInitials
-                    )
-                  }
-                  localImage={{ kind: "supplier", id: supplier.id }}
-                  onUpdate={() => setAvatarDialogOpen(true)}
-                  onRemove={handleRemoveAvatar}
-                  ariaLabel={t("Change profile photo")}
-                />
-              </span>
-              <span className="flex flex-col gap-0.5">
-                <span className="inline-flex items-center gap-2.5">
-                  <span>{supplier.name}</span>
-                  <SupplierTypeBadge
-                    type={supplier.supplierType}
-                    className="h-8 px-3.5 text-sm font-medium"
-                  />
-                </span>
-                <span className="inline-flex flex-wrap items-center gap-2 text-sm font-normal text-muted-foreground">
-                  <span className="font-mono tabular-nums text-[0.78rem] uppercase tracking-[0.04em]">
-                    {supplier.id}
-                  </span>
-                  {supplier.notes ? (
-                    <>
-                      <span className="text-border">·</span>
-                      <span className="max-w-[28rem] truncate">
-                        {supplier.notes}
-                      </span>
-                    </>
-                  ) : null}
-                  <span className="text-border">·</span>
-                  <SupplierRating
-                    rating={supplier.rating}
-                    emptyLabel={t("Unrated")}
-                    starClassName="text-[1.05rem]"
-                  />
-                </span>
-              </span>
+            <span className="inline-flex flex-wrap items-center gap-2.5">
+              <span>{supplier.name}</span>
+              <SupplierTypeBadge type={supplier.supplierType} />
             </span>
           ) : (
             t("Suppliers")
           )
         }
-        description={undefined}
+        description={
+          supplier ? (
+            <DetailFacts
+              items={[
+                { label: t("Code"), value: <span className="font-mono tabular-nums">{supplier.id}</span> },
+                { label: t("Rating"), value: <SupplierRating rating={supplier.rating} emptyLabel={t("Unrated")} /> },
+                ...(supplier.notes ? [{ label: t("Notes"), value: supplier.notes }] : []),
+              ]}
+            />
+          ) : undefined
+        }
         showInitialSkeleton={isLoading}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
-            contentHeightClassName="h-[540px]"
-          />
+        metrics={
+          supplier ? (
+            <div className="korvin-metric-grid">
+              <MetricTile
+                variant="progress"
+                title={t("Open Orders")}
+                value={<span className="font-mono tabular-nums">{openOrders.length}</span>}
+                unit={ofTotal(String(orders.length))}
+                chart={<Meter part={openOrders.length} total={orders.length} />}
+                icon={ClipboardList}
+              />
+              <MetricTile
+                title={t("Pending Value")}
+                value={
+                  <span className="font-mono tabular-nums">{formatSupplierCurrency(pendingValue, supplierCurrency)}</span>
+                }
+                icon={Coins}
+              />
+              <MetricTile
+                title={t("Purchase volume")}
+                value={
+                  <span className="font-mono tabular-nums">
+                    {formatSupplierCurrency(totalOrderValue, supplierCurrency)}
+                  </span>
+                }
+                icon={ShoppingCart}
+              />
+              <MetricTile
+                variant="status"
+                title={t("Last order")}
+                value={<span className="font-mono tabular-nums">{formatSupplierDate(lastOrderDate)}</span>}
+                hint={lastOrderDate ? formatTimeAgo(lastOrderDate) : undefined}
+                icon={CalendarDays}
+              />
+            </div>
+          ) : undefined
         }
-        showFatalError={
-          !isLoading &&
-          hasResolvedSupplierDetail &&
-          !supplier
-        }
+        showFatalError={!isLoading && hasResolvedSupplierDetail && !supplier}
         fatalErrorTitle={t("No supplier found")}
         fatalErrorDescription={t("This supplier record could not be located.")}
         fatalErrorAction={
@@ -405,155 +382,78 @@ const SupplierDetailPage = () => {
       >
         {supplier ? (
           <div className="flex flex-col gap-[var(--section-gap)]">
-            {/* ── Metrics + chart ──────────────────────────────── */}
-            <section className="grid gap-4 xl:grid-cols-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1">
-                <MetricTile
-                  title={t("Open Orders")}
-                  value={
-                    <span className="font-mono tabular-nums">
-                      {openOrders.length}
-                    </span>
-                  }
-                  icon={ClipboardList}
-                />
-                <MetricTile
-                  title={t("Pending Value")}
-                  value={
-                    <span className="font-mono tabular-nums">
-                      {formatSupplierCurrency(pendingValue, supplierCurrency)}
-                    </span>
-                  }
-                  icon={ShoppingCart}
-                />
-                <MetricTile
-                  title={t("Received")}
-                  value={
-                    <span className="font-mono tabular-nums">
-                      {receivedOrders.length}
-                    </span>
-                  }
-                  icon={PackageCheck}
-                />
-                <MetricTile
-                  title={t("Products")}
-                  value={
-                    <span className="font-mono tabular-nums">
-                      {suppliedProducts.length}
-                    </span>
-                  }
-                  icon={PackageOpen}
-                />
-              </div>
-
-              <ChartCardSurface className="min-w-0 xl:col-span-3">
-                {chartData.length > 0 ? (
+            {/* ── Purchases over time ──────────────────────────── */}
+            {chartData.length > 0 ? (
+              <section>
+                <Card className="min-w-0">
                   <ValueLineBarChart
                     title={t("Purchase volume")}
-                    description={t(
-                      "Total order value per date for this supplier",
-                    )}
-                    headerAction={
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setHistoryOpen(true)}
-                      >
-                        <ShoppingCart className="h-4 w-4" />
-                        {t("Purchase Orders")}
-                      </Button>
-                    }
-                    averageLabel={formatSupplierCurrency(
-                      chartAverage,
-                      supplierCurrency,
-                    )}
+                    description={t("Total order value per date for this supplier")}
+                    averageLabel={formatSupplierCurrency(chartAverage, supplierCurrency)}
                     data={chartData}
-                    formatValue={(v) =>
-                      formatSupplierCurrency(v, supplierCurrency)
-                    }
+                    formatValue={(v) => formatSupplierCurrency(v, supplierCurrency)}
                     className="h-full"
                   />
-                ) : (
-                  <>
-                    <CardHeader>
-                      <CardTitle>{t("Purchase volume")}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <EmptyState
-                        density="compact"
-                        icon={<StaticModuleIcon module="suppliers-orders" className="h-10 w-10" />}
-                        title={t("No purchase orders yet")}
-                        description={t(
-                          "Orders you send to this supplier will start building the chart automatically.",
-                        )}
-                        className="border-0 bg-secondary/25 py-12"
-                      />
-                    </CardContent>
-                  </>
-                )}
-              </ChartCardSurface>
-            </section>
+                </Card>
+              </section>
+            ) : null}
 
-            {/* ── 3-column info row ───────────────────────────── */}
-            <section className="grid gap-4 lg:grid-cols-3">
-              {/* A. Business details */}
+            {/* ── Its orders, on the page: no dialog between the supplier and them ── */}
+            <PageSection title={t("Purchase Orders")}>
+              {ordersQueryData === undefined || orders.length > 0 ? (
+                <SupplierOrdersTable
+                  orders={orders}
+                  supplierCurrency={supplierCurrency}
+                  loading={ordersQueryData === undefined}
+                />
+              ) : (
+                <Card>
+                  <CardContent className="p-0">
+                    <SupplierOrdersTable orders={orders} supplierCurrency={supplierCurrency} />
+                  </CardContent>
+                </Card>
+              )}
+            </PageSection>
+
+            {/* ── The record's facts ───────────────────────────── */}
+            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <Card>
                 <CardHeader>
                   <CardTitle>{t("Business details")}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <DetailRow
-                    label={t("Legal Name")}
-                    value={supplier.legalName || supplier.name}
-                    icon={Building2}
-                  />
-                  <DetailRow
-                    label={t("Tax ID")}
-                    value={supplier.taxId || t("Not recorded")}
-                    icon={NotebookPen}
-                  />
-                  <DetailRow
-                    label={t("Tax Office")}
-                    value={supplier.taxOffice || t("Not recorded")}
-                    icon={Landmark}
+                <CardContent>
+                  <FactList
+                    items={[
+                      { label: t("Legal Name"), value: supplier.legalName || supplier.name },
+                      { label: t("Tax ID"), value: supplier.taxId || notRecorded },
+                      { label: t("Tax Office"), value: supplier.taxOffice || notRecorded },
+                    ]}
                   />
                 </CardContent>
               </Card>
 
-              {/* B. Contact details */}
               <Card>
                 <CardHeader>
                   <CardTitle>{t("Contact details")}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <DetailRow
-                    label={t("Email")}
-                    value={supplier.email || t("Not recorded")}
-                    icon={Mail}
-                  />
-                  <DetailRow
-                    label={t("Phone")}
-                    value={
-                      supplier.phone
-                        ? formatPhoneDisplayValue(supplier.phone) ||
-                          supplier.phone
-                        : t("Not recorded")
-                    }
-                    icon={Phone}
-                  />
-                  <DetailRow
-                    label={t("Website")}
-                    value={
-                      supplier.website
-                        ? supplier.website.replace(/^https?:\/\//, "")
-                        : t("Not recorded")
-                    }
-                    icon={Globe}
+                <CardContent>
+                  <FactList
+                    items={[
+                      { label: t("Email"), value: supplier.email ? <span className="min-w-0 truncate">{supplier.email}</span> : notRecorded },
+                      { label: t("Phone"), value: phoneText(supplier.phone) ?? notRecorded },
+                      {
+                        label: t("Website"),
+                        value: supplier.website ? (
+                          <span className="min-w-0 truncate">{supplier.website.replace(/^https?:\/\//, "")}</span>
+                        ) : (
+                          notRecorded
+                        ),
+                      },
+                    ]}
                   />
                 </CardContent>
               </Card>
 
-              {/* C. Address details, as text */}
               <Card className="flex flex-col">
                 <CardHeader>
                   <CardTitle>{t("Address details")}</CardTitle>
@@ -568,140 +468,126 @@ const SupplierDetailPage = () => {
               </Card>
             </section>
 
-            {/* ── Financial strip ──────────────────────────────── */}
-            <section>
+            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <Card>
-                <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+                <CardHeader>
                   <CardTitle>{t("Financial")}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                    <InlineKeyValue
-                      label={t("Payment Terms")}
-                      value={getSupplierPaymentTermsLabel(
-                        supplier.paymentTerms,
-                      )}
-                    />
-                    <InlineKeyValue
-                      label={t("Payment Method")}
-                      value={getSupplierPaymentMethodLabel(
-                        supplier.paymentMethod,
-                      )}
-                    />
-                    <InlineKeyValue
-                      label={t("Currency")}
-                      value={supplier.currency || t("Not recorded")}
-                    />
-                    <InlineKeyValue
-                      label={t("Bank Name")}
-                      value={supplier.bankName || t("Not recorded")}
-                    />
-                    <InlineKeyValue
-                      label={t("Credit Limit")}
-                      value={
-                        supplier.creditLimit
-                          ? formatSupplierCurrency(
-                              supplier.creditLimit,
-                              supplier.currency,
-                            )
-                          : t("Not recorded")
-                      }
-                    />
-                  </div>
-                  {supplier.bankIban ? (
-                    <div className="flex items-center gap-2 rounded-md border border-dashed border-border bg-secondary/20 px-3 py-2">
-                      <Banknote className="h-4 w-4 text-muted-foreground" />
-                      <span className="korvin-eyebrow">
-                        {t("IBAN")}
-                      </span>
-                      <span className="ml-auto font-mono text-sm tabular-nums text-foreground">
-                        {supplier.bankIban}
-                      </span>
-                    </div>
-                  ) : null}
+                <CardContent>
+                  <FactList
+                    items={[
+                      { label: t("Payment Terms"), value: getSupplierPaymentTermsLabel(supplier.paymentTerms) },
+                      { label: t("Payment Method"), value: getSupplierPaymentMethodLabel(supplier.paymentMethod) },
+                      { label: t("Currency"), value: supplier.currency || notRecorded },
+                      {
+                        label: t("Credit Limit"),
+                        value: supplier.creditLimit ? (
+                          <span className="font-mono tabular-nums">
+                            {formatSupplierCurrency(supplier.creditLimit, supplier.currency)}
+                          </span>
+                        ) : (
+                          notRecorded
+                        ),
+                      },
+                      { label: t("Bank Name"), value: supplier.bankName || notRecorded },
+                      ...(supplier.bankIban
+                        ? [{ label: t("IBAN"), value: <span className="font-mono tabular-nums">{supplier.bankIban}</span> }]
+                        : []),
+                    ]}
+                  />
                 </CardContent>
               </Card>
-            </section>
 
-            {/* ── People ──────────────────────────────────────── */}
-            <section>
-              <Card className="flex flex-col">
+              <Card className="lg:col-span-2">
                 <CardHeader>
                   <CardTitle>{t("People")}</CardTitle>
                 </CardHeader>
-                <CardContent className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+                <CardContent>
                   {contacts.length === 0 ? (
-                    <div className="lg:col-span-2 xl:col-span-3">
-                      <EmptyState
-                        density="compact"
-                        icon={<StaticModuleIcon module="suppliers-orders" className="h-10 w-10" />}
-                        title={t("No contacts added yet")}
-                        description={t("Add contact people for this supplier")}
-                        className="border-0 bg-transparent py-8"
-                      />
-                    </div>
+                    <EmptyState
+                      density="compact"
+                      title={t("No contacts added yet")}
+                      description={t("Add contact people for this supplier")}
+                      action={
+                        <Button variant="outline" onClick={handleEdit}>
+                          <Pencil />
+                          {t("Edit supplier")}
+                        </Button>
+                      }
+                    />
                   ) : (
-                    contacts.map((contact, index) => (
-                      <ContactRow
-                        key={contact.id || `${contact.name}-${index}`}
-                        contact={contact}
-                        isPrimary={
-                          primaryContact
-                            ? contact === primaryContact ||
-                              (Boolean(contact.id) &&
-                                contact.id === primaryContact.id)
-                            : index === 0
-                        }
-                      />
-                    ))
+                    <FactList
+                      items={contacts.map((contact) => ({
+                        label: (
+                          <span className="inline-flex min-w-0 items-center gap-2">
+                            <span className="font-medium text-foreground">{contact.name || t("Contact")}</span>
+                            {contact.role ? <span>{contact.role}</span> : null}
+                            {contact === primaryContact ? (
+                              <Badge variant="secondary" icon={null}>
+                                {t("Primary")}
+                              </Badge>
+                            ) : null}
+                          </span>
+                        ),
+                        value: (
+                          <span className="flex min-w-0 flex-wrap justify-end gap-x-4 gap-y-0.5 font-normal">
+                            {contact.email ? (
+                              <a href={`mailto:${contact.email}`} className="truncate text-primary hover:underline">
+                                {contact.email}
+                              </a>
+                            ) : null}
+                            {[contact.phone, contact.mobile].filter(Boolean).map((phone) => (
+                              <span key={phone} className="whitespace-nowrap">
+                                {phoneText(phone)}
+                              </span>
+                            ))}
+                          </span>
+                        ),
+                      }))}
+                    />
                   )}
                 </CardContent>
               </Card>
             </section>
 
-            <section>
+            <PageSection title={t("Supplied products")}>
               <Card>
-                <CardHeader>
-                  <CardTitle>{t("Supplied products")}</CardTitle>
-                </CardHeader>
-                <CardContent>
+                <CardContent className={suppliedProducts.length === 0 ? "p-0" : "px-1 py-1"}>
                   {suppliedProducts.length === 0 ? (
                     <EmptyState
                       density="compact"
-                      icon={<StaticModuleIcon module="suppliers-orders" className="h-10 w-10" />}
+                      icon={<StaticModuleIcon module="products-services" />}
                       title={t("No linked products yet")}
-                      description={t(
-                        "Products linked to this supplier appear here.",
-                      )}
-                      className="border-0 bg-transparent py-8"
+                      description={t("Products linked to this supplier appear here.")}
                     />
                   ) : (
                     <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{t("Product")}</TableHead>
+                          <TableHead>{t("Type")}</TableHead>
+                          <TableHead>{t("Supplier SKU")}</TableHead>
+                          <TableHead className="text-right">{t("Unit cost")}</TableHead>
+                        </TableRow>
+                      </TableHeader>
                       <TableBody>
                         {suppliedProducts.map((product) => (
                           <TableRow key={product.id}>
                             <TableCell>
-                              <DataTableTextStack>
-                                <DataTablePrimaryText>
-                                  {product.productName}
-                                </DataTablePrimaryText>
-                                <DataTableSecondaryText>
-                                  {t(product.itemType)}
-                                </DataTableSecondaryText>
-                              </DataTableTextStack>
+                              <DataTablePrimaryText>{product.productName}</DataTablePrimaryText>
                             </TableCell>
+                            <TableCell className="text-muted-foreground">{t(product.itemType)}</TableCell>
                             <TableCell>
-                              <DataTableCodeText>
-                                {product.supplierSku || t("No supplier SKU")}
-                              </DataTableCodeText>
+                              {product.supplierSku ? (
+                                <DataTableCodeText>{product.supplierSku}</DataTableCodeText>
+                              ) : (
+                                <DataTablePlaceholder>-</DataTablePlaceholder>
+                              )}
                             </TableCell>
                             <TableCell className="text-right">
                               {product.costPrice ? (
                                 <DataTableAmountText>
-                                  {formatSupplierCurrency(
-                                    product.costPrice,
-                                    supplier.currency,
-                                  )}
+                                  {formatSupplierCurrency(product.costPrice, supplier.currency)}
                                 </DataTableAmountText>
                               ) : (
                                 <DataTablePlaceholder>-</DataTablePlaceholder>
@@ -714,14 +600,9 @@ const SupplierDetailPage = () => {
                   )}
                 </CardContent>
               </Card>
-            </section>
+            </PageSection>
           </div>
-        ) : (
-          <LoadingState
-            className="rounded-[1.5rem] py-12"
-            label={t("Loading supplier workspace...")}
-          />
-        )}
+        ) : null}
       </ServicePageShell>
 
       {supplier ? (
@@ -745,178 +626,8 @@ const SupplierDetailPage = () => {
           }}
         />
       ) : null}
-
-      <SupplierOrderHistoryDialog
-        open={historyOpen}
-        onOpenChange={setHistoryOpen}
-        orders={orders}
-        supplier={supplier}
-      />
     </>
   );
 };
-
-function DetailRow({
-  label,
-  value,
-  icon: Icon,
-  labelBadge,
-  tone = "default",
-}: {
-  label: string;
-  value: string;
-  icon: LucideIcon;
-  labelBadge?: ReactNode;
-  tone?: "default" | "subtle";
-}) {
-  const isSubtle = tone === "subtle";
-
-  return (
-    <div
-      className={cn(
-        "relative isolate flex items-start gap-3 overflow-hidden rounded-md px-3 py-3",
-        isSubtle
-          ? "border border-dashed border-border bg-secondary/20"
-          : "border border-border bg-secondary/25",
-      )}
-    >
-      {!isSubtle ? (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-2 -bottom-1 z-0 text-foreground/[0.04]"
-          style={{ perspective: "400px" }}
-        >
-          <Icon
-            className="h-24 w-24"
-            strokeWidth={0.8}
-            style={{
-              transform: "rotateX(12deg) rotateY(-20deg) rotateZ(8deg)",
-              maskImage: "linear-gradient(135deg, transparent 5%, black 55%)",
-              WebkitMaskImage:
-                "linear-gradient(135deg, transparent 5%, black 55%)",
-            }}
-          />
-        </div>
-      ) : null}
-      <div
-        className={cn(
-          "relative z-10 rounded-md p-1.5 text-muted-foreground",
-          isSubtle
-            ? "border border-border/70 bg-card/60"
-            : "border border-border bg-card",
-        )}
-      >
-        <Icon className="h-4 w-4" />
-      </div>
-      <div className="relative z-10 min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="korvin-eyebrow">
-            {label}
-          </p>
-          {labelBadge ? <div className="shrink-0">{labelBadge}</div> : null}
-        </div>
-        <p
-          className={cn(
-            "mt-1 text-sm font-medium text-foreground",
-            value === t("Not recorded") && "text-muted-foreground",
-          )}
-        >
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function InlineKeyValue({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <p className="korvin-eyebrow">
-        {label}
-      </p>
-      <p className="mt-1 truncate text-sm font-medium text-foreground">
-        {value}
-      </p>
-    </div>
-  );
-}
-
-function ContactRow({
-  contact,
-  isPrimary = false,
-}: {
-  contact: InventorySupplierContact;
-  isPrimary?: boolean;
-}) {
-  const phone = contact.phone
-    ? formatPhoneDisplayValue(contact.phone) || contact.phone
-    : null;
-  const mobile = contact.mobile
-    ? formatPhoneDisplayValue(contact.mobile) || contact.mobile
-    : null;
-
-  return (
-    <div
-      className={cn(
-        "flex items-start gap-3 rounded-md px-3 py-3",
-        isPrimary
-          ? "border border-border/70 bg-secondary/20"
-          : "border border-dashed border-border bg-secondary/10",
-      )}
-    >
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground">
-        <UserCircle2 className="h-4 w-4" />
-      </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <DataTablePrimaryText>
-            {contact.name || t("Contact")}
-          </DataTablePrimaryText>
-          {isPrimary ? (
-            <Badge
-              icon={Star}
-              variant="default"
-              className="px-1.5 py-0 text-[0.6rem]"
-            >
-              {t("Primary")}
-            </Badge>
-          ) : null}
-        </div>
-        {contact.role ? (
-          <DataTableSecondaryText>{contact.role}</DataTableSecondaryText>
-        ) : null}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {contact.email ? (
-            <a
-              href={`mailto:${contact.email}`}
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-            >
-              <Mail className="h-3 w-3" />
-              <span className="truncate">{contact.email}</span>
-            </a>
-          ) : null}
-          {phone ? (
-            <a
-              href={`tel:${contact.phone}`}
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-            >
-              <Phone className="h-3 w-3" />
-              <span className="truncate">{phone}</span>
-            </a>
-          ) : null}
-          {mobile ? (
-            <a
-              href={`tel:${contact.mobile}`}
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-            >
-              <Phone className="h-3 w-3" />
-              <span className="truncate">{mobile}</span>
-            </a>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default SupplierDetailPage;

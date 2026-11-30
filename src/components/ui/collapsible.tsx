@@ -34,7 +34,8 @@ function CollapsibleRegion({
       // React 18 has no `inert` prop: an empty string renders the attribute.
       {...(open ? {} : { inert: "" })}
     >
-      <div className="min-h-0 overflow-hidden">{children}</div>
+      {/* Clipped while it slides, but a ring at the content's edge still shows. */}
+      <div className="min-h-0 overflow-clip [overflow-clip-margin:var(--focus-room)]">{children}</div>
     </div>
   );
 }

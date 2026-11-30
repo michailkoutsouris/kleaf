@@ -4,43 +4,41 @@ import { AlertCircle, RefreshCw } from "@/components/ui/phosphor-icons";
 import PageTransition from "@/components/PageTransition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/glass";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { DetailSkeleton, PageSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
-import { useSetPageBackground } from "@/context/PageBackgroundContext";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-const OPERATION_PAGE_ACCENTS = {
-  operations: "korvin-page-accent korvin-page-accent-operations",
-  accommodation: "korvin-page-accent korvin-page-accent-accommodation",
-  inventory: "korvin-page-accent korvin-page-accent-inventory",
-  productsServices: "korvin-page-accent korvin-page-accent-products-services",
-  customers: "korvin-page-accent korvin-page-accent-customers",
-  personnel: "korvin-page-accent korvin-page-accent-personnel",
-  locations: "korvin-page-accent korvin-page-accent-locations",
-  quotes: "korvin-page-accent korvin-page-accent-quotes",
-  crm: "korvin-page-accent korvin-page-accent-crm",
-  invoicing: "korvin-page-accent korvin-page-accent-invoicing",
-  sales: "korvin-page-accent korvin-page-accent-sales",
-  suppliersOrders: "korvin-page-accent korvin-page-accent-suppliers-orders",
-  registerClosure: "korvin-page-accent korvin-page-accent-register-closure",
-  vehicles: "korvin-page-accent korvin-page-accent-vehicles",
-  appointments: "korvin-page-accent korvin-page-accent-appointments",
-  calendar: "korvin-page-accent korvin-page-accent-calendar",
-  reports: "korvin-page-accent korvin-page-accent-reports",
-  history: "korvin-page-accent korvin-page-accent-history",
-} as const;
+/* ── THE page shell (DESIGN.md, "Recipes") ─────────────────────────────
+   Every module page is one of these. It hands the title to the page head
+   and lays the page out in a fixed order: a refresh error, then the
+   metric tiles, then the content. While the first load runs it shows
+   the page's shape as a skeleton; a load that failed outright shows one
+   message and a way to retry.
 
-const NEUTRAL_PAGE_ACCENT = "korvin-page-accent korvin-page-accent-neutral";
+   • A LIST page passes `title`: the page head shows it as the h1. Its
+     primary action goes to the head through `useSetPageActions`.
+   • A DETAIL page also passes `breadcrumbs` (`<Breadcrumbs>`): the head
+     shows the trail and the record's heading stays in the page, with
+     `media` (its avatar) beside it and `description` (`<DetailFacts>`,
+     one line of key facts) under it.
+   • A page keeps to the content column, centred in the panel; only its
+     one wide component leaves it (`DataTable wide`, `.korvin-bleed`).
+     `width="narrow"` keeps a settings or step-by-step page to a readable
+     column. */
 
 interface ServicePageShellProps {
-  kicker?: ReactNode;
   title: ReactNode;
+  /** A detail page's line under its heading. A list page has none. */
   description?: ReactNode;
+  /** In-page actions beside a detail page's heading. */
   actions?: ReactNode;
+  /** A detail page's trail, shown in the page head. */
   breadcrumbs?: ReactNode;
+  /** A detail page's avatar or icon tile, beside its heading. */
+  media?: ReactNode;
   metrics?: ReactNode;
   loadError?: string | null;
   onRetry?: () => void;
@@ -53,51 +51,27 @@ interface ServicePageShellProps {
   fatalErrorAction?: ReactNode;
   showEmptyState?: boolean;
   emptyState?: ReactNode;
-  backgroundClassName?: string;
-  backgroundGradient?: string;
+  /** "content": the content column (`--content-max`); "narrow": a readable column for settings and step-by-step pages. */
+  width?: "content" | "narrow";
   className?: string;
   children?: ReactNode;
 }
 
 interface ServicePageInitialSkeletonProps {
   metricsCount?: number;
-  metricsGridClassName?: string;
-  contentHeightClassName?: string;
 }
 
-const ServicePageInitialSkeleton = ({
-  metricsCount = 4,
-  metricsGridClassName = "korvin-metric-grid",
-  contentHeightClassName = "h-[320px]",
-}: ServicePageInitialSkeletonProps) => {
-  return (
-    <div className="space-y-4">
-      <div className={metricsGridClassName}>
-        {Array.from({ length: metricsCount }).map((_, index) => (
-          <Card key={`service-metric-loading-${index}`}>
-            <CardHeader className="space-y-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-7 w-28" />
-            </CardHeader>
-          </Card>
-        ))}
-      </div>
-      <Card>
-        <CardContent className="space-y-3 py-5">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className={cn("w-full", contentHeightClassName)} />
-        </CardContent>
-      </Card>
-    </div>
-  );
-};
+/** A list page's first load: tiles, the toolbar's place and the table. */
+const ServicePageInitialSkeleton = ({ metricsCount = 4 }: ServicePageInitialSkeletonProps) => (
+  <PageSkeleton metrics={metricsCount} />
+);
 
 const ServicePageShell = ({
-  kicker,
   title,
   description,
   actions,
   breadcrumbs,
+  media,
   metrics,
   loadError,
   onRetry,
@@ -110,29 +84,14 @@ const ServicePageShell = ({
   fatalErrorAction,
   showEmptyState = false,
   emptyState,
-  backgroundClassName,
-  backgroundGradient,
+  width = "content",
   className,
   children,
 }: ServicePageShellProps) => {
-  // Layout is hoisted above the routes (App.tsx). Pages register their accent
-  // through the page-background context instead of the old Layout prop, and
-  // the persistent Layout's <main> picks it up.
-  useSetPageBackground(backgroundClassName, backgroundGradient);
-
   return (
     <PageTransition>
-      <div className={cn("korvin-page w-full", className)}>
-        {breadcrumbs ? (
-          <div className="text-sm text-muted-foreground">{breadcrumbs}</div>
-        ) : null}
-
-        <PageHeader
-          kicker={kicker}
-          title={title}
-          description={description}
-          actions={actions}
-        />
+      <div className={cn("korvin-page w-full", className)} data-width={width}>
+        <PageHeader title={title} description={description} actions={actions} breadcrumbs={breadcrumbs} media={media} />
 
         {loadError && !showFatalError ? (
           <Alert variant="destructive">
@@ -149,19 +108,14 @@ const ServicePageShell = ({
           </Alert>
         ) : null}
 
-        {showInitialSkeleton
-          ? initialSkeleton || <ServicePageInitialSkeleton />
-          : null}
+        {showInitialSkeleton ? initialSkeleton || (breadcrumbs ? <DetailSkeleton /> : <PageSkeleton />) : null}
 
         {showFatalError ? (
           <Card>
             <CardContent className="py-10">
               <EmptyState
                 icon={fatalErrorIcon || <AlertCircle className="h-5 w-5" />}
-                title={
-                  fatalErrorTitle ||
-                  t("Unable to load this page right now.")
-                }
+                title={fatalErrorTitle || t("Unable to load this page right now.")}
                 description={fatalErrorDescription}
                 action={
                   fatalErrorAction ||
@@ -189,5 +143,3 @@ const ServicePageShell = ({
 };
 
 export { ServicePageShell, ServicePageInitialSkeleton };
-export { OPERATION_PAGE_ACCENTS };
-export { NEUTRAL_PAGE_ACCENT };

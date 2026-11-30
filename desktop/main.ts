@@ -49,6 +49,7 @@ import {
   UPDATE_PARTITION,
 } from "./network-policy";
 import { createUpdates, type UpdateError, type UpdateSettings } from "./updates";
+import { frameOptions, isMenuCommand, isWindowCommand, runWindowCommand, windowControls, windowState } from "./window-chrome";
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
 const ORIGIN = "app://korvin";
@@ -335,11 +336,24 @@ function createUpdater() {
 
 let updates: ReturnType<typeof createUpdates>;
 
+/** Who draws minimise, maximise and close: macOS, or the app itself (window-chrome.ts). */
+const WINDOW_CONTROLS = windowControls(process.platform, process.env.KORVIN_WINDOW_CONTROLS);
+// Test runs (desktop/e2e) keep their windows hidden so the person at the computer keeps it:
+// Chromium still renders, lays out and screenshots a hidden window.
+const BACKGROUND_WINDOWS = process.env.KORVIN_BACKGROUND_WINDOWS === "1";
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
+    // The shell with its sidebar open: a 1024px window leaves the page a 734px column
+    // (four tiles across); 680px fits a 1366x768 screen's work area and a full form dialog.
+    minWidth: 1024,
+    minHeight: 680,
+    show: !BACKGROUND_WINDOWS,
     title: "LM Korvin",
+    // No native title bar on any OS: the sidebar's head and the page panel's head are the window's.
+    ...frameOptions(WINDOW_CONTROLS),
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -361,6 +375,12 @@ function createWindow() {
   });
   // A page's beforeunload must never keep records on screen through a lock.
   win.webContents.on("will-prevent-unload", (event) => event.preventDefault());
+  // The app draws the maximise button and the room for the traffic lights from this.
+  const sendWindowState = () => win.webContents.send("korvin:window-state", windowState(win));
+  win.on("maximize", sendWindowState);
+  win.on("unmaximize", sendWindowState);
+  win.on("enter-full-screen", sendWindowState);
+  win.on("leave-full-screen", sendWindowState);
   void win.loadURL(`${ORIGIN}/`);
   return win;
 }
@@ -387,11 +407,25 @@ function buildMenu() {
         { type: "separator" },
         { id: "lock", label: "Lock", accelerator: "CmdOrCtrl+L", click: () => void lockEverywhere() },
         { type: "separator" },
-        isMac ? { role: "close" as const } : { role: "quit" as const },
+        isMac ? { role: "close" as const } : { id: "quit", role: "quit" as const },
       ],
     },
     { role: "editMenu" },
-    { role: "viewMenu" },
+    {
+      // The view menu's own items, with ids so the app's menu button can run them.
+      label: "View",
+      submenu: [
+        { role: "reload" },
+        { role: "forceReload" },
+        { role: "toggleDevTools" },
+        { type: "separator" },
+        { id: "reset-zoom", role: "resetZoom" },
+        { id: "zoom-in", role: "zoomIn" },
+        { id: "zoom-out", role: "zoomOut" },
+        { type: "separator" },
+        { id: "toggle-full-screen", role: "togglefullscreen" },
+      ],
+    },
     { role: "windowMenu" },
   ]);
 }
@@ -460,6 +494,22 @@ function registerIpc() {
     event.returnValue = app.getSystemLocale();
   });
   ipcMain.handle("korvin:status", (event) => (fromApp(event), status()));
+
+  // The window's own title bar: who draws the window buttons, read by the preload once per page.
+  ipcMain.on("korvin:window-chrome", (event) => {
+    event.returnValue = { platform: process.platform, controls: WINDOW_CONTROLS };
+  });
+  ipcMain.handle("korvin:window-state", (event) => windowState(fromApp(event)));
+  ipcMain.handle("korvin:window-control", (event, command: unknown) => {
+    const win = fromApp(event);
+    if (isWindowCommand(command)) runWindowCommand(win, command);
+  });
+  // The app's menu button runs the application menu's own items, so each command has one definition.
+  ipcMain.handle("korvin:menu-command", (event, id: unknown) => {
+    const win = fromApp(event);
+    // A role item (zoom, full screen) acts on the window and page it is handed.
+    if (isMenuCommand(id)) Menu.getApplicationMenu()?.getMenuItemById(id)?.click(undefined, win, event.sender);
+  });
   // The interface language, reported by every page as it loads and whenever the person changes it.
   ipcMain.on("korvin:language", (event, value: unknown) => {
     if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`) || typeof value !== "string") return;
@@ -655,7 +705,7 @@ if (!app.requestSingleInstanceLock()) {
     const path = commandLineFile(argv, cwd);
     if (!path) return void createWindow();
     const win = focusedOrFirst() ?? createWindow();
-    win.focus();
+    if (!BACKGROUND_WINDOWS) win.focus();
     void openBusinessFileAt(win, path);
   });
 

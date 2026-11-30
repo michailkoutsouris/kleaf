@@ -3,10 +3,10 @@ import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "r
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { Loader2, Pencil, Plus, Save, X } from "@/components/ui/phosphor-icons";
+import { Pencil, Plus, Save, X } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -83,7 +83,7 @@ export function TaxSettingsCard() {
         title={t("Tax codes")}
         description={t("Each tax with its rate and the note printed on documents. A new rate applies to new sales only.")}
         actions={
-          <Button size="settings-action" onClick={() => setCode({ record: null })}>
+          <Button variant="outline" size="settings-action" onClick={() => setCode({ record: null })}>
             <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Add tax code")} />
           </Button>
         }
@@ -116,7 +116,7 @@ export function TaxSettingsCard() {
         title={t("Tax groups")}
         description={t("The taxes a line carries together. Catalog items, customers and sale lines pick a group.")}
         actions={
-          <Button size="settings-action" onClick={() => setGroup({ record: null })}>
+          <Button variant="outline" size="settings-action" onClick={() => setGroup({ record: null })}>
             <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Add tax group")} />
           </Button>
         }
@@ -188,12 +188,9 @@ function SwitchField({
   ...props
 }: { id: string; label: string; checked: boolean; disabled?: boolean; onCheckedChange: (checked: boolean) => void }) {
   return (
-    <Field className="flex items-center justify-between space-x-2">
-      <FieldLabel htmlFor={id} className="cursor-pointer">
-        {label}
-      </FieldLabel>
+    <FieldToggle htmlFor={id} label={label}>
       <Switch id={id} {...props} />
-    </Field>
+    </FieldToggle>
   );
 }
 
@@ -204,8 +201,8 @@ function DialogButtons({ busy, isNew, addLabel, onClose }: { busy: boolean; isNe
         <X />
         {t("Cancel")}
       </Button>
-      <Button type="submit" disabled={busy}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : isNew ? <Plus /> : <Save />}
+      <Button type="submit" loading={busy}>
+        {isNew ? <Plus /> : <Save />}
         {isNew ? addLabel : t("Save changes")}
       </Button>
     </FormDialogFooter>

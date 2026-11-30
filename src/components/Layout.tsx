@@ -1,5 +1,6 @@
 import {
-  type ElementType,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   memo,
   useCallback,
@@ -9,29 +10,18 @@ import {
   useState,
 } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import {
-  Home,
-  Menu,
-  PanelLeftClose,
-  Search,
-  X,
-} from "@/components/ui/phosphor-icons";
 
 import BrandLogo from "@/components/BrandLogo";
 import CommandPalette from "@/components/CommandPalette";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
+import { hasTrafficLights, useWindowState, WindowControls } from "@/components/desktop/WindowControls";
 import { Button } from "@/components/ui/button";
-import { AnimatedIcon } from "@/components/ui/animated-action-icon";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, Search } from "@/components/ui/phosphor-icons";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
-import { usePageActions } from "@/context/PageActionsContext";
-import { usePageBackground } from "@/context/PageBackgroundContext";
 import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
+import { usePageActions, usePageHeading } from "@/context/PageActionsContext";
+import { desktop } from "@/lib/desktop";
+import { t, useLanguage } from "@/lib/i18n";
 import {
   DASHBOARD_CODE,
   DASHBOARD_KEY,
@@ -47,338 +37,157 @@ import {
   navKeyLabelForIndex,
   tabIndexFromCode,
 } from "@/lib/keyboard-macros";
-import { t, useLanguage } from "@/lib/i18n";
 import {
-  type OperationModuleId,
-  usePinnedOperations,
-} from "@/lib/operation-pins";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { SECTION_IDENTITY_ICONS } from "@/lib/section-icons";
+  DASHBOARD_PATH,
+  NAV_GROUPS,
+  NAV_MODULES,
+  isNavItemActive,
+  type NavGroup,
+  type NavItem,
+} from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 /**
- * Layout is hoisted above the route group via React Router's nested-route
- * pattern (see `App.tsx`). Pages render into `<Outlet />`, so the sidebar,
- * navbar, command palette, and notification center stay mounted across
- * navigations — eliminating the unmount/re-mount cost that happened when
- * each page rendered its own `<Layout>`.
+ * The app shell: the sidebar on the window's canvas, and the page in a panel.
  *
- * Page-specific state that used to flow as props is now passed through
- * thin context hooks:
- *   - `usePageActions()` / `useSetPageActions(...)` — navbar action buttons.
- *   - `usePageBackground()` / `useSetPageBackground(...)` — `<main>` accent.
+ * - The sidebar lists every module, grouped (lib/navigation.ts), so any screen
+ *   is one click away. The button beside the logo hides it altogether; the
+ *   button that shows it again then leads the page head's row. A group folds
+ *   to its heading; folded, it still shows the page you are on.
+ * - The panel is the page's own scroll container. Its head carries the page's
+ *   title (the h1) or a detail page's breadcrumbs and the page-level actions;
+ *   scrolled, the head pins as a slim strip. Pages hand title and actions
+ *   over through `PageHeader` and `useSetPageActions`.
+ * - The window has no native frame: the sidebar's head and the panel's head
+ *   drag it, and on Windows and Linux the window buttons sit top-right.
  *
- * The `children` prop is kept as an escape hatch for tests that render
- * `<Layout>...</Layout>` directly without a router-provided `<Outlet />`.
+ * Layout sits above the routes (App.tsx), so it stays mounted across
+ * navigation. `children` is for tests that render it without a router outlet.
  */
 interface LayoutProps {
   children?: ReactNode;
 }
 
-type NavItem = {
-  path: string;
-  operationId?: OperationModuleId;
-  aliases?: string[];
-  icon: ElementType;
-  label: string;
-  section: "Core" | "Operations";
-  matchStrategy?: "exact" | "branch";
-};
-
-const NAV_ITEMS: NavItem[] = [
-  { path: "/dashboard", icon: Home, label: "Dashboard", section: "Core" },
-  {
-    path: "/operations",
-    icon: SECTION_IDENTITY_ICONS.operations,
-    label: "Operations",
-    section: "Operations",
-    matchStrategy: "exact",
-  },
-  {
-    path: "/operations/products-services",
-    operationId: "products-services",
-    icon: OPERATION_MODULE_ICONS["products-services"],
-    label: "Products & Services",
-    section: "Operations",
-  },
-  {
-    path: "/operations/inventory",
-    operationId: "inventory",
-    icon: OPERATION_MODULE_ICONS.inventory,
-    label: "Inventory",
-    section: "Operations",
-  },
-  {
-    path: "/operations/customers",
-    operationId: "customers",
-    icon: OPERATION_MODULE_ICONS.customers,
-    label: "Customers",
-    section: "Operations",
-  },
-  {
-    path: "/operations/personnel",
-    operationId: "personnel",
-    icon: OPERATION_MODULE_ICONS.personnel,
-    label: "Working Personnel",
-    section: "Operations",
-  },
-  {
-    path: "/operations/locations",
-    operationId: "locations",
-    icon: OPERATION_MODULE_ICONS.locations,
-    label: "Locations",
-    section: "Operations",
-  },
-  {
-    path: "/operations/sales",
-    operationId: "sales",
-    icon: OPERATION_MODULE_ICONS.sales,
-    label: "Sales",
-    section: "Operations",
-  },
-  {
-    path: "/operations/quotes",
-    operationId: "quotes",
-    icon: OPERATION_MODULE_ICONS.quotes,
-    label: "Quotes",
-    section: "Operations",
-  },
-  {
-    path: "/operations/crm",
-    operationId: "crm",
-    icon: OPERATION_MODULE_ICONS.crm,
-    label: "CRM",
-    section: "Operations",
-  },
-  {
-    path: "/operations/invoicing",
-    operationId: "invoicing",
-    icon: OPERATION_MODULE_ICONS.invoicing,
-    label: "Invoicing",
-    section: "Operations",
-  },
-  {
-    path: "/operations/suppliers-orders",
-    operationId: "suppliers-orders",
-    aliases: [
-      "/operations/procurement",
-      "/operations/suppliers-orders",
-      "/operations/suppliers",
-      "/operations/purchase-orders",
-    ],
-    icon: OPERATION_MODULE_ICONS["suppliers-orders"],
-    label: "Suppliers & Orders",
-    section: "Operations",
-  },
-  {
-    path: "/operations/register-closure",
-    operationId: "register-closure",
-    icon: OPERATION_MODULE_ICONS["register-closure"],
-    label: "Register Closure",
-    section: "Operations",
-  },
-  {
-    path: "/operations/accommodation",
-    operationId: "accommodation",
-    icon: OPERATION_MODULE_ICONS.accommodation,
-    label: "Accommodation",
-    section: "Operations",
-  },
-  {
-    path: "/operations/vehicles",
-    operationId: "vehicles",
-    icon: OPERATION_MODULE_ICONS.vehicles,
-    label: "Vehicles",
-    section: "Operations",
-  },
-  {
-    path: "/operations/appointments",
-    operationId: "appointments",
-    icon: OPERATION_MODULE_ICONS.appointments,
-    label: "Appointments",
-    section: "Operations",
-  },
-  {
-    path: "/operations/calendar",
-    operationId: "calendar",
-    icon: OPERATION_MODULE_ICONS.calendar,
-    label: "Calendar",
-    section: "Operations",
-  },
-  {
-    path: "/operations/reports",
-    operationId: "reports",
-    icon: OPERATION_MODULE_ICONS.reports,
-    label: "Reports",
-    section: "Operations",
-  },
-  {
-    path: "/operations/history",
-    operationId: "history",
-    icon: OPERATION_MODULE_ICONS.history,
-    label: "History",
-    section: "Operations",
-  },
-];
-
 const SIDEBAR_COLLAPSED_KEY = "korvin_sidebar_collapsed";
+const CLOSED_GROUPS_KEY = "korvin_nav_closed_groups";
 
-const getInitialSidebarCollapsed = () => {
-  if (typeof window === "undefined") {
-    return false;
+const getInitialSidebarCollapsed = () =>
+  typeof window !== "undefined" && window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+
+const readClosedGroups = (): string[] => {
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(CLOSED_GROUPS_KEY) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
   }
-
-  return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
 };
 
-const isPathMatch = (pathname: string, path: string) => {
-  return pathname === path || pathname.startsWith(`${path}/`);
-};
-
-const isExactPathMatch = (pathname: string, path: string) => {
-  return pathname === path || pathname === `${path}/`;
-};
-
-const isPathActive = (
-  pathname: string,
-  navPath: string,
-  aliases: string[] = [],
-  matchStrategy: "exact" | "branch" = "branch",
-) => {
-  const matcher = matchStrategy === "exact" ? isExactPathMatch : isPathMatch;
-
-  return (
-    matcher(pathname, navPath) ||
-    aliases.some((aliasPath) => matcher(pathname, aliasPath))
-  );
+/** Up, Down, Home and End move between the sidebar's links, as in a menu; Tab still works. */
+const moveNavFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  const stops = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"));
+  const at = stops.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  event.preventDefault();
+  const next = event.key === "Home" ? 0 : event.key === "End" ? stops.length - 1 : at + (event.key === "ArrowDown" ? 1 : -1);
+  stops[Math.max(0, Math.min(stops.length - 1, next))]?.focus();
 };
 
 /**
- * Stable inline Brand component. Hoisted out of `Layout` so it isn't
- * re-declared (as a fresh component type) on every Layout render — that would
- * force React to remount its subtree.
- */
-const Brand = memo(function Brand({ compact = false }: { compact?: boolean }) {
-  return (
-    <Link to="/dashboard" className="inline-flex items-center gap-2">
-      <BrandLogo compact={compact} />
-    </Link>
-  );
-});
-
-/**
- * Sidebar nav row. `active` is computed once in the parent against the current
- * pathname and passed in, so React.memo can skip re-rendering rows whose
- * active flag (and compact state) didn't change. On a route change only the
- * previously-active row and the newly-active row need to re-render.
+ * A sidebar link. `active` is worked out by the parent, so React.memo skips
+ * every row but the two whose state changed on a navigation.
  */
 const NavLinkItem = memo(function NavLinkItem({
   item,
   active,
-  compact,
-  macroActive,
   macroKey,
 }: {
   item: NavItem;
   active: boolean;
-  compact: boolean;
-  /** True while the master key is held — reveals the shortcut number. */
-  macroActive: boolean;
-  /** The number key (1..9,0) that jumps to this page, or null if unmapped. */
+  /** The key that jumps here, shown in the icon's place while the master key is held. */
   macroKey: string | null;
 }) {
   useLanguage(); // re-render this memo'd item when the language changes
-  const showMacroKey = macroActive && Boolean(macroKey);
+  const label = t(item.label);
 
   return (
     <Link
       to={item.path}
-      data-icon-target="true"
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "rounded-md border text-sm font-medium transition-[border-color,color] duration-fast ease-korvin",
-        compact
-          ? "inline-flex h-10 w-10 items-center justify-center"
-          : "flex h-10 w-full min-w-0 items-center justify-start gap-2.5 overflow-hidden px-3 text-left",
+        // 30px rows a pixel apart; the ::before fills the gap, so each link is a 32px target.
+        // scroll-my-8: scrolled into view, the current page clears the sidebar's 28px edge fade.
+        "relative flex h-[1.875rem] min-w-0 shrink-0 scroll-my-8 items-center gap-2.5 rounded-md border px-2 text-[0.8125rem] font-medium transition-[background-color,border-color,color] duration-fast ease-korvin before:absolute before:-inset-y-px before:inset-x-0 before:content-['']",
         active
-          ? "border-border-strong bg-secondary text-foreground"
-          : "border-transparent text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground",
+          ? "border-border bg-card font-semibold text-foreground shadow-xs"
+          : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground",
       )}
-      title={t(item.label)}
     >
-      <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
-        {/* While the master key is held the shortcut number replaces the icon. */}
-        {showMacroKey ? (
+      <span className="flex size-4 shrink-0 items-center justify-center">
+        {macroKey ? (
           <span className="korvin-macro-key" aria-hidden="true">
             {macroKey}
           </span>
         ) : (
-          <AnimatedIcon icon={item.icon} className="h-5 w-5" />
+          <item.icon aria-hidden="true" className="size-4 shrink-0" />
         )}
       </span>
-      {!compact ? (
-        <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
-      ) : null}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
     </Link>
   );
 });
 
-const SidebarSection = memo(function SidebarSection({
-  label,
-  items,
+const NavGroupSection = memo(function NavGroupSection({
+  group,
   pathname,
-  compact,
-  emptyMessage,
+  closed,
+  onToggle,
   macroActive,
   macroKeys,
 }: {
-  label?: string;
-  items: NavItem[];
+  group: NavGroup;
   pathname: string;
-  compact: boolean;
-  emptyMessage?: string;
+  closed: boolean;
+  onToggle: (id: string) => void;
   macroActive: boolean;
-  /** path → shortcut number for the reveal overlay. */
+  /** path → shortcut key for the reveal overlay. */
   macroKeys: Map<string, string>;
 }) {
   useLanguage(); // re-render this memo'd section when the language changes
+  // A folded group keeps the page you are on in view.
+  const items = closed ? group.items.filter((item) => isNavItemActive(pathname, item)) : group.items;
+  const listId = `nav-group-${group.id}`;
+
   return (
-    <div
-      className={cn(
-        "flex flex-col transition-[gap] duration-300 ease-out",
-        compact ? "items-center gap-2" : "gap-2",
-      )}
-    >
-      {!compact && label ? (
-        <p className="px-2 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          {t(label)}
-        </p>
+    <div data-sidebar-section={group.id} className="flex flex-col">
+      {group.label ? (
+        <button
+          type="button"
+          aria-expanded={!closed}
+          aria-controls={listId}
+          onClick={() => onToggle(group.id)}
+          className="group/heading flex h-[1.625rem] items-center justify-between rounded-md px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          {t(group.label)}
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "size-3 opacity-0 transition-[opacity,transform] duration-fast ease-korvin group-hover/heading:opacity-100 group-focus-visible/heading:opacity-100",
+              closed && "-rotate-90 opacity-100",
+            )}
+          />
+        </button>
       ) : null}
-      <div
-        className={cn(
-          "grid transition-[gap] duration-300 ease-out",
-          compact ? "justify-items-center gap-2" : "gap-2",
-        )}
-      >
+      <div id={listId} className="flex flex-col gap-px">
         {items.map((item) => (
           <NavLinkItem
             key={item.path}
             item={item}
-            active={isPathActive(
-              pathname,
-              item.path,
-              item.aliases,
-              item.matchStrategy,
-            )}
-            compact={compact}
-            macroActive={macroActive}
-            macroKey={macroKeys.get(item.path) ?? null}
+            active={isNavItemActive(pathname, item)}
+            macroKey={macroActive ? (macroKeys.get(item.path) ?? null) : null}
           />
         ))}
-        {!compact && emptyMessage ? (
-          <p className="rounded-md border border-dashed border-border bg-secondary/25 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-            {t(emptyMessage)}
-          </p>
-        ) : null}
       </div>
     </div>
   );
@@ -389,75 +198,40 @@ const Layout = ({ children }: LayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const pageActions = usePageActions();
-  const pageBackground = usePageBackground();
-  const { pinnedOperationSet } = usePinnedOperations();
+  const heading = usePageHeading();
   const { macroActive, masterKey } = useKeyboardMacro();
+  const windowState = useWindowState();
+  const trafficLights = hasTrafficLights(desktop, windowState);
+  const ownWindowControls = desktop?.windowChrome.controls === "custom";
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(
-    getInitialSidebarCollapsed,
-  );
+  // Collapsed, the sidebar is hidden altogether, not folded to icons.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(getInitialSidebarCollapsed);
+  const [closedGroups, setClosedGroups] = useState(readClosedGroups);
 
-  const backgroundClassName = pageBackground?.className ?? undefined;
-  const backgroundGradient = pageBackground?.gradient ?? undefined;
-  const backgroundImage = pageBackground?.image ?? undefined;
-
-  const mainBackgroundStyle = useMemo(
-    () =>
-      backgroundImage || backgroundGradient
-        ? {
-            backgroundImage: backgroundImage
-              ? `url('${backgroundImage}')`
-              : backgroundGradient,
-            backgroundPosition: backgroundImage ? "center" : "left top",
-            backgroundSize: backgroundImage ? "cover" : undefined,
-            backgroundRepeat: "no-repeat",
-          }
-        : undefined,
-    [backgroundGradient, backgroundImage],
-  );
-
-  const groupedNav = useMemo(() => {
-    const operationItems = NAV_ITEMS.filter(
-      (item) => item.section === "Operations",
-    );
-    const hasPinnedOperationModules = operationItems.some(
-      (item) => item.operationId && pinnedOperationSet.has(item.operationId),
-    );
-
-    return {
-      Core: NAV_ITEMS.filter((item) => item.section === "Core"),
-      Operations: operationItems.filter(
-        (item) => !item.operationId || pinnedOperationSet.has(item.operationId),
-      ),
-      hasPinnedOperationModules,
-    };
-  }, [pinnedOperationSet]);
+  const toggleGroup = useCallback((id: string) => {
+    setClosedGroups((current) => {
+      const next = current.includes(id) ? current.filter((closed) => closed !== id) : [...current, id];
+      window.localStorage.setItem(CLOSED_GROUPS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   // Keyboard macro shortcut map: Dashboard = D (a mnemonic letter, off the
-  // QWERTY tab row), and the operations MODULES numbered 1..9,0 top-to-bottom
-  // — numbering starts at the first module, skipping the "All Operations" landing.
+  // QWERTY tab row), and the modules numbered 1..9,0 in sidebar order.
   // `keys` drives the reveal overlay; `modulePaths` is what a number key targets.
   const navMacro = useMemo(() => {
-    const modulePaths = groupedNav.Operations.filter(
-      (item) => item.operationId,
-    ).map((item) => item.path);
-
-    const keys = new Map<string, string>();
-    keys.set("/dashboard", DASHBOARD_KEY);
-    modulePaths.forEach((path, index) => {
+    const modulePaths = NAV_MODULES.map((item) => item.path);
+    const keys = new Map<string, string>([[DASHBOARD_PATH, DASHBOARD_KEY]]);
+    modulePaths.slice(0, MAX_NAV_SHORTCUTS).forEach((path, index) => {
       const label = navKeyLabelForIndex(index);
-      // Only the first MAX_NAV_SHORTCUTS modules get a number; the rest stay bare.
-      if (label && index < MAX_NAV_SHORTCUTS && !keys.has(path)) {
-        keys.set(path, label);
-      }
+      if (label) keys.set(path, label);
     });
     return { keys, modulePaths };
-  }, [groupedNav]);
+  }, []);
 
   // Refs so the window-level shortcut engine reads current values without
-  // re-subscribing on every pin/route change.
+  // re-subscribing on every route change.
   const modulePathsRef = useRef(navMacro.modulePaths);
   modulePathsRef.current = navMacro.modulePaths;
   // `useNavigate`'s identity changes on every navigation (it closes over the
@@ -481,8 +255,19 @@ const Layout = ({ children }: LayoutProps) => {
     }
   }, [location.pathname]);
 
+  // Hiding or showing the sidebar by its button hands focus to the button that undoes it.
+  const collapseRef = useRef<HTMLButtonElement>(null);
+  const expandRef = useRef<HTMLButtonElement>(null);
+  const focusToggleRef = useRef(false);
+  const toggleSidebar = useCallback(() => {
+    focusToggleRef.current = true;
+    setSidebarCollapsed((current) => !current);
+  }, []);
   useEffect(() => {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, sidebarCollapsed ? "1" : "0");
+    if (!focusToggleRef.current) return;
+    focusToggleRef.current = false;
+    (sidebarCollapsed ? expandRef : collapseRef).current?.focus();
   }, [sidebarCollapsed]);
 
   useEffect(() => {
@@ -657,272 +442,199 @@ const Layout = ({ children }: LayoutProps) => {
     };
   }, [masterKey]);
 
-  // Auto-close transient overlays when the route changes. Layout no longer
-  // unmounts on navigation (it's hoisted above the routes), so we have to
-  // explicitly drop the open state of anything that used to close as a
-  // side-effect of the old per-page Layout teardown.
+  // The panel's head pins once the band above the title has scrolled away.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLElement>(null);
+  const [stuck, setStuck] = useState(false);
+  const updateStuck = useCallback(() => {
+    const panel = panelRef.current;
+    const head = headRef.current;
+    const row = head?.querySelector<HTMLElement>("[data-page-head-row]");
+    if (!panel || !head || !row) return;
+    setStuck(panel.scrollTop > 0 && panel.scrollTop >= head.offsetHeight - row.offsetHeight);
+  }, []);
+
+  // Layout stays mounted across navigation, so the palette is closed by hand,
+  // a new page starts at its top, and the sidebar is scrolled to the page you
+  // are on if a short window hid it.
+  const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    setMobileOpen(false);
     setCommandPaletteOpen(false);
+    panelRef.current?.scrollTo?.(0, 0);
+    setStuck(false);
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
   }, [location.pathname]);
 
   const handleSearchOpen = useCallback(() => {
     setCommandPaletteOpen(true);
   }, []);
 
-  const handleSearchOpenFromMobile = useCallback(() => {
-    setMobileOpen(false);
-    setCommandPaletteOpen(true);
-  }, []);
+  const searchKeys = desktop?.windowChrome.platform === "darwin" ? "⌘K" : "Ctrl+K";
 
   return (
-    <div className="min-h-screen text-foreground">
-      {/* ── Desktop sidebar ───────────────────────────────────────── */}
+    <div
+      className="h-dvh overflow-hidden text-foreground"
+      style={{ "--shell-sidebar-w": sidebarCollapsed ? "var(--panel-inset)" : "var(--sidebar-w)" } as CSSProperties}
+    >
+      <a
+        href="#main"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-2 focus-visible:top-2 focus-visible:z-[60] focus-visible:rounded-md focus-visible:bg-card focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:shadow-lg"
+      >
+        {t("Skip to content")}
+      </a>
+
+      {/* The canvas above the panel drags the window too. */}
+      <div aria-hidden="true" className="korvin-drag fixed inset-x-0 top-0 h-[var(--panel-inset)]" />
+
+      {/* ── Sidebar: on the window's canvas, no fill and no edge ───────── */}
+      {/* Hidden, it slides away and then leaves the page and the tab order (visibility). */}
       <aside
         data-desktop-sidebar
+        data-state={sidebarCollapsed ? "closed" : "open"}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 hidden gap-3 border-r border-border bg-sidebar/95 py-3 backdrop-blur transition-[width,padding] duration-300 ease-out lg:flex lg:flex-col",
-          // Collapsed, the 64px width is a BORDER box: it includes the 1px
-          // border-r, so 12px side padding would leave only 39px for the 40px
-          // icon buttons and the nav would overflow horizontally by 1px. 11px
-          // gives them 41px while keeping the outer width at 64px, so the
-          // content offset (lg:pl-16) still lines up.
-          sidebarCollapsed ? "w-16 px-[11px]" : "w-[17.75rem] px-3",
+          "fixed inset-y-0 left-0 z-40 flex w-[var(--sidebar-w)] flex-col transition-[transform,visibility] duration-slow ease-korvin-in-out",
+          sidebarCollapsed && "invisible -translate-x-full",
         )}
       >
+        {/* The head is part of the window's title bar: it drags the window,
+            leaves the traffic lights their corner on macOS, and holds the
+            button that hides the sidebar, beside the logo. */}
         <div
           data-sidebar-section="brand"
-          className={cn(
-            "transition-all duration-300 ease-out",
-            sidebarCollapsed
-              ? "flex flex-col items-center gap-3"
-              : "flex items-center justify-between",
-          )}
+          className={cn("korvin-drag flex h-[var(--titlebar-h)] shrink-0 items-center gap-2 pl-3.5 pr-2", trafficLights && "pl-[5.25rem]")}
         >
-          <Brand compact={sidebarCollapsed} />
+          {/* Named by the logo's own text alternative. */}
+          <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm">
+            <BrandLogo className="h-5" />
+          </Link>
           <Button
+            ref={collapseRef}
             variant="ghost"
-            data-icon-target="true"
-            className="h-10 w-10 shrink-0 rounded-md px-0"
-            onClick={() => setSidebarCollapsed((prev) => !prev)}
-            aria-label={
-              sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")
-            }
+            size="icon"
+            data-sidebar-toggle
+            className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={toggleSidebar}
+            aria-expanded
+            aria-label={t("Collapse sidebar")}
           >
-            <AnimatedIcon icon={PanelLeftClose} className="h-5 w-5" />
+            <PanelLeftClose aria-hidden="true" className="size-4 shrink-0" />
           </Button>
         </div>
 
-        <VerticalScrollFades
-          className="flex-1"
-          viewportClassName="h-full"
-          surface="sidebar"
-        >
-          <div
-            className="flex flex-col gap-3"
+        <div className="shrink-0 px-2 pb-1">
+          <Button
+            variant="outline"
+            data-sidebar-search
+            className="w-full min-w-0 justify-start gap-2.5 px-2 text-muted-foreground hover:text-foreground"
+            onClick={handleSearchOpen}
+            aria-keyshortcuts="Control+K Meta+K"
           >
-            <div
-              data-sidebar-section="core"
-              className={cn(
-                "flex flex-col gap-2",
-                sidebarCollapsed && "items-center",
-              )}
-            >
-              <Button
-                variant="outline"
-                data-icon-target="true"
-                data-sidebar-search
-                className={cn(
-                  "h-10 rounded-md transition-[width,padding,border-color,color,box-shadow] duration-300 ease-out",
-                  sidebarCollapsed
-                    ? "flex w-10 items-center justify-center px-0"
-                    : "w-full min-w-0 justify-start gap-2.5 px-3 text-left",
-                )}
-                onClick={handleSearchOpen}
-                // The rail shows only the icon; open, the visible label names the button.
-                aria-label={sidebarCollapsed ? t("Search") : undefined}
-                aria-keyshortcuts="Control+K Meta+K"
-              >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                  <AnimatedIcon icon={Search} className="h-5 w-5" />
-                </span>
-                {!sidebarCollapsed ? (
-                  <span className="min-w-0 flex-1 truncate">
-                    {t("Search")}
-                  </span>
-                ) : null}
-                {!sidebarCollapsed ? (
-                  // Not part of the name: aria-keyshortcuts announces it.
-                  <kbd aria-hidden="true" className="rounded border border-border px-1.5 py-0.5 text-[0.64rem]">
-                    Ctrl+K
-                  </kbd>
-                ) : null}
-              </Button>
-              <SidebarSection
-                items={groupedNav.Core}
-                pathname={location.pathname}
-                compact={sidebarCollapsed}
-                macroActive={macroActive}
-                macroKeys={navMacro.keys}
-              />
-            </div>
-            <div data-sidebar-section="operations">
-              <SidebarSection
-                label="Operations"
-                items={groupedNav.Operations}
-                pathname={location.pathname}
-                compact={sidebarCollapsed}
-                macroActive={macroActive}
-                macroKeys={navMacro.keys}
-                emptyMessage={
-                  groupedNav.hasPinnedOperationModules
-                    ? undefined
-                    : "Star operations to pin them here."
-                }
-              />
-            </div>
-          </div>
-        </VerticalScrollFades>
+            <Search aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate text-left">{t("Search")}</span>
+            {/* Not part of the name: aria-keyshortcuts announces it. */}
+            <kbd aria-hidden="true" className="rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4">
+              {searchKeys}
+            </kbd>
+          </Button>
+        </div>
 
-        <div
-          className={cn(
-            "border-t border-border pt-3 transition-all duration-300 ease-out",
-            sidebarCollapsed ? "flex flex-col items-center gap-2" : "space-y-2",
-          )}
-        >
-          <SidebarUserPopup collapsed={sidebarCollapsed} />
+        <nav ref={navRef} aria-label={t("Main navigation")} className="min-h-0 flex-1" onKeyDown={moveNavFocus}>
+          <VerticalScrollFades className="h-full" viewportClassName="h-full">
+            {/* pt-1: the first link's ring clears the scroller's top edge. */}
+            <div className="flex flex-col gap-1.5 px-2 pb-3 pt-1">
+              {NAV_GROUPS.map((group) => (
+                <NavGroupSection
+                  key={group.id}
+                  group={group}
+                  pathname={location.pathname}
+                  closed={closedGroups.includes(group.id)}
+                  onToggle={toggleGroup}
+                  macroActive={macroActive}
+                  macroKeys={navMacro.keys}
+                />
+              ))}
+            </div>
+          </VerticalScrollFades>
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-1 p-2">
+          <SidebarUserPopup />
+          {desktop ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-muted-foreground hover:text-foreground"
+              aria-label={t("Lock")}
+              aria-keyshortcuts="Control+L Meta+L"
+              onClick={() => void desktop?.lock()}
+            >
+              <Lock aria-hidden="true" className="size-4 shrink-0" />
+            </Button>
+          ) : null}
         </div>
       </aside>
 
-      <div
-        className={cn(
-          "min-h-screen transition-[margin,padding] duration-300 ease-out lg:pl-[17.75rem]",
-          sidebarCollapsed && "lg:pl-16",
-        )}
-      >
-        {/* ── Navbar ────────────────────────────────────────────────── */}
-        <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
-          <div className="flex w-full items-center justify-between gap-2 px-[var(--layout-pad)] py-3 sm:gap-3 lg:pl-3">
-            {/* Left: mobile menu */}
-            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                <SheetTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-10 w-10 shrink-0 lg:hidden"
-                    aria-label={t("Open menu")}
-                  >
-                    <Menu className="h-4 w-4" />
-                  </Button>
-                </SheetTrigger>
-                {/* ── Mobile sidebar ──────────────────────────────────── */}
-                <SheetContent
-                  side="left"
-                  className="max-sm:h-dvh max-sm:w-screen max-w-none border-0 p-0 shadow-none sm:w-[min(100vw-1rem,22rem)] sm:border-r sm:border-border"
-                >
-                  <div className="flex h-full flex-col">
-                    <div className="space-y-3 px-4 pb-2 pt-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <Brand />
-                        <SheetClose asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-10 w-10 shrink-0"
-                            aria-label={t("Close menu")}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </SheetClose>
-                      </div>
-                      <Button
-                        variant="outline"
-                        data-icon-target="true"
-                        className="h-10 w-full min-w-0 justify-start gap-2.5 px-3 text-left"
-                        onClick={handleSearchOpenFromMobile}
-                        aria-keyshortcuts="Control+K Meta+K"
-                      >
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                          <AnimatedIcon icon={Search} className="h-5 w-5" />
-                        </span>
-                        <span className="min-w-0 flex-1 truncate">
-                          {t("Search")}
-                        </span>
-                        <kbd aria-hidden="true" className="hidden rounded border border-border px-1.5 py-0.5 text-[0.64rem] sm:inline-flex">
-                          Ctrl+K
-                        </kbd>
-                      </Button>
-                    </div>
-                    <VerticalScrollFades
-                      className="flex-1"
-                      viewportClassName="h-full px-4 py-4"
-                    >
-                      <div className="space-y-4">
-                        <SidebarSection
-                          items={groupedNav.Core}
-                          pathname={location.pathname}
-                          compact={false}
-                          macroActive={macroActive}
-                          macroKeys={navMacro.keys}
-                        />
-                        <SidebarSection
-                          label="Operations"
-                          items={groupedNav.Operations}
-                          pathname={location.pathname}
-                          compact={false}
-                          macroActive={macroActive}
-                          macroKeys={navMacro.keys}
-                          emptyMessage={
-                            groupedNav.hasPinnedOperationModules
-                              ? undefined
-                              : "Star operations to pin them here."
-                          }
-                        />
-                      </div>
-                    </VerticalScrollFades>
-                    <div className="space-y-2 border-t border-border p-4 pt-3">
-                      <SidebarUserPopup collapsed={false} />
-                    </div>
-                  </div>
-                </SheetContent>
-              </Sheet>
-            </div>
-
-            {/* Right: page-level actions */}
-            <div className="flex shrink-0 items-center gap-2">
-              {pageActions ? (
-                <div
-                  className={cn(
-                    "flex shrink-0 items-center gap-2",
-                    "[&_button]:shrink-0 [&_button_svg]:shrink-0",
-                    "[&_button]:h-10",
-                    "[&>div]:shrink-0 max-sm:[&>div]:flex-nowrap",
-                    "max-sm:[&_button]:w-10 max-sm:[&_button]:min-w-10",
-                    "max-sm:[&_button]:gap-0 max-sm:[&_button]:overflow-hidden max-sm:[&_button]:px-0 max-sm:[&_button]:text-[0]",
-                  )}
-                >
-                  {pageActions}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </header>
-
-        <main
-          className={cn("korvin-shell-main flex-1", backgroundClassName)}
-          style={mainBackgroundStyle}
+      {/* ── The page panel: its own scroll container ───────────────────── */}
+      <div className="h-full py-[var(--panel-inset)] pl-[var(--shell-sidebar-w)] pr-[var(--panel-inset)] transition-[padding] duration-slow ease-korvin-in-out">
+        <div
+          ref={panelRef}
+          data-shell-scroll
+          onScroll={updateStuck}
+          className="korvin-shell-panel relative isolate h-full overflow-y-auto rounded-xl border border-border bg-card"
         >
-          <div className="mx-auto flex w-full max-w-[1700px] px-[var(--layout-pad)] py-6">
+          {/* The head drags the window; it pins as a slim strip once the band above the title has scrolled away. */}
+          <header ref={headRef} data-stuck={stuck ? "" : undefined} className="korvin-drag korvin-page-head">
+            <div
+              data-page-head-row
+              data-own-window-controls={ownWindowControls ? "" : undefined}
+              // With the sidebar hidden, macOS's traffic lights sit over the panel's corner.
+              data-traffic-lights={sidebarCollapsed && trafficLights ? "" : undefined}
+              className="h-[var(--page-strip-h)] shrink-0 px-[var(--layout-pad)]"
+            >
+              <div className="korvin-page-head-col">
+                {sidebarCollapsed ? (
+                  <Button
+                    ref={expandRef}
+                    variant="ghost"
+                    size="icon"
+                    data-sidebar-toggle
+                    className="shrink-0 text-muted-foreground hover:text-foreground"
+                    onClick={toggleSidebar}
+                    aria-expanded={false}
+                    aria-label={t("Expand sidebar")}
+                  >
+                    <PanelLeftOpen aria-hidden="true" className="size-4 shrink-0" />
+                  </Button>
+                ) : null}
+                <div data-page-head-title className="flex min-w-0 flex-1 items-center">
+                  {heading?.breadcrumbs ?? (heading ? <h1 className="korvin-page-title">{heading.title}</h1> : null)}
+                </div>
+
+                {pageActions ? (
+                  <div
+                    data-page-actions
+                    // Every action is one control height, whatever size its page gave it.
+                    className="flex shrink-0 items-center gap-2 [&_button]:h-[var(--control-h)] [&_button]:shrink-0 [&_button_svg]:shrink-0"
+                  >
+                    {pageActions}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </header>
+
+          <main id="main" tabIndex={-1} className="overflow-x-clip px-[var(--layout-pad)] pb-8 pt-6 outline-none">
             <div className="korvin-shell-content w-full">{children ?? <Outlet />}</div>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
 
-      <CommandPalette
-        open={commandPaletteOpen}
-        onOpenChange={setCommandPaletteOpen}
-      />
+      {/* Windows and Linux: the window buttons, top-right over everything but a modal. */}
+      <div className="fixed right-0 top-0 z-30 flex">
+        <WindowControls />
+      </div>
+
+      <CommandPalette open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} />
     </div>
   );
 };

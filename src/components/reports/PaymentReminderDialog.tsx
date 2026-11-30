@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Mail, Printer, X } from "@/components/ui/phosphor-icons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { desktop, desktopErrorText, mailtoHref, type KorvinDesktop } from "@/lib/desktop";
@@ -80,19 +81,28 @@ export function PaymentReminderDialog({
             </SelectContent>
           </Select>
         </Field>
-        {reminder ? (
-          <div className="space-y-2 rounded-md border p-3 text-sm">
-            <p className="font-semibold">{reminder.subject}</p>
-            <p className="whitespace-pre-wrap">{reminder.body}</p>
-          </div>
-        ) : null}
+        {/* The letter as it will be sent or printed; its shape holds the place while it is prepared. */}
+        <div className="space-y-2 rounded-md border border-border p-3 text-sm" aria-busy={!reminder || undefined}>
+          {reminder ? (
+            <>
+              <p className="font-semibold">{reminder.subject}</p>
+              <p className="whitespace-pre-wrap">{reminder.body}</p>
+            </>
+          ) : (
+            <>
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+            </>
+          )}
+        </div>
       </div>
       <FormDialogFooter>
-        <Button variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose}>
           <X />
           {t("Close")}
         </Button>
-        <Button variant="outline" onClick={() => setPrinting(true)} disabled={!reminder}>
+        <Button type="button" variant="outline" onClick={() => setPrinting(true)} disabled={!reminder}>
           <Printer />
           {t("Print letter")}
         </Button>

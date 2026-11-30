@@ -10,22 +10,8 @@ precedence = "closest"
 SPDX-FileCopyrightText = "The LM Korvin contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
-# Bundled fonts: public/fonts/OFL.txt ships beside them.
-[[annotations]]
-path = ["public/fonts/GeistVariable.woff2", "public/fonts/GeistItalicVariable.woff2", "public/fonts/GeistMonoVariable.woff2", "public/fonts/GeistMonoItalicVariable.woff2"]
-SPDX-FileCopyrightText = "2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)"
-SPDX-License-Identifier = "OFL-1.1"
-
-[[annotations]]
-path = ["public/fonts/InterGreek.woff2", "public/fonts/InterGreekExt.woff2"]
-SPDX-FileCopyrightText = "2016 The Inter Project Authors (https://github.com/rsms/inter)"
-SPDX-License-Identifier = "OFL-1.1"
-
-[[annotations]]
-path = "public/fonts/JetBrainsMonoGreek.woff2"
-SPDX-FileCopyrightText = "2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)"
-SPDX-License-Identifier = "OFL-1.1"
-
+# The PDF fonts: public/fonts/OFL.txt ships beside them. (The interface fonts,
+# Inter and JetBrains Mono, are npm packages: see THIRD-PARTY-NOTICES.md.)
 [[annotations]]
 path = ["public/fonts/NotoSans-Regular.ttf", "public/fonts/NotoSans-Bold.ttf"]
 SPDX-FileCopyrightText = "2015-2021 Google LLC. All Rights Reserved."
@@ -33,12 +19,7 @@ SPDX-License-Identifier = "OFL-1.1"
 
 [[annotations]]
 path = "public/fonts/OFL.txt"
-SPDX-FileCopyrightText = [
-  "2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)",
-  "2016 The Inter Project Authors (https://github.com/rsms/inter)",
-  "2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)",
-  "2015-2021 Google LLC. All Rights Reserved.",
-]
+SPDX-FileCopyrightText = "2015-2021 Google LLC. All Rights Reserved."
 SPDX-License-Identifier = "OFL-1.1"
 
 # ESCO occupations (the optional job titles), with the project's own code around them.

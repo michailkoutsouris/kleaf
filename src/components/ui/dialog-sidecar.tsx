@@ -3,20 +3,21 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import { Button } from "@/components/ui/button";
 import {
+  DIALOG_OVERLAY_CLASS,
   isInteractionInFloatingLayer,
   restoreDialogFocus,
 } from "@/components/ui/dialog";
-import { ChevronLeft, ChevronRight } from "@/components/ui/phosphor-icons";
-import { AnimatedIcon } from "@/components/ui/animated-action-icon";
-import { Separator } from "@/components/ui/separator";
+import { ChevronLeft, ChevronRight, Plus } from "@/components/ui/phosphor-icons";
+import { useReturnFocus } from "@/components/ui/return-focus";
 import { t } from "@/lib/i18n";
+import { setOpenedFrom } from "@/lib/opened-from";
 import { cn } from "@/lib/utils";
 
 /**
- * Sidecar dialogs — a host "add" dialog with a strip of ghosted quick-add
- * buttons on its right. Each button opens a related "add" dialog beside the host
- * (side-by-side on desktop, stacked on top with the buttons above on
- * tablet/mobile). Created entities can flow back into the host form.
+ * Sidecar dialogs — a host "add" dialog with a strip of quick-add buttons on
+ * its right. Each button opens a related "add" dialog beside the host
+ * (side by side from 1280px; narrower, the buttons sit above the host and the
+ * related dialog takes the host's place until it closes). Created entities can flow back into the host form.
  *
  * Layout note: the host and the secondary are rendered as PANES inside ONE Radix
  * dialog (one overlay, one focus scope) rather than two competing modals.
@@ -52,7 +53,7 @@ export const useInSidecarLayout = () => React.useContext(SidecarLayoutContext);
 interface DialogSidecarHostProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Quick-add actions shown as ghosted buttons. Empty → behaves like a normal dialog. */
+  /** Quick-add actions shown as buttons beside the host. Empty → behaves like a normal dialog. */
   actions: SidecarAction[];
   children: React.ReactNode;
 }
@@ -61,6 +62,51 @@ interface DialogSidecarHostProps {
  * Drop-in replacement for `<Dialog>` around a `FormDialogShell` host. Pass the
  * related quick-add `actions`; the host form stays as `children`.
  */
+/** The pane's position in the overlay, ignoring transforms (an arriving
+ *  dialog is mid-scale), or null while it is hidden. */
+function layoutPosition(node: HTMLElement) {
+  if (!node.offsetParent) return null;
+  let x = 0;
+  let y = 0;
+  for (let n: HTMLElement | null = node; n; n = n.offsetParent as HTMLElement | null) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+  }
+  return { x, y };
+}
+
+/**
+ * When a related pane opens or closes, the centred host jumps to its new
+ * place; glide it there instead (FLIP). Call `remember()` just before the
+ * change; once the DOM has changed, the host starts where it was and animates
+ * the offset away, on the motion tokens. Skipped under reduced motion.
+ */
+function useGlideOnMove(ref: React.RefObject<HTMLElement | null>, trigger: unknown) {
+  const from = React.useRef<{ x: number; y: number } | null>(null);
+  React.useLayoutEffect(() => {
+    const node = ref.current;
+    const start = from.current;
+    from.current = null;
+    const to = node ? layoutPosition(node) : null;
+    if (!node || !start || !to || typeof node.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const dx = start.x - to.x;
+    const dy = start.y - to.y;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    const style = getComputedStyle(node);
+    node.animate(
+      [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+      {
+        duration: parseFloat(style.getPropertyValue("--dur-med")) || 0,
+        easing: style.getPropertyValue("--ease-out").trim() || "ease-out",
+      },
+    );
+  }, [ref, trigger]);
+  return React.useCallback(() => {
+    from.current = ref.current ? layoutPosition(ref.current) : null;
+  }, [ref]);
+}
+
 export function DialogSidecarHost({
   open,
   onOpenChange,
@@ -73,15 +119,43 @@ export function DialogSidecarHost({
   // enclosing sidecar already provides the pane layout context.
   const nestedInSidecar = useInSidecarLayout() !== null;
   const [activeId, setActiveId] = React.useState<string | null>(null);
+  // The related pane plays its exit before it unmounts (index.css,
+  // .korvin-sidecar-pane[data-state="closed"]).
+  const [leaving, setLeaving] = React.useState(false);
+  const returnFocus = useReturnFocus();
   const activeAction = actions.find((action) => action.id === activeId) ?? null;
-  const closeSecondary = React.useCallback(() => setActiveId(null), []);
+  const secondaryPaneRef = React.useRef<HTMLDivElement | null>(null);
+  const hostPaneRef = React.useRef<HTMLDivElement | null>(null);
+  const secondaryOpen = activeAction !== null;
+  const rememberHostPlace = useGlideOnMove(hostPaneRef, secondaryOpen);
+  const openSecondary = (id: string) => {
+    rememberHostPlace();
+    setActiveId(id);
+  };
+  const finishClose = React.useCallback(() => {
+    rememberHostPlace();
+    setLeaving(false);
+    setActiveId(null);
+  }, [rememberHostPlace]);
+  const closeSecondary = React.useCallback(() => {
+    const pane = secondaryPaneRef.current;
+    // Nothing will play the exit (no Web Animations, as in jsdom, or no
+    // stylesheet): unmount at once rather than wait for an animationend.
+    const canAnimate =
+      pane !== null &&
+      typeof pane.getAnimations === "function" &&
+      getComputedStyle(pane).animationName !== "none";
+    if (!canAnimate) finishClose();
+    else setLeaving(true);
+  }, [finishClose]);
 
   // Whenever the host closes, drop any open secondary so it doesn't reappear.
   React.useEffect(() => {
-    if (!open) setActiveId(null);
+    if (!open) {
+      setLeaving(false);
+      setActiveId(null);
+    }
   }, [open]);
-
-  const secondaryOpen = activeAction !== null;
 
   // When the host + a second pane are wider than the viewport, edge arrows (not
   // a scrollbar) navigate between them. The overlay sits OUTSIDE Radix's
@@ -95,23 +169,23 @@ export function DialogSidecarHost({
   // Pane swaps drop focus: opening the secondary unmounts the quick-add button
   // that was just clicked, and closing it unmounts the focused pane — either
   // way focus falls to <body> and the panes' Enter/Escape handling goes dead.
-  // After each swap, move focus onto the front pane (the last one in the DOM)
-  // unless the user already focused something inside it.
+  // After each swap, move focus onto the front pane (the last one in the DOM
+  // that is not leaving) unless the user already focused something inside it.
   React.useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() => {
       const content = contentElRef.current;
       if (!content) return;
-      const panes = content.querySelectorAll<HTMLElement>(
-        '[data-korvin-dialog-content="true"]',
-      );
+      const panes = Array.from(
+        content.querySelectorAll<HTMLElement>('[data-korvin-dialog-content="true"]'),
+      ).filter((pane) => !pane.closest('[data-state="closed"]'));
       const front = panes[panes.length - 1];
       if (front && !front.contains(document.activeElement)) {
         front.focus({ preventScroll: true });
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, secondaryOpen]);
+  }, [open, secondaryOpen, leaving]);
 
   // Which sides have off-screen content. Horizontal overflow only happens in the
   // two-pane case, so we key purely off scroll geometry.
@@ -138,6 +212,12 @@ export function DialogSidecarHost({
     },
     [updateEdges],
   );
+
+  // The host arrives from the direction of what opened it, like any dialog.
+  const setContentRef = React.useCallback((node: HTMLDivElement | null) => {
+    if (node && !contentElRef.current) setOpenedFrom(node);
+    contentElRef.current = node;
+  }, []);
 
   // Capture the overlay via a callback ref (robust against portal/effect timing).
   const overlayRef = React.useCallback((node: HTMLDivElement | null) => {
@@ -196,8 +276,8 @@ export function DialogSidecarHost({
             // pane overflows; horizontally when the host + a second pane don't
             // fit side by side — but that overflow is navigated via the edge
             // arrows below, not a scrollbar. Panes keep their natural size.
-            "korvin-scrollbar-hidden fixed inset-0 z-50 overflow-auto bg-white/55 backdrop-blur-md dark:bg-overlay/60",
-            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+            DIALOG_OVERLAY_CLASS,
+            "korvin-scrollbar-hidden z-50 overflow-auto",
           )}
         >
           {/* `w-max min-w-full`: at least the viewport (so a single dialog that
@@ -205,7 +285,7 @@ export function DialogSidecarHost({
               overlay can scroll to reach both. */}
           <div className="flex min-h-full w-max min-w-full items-center justify-center p-4 sm:p-6">
             <DialogPrimitive.Content
-              ref={contentElRef}
+              ref={setContentRef}
               // Add/edit dialogs: the ONLY way out is the Cancel/Close button —
               // a stray click outside or an Escape must not discard a half-filled
               // form. (Confirmation/delete use AlertDialog, unaffected.)
@@ -232,6 +312,8 @@ export function DialogSidecarHost({
                 );
               }}
               onEscapeKeyDown={(event) => event.preventDefault()}
+              onOpenAutoFocus={returnFocus.remember}
+              onCloseAutoFocus={returnFocus.restore}
               // This Content is a click-focusable (tabindex=-1) flex CONTAINER
               // around the panes — clicking the gap between/around them would
               // move focus onto it, off the panes. The key fallback keeps
@@ -260,52 +342,59 @@ export function DialogSidecarHost({
               className={cn(
                 "relative z-50 flex origin-center outline-none",
                 "w-auto max-w-full",
-                // Both panes vertically centred; column on mobile, row on desktop.
-                "flex-col items-center gap-4 md:flex-row md:items-center md:gap-5",
-                // Translate-free open/close (the card is flex-centred now, so the
-                // old translate(-50%,-50%) keyframes would shove it mid-animation).
-                "duration-fast data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+                // Side by side from 1280px; narrower, the quick-add buttons sit
+                // above the host and a related dialog takes the host's place.
+                "flex-col items-center gap-4 xl:flex-row xl:items-center xl:gap-5",
+                // Narrower, the quick-add strip (44px and its 16px gap) sits above
+                // the host: the host pane leaves room for it so its footer stays on screen.
+                actions.length > 0 && !secondaryOpen && "max-xl:[--sidecar-strip-h:3.75rem]",
+                // The dialog motion around no resting transform: the card is
+                // flex-centred, not translate-centred.
+                "korvin-dialog-pop korvin-dialog-flow",
               )}
             >
-          {/* Host form pane — desktop: first column; mobile: last row. */}
+          {/* Host form pane — wide: first column; narrower: last row, and hidden
+              (still mounted, so nothing typed is lost) while a related dialog is open.
+              Above the related pane, which slides out from behind it. */}
           <SidecarLayoutContext.Provider value={{ secondaryOpen }}>
-            <div className="order-3 flex min-h-0 md:order-1">{children}</div>
+            <div ref={hostPaneRef} className={cn("relative z-[1] order-3 flex min-h-0 xl:order-1", secondaryOpen && "max-xl:hidden")}>{children}</div>
           </SidecarLayoutContext.Provider>
 
-          {/* Ghosted quick-add buttons — float in the blur to the right of the
-              host (above it on mobile). Hidden once a secondary pane is open. */}
+          {/* Quick-add buttons — beside the host (above it on narrower
+              windows). Raised cards so they read on the dim, but smaller,
+              quieter and less lifted than the dialog itself. Hidden while a
+              related pane is open. */}
           {actions.length > 0 && !secondaryOpen ? (
-            <div className="order-1 flex shrink-0 flex-row flex-wrap items-center justify-center gap-4 md:order-2 md:min-w-52 md:flex-col md:items-stretch md:justify-center md:gap-4">
-              {actions.map((action, index) => {
-                return (
-                  <React.Fragment key={action.id}>
-                    {index > 0 ? (
-                      <Separator
-                        orientation="vertical"
-                        className="h-8 self-center md:h-px md:w-full"
-                      />
-                    ) : null}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => setActiveId(action.id)}
-                      className="h-auto justify-start gap-2.5 rounded-lg px-4 py-3 text-sm font-medium text-foreground/90 hover:bg-foreground/10 hover:text-foreground"
-                    >
-                      {action.icon ? (
-                        <AnimatedIcon icon={action.icon} className="h-5 w-5" />
-                      ) : null}
-                      <span className="truncate">{action.label}</span>
-                    </Button>
-                  </React.Fragment>
-                );
-              })}
+            <div className="korvin-sidecar-actions order-1 flex shrink-0 flex-row flex-wrap items-center justify-center gap-2 xl:order-2 xl:w-56 xl:flex-col xl:items-stretch">
+              {actions.map((action) => (
+                <Button
+                  key={action.id}
+                  type="button"
+                  variant="outline"
+                  onClick={() => openSecondary(action.id)}
+                  className="group/quick h-11 justify-start gap-2.5 rounded-lg px-3.5 text-sm shadow-lg"
+                >
+                  {action.icon ? (
+                    <action.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground group-hover/quick:text-foreground" />
+                  ) : null}
+                  <span className="min-w-0 flex-1 truncate text-left">{action.label}</span>
+                  <Plus aria-hidden="true" className="text-muted-foreground group-hover/quick:text-foreground" />
+                </Button>
+              ))}
             </div>
           ) : null}
 
           {/* Secondary (related add) pane — desktop: right column; mobile: on top. */}
           {activeAction ? (
             <SidecarLayoutContext.Provider value={{ secondaryOpen: true }}>
-              <div className="order-2 flex min-h-0 md:order-3">
+              <div
+                ref={secondaryPaneRef}
+                data-state={leaving ? "closed" : "open"}
+                onAnimationEnd={(event) => {
+                  if (leaving && event.target === event.currentTarget) finishClose();
+                }}
+                className="korvin-sidecar-pane order-2 flex min-h-0 xl:order-3"
+              >
                 {activeAction.render({ close: closeSecondary })}
               </div>
             </SidecarLayoutContext.Provider>

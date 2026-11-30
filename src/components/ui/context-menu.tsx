@@ -21,7 +21,7 @@ const ContextMenuContent = React.forwardRef<
     <ContextMenuPrimitive.Content
       ref={ref}
       className={cn(
-        "z-[70] min-w-[11rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md border border-border-strong/80 bg-popover p-1 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        "korvin-pop z-[70] min-w-[11rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md border border-border-strong/80 bg-popover p-1 text-popover-foreground shadow-lg",
         className,
       )}
       {...props}
@@ -39,8 +39,8 @@ const ContextMenuItem = React.forwardRef<
   <ContextMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-2 text-sm outline-none transition-colors duration-fast data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-secondary focus:text-secondary-foreground",
-      inset && "pl-8",
+      "korvin-option",
+      inset && "korvin-option-inset",
       className,
     )}
     {...props}

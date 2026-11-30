@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
@@ -33,7 +34,7 @@ describe("SupplierDialog", () => {
     setBusinessCountry("DE");
     saveInventorySupplierMock.mockResolvedValue({ id: "SUP-DE0001" });
 
-    render(<SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    render(<MemoryRouter><SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} /></MemoryRouter>);
     await user.type(screen.getByLabelText(/supplier name/i), "Beispiel Großhandel");
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
 
@@ -46,10 +47,9 @@ describe("SupplierDialog", () => {
     vi.stubGlobal("fetch", fetchMock);
     saveInventorySupplierMock.mockResolvedValue({ id: "SUP-TYPED001" });
 
-    render(<SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    render(<MemoryRouter><SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} /></MemoryRouter>);
 
     await user.type(screen.getByLabelText(/supplier name/i), "Example Wholesale");
-    await user.click(screen.getByRole("tab", { name: /^contact$/i }));
     await user.type(screen.getByRole("textbox", { name: "Address" }), "Industrial Area, Block 7");
     await user.type(screen.getByRole("textbox", { name: "City" }), "Thessaloniki");
     await user.type(screen.getByRole("textbox", { name: "Postal Code" }), "570 22");
@@ -76,7 +76,7 @@ describe("SupplierDialog", () => {
     const onClose = vi.fn();
     saveInventorySupplierMock.mockResolvedValue({ id: "SUP-NOCUR001" });
 
-    render(<SupplierDialog open onClose={onClose} onUpdate={vi.fn()} />);
+    render(<MemoryRouter><SupplierDialog open onClose={onClose} onUpdate={vi.fn()} /></MemoryRouter>);
     await user.type(screen.getByLabelText(/supplier name/i), "Beta Oils");
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
 

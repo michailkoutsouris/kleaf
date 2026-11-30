@@ -19,11 +19,9 @@ and the notices that must travel with the app are in `THIRD-PARTY-NOTICES.md`.
 
 | Asset (path) | Source | Licence | Decision |
 |---|---|---|---|
-| `public/fonts/GeistVariable.woff2`, `public/fonts/GeistItalicVariable.woff2`, `public/fonts/GeistMonoVariable.woff2`, `public/fonts/GeistMonoItalicVariable.woff2` | Geist 1.800 and Geist Mono 1.700, "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)" | OFL-1.1, no Reserved Font Name | Kept. `public/fonts/OFL.txt` carries the copyright lines and the full OFL text, ships beside the fonts in every build, and is repeated in `THIRD-PARTY-NOTICES.md` |
-| `public/fonts/InterGreek.woff2`, `public/fonts/InterGreekExt.woff2` | Greek subsets of Inter 4.001, "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)" | OFL-1.1, no Reserved Font Name; a subset is a Modified Version, allowed without renaming | Kept, same notice |
-| `public/fonts/JetBrainsMonoGreek.woff2` | Greek subset of JetBrains Mono 2.211, "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)" | OFL-1.1, no Reserved Font Name | Kept, same notice |
 | `public/fonts/NotoSans-Regular.ttf`, `public/fonts/NotoSans-Bold.ttf` (PDF output) | Noto Sans 2.008, "Copyright 2015-2021 Google LLC. All Rights Reserved." | OFL-1.1 (licence field in the font) | Kept, same notice |
-| `public/fonts/OFL.txt` | The fonts' copyright lines and the SIL Open Font License 1.1 text | OFL-1.1 | Kept: the OFL requires it to travel with the fonts |
+| `public/fonts/OFL.txt` | The PDF fonts' copyright line and the SIL Open Font License 1.1 text | OFL-1.1 | Kept: the OFL requires it to travel with the fonts |
+| `public/backgrounds/valley.jpg`, `public/backgrounds/lake.jpg`, `public/backgrounds/coast.jpg` (the photographs behind setup, unlock and restore; added 2026-11-27) | Generated for this project with an AI image model on 2026-11-27. No third-party source: no photograph, stock image or other work was used as input | AGPL-3.0-or-later, with the rest of the project | Kept |
 | `public/logo-light.svg`, `public/logo-dark.svg`, `public/favicon.svg` | The project's own artwork | AGPL-3.0-or-later with the code. The name and logo are not licensed as trademarks: see `TRADEMARKS.md` | Kept |
 | `public/boot.js` | The project's own code and configuration | AGPL-3.0-or-later | Kept |
 | `src/lib/official-job-titles.ts` (3,043 occupations, the optional job titles) | European Commission ESCO v1.2.1 occupations, https://esco.ec.europa.eu/en/use-esco/download | The ESCO page states no licence of its own. The Commission's legal notice (https://commission.europa.eu/legal-notice_en, read 2026-11-24) licenses EU-owned content under CC BY 4.0 per Decision 2011/833/EU, "provided appropriate credit is given and changes are indicated" | Kept. The file header credits "© European Union, ESCO v1.2.1" and states the change (reduced to identifiers, codes and the Greek and English labels) |
@@ -59,6 +57,15 @@ FullCalendar views. `tools/repo-hygiene.test.ts` keeps the packages and the key 
 
 `react-leaflet` (Hippocratic-2.1, not an open-source licence), used only by
 the online map, is no longer a dependency.
+
+The interface fonts are npm packages since 2026-11-27: Inter
+(`@fontsource-variable/inter`, "Copyright 2016 The Inter Project Authors") and
+JetBrains Mono (`@fontsource-variable/jetbrains-mono`, "Copyright 2020 The
+JetBrains Mono Project Authors"), both OFL-1.1 with no Reserved Font Name. The
+build copies their Latin, Greek and Cyrillic subsets into the app, and their
+licence files are in `THIRD-PARTY-NOTICES.md`. They replace the Geist files and
+the Greek subsets of Inter and JetBrains Mono that used to sit in
+`public/fonts/`.
 
 ## Reviewing a new asset or dataset
 

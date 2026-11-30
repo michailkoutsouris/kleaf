@@ -117,6 +117,12 @@ describe("the sample business file", () => {
     const empty = Object.entries(rows).filter(([, list]) => !list.length).map(([module]) => module);
     expect(empty).toEqual([]);
 
+    // Suppliers carry a type and terms the supplier form can show (SupplierDialog's lists).
+    for (const supplier of rows.suppliers) {
+      expect(["manufacturer", "distributor", "wholesaler", "retailer", "service_provider", "other"]).toContain(supplier.supplierType);
+      expect(["immediate", "net_7", "net_15", "net_30", "net_45", "net_60", "net_90", "custom"]).toContain(supplier.paymentTerms);
+    }
+
     // History shows the generated changes, attributed like the window's own. A stock movement, lot or
     // count is in its item's History, and a record another one wrote (a rental's sale, a repair order's
     // check-in) in that one's, so a module passes when one of its rows has History. Saved reports are

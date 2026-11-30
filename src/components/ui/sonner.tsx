@@ -11,15 +11,16 @@ type ToasterProps = React.ComponentProps<typeof Sonner>;
  * `toast(...)` call (the `useToast` hook in `@/hooks/use-toast` forwards into
  * it). Configured per the project notification spec:
  *
- *   - top-right of the viewport, just below the sticky navbar.
+ *   - top-right of the viewport, just below the page head's title row at rest, so a toast that stays (Restart to update) never covers the page's actions.
  *   - `expand={false}` so the stack is compact by default and expands on
  *     hover (Sonner's built-in stack-and-hover-expand behaviour).
- *   - `duration: Infinity` so toasts stay until the user dismisses them.
+ *   - durations are set per toast in `@/hooks/use-toast` (confirmations fade,
+ *     errors stay until dismissed).
  *   - `closeButton` so every toast has an explicit dismiss affordance.
  *     Always visible, sized and styled like the shared table icon-action
  *     button (`size="icon-sm"` ghost variant + `korvin-icon-action`).
  *   - newest toast renders at the front of the stack (Sonner default).
- *   - `zIndex: 100` so the toast stack paints ABOVE an open dialog/sheet/alert
+ *   - `zIndex: 100` so the toast stack paints ABOVE an open dialog/alert
  *     (overlay `z-50`, sidecar arrows `z-61`, popovers `z-70`) — otherwise a
  *     dialog's `backdrop-blur` overlay covers the toasts (blurred + unclickable).
  */
@@ -39,15 +40,15 @@ const SonnerToaster = ({ ...props }: ToasterProps) => {
         visibleToasts={9}
         closeButton
         offset={{
-          top: showDismissAll ? "8rem" : "5rem",
+          top: showDismissAll ? "calc(var(--panel-inset) + var(--page-head-h) + 3.5rem)" : "calc(var(--panel-inset) + var(--page-head-h) + 0.75rem)",
           right: "var(--layout-pad)",
         }}
         mobileOffset={{
-          top: showDismissAll ? "7.75rem" : "4.75rem",
+          top: showDismissAll ? "calc(var(--panel-inset) + var(--page-head-h) + 3.5rem)" : "calc(var(--panel-inset) + var(--page-head-h) + 0.75rem)",
           right: "var(--layout-pad)",
         }}
         gap={10}
-        className="toaster group"
+        className="toaster korvin-no-drag group"
         style={{ zIndex: 100 }}
         toastOptions={{
           duration: Infinity,
@@ -96,11 +97,11 @@ const SonnerToaster = ({ ...props }: ToasterProps) => {
           type="button"
           onClick={() => sonnerToast.dismiss()}
           aria-label={t("Dismiss all")}
-          // Sits just above the toast stack (which is pushed to 8rem above).
+          // Sits just above the toast stack, which is pushed down to make room.
           // `pointer-events-auto` + `z-[101]` for the same reasons the toasts
           // need them: clickable above a modal dialog's `body{pointer-events:none}`
           // and painting above the toast stack (`z-100`).
-          className="pointer-events-auto fixed right-[var(--layout-pad)] top-[4.75rem] z-[101] inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground shadow-lg transition-colors duration-fast ease-korvin hover:bg-secondary sm:top-[5rem]"
+          className="pointer-events-auto korvin-no-drag fixed right-[var(--layout-pad)] top-[calc(var(--panel-inset)+var(--page-head-h)+0.75rem)] z-[101] inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground shadow-lg transition-colors duration-fast ease-korvin hover:bg-secondary"
         >
           <X className="h-3.5 w-3.5" />
           <span>

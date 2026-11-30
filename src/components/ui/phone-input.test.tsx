@@ -24,12 +24,6 @@ vi.mock("@/lib/i18n", () => ({
     translations[i18nState.language][key] || key,
 }));
 
-vi.mock("react-circle-flags", () => ({
-  CircleFlag: ({ countryCode }: { countryCode: string }) => (
-    <div data-testid={`flag-${countryCode}`} />
-  ),
-}));
-
 function ControlledPhoneInput({
   defaultCountry,
   initialValue = "",
@@ -67,7 +61,7 @@ describe("PhoneInput", () => {
     });
 
     expect(screen.getByDisplayValue("+30")).toBeInTheDocument();
-    expect(screen.getByTestId("flag-gr")).toBeInTheDocument();
+    expect(document.querySelector('[data-country="gr"]')).toHaveTextContent("🇬🇷");
   });
 
   it("preselects legacy values and updates the displayed flag from the number", () => {
@@ -79,7 +73,7 @@ describe("PhoneInput", () => {
     );
 
     expect(screen.getByDisplayValue("+4915112345678")).toBeInTheDocument();
-    expect(screen.getByTestId("flag-de")).toBeInTheDocument();
+    expect(document.querySelector('[data-country="de"]')).toHaveTextContent("🇩🇪");
   });
 
   it("emits normalized E.164 values as the user types", async () => {
@@ -116,7 +110,7 @@ describe("PhoneInput", () => {
       />,
     );
 
-    expect(screen.queryByTestId("flag-gr")).not.toBeInTheDocument();
+    expect(document.querySelector('[data-country="gr"]')).not.toBeInTheDocument();
     expect(screen.getByDisplayValue("+306971234567").parentElement).toHaveClass(
       "rounded-l-none",
     );

@@ -18,17 +18,16 @@ import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-p
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
+  DataTableDateText,
   DataTablePlaceholder,
   DataTablePrimaryText,
-  DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldToggle } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
   FormDialogFooter,
@@ -45,13 +44,8 @@ import {
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Loader2,
-  LogOut,
-  Plus,
-  Trash2,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { LogOut, Plus, Trash2, X } from "@/components/ui/phosphor-icons";
+import { StaleDataNotice } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -64,6 +58,7 @@ import {
   setCheckInAutoEntries,
   type CheckInEntryType,
 } from "@/lib/vehicles-storage";
+import { useRowDelete } from "./use-row-delete";
 
 export type CheckInEntry = {
   id: string;
@@ -95,19 +90,25 @@ const formatWhen = (ms?: number | null) =>
  * departure. A new repair order opens its entry while automatic entries are on
  * (the switch here); walk-ins are checked in by hand. Nothing is transmitted.
  */
-export function CheckInLogTab() {
+export function CheckInLogTab({
+  checkInOpen: dialogOpen,
+  onCheckInOpenChange: setDialogOpen,
+}: {
+  /** The "Check in a vehicle" dialog: the page head opens it. */
+  checkInOpen: boolean;
+  onCheckInOpenChange: (open: boolean) => void;
+}) {
   const { toast } = useToast();
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [plate, setPlate] = useState("");
+  const [plateError, setPlateError] = useState(false);
   const [entryType, setEntryType] =
     useState<CheckInEntryType>("service");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<CheckInEntry | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [savingAutoEntries, setSavingAutoEntries] = useState(false);
+  const remove = useRowDelete<CheckInEntry>((entry) => deleteCheckInEntry(entry.publicId));
 
-  const { data } = useRpcQuery<CheckInEntry[]>(api.checkInLog.listEntries, {});
+  const { data, error, refetch } = useRpcQuery<CheckInEntry[]>(api.checkInLog.listEntries, {});
   const allEntries = useMemo(() => data ?? [], [data]);
   const { data: settings } = useRpcQuery<{ vehicleCheckInLog?: { autoEntries?: boolean } | null }>(
     api.settings.getSettings,
@@ -150,7 +151,11 @@ export function CheckInLogTab() {
 
   const submitManualEntry = async (event: FormEvent) => {
     event.preventDefault();
-    if (!plate.trim()) return;
+    if (!plate.trim()) {
+      setPlateError(true);
+      document.getElementById("check-in-plate")?.focus();
+      return;
+    }
     setBusy(true);
     try {
       await addCheckInEntry({
@@ -175,25 +180,6 @@ export function CheckInLogTab() {
     }
   };
 
-  const confirmDelete = async () => {
-    if (!pendingDelete) return;
-    setDeleting(true);
-    try {
-      await deleteCheckInEntry(pendingDelete.publicId);
-      toast({ title: t("Entry deleted") });
-      setPendingDelete(null);
-    } catch (error) {
-      toast({
-        title: t("Couldn't delete the entry"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setDeleting(false);
-    }
-  };
-
   const columns = useMemo<ColumnDef<CheckInEntry>[]>(() => {
     const defs: ColumnDef<CheckInEntry>[] = [
       {
@@ -203,16 +189,7 @@ export function CheckInLogTab() {
           <DataTableColumnHeader column={column} label={t("Plate")} />
         ),
         cell: ({ row }) => (
-          <DataTableTextStack>
-            <DataTablePrimaryText>
-              {row.original.vehiclePlate}
-            </DataTablePrimaryText>
-            {row.original.notes ? (
-              <DataTableSecondaryText>
-                {row.original.notes}
-              </DataTableSecondaryText>
-            ) : null}
-          </DataTableTextStack>
+          <DataTablePrimaryText>{row.original.vehiclePlate}</DataTablePrimaryText>
         ),
         // The toolbar's text filter replicates the previous search across
         // plate, related record id and notes.
@@ -255,9 +232,7 @@ export function CheckInLogTab() {
           <DataTableColumnHeader column={column} label={t("Checked in")} />
         ),
         cell: ({ row }) => (
-          <DataTableSecondaryText>
-            {formatWhen(row.original.checkedInAt)}
-          </DataTableSecondaryText>
+          <DataTableDateText>{formatWhen(row.original.checkedInAt)}</DataTableDateText>
         ),
         enableSorting: false,
         meta: { label: t("Checked in") },
@@ -270,9 +245,7 @@ export function CheckInLogTab() {
         ),
         cell: ({ row }) =>
           row.original.checkedOutAt ? (
-            <DataTableSecondaryText>
-              {formatWhen(row.original.checkedOutAt)}
-            </DataTableSecondaryText>
+            <DataTableDateText>{formatWhen(row.original.checkedOutAt)}</DataTableDateText>
           ) : (
             <Badge variant="secondary">{t("On premises")}</Badge>
           ),
@@ -294,6 +267,21 @@ export function CheckInLogTab() {
         enableSorting: false,
         meta: { label: t("Source") },
       },
+      {
+        id: "notes",
+        accessorKey: "notes",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Notes")} />
+        ),
+        cell: ({ row }) =>
+          row.original.notes ? (
+            <span className="block max-w-[20rem] truncate">{row.original.notes}</span>
+          ) : (
+            <DataTablePlaceholder />
+          ),
+        enableSorting: false,
+        meta: { label: t("Notes") },
+      },
     ];
 
     defs.push({
@@ -302,11 +290,9 @@ export function CheckInLogTab() {
       cell: ({ row }) => {
         const entry = row.original;
         return (
-          // Always-visible action buttons — never a dots menu.
-          <div className="flex items-center justify-end gap-1">
+          <DataTableRowActions>
             <DataTableIconActionButton
               aria-label={t("Check out")}
-              title={t("Check out")}
               disabled={entry.checkedOutAt != null}
               onClick={() => void checkOut(entry)}
             >
@@ -315,11 +301,11 @@ export function CheckInLogTab() {
             <DataTableIconActionButton
               tone="danger"
               aria-label={t("Delete entry")}
-              onClick={() => setPendingDelete(entry)}
+              onClick={() => remove.ask(entry)}
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
-          </div>
+          </DataTableRowActions>
         );
       },
       enableSorting: false,
@@ -328,7 +314,7 @@ export function CheckInLogTab() {
     });
 
     return defs;
-  }, [checkOut]);
+  }, [checkOut, remove.ask]);
 
   const table = useReactTable({
     data: allEntries,
@@ -338,8 +324,7 @@ export function CheckInLogTab() {
       // No default sort — entries keep the server's order.
       sorting: [],
       pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally (the
-      // column only exists for managers; an unmatched id is ignored).
+      // Actions stay visible while the table scrolls horizontally.
       columnPinning: { right: ["actions"] },
     },
     getCoreRowModel: getCoreRowModel(),
@@ -356,20 +341,18 @@ export function CheckInLogTab() {
         className="pt-1"
         title={t("Arrivals and departures")}
         actions={
-          <Field className="flex items-center gap-2">
+          <FieldToggle htmlFor="check-in-auto-entries" label={t("Open an entry for each new repair order")}>
             <Switch
               id="check-in-auto-entries"
               checked={autoEntries}
               disabled={!settings || savingAutoEntries}
               onCheckedChange={(on) => void turnAutoEntries(on)}
             />
-            <FieldLabel htmlFor="check-in-auto-entries" className="cursor-pointer">
-              {t("Open an entry for each new repair order")}
-            </FieldLabel>
-          </Field>
+          </FieldToggle>
         }
       />
-      {allEntries.length === 0 ? (
+      {error && data !== undefined ? <StaleDataNotice /> : null}
+      {data !== undefined && allEntries.length === 0 ? (
         <DataTableZeroState
           icon={<StaticModuleIcon module="vehicles" className="h-10 w-10" />}
           title={t("No check-ins yet")}
@@ -384,30 +367,36 @@ export function CheckInLogTab() {
           }
         />
       ) : (
-        <DataTable table={table} summaryLabel={t("entries")}>
-          <DataTableToolbar table={table}>
-            <Button variant="outline" onClick={() => setDialogOpen(true)}>
-              <Plus className="h-4 w-4" />
-              {t("Check in a vehicle")}
-            </Button>
-          </DataTableToolbar>
+        <DataTable
+          table={table}
+          wide
+          summaryLabel={t("entries")}
+          loading={data === undefined && !error}
+          error={data === undefined && error ? t("Couldn't load data") : undefined}
+          onRetry={() => void refetch()}
+          pendingRowIds={remove.pendingRowIds}
+        >
+          <DataTableToolbar table={table} />
         </DataTable>
       )}
 
       <Dialog
         open={dialogOpen}
-        onOpenChange={(next) => (!next ? setDialogOpen(false) : undefined)}
+        onOpenChange={(next) => {
+          if (next) return;
+          setDialogOpen(false);
+          setPlateError(false);
+        }}
       >
         <FormDialogShell
-          module="vehicles"
           title={t("Check in a vehicle")}
           description={t(
             "Record a vehicle arriving: a walk-in wash, parking, or an arrival a repair order did not record.",
           )}
           contentClassName="sm:max-w-lg"
         >
-          <form className="space-y-4" onSubmit={submitManualEntry}>
-            <div className="grid gap-4 sm:grid-cols-2">
+          <form noValidate onSubmit={submitManualEntry}>
+            <div className="grid gap-4 pb-1 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="check-in-plate">
                   {t("Vehicle plate")}{" "}
@@ -417,10 +406,18 @@ export function CheckInLogTab() {
                   id="check-in-plate"
                   value={plate}
                   placeholder={t("e.g. ΑΒΧ-1234")}
-                  onChange={(e) => setPlate(e.target.value)}
+                  onChange={(e) => {
+                    setPlate(e.target.value);
+                    setPlateError(false);
+                  }}
                   maxLength={20}
-                  required
+                  aria-required="true"
+                  aria-invalid={plateError || undefined}
+                  aria-describedby={plateError ? "check-in-plate-error" : undefined}
                 />
+                {plateError ? (
+                  <FieldError id="check-in-plate-error">{t("Enter the vehicle's plate.")}</FieldError>
+                ) : null}
               </Field>
               <Field>
                 <FieldLabel htmlFor="check-in-type">{t("Type")}</FieldLabel>
@@ -445,7 +442,7 @@ export function CheckInLogTab() {
                 </Select>
               </Field>
             </div>
-            <Field>
+            <Field className="mt-4">
               <FieldLabel htmlFor="check-in-notes">{t("Notes")}</FieldLabel>
               <Textarea
                 id="check-in-notes"
@@ -460,15 +457,18 @@ export function CheckInLogTab() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setDialogOpen(false)}
+                onClick={() => {
+                  setDialogOpen(false);
+                  setPlateError(false);
+                }}
                 disabled={busy}
               >
                 <X />
                 {t("Cancel")}
               </Button>
-              <Button type="submit" disabled={busy || !plate.trim()}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus />}
-                {busy ? t("Saving…") : t("Check in a vehicle")}
+              <Button type="submit" loading={busy}>
+                <Plus />
+                {t("Check in a vehicle")}
               </Button>
             </FormDialogFooter>
           </form>
@@ -476,13 +476,13 @@ export function CheckInLogTab() {
       </Dialog>
 
       <DeleteConfirmDialog
-        open={Boolean(pendingDelete)}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={confirmDelete}
-        isLoading={deleting}
+        open={Boolean(remove.pending)}
+        onCancel={remove.cancel}
+        onConfirm={remove.confirm}
+        isLoading={remove.deleting}
         title={t("Delete entry?")}
         description={t("The entry leaves the check-in log. You can undo this from History.")}
-        itemName={pendingDelete?.vehiclePlate}
+        itemName={remove.pending?.vehiclePlate}
       />
     </>
   );

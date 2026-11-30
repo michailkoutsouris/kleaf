@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   getCoreRowModel,
   getFacetedMinMaxValues,
@@ -9,13 +9,13 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
 import {
   TableCell,
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Pencil, Trash2, Check, Eye, X } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
@@ -30,6 +30,7 @@ import { DataTableZeroState } from "@/components/ui/data-table-state";
 import {
   DataTableActionsCell,
   DataTableIconActionButton,
+  DataTableRowActions,
 } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -42,6 +43,7 @@ import "@/components/ui/data-table/types";
 import {
   DataTableAmountText,
   DataTableDateText,
+  DataTablePlaceholder,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -61,9 +63,11 @@ interface RegisterClosuresTableProps {
   closures: RegisterClosureRecord[];
   suggestions: ClosureSuggestion[];
   baseRegisterAmount: number;
-  /** LOC- publicId → display name, for the location line under each date. */
+  /** LOC- publicId → display name, for each closure's Location column. */
   locationNames?: Record<string, string>;
   onEdit: (closure: RegisterClosureRecord) => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
@@ -115,6 +119,7 @@ const RegisterClosuresTable = ({
   baseRegisterAmount,
   locationNames,
   onEdit,
+  filterRequest,
 }: RegisterClosuresTableProps) => {
   const { toast } = useToast();
   const { formatAmount, currencyCode } = useOrganizationCurrency();
@@ -128,6 +133,8 @@ const RegisterClosuresTable = ({
     closure: RegisterClosureRecord | null;
   }>({ open: false, closure: null });
   const [isDeleting, setIsDeleting] = useState(false);
+  // The closure being deleted steps back in the table until the list is read again.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   const [warningDialog, setWarningDialog] = useState<{
     open: boolean;
     closure: RegisterClosureRecord | null;
@@ -147,7 +154,7 @@ const RegisterClosuresTable = ({
 
   // ── Suggestion toggle (Display dropdown) ─────────────────────────
   const suggestionToggle = (
-    <label className="flex items-start justify-between gap-3 rounded-md border border-border/60 bg-secondary/20 px-3 py-3">
+    <label className="flex items-start justify-between gap-3">
       <div className="min-w-0 space-y-1">
         <p className="text-sm font-medium text-foreground">
           {t("Show suggestions")}
@@ -183,6 +190,7 @@ const RegisterClosuresTable = ({
     if (!deleteDialog.closure) return;
 
     setIsDeleting(true);
+    setPendingRowIds(new Set([String(deleteDialog.closure.id)]));
     try {
       await deleteRegisterClosure(deleteDialog.closure.id);
       toast({
@@ -190,6 +198,7 @@ const RegisterClosuresTable = ({
         description: t("Register closure deleted successfully."),
       });
     } catch {
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete"),
         description: t("Failed to delete register closure."),
@@ -244,6 +253,68 @@ const RegisterClosuresTable = ({
   };
 
   const columns = useMemo<ColumnDef<RegisterClosureRecord>[]>(() => {
+    const mismatched = (closure: RegisterClosureRecord, type: string) =>
+      closure.warnings.some((warning) => warning.type === type);
+    const expectedCard = (closure: RegisterClosureRecord) =>
+      closure.expectedCardSales ?? getExpectedCardBankSales(closure.expectedTotalSales, closure.expectedCashSales);
+
+    /**
+     * A declared amount, one line. Off what the sales recorded, it takes the
+     * warning colour and names the expected figure in its tooltip; the figures
+     * side by side are a click away (the row, or the Expected columns).
+     */
+    const declared = (
+      id: string,
+      label: string,
+      amount: (closure: RegisterClosureRecord) => number,
+      expected: (closure: RegisterClosureRecord) => number,
+      mismatch?: string,
+    ): ColumnDef<RegisterClosureRecord> => ({
+      id,
+      accessorFn: amount,
+      header: ({ column }) => (
+        <div className="flex justify-end">
+          <DataTableColumnHeader column={column} label={label} />
+        </div>
+      ),
+      cell: ({ row }) => {
+        const off = mismatch ? mismatched(row.original, mismatch) : false;
+        return (
+          <div className="text-right">
+            <DataTableAmountText
+              className={off ? "text-[hsl(var(--warning-foreground))]" : undefined}
+              title={off ? `${t("Expected")} ${formatAmount(expected(row.original))}` : undefined}
+            >
+              {formatAmount(amount(row.original))}
+            </DataTableAmountText>
+          </div>
+        );
+      },
+      filterFn: "inNumberRange",
+      meta: { label, variant: "range", rangeFormatter: formatAmount },
+    });
+
+    /** What the recorded sales (or the float) say, hidden until asked for under Columns. */
+    const counterpart = (
+      id: string,
+      label: string,
+      amount: (closure: RegisterClosureRecord) => number,
+    ): ColumnDef<RegisterClosureRecord> => ({
+      id,
+      accessorFn: amount,
+      header: ({ column }) => (
+        <div className="flex justify-end">
+          <DataTableColumnHeader column={column} label={label} />
+        </div>
+      ),
+      cell: ({ row }) => (
+        <div className="text-right">
+          <DataTableSecondaryText className="font-mono tabular-nums">{formatAmount(amount(row.original))}</DataTableSecondaryText>
+        </div>
+      ),
+      meta: { label },
+    });
+
     const defs: ColumnDef<RegisterClosureRecord>[] = [
       {
         id: "date",
@@ -251,23 +322,7 @@ const RegisterClosuresTable = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Date")} />
         ),
-        cell: ({ row }) => {
-          const locationName = row.original.locationId
-            ? locationNames?.[row.original.locationId]
-            : undefined;
-          return (
-            <div className="space-y-0.5">
-              <DataTableDateText className="block">
-                {formatDateDisplay(row.original.date)}
-              </DataTableDateText>
-              {locationName ? (
-                <DataTableSecondaryText className="block">
-                  {locationName}
-                </DataTableSecondaryText>
-              ) : null}
-            </div>
-          );
-        },
+        cell: ({ row }) => <DataTableDateText>{formatDateDisplay(row.original.date)}</DataTableDateText>,
         // Toolbar search: date (raw + displayed), location and notes.
         filterFn: (row, _columnId, value) => {
           const query = String(value ?? "").toLowerCase();
@@ -283,11 +338,21 @@ const RegisterClosuresTable = ({
               closure.notes?.toLowerCase().includes(query),
           );
         },
+        enableHiding: false,
         meta: {
           label: t("Date"),
           variant: "text",
           placeholder: t("Search by date or notes..."),
         },
+      },
+      {
+        // One closure per location per day: the location is part of the row's identity.
+        id: "location",
+        accessorFn: (closure) => (closure.locationId ? (locationNames?.[closure.locationId] ?? "") : ""),
+        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Location")} />,
+        cell: ({ getValue }) =>
+          getValue<string>() ? <DataTableSecondaryText>{getValue<string>()}</DataTableSecondaryText> : <DataTablePlaceholder />,
+        meta: { label: t("Location") },
       },
       {
         // Filter-only column: the date-bucket period filter.
@@ -308,135 +373,23 @@ const RegisterClosuresTable = ({
           options: periodFilterOptions,
         },
       },
-      // Each metric is ONE column: the declared amount on top and its labeled
-      // counterpart (expected / opening) as a second line. The old layout gave
-      // every declared/expected value its own column, and the long nowrap
-      // headers ("Expected Card/Bank Sales") — not the numbers — forced the
-      // huge row width. Nothing is dropped: every value stays visible, and a
-      // mismatch tints the expected line via the warning colour.
+      declared("totalSales", t("Total (Z)"), (c) => c.totalSales, (c) => c.expectedTotalSales, "sales_total_mismatch"),
+      counterpart("expectedTotalSales", t("Expected Total Sales"), (c) => c.expectedTotalSales),
+      declared("cardSales", t("Card/Bank"), (c) => c.cardSales, expectedCard, "card_sales_mismatch"),
+      counterpart("expectedCardSales", t("Expected Card/Bank Sales"), expectedCard),
+      declared("cashSales", t("Cash"), (c) => c.cashSales, (c) => c.expectedCashSales),
+      counterpart("expectedCashSales", t("Expected Cash Sales"), (c) => c.expectedCashSales),
+      counterpart("openingCash", t("Opening Cash"), (c) => Number(c.openingCash || 0)),
       {
-        id: "totalSales",
-        accessorKey: "totalSales",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Total (Z)")} />
-          </div>
+        // The drawer itself: the closing cash that is reconciled.
+        ...declared(
+          "register",
+          t("Register"),
+          (c) => Number(c.closingCash || 0),
+          (c) => roundAmount(Number(c.openingCash || 0) + c.cashSales),
+          "cash_total_mismatch",
         ),
-        cell: ({ row }) => (
-          <div className="space-y-0.5 text-right">
-            <DataTableAmountText className="block text-primary">
-              {formatAmount(row.original.totalSales)}
-            </DataTableAmountText>
-            <DataTableSecondaryText
-              className={cn(
-                "block tabular-nums",
-                row.original.warnings.some(
-                  (warning) => warning.type === "sales_total_mismatch",
-                ) && "text-warning",
-              )}
-            >
-              {t("Expected")} {formatAmount(row.original.expectedTotalSales)}
-            </DataTableSecondaryText>
-          </div>
-        ),
-        filterFn: "inNumberRange",
-        meta: {
-          label: t("Total (Z)"),
-          variant: "range",
-          rangeFormatter: formatAmount,
-        },
-      },
-      {
-        id: "cardSales",
-        accessorKey: "cardSales",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Card/Bank")} />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="space-y-0.5 text-right">
-            <DataTableAmountText className="block text-primary">
-              {formatAmount(row.original.cardSales)}
-            </DataTableAmountText>
-            <DataTableSecondaryText
-              className={cn(
-                "block tabular-nums",
-                row.original.warnings.some(
-                  (warning) => warning.type === "card_sales_mismatch",
-                ) && "text-warning",
-              )}
-            >
-              {t("Expected")}{" "}
-              {formatAmount(
-                row.original.expectedCardSales ??
-                  getExpectedCardBankSales(
-                    row.original.expectedTotalSales,
-                    row.original.expectedCashSales,
-                  ),
-              )}
-            </DataTableSecondaryText>
-          </div>
-        ),
-        filterFn: "inNumberRange",
-        meta: {
-          label: t("Card/Bank"),
-          variant: "range",
-          rangeFormatter: formatAmount,
-        },
-      },
-      {
-        id: "cashSales",
-        accessorKey: "cashSales",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Cash")} />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="space-y-0.5 text-right">
-            <DataTableAmountText className="block text-primary">
-              {formatAmount(row.original.cashSales)}
-            </DataTableAmountText>
-            <DataTableSecondaryText className="block tabular-nums">
-              {t("Expected")} {formatAmount(row.original.expectedCashSales)}
-            </DataTableSecondaryText>
-          </div>
-        ),
-        filterFn: "inNumberRange",
-        meta: {
-          label: t("Cash"),
-          variant: "range",
-          rangeFormatter: formatAmount,
-        },
-      },
-      {
-        // The drawer itself: closing cash (reconciliation target) over the
-        // opening float it started from.
-        id: "register",
-        accessorFn: (closure) => Number(closure.closingCash || 0),
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Register")} />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="space-y-0.5 text-right">
-            <DataTableAmountText
-              className={cn(
-                "block",
-                row.original.warnings.some(
-                  (warning) => warning.type === "cash_total_mismatch",
-                ) && "text-warning",
-              )}
-            >
-              {formatAmount(Number(row.original.closingCash || 0))}
-            </DataTableAmountText>
-            <DataTableSecondaryText className="block tabular-nums">
-              {t("Opening")} {formatAmount(Number(row.original.openingCash || 0))}
-            </DataTableSecondaryText>
-          </div>
-        ),
+        filterFn: undefined,
         meta: { label: t("Register") },
       },
       {
@@ -454,7 +407,8 @@ const RegisterClosuresTable = ({
                 : t("Warnings").toLowerCase()}
             </Badge>
           ) : (
-            <Badge variant="success">{t("Reconciled")}</Badge>
+            // The rule, so it stays quiet: only a day that is off takes a colour.
+            <Badge variant="outline" icon={Check}>{t("Reconciled")}</Badge>
           ),
         meta: { label: t("Reconciliation") },
       },
@@ -464,24 +418,23 @@ const RegisterClosuresTable = ({
       id: "actions",
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => (
-        <div
-          className="flex items-center justify-end gap-1"
+        <DataTableRowActions
           onClick={(event) => event.stopPropagation()}
         >
           <DataTableIconActionButton
             aria-label={t("Edit Closure")}
             onClick={() => onEdit(row.original)}
           >
-            <Pencil className="h-4 w-4" />
+            <Pencil />
           </DataTableIconActionButton>
           <DataTableIconActionButton
             tone="danger"
             aria-label={t("Delete")}
             onClick={() => handleDelete(row.original)}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 />
           </DataTableIconActionButton>
-        </div>
+        </DataTableRowActions>
       ),
       enableSorting: false,
       enableHiding: false,
@@ -498,7 +451,14 @@ const RegisterClosuresTable = ({
       sorting: [{ id: "date", desc: true }],
       pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
       // Filter-only column — never rendered as a table column.
-      columnVisibility: { period: false },
+      columnVisibility: {
+        period: false,
+        // What the sales and the float say is a click away, under Columns.
+        expectedTotalSales: false,
+        expectedCardSales: false,
+        expectedCashSales: false,
+        openingCash: false,
+      },
       // Actions stay visible while the table scrolls horizontally.
       columnPinning: { right: ["actions"] },
     },
@@ -523,21 +483,35 @@ const RegisterClosuresTable = ({
     </DataTableDisplayPanel>
   );
 
+  // A suggestion's row follows the columns that are showing, so it stays in
+  // line whatever the person hides or shows under Columns.
   const suggestionRows = visibleSuggestions.map((suggestion) => {
     const isAccepting = acceptingDate === suggestion.date;
-    const closingCash = roundAmount(baseRegisterAmount + suggestion.cashSales);
-    const expectedCash = suggestion.cashSales;
-    const expectedCardBankSales = getExpectedCardBankSales(
-      suggestion.totalSales,
-      expectedCash,
-    );
-    // Mirrors the merged data columns: [declared, second-line label, second-line amount].
-    const stackedAmounts: Array<[number, string, number]> = [
-      [suggestion.totalSales, t("Expected"), suggestion.totalSales],
-      [suggestion.cardSales, t("Expected"), expectedCardBankSales],
-      [suggestion.cashSales, t("Expected"), expectedCash],
-      [closingCash, t("Opening"), baseRegisterAmount],
-    ];
+    const expectedCardBankSales = getExpectedCardBankSales(suggestion.totalSales, suggestion.cashSales);
+    const amounts: Record<string, number> = {
+      totalSales: suggestion.totalSales,
+      expectedTotalSales: suggestion.totalSales,
+      cardSales: suggestion.cardSales,
+      expectedCardSales: expectedCardBankSales,
+      cashSales: suggestion.cashSales,
+      expectedCashSales: suggestion.cashSales,
+      openingCash: baseRegisterAmount,
+      register: roundAmount(baseRegisterAmount + suggestion.cashSales),
+    };
+    const cell = (columnId: string): ReactNode => {
+      if (columnId === "date") {
+        return <DataTableDateText className="text-muted-foreground">{formatDateDisplay(suggestion.date)}</DataTableDateText>;
+      }
+      if (columnId === "reconciliation") return <Badge variant="secondary">{t("Suggested")}</Badge>;
+      if (columnId in amounts) {
+        return (
+          <div className="text-right">
+            <DataTableAmountText className="text-muted-foreground">{formatAmount(amounts[columnId])}</DataTableAmountText>
+          </div>
+        );
+      }
+      return <DataTablePlaceholder />;
+    };
 
     return (
       <TableRow
@@ -546,43 +520,29 @@ const RegisterClosuresTable = ({
         // muted tint (see index.css) instead of a white gap.
         className="korvin-dt-row-muted bg-muted/30 text-muted-foreground"
       >
-        <TableCell>
-          <DataTableDateText className="text-muted-foreground">
-            {formatDateDisplay(suggestion.date)}
-          </DataTableDateText>
-        </TableCell>
-        {stackedAmounts.map(([amount, label, secondary], index) => (
-          <TableCell key={`${suggestion.date}-${index}`} className="text-right">
-            <div className="space-y-0.5">
-              <DataTableAmountText className="block text-muted-foreground">
-                {formatAmount(amount)}
-              </DataTableAmountText>
-              <DataTableSecondaryText className="block tabular-nums">
-                {label} {formatAmount(secondary)}
-              </DataTableSecondaryText>
-            </div>
-          </TableCell>
-        ))}
-        <TableCell>
-          <Badge variant="secondary">{t("Suggested")}</Badge>
-        </TableCell>
-        <DataTableActionsCell>
-          <DataTableIconActionButton
-            aria-label={t("Accept suggestion")}
-            onClick={() => void handleAcceptSuggestion(suggestion)}
-            disabled={isAccepting}
-          >
-            <Check className="h-4 w-4" />
-          </DataTableIconActionButton>
-          <DataTableIconActionButton
-            tone="danger"
-            aria-label={t("Dismiss suggestion")}
-            onClick={() => handleDismissSuggestion(suggestion.date)}
-            disabled={isAccepting}
-          >
-            <X className="h-4 w-4" />
-          </DataTableIconActionButton>
-        </DataTableActionsCell>
+        {table.getVisibleLeafColumns().map((column) =>
+          column.id === "actions" ? (
+            <DataTableActionsCell key={column.id}>
+              <DataTableIconActionButton
+                tone="accent"
+                aria-label={t("Accept suggestion")}
+                onClick={() => void handleAcceptSuggestion(suggestion)}
+                disabled={isAccepting}
+              >
+                <Check />
+              </DataTableIconActionButton>
+              <DataTableIconActionButton
+                aria-label={t("Dismiss suggestion")}
+                onClick={() => handleDismissSuggestion(suggestion.date)}
+                disabled={isAccepting}
+              >
+                <X />
+              </DataTableIconActionButton>
+            </DataTableActionsCell>
+          ) : (
+            <TableCell key={column.id}>{cell(column.id)}</TableCell>
+          ),
+        )}
       </TableRow>
     );
   });
@@ -590,7 +550,7 @@ const RegisterClosuresTable = ({
   if (closures.length === 0 && visibleSuggestions.length === 0) {
     return (
       <DataTableZeroState
-        icon={<StaticModuleIcon module="register-closure" className="h-10 w-10" />}
+        icon={<StaticModuleIcon module="register-closure" />}
         title={t("No register closures yet")}
         description={t(
           "Add your first register closure to start tracking daily reconciliation.",
@@ -603,9 +563,11 @@ const RegisterClosuresTable = ({
     <>
       <DataTable
         table={table}
+        filterRequest={filterRequest}
         summaryLabel={t("register closures")}
         beforeRows={suggestionRows}
         emptyContent={visibleSuggestions.length > 0 ? null : undefined}
+        pendingRowIds={pendingRowIds}
         onRowClick={handleRowClick}
         rowClassName={(closure) =>
           cn(
@@ -640,6 +602,7 @@ const RegisterClosuresTable = ({
         open={warningDialog.open}
         onClose={() => setWarningDialog({ open: false, closure: null })}
         closure={warningDialog.closure}
+        onEdit={onEdit}
       />
     </>
   );

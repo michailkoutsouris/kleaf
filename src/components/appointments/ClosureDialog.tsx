@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { LocationSelect } from "@/components/locations/LocationSelect";
@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Dialog } from "@/components/ui/dialog";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { PauseCircle, Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import { Save, Trash2, X } from "@/components/ui/phosphor-icons";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -65,6 +65,11 @@ export default function ClosureDialog({
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // Shown under a field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<Partial<Record<"staff" | "location" | "start" | "end", string>>>({});
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const clearError = (key: keyof typeof errors) =>
+    setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
   const personnelOptions = useMemo(
     () =>
@@ -86,61 +91,54 @@ export default function ClosureDialog({
     [personnel],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    const start = parseDateTime(closure?.scheduledStart) ?? initialStart;
-    const personId =
-      closure?.personnelPublicId ?? initialPersonnelId ?? personnel[0]?.id ?? "";
-    const person = personnel.find((candidate) => candidate.id === personId);
-    setPersonnelId(personId);
-    setLocationId(
-      closure?.locationId ?? initialLocationId ?? person?.locationId ?? "",
-    );
-    setStartAt(start);
-    setEndAt(
-      parseDateTime(closure?.scheduledEnd) ??
-        initialEnd ??
-        (start ? new Date(start.getTime() + 30 * 60_000) : undefined),
-    );
-    setNotes(closure?.notes ?? "");
-    setDeleteOpen(false);
-  }, [
-    closure,
-    initialEnd,
-    initialLocationId,
-    initialPersonnelId,
-    initialStart,
-    open,
-    personnel,
-  ]);
+  // Filled while rendering, keyed on the record, so nothing of the last closure opened is left behind.
+  const [filledFor, setFilledFor] = useState<{ open: boolean; id?: string; start?: Date }>({ open: false });
+  if (filledFor.open !== open || filledFor.id !== closure?.publicId || filledFor.start !== initialStart) {
+    setFilledFor({ open, id: closure?.publicId, start: initialStart });
+    if (open) {
+      const start = parseDateTime(closure?.scheduledStart) ?? initialStart;
+      const personId =
+        closure?.personnelPublicId ?? initialPersonnelId ?? personnel[0]?.id ?? "";
+      const person = personnel.find((candidate) => candidate.id === personId);
+      setPersonnelId(personId);
+      setLocationId(
+        closure?.locationId ?? initialLocationId ?? person?.locationId ?? "",
+      );
+      setStartAt(start);
+      setEndAt(
+        parseDateTime(closure?.scheduledEnd) ??
+          initialEnd ??
+          (start ? new Date(start.getTime() + 30 * 60_000) : undefined),
+      );
+      setNotes(closure?.notes ?? "");
+      setDeleteOpen(false);
+      setErrors({});
+    }
+  }
 
   const changePersonnel = (nextId: string | undefined) => {
     const next = nextId ?? "";
     setPersonnelId(next);
+    clearError("staff");
     const personLocation = personnel.find((person) => person.id === next)?.locationId;
     if (personLocation) setLocationId(personLocation);
   };
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!personnelId || !locationId || !startAt || !endAt) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: !personnelId
-          ? t("Choose a staff member before saving the closure.")
-          : !locationId
-            ? t("Select location")
-            : t("Pick a start and end time for the closure."),
-        variant: "destructive",
-      });
-      return;
-    }
-    if (endAt.getTime() <= startAt.getTime()) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("End time must be after start time"),
-        variant: "destructive",
-      });
+  const submit = async () => {
+    const refused = {
+      staff: personnelId ? undefined : t("Choose a staff member before saving the closure."),
+      location: locationId ? undefined : t("Select location"),
+      start: startAt ? undefined : t("Pick a start and end time for the closure."),
+      end: !endAt
+        ? t("Pick a start and end time for the closure.")
+        : startAt && endAt.getTime() <= startAt.getTime()
+          ? t("End time must be after start time")
+          : undefined,
+    };
+    setErrors(refused);
+    const firstRefused = (["staff", "location", "start", "end"] as const).find((key) => refused[key]);
+    if (firstRefused || !startAt || !endAt) {
+      bodyRef.current?.querySelector<HTMLElement>(`[data-field="${firstRefused}"] button`)?.focus();
       return;
     }
 
@@ -212,49 +210,75 @@ export default function ClosureDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <Dialog open={open && !deleteOpen} onOpenChange={(next) => !next && onClose()}>
         <FormDialogShell
           title={closure ? t("Edit closure") : t("Add closure")}
-          titleIcon={<PauseCircle />}
-          contentClassName="max-w-2xl"
+          contentClassName="max-w-3xl"
         >
-          <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <div className="grid gap-4 py-2 md:grid-cols-2">
+          {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
+          <div ref={bodyRef}>
+            <FieldSection title={t("Closure")}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field data-field="staff" data-field-invalid={errors.staff ? "true" : undefined}>
+                  <FieldLabel>
+                    {t("Staff member")} <span className="korvin-dialog-required">*</span>
+                  </FieldLabel>
+                  <EntityPicker
+                    options={personnelOptions}
+                    value={personnelId || undefined}
+                    onChange={changePersonnel}
+                    placeholder={t("Pick a staff member")}
+                    searchPlaceholder={t("Search personnel")}
+                    emptyLabel={t("No personnel found")}
+                    allowClear={false}
+                  />
+                  {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
+                </Field>
+                <div data-field="location" data-field-invalid={errors.location ? "true" : undefined} className="grid gap-1.5">
+                  <LocationSelect
+                    value={locationId}
+                    onChange={(value) => {
+                      setLocationId(value);
+                      clearError("location");
+                    }}
+                    showQuickAdd
+                  />
+                  {errors.location ? <FieldError>{errors.location}</FieldError> : null}
+                </div>
+              </div>
+            </FieldSection>
+
+            <FieldSection title={t("When")}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div data-field="start" data-field-invalid={errors.start ? "true" : undefined} className="grid gap-1.5">
+                  <DateTimePickerField
+                    label={t("Start Time")}
+                    required
+                    value={startAt}
+                    onChange={(value) => {
+                      setStartAt(value);
+                      clearError("start");
+                    }}
+                    placeholder={t("Pick date & time")}
+                  />
+                  {errors.start ? <FieldError>{errors.start}</FieldError> : null}
+                </div>
+                <div data-field="end" data-field-invalid={errors.end ? "true" : undefined} className="grid gap-1.5">
+                  <DateTimePickerField
+                    label={t("End Time")}
+                    required
+                    value={endAt}
+                    onChange={(value) => {
+                      setEndAt(value);
+                      clearError("end");
+                    }}
+                    placeholder={t("Pick date & time")}
+                  />
+                  {errors.end ? <FieldError>{errors.end}</FieldError> : null}
+                </div>
+              </div>
               <Field>
-                <FieldLabel>{t("Staff member")}</FieldLabel>
-                <EntityPicker
-                  options={personnelOptions}
-                  value={personnelId || undefined}
-                  onChange={changePersonnel}
-                  placeholder={t("Pick a staff member")}
-                  searchPlaceholder={t("Search personnel")}
-                  emptyLabel={t("No personnel found")}
-                  allowClear={false}
-                />
-              </Field>
-              <LocationSelect
-                value={locationId}
-                onChange={setLocationId}
-                showQuickAdd
-              />
-              <DateTimePickerField
-                label={t("Start Time")}
-                required
-                value={startAt}
-                onChange={setStartAt}
-                placeholder={t("Pick date & time")}
-              />
-              <DateTimePickerField
-                label={t("End Time")}
-                required
-                value={endAt}
-                onChange={setEndAt}
-                placeholder={t("Pick date & time")}
-              />
-              <Field className="md:col-span-2">
-                <FieldLabel htmlFor="appointment-closure-notes">
-                  {t("Notes")}
-                </FieldLabel>
+                <FieldLabel htmlFor="appointment-closure-notes">{t("Notes")}</FieldLabel>
                 <Textarea
                   id="appointment-closure-notes"
                   value={notes}
@@ -264,7 +288,7 @@ export default function ClosureDialog({
                   placeholder={t("Optional closure notes")}
                 />
               </Field>
-            </div>
+            </FieldSection>
 
             <FormDialogFooter>
               {closure ? (
@@ -278,16 +302,16 @@ export default function ClosureDialog({
                   {t("Delete")}
                 </Button>
               ) : null}
-              <Button type="button" variant="outline" onClick={onClose}>
+              <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
                 <X />
                 {t("Cancel")}
               </Button>
-              <Button type="submit" disabled={submitting}>
+              <Button type="button" onClick={() => void submit()} loading={submitting}>
                 <Save />
-                {submitting ? t("Saving...") : t("Save")}
+                {t("Save")}
               </Button>
             </FormDialogFooter>
-          </form>
+          </div>
         </FormDialogShell>
       </Dialog>
 

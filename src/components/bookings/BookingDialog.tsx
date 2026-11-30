@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Dialog,
 } from "@/components/ui/dialog";
@@ -8,7 +8,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
@@ -17,9 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TabsTrigger } from "@/components/ui/tabs";
-import { User, CalendarGlyph, Home, X, Plus, Save } from "@/components/ui/phosphor-icons";
-import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
+import { X, Plus, Save } from "@/components/ui/phosphor-icons";
 import { businessToday, NUMERIC_DATE } from "@/lib/formats";
 import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -87,57 +85,69 @@ const BookingDialog = ({
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const touristTaxLabel = useTouristTaxLabel();
 
-  useEffect(() => {
-    if (booking) {
-      setPropertyName(booking.property_name || "");
-      setPlatformBookingId(booking.platform_booking_id || "");
-      setPlatform(booking.platform || "airbnb");
-      setGuestName(booking.guest_name || "");
-      setGuestEmail(booking.guest_email || "");
-      setGuestPhone(booking.guest_phone || "");
-      // Handle guest_country explicitly - it can be null, undefined, or empty string
-      // Use nullish coalescing to handle null/undefined, then fallback to empty string
-      const countryValue = booking.guest_country ?? "";
-      setGuestCountry(countryValue);
-      setGuestTaxId(booking.guest_tax_id || "000000000");
+  // Shown under a field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<Partial<Record<"guestName" | "checkIn" | "checkOut", string>>>({});
+  const bodyRef = useRef<HTMLDivElement>(null);
 
-      const checkIn = parseDateString(booking.check_in_date);
-      const checkOut = parseDateString(booking.check_out_date);
-      setCheckInDate(checkIn || undefined);
-      setCheckOutDate(checkOut || undefined);
+  // Filled while rendering, keyed on the record: with every section on one
+  // page each field mounts at once, and the phone field writes a calling code
+  // into an empty value as it mounts, which an effect's later fill would lose to.
+  const [filledFor, setFilledFor] = useState<{ open: boolean; id?: string; currency?: string }>({ open: false });
+  if (filledFor.open !== open || filledFor.id !== booking?.id || filledFor.currency !== organizationCurrency) {
+    setFilledFor({ open, id: booking?.id, currency: organizationCurrency });
+    if (open) {
+      setErrors({});
+      if (booking) {
+        setPropertyName(booking.property_name || "");
+        setPlatformBookingId(booking.platform_booking_id || "");
+        setPlatform(booking.platform || "airbnb");
+        setGuestName(booking.guest_name || "");
+        setGuestEmail(booking.guest_email || "");
+        setGuestPhone(booking.guest_phone || "");
+        // Handle guest_country explicitly - it can be null, undefined, or empty string
+        // Use nullish coalescing to handle null/undefined, then fallback to empty string
+        const countryValue = booking.guest_country ?? "";
+        setGuestCountry(countryValue);
+        setGuestTaxId(booking.guest_tax_id || "000000000");
 
-      setNumNights(booking.num_nights?.toString() || "");
-      setNumGuests(booking.num_guests?.toString() || "");
-      setTotalPrice(booking.total_price?.toString() || "");
-      setCurrency(booking.currency || organizationCurrency);
-      setTouristTax(booking.tourist_tax?.toString() || "");
-      setGuestServiceFee(booking.guest_service_fee?.toString() || "");
-      setHostServiceFee(booking.host_service_fee?.toString() || "");
-      setGrossRevenue(booking.gross_revenue?.toString() || "");
-      setNetAmount(booking.net_amount?.toString() || "");
-    } else {
-      // Reset for new booking
-      setPropertyName("");
-      setPlatformBookingId("");
-      setPlatform("airbnb");
-      setGuestName("");
-      setGuestEmail("");
-      setGuestPhone("");
-      setGuestCountry("");
-      setGuestTaxId("000000000");
-      setCheckInDate(undefined);
-      setCheckOutDate(undefined);
-      setNumNights("");
-      setNumGuests("");
-      setTotalPrice("");
-      setCurrency(organizationCurrency);
-      setTouristTax("");
-      setGuestServiceFee("");
-      setHostServiceFee("");
-      setGrossRevenue("");
-      setNetAmount("");
+        const checkIn = parseDateString(booking.check_in_date);
+        const checkOut = parseDateString(booking.check_out_date);
+        setCheckInDate(checkIn || undefined);
+        setCheckOutDate(checkOut || undefined);
+
+        setNumNights(booking.num_nights?.toString() || "");
+        setNumGuests(booking.num_guests?.toString() || "");
+        setTotalPrice(booking.total_price?.toString() || "");
+        setCurrency(booking.currency || organizationCurrency);
+        setTouristTax(booking.tourist_tax?.toString() || "");
+        setGuestServiceFee(booking.guest_service_fee?.toString() || "");
+        setHostServiceFee(booking.host_service_fee?.toString() || "");
+        setGrossRevenue(booking.gross_revenue?.toString() || "");
+        setNetAmount(booking.net_amount?.toString() || "");
+      } else {
+        // Reset for new booking
+        setPropertyName("");
+        setPlatformBookingId("");
+        setPlatform("airbnb");
+        setGuestName("");
+        setGuestEmail("");
+        setGuestPhone("");
+        setGuestCountry("");
+        setGuestTaxId("000000000");
+        setCheckInDate(undefined);
+        setCheckOutDate(undefined);
+        setNumNights("");
+        setNumGuests("");
+        setTotalPrice("");
+        setCurrency(organizationCurrency);
+        setTouristTax("");
+        setGuestServiceFee("");
+        setHostServiceFee("");
+        setGrossRevenue("");
+        setNetAmount("");
+      }
     }
-  }, [booking, open, organizationCurrency]);
+  }
 
   // Auto-calculate number of nights when dates change
   useEffect(() => {
@@ -151,13 +161,15 @@ const BookingDialog = ({
   }, [checkInDate, checkOutDate]);
 
   const handleSave = async () => {
-    // Validation
-    if (!guestName || !checkInDate || !checkOutDate) {
-      toast({
-        title: t("Validation error"),
-        description: t("Please fill in all required fields"),
-        variant: "destructive",
-      });
+    const refused = {
+      guestName: guestName.trim() ? undefined : t("Guest name is required"),
+      checkIn: checkInDate ? undefined : t("Check-in date is required"),
+      checkOut: checkOutDate ? undefined : t("Check-out date is required"),
+    };
+    setErrors(refused);
+    const firstRefused = (["guestName", "checkIn", "checkOut"] as const).find((key) => refused[key]);
+    if (firstRefused || !checkInDate || !checkOutDate) {
+      bodyRef.current?.querySelector<HTMLElement>(`[data-field="${firstRefused}"] :is(input, button)`)?.focus();
       return;
     }
 
@@ -254,41 +266,31 @@ const BookingDialog = ({
       onOpenChange={onClose}
     >
       <FormDialogShell
-        module="accommodation"
         contentClassName="max-w-3xl"
         title={booking ? t("Edit Booking") : t("Add Booking")}
       >
 
-        <TabbedFormShell
-          defaultValue="guest"
-          listClassName="grid w-full grid-cols-1 sm:grid-cols-3"
-          triggers={
-            <>
-              <TabsTrigger value="guest"><User />{t("Guest")}</TabsTrigger>
-              <TabsTrigger value="reservation"><CalendarGlyph />{t("Reservation")}</TabsTrigger>
-              <TabsTrigger value="listing"><Home />{t("Listing")}</TabsTrigger>
-            </>
-          }
-        >
-          {/* Guest Tab */}
-          <TabbedFormContent
-            value="guest"
-            className="space-y-4"
-          >
-            <div className="grid gap-4">
+        <div ref={bodyRef}>
+          <FieldSection title={t("Guest")}>
               <div className="grid gap-4 md:grid-cols-2">
-                <Field>
+                <Field data-field="guestName">
                   <FieldLabel htmlFor="guestName">
                     {t("Guest Name")} <span className="korvin-dialog-required">*</span>
                   </FieldLabel>
                   <Input
                     id="guestName"
                     value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
+                    onChange={(e) => {
+                      setGuestName(e.target.value);
+                      if (errors.guestName) setErrors((current) => ({ ...current, guestName: undefined }));
+                    }}
                     placeholder={t("Enter guest name")}
                     maxLength={200}
-                    required
+                    aria-required="true"
+                    aria-invalid={errors.guestName ? true : undefined}
+                    aria-describedby={errors.guestName ? "guestName-error" : undefined}
                   />
+                  {errors.guestName ? <FieldError id="guestName-error">{errors.guestName}</FieldError> : null}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="guestEmail">{t("Guest Email")}</FieldLabel>
@@ -341,32 +343,41 @@ const BookingDialog = ({
                   maxLength={30}
                 />
               </Field>
-            </div>
-          </TabbedFormContent>
+          </FieldSection>
 
-          {/* Reservation Tab */}
-          <TabbedFormContent
-            value="reservation"
-            className="space-y-4"
-          >
-            <div className="grid gap-4">
-              <div className="grid gap-4 md:grid-cols-3">
-                <DatePickerField
-                  label={t("Check-in")}
-                  required
-                  value={checkInDate}
-                  onChange={setCheckInDate}
-                  displayFormat={NUMERIC_DATE}
-                />
+          <FieldSection title={t("Reservation")}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div data-field="checkIn" data-field-invalid={errors.checkIn ? "true" : undefined} className="grid gap-1.5">
+                  <DatePickerField
+                    label={t("Check-in")}
+                    required
+                    value={checkInDate}
+                    onChange={(date) => {
+                      setCheckInDate(date);
+                      setErrors((current) => ({ ...current, checkIn: undefined }));
+                    }}
+                    displayFormat={NUMERIC_DATE}
+                  />
+                  {errors.checkIn ? <FieldError>{errors.checkIn}</FieldError> : null}
+                </div>
 
-                <DatePickerField
-                  label={t("Check-out")}
-                  required
-                  value={checkOutDate}
-                  onChange={setCheckOutDate}
-                  displayFormat={NUMERIC_DATE}
-                />
+                <div data-field="checkOut" data-field-invalid={errors.checkOut ? "true" : undefined} className="grid gap-1.5">
+                  <DatePickerField
+                    label={t("Check-out")}
+                    required
+                    value={checkOutDate}
+                    onChange={(date) => {
+                      setCheckOutDate(date);
+                      setErrors((current) => ({ ...current, checkOut: undefined }));
+                    }}
+                    displayFormat={NUMERIC_DATE}
+                  />
+                  {errors.checkOut ? <FieldError>{errors.checkOut}</FieldError> : null}
+                </div>
 
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="numNights">{t("Nights")}</FieldLabel>
                   <Input
@@ -380,9 +391,7 @@ const BookingDialog = ({
                     placeholder={t("Enter number of nights")}
                   />
                 </Field>
-              </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="numGuests">{t("Number of Guests")}</FieldLabel>
                   <Input
@@ -396,7 +405,12 @@ const BookingDialog = ({
                     placeholder={t("Enter number of guests")}
                   />
                 </Field>
-                <Field>
+              </div>
+          </FieldSection>
+
+          <FieldSection title={t("Payment")}>
+              <div className="grid gap-4 md:grid-cols-2">
+<Field>
                   <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
                   <CurrencySelect
                     value={currency ?? undefined}
@@ -494,15 +508,9 @@ const BookingDialog = ({
                   />
                 </Field>
               </div>
-            </div>
-          </TabbedFormContent>
+          </FieldSection>
 
-          {/* Listing Tab */}
-          <TabbedFormContent
-            value="listing"
-            className="space-y-4"
-          >
-            <div className="grid gap-4">
+          <FieldSection title={t("Listing")}>
               <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="propertyName">{t("Listing Name")}</FieldLabel>
@@ -543,28 +551,19 @@ const BookingDialog = ({
                   maxLength={100}
                 />
               </Field>
-            </div>
-          </TabbedFormContent>
-        </TabbedFormShell>
+          </FieldSection>
 
-        <FormDialogFooter>
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={saving}
-          >
-            <X />
-            {t("Cancel")}
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {booking ? <Save /> : <Plus />}
-            {saving
-              ? t("Saving...")
-              : booking
-                ? t("Update Booking")
-                : t("Add Booking")}
-          </Button>
-        </FormDialogFooter>
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+              <X />
+              {t("Cancel")}
+            </Button>
+            <Button type="button" onClick={() => void handleSave()} loading={saving}>
+              {booking ? <Save /> : <Plus />}
+              {booking ? t("Update Booking") : t("Add Booking")}
+            </Button>
+          </FormDialogFooter>
+        </div>
       </FormDialogShell>
     </Dialog>
   );

@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { ArrowsLeftRight, Loader2, X } from "@/components/ui/phosphor-icons";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { StockFigures } from "@/components/inventory/StockFigures";
+import { ArrowsLeftRight, X } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -12,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { transferStock, type InventoryItem } from "@/lib/storage";
 import { formatUnitLabel } from "@/lib/unit-options";
@@ -39,12 +41,15 @@ const StockTransferDialog = ({
   const [quantity, setQuantity] = useState("1");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  // The step is checked when Transfer is pressed: what it still needs is then said under the field.
+  const [checked, setChecked] = useState(false);
   // Unit tracking (strict): serial/lot detail for tracked items.
   const [serialsText, setSerialsText] = useState("");
   const [lotsText, setLotsText] = useState("");
 
   useEffect(() => {
     if (!open) return;
+    setChecked(false);
     setToLocationId("");
     setQuantity("1");
     setNotes("");
@@ -58,9 +63,20 @@ const StockTransferDialog = ({
   const qty = Number(quantity);
   const invalidQty = !Number.isFinite(qty) || qty <= 0 || qty > available;
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!toLocationId || invalidQty) return;
+  const quantityError =
+    qty > available
+      ? t("Exceeds available stock")
+      : checked && invalidQty
+        ? t("Please enter a valid quantity")
+        : undefined;
+  const destinationError = checked && !toLocationId ? t("Choose where the stock goes.") : undefined;
+
+  const submit = async () => {
+    if (!toLocationId || invalidQty) {
+      setChecked(true);
+      document.getElementById(toLocationId ? "transfer-qty" : "transfer-to-location")?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const serials = serialsText.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
@@ -107,28 +123,39 @@ const StockTransferDialog = ({
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <FormDialogShell
-        module="inventory"
         title={t("Transfer stock")}
         description={`${item.name} (${item.sku})`}
         contentClassName="sm:max-w-lg"
       >
-        <form className="space-y-4" onSubmit={submit}>
-          <div className="korvin-dialog-surface p-4 text-center">
-            <div className="text-sm text-muted-foreground">
-              {t("Available at source")}
-            </div>
-            <div className="text-3xl font-semibold">
-              {available} {formatUnitLabel(item.unit)}
-            </div>
-          </div>
-
-          <LocationSelect
-            value={toLocationId}
-            onChange={setToLocationId}
-            label={t("Destination location")}
-            id="transfer-to-location"
-            showQuickAdd={false}
+        {/* Not a <form>: the destination's options load after the dialog opens,
+            and a Select inside a form drops a value it has no option for yet. */}
+        <div className="space-y-4">
+          <StockFigures
+            items={[
+              {
+                label: t("Available at source"),
+                value: `${formatNumber(available)} ${formatUnitLabel(item.unit)}`,
+              },
+              {
+                label: t("Left at source"),
+                value: `${formatNumber(Number.isFinite(qty) ? available - qty : available)} ${formatUnitLabel(item.unit)}`,
+                tone: qty > available ? "danger" : undefined,
+              },
+            ]}
           />
+
+          <div className="space-y-1.5">
+            {/* The item's own location is not a destination. */}
+            <LocationSelect
+              value={toLocationId}
+              onChange={setToLocationId}
+              label={t("Destination location")}
+              id="transfer-to-location"
+              showQuickAdd={false}
+              excludeId={item.locationId ?? undefined}
+            />
+            {destinationError ? <FieldError>{destinationError}</FieldError> : null}
+          </div>
 
           <Field>
             <FieldLabel htmlFor="transfer-qty">
@@ -143,17 +170,15 @@ const StockTransferDialog = ({
                 step="any"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                required
+                aria-required="true"
+                aria-invalid={quantityError ? true : undefined}
+                aria-describedby={quantityError ? "transfer-qty-error" : undefined}
               />
-              <span className="text-sm text-muted-foreground">
+              <span className="shrink-0 text-sm text-muted-foreground">
                 {formatUnitLabel(item.unit)}
               </span>
             </div>
-            {qty > available ? (
-              <p className="text-xs text-destructive">
-                {t("Exceeds available stock")}
-              </p>
-            ) : null}
+            {quantityError ? <FieldError id="transfer-qty-error">{quantityError}</FieldError> : null}
           </Field>
 
           {item.trackingMode === "serial" ? (
@@ -196,27 +221,18 @@ const StockTransferDialog = ({
               rows={2}
             />
           </Field>
+        </div>
 
-          <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={busy}
-            >
-              <X />
-              {t("Cancel")}
-            </Button>
-            <Button type="submit" disabled={busy || invalidQty || !toLocationId}>
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ArrowsLeftRight />
-              )}
-              {busy ? t("Transferring…") : t("Transfer stock")}
-            </Button>
-          </FormDialogFooter>
-        </form>
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            <X />
+            {t("Cancel")}
+          </Button>
+          <Button type="button" onClick={() => void submit()} loading={busy} disabled={qty > available}>
+            <ArrowsLeftRight />
+            {t("Transfer stock")}
+          </Button>
+        </FormDialogFooter>
       </FormDialogShell>
     </Dialog>
   );

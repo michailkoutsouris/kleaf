@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -8,8 +8,9 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
@@ -25,9 +26,7 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { formatMoney } from "@/shared/currency";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Badge } from "@/components/ui/badge";
-import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
   Pencil,
   Trash2,
@@ -71,9 +70,11 @@ interface BookingsTableProps {
   bookings: Booking[];
   onEdit: (booking: Booking) => void;
   onUpdate: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
 
-const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
+const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTableProps) => {
   const { toast } = useToast();
   const touristTaxLabel = useTouristTaxLabel();
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -82,6 +83,10 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
     displayId: string | null;
   }>({ open: false, bookingId: null, displayId: null });
   const [isDeleting, setIsDeleting] = useState(false);
+  // The row being deleted steps back at once and stays so until the list is
+  // read again without it; a refusal brings it back.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => setPendingRowIds(new Set()), [bookings]);
 
   const handleDeleteClick = (id: string | number, booking: Booking) => {
     const displayId = booking.id || String(id);
@@ -92,6 +97,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
     if (!deleteDialog.bookingId) return;
 
     setIsDeleting(true);
+    setPendingRowIds(new Set([String(deleteDialog.bookingId)]));
     try {
       await deleteBooking(deleteDialog.bookingId);
       toast({
@@ -102,6 +108,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
       onUpdate();
     } catch (error) {
       console.error("Error deleting booking:", error);
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete"),
         description: t("Failed to delete booking. Please try again."),
@@ -114,24 +121,6 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
 
   const handleDeleteCancel = () => {
     setDeleteDialog({ open: false, bookingId: null, displayId: null });
-  };
-
-  const getStatusBadge = (status?: string) => {
-    const statusMap: Record<
-      string,
-      { variant: "default" | "secondary" | "destructive"; label: string }
-    > = {
-      confirmed: { variant: "default", label: t("Confirmed") },
-      completed: { variant: "secondary", label: t("Completed") },
-      cancelled: { variant: "destructive", label: t("Cancelled") },
-    };
-
-    const statusInfo = statusMap[status?.toLowerCase() || "confirmed"] || {
-      variant: "default",
-      label: t("Confirmed"),
-    };
-
-    return <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>;
   };
 
   const formatDateValue = (value: unknown) => {
@@ -338,7 +327,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
           <DataTableColumnHeader column={column} label={t("Platform")} />
         ),
         cell: ({ row }) => (
-          <Badge variant="outline" className="capitalize">
+          <Badge variant="secondary" icon={null} className="capitalize">
             {row.original.platform || "airbnb"}
           </Badge>
         ),
@@ -355,7 +344,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
       id: "actions",
       header: () => <span className="sr-only">{t("Actions")}</span>,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-1">
+        <DataTableRowActions>
           <DataTableIconActionButton
             onClick={() => onEdit(row.original)}
             aria-label={t("Edit Booking")}
@@ -369,7 +358,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
           >
             <Trash2 className="h-4 w-4" />
           </DataTableIconActionButton>
-        </div>
+        </DataTableRowActions>
       ),
       enableSorting: false,
       enableHiding: false,
@@ -396,24 +385,15 @@ const BookingsTable = ({ bookings, onEdit, onUpdate }: BookingsTableProps) => {
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (bookings.length === 0) {
-    return (
-      <DataTableZeroState
-        icon={<StaticModuleIcon module="accommodation" className="h-10 w-10" />}
-        title={t("No bookings yet")}
-        description={t(
-          "Add your first booking to start tracking guest stays and revenue.",
-        )}
-      />
-    );
-  }
-
   return (
     <>
       <DataTable
         table={table}
+        wide
+        filterRequest={filterRequest}
         summaryLabel={t("items")}
         emptyContent={t("No bookings match your search")}
+        pendingRowIds={pendingRowIds}
       >
         <DataTableToolbar table={table} />
       </DataTable>

@@ -5,7 +5,7 @@ interface PageTransitionProps {
 }
 
 const PageTransition = ({ children }: PageTransitionProps) => {
-  return <div className="korvin-enter">{children}</div>;
+  return <div className="korvin-page-in">{children}</div>;
 };
 
 export default PageTransition;

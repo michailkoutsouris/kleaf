@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { BusinessFileSecuritySection } from "@/components/desktop/BusinessFileSecurity";
+import { BusinessFileKeysSection, BusinessFileSecuritySection } from "@/components/desktop/BusinessFileSecurity";
 import type { KorvinDesktop } from "@/lib/desktop";
 
 const toast = vi.fn();
@@ -26,7 +26,12 @@ function fakeDesktop(overrides: Partial<KorvinDesktop> = {}) {
 }
 
 function setup(api = fakeDesktop()) {
-  render(<BusinessFileSecuritySection api={api} />);
+  render(
+    <>
+      <BusinessFileSecuritySection api={api} />
+      <BusinessFileKeysSection api={api} />
+    </>,
+  );
   return { api, user: userEvent.setup() };
 }
 
@@ -193,6 +198,7 @@ describe("Business file security settings", () => {
       expect(api.forgetOnThisComputer).toHaveBeenCalled();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       await waitFor(() => expect(screen.getByRole("switch", { name: "Remember on this computer" })).not.toBeChecked());
+      expect(toast).toHaveBeenCalledWith({ title: "Changes saved" });
     });
   });
 });

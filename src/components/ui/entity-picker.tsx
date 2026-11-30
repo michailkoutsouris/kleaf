@@ -1,9 +1,9 @@
 import * as React from "react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { CommandGroup, CommandItem } from "@/components/ui/command";
-import { Check, ChevronsUpDown } from "@/components/ui/phosphor-icons";
+import { CommandCheck, CommandGroup, CommandItem } from "@/components/ui/command";
+import { useFieldLabelId } from "@/components/ui/field";
+import { FieldTrigger } from "@/components/ui/field-trigger";
 import { SearchableCommandPopover } from "@/components/ui/searchable-command-popover";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,11 @@ interface EntityPickerProps {
   triggerClassName?: string;
   contentClassName?: string;
   align?: "start" | "center" | "end";
+  /** The trigger's id, so a FieldLabel names it and a form can focus it. */
+  id?: string;
+  /** Marks the trigger invalid (red edge) and names the error under it. */
+  invalid?: boolean;
+  describedBy?: string;
 }
 
 const CLEAR_VALUE = "__entity_picker_clear__";
@@ -49,8 +54,13 @@ export function EntityPicker({
   triggerClassName,
   contentClassName,
   align = "start",
+  id,
+  invalid,
+  describedBy,
 }: EntityPickerProps) {
   const [open, setOpen] = useState(false);
+  // A combobox is not named by its text: a bare FieldLabel above it names it.
+  const fieldLabelId = useFieldLabelId();
   const selected = options.find((option) => option.value === value);
 
   return (
@@ -66,19 +76,18 @@ export function EntityPicker({
           contentClassName,
         )}
         trigger={
-          <Button
-            type="button"
-            variant="outline"
+          <FieldTrigger
             role="combobox"
+            id={id}
             disabled={disabled}
+            placeholder={!selected}
             aria-expanded={open}
-            className={cn(
-              "w-full justify-between font-normal",
-              !selected && "text-muted-foreground",
-              triggerClassName,
-            )}
+            aria-labelledby={fieldLabelId}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            className={triggerClassName}
           >
-            <span className="flex min-w-0 items-center gap-2 text-left">
+            <span className="flex min-w-0 items-center gap-2">
               {selected?.leftAdornment ? (
                 <span className="shrink-0">{selected.leftAdornment}</span>
               ) : null}
@@ -86,8 +95,7 @@ export function EntityPicker({
                 {selected ? selected.label : placeholder ?? t("Select")}
               </span>
             </span>
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-60" />
-          </Button>
+          </FieldTrigger>
         }
       >
         <CommandGroup>
@@ -99,12 +107,7 @@ export function EntityPicker({
                 setOpen(false);
               }}
             >
-              <Check
-                className={cn(
-                  "mr-2 h-4 w-4",
-                  !value ? "opacity-100" : "opacity-0",
-                )}
-              />
+              <CommandCheck checked={!value} />
               <span className="text-muted-foreground">
                 {clearLabel ?? t("None")}
               </span>
@@ -125,14 +128,9 @@ export function EntityPicker({
                 setOpen(false);
               }}
             >
-              <Check
-                className={cn(
-                  "mr-2 h-4 w-4 shrink-0",
-                  value === option.value ? "opacity-100" : "opacity-0",
-                )}
-              />
+              <CommandCheck checked={value === option.value} />
               {option.leftAdornment ? (
-                <span className="mr-2 shrink-0">{option.leftAdornment}</span>
+                <span className="shrink-0">{option.leftAdornment}</span>
               ) : null}
               <div className="flex min-w-0 flex-col">
                 <span className="truncate">{option.label}</span>

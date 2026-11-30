@@ -17,28 +17,6 @@ vi.mock("@/context/PageActionsContext", () => ({
   useSetPageActions: () => undefined,
 }));
 
-vi.mock("framer-motion", () => {
-  const Bare = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
-
-  // Minimal MotionValue stub for useSpring / useMotionValueEvent
-  const motionValue = {
-    get: () => 0,
-    set: () => {},
-    on: () => () => {},
-  };
-
-  return {
-    motion: {
-      div: Bare,
-      section: Bare,
-    },
-    useReducedMotion: () => true,
-    AnimatePresence: Bare,
-    useSpring: () => motionValue,
-    useMotionValueEvent: () => {},
-  };
-});
-
 vi.mock("@/components/ui/value-line-bar-chart", () => ({
   ValueLineBarChart: ({ title }: { title?: string }) => (
     <div data-testid="sales-chart"><h3>{title}</h3></div>
@@ -46,9 +24,6 @@ vi.mock("@/components/ui/value-line-bar-chart", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: {
-    customers: "none",
-  },
   ServicePageShell: ({
     breadcrumbs,
     title,

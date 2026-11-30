@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FieldLabel } from "@/components/ui/field";
-import { Loader2, Save, X } from "@/components/ui/phosphor-icons";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Save, X } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
+import { FactList } from "@/components/ui/page-header";
 import { t } from "@/lib/i18n";
 
 interface SaveReportDialogProps {
@@ -31,51 +32,68 @@ export function SaveReportDialog({
   onSave,
 }: SaveReportDialogProps) {
   const [name, setName] = useState(defaultName);
+  // Shown under the name once a save is refused for it, and cleared as it is typed.
+  const [error, setError] = useState<string>();
+  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (open) setName(defaultName);
+    if (!open) return;
+    setName(defaultName);
+    setError(undefined);
   }, [open, defaultName]);
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!name.trim()) {
+      setError(t("Report name is required"));
+      input.current?.focus();
+      return;
+    }
+    onSave(name.trim());
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <FormDialogShell
-        module="reports"
         title={isEditing ? t("Update report") : t("Save report")}
-        description={t("Report configuration")}
         contentClassName="sm:max-w-lg"
       >
-        <div className="space-y-4">
-          <div className="rounded-md border bg-muted/40 p-3">
-            <dl className="space-y-1.5">
-              {summary.map((row, i) => (
-                <div key={i} className="flex items-baseline justify-between gap-4 text-sm">
-                  <dt className="shrink-0 text-muted-foreground">{row.label}</dt>
-                  <dd className="text-right font-medium">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div>
-            <FieldLabel htmlFor="report-name">{t("Report name")}</FieldLabel>
+        <form onSubmit={submit} noValidate>
+          <div className="grid gap-5">
+          <Field>
+            <FieldLabel htmlFor="report-name">
+              {t("Report name")} <span className="korvin-dialog-required">*</span>
+            </FieldLabel>
             <Input
+              ref={input}
               id="report-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (error) setError(undefined);
+              }}
               placeholder={t("Name your report")}
               autoFocus
+              aria-required="true"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "report-name-error" : undefined}
             />
+            {error && <FieldError id="report-name-error">{error}</FieldError>}
+          </Field>
+          {/* What the saved report will hold. */}
+          <FactList items={summary} />
           </div>
-        </div>
-        <FormDialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-            <X />
-            {t("Cancel")}
-          </Button>
-          <Button onClick={() => onSave(name.trim())} disabled={saving || !name.trim()}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save />}
-            {isEditing ? t("Update report") : t("Save report")}
-          </Button>
-        </FormDialogFooter>
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+              <X />
+              {t("Cancel")}
+            </Button>
+            <Button type="submit" loading={saving}>
+              <Save />
+              {isEditing ? t("Update report") : t("Save report")}
+            </Button>
+          </FormDialogFooter>
+        </form>
       </FormDialogShell>
     </Dialog>
   );

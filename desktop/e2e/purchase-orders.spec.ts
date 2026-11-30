@@ -28,7 +28,7 @@ const stock = async (id: string) => ((await rpc("inventory.getInventoryItem", { 
 
 /** Picks `action` in the order's actions dialog and applies it; returns the dialog. */
 async function orderAction(action: string) {
-  await row("Acme Parts").getByRole("button", { name: "Order actions" }).click();
+  await row("Acme Parts").getByRole("button", { name: "More actions" }).click();
   const actions = page.getByRole("dialog", { name: /^Order actions/ });
   await actions.getByRole("radio", { name: new RegExp(action) }).click();
   await actions.getByRole("button", { name: "Apply" }).click();
@@ -67,9 +67,8 @@ test("the owner creates an order, approves it and receives it in part and then i
   const dialog = page.getByRole("dialog", { name: "New Purchase Order" });
   await dialog.getByRole("combobox", { name: /Supplier/ }).click();
   await page.getByRole("option", { name: "Acme Parts", exact: true }).click();
-  await dialog.getByRole("tab", { name: /Items/ }).click();
   await dialog.getByRole("button", { name: /Bolt M8/ }).click();
-  await dialog.getByRole("row").filter({ hasText: "Bolt M8" }).getByRole("spinbutton").first().fill("5");
+  await dialog.getByRole("listitem").filter({ hasText: "Bolt M8" }).getByRole("spinbutton").first().fill("5");
   await dialog.getByRole("button", { name: "Add Purchase Order" }).click();
   await expect(dialog).toBeHidden();
   await expect(row("Acme Parts")).toContainText("Needs approval");

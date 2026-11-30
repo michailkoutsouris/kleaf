@@ -20,8 +20,10 @@ export function UpdateSettingsCard({ api }: { api: KorvinDesktop }) {
     setSaving(true);
     try {
       const reply = await api.setUpdateCheck(on);
-      if (reply.status === 200) setState((current) => current && { ...current, on });
-      else toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
+      if (reply.status === 200) {
+        setState((current) => current && { ...current, on });
+        toast({ title: on ? t("Automatic update checks turned on") : t("Automatic update checks turned off") });
+      } else toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
     } finally {
       setSaving(false);
     }

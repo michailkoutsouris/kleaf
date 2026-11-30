@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import {
   CalendarGlyph,
   CheckCircle2,
-  Tag,
 } from "@/components/ui/phosphor-icons";
 
 import PotentialSalesManager from "@/components/appointments/PotentialSalesManager";
@@ -15,14 +14,17 @@ import { StaffClosuresSettings } from "@/components/appointments/StaffClosuresSe
 import { PersonnelAvailabilitySection } from "@/components/personnel/PersonnelAvailabilitySection";
 import { ScheduleSettingsCard } from "@/components/appointments/ScheduleSettingsCard";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { addDays, dailySeries } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
+import { SettingsStack } from "@/components/ui/settings-panel";
+import { StaleDataNotice } from "@/components/ui/state";
 import {
   Tabs,
   TabsContent,
@@ -30,7 +32,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
@@ -66,6 +68,9 @@ type AppointmentSettingsData = {
 type TabValue = "appointments" | "potential-sales" | "schedule-settings";
 
 const VALID_TABS: TabValue[] = ["appointments", "potential-sales", "schedule-settings"];
+
+// The statuses the server counts as upcoming (getAppointmentsPageData).
+const UPCOMING_STATUSES = new Set(["scheduled", "confirmed", "in_progress"]);
 
 function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
   return appointments.filter(
@@ -104,6 +109,8 @@ const AppointmentsService = () => {
   const {
     data: appointmentsPageData,
     isPending: appointmentsInitialLoading,
+    error: appointmentsError,
+    refetch: reloadAppointments,
   } = useRpcQuery(
     api.pageData.getAppointmentsPageData,
     {},
@@ -146,11 +153,20 @@ const AppointmentsService = () => {
     [personnelRows],
   );
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
+  const openAppointments = countOpenAppointments(regularAppointments);
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  // The week ahead, a bar per day, as the server counts it: open appointments from now on.
+  const upcomingPerDay = useMemo(() => {
+    const now = Date.now();
+    const upcoming = regularAppointments.filter(
+      (appointment) =>
+        Date.parse(appointment.scheduledStart ?? "") >= now &&
+        UPCOMING_STATUSES.has(appointment.status ?? "scheduled"),
+    );
+    return dailySeries(upcoming, (appointment) => appointment.scheduledStart, undefined, 7, addDays(businessToday(), 6));
+  }, [regularAppointments, businessTimeZone]);
   const potentialSalesCount = catalog.filter(
     (item) => item.isPotentialSale !== false,
-  ).length;
-  const availablePotentialSalesCount = catalog.filter(
-    (item) => item.isActive !== false && item.isPotentialSale !== false,
   ).length;
 
   const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false);
@@ -251,33 +267,19 @@ const AppointmentsService = () => {
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.appointments}
-        kicker={t("Staff scheduling")}
         title={t("Appointments")}
-        description={t("Manage staff availability, services and appointments")}
         showInitialSkeleton={
           (appointmentsInitialLoading ||
             productsInitialLoading ||
             personnelInitialLoading ||
             locationsInitialLoading)
         }
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
-          />
-        }
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={2} />}
+        showFatalError={Boolean(appointmentsError) && appointmentsPageData === undefined}
+        onRetry={() => void reloadAppointments()}
         metrics={
+          // The counts of appointments and topics are on their tabs.
           <div className="korvin-metric-grid">
-            <MetricTile
-              title={t("Appointments")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(regularAppointments.length)}
-                </span>
-              }
-              icon={CalendarGlyph}
-            />
             <MetricTile
               title={t("Upcoming This Week")}
               value={
@@ -287,30 +289,25 @@ const AppointmentsService = () => {
                   )}
                 </span>
               }
+              hint={t("Next 7 days")}
+              chart={<DayBars values={upcomingPerDay} current={0} />}
               icon={CalendarGlyph}
+              onSelect={() => handleTabChange("appointments")}
             />
             <MetricTile
+              variant="progress"
               title={t("Open Appointments")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(countOpenAppointments(regularAppointments))}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(openAppointments)}</span>}
+              unit={ofTotal(formatNumber(regularAppointments.length))}
+              chart={<Meter part={openAppointments} total={regularAppointments.length} />}
               icon={CheckCircle2}
-            />
-            <MetricTile
-              title={t("Available Appointment Topics")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(availablePotentialSalesCount)}
-                </span>
-              }
-              icon={Tag}
+              onSelect={() => handleTabChange("appointments")}
             />
           </div>
         }
       >
-        <div className="space-y-4 section-change">
+        {appointmentsError && appointmentsPageData !== undefined ? <StaleDataNotice /> : null}
+        <div className="space-y-4">
           <Tabs
             value={activeTab}
             onValueChange={handleTabChange}
@@ -348,12 +345,14 @@ const AppointmentsService = () => {
               <PotentialSalesManager items={catalog} />
             </TabsContent>
 
-            <TabsContent value="schedule-settings" className="space-y-6">
+            <TabsContent value="schedule-settings">
               {/* Each section below renders its own header. */}
-              <ScheduleSettingsCard />
-              <PersonnelAvailabilitySection personnel={personnel} />
-              <StaffClosuresSettings personnel={personnel} />
-              <AppointmentDurationsSettings services={catalog} />
+              <SettingsStack className="pt-1">
+                <ScheduleSettingsCard />
+                <PersonnelAvailabilitySection personnel={personnel} />
+                <StaffClosuresSettings personnel={personnel} />
+                <AppointmentDurationsSettings services={catalog} />
+              </SettingsStack>
             </TabsContent>
           </Tabs>
         </div>

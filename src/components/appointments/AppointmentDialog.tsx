@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import { LocationDialog } from "@/components/locations/LocationDialog";
@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -107,6 +107,11 @@ export default function AppointmentDialog({
   const [status, setStatus] =
     useState<ServiceAppointmentStatus>("scheduled");
   const [notes, setNotes] = useState("");
+  // Shown under a field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<Partial<Record<"service" | "staff" | "location" | "start", string>>>({});
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const clearError = (key: keyof typeof errors) =>
+    setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
   const allCustomers = useMemo(
     () => [
@@ -216,38 +221,37 @@ export default function AppointmentDialog({
     [allCustomers],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    const start =
-      parseLocalDateTime(appointment?.scheduledStart) ??
-      initialStart ??
-      defaultStart();
-    const duration = appointment?.durationMinutes ?? 30;
-    setCustomerId(
-      appointment?.customerPublicId ?? ANONYMOUS_CUSTOMER_ID,
-    );
-    setPersonnelId(
-      appointment?.personnelPublicId ?? initialPersonnelId ?? "",
-    );
-    setLocationId(appointment?.locationId ?? initialLocationId ?? "");
-    setServiceId(appointment?.servicePublicId ?? "");
-    setStartAt(start);
-    setEndAt(
-      parseLocalDateTime(appointment?.scheduledEnd) ??
-        initialEnd ??
-        new Date(start.getTime() + duration * 60_000),
-    );
-    setResource(appointment?.bayLabel ?? "");
-    setStatus(appointment?.status ?? "scheduled");
-    setNotes(appointment?.notes ?? "");
-  }, [
-    appointment,
-    initialEnd,
-    initialLocationId,
-    initialPersonnelId,
-    initialStart,
-    open,
-  ]);
+  // Filled while rendering, keyed on the record: every field mounts with the
+  // appointment's own value, and nothing of the last one opened is left behind.
+  const [filledFor, setFilledFor] = useState<{ open: boolean; id?: string; start?: Date }>({ open: false });
+  if (
+    filledFor.open !== open ||
+    filledFor.id !== appointment?.publicId ||
+    filledFor.start !== initialStart
+  ) {
+    setFilledFor({ open, id: appointment?.publicId, start: initialStart });
+    if (open) {
+      const start =
+        parseLocalDateTime(appointment?.scheduledStart) ??
+        initialStart ??
+        defaultStart();
+      const duration = appointment?.durationMinutes ?? 30;
+      setCustomerId(appointment?.customerPublicId ?? ANONYMOUS_CUSTOMER_ID);
+      setPersonnelId(appointment?.personnelPublicId ?? initialPersonnelId ?? "");
+      setLocationId(appointment?.locationId ?? initialLocationId ?? "");
+      setServiceId(appointment?.servicePublicId ?? "");
+      setStartAt(start);
+      setEndAt(
+        parseLocalDateTime(appointment?.scheduledEnd) ??
+          initialEnd ??
+          new Date(start.getTime() + duration * 60_000),
+      );
+      setResource(appointment?.bayLabel ?? "");
+      setStatus(appointment?.status ?? "scheduled");
+      setNotes(appointment?.notes ?? "");
+      setErrors({});
+    }
+  }
 
   useEffect(() => {
     if (locationId || !selectedPerson?.locationId) return;
@@ -319,18 +323,17 @@ export default function AppointmentDialog({
         })
       : null;
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!serviceId || !personnelId || !locationId) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: !serviceId
-          ? t("Choose a service before saving the appointment.")
-          : !personnelId
-            ? t("Choose a staff member before saving the appointment.")
-            : t("Select location"),
-        variant: "destructive",
-      });
+  const submit = async () => {
+    const refused = {
+      service: serviceId ? undefined : t("Choose a service before saving the appointment."),
+      staff: personnelId ? undefined : t("Choose a staff member before saving the appointment."),
+      location: locationId ? undefined : t("Select location"),
+      start: startAt ? undefined : t("Pick a start time for the appointment."),
+    };
+    setErrors(refused);
+    const firstRefused = (["service", "staff", "location", "start"] as const).find((key) => refused[key]);
+    if (firstRefused) {
+      bodyRef.current?.querySelector<HTMLElement>(`[data-field="${firstRefused}"] button`)?.focus();
       return;
     }
 
@@ -420,103 +423,133 @@ export default function AppointmentDialog({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="appointments"
         contentClassName="max-w-3xl"
         title={appointment ? t("Edit Appointment") : t("Add Appointment")}
       >
-        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-          <div className="grid gap-4 py-2 md:grid-cols-2">
-            <Field>
-              <FieldLabel>{t("Service")}</FieldLabel>
-              <EntityPicker
-                options={serviceOptions}
-                value={serviceId || undefined}
-                onChange={(value) => setServiceId(value ?? "")}
-                placeholder={t("Pick a service")}
-                searchPlaceholder={t("Search services")}
-                emptyLabel={t("No services found")}
-                allowClear={false}
-              />
-            </Field>
-            <Field>
-              <FieldLabel>{t("Staff member")}</FieldLabel>
-              <EntityPicker
-                options={personnelOptions}
-                value={personnelId || undefined}
-                onChange={(value) => setPersonnelId(value ?? "")}
-                placeholder={t("Pick a staff member")}
-                searchPlaceholder={t("Search personnel")}
-                emptyLabel={t("No personnel found")}
-                allowClear={false}
-              />
-            </Field>
-            <div className="md:col-span-2">
+        {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
+        <div ref={bodyRef}>
+          <FieldSection title={t("Appointment")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field data-field="service" data-field-invalid={errors.service ? "true" : undefined}>
+                <FieldLabel>
+                  {t("Service")} <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <EntityPicker
+                  options={serviceOptions}
+                  value={serviceId || undefined}
+                  onChange={(value) => {
+                    setServiceId(value ?? "");
+                    clearError("service");
+                  }}
+                  placeholder={t("Pick a service")}
+                  searchPlaceholder={t("Search services")}
+                  emptyLabel={t("No services found")}
+                  allowClear={false}
+                />
+                {errors.service ? <FieldError>{errors.service}</FieldError> : null}
+              </Field>
+              <Field data-field="staff" data-field-invalid={errors.staff ? "true" : undefined}>
+                <FieldLabel>
+                  {t("Staff member")} <span className="korvin-dialog-required">*</span>
+                </FieldLabel>
+                <EntityPicker
+                  options={personnelOptions}
+                  value={personnelId || undefined}
+                  onChange={(value) => {
+                    setPersonnelId(value ?? "");
+                    clearError("staff");
+                  }}
+                  placeholder={t("Pick a staff member")}
+                  searchPlaceholder={t("Search personnel")}
+                  emptyLabel={t("No personnel found")}
+                  allowClear={false}
+                />
+                {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
+              </Field>
+            </div>
+            <div data-field="location" data-field-invalid={errors.location ? "true" : undefined} className="grid gap-1.5">
               <LocationSelect
                 value={locationId}
-                onChange={setLocationId}
+                onChange={(value) => {
+                  setLocationId(value);
+                  clearError("location");
+                }}
                 showQuickAdd={false}
               />
+              {errors.location ? <FieldError>{errors.location}</FieldError> : null}
             </div>
-            <DateTimePickerField
-              label={t("Start Time")}
-              required
-              value={startAt}
-              onChange={setStartAt}
-              placeholder={t("Pick date & time")}
-            />
-            <DateTimePickerField
-              label={t("End Time")}
-              value={endAt}
-              onChange={setEndAt}
-              placeholder={t("Pick date & time")}
-            />
+          </FieldSection>
 
-            <Field className="md:col-span-2">
+          <FieldSection title={t("When")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div data-field="start" data-field-invalid={errors.start ? "true" : undefined} className="grid gap-1.5">
+                <DateTimePickerField
+                  label={t("Start Time")}
+                  required
+                  value={startAt}
+                  onChange={(value) => {
+                    setStartAt(value);
+                    clearError("start");
+                  }}
+                  placeholder={t("Pick date & time")}
+                />
+                {errors.start ? <FieldError>{errors.start}</FieldError> : null}
+              </div>
+              <DateTimePickerField
+                label={t("End Time")}
+                value={endAt}
+                onChange={setEndAt}
+                placeholder={t("Pick date & time")}
+              />
+            </div>
+          </FieldSection>
+
+          <FieldSection title={t("Customer")}>
+            <Field>
               <FieldLabel>{t("Customer")}</FieldLabel>
               <EntityPicker
                 options={customerOptions}
                 value={customerId}
-                onChange={(value) =>
-                  setCustomerId(value ?? ANONYMOUS_CUSTOMER_ID)
-                }
+                onChange={(value) => setCustomerId(value ?? ANONYMOUS_CUSTOMER_ID)}
                 placeholder={t("Pick a customer")}
                 searchPlaceholder={t("Search customers")}
                 emptyLabel={t("No customers found")}
                 allowClear={false}
               />
             </Field>
+          </FieldSection>
+
+          <FieldSection title={t("Details")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel>{t("Status")}</FieldLabel>
+                <Select
+                  value={status}
+                  onValueChange={(value) => setStatus(value as ServiceAppointmentStatus)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {t(APPOINTMENT_STATUS_LABELS[value])}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="appointment-resource">{t("Room / resource")}</FieldLabel>
+                <Input
+                  id="appointment-resource"
+                  value={resource}
+                  onChange={(event) => setResource(event.target.value)}
+                  placeholder={t("Optional room or resource")}
+                />
+              </Field>
+            </div>
             <Field>
-              <FieldLabel htmlFor="appointment-resource">
-                {t("Room / resource")}
-              </FieldLabel>
-              <Input
-                id="appointment-resource"
-                value={resource}
-                onChange={(event) => setResource(event.target.value)}
-                placeholder={t("Optional room or resource")}
-              />
-            </Field>
-            <Field>
-              <FieldLabel>{t("Status")}</FieldLabel>
-              <Select
-                value={status}
-                onValueChange={(value) =>
-                  setStatus(value as ServiceAppointmentStatus)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(APPOINTMENT_STATUS_LABELS[value])}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field className="md:col-span-2">
               <FieldLabel htmlFor="appointment-notes">{t("Notes")}</FieldLabel>
               <Textarea
                 id="appointment-notes"
@@ -527,24 +560,25 @@ export default function AppointmentDialog({
                 maxLength={2000}
               />
             </Field>
-            {confirmation ? <AppointmentConfirmationActions confirmation={confirmation} /> : null}
-          </div>
+          </FieldSection>
+
+          {confirmation ? (
+            <FieldSection title={t("Confirmation")}>
+              <AppointmentConfirmationActions confirmation={confirmation} />
+            </FieldSection>
+          ) : null}
 
           <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="button" onClick={() => void submit()} loading={submitting}>
               {appointment ? <Save /> : <Plus />}
-              {submitting
-                ? t("Saving...")
-                : appointment
-                  ? t("Update Appointment")
-                  : t("Add Appointment")}
+              {appointment ? t("Update Appointment") : t("Add Appointment")}
             </Button>
           </FormDialogFooter>
-        </form>
+        </div>
       </FormDialogShell>
     </DialogSidecarHost>
   );

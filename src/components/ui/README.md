@@ -4,32 +4,32 @@ This folder contains the reusable UI primitives used across LM Korvin.
 
 ## Foundation
 
-- Typography: `Geist` for UI text and `Geist Mono` for numeric/tabular content.
+- Typography: `Inter` for UI text and `JetBrains Mono` for numeric/tabular content (see `DESIGN.md`).
 - Tokens: all colors, radii, shadows, and density values come from CSS variables in `src/index.css`.
 - Theming: light/dark themes are handled with the `.dark` class on `html`.
 - Density: the app runs with compact spacing tokens (`html[data-density="compact"]`).
 
 ## Core primitives
 
-- Inputs: `input.tsx`, `textarea.tsx`, `select.tsx`, `password-input.tsx`
-- Actions: `button.tsx`, `dropdown-menu.tsx`, `command.tsx`
-- Feedback: `toast.tsx`, `alert.tsx`, `skeleton.tsx`, `badge.tsx`
-- Overlays: `dialog.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `drawer.tsx`, `popover.tsx`, `tooltip.tsx`
-- Data display: `table.tsx`, `data-table.tsx`, `metric-tile.tsx`, `card.tsx`
-- Forms: `form-field.tsx`, `label.tsx`, `checkbox.tsx`, `switch.tsx`, `tabs.tsx`
+`DESIGN.md` is the reference (tokens, states, motion, the shell and the
+recipes); `AGENTS.md`, "Shared UI primitives", lists each pattern's one home.
+
+- Page: `page-header.tsx` (`PageHeader`, `Breadcrumbs`, `DetailFacts`, `FactList`), `section-header.tsx` (`SectionHeader`, `PageSection`), `settings-panel.tsx`, `steps.tsx`
+- Inputs: `input.tsx`, `textarea.tsx`, `select.tsx`, `password-input.tsx`, `field.tsx`
+- Actions: `button.tsx` (states, `loading`, tooltip), `dropdown-menu.tsx`, `command.tsx`
+- Feedback: `sonner.tsx` (toasts), `alert.tsx`, `skeleton.tsx`, `badge.tsx`, `state.tsx`, `tooltip-layer.tsx`
+- Overlays: `dialog.tsx`, `form-dialog-shell.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `popover.tsx`, `tooltip.tsx`
+- Data display: `table.tsx`, `data-table/`, `data-table-state.tsx`, `metric-tile.tsx` (+ `metric-charts.tsx`), `card.tsx`
 
 ## Usage notes
 
 - Prefer these primitives over ad-hoc Tailwind blocks to keep UX consistent.
 - Use `font-mono tabular-nums` for IDs, totals, quantities, and monetary columns.
-- Use `PageHeader` from `glass.tsx` to keep page title/action layouts consistent.
-- For dialog internals, prefer semantic utility classes (`korvin-dialog-surface`, `korvin-dialog-empty`, `korvin-dialog-link`, `korvin-dialog-danger-action`) instead of per-dialog hardcoded color classes.
-- For dialog date inputs, use `korvin-calendar-trigger`, `korvin-calendar-popover`, and `korvin-calendar-selector` so all pickers share the same Geist selector behavior.
-- Tabs use the shared full-width animated underline rail by default; keep `TabsList` classes for layout only.
-- Labels and controls now pair via `korvin-field-label` + `korvin-field-control` to render Geist-style integrated form fields across pages and dialogs.
-- Use `korvin-icon-action`, `korvin-icon-action-accent`, and `korvin-icon-action-danger` for small table/list icon buttons instead of repeating ad-hoc color utility strings.
-- Use `korvin-icon-chip` for compact icon containers in cards/toolbars rather than legacy `surface/glass` utility strings.
-- Use `SearchField` for all searchable toolbars/lists; it provides native Geist search styling, `Esc` clear behavior, and integrates with global `/` search focus.
+- A page's title goes to the page head (the page panel's title row) through `PageHeader` (the page shell calls it); page-level actions through `useSetPageActions`.
+- Every state (hover, pressed, focus, disabled, loading, invalid, selected, empty, error) lives in the primitive: never style one per page.
+- Motion comes from the named classes and the `--dur-*` / `--ease-*` tokens: never a hand-written duration or curve.
+- Labels and controls pair via `FieldLabel` and `korvin-field-control`; group a long form with `FieldSection`.
+- Use `SearchField` for searchable lists outside a table; it provides the shared search styling, `Esc` clear behavior, and integrates with global `/` search focus.
 
 ## Styling contract (authoritative)
 
@@ -41,14 +41,14 @@ This folder contains the reusable UI primitives used across LM Korvin.
 
 - Typography: `typography.tsx` (`Text` variants for section titles, body, captions, metric values).
 - Section headings: `section-header.tsx` (`SectionHeader` title/description/actions pattern).
-- Empty/loading states: `state.tsx` (`EmptyState`, `LoadingState`).
+- Empty states: `state.tsx` (`EmptyState`, `StaleDataNotice`); loading: `skeleton.tsx`.
 - List tables: `data-table/` (TanStack kit — `DataTable`, `DataTableToolbar`, `DataTableColumnHeader`, faceted filters, pagination).
 
 ## Guardrails
 
 - Prefer `cn()` over template-literal class strings for conditional styles.
 - Avoid inline `style` props in feature code unless a chart/third-party API requires it.
-- Prefer `Button` over native `<button>` in feature code for consistent Geist interactions.
+- Prefer `Button` over native `<button>` in feature code for consistent interactions.
 - New semantic visual patterns should be added as primitives or CVA variants, not page-local class bundles.
 
 ## Migration recipe (incremental, no rewrite)

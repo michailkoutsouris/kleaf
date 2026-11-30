@@ -59,11 +59,17 @@ test("the owner records a staff member without a job title, adds one later and l
   await expect(row(page, "Nikos Mastoras").getByText("ESCO 7231.10 · ISCO-08 7231")).toBeVisible();
 
   // A shift for this week, with its hours computed on the business file.
+  await page.getByRole("tab", { name: "Shifts" }).click();
   await page.getByRole("button", { name: "Add shift" }).click();
   const shift = page.getByRole("dialog", { name: "Add shift" });
+  // The end time comes from the shared time picker's hour column.
+  await shift.getByRole("button", { name: "End" }).click();
+  await page.getByRole("listbox", { name: "Hour" }).getByRole("option", { name: "18", exact: true }).click();
+  await expect(shift.getByRole("button", { name: "End" })).toHaveText(/18:00|6:00\sPM/);
+  await page.keyboard.press("Escape");
   await shift.getByRole("button", { name: "Add shift" }).click();
   await expect(shift).toBeHidden();
   const logged = page.getByRole("listitem").filter({ hasText: "Nikos Mastoras" });
-  await expect(logged).toContainText("09:00–17:00 (−30′)");
-  await expect(logged.getByText("7.5h", { exact: true })).toBeVisible();
+  await expect(logged).toContainText("09:00–18:00 (−30′)");
+  await expect(logged.getByText("8.5h", { exact: true })).toBeVisible();
 });

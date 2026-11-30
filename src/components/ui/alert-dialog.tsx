@@ -3,6 +3,8 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants, type ButtonProps } from "@/components/ui/button";
+import { DIALOG_OVERLAY_CLASS } from "@/components/ui/dialog";
+import { useReturnFocus } from "@/components/ui/return-focus";
 import {
   handleDialogKeyDown,
   useDialogKeyFallback,
@@ -20,7 +22,7 @@ const AlertDialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-white/55 backdrop-blur-md dark:bg-overlay/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      DIALOG_OVERLAY_CLASS, "z-50",
       className
     )}
     {...props}
@@ -32,7 +34,8 @@ AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
 const AlertDialogContent = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, onOpenAutoFocus, onKeyDown, ...props }, ref) => {
+>(({ className, onOpenAutoFocus, onCloseAutoFocus, onKeyDown, ...props }, ref) => {
+  const returnFocus = useReturnFocus();
   const contentRef =
     React.useRef<React.ElementRef<typeof AlertDialogPrimitive.Content>>(null);
 
@@ -67,6 +70,7 @@ const AlertDialogContent = React.forwardRef<
         // default; Tab reaches Cancel; Escape still closes. Radix's own default
         // (focus the cancel button) made Enter cancel every confirmation.
         onOpenAutoFocus={(event) => {
+          returnFocus.remember();
           onOpenAutoFocus?.(event);
           if (event.defaultPrevented) return;
           const action = contentRef.current?.querySelector<HTMLElement>(
@@ -77,8 +81,12 @@ const AlertDialogContent = React.forwardRef<
             action.focus();
           }
         }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented) returnFocus.restore(event);
+        }}
         className={cn(
-          "fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-5 text-foreground shadow-xl outline-none duration-fast data-[state=open]:animate-dialog-in-center data-[state=closed]:animate-dialog-out-center",
+          "korvin-dialog-pop korvin-dialog-firm fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-5 text-foreground shadow-xl outline-none",
           className
         )}
         {...props}
@@ -108,7 +116,8 @@ const AlertDialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "mt-2 grid w-full grid-flow-col auto-cols-fr gap-2 pb-px [&>*]:w-full",
+      // A lone button (Close) sits at the trailing edge, as in FormDialogFooter.
+      "mt-2 grid w-full grid-flow-col auto-cols-fr gap-2 pb-px [&>*]:w-full [&>*:only-child]:w-auto [&>*:only-child]:justify-self-end",
       className
     )}
     {...props}

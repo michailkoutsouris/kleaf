@@ -1,6 +1,6 @@
-// The unlock screen's text against its card meets WCAG AA (4.5:1 for body
-// text) in the light and the dark theme, read from the colour tokens in
-// index.css that every screen shares.
+// Text against the surfaces it sits on meets WCAG AA (4.5:1 for body text) in
+// the light and the dark theme, read from the colour tokens in index.css that
+// every screen shares (DESIGN.md lists them).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -29,8 +29,6 @@ function colour(theme: Record<string, string>, name: string): Rgb {
   return [f(0), f(8), f(4)];
 }
 
-const over = (top: Rgb, alpha: number, below: Rgb): Rgb => top.map((c, i) => alpha * c + (1 - alpha) * below[i]) as Rgb;
-
 function contrast(a: Rgb, b: Rgb): number {
   const luminance = (rgb: Rgb) => {
     const [r, g, bl] = rgb.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -43,18 +41,35 @@ function contrast(a: Rgb, b: Rgb): number {
 const light = tokens(":root");
 const themes = { light, dark: { ...light, ...tokens(".dark") } };
 
-describe.each(Object.entries(themes))("the unlock screen in the %s theme", (_, theme) => {
+describe.each(Object.entries(themes))("text in the %s theme", (_, theme) => {
   const card = colour(theme, "card");
+  const canvas = colour(theme, "background");
   const primary = colour(theme, "primary");
 
   it.each([
     ["muted text (the business file's name)", colour(theme, "muted-foreground"), card],
     ["labels", colour(theme, "card-foreground"), card],
+    ["field labels", colour(theme, "secondary-foreground"), card],
     ["a link button (Use the recovery key instead)", primary, card],
     ["an error", colour(theme, "destructive"), card],
     ["the Unlock button", colour(theme, "primary-foreground"), primary],
-    ["the Unlock button under the pointer", colour(theme, "primary-foreground"), over(primary, 0.9, card)],
+    ["the Unlock button under the pointer", colour(theme, "primary-foreground"), colour(theme, "primary-hover")],
+    ["a destructive button", colour(theme, "destructive-foreground"), colour(theme, "destructive")],
+    ["an accent badge", colour(theme, "primary-hover"), colour(theme, "accent-soft")],
+    ["text on the canvas", colour(theme, "foreground"), canvas],
+    ["muted text on the canvas", colour(theme, "muted-foreground"), canvas],
+    ["a link on the canvas", primary, canvas],
+    ["an error on the canvas", colour(theme, "destructive"), canvas],
+    ["a success figure on the canvas", colour(theme, "success"), canvas],
+    ["muted text on a hovered row", colour(theme, "muted-foreground"), colour(theme, "secondary")],
+    ["a menu's text", colour(theme, "popover-foreground"), colour(theme, "popover")],
+    ["a menu's muted text", colour(theme, "muted-foreground"), colour(theme, "popover")],
   ])("%s meets WCAG AA contrast", (_, text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Non-text contrast (WCAG 1.4.11): what marks the selected segment.
+  it("the segmented control's selected edge stands out from its track", () => {
+    expect(contrast(colour(theme, "muted-foreground"), colour(theme, "secondary"))).toBeGreaterThanOrEqual(3);
   });
 });

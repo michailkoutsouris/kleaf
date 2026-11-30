@@ -1,4 +1,4 @@
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,9 +15,8 @@ export interface CatalogManualTemplateState {
 
 /**
  * Controls which slice of the manual-template fields renders.
- * - "all" (default): the complete block, byte-identical to the historical
- *   layout — used by callers that keep every manual field together
- *   (e.g. InventoryItemDialog).
+ * - "all" (default): the complete block under its own title, for callers
+ *   that keep every manual field together (e.g. InventoryItemDialog).
  * - "essential": only the optional classification fields (code + label).
  * - "advanced": the remaining, opt-in fields (official template name and
  *   description). The item type is the catalog dialog's own field there.
@@ -40,9 +39,6 @@ export default function CatalogManualTemplateFields({
   itemTypeOptions = ["product", "service", "bundle"],
   variant = "all",
 }: CatalogManualTemplateFieldsProps) {
-  const showEssential = variant === "all" || variant === "essential";
-  const showAdvanced = variant === "all" || variant === "advanced";
-
   const categoryFields = (
     <div className="grid gap-4 md:grid-cols-2">
       <Field>
@@ -132,22 +128,26 @@ export default function CatalogManualTemplateFields({
     </>
   );
 
-  // "advanced" is embedded inside the dialog's Advanced-options section, so it
-  // renders bare (no surface/heading) to sit naturally under that shell.
+  // "essential" and "advanced" sit in a FieldSection that already titles them,
+  // so they render bare; "all" carries its own title for callers that show the
+  // whole block in one place.
   if (variant === "advanced") {
     return <div className="space-y-4">{advancedFields}</div>;
   }
+  if (variant === "essential") {
+    return categoryFields;
+  }
 
   return (
-    <div className="korvin-dialog-surface p-4 space-y-4">
-      <div>
-        <p className="text-sm font-medium">{t("Manual template details")}</p>
-        <p className="text-sm text-muted-foreground">
+    <div className="space-y-4">
+      <div className="space-y-0.5">
+        <p className="text-[0.8125rem] font-medium text-foreground">{t("Manual template details")}</p>
+        <FieldHint>
           {t("Provide the AADE category information for this manual entry.")}
-        </p>
+        </FieldHint>
       </div>
-      {showEssential ? categoryFields : null}
-      {showAdvanced ? advancedFields : null}
+      {categoryFields}
+      {advancedFields}
     </div>
   );
 }

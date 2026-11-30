@@ -87,7 +87,7 @@ const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
 
   return (
     <div className="space-y-4">
-      <div className="korvin-dialog-surface p-4 text-center">
+      <div className="py-2 text-center">
         <div className="text-sm text-muted-foreground">
           {t("Total purchase value")}
         </div>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
-import { FolderOpen, Loader2, RotateCcw, Save } from "@/components/ui/phosphor-icons";
+import { FolderOpen, RotateCcw, Save } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate } from "@/lib/formats";
@@ -80,12 +80,14 @@ function BackupSettings({ api }: { api: KorvinDesktop }) {
       )}
       actions={
         <Button
+          variant="outline"
           size="settings-action"
           onClick={() => void backUpNow()}
-          disabled={busy !== null || !status?.folder}
+          disabled={busy === "folder" || !status?.folder}
+          loading={busy === "backup"}
         >
           <SettingsButtonContent
-            icon={busy === "backup" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            icon={<Save className="h-4 w-4" />}
             label={t("Back up now")}
             showLabelOnMobile
           />
@@ -103,7 +105,7 @@ function BackupSettings({ api }: { api: KorvinDesktop }) {
             )
           }
         >
-          <Button variant="outline" onClick={() => void chooseFolder()} disabled={busy !== null}>
+          <Button variant="outline" onClick={() => void chooseFolder()} disabled={busy === "backup"} loading={busy === "folder"}>
             <FolderOpen className="h-4 w-4" />
             {status?.folder ? t("Change folder") : t("Choose folder")}
           </Button>

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -9,10 +9,11 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
 } from "@tanstack/react-table";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import {
@@ -38,24 +39,12 @@ import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { PurchaseOrderActionsDialog } from "@/components/purchase-orders/PurchaseOrderActionsDialog";
 import { PurchaseOrderDetailDialog } from "@/components/purchase-orders/PurchaseOrderDetailDialog";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-
-import {
-  Eye,
-  Pencil,
-  FlowArrow,
-  Trash2,
-  X,
-} from "@/components/ui/phosphor-icons";
-import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+  PO_STATUS_LABELS,
+  PurchaseOrderStatusBadge,
+  purchaseOrderStatusLabel,
+} from "@/components/purchase-orders/purchase-order-ui";
+import { MoreHorizontal, PackageCheck, Pencil } from "@/components/ui/phosphor-icons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -78,35 +67,14 @@ interface PurchaseOrdersTableProps {
   onEdit: (order: PurchaseOrder) => void;
   onReceive: (order: PurchaseOrder) => void;
   onUpdate: () => void;
+  /** The first load is running: skeleton rows under the real header. */
+  loading?: boolean;
+  /** The load failed and there is nothing to show. */
+  error?: ReactNode;
+  onRetry?: () => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
 }
-
-const STATUS_STYLES: Record<
-  PurchaseOrderStatus,
-  {
-    variant: "default" | "secondary" | "outline" | "destructive";
-    className?: string;
-  }
-> = {
-  draft: { variant: "outline", className: "text-muted-foreground" },
-  pending: { variant: "secondary" },
-  approved: { variant: "default" },
-  ordered: { variant: "default" },
-  partial: { variant: "secondary" },
-  received: { variant: "default" },
-  cancelled: { variant: "destructive" },
-  closed: { variant: "outline", className: "text-muted-foreground" },
-};
-
-const STATUS_LABELS: Record<PurchaseOrderStatus, string> = {
-  draft: "Draft",
-  pending: "Pending",
-  approved: "Approved",
-  ordered: "Ordered",
-  partial: "Partial",
-  received: "Received",
-  cancelled: "Cancelled",
-  closed: "Closed",
-};
 
 // Valid manual status transitions surfaced in the inline status dropdown.
 // `partial` and `received` are intentionally NOT exposed here — those are owned
@@ -152,8 +120,9 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
           {t("Couldn't load data")}
         </div>
       ) : isPending && items.length === 0 ? (
-        <div className="px-4 py-5 text-sm text-muted-foreground">
-          {t("Loading…")}
+        <div aria-busy="true" className="space-y-2 px-4 py-4">
+          <Skeleton className="h-3 w-56" />
+          <Skeleton className="h-3 w-40" />
         </div>
       ) : items.length === 0 ? (
         <div className="px-4 py-5 text-sm text-muted-foreground">
@@ -240,12 +209,19 @@ const PurchaseOrdersTable = ({
   onEdit,
   onReceive,
   onUpdate,
+  loading,
+  error,
+  onRetry,
+  filterRequest,
 }: PurchaseOrdersTableProps) => {
   const { toast } = useToast();
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(
     null,
   );
+  // The order being deleted or cancelled steps back at once (DataTable's
+  // pending rows) until the list is read again; a refusal brings it back.
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  useEffect(() => setRemovingId(null), [orders]);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [actionsId, setActionsId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -261,14 +237,18 @@ const PurchaseOrdersTable = ({
     [actionsId, orders],
   );
 
+  // Asking to delete or cancel closes our dialogs first so the confirmation isn't stacked.
   const handleDeleteClick = (order: PurchaseOrder) => {
+    setDetailId(null);
+    setActionsId(null);
     setDeletingOrder(order);
-    setDeleteDialogOpen(true);
   };
 
   const handleConfirmDelete = async () => {
     if (!deletingOrder) return;
 
+    setRemovingId(deletingOrder.id);
+    setDeletingOrder(null);
     try {
       await measureAsync("purchase-orders.delete", () =>
         deletePurchaseOrder(deletingOrder.id),
@@ -283,14 +263,12 @@ const PurchaseOrdersTable = ({
       onUpdate();
     } catch (error) {
       console.error("Error deleting purchase order:", error);
+      setRemovingId(null);
       toast({
         title: t("Couldn't delete"),
         description: t("Failed to delete purchase order. Please try again."),
         variant: "destructive",
       });
-    } finally {
-      setDeleteDialogOpen(false);
-      setDeletingOrder(null);
     }
   };
 
@@ -371,7 +349,7 @@ const PurchaseOrdersTable = ({
   };
 
   // Valid status transitions surfaced in the Actions dialog — `cancelled` is
-  // excluded because cancelling lives on the row's delete/cancel control.
+  // excluded because cancelling is the dialog's own, confirmed, last option.
   const availableStatusesFor = (
     order: PurchaseOrder | null,
   ): PurchaseOrderStatus[] =>
@@ -412,7 +390,7 @@ const PurchaseOrdersTable = ({
           <DataTableColumnHeader column={column} label={t("Order #")} />
         ),
         cell: ({ row }) => (
-          <DataTableCodeText className="text-foreground">
+          <DataTableCodeText className="text-foreground" data-row-primary>
             {row.original.id}
           </DataTableCodeText>
         ),
@@ -517,15 +495,10 @@ const PurchaseOrdersTable = ({
         cell: ({ row }) => {
           const order = row.original;
           return (
-            <span className="inline-flex items-center gap-1">
-              <Badge
-                variant={STATUS_STYLES[order.status].variant}
-                className={STATUS_STYLES[order.status].className}
-              >
-                {t(STATUS_LABELS[order.status])}
-              </Badge>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <PurchaseOrderStatusBadge status={order.status} />
               {needsApproval(order) ? (
-                <Badge variant="destructive">{t("Needs approval")}</Badge>
+                <Badge variant="warning">{t("Needs approval")}</Badge>
               ) : null}
             </span>
           );
@@ -534,10 +507,10 @@ const PurchaseOrdersTable = ({
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: (Object.keys(STATUS_LABELS) as PurchaseOrderStatus[]).map(
+          options: (Object.keys(PO_STATUS_LABELS) as PurchaseOrderStatus[]).map(
             (status) => ({
               value: status,
-              label: t(STATUS_LABELS[status]),
+              label: purchaseOrderStatusLabel(status),
             }),
           ),
         },
@@ -547,55 +520,39 @@ const PurchaseOrdersTable = ({
         header: () => <span className="sr-only">{t("Actions")}</span>,
         cell: ({ row }) => {
           const order = row.original;
+          // Three at most: the frequent one (receiving), editing, and the
+          // dialog that holds every other step. A click on the row views it.
           return (
-            <div
-              className="flex items-center justify-end gap-1"
-              onClick={(event) => event.stopPropagation()}
-            >
+            <DataTableRowActions onClick={(event) => event.stopPropagation()}>
               <DataTableIconActionButton
-                aria-label={t("View order")}
-                title={t("View")}
-                onClick={() => setDetailId(order.id)}
+                aria-label={t("Receive items")}
+                disabled={!canReceive(order)}
+                onClick={() => openReceive(order)}
               >
-                <Eye className="h-4 w-4" />
+                <PackageCheck className="h-4 w-4" />
               </DataTableIconActionButton>
-              <>
-                <DataTableIconActionButton
-                  aria-label={t("Order actions")}
-                  title={t("Actions")}
-                  onClick={() => setActionsId(order.id)}
-                >
-                  <FlowArrow className="h-4 w-4" />
-                </DataTableIconActionButton>
-                <DataTableIconActionButton
-                  aria-label={t("Edit")}
-                  title={t("Edit")}
-                  disabled={!canEdit(order)}
-                  onClick={() => onEdit(order)}
-                >
-                  <Pencil className="h-4 w-4" />
-                </DataTableIconActionButton>
-                <DataTableIconActionButton
-                  tone="danger"
-                  aria-label={
-                    order.status === "draft" ? t("Delete") : t("Cancel")
-                  }
-                  title={order.status === "draft" ? t("Delete") : t("Cancel")}
-                  disabled={!canDelete(order)}
-                  onClick={() => handleDeleteClick(order)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </DataTableIconActionButton>
-              </>
-            </div>
+              <DataTableIconActionButton
+                aria-label={t("Edit")}
+                disabled={!canEdit(order)}
+                onClick={() => onEdit(order)}
+              >
+                <Pencil className="h-4 w-4" />
+              </DataTableIconActionButton>
+              <DataTableIconActionButton
+                aria-label={t("More actions")}
+                onClick={() => setActionsId(order.id)}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </DataTableIconActionButton>
+            </DataTableRowActions>
           );
         },
         enableSorting: false,
         enableHiding: false,
-        size: 176,
+        size: 112,
       },
     ],
-    [approvalThreshold, onEdit, suppliers],
+    [approvalThreshold, onEdit, onReceive, suppliers],
   );
 
   const table = useReactTable({
@@ -619,25 +576,22 @@ const PurchaseOrdersTable = ({
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (orders.length === 0) {
-    return (
-      <DataTableZeroState
-        icon={
-          <StaticModuleIcon module="suppliers-orders" className="h-10 w-10" />
-        }
-        title={t("No purchase orders yet")}
-        description={t(
-          "Create your first purchase order to track incoming stock and supplier commitments.",
-        )}
-      />
-    );
-  }
+  const pendingRowIds = useMemo(
+    () => new Set([removingId, busyId].filter((id): id is string => id !== null)),
+    [removingId, busyId],
+  );
+  const deletingDraft = deletingOrder?.status === "draft";
 
   return (
     <>
       <DataTable
-        table={table}
+        table={table} filterRequest={filterRequest}
+        wide
         summaryLabel={t("orders")}
+        loading={loading}
+        error={error}
+        onRetry={onRetry}
+        pendingRowIds={pendingRowIds}
         onRowClick={(order) => setDetailId(order.id)}
         renderExpandedRow={(order) => <PurchaseOrderItemsTable order={order} />}
       >
@@ -652,9 +606,11 @@ const PurchaseOrdersTable = ({
         availableStatuses={availableStatusesFor(detailOrder)}
         canApprove={detailOrder ? needsApproval(detailOrder) : false}
         canReceive={detailOrder ? canReceive(detailOrder) : false}
+        canDelete={detailOrder ? canDelete(detailOrder) : false}
         onStatusChange={handleStatusChange}
         onApprove={handleApprove}
         onReceive={openReceive}
+        onDelete={handleDeleteClick}
       />
 
       <PurchaseOrderActionsDialog
@@ -665,44 +621,26 @@ const PurchaseOrdersTable = ({
         availableStatuses={availableStatusesFor(actionsOrder)}
         canApprove={actionsOrder ? needsApproval(actionsOrder) : false}
         canReceive={actionsOrder ? canReceive(actionsOrder) : false}
+        canDelete={actionsOrder ? canDelete(actionsOrder) : false}
         onStatusChange={handleStatusChange}
         onApprove={handleApprove}
         onReceive={openReceive}
+        onDelete={handleDeleteClick}
       />
 
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {deletingOrder?.status === "draft"
-                ? t("Delete Purchase Order?")
-                : t("Cancel Purchase Order?")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {deletingOrder?.status === "draft"
-                ? t(
-                    "This will permanently delete the draft order. This action cannot be undone.",
-                  )
-                : t(
-                    "This will cancel the purchase order. The order will be marked as cancelled but not deleted.",
-                  )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <X className="h-4 w-4" />
-              {t("Cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDelete}>
-              <Trash2 className="h-4 w-4" />
-              {deletingOrder?.status === "draft"
-                ? t("Delete")
-                : t("Cancel Order")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteConfirmDialog
+        open={deletingOrder !== null}
+        title={deletingDraft ? t("Delete Purchase Order?") : t("Cancel Purchase Order?")}
+        description={
+          deletingDraft
+            ? t("This will permanently delete the draft order. This action cannot be undone.")
+            : t("This will cancel the purchase order. The order will be marked as cancelled but not deleted.")
+        }
+        itemName={deletingOrder?.id}
+        confirmButtonText={deletingDraft ? t("Delete") : t("Cancel Order")}
+        onCancel={() => setDeletingOrder(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </>
   );
 };

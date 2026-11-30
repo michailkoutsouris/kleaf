@@ -39,7 +39,6 @@ vi.mock("@/components/ui/value-line-bar-chart", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: { "suppliers-orders": "none" },
   ServicePageShell: ({ title, children, showFatalError, fatalErrorTitle }: { title?: ReactNode; children?: ReactNode; showFatalError?: boolean; fatalErrorTitle?: ReactNode }) => (
     <div>
       <h1>{title}</h1>
@@ -51,7 +50,7 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 
 vi.mock("@/components/suppliers/SupplierDialog", () => ({ default: () => null }));
 vi.mock("@/components/suppliers/SupplierOrderHistoryDialog", () => ({
-  SupplierOrderHistoryDialog: () => null,
+  SupplierOrdersTable: () => null,
 }));
 
 import SupplierDetailPage from "@/pages/services/SupplierDetailPage";

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
 } from "@/components/ui/dialog";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldLabel, FieldWarning } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldWarning } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -16,15 +16,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { TabsTrigger } from "@/components/ui/tabs";
-import { Info, Phone, SlidersHorizontal, X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { X, Save, Plus } from "@/components/ui/phosphor-icons";
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
 import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { taxIdWarning } from "@/lib/tax-id-warning";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
@@ -79,8 +77,10 @@ const CustomerDialog = ({
   // "" leaves each catalog item's own tax group; a group (an exempt one, say) overrides it.
   const [taxGroupId, setTaxGroupId] = useState("");
   const [priceLists, setPriceLists] = useState<PriceListRecord[]>([]);
+  // Shown under the field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<{ fullName?: string; email?: string }>({});
+  const formRef = useRef<HTMLFormElement>(null);
 
-  // Reset form when dialog opens/closes or customer changes
   // Price lists are an optional assignment — load them when the dialog opens
   // (imperative read; the dialog is also rendered without an AuthProvider in tests).
   useEffect(() => {
@@ -96,8 +96,14 @@ const CustomerDialog = ({
     };
   }, [open]);
 
-  useEffect(() => {
+  // The form is filled while rendering, not in an effect, so each field mounts
+  // with the customer's value: the phone field writes a calling code into an
+  // empty value as it mounts, which an effect's later fill would lose to.
+  const [filledFor, setFilledFor] = useState<{ open: boolean; customer?: Customer }>({ open: false });
+  if (filledFor.open !== open || filledFor.customer !== customer) {
+    setFilledFor({ open, customer });
     if (open) {
+      setErrors({});
       if (customer) {
         // Editing existing customer
         setCustomerType(customer.customer_type);
@@ -138,7 +144,7 @@ const CustomerDialog = ({
         setTaxGroupId("");
       }
     }
-  }, [open, customer]);
+  }
 
   const taxIdHint = taxIdWarning(country, taxId);
 
@@ -147,6 +153,16 @@ const CustomerDialog = ({
     markLocalFirstTiming("CustomerDialog submit start", {
       mode: customer ? "edit" : "create",
     });
+
+    const refused = {
+      fullName: fullName.trim() ? undefined : t("Customer name is required"),
+      email: !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? undefined : t("Invalid email format"),
+    };
+    setErrors(refused);
+    if (refused.fullName || refused.email) {
+      formRef.current?.querySelector<HTMLElement>(refused.fullName ? "#fullName" : "#email")?.focus();
+      return;
+    }
 
     const validation = validateInput(customerSchema, {
       customer_type: customerType,
@@ -237,29 +253,15 @@ const CustomerDialog = ({
       onOpenChange={onClose}
     >
       <FormDialogShell
-        module="customers"
         contentClassName="max-w-3xl"
         title={customer ? t("Edit Customer") : t("Add Customer")}
       >
-        <form onSubmit={handleSubmit}>
+        {/* noValidate: the fields report their own errors, in the interface language. */}
+        <form ref={formRef} onSubmit={handleSubmit} noValidate>
           {externalChange && <ExternalChangeBanner />}
-          <TabbedFormShell
-            defaultValue="basic"
-            listClassName="grid w-full flex-shrink-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-            triggers={
-              <>
-                <TabsTrigger value="basic"><Info />{t("Basic Info")}</TabsTrigger>
-                <TabsTrigger value="contact"><Phone />{t("Contact Details")}</TabsTrigger>
-                <TabsTrigger value="preferences"><SlidersHorizontal />{t("Preferences")}</TabsTrigger>
-              </>
-            }
-          >
-            {/* Basic Info Tab */}
-            <TabbedFormContent
-              value="basic"
-              className="space-y-4"
-            >
-              {/* Customer Type */}
+
+          <FieldSection title={t("Basic Info")}>
+            <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel>{t("Customer Type")}</FieldLabel>
                 <Select
@@ -280,7 +282,6 @@ const CustomerDialog = ({
                 </Select>
               </Field>
 
-              {/* Full Name */}
               <Field>
                 <FieldLabel htmlFor="fullName">
                   {t("Full Name")} <span className="korvin-dialog-required">*</span>
@@ -288,75 +289,80 @@ const CustomerDialog = ({
                 <Input
                   id="fullName"
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (errors.fullName) setErrors((current) => ({ ...current, fullName: undefined }));
+                  }}
                   placeholder={t("Enter customer name")}
                   maxLength={200}
-                  required
+                  aria-required="true"
+                  aria-invalid={errors.fullName ? true : undefined}
+                  aria-describedby={errors.fullName ? "fullName-error" : undefined}
+                />
+                {errors.fullName && <FieldError id="fullName-error">{errors.fullName}</FieldError>}
+              </Field>
+            </div>
+
+            {customerType === "business" && (
+              <Field>
+                <FieldLabel htmlFor="companyName">{t("Company Name")}</FieldLabel>
+                <Input
+                  id="companyName"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder={t("Enter company name")}
+                  maxLength={200}
                 />
               </Field>
+            )}
 
-              {/* Company Name (for business) */}
-              {customerType === "business" && (
-                <Field>
-                  <FieldLabel htmlFor="companyName">{t("Company Name")}</FieldLabel>
-                  <Input
-                    id="companyName"
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder={t("Enter company name")}
-                    maxLength={200}
-                  />
-                </Field>
-              )}
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
+                <Input
+                  id="taxId"
+                  value={taxId}
+                  onChange={(e) => setTaxId(e.target.value)}
+                  placeholder={t("Enter tax ID")}
+                  maxLength={30}
+                  aria-describedby={taxIdHint ? "taxId-warning" : undefined}
+                />
+                {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
+              </Field>
 
-              {/* Tax ID */}
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
-                  <Input
-                    id="taxId"
-                    value={taxId}
-                    onChange={(e) => setTaxId(e.target.value)}
-                    placeholder={t("Enter tax ID")}
-                    maxLength={30}
-                    aria-describedby={taxIdHint ? "taxId-warning" : undefined}
-                  />
-                  {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
-                </Field>
+              <Field>
+                <FieldLabel htmlFor="taxOffice">{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
+                <Input
+                  id="taxOffice"
+                  value={taxOffice}
+                  onChange={(e) => setTaxOffice(e.target.value)}
+                  placeholder={t("Enter tax office")}
+                  maxLength={100}
+                />
+              </Field>
+            </div>
+          </FieldSection>
 
-                {/* Tax Office */}
-                <Field>
-                  <FieldLabel htmlFor="taxOffice">{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
-                  <Input
-                    id="taxOffice"
-                    value={taxOffice}
-                    onChange={(e) => setTaxOffice(e.target.value)}
-                    placeholder={t("Enter tax office")}
-                    maxLength={100}
-                  />
-                </Field>
-              </div>
-            </TabbedFormContent>
-
-            {/* Contact Details Tab */}
-            <TabbedFormContent
-              value="contact"
-              className="space-y-4"
-            >
-              {/* Email */}
+          <FieldSection title={t("Contact Details")}>
+            <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="email">{t("Email")}</FieldLabel>
                 <Input
                   id="email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+                  }}
                   placeholder={t("Enter email address")}
                   maxLength={255}
+                  aria-invalid={errors.email ? true : undefined}
+                  aria-describedby={errors.email ? "email-error" : undefined}
                 />
+                {errors.email && <FieldError id="email-error">{errors.email}</FieldError>}
               </Field>
 
-              {/* Phone */}
               <Field>
                 <FieldLabel htmlFor="phone">{t("Phone")}</FieldLabel>
                 <PhoneInput
@@ -370,120 +376,114 @@ const CustomerDialog = ({
                   })}
                 />
               </Field>
+            </div>
 
-              <AddressFields
-                idPrefix="customer"
-                value={{ address, city, postalCode, country }}
-                onChange={(patch) => {
-                  if (patch.address !== undefined) setAddress(patch.address);
-                  if (patch.city !== undefined) setCity(patch.city);
-                  if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
-                  if (patch.country !== undefined) setCountry(patch.country || businessCountryAlpha3());
-                }}
-                countryRequired
-              />
-            </TabbedFormContent>
+            <AddressFields
+              idPrefix="customer"
+              value={{ address, city, postalCode, country }}
+              onChange={(patch) => {
+                if (patch.address !== undefined) setAddress(patch.address);
+                if (patch.city !== undefined) setCity(patch.city);
+                if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+                if (patch.country !== undefined) setCountry(patch.country || businessCountryAlpha3());
+              }}
+              countryRequired
+            />
+          </FieldSection>
 
-            {/* Preferences Tab */}
-            <TabbedFormContent
-              value="preferences"
-              className="space-y-4"
-            >
-              {/* Preferred Contact Method + Marketing Consent */}
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field>
-                  <FieldLabel>{t("Preferred Contact Method")}</FieldLabel>
-                  <Select
-                    value={preferredContact}
-                    onValueChange={(value: "email" | "phone" | "sms") =>
-                      setPreferredContact(value)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="email">{t("Email")}</SelectItem>
-                      <SelectItem value="phone">{t("Phone")}</SelectItem>
-                      <SelectItem value="sms">{t("SMS")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                <Field className="flex items-center justify-between space-x-2 md:self-end md:pb-1">
-                  <FieldLabel
-                    htmlFor="marketingConsent"
-                    className="cursor-pointer"
-                  >
-                    {t("Marketing Consent")}
-                  </FieldLabel>
-                  <Switch
-                    id="marketingConsent"
-                    checked={marketingConsent}
-                    onCheckedChange={setMarketingConsent}
-                  />
-                </Field>
-              </div>
-
-              {/* Pricing & credit */}
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="priceListId">{t("Price list")}</FieldLabel>
-                  <Select
-                    value={priceListId || "__none__"}
-                    onValueChange={(v) => setPriceListId(v === "__none__" ? "" : v)}
-                  >
-                    <SelectTrigger id="priceListId">
-                      <SelectValue placeholder={t("Default prices")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__none__">{t("Default prices")}</SelectItem>
-                      {priceLists.map((l) => (
-                        <SelectItem key={l.id} value={l.id}>
-                          {l.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="creditLimit">{t("Credit limit")}</FieldLabel>
-                  <MoneyInput
-                    id="creditLimit"
-                    inputMode="decimal"
-                    value={creditLimit}
-                    onChange={(e) => setCreditLimit(e.target.value)}
-                    placeholder={t("No limit")}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="customerTaxGroupId">{t("Tax group")}</FieldLabel>
-                  <TaxGroupSelect
-                    id="customerTaxGroupId"
-                    value={taxGroupId}
-                    onChange={setTaxGroupId}
-                    inheritLabel={t("Each item's own tax group")}
-                  />
-                </Field>
-              </div>
-
-              {/* Notes */}
+          <FieldSection title={t("Pricing")}>
+            <div className="grid gap-4 md:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
-                <Textarea
-                  id="notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder={t(
-                    "Enter any additional notes about this customer"
-                  )}
-                  maxLength={2000}
-                  rows={5}
+                <FieldLabel htmlFor="priceListId">{t("Price list")}</FieldLabel>
+                <Select
+                  value={priceListId || "__none__"}
+                  onValueChange={(v) => setPriceListId(v === "__none__" ? "" : v)}
+                >
+                  <SelectTrigger id="priceListId">
+                    <SelectValue placeholder={t("Default prices")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">{t("Default prices")}</SelectItem>
+                    {priceLists.map((l) => (
+                      <SelectItem key={l.id} value={l.id}>
+                        {l.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="creditLimit">{t("Credit limit")}</FieldLabel>
+                <MoneyInput
+                  id="creditLimit"
+                  inputMode="decimal"
+                  value={creditLimit}
+                  onChange={(e) => setCreditLimit(e.target.value)}
+                  placeholder={t("No limit")}
                 />
               </Field>
-            </TabbedFormContent>
+              <Field>
+                <FieldLabel htmlFor="customerTaxGroupId">{t("Tax group")}</FieldLabel>
+                <TaxGroupSelect
+                  id="customerTaxGroupId"
+                  value={taxGroupId}
+                  onChange={setTaxGroupId}
+                  inheritLabel={t("Each item's own tax group")}
+                />
+              </Field>
+            </div>
+          </FieldSection>
 
-          </TabbedFormShell>
+          <FieldSection title={t("Preferences")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel>{t("Preferred Contact Method")}</FieldLabel>
+                <Select
+                  value={preferredContact}
+                  onValueChange={(value: "email" | "phone" | "sms") =>
+                    setPreferredContact(value)
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="email">{t("Email")}</SelectItem>
+                    <SelectItem value="phone">{t("Phone")}</SelectItem>
+                    <SelectItem value="sms">{t("SMS")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              <Field className="flex-row items-center justify-between gap-3 rounded-md border border-border px-3 md:mt-[1.4375rem] md:h-[var(--control-h)]">
+                <FieldLabel
+                  htmlFor="marketingConsent"
+                  className="cursor-pointer"
+                >
+                  {t("Marketing Consent")}
+                </FieldLabel>
+                <Switch
+                  id="marketingConsent"
+                  checked={marketingConsent}
+                  onCheckedChange={setMarketingConsent}
+                />
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+              <Textarea
+                id="notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={t(
+                  "Enter any additional notes about this customer"
+                )}
+                maxLength={2000}
+                rows={3}
+              />
+            </Field>
+          </FieldSection>
 
           <FormDialogFooter>
             <Button
@@ -495,16 +495,10 @@ const CustomerDialog = ({
               <X />
               {t("Cancel")}
             </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-            >
+            {/* While it saves the button keeps its label and width; only its icon turns into the spinner. */}
+            <Button type="submit" loading={isSubmitting}>
               {customer ? <Save /> : <Plus />}
-              {isSubmitting
-                ? t("Saving...")
-                : customer
-                ? t("Update Customer")
-                : t("Add Customer")}
+              {customer ? t("Update Customer") : t("Add Customer")}
             </Button>
           </FormDialogFooter>
         </form>

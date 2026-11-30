@@ -26,9 +26,13 @@ const ACTION_TONE_CLASSES: Record<
   NonNullable<DataTableIconActionButtonProps["tone"]>,
   string
 > = {
-  default: "korvin-icon-action",
-  danger: "korvin-icon-action-danger",
-  accent: "korvin-icon-action-accent",
+  // Row actions rest quiet and take their colour under the pointer or on focus,
+  // so a table of them does not shout. (Utilities, so they win over the ghost
+  // button's own text colour.)
+  default: "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
+  danger:
+    "text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive",
+  accent: "text-primary hover:bg-primary/10 hover:text-primary",
 };
 
 const DataTableActionsHead = ({ className }: DataTableActionsHeadProps) => {
@@ -74,6 +78,22 @@ const DataTableActionsGroup = React.forwardRef<
 ));
 DataTableActionsGroup.displayName = "DataTableActionsGroup";
 
+/**
+ * A row's action buttons in a kit table's pinned "actions" column: at the
+ * cell's trailing edge, close enough that three fit a 112px column.
+ */
+const DataTableRowActions = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn("flex items-center justify-end gap-0.5", className)}
+    {...props}
+  />
+));
+DataTableRowActions.displayName = "DataTableRowActions";
+
 const DEFAULT_ACTIONS_CONTENT_CLASS = "inline-flex items-center justify-end gap-1";
 
 const DataTableActionsCell = ({
@@ -116,4 +136,5 @@ export {
   DataTableActionsGroup,
   DataTableActionsHead,
   DataTableIconActionButton,
+  DataTableRowActions,
 };

@@ -1,17 +1,13 @@
 import * as React from "react";
-import type { DateRange } from "react-day-picker";
+import { addToRange, type DateRange } from "react-day-picker";
 
 import { CalendarIcon } from "@/components/ui/phosphor-icons";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar, CalendarFooter, CalendarPopoverContent } from "@/components/ui/calendar";
 import type { CalendarProps } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { formatDate } from "@/lib/formats";
-import { cn } from "@/lib/utils";
+import { FieldTrigger } from "@/components/ui/field-trigger";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { businessTodayDate, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
 /** Value shape — "YYYY-MM-DD" strings so callers can store/serialize directly. */
@@ -48,6 +44,8 @@ export function DateRangePicker({
   align = "start",
 }: DateRangePickerProps) {
   const [open, setOpen] = React.useState(false);
+  // The first month shown; undefined until Today moves it, so it opens on the range's start.
+  const [month, setMonth] = React.useState<Date | undefined>();
 
   const hasValue = Boolean(value.from || value.to);
   const selected: DateRange | undefined = hasValue
@@ -57,41 +55,52 @@ export function DateRangePicker({
   const part = (s?: string) => (s ? formatDate(fromStr(s), { dateStyle: "medium" }) : "…");
   const label = hasValue ? `${part(value.from)} – ${part(value.to)}` : placeholder || t("Date range");
 
+  const emit = (range: DateRange | undefined) =>
+    onChange({ from: toStr(range?.from), to: toStr(range?.to) });
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setMonth(undefined);
+      }}
+    >
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className={cn(
-            "justify-start text-left font-normal",
-            !hasValue && "text-muted-foreground",
-            className,
-          )}
-        >
-          <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+        <FieldTrigger icon={CalendarIcon} placeholder={!hasValue} className={className}>
           <span className="truncate">{label}</span>
-        </Button>
+        </FieldTrigger>
       </PopoverTrigger>
-      <PopoverContent className="w-auto overflow-hidden p-0" align={align}>
+      <CalendarPopoverContent align={align}>
         <Calendar
           {...({
             mode: "range",
             numberOfMonths: 2,
             showOutsideDays: false,
             selected,
-            onSelect: (range: DateRange | undefined) =>
-              onChange({ from: toStr(range?.from), to: toStr(range?.to) }),
+            onSelect: emit,
             defaultMonth: selected?.from,
+            month,
+            onMonthChange: setMonth,
           } as CalendarProps)}
         />
-        {hasValue ? (
-          <div className="border-t p-2">
+        <CalendarFooter
+          onToday={() => {
+            // Today does what a click on today's day does (starts the range, or ends it),
+            // and the pair of months turns so today is in the second one.
+            const today = businessTodayDate();
+            // A range with only an end is treated as started there; a click that would clear
+            // the range (today to today already) keeps it on today instead.
+            const base = selected && !selected.from ? { from: selected.to, to: undefined } : selected;
+            emit(addToRange(today, base) ?? { from: today, to: today });
+            setMonth(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+          }}
+        >
+          {hasValue ? (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="w-full"
               onClick={() => {
                 onChange({});
                 setOpen(false);
@@ -99,9 +108,9 @@ export function DateRangePicker({
             >
               {t("Clear")}
             </Button>
-          </div>
-        ) : null}
-      </PopoverContent>
+          ) : null}
+        </CalendarFooter>
+      </CalendarPopoverContent>
     </Popover>
   );
 }

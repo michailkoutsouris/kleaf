@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/dialog";
 import { useInSidecarLayout } from "@/components/ui/dialog-sidecar";
 import { Separator } from "@/components/ui/separator";
-import type { OperationModuleId } from "@/lib/operation-modules";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -27,11 +26,6 @@ interface FormDialogShellProps {
   headerClassName?: string;
   bodyClassName?: string;
   scrollBody?: boolean;
-  /** Operation module whose icon (tinted with that page's gradient accent) is
-   *  shown beside the title. */
-  module?: OperationModuleId;
-  /** Explicit title icon when no `module` maps (e.g. settings dialogs). */
-  titleIcon?: ReactNode;
   /** Allow closing by clicking outside / pressing Escape. Add/edit forms keep
    *  this false so the only way out is the Cancel/Close button (avoids losing a
    *  half-filled form to a stray click). */
@@ -236,7 +230,7 @@ const useDialogKeyFallback = (
 
 // ── Footer key hints ────────────────────────────────────────────────────────
 const KEY_HINT_CLASS =
-  "pointer-events-none -my-1 hidden h-[1.15rem] min-w-[1.15rem] select-none items-center justify-center rounded border border-current/30 px-1 font-body text-[0.65rem] font-medium leading-none opacity-60 sm:inline-flex";
+  "pointer-events-none -my-1 hidden h-[1.15rem] min-w-[1.15rem] select-none items-center justify-center rounded border border-current/30 px-1 font-body text-[0.65rem] font-medium leading-none opacity-75 sm:inline-flex";
 
 const DialogKeyHint = ({ children }: { children: ReactNode }) => (
   <kbd aria-hidden="true" className={KEY_HINT_CLASS}>
@@ -293,13 +287,18 @@ const markFooterButton = (
 const enhanceFooterChildren = (children: ReactNode): ReactNode => {
   const items = React.Children.toArray(children);
   let cancelIndex = -1;
+  let outlineIndex = -1;
   let submitIndex = -1;
   items.forEach((child, index) => {
     if (!React.isValidElement(child)) return;
     const el = child as FooterChild;
     if (cancelIndex === -1 && isCancelLike(el)) cancelIndex = index;
+    if (outlineIndex === -1 && (el.type === DialogClose || el.props.variant === "outline")) outlineIndex = index;
     if (isPrimaryLike(el)) submitIndex = index; // last primary action wins
   });
+  // Cancel is the outline button when there is one: a ghost button before it is
+  // the footer's leading destructive action (Delete), which Escape must not press.
+  if (outlineIndex !== -1) cancelIndex = outlineIndex;
 
   if (cancelIndex === -1 && submitIndex === -1) return children;
 
@@ -348,8 +347,8 @@ const FormDialogShell = ({
     <>
       {title ? (
         <>
-          <DialogHeader className={cn("text-center", headerClassName)}>
-            <DialogTitle className="text-xl font-semibold tracking-[-0.01em]">
+          <DialogHeader className={headerClassName}>
+            <DialogTitle>
               {title}
             </DialogTitle>
             {description ? (
@@ -399,7 +398,7 @@ const FormDialogShell = ({
           // behaviour) — the `-2rem`/`-3rem` accounts for the host overlay's
           // p-4/sm:p-6 padding (which gives the shadow room) so the card + its
           // padding still fit the screen without a second, page-level scrollbar.
-          "korvin-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden overscroll-contain rounded-lg border border-border-strong/80 bg-card p-4 text-foreground shadow-xl w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)]",
+          "korvin-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden outline-none overscroll-contain rounded-xl border border-border bg-card p-5 text-foreground shadow-xl w-[calc(100vw-2rem)] max-h-[calc(100dvh_-_2rem_-_var(--sidecar-strip-h,0px))] sm:max-h-[calc(100dvh_-_3rem_-_var(--sidecar-strip-h,0px))]",
           // Each dialog keeps its ORIGINAL size (its own contentClassName) even
           // as a sidecar pane. When a second pane opens beside it and the two
           // don't fit, the host overlay scrolls horizontally (desktop); on
@@ -455,10 +454,20 @@ const FormDialogFooter = ({
   ...props
 }: HTMLAttributes<HTMLDivElement>) => {
   return (
-    // !mt-8: the universal gap above dialog actions must survive being nested
+    // !mt-6: the universal gap above dialog actions must survive being nested
     // inside a `space-y-*` wrapper (whose `> * + *` margin rule otherwise wins
     // on specificity and silently squashes it — happened in DataManagement).
-    <DialogFooter className={cn("!mt-8 flex-shrink-0", className)} {...props}>
+    // Sticky over a hairline, so a long form's actions stay in reach while it
+    // scrolls (z above the scroll body's edge fades). `data-dialog-footer`
+    // lets the scroll body hand it its bottom room (`DialogScrollBody`).
+    <DialogFooter
+      data-dialog-footer=""
+      className={cn(
+        "sticky bottom-0 z-[2] !mt-6 flex-shrink-0 border-t border-border bg-card pt-4",
+        className,
+      )}
+      {...props}
+    >
       {enhanceFooterChildren(children)}
     </DialogFooter>
   );

@@ -175,11 +175,12 @@ async function writeSampleRecords(service: LocalService, path: string, seed: num
 
   const suppliers: any[] = [];
   for (const [name, type] of [
-    ["Ανταλλακτικά Δείγμα ΑΕ", "parts"],
-    ["Λιπαντικά Φανταστικά ΕΠΕ", "parts"],
-    ["Ενέργεια Παράδειγμα ΑΕ", "utilities"],
-    ["Χαρτικά Υποθετικά ΟΕ", "supplies"],
-    ["Ακίνητα Δοκιμής ΑΕ", "rent"],
+    // Types and terms the supplier form offers (SupplierDialog's lists).
+    ["Ανταλλακτικά Δείγμα ΑΕ", "distributor"],
+    ["Λιπαντικά Φανταστικά ΕΠΕ", "wholesaler"],
+    ["Ενέργεια Παράδειγμα ΑΕ", "service_provider"],
+    ["Χαρτικά Υποθετικά ΟΕ", "wholesaler"],
+    ["Ακίνητα Δοκιμής ΑΕ", "other"],
   ] as const) {
     const contact = person();
     suppliers.push(
@@ -192,7 +193,7 @@ async function writeSampleRecords(service: LocalService, path: string, seed: num
         ...address(),
         country: "GR",
         supplierType: type,
-        paymentTerms: "30",
+        paymentTerms: "net_30",
         contacts: [{ name: `${contact.first} ${contact.last}`, role: "Πωλήσεις", email: email(contact.last), phone: phone(), isPrimary: true }],
       }),
     );

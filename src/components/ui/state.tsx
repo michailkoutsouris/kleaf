@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Loader2 } from "@/components/ui/phosphor-icons";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { Text } from "@/components/ui/typography";
@@ -7,11 +6,12 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const stateSurfaceVariants = cva(
-  "flex flex-col items-center justify-center rounded-md border border-dashed border-border bg-secondary/30 text-center",
+  // No frame of its own: an empty state sits inside the card or table it explains.
+  "flex flex-col items-center justify-center text-center",
   {
     variants: {
       density: {
-        default: "gap-3 px-6 py-10",
+        default: "gap-2 px-6 py-10",
         compact: "gap-2 px-4 py-6",
       },
     },
@@ -39,22 +39,15 @@ const EmptyState = ({
   ...props
 }: EmptyStateProps) => (
   <div className={cn(stateSurfaceVariants({ density }), className)} {...props}>
-    {icon ? <div className="text-muted-foreground">{icon}</div> : null}
-    <Text className="font-medium">{title}</Text>
-    {description ? <Text variant="muted" className="max-w-md">{description}</Text> : null}
-    {action ? <div className="pt-1">{action}</div> : null}
-  </div>
-);
-
-type LoadingStateProps = React.HTMLAttributes<HTMLDivElement> &
-  VariantProps<typeof stateSurfaceVariants> & {
-    label?: React.ReactNode;
-  };
-
-const LoadingState = ({ label = t("Loading..."), density, className, ...props }: LoadingStateProps) => (
-  <div className={cn(stateSurfaceVariants({ density }), className)} {...props}>
-    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-    <Text variant="muted">{label}</Text>
+    {icon ? (
+      <div className="mb-1 flex size-11 items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground [&_svg]:size-5">
+        {icon}
+      </div>
+    ) : null}
+    <Text className="font-semibold">{title}</Text>
+    {description ? <Text variant="muted" className="max-w-sm text-[0.8125rem]">{description}</Text> : null}
+    {/* One action or several (outline first, the primary last), side by side. */}
+    {action ? <div className="flex flex-wrap justify-center gap-2 pt-3">{action}</div> : null}
   </div>
 );
 
@@ -68,4 +61,4 @@ const StaleDataNotice = ({ className, ...props }: React.HTMLAttributes<HTMLParag
   </p>
 );
 
-export { EmptyState, LoadingState, StaleDataNotice };
+export { EmptyState, StaleDataNotice };

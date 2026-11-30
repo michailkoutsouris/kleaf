@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -14,12 +14,12 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import {
   DataTableIconActionButton,
+  DataTableRowActions,
 } from "@/components/ui/data-table-actions";
 import {
   DataTablePlaceholder,
   DataTablePrimaryText,
   DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -77,6 +77,10 @@ export default function AppointmentsTable({
   const [pendingDelete, setPendingDelete] =
     useState<ServiceAppointmentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // The row being deleted steps back at once and stays so until the list is
+  // read again without it; a refusal brings it back.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => setPendingRowIds(new Set()), [appointments]);
 
   const personnelById = useMemo(
     () => new Map(personnel.map((person) => [person.id, person])),
@@ -116,6 +120,7 @@ export default function AppointmentsTable({
     if (!pendingDelete) return;
     const isClosure = isScheduleClosure(pendingDelete.source);
     setDeleting(true);
+    setPendingRowIds(new Set([pendingDelete.publicId]));
     try {
       await deleteServiceAppointment(pendingDelete.publicId, {
         expectedVersion: pendingDelete.version,
@@ -130,6 +135,7 @@ export default function AppointmentsTable({
       });
       setPendingDelete(null);
     } catch (error) {
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete appointment"),
         description: error instanceof Error ? error.message : String(error),
@@ -183,12 +189,7 @@ export default function AppointmentsTable({
           return isScheduleClosure(appointment.source) ? (
             <DataTablePrimaryText>{t("Closure")}</DataTablePrimaryText>
           ) : appointment.customerName ? (
-            <DataTableTextStack>
-              <DataTablePrimaryText>{appointment.customerName}</DataTablePrimaryText>
-              <DataTableSecondaryText>
-                {appointment.customerPhone || appointment.customerEmail}
-              </DataTableSecondaryText>
-            </DataTableTextStack>
+            <DataTablePrimaryText>{appointment.customerName}</DataTablePrimaryText>
           ) : (
             <DataTablePlaceholder>—</DataTablePlaceholder>
           );
@@ -224,6 +225,22 @@ export default function AppointmentsTable({
           placeholder: t("Search appointments"),
         },
         enableHiding: false,
+      },
+      {
+        id: "contact",
+        accessorFn: (appointment) => appointment.customerPhone || appointment.customerEmail || "",
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} label={t("Contact")} />
+        ),
+        cell: ({ row }) => {
+          const contact = row.original.customerPhone || row.original.customerEmail;
+          return contact ? (
+            <DataTableSecondaryText>{contact}</DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder>—</DataTablePlaceholder>
+          );
+        },
+        meta: { label: t("Contact") },
       },
       {
         id: "service",
@@ -274,7 +291,7 @@ export default function AppointmentsTable({
         cell: ({ row }) => {
           const appointment = row.original;
           return isScheduleClosure(appointment.source) ? (
-            <Badge variant="secondary">{t("Closure")}</Badge>
+            <Badge variant="secondary" icon={null}>{t("Closure")}</Badge>
           ) : (
             <Select
               value={appointment.status}
@@ -283,7 +300,7 @@ export default function AppointmentsTable({
               }
               disabled={actingId === appointment.publicId}
             >
-              <SelectTrigger className="h-8 w-full max-w-[12rem]">
+              <SelectTrigger className="h-7 w-full max-w-[11rem]" aria-label={t("Status")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -310,7 +327,7 @@ export default function AppointmentsTable({
         id: "actions",
         header: () => <span className="sr-only">{t("Actions")}</span>,
         cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-1">
+          <DataTableRowActions>
             <DataTableIconActionButton
               aria-label={t("Edit")}
               onClick={() => onEdit(row.original)}
@@ -324,7 +341,7 @@ export default function AppointmentsTable({
             >
               <Trash2 className="h-4 w-4" />
             </DataTableIconActionButton>
-          </div>
+          </DataTableRowActions>
         ),
         enableSorting: false,
         enableHiding: false,
@@ -359,7 +376,17 @@ export default function AppointmentsTable({
 
   return (
     <>
-      <DataTable table={table} summaryLabel={t("appointments")}>
+      <DataTable
+        table={table}
+        wide
+        summaryLabel={t("appointments")}
+        pendingRowIds={pendingRowIds}
+        emptyContent={
+          appointments.length === 0
+            ? t("No appointments yet")
+            : undefined
+        }
+      >
         <DataTableToolbar table={table} />
       </DataTable>
 

@@ -1,33 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, AlertCircle, Users, TrendingUp, Coins, Calculator, Receipt, Upload } from "@/components/ui/phosphor-icons";
+import { Plus, Users, TrendingUp, Coins, Calculator, Download } from "@/components/ui/phosphor-icons";
 
 import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
-import { ReceivablesSection } from "@/components/reports/ReceivablesSection";
+import { ReceivablesSection, type Aging } from "@/components/reports/ReceivablesSection";
+import { SaleActionsDialog } from "@/components/reports/SaleActionsDialog";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import {
-  OPERATION_PAGE_ACCENTS,
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { MetricTile } from "@/components/ui/metric-tile";
+import { Card, CardContent } from "@/components/ui/card";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { CompareBars, DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods, type MetricView } from "@/components/ui/metric-tile";
+import { DAY_PERIODS, dailySeries, type DayPeriod, monthlySeries, periodFigures } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice } from "@/components/ui/state";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
-import { businessToday, formatNumber } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -42,7 +41,6 @@ import { saleDocumentKind } from "@/shared/business-documents";
 import { DeliveryNoteDialog } from "@/components/invoicing/DeliveryNoteDialog";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Select,
   SelectContent,
@@ -90,6 +88,10 @@ const SalesService = () => {
     sale: CustomerSaleRecord | null;
     customerName: string | null;
   }>({ open: false, sale: null, customerName: null });
+  // The sale whose rarer actions (delivery note, fiscal documents, delete) are open.
+  const [actionsFor, setActionsFor] = useState<CustomerSaleRecord | null>(null);
+  // The sale being deleted steps back in the table until the list is read again.
+  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   const [deliveryDialog, setDeliveryDialog] = useState<{
     open: boolean;
     sale: CustomerSaleRecord | null;
@@ -109,7 +111,12 @@ const SalesService = () => {
   }, []);
 
   // ── Server data (stale-while-revalidate) ────────────────────────────
-  const { data: pageData, isPending: isLoading } = useRpcQuery<{
+  const {
+    data: pageData,
+    isPending: isLoading,
+    error: pageError,
+    refetch: reloadPage,
+  } = useRpcQuery<{
     customers?: Customer[];
     sales?: CustomerSaleRecord[];
     metrics?: ReportsPageMetrics;
@@ -117,6 +124,14 @@ const SalesService = () => {
     api.pageData.getReportsPageData,
     {},
   );
+  // What customers still owe, by age: the Receivables tab and its count.
+  const {
+    data: aging,
+    isPending: agingLoading,
+    error: agingError,
+    refetch: reloadAging,
+  } = useRpcQuery<Aging>(api.receivables.getAging, {});
+  const owingCustomers = aging?.rows?.length ?? 0;
 
   const customers = pageData?.customers ?? [];
   const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);
@@ -208,16 +223,13 @@ const SalesService = () => {
     setSaleDialog({ open: false });
   }, []);
 
-  const handleDeleteSale = useCallback(
-    (sale: CustomerSaleRecord, customerName: string) => {
-      setDeleteDialog({
-        open: true,
-        sale,
-        customerName,
-      });
-    },
-    []
-  );
+  const handleDeleteSale = useCallback((sale: CustomerSaleRecord) => {
+    setDeleteDialog({
+      open: true,
+      sale,
+      customerName: sale.customerName?.trim() || null,
+    });
+  }, []);
 
   const handleSendForInvoicing = useCallback(
     (sale: CustomerSaleRecord) => {
@@ -243,6 +255,7 @@ const SalesService = () => {
     if (!deleteDialog.sale) return;
 
     setIsDeleting(true);
+    setPendingRowIds(new Set([deleteDialog.sale.id]));
     try {
       await deleteCustomerSale(deleteDialog.sale.id);
       toast({
@@ -252,6 +265,7 @@ const SalesService = () => {
       setDeleteDialog({ open: false, sale: null, customerName: null });
     } catch (error) {
       console.error("Error deleting sale:", error);
+      setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete"),
         description: t("Failed to delete sale. Please try again."),
@@ -264,20 +278,13 @@ const SalesService = () => {
 
   useSetPageActions(
     <>
+      <Button variant="outline" onClick={handleExportCsv} disabled={sales.length === 0}>
+        <Download />
+        {t("Export CSV")}
+      </Button>
       <Button onClick={handleAddSale}>
         <AnimatedAddIcon />
         {t("Record Sale")}
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-        aria-label={t("Export CSV")}
-        title={t("Export CSV")}
-        onClick={handleExportCsv}
-        disabled={sales.length === 0}
-      >
-        <Upload className="h-4 w-4" />
       </Button>
     </>
   );
@@ -309,214 +316,215 @@ const SalesService = () => {
     };
   }, [pageData?.metrics, sales]);
 
+  // The tiles' periods: each sale counts on its business date.
+  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  const tileSeries = useMemo(() => {
+    const amount = (sale: CustomerSaleRecord) => Number(sale.amount) || 0;
+    return {
+      revenue: dailySeries(sales, (sale) => sale.date, amount),
+      count: dailySeries(sales, (sale) => sale.date),
+      revenueByMonth: monthlySeries(sales, (sale) => sale.date, amount),
+      countByMonth: monthlySeries(sales, (sale) => sale.date),
+    };
+  }, [sales, businessTimeZone]);
+  const averagePeriods = Object.fromEntries(
+    DAY_PERIODS.map((period) => {
+      const revenue = periodFigures(tileSeries.revenue, period);
+      const count = periodFigures(tileSeries.count, period);
+      const average = (total: number, n: number) => (n > 0 ? total / n : 0);
+      const current = average(revenue.current, count.current);
+      const previous = average(revenue.previous, count.previous);
+      return [
+        period,
+        {
+          value: <span className="font-mono tabular-nums">{formatVatAmount(current)}</span>,
+          hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${formatVatAmount(previous)}`,
+          change: { current, previous },
+          chart: <CompareBars current={current} previous={previous} labels={[t(PERIOD_LABELS[period]), t(PREVIOUS_PERIOD_LABELS[period])]} />,
+        },
+      ];
+    }),
+  ) as Record<DayPeriod, MetricView>;
+  const [tab, setTab] = useState("ledger");
+
   const vatQuarterSwitcher = (
-    <div className="shrink-0">
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        value={String(vatQuarter)}
-        onValueChange={(v) => {
-          if (v) setVatQuarter(Number(v));
-        }}
-        className="hidden gap-0 rounded-md sm:flex"
-      >
+    <Select value={String(vatQuarter)} onValueChange={(v) => setVatQuarter(Number(v))}>
+      <SelectTrigger className="w-40" aria-label={t("Quarter")}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
         {[1, 2, 3, 4].map((quarter) => (
-          <ToggleGroupItem
-            key={quarter}
-            value={String(quarter)}
-            className="h-[var(--control-h)] rounded-none first:rounded-l-md last:rounded-r-md border-l-0 first:border-l shadow-none"
-          >
+          <SelectItem key={quarter} value={String(quarter)}>
             {t(`Quarter ${quarter}`)}
-          </ToggleGroupItem>
+          </SelectItem>
         ))}
-      </ToggleGroup>
-      <Select
-        value={String(vatQuarter)}
-        onValueChange={(v) => setVatQuarter(Number(v))}
-      >
-        <SelectTrigger className="flex w-28 sm:hidden">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {[1, 2, 3, 4].map((quarter) => (
-            <SelectItem key={quarter} value={String(quarter)}>
-              {`Q${quarter} ${vatYear}`}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+      </SelectContent>
+    </Select>
   );
 
-  const showInitialSkeleton = isLoading;
-
+  // The list recipe (DESIGN.md) on a tabbed page: the ledger is what the page
+  // opens on; what is owed and the quarter's tax are a tab away.
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.sales}
-        kicker={t("Revenue and customer transactions")}
         title={t("Sales")}
-        description={t("Monitor revenue, transaction volume, and customer purchase history in one place.")}
-        showInitialSkeleton={showInitialSkeleton}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={4}
-            metricsGridClassName="korvin-metric-grid"
-          />
-        }
+        showInitialSkeleton={isLoading}
+        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
+        showFatalError={Boolean(pageError) && !hasResolvedReportsPage}
+        onRetry={() => void reloadPage()}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
-              title={t("Customers with Sales")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {isLoading ? "-" : formatNumber(metrics.customersWithSales)}
-                </span>
-              }
-              icon={Users}
-            />
-            <MetricTile
+              variant="hero"
               title={t("Total Revenue")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {isLoading
-                    ? "-"
-                    : formatVatAmount(metrics.totalRevenue)}
-                </span>
-              }
+              periods={{
+                all: {
+                  value: <span className="font-mono tabular-nums">{formatVatAmount(metrics.totalRevenue)}</span>,
+                  hint: t("By month"),
+                  chart: <Sparkline values={tileSeries.revenueByMonth} />,
+                },
+                ...seriesPeriods(tileSeries.revenue, { format: formatVatAmount, chart: "line" }),
+              }}
               icon={Coins}
+              onSelect={() => setTab("ledger")}
             />
             <MetricTile
               title={t("Total Transactions")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {isLoading ? "-" : formatNumber(metrics.totalTransactions)}
-                </span>
-              }
+              periods={{
+                all: {
+                  value: <span className="font-mono tabular-nums">{formatNumber(metrics.totalTransactions)}</span>,
+                  hint: t("By month"),
+                  chart: <DayBars values={tileSeries.countByMonth.slice(-12)} />,
+                },
+                ...seriesPeriods(tileSeries.count, { format: (value) => formatNumber(value) }),
+              }}
               icon={TrendingUp}
+              onSelect={() => setTab("ledger")}
             />
             <MetricTile
+              variant="compare"
               title={t("Average Transaction")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {isLoading
-                    ? "-"
-                    : formatVatAmount(metrics.averageTransaction)}
-                </span>
-              }
+              periods={{
+                all: { value: <span className="font-mono tabular-nums">{formatVatAmount(metrics.averageTransaction)}</span> },
+                ...averagePeriods,
+              }}
               icon={Calculator}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Customers with Sales")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.customersWithSales)}</span>}
+              unit={ofTotal(formatNumber(customers.length))}
+              chart={<Meter part={metrics.customersWithSales} total={customers.length} />}
+              icon={Users}
             />
           </div>
         }
       >
-        <div className="!mt-[calc(1rem-var(--section-gap))] space-y-4 section-change">
-          <Card className="relative overflow-hidden border-0 bg-[linear-gradient(135deg,hsl(var(--secondary)_/_0.9)_0%,hsl(var(--card)_/_0.98)_52%,rgb(var(--korvin-page-accent-rgb)_/_0.18)_100%)] dark:bg-[linear-gradient(135deg,hsl(0_0%_17%_/_0.94)_0%,hsl(0_0%_8%_/_0.98)_52%,rgb(var(--korvin-page-accent-rgb)_/_0.22)_100%)]">
-            <CardHeader className="relative z-10 flex flex-row items-start justify-between gap-3">
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex items-stretch justify-between gap-3">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span className="font-mono text-3xl font-semibold tabular-nums">
-                      {formatVatAmount(vatSummary.vat)}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {t("VAT collected")}
-                    </span>
-                  </div>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[rgb(var(--korvin-page-accent-rgb)_/_0.2)] bg-[rgb(var(--korvin-page-accent-rgb)_/_0.1)] text-[rgb(var(--korvin-page-accent-rgb))]">
-                    <Receipt className="h-5 w-5" />
-                  </div>
-                </div>
-                <CardDescription>
-                  {t(
-                    "Covers recorded customer sales for the selected quarter. VAT is derived from gross (VAT-inclusive) line totals.",
-                  )}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="relative z-10 space-y-3">
-              {vatSummary.lines > 0 ? (
-                <>
-                  {/* Static totals the hero doesn't show (net + gross);
-                      the chart's own floating label covers hovered days. */}
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
-                      <span className="flex items-baseline gap-2">
-                        <span className="text-sm text-muted-foreground">{t("Net sales")}</span>
-                        <span className="font-mono text-xl font-semibold tabular-nums">
-                          {formatVatAmount(vatSummary.net)}
-                        </span>
-                      </span>
-                      <span className="flex items-baseline gap-2">
-                        <span className="text-sm text-muted-foreground">{t("Gross")}</span>
-                        <span className="font-mono text-xl font-semibold tabular-nums">
-                          {formatVatAmount(vatSummary.gross)}
-                        </span>
-                      </span>
-                    </div>
-                    {vatQuarterSwitcher}
-                  </div>
-                  <div className="relative -mx-4">
-                    {/* Same dotted backdrop as ChartCardSurface (customer/
-                        supplier detail charts). */}
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 [background-image:radial-gradient(circle_at_center,hsl(var(--border-strong))_1.2px,transparent_1.4px)] [background-size:16px_16px]"
-                    />
-                    <ValueLineBarChart
-                      data={vatDailySeries.map((d) => ({ label: d.label, value: d.total }))}
-                      formatValue={formatVatAmount}
-                      className="relative"
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-muted-foreground">
-                    {t("No sales recorded in this quarter.")}
-                  </p>
-                  {vatQuarterSwitcher}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+        <Tabs value={tab} onValueChange={setTab} className="w-full space-y-4">
+          <TabsList macroKeys>
+            <TabsTrigger value="ledger">{t("Sales ledger")}</TabsTrigger>
+            <TabsTrigger value="receivables" className="gap-2">
+              {t("Receivables")}
+              {owingCustomers > 0 ? (
+                <Badge variant="warning" icon={null}>
+                  {formatNumber(owingCustomers)}
+                </Badge>
+              ) : null}
+            </TabsTrigger>
+            <TabsTrigger value="tax">{t("Tax summary")}</TabsTrigger>
+          </TabsList>
 
-          <ReceivablesSection currency={organizationCurrency} />
+          {pageError && hasResolvedReportsPage ? <StaleDataNotice /> : null}
 
-          <SectionHeader
-            title={t("Sales ledger")}
-          />
+          <TabsContent value="ledger" className="space-y-4">
+            <SectionHeader className="pt-1" title={t("Transactions")} />
+            {hasResolvedReportsPage && sales.length === 0 ? (
+              <DataTableZeroState
+                icon={<StaticModuleIcon module="sales" />}
+                title={t("No customer sales yet")}
+                description={t("Record your first customer sale to unlock transaction history and reporting.")}
+                action={
+                  <Button onClick={handleAddSale}>
+                    <Plus />
+                    {t("Record Sale")}
+                  </Button>
+                }
+              />
+            ) : (
+              <CustomerSalesReport
+                customers={customers}
+                sales={sales}
+                pendingRowIds={pendingRowIds}
+                onEditSale={handleEditSale}
+                onSendForInvoicing={handleSendForInvoicing}
+                onMoreActions={setActionsFor}
+              />
+            )}
+          </TabsContent>
 
-          {hasResolvedReportsPage && sales.length === 0 ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="sales" className="h-10 w-10" />}
-                  title={t("No customer sales yet")}
-                  description={t("Record your first customer sale to unlock transaction history and reporting.")}
-                  action={
-                    <Button onClick={handleAddSale}>
-                      <Plus className="h-4 w-4" />
-                      {t("Record Sale")}
-                    </Button>
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <CustomerSalesReport
-              customers={customers}
-              sales={sales}
-              loading={isLoading}
-              onEditSale={handleEditSale}
-              onDeleteSale={handleDeleteSale}
-              onSendForInvoicing={handleSendForInvoicing}
-              onIssueDeliveryNote={handleIssueDeliveryNote}
-              onFiscalDocuments={handleFiscalDocuments}
+          <TabsContent value="receivables" className="space-y-4">
+            <ReceivablesSection
+              aging={aging}
+              loading={agingLoading}
+              error={agingError && aging === undefined ? t("Please try again.") : undefined}
+              onRetry={() => void reloadAging()}
+              currency={organizationCurrency}
             />
-          )}
-        </div>
+          </TabsContent>
+
+          <TabsContent value="tax" className="space-y-4">
+            <SectionHeader className="pt-1" title={`${t("Collected by quarter")} · ${vatYear}`} actions={vatQuarterSwitcher} />
+            {vatSummary.lines > 0 ? (
+              <>
+                <div className="korvin-metric-grid">
+                  <MetricTile
+                    variant="progress"
+                    title={t("VAT collected")}
+                    value={<span className="font-mono tabular-nums">{formatVatAmount(vatSummary.vat)}</span>}
+                    unit={ofTotal(formatVatAmount(vatSummary.gross))}
+                    chart={<Meter part={vatSummary.vat} total={vatSummary.gross} />}
+                  />
+                  <MetricTile
+                    title={t("Net sales")}
+                    value={<span className="font-mono tabular-nums">{formatVatAmount(vatSummary.net)}</span>}
+                  />
+                  <MetricTile
+                    title={t("Gross")}
+                    value={<span className="font-mono tabular-nums">{formatVatAmount(vatSummary.gross)}</span>}
+                  />
+                </div>
+                <Card className="min-w-0">
+                  <ValueLineBarChart
+                    title={t("Sales by day")}
+                    description={t("Tax is added up from each sale line as it was saved.")}
+                    data={vatDailySeries.map((d) => ({ label: d.label, value: d.total }))}
+                    formatValue={formatVatAmount}
+                  />
+                </Card>
+              </>
+            ) : (
+              <Card>
+                <CardContent className="py-10">
+                  <EmptyState
+                    icon={<Calculator />}
+                    title={t("No sales recorded in this quarter.")}
+                    description={t("Tax is added up from each sale line as it was saved.")}
+                  />
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        </Tabs>
       </ServicePageShell>
+
+      <SaleActionsDialog
+        sale={actionsFor}
+        onClose={() => setActionsFor(null)}
+        onDeliveryNote={handleIssueDeliveryNote}
+        onFiscalDocuments={handleFiscalDocuments}
+        onDelete={handleDeleteSale}
+      />
 
       <CustomerSaleDialog
         open={saleDialog.open}
@@ -563,26 +571,12 @@ const SalesService = () => {
             const customer = customers.find((c) => c.id === invoiceDialog.sale?.customerId);
             return saleDocumentKind(customer ? { customerType: customer.customer_type, companyName: customer.company_name } : null);
           })()}
-          description={t(
-            "Confirm the invoice details before generating the saved invoice snapshot.",
-          )}
-          sourceSummary={
-            invoiceDialog.sale ? (
-              <div className="space-y-1">
-                <div className="font-medium">
-                  {invoiceDialog.sale.customerName || t("Unknown customer")}
-                </div>
-                <div className="text-muted-foreground">
-                  {invoiceDialog.sale.id} · {formatVatAmount(invoiceDialog.sale.amount)}
-                </div>
-              </div>
-            ) : null
-          }
           sourceDetails={
             invoiceDialog.sale
               ? [
+                  { label: t("Customer"), value: invoiceDialog.sale.customerName || t("Unknown customer") },
                   { label: t("Sale ID"), value: invoiceDialog.sale.id },
-                  { label: t("Date"), value: invoiceDialog.sale.date || "—" },
+                  { label: t("Date"), value: invoiceDialog.sale.date ? formatDate(invoiceDialog.sale.date) : "—" },
                   {
                     label: t("Items"),
                     value: String(invoiceDialog.sale.items?.length ?? 0),

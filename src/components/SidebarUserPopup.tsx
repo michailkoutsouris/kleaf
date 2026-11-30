@@ -14,7 +14,6 @@ import {
 import { AboutDialog } from "@/components/AboutDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AnimatedIcon } from "@/components/ui/animated-action-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,12 +31,8 @@ import { newIssueUrl } from "@/lib/project-links";
 import { cn } from "@/lib/utils";
 import { APP_VERSION } from "@/lib/version";
 
-interface SidebarUserPopupProps {
-  collapsed: boolean;
-}
-
 /** The sidebar's settings menu: this computer's preferences and the business settings. */
-export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
+export default function SidebarUserPopup() {
   const navigate = useNavigate();
   const {
     theme,
@@ -237,23 +232,21 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
 
       {/* Navigation items */}
       <DropdownMenuItem
-        data-icon-target="true"
         onClick={() => handleNavigate("/settings/organization")}
       >
-        <AnimatedIcon icon={Building2} className="h-4 w-4" />
+        <Building2 aria-hidden="true" className="h-4 w-4 shrink-0" />
         {t("Business profile")}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       {/* The desktop shell opens the tracker in the system browser; the app sends nothing. */}
       <DropdownMenuItem
-        data-icon-target="true"
         onClick={() => window.open(newIssueUrl(APP_VERSION), "_blank", "noopener,noreferrer")}
       >
-        <AnimatedIcon icon={Bug} className="h-4 w-4" />
+        <Bug aria-hidden="true" className="h-4 w-4 shrink-0" />
         {t("Report an issue")}
       </DropdownMenuItem>
-      <DropdownMenuItem data-icon-target="true" onClick={() => setAboutOpen(true)}>
-        <AnimatedIcon icon={Info} className="h-4 w-4" />
+      <DropdownMenuItem onClick={() => setAboutOpen(true)}>
+        <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
         {t("About LM Korvin")}
       </DropdownMenuItem>
     </>
@@ -263,31 +256,18 @@ export default function SidebarUserPopup({ collapsed }: SidebarUserPopupProps) {
     <>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
-          {collapsed ? (
-            <Button
-              type="button"
-              variant="ghost"
-              data-icon-target="true"
-              className="h-10 w-10 rounded-md px-0 text-muted-foreground transition-[color,box-shadow] duration-300 ease-out hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label={t("Settings")}
-            >
-              <AnimatedIcon icon={Settings} className="h-5 w-5" />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              data-icon-target="true"
-              className="korvin-user-menu-trigger w-full min-w-0 justify-start gap-2.5 px-2 text-left"
-            >
-              <AnimatedIcon icon={Settings} className="h-5 w-5 shrink-0" />
-              <span className="truncate text-sm font-medium">{t("Settings")}</span>
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-w-0 flex-1 justify-start gap-2.5 px-2 text-left text-muted-foreground hover:text-foreground"
+          >
+            <Settings aria-hidden="true" className="size-4 shrink-0" />
+            <span className="truncate">{t("Settings")}</span>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           side="top"
-          align={collapsed ? "center" : "start"}
+          align="start"
           sideOffset={8}
           className="z-[120] w-fit max-w-[calc(100vw-1rem)]"
         >

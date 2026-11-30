@@ -2,200 +2,121 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: "Geist";
-  src: url("/fonts/GeistVariable.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
-}
-
-@font-face {
-  font-family: "Geist";
-  src: url("/fonts/GeistItalicVariable.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
-}
-
-@font-face {
-  font-family: "Geist Mono";
-  src: url("/fonts/GeistMonoVariable.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
-}
-
-@font-face {
-  font-family: "Geist Mono";
-  src: url("/fonts/GeistMonoItalicVariable.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
-}
-
-/* ── Greek script ─────────────────────────────────────────────────────────
-   Geist ships NO Greek glyphs (verified: 6 codepoints in U+0370–03FF, no α,
-   no Α, no ά), so every Greek string used to fall through to whatever the OS
-   had — Segoe UI on Windows, Helvetica on macOS — and the app silently ran in
-   two different typefaces depending on the language.
-
-   These faces are Greek-RANGE ONLY, declared under the SAME family names as
-   the Latin faces above. The browser resolves @font-face per codepoint, so
-   Latin keeps rendering in Geist and Greek renders in Inter / JetBrains Mono —
-   both near-metric neighbours of Geist (humanist grotesque, similar x-height),
-   so a mixed string like "myDATA παραστατικά" stays visually even.
-
-   Self-hosted on purpose: no runtime request to fonts.gstatic.com, same as
-   Geist. 39 KB for all three, subset to the Greek blocks only. */
-@font-face {
-  font-family: "Geist";
-  src: url("/fonts/InterGreek.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range:
-    U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
-}
-
-/* Polytonic / ancient Greek — rarely hit, but a missing-glyph box in a
-   customer name is worse than 11 KB. */
-@font-face {
-  font-family: "Geist";
-  src: url("/fonts/InterGreekExt.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Geist Mono";
-  src: url("/fonts/JetBrainsMonoGreek.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-  unicode-range:
-    U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
-}
-
+/* The design tokens. DESIGN.md is the reference for what each one is for;
+   src/theme-contrast.test.ts holds the text pairs to WCAG AA in both themes. */
 @layer base {
   :root {
     --font-sans:
-      "Geist", "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial,
-      sans-serif;
+      "Inter Variable", "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica,
+      Arial, sans-serif;
     --font-heading: var(--font-sans);
     --font-body: var(--font-sans);
     --font-mono:
-      "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas,
+      monospace;
 
-    --radius: 0.375rem;
-    --radius-sm: 0.25rem;
-    --radius-md: 0.375rem;
-    --radius-lg: 0.5rem;
+    /* 7px chips, 10px controls, 12px cards and tables, 14px dialogs. */
+    --radius: 0.625rem;
+    --radius-sm: 0.4375rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 0.875rem;
 
-    --background: 0 0% 99%;
-    --foreground: 0 0% 9%;
-    --card: 0 0% 97%;
+    /* White surfaces on a light grey canvas, separated by hairlines. Every
+       neutral is a pure grey (0% saturation); colour is the accent and status. */
+    --background: 0 0% 96%;
+    --foreground: 0 0% 12%;
+    --card: 0 0% 100%;
     --card-foreground: 0 0% 12%;
-    --popover: 0 0% 94%;
+    --popover: 0 0% 100%;
     --popover-foreground: 0 0% 12%;
-    --secondary: 0 0% 86%;
-    --secondary-foreground: 0 0% 14%;
-    --muted-foreground: 0 0% 32%;
+    --secondary: 0 0% 94%;
+    --secondary-foreground: 0 0% 21%;
+    /* Deep enough that small text keeps AA on the canvas and on a hovered row. */
+    --muted-foreground: 0 0% 42%;
 
-    /* 42% lightness: as text on the cards, and under white text when a
-       button is hovered (primary/90), it keeps WCAG AA contrast
-       (src/theme-contrast.test.ts). */
-    --accent: 212 100% 42%;
+    /* The one accent: cobalt. A touch deeper than #266df0 so it reads as link
+       text on the canvas and under white button text at AA. */
+    --accent: 219 81% 52.5%;
     --accent-foreground: 0 0% 100%;
-    --korvin-page-accent-rgb: 59 130 246;
+    --accent-soft: 220 100% 94.7%;
     --primary: var(--accent);
     --primary-foreground: var(--accent-foreground);
-    --destructive: 0 72% 50%;
+    --primary-hover: 220 80% 45%;
+    /* Status colours, muted: they mark a state and nothing else. */
+    --destructive: 0 62% 46%;
     --destructive-foreground: 0 0% 100%;
-    --success: 143 72% 31%;
-    --warning: 36 92% 42%;
+    --success: 145 52% 29%;
+    --warning: 36 80% 41%;
     --danger: var(--destructive);
 
-    --input: 0 0% 94%;
-    --border: 0 0% 86%;
-    --border-strong: 0 0% 78%;
+    --input: 0 0% 100%;
+    --border: 0 0% 90.5%;
+    --border-strong: 0 0% 84%;
+    /* A control's edge (inputs, checkboxes, an unchecked switch): 3:1 against the card, popover and page (WCAG 1.4.11). */
+    --control-edge: 0 0% 54%;
     --ring: var(--accent);
     --focus: var(--ring);
 
-    --bg: var(--background);
-    --bg-pattern: 0 0% 92%;
-    --surface-1: var(--card);
-    --surface-2: 0 0% 96%;
-    --surface-3: 0 0% 94%;
-    --overlay: 220 34% 8%;
-    --text: var(--foreground);
-    --muted: var(--muted-foreground);
-    --faint: 0 0% 55%;
+    --overlay: 0 0% 7%;
 
-    --shadow-soft-sm:
-      0 1px 2px hsl(0 0% 0% / 0.06), 0 0 0 1px hsl(0 0% 0% / 0.03);
+    /* Elevation is for things that float (menus, dialogs); surfaces at rest
+       get a hairline. Shadows are neutral and faint. */
+    --shadow-soft-sm: 0 1px 2px rgb(0 0 0 / 0.04);
     --shadow-soft:
-      0 10px 30px hsl(0 0% 0% / 0.08), 0 0 0 1px hsl(0 0% 0% / 0.04);
+      0 2px 3px -2px rgb(0 0 0 / 0.08), 0 4px 6px -2px rgb(0 0 0 / 0.03);
     --shadow-soft-lg:
-      0 18px 42px hsl(0 0% 0% / 0.1), 0 0 0 1px hsl(0 0% 0% / 0.05);
+      0 2px 6px rgb(0 0 0 / 0.05), 0 6px 20px -2px rgb(0 0 0 / 0.07);
     --shadow-soft-xl:
-      0 22px 62px hsl(0 0% 0% / 0.13), 0 0 0 1px hsl(0 0% 0% / 0.06);
+      0 4px 12px rgb(0 0 0 / 0.07), 0 24px 48px -12px rgb(0 0 0 / 0.16);
 
-    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Motion. Durations: instant is press feedback, fast a hover or a small
+       state change, med a surface arriving (popover, dialog, toast, page),
+       slow a large move (the sidebar). Easings: out for what arrives, in for
+       what leaves, in-out for what moves, spring for the one overshoot. */
+    --dur-instant: 90ms;
     --dur-fast: 150ms;
     --dur-med: 220ms;
+    --dur-slow: 320ms;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-out: var(--ease);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
+    /* The shell: a 240px sidebar on the window's canvas (hidden altogether
+       when the person collapses it), and the page in a rounded panel inset
+       from the window's edges. The panel's head is the page's title row (a
+       120px band at rest) that pins as a 48px strip when the page scrolls.
+       A page keeps to a centred 1440px content column; only its one wide
+       component (a table with many columns, the calendar, the board, the
+       report's chart) takes the panel's full width (.korvin-bleed).
+       Settings keep a narrower column. */
+    --titlebar-h: 3rem;
+    --sidebar-w: 15rem;
+    --panel-inset: 0.5rem;
+    --page-head-h: 7.5rem;
+    --page-strip-h: 3rem;
+    /* What the window spends above and below a page's content at rest. */
+    --shell-chrome-h: calc(2 * var(--panel-inset) + var(--page-head-h));
+    --content-max: 90rem;
+    --content-narrow: 56rem;
+
+    /* Compact density on a 4px grid. */
     --layout-pad: clamp(1rem, 2.1vw, 1.75rem);
-    --section-gap: 0.95rem;
-    --control-h: 2.2rem;
+    --section-gap: 1rem;
+    --control-h: 2rem;
     --control-px: 0.625rem;
-    /* Ledger-sheet rhythm: taller rows, end insets carried by the cells. */
-    --table-cell-py: 0.875rem;
-    --table-cell-px: 1rem;
+    --table-cell-py: 0.375rem;
+    --table-cell-px: 0.75rem;
     --toolbar-gap: 0.5rem;
+    /* How far a focus ring reaches past its control: the 2px outline 2px
+       off it (a field's halo is 3px). Whatever clips keeps this much room. */
+    --focus-room: 4px;
 
-    --sidebar-background: var(--card);
-    --sidebar-foreground: var(--foreground);
-    --sidebar-primary: var(--primary);
-    --sidebar-primary-foreground: var(--primary-foreground);
-    --sidebar-accent: var(--secondary);
-    --sidebar-accent-foreground: var(--secondary-foreground);
-    --sidebar-border: var(--border);
-    --sidebar-ring: var(--ring);
-
-    --warning-foreground: 32 80% 28%;
-    --warning-border: 40 82% 72%;
-    --warning-bg: 44 92% 95%;
-
-    --chart-1: 212 100% 47%;
-    --chart-2: 143 72% 31%;
-    --chart-3: 36 92% 42%;
-    --chart-4: 0 72% 50%;
-    --chart-5: 262 60% 52%;
-
-    --auth-bg: 214 60% 96%;
-    --auth-surface: 0 0% 100%;
-    --auth-border: 216 24% 82%;
-    --auth-grid: 218 24% 28%;
-  }
-
-  @media (max-width: 1023px) {
-    :root {
-      --layout-pad: clamp(0.875rem, 4vw, 1.25rem);
-      --section-gap: 1rem;
-      --control-h: 2.75rem;
-      --control-px: 0.875rem;
-    }
+    --warning-foreground: 32 70% 28%;
+    --warning-border: 40 65% 74%;
+    --warning-bg: 44 75% 95%;
   }
 
   .sharp {
@@ -203,64 +124,52 @@
     --radius-sm: 0;
     --radius-md: 0;
     --radius-lg: 0;
+    --radius-xl: 0;
   }
 
+  /* Calm, low-contrast greys: no pure black or white, soft hairlines. */
   .dark {
-    --background: 0 0% 1%;
-    --foreground: 0 0% 94%;
-    --card: 0 0% 4%;
-    --card-foreground: 0 0% 94%;
-    --popover: 0 0% 10%;
-    --popover-foreground: 0 0% 94%;
-    --secondary: 0 0% 18%;
-    --secondary-foreground: 0 0% 94%;
-    --muted-foreground: 0 0% 72%;
+    --background: 0 0% 10.5%;
+    --foreground: 0 0% 87%;
+    --card: 0 0% 13.5%;
+    --card-foreground: 0 0% 87%;
+    --popover: 0 0% 16.5%;
+    --popover-foreground: 0 0% 87%;
+    --secondary: 0 0% 19.5%;
+    --secondary-foreground: 0 0% 85%;
+    --muted-foreground: 0 0% 62%;
 
-    --accent: 212 100% 62%;
-    --accent-foreground: 0 0% 6%;
-    --destructive: 0 78% 61%;
-    --success: 143 63% 45%;
-    --warning: 40 94% 54%;
+    /* A lighter cobalt carries text on the dark surfaces; buttons filled
+       with it take dark text. */
+    --accent: 219 78% 64%;
+    --accent-foreground: 0 0% 10%;
+    --accent-soft: 219 38% 21%;
+    --primary-hover: 219 82% 70%;
+    --destructive: 0 62% 63%;
+    --destructive-foreground: 0 0% 10%;
+    --success: 145 42% 50%;
+    --warning: 40 72% 56%;
     --danger: var(--destructive);
 
-    --input: 0 0% 10%;
-    --border: 0 0% 18%;
+    --input: 0 0% 11.5%;
+    --border: 0 0% 19.5%;
     --border-strong: 0 0% 26%;
+    --control-edge: 0 0% 48%;
     --ring: var(--accent);
 
-    --bg: var(--background);
-    --bg-pattern: 0 0% 22%;
-    --surface-1: var(--card);
-    --surface-2: 0 0% 16%;
-    --surface-3: 0 0% 20%;
-    --overlay: 0 0% 2%;
-    --text: var(--foreground);
-    --muted: var(--muted-foreground);
-    --faint: 0 0% 56%;
+    --overlay: 0 0% 4%;
 
-    --shadow-soft-sm:
-      0 1px 2px hsl(0 0% 0% / 0.3), 0 0 0 1px hsl(0 0% 100% / 0.04);
+    --shadow-soft-sm: 0 1px 2px rgb(0 0 0 / 0.3);
     --shadow-soft:
-      0 12px 30px hsl(0 0% 0% / 0.45), 0 0 0 1px hsl(0 0% 100% / 0.06);
+      0 2px 3px -2px rgb(0 0 0 / 0.4), 0 4px 6px -2px rgb(0 0 0 / 0.3);
     --shadow-soft-lg:
-      0 18px 40px hsl(0 0% 0% / 0.55), 0 0 0 1px hsl(0 0% 100% / 0.08);
+      0 2px 6px rgb(0 0 0 / 0.35), 0 8px 24px -4px rgb(0 0 0 / 0.5);
     --shadow-soft-xl:
-      0 24px 58px hsl(0 0% 0% / 0.62), 0 0 0 1px hsl(0 0% 100% / 0.1);
+      0 4px 12px rgb(0 0 0 / 0.4), 0 24px 56px -12px rgb(0 0 0 / 0.65);
 
-    --warning-foreground: 44 88% 78%;
-    --warning-border: 40 50% 22%;
-    --warning-bg: 40 40% 6%;
-
-    --chart-1: 212 100% 62%;
-    --chart-2: 143 63% 45%;
-    --chart-3: 40 94% 54%;
-    --chart-4: 0 78% 61%;
-    --chart-5: 262 60% 62%;
-
-    --auth-bg: 240 10% 2%;
-    --auth-surface: 240 8% 5%;
-    --auth-border: 0 0% 100%;
-    --auth-grid: 0 0% 100%;
+    --warning-foreground: 44 70% 76%;
+    --warning-border: 40 35% 24%;
+    --warning-bg: 40 25% 11%;
   }
 
   html,
@@ -274,8 +183,11 @@
     margin: 0;
     font-family: var(--font-body);
     font-size: 14px;
+    /* Inter a notch above regular, tracked slightly tight: the system's voice. */
+    font-weight: 450;
     line-height: 1.45;
-    letter-spacing: 0;
+    letter-spacing: -0.01em;
+    font-feature-settings: "calt", "ss03";
     color: hsl(var(--foreground));
     background-color: hsl(var(--background));
     -webkit-font-smoothing: antialiased;
@@ -313,41 +225,6 @@
     -webkit-user-drag: none;
   }
 
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      radial-gradient(
-        1100px 520px at -6% -20%,
-        hsl(var(--accent) / 0.08),
-        transparent 65%
-      ),
-      radial-gradient(
-        1000px 480px at 110% -10%,
-        hsl(var(--surface-3) / 0.75),
-        transparent 70%
-      ),
-      linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)));
-  }
-
-  .dark body::before {
-    background-image:
-      radial-gradient(
-        1200px 560px at -8% -24%,
-        hsl(var(--accent) / 0.16),
-        transparent 66%
-      ),
-      radial-gradient(
-        920px 440px at 112% -12%,
-        hsl(var(--surface-3) / 0.42),
-        transparent 70%
-      ),
-      linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)));
-  }
-
   * {
     border-color: hsl(var(--border));
   }
@@ -367,7 +244,7 @@
     margin: 0;
     font-family: var(--font-heading);
     letter-spacing: -0.015em;
-    line-height: 1.2;
+    line-height: 1.25;
     color: hsl(var(--foreground));
   }
 
@@ -375,15 +252,36 @@
     margin: 0;
   }
 
+  /* One keyboard focus treatment for everything: a cobalt outline. (The
+     Tailwind ring utilities stay switched off so nothing draws two.) */
   :focus-visible {
-    outline: none;
+    outline: 2px solid hsl(var(--ring) / 0.7);
+    outline-offset: 2px;
     --tw-ring-offset-shadow: 0 0 #0000 !important;
     --tw-ring-shadow: 0 0 #0000 !important;
   }
 
+  /* What fills its frame edge to edge (a table row, a list, a tab panel, a
+     scrolling region, a chart) draws the ring inside itself: there is no
+     room outside it. */
+  :is(tr, [role="listbox"], [role="tabpanel"], [role="region"], [role="application"]):focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* Scrolled into view (focus, arrow keys, a list's active option), a control
+     stops short of the scroller's edge, so its ring shows. */
+  :where(*) {
+    scroll-padding: var(--focus-room);
+  }
+
+  /* A dialog's footer is pinned to the bottom of its scroller: a control
+     scrolled into view stops above it, ring and all. */
+  :is([data-korvin-dialog-content], [data-dialog-scroll]):has([data-dialog-footer]) {
+    scroll-padding-bottom: calc(var(--control-h) + 1.75rem + 2px + var(--focus-room));
+  }
+
   ::selection {
-    color: hsl(var(--accent-foreground));
-    background-color: hsl(var(--accent) / 0.25);
+    background-color: hsl(var(--accent) / 0.22);
   }
 
   a,
@@ -405,17 +303,18 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: hsl(var(--surface-2));
+    background: transparent;
   }
 
+  /* The transparent border insets the thumb on whatever surface it scrolls. */
   ::-webkit-scrollbar-thumb {
-    border: 2px solid hsl(var(--surface-2));
+    border: 2px solid transparent;
     border-radius: 999px;
-    background: hsl(var(--surface-3));
+    background: hsl(var(--border-strong)) padding-box;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--border-strong));
+    background: hsl(var(--muted-foreground) / 0.6) padding-box;
   }
 
   /* During theme transition: fade scrollbar out so it doesn't snap.
@@ -431,695 +330,240 @@
 }
 
 @layer components {
-  .korvin-shell-bg {
-    position: relative;
-    color: hsl(var(--foreground));
+  /* ── The gate (setup, unlock, restore) ────────────────────────────────
+     A dark window with the brand in a slim bar and, below it, a landscape
+     photograph in a rounded frame. The screen's title sits on the photograph
+     and its form in one card. The frame is dark in both themes; the card
+     follows the theme through the tokens. See DESIGN.md, "The gate". */
+  .korvin-gate {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+    padding: 0 0.5rem 0.5rem;
+    background: #0d0d0d;
+    color: #fff;
   }
 
-  .korvin-shell-main {
-    width: 100%;
-    border: 0;
-    background: transparent;
-  }
-
-  .korvin-page-accent {
-    --korvin-page-accent-rgb: 59 130 246;
-    background-image: radial-gradient(
-      900px 420px at 0% 0%,
-      rgb(var(--korvin-page-accent-rgb) / 0.14) 0%,
-      rgb(var(--korvin-page-accent-rgb) / 0.09) 22%,
-      rgb(var(--korvin-page-accent-rgb) / 0.05) 40%,
-      rgb(var(--korvin-page-accent-rgb) / 0.02) 58%,
-      transparent 76%
-    );
-    background-position: left top;
-    background-repeat: no-repeat;
-  }
-
-  .korvin-page-accent-neutral {
-    --korvin-page-accent-rgb: 156 156 164;
-  }
-
-  .korvin-page-accent-operations {
-    --korvin-page-accent-rgb: 59 130 246;
-  }
-
-  .korvin-page-accent-accommodation {
-    --korvin-page-accent-rgb: 16 185 129;
-  }
-
-  .korvin-page-accent-inventory {
-    --korvin-page-accent-rgb: 245 158 11;
-  }
-
-  .korvin-page-accent-products-services {
-    --korvin-page-accent-rgb: 139 92 246;
-  }
-
-  .korvin-page-accent-customers {
-    --korvin-page-accent-rgb: 6 182 212;
-  }
-
-  .korvin-page-accent-crm {
-    --korvin-page-accent-rgb: 217 70 239;
-  }
-
-  .korvin-page-accent-personnel {
-    --korvin-page-accent-rgb: 20 184 166;
-  }
-
-  .korvin-page-accent-locations {
-    --korvin-page-accent-rgb: 132 204 22;
-  }
-
-  .korvin-page-accent-invoicing {
-    --korvin-page-accent-rgb: 14 165 233;
-  }
-  .korvin-page-accent-quotes {
-    --korvin-page-accent-rgb: 234 179 8;
-  }
-
-  .korvin-page-accent-sales {
-    --korvin-page-accent-rgb: 244 63 94;
-  }
-
-  .korvin-page-accent-suppliers-orders {
-    --korvin-page-accent-rgb: 249 115 22;
-  }
-
-  .korvin-page-accent-register-closure {
-    --korvin-page-accent-rgb: 34 197 94;
-  }
-
-  .korvin-page-accent-vehicles {
-    --korvin-page-accent-rgb: 99 102 241;
-  }
-
-  .korvin-page-accent-appointments {
-    --korvin-page-accent-rgb: 217 119 6;
-  }
-
-  .korvin-page-accent-calendar {
-    --korvin-page-accent-rgb: 190 24 93;
-  }
-  .korvin-page-accent-reports {
-    --korvin-page-accent-rgb: 20 184 166;
-  }
-  .korvin-page-accent-history {
-    --korvin-page-accent-rgb: 100 116 139;
-  }
-
-  .korvin-calendar-shell {
-    --fc-border-color: hsl(var(--border));
-    --fc-page-bg-color: hsl(var(--card));
-    --fc-neutral-bg-color: hsl(var(--secondary) / 0.5);
-    --fc-list-event-hover-bg-color: hsl(var(--secondary));
-    --fc-today-bg-color: hsl(var(--primary) / 0.08);
-    --fc-now-indicator-color: hsl(var(--destructive));
-    --korvin-calendar-radius: var(--radius-lg);
-    --korvin-calendar-min-width: 96rem;
-    --korvin-calendar-slot-height: 48px;
-    --korvin-calendar-day-row-min-height: 220px;
-    /* Let the calendar take its natural vertical height so every view
-       allocates the full space it needs. Horizontal scroll handles the
-       wide column layouts; vertical content flows on the page. */
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-gutter: stable;
-    border: 1px solid hsl(var(--border));
-    border-radius: var(--korvin-calendar-radius);
-    background: hsl(var(--card));
-  }
-
-  .korvin-calendar-view-dayGridMonth {
-    --korvin-calendar-min-width: 110rem;
-  }
-
-  .korvin-calendar-view-timeGridWeek {
-    --korvin-calendar-min-width: 132rem;
-  }
-
-  .korvin-calendar-view-timeGridDay {
-    --korvin-calendar-min-width: 220rem;
-  }
-
-  .korvin-calendar-view-listWeek {
-    --korvin-calendar-min-width: 72rem;
-  }
-
-  .korvin-calendar-shell .fc {
-    color: hsl(var(--foreground));
-    font-family: inherit;
-    font-size: 0.82rem;
-    min-width: max(100%, var(--korvin-calendar-min-width));
-  }
-
-  .korvin-calendar-shell .fc-scrollgrid,
-  .korvin-calendar-shell .fc-theme-standard td,
-  .korvin-calendar-shell .fc-theme-standard th {
-    border-color: hsl(var(--border));
-  }
-
-  .korvin-calendar-shell .fc-scrollgrid {
-    overflow: hidden;
-    border: 0;
-    border-radius: max(0px, calc(var(--korvin-calendar-radius) - 1px));
-  }
-
-  .korvin-calendar-shell .fc-col-header-cell {
-    background: hsl(var(--secondary) / 0.55);
-  }
-
-  /* Keep the day-of-week header row visible while scrolling
-     inside the calendar shell. Without this, the header scrolls away in
-     dense views and users lose orientation. */
-  .korvin-calendar-shell .fc-scrollgrid-section-header > * {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    background: hsl(var(--card));
-  }
-
-  .korvin-calendar-shell .fc-scrollgrid-section-header .fc-col-header-cell {
-    background: hsl(var(--secondary) / 0.7);
-    backdrop-filter: blur(4px);
-  }
-
-  .korvin-calendar-shell .fc-col-header-cell-cushion,
-  .korvin-calendar-shell .fc-daygrid-day-number,
-  .korvin-calendar-shell .fc-timegrid-slot-label-cushion,
-  .korvin-calendar-shell .fc-list-day-text,
-  .korvin-calendar-shell .fc-list-day-side-text {
-    color: hsl(var(--foreground));
-    text-decoration: none;
-    font-weight: 600;
-  }
-
-  .korvin-calendar-shell .fc-col-header-cell-cushion {
-    padding: 0.5rem 0.625rem;
-    font-size: 0.78rem;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: hsl(var(--muted-foreground));
-  }
-
-  .korvin-calendar-shell .fc-daygrid-day-number {
-    padding: 0.375rem 0.5rem;
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .korvin-calendar-shell .fc-day-today .fc-daygrid-day-number {
-    color: hsl(var(--primary));
-    font-weight: 700;
-  }
-
-  .korvin-calendar-shell .fc-event {
-    border-radius: var(--radius-sm);
-    border-width: 1px;
-    font-weight: 600;
-    letter-spacing: 0;
-    min-width: max-content;
-    overflow: visible;
-    white-space: nowrap;
-    word-break: keep-all;
-    padding: 1px 2px;
-    transition:
-      box-shadow 120ms ease,
-      transform 120ms ease,
-      filter 120ms ease;
-  }
-
-  .korvin-calendar-shell .fc-event:hover {
-    box-shadow: 0 2px 8px hsl(0 0% 0% / 0.18);
-    filter: brightness(1.05);
-    z-index: 5;
-  }
-
-  .korvin-calendar-shell .fc-event:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 1px;
-    box-shadow: 0 2px 10px hsl(0 0% 0% / 0.22);
-  }
-
-  .korvin-calendar-shell .fc-timegrid-slot {
-    height: var(--korvin-calendar-slot-height);
-  }
-
-  .korvin-calendar-shell .fc-daygrid-day-frame {
-    min-height: var(--korvin-calendar-day-row-min-height);
-  }
-
-  .korvin-calendar-shell .fc-daygrid-event,
-  .korvin-calendar-shell .fc-timegrid-event {
-    box-shadow: none;
-  }
-
-  .korvin-calendar-shell .fc-event-main,
-  .korvin-calendar-shell .fc-event-main-frame,
-  .korvin-calendar-shell .fc-event-title-container,
-  .korvin-calendar-shell .fc-event-title,
-  .korvin-calendar-shell .fc-event-time {
-    min-width: max-content;
-    max-width: none;
-    overflow: visible;
-    text-overflow: clip;
-    white-space: nowrap;
-    word-break: keep-all;
-  }
-
-  .korvin-calendar-shell .fc-event-main-frame {
-    width: max-content;
-    min-width: 100%;
-  }
-
-  .korvin-calendar-shell .fc-event-title.fc-sticky {
-    position: static;
-  }
-
-  /* List/agenda view: never truncate the title or location columns. */
-  .korvin-calendar-shell .fc-list-event-title,
-  .korvin-calendar-shell .fc-list-event-time,
-  .korvin-calendar-shell .fc-list-event-graphic {
-    color: hsl(var(--foreground));
-    white-space: nowrap;
-    overflow: visible;
-    text-overflow: clip;
-    padding: 0.625rem 0.875rem;
-    font-size: 0.875rem;
-  }
-
-  .korvin-calendar-shell .fc-list-event-title a {
-    white-space: nowrap;
-    overflow: visible;
-    text-overflow: clip;
-    font-weight: 600;
-  }
-
-  .korvin-calendar-shell .fc-list-day-cushion {
-    background: hsl(var(--secondary) / 0.55);
-    padding: 0.5rem 0.875rem;
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .korvin-calendar-shell .fc-list-event {
-    cursor: pointer;
-    transition: background-color 120ms ease;
-  }
-
-  .korvin-calendar-shell .fc-list-event:hover td {
-    background: hsl(var(--secondary) / 0.5);
-  }
-
-  .korvin-calendar-shell .fc-list-event-dot {
-    width: 0.625rem;
-    height: 0.625rem;
-    border-width: 5px;
-  }
-
-  .korvin-calendar-shell .fc-list-empty {
-    padding: 2.5rem 1rem;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.9rem;
-  }
-
-  /* Month view "+N more" affordance — appears once per dense day to keep
-     cells scannable. Style as a clear link, not a buried hint. */
-  .korvin-calendar-shell .fc-daygrid-more-link {
-    display: inline-flex;
+  .korvin-gate-bar {
+    display: flex;
+    height: var(--titlebar-h);
+    flex-shrink: 0;
     align-items: center;
-    margin: 2px 4px 4px;
-    padding: 2px 8px;
-    border-radius: var(--radius-sm);
-    background: hsl(var(--secondary) / 0.7);
-    color: hsl(var(--foreground));
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background-color 120ms ease;
+    justify-content: space-between;
+    /* The gate's own edge padding is 0.5rem; the window controls reach the corner. */
+    margin: 0 -0.5rem;
+    padding: 0 0 0 1.25rem;
   }
 
-  .korvin-calendar-shell .fc-daygrid-more-link:hover {
-    background: hsl(var(--secondary));
-    text-decoration: none;
+  /* macOS: the traffic lights own the bar's left corner; the logo sits after them. */
+  .korvin-gate-bar[data-traffic-lights] {
+    padding-left: 5.25rem;
   }
 
-  /* Popover that opens from the "+N more" link — match the app's surface
-     styling so it feels native rather than a default browser popover. */
-  .fc-popover.fc-more-popover {
-    border: 1px solid hsl(var(--border));
-    border-radius: var(--radius-lg);
-    background: hsl(var(--popover));
-    color: hsl(var(--popover-foreground));
-    box-shadow: var(--shadow-soft-lg);
-    z-index: 50;
-    overflow: hidden;
-    max-height: 60vh;
-  }
-
-  .fc-popover.fc-more-popover .fc-popover-header {
-    background: hsl(var(--secondary) / 0.65);
-    color: hsl(var(--foreground));
-    padding: 0.5rem 0.75rem;
-    font-weight: 600;
-    border-bottom: 1px solid hsl(var(--border));
-  }
-
-  .fc-popover.fc-more-popover .fc-popover-close {
-    color: hsl(var(--muted-foreground));
-    opacity: 0.85;
-  }
-
-  .fc-popover.fc-more-popover .fc-popover-close:hover {
-    color: hsl(var(--foreground));
-    opacity: 1;
-  }
-
-  .fc-popover.fc-more-popover .fc-popover-body {
-    padding: 0.5rem;
-    max-height: calc(60vh - 3rem);
-    overflow-y: auto;
-  }
-
-  .fc-popover.fc-more-popover .fc-event {
-    margin: 2px 0;
-  }
-
-  /* Day-grid events stack vertically in their day cell — keep them at full
-     content width so long titles stay visible without word-wrap. */
-  .korvin-calendar-shell .fc-daygrid-event-harness {
-    width: max-content;
-    min-width: 100%;
-  }
-
-  /* Add breathing room between stacked day-grid events so a dense day
-     stays scannable. */
-  .korvin-calendar-shell .fc-daygrid-event-harness + .fc-daygrid-event-harness {
-    margin-top: 2px;
-  }
-
-  .korvin-calendar-shell .fc-daygrid-event {
-    padding: 2px 6px;
-    line-height: 1.25;
-  }
-
-  .korvin-calendar-shell .fc-daygrid-day-events {
-    margin-bottom: 0.25rem;
-    padding-bottom: 0.25rem;
-  }
-
-  /* Time-grid events: give a touch of padding so the title and time are
-     legible even on short events. */
-  .korvin-calendar-shell .fc-timegrid-event .fc-event-main {
-    padding: 2px 4px;
-  }
-
-  .korvin-calendar-shell .fc-timegrid-event .fc-event-time {
-    font-size: 0.72rem;
-    opacity: 0.92;
-  }
-
-  .korvin-calendar-shell .fc-timegrid-now-indicator-line {
-    border-color: hsl(var(--destructive));
-    border-width: 2px;
-  }
-
-  /* All-day strip on time-grid views — give it room and a clear separator. */
-  .korvin-calendar-shell .fc-timegrid-axis,
-  .korvin-calendar-shell .fc-timegrid-allday-bg,
-  .korvin-calendar-shell .fc-daygrid-body {
-    background: transparent;
-  }
-
-  /* Drag-resize handles injected on column dividers and row dividers. */
-  .korvin-resize-handle {
-    position: absolute;
-    z-index: 6;
-    background: transparent;
-    transition: background-color 120ms ease;
-    user-select: none;
-    touch-action: none;
-  }
-
-  .korvin-resize-handle--col {
-    top: 0;
-    right: -3px;
-    bottom: 0;
-    width: 7px;
-    cursor: col-resize;
-  }
-
-  .korvin-resize-handle--row {
-    left: 0;
-    right: 0;
-    bottom: -3px;
-    height: 7px;
-    cursor: row-resize;
-  }
-
-  .korvin-resize-handle::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    background: transparent;
-    border-radius: 9999px;
-    transition: background-color 120ms ease;
-  }
-
-  .korvin-resize-handle--col::after {
-    width: 2px;
-    height: 60%;
-  }
-
-  .korvin-resize-handle--row::after {
-    height: 2px;
-    width: 60%;
-  }
-
-  .korvin-resize-handle:hover::after,
-  .korvin-resize-handle[data-active="true"]::after {
-    background-color: hsl(var(--primary) / 0.85);
-  }
-
-  .korvin-resize-handle:hover,
-  .korvin-resize-handle[data-active="true"] {
-    background-color: hsl(var(--primary) / 0.12);
-  }
-
-  .korvin-user-menu-trigger:has(.korvin-user-notification-button:hover) {
-    background: transparent;
-    color: inherit;
-  }
-
-  /* ── Login / signup background ───────────────────────────────────────
-     Animated, but ONLY through the two pseudo-elements: the header and the
-     form card sit in `relative z-10` layers above them, so nothing here can
-     move, resize or reflow the page's own content. Pure CSS — the auth pages
-     load before the app bundle is warm, so there is no script and no extra
-     dependency on the critical path.
-
-       ::before — the ledger grid, drifting one tile every 24s, with a soft
-                  band of light sweeping down through it.
-       ::after  — two slow blooms (accent + a cool violet) orbiting off-centre.
-
-     `overflow: clip` keeps the oversized ::after from adding a scrollbar
-     without turning the wrapper into a scroll container. Animations are
-     transform / background-position only, and live on pseudo-elements rather
-     than the page container (see CLAUDE.md on stale GPU rasters). */
-  .korvin-login-bg {
+  .korvin-gate-frame {
     position: relative;
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: #171717;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
     isolation: isolate;
-    overflow: clip;
-    background:
-      radial-gradient(
-        900px 450px at 50% -5%,
-        hsl(212 100% 55% / 0.13),
-        transparent 70%
-      ),
-      radial-gradient(
-        500px 350px at 85% 100%,
-        hsl(212 100% 55% / 0.06),
-        transparent 60%
-      ),
-      hsl(var(--auth-bg));
   }
 
-  .korvin-login-bg::before {
+  .korvin-gate-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The shade: an even veil plus a darker pool behind the title and card, so
+     white text keeps AA whatever the photograph does there, and the picture
+     stays bright towards the edges. */
+  .korvin-gate-frame::before {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: 0;
-    pointer-events: none;
+    z-index: -1;
     background:
-      linear-gradient(
-        to right,
-        hsl(var(--auth-grid) / 0.05) 1px,
-        transparent 1px
-      ),
-      linear-gradient(
-        to bottom,
-        hsl(var(--auth-grid) / 0.05) 1px,
-        transparent 1px
-      ),
-      /* The sweep: a 260px band of accent light travelling top to bottom. */
-      linear-gradient(
-        to bottom,
-        transparent,
-        hsl(212 100% 58% / 0.075) 45%,
-        hsl(212 100% 58% / 0.075) 55%,
+      radial-gradient(
+        ellipse 55% 80% at 50% 38%,
+        rgb(9 9 9 / 0.58),
+        rgb(9 9 9 / 0.14) 70%,
         transparent
-      );
-    background-size:
-      48px 48px,
-      48px 48px,
-      100% 260px;
-    background-repeat: repeat, repeat, no-repeat;
-    background-position:
-      0 0,
-      0 0,
-      0 -260px;
-    mask-image: radial-gradient(
-      ellipse 65% 50% at 50% 30%,
-      black 15%,
-      transparent 100%
-    );
-    animation: korvin-auth-grid 24s linear infinite;
-  }
-
-  .korvin-login-bg::after {
-    content: "";
-    position: absolute;
-    /* Oversized so the orbit never exposes an edge; clipped by the wrapper. */
-    inset: -25%;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        32% 28% at 32% 30%,
-        hsl(212 100% 56% / 0.11),
-        transparent 72%
       ),
-      radial-gradient(
-        26% 24% at 70% 66%,
-        hsl(262 72% 60% / 0.07),
-        transparent 72%
-      );
-    filter: blur(24px);
-    animation: korvin-auth-aurora 28s ease-in-out infinite alternate;
-  }
-
-  .dark .korvin-login-bg::after {
-    background:
-      radial-gradient(
-        32% 28% at 32% 30%,
-        hsl(212 100% 60% / 0.16),
-        transparent 72%
-      ),
-      radial-gradient(
-        26% 24% at 70% 66%,
-        hsl(262 80% 64% / 0.1),
-        transparent 72%
+      linear-gradient(
+        180deg,
+        rgb(9 9 9 / 0.42),
+        rgb(9 9 9 / 0.22) 45%,
+        rgb(9 9 9 / 0.5)
       );
   }
 
-  @keyframes korvin-auth-grid {
-    from {
-      background-position:
-        0 0,
-        0 0,
-        0 -260px;
-    }
-    to {
-      /* Exactly one tile, so the grid loop is seamless. */
-      background-position:
-        48px 48px,
-        48px 48px,
-        0 calc(100% + 260px);
-    }
+  /* The heading block (title and intro) starts in the upper part of the
+     frame; the card follows after a clear gap, so the two read as a heading
+     and the thing it heads, not as one stack. */
+  .korvin-gate-stage {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(2rem, 5.5vh, 3.25rem);
+    overflow-y: auto;
+    padding: clamp(2rem, 9vh, 6rem) 1.25rem 3rem;
   }
 
-  @keyframes korvin-auth-aurora {
-    0% {
-      transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1);
-    }
-    50% {
-      transform: translate3d(3%, 2%, 0) rotate(9deg) scale(1.06);
-    }
-    100% {
-      transform: translate3d(-2%, 4%, 0) rotate(-7deg) scale(0.98);
-    }
+  .korvin-gate-heading {
+    display: flex;
+    max-width: 34rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.875rem;
+    text-align: center;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .korvin-login-bg::before,
-    .korvin-login-bg::after {
-      animation: none;
-    }
+  .korvin-gate-title {
+    max-width: 22ch;
+    color: #fff;
+    font-size: clamp(1.75rem, 1.1rem + 1.7vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    text-shadow: 0 1px 18px rgb(9 9 9 / 0.45);
   }
 
-  .korvin-login-loading {
-    background:
-      radial-gradient(
-        680px 340px at 8% 0%,
-        hsl(var(--accent) / 0.16),
-        transparent 68%
-      ),
-      hsl(var(--background));
+  /* The intro under the title: the only running text on the photograph, over
+     the shade's darkest pool. */
+  .korvin-gate-intro {
+    max-width: 30rem;
+    color: rgb(255 255 255 / 0.92);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+    text-shadow: 0 1px 12px rgb(9 9 9 / 0.7);
   }
 
-  .korvin-page {
+  .korvin-gate-card {
+    /* Roomier controls than the app's compact default: this is the one form on the screen. */
+    --control-h: 2.5rem;
+    --control-px: 0.75rem;
+    display: flex;
+    width: 100%;
+    max-width: 27rem;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  .korvin-gate-ways {
     display: flex;
     flex-direction: column;
-    gap: var(--section-gap);
+    gap: 0.125rem;
+    margin: 0 -0.5rem -0.5rem;
+    border-top: 1px solid hsl(var(--border));
+    padding: 0.75rem 0 0;
   }
+
+  .korvin-gate-ways > button {
+    --control-h: 2.125rem;
+    justify-content: flex-start;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .korvin-gate-ways > button:hover {
+    color: hsl(var(--foreground));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .korvin-gate-photo {
+      animation: korvin-page-fade 700ms var(--ease) both;
+    }
+
+    .korvin-gate-heading,
+    .korvin-gate-card {
+      /* backwards, not both: no transform is left on the card once it has settled. */
+      animation: korvin-fade-up 420ms var(--ease) backwards;
+    }
+
+    .korvin-gate-card {
+      animation-delay: 60ms;
+    }
+  }
+
 
   .korvin-kicker {
     font-size: 0.68rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: hsl(var(--faint));
+    color: hsl(var(--muted-foreground));
   }
 
-  .section-change {
-    margin-top: 1rem;
-  }
-
-  .section-bottom-header {
-    margin-bottom: 0.5rem;
-  }
-
+  /* A page's heading inside the page (a detail page's record name, or any
+     page rendered outside the shell). In the shell, a list page's title is
+     the panel head's (.korvin-page-title). */
   .korvin-header-title {
     font-family: var(--font-heading);
-    font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2rem);
-    font-weight: 620;
-    letter-spacing: -0.018em;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
-  .korvin-panel {
-    position: relative;
-    border-radius: var(--radius-lg);
-    border: 1px solid hsl(var(--border));
-    background: hsl(var(--surface-1));
-    box-shadow: var(--shadow-soft-sm);
+  /* The page's title in the panel head: 28px at rest, drawn at 15px once the
+     head has pinned as its slim strip (scaled, so the row never reflows). */
+  .korvin-page-title {
+    min-width: 0;
     overflow: hidden;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 2.25rem;
+    letter-spacing: -0.025em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transform-origin: left center;
+    transition: transform var(--dur-fast) var(--ease-out);
   }
 
-  /* Ledger-sheet tables sit open on their page — the surface itself carries
-     no fill. (The class stays as a hook for per-page overrides.) */
-  .korvin-table-surface {
-    background-color: transparent;
+  .korvin-page-head[data-stuck] .korvin-page-title {
+    transform: scale(0.536);
+  }
+
+  /* A page keeps to the content column, centred in the panel, in line with
+     the head's title and actions. A narrow page (settings) keeps the
+     column's left edge. */
+  .korvin-page {
+    display: flex;
+    max-width: var(--content-max);
+    margin-inline: auto;
+    flex-direction: column;
+    gap: var(--section-gap);
+  }
+
+  .korvin-page[data-width="narrow"] {
+    max-width: var(--content-narrow);
+    margin-left: max(0px, calc((100% - var(--content-max)) / 2));
+  }
+
+  /* A page's one wide component leaves the column for the panel's full
+     width, centred on the column; what is around it stays in the column.
+     100cqw is the page area (.korvin-shell-content, the nearest container),
+     so the component must sit in a box centred on the column. */
+  .korvin-bleed {
+    width: 100cqw;
+    margin-inline: calc(50% - 50cqw);
   }
 
   /* The list-table frame carries the SAME opaque surface the pinned cells
      paint, so a pinned cell never leaves a sub-pixel shade seam against its
      transparent neighbour over a page accent/gradient. */
   .korvin-dt-frame {
-    background-color: var(--dt-surface, hsl(var(--background)));
+    background-color: var(--dt-surface, hsl(var(--card)));
   }
 
   /* The header row sits on ONE flat NEUTRAL tone — deliberately not tied to
@@ -1159,7 +603,7 @@
      Both the -webkit- (Safari) and unprefixed (Firefox) properties are set.
      saturate keeps the blurred colours from washing out to grey. */
   [data-dt-pinned] {
-    --dt-row: var(--dt-surface, hsl(var(--background)));
+    --dt-row: var(--dt-surface, hsl(var(--card)));
     --dt-glass: color-mix(in srgb, var(--dt-row) 58%, transparent);
     background-color: var(--dt-glass);
   }
@@ -1189,17 +633,17 @@
     --dt-row: color-mix(
       in srgb,
       hsl(var(--secondary)) 30%,
-      var(--dt-surface, hsl(var(--background)))
+      var(--dt-surface, hsl(var(--card)))
     );
   }
-  /* Row hover is bg-secondary/40. MUST come after the muted rule (equal
+  /* Row hover is bg-secondary/50 (TableRow). MUST come after the muted rule (equal
      specificity) so a hovered muted row takes the hover colour, as the row
      itself does. */
   tr:hover > td[data-dt-pinned] {
     --dt-row: color-mix(
       in srgb,
-      hsl(var(--secondary)) 40%,
-      var(--dt-surface, hsl(var(--background)))
+      hsl(var(--secondary)) 50%,
+      var(--dt-surface, hsl(var(--card)))
     );
   }
   /* Attention rows (register closures with warnings) hover at bg-warning/5. */
@@ -1207,7 +651,7 @@
     --dt-row: color-mix(
       in srgb,
       hsl(var(--warning)) 5%,
-      var(--dt-surface, hsl(var(--background)))
+      var(--dt-surface, hsl(var(--card)))
     );
   }
   /* Scrolled to that side's end (or no overflow at all) there is nothing
@@ -1234,40 +678,68 @@
     }
   }
 
-  .korvin-subtle {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--border));
-    background: hsl(var(--surface-2));
-  }
-
-  .korvin-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--toolbar-gap);
-    padding: 0.75rem;
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--border));
-    background: hsl(var(--surface-2));
-  }
-
-  .korvin-helper {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--accent) / 0.3);
-    background: hsl(var(--accent) / 0.08);
-    color: hsl(var(--muted));
-    padding: 0.75rem 0.85rem;
-    font-size: 0.85rem;
-  }
-
-  .korvin-field-control {
-    border-color: hsl(var(--border-strong) / 0.62);
-  }
-
+  /* A control in focus: cobalt edge plus a soft halo, in place of the outline. */
   .korvin-field-control:focus,
   .korvin-field-control:focus-visible,
   .korvin-field-control:focus-within {
     border-color: hsl(var(--ring));
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.16);
     outline: none;
+  }
+
+  .korvin-field-control[aria-invalid="true"] {
+    border-color: hsl(var(--destructive));
+  }
+
+  .korvin-field-control[aria-invalid="true"]:focus-visible {
+    box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.16);
+  }
+
+  /* One option row for every list that drops from a field or a button (Select,
+     the command lists of the entity, country and currency pickers, menus, the
+     faceted filters): as tall as the control that opened it, the control's text
+     size, the neutral fill while highlighted (Radix data-highlighted, keyboard focus,
+     cmdk data-selected), the chosen one ticked on the left. cmdk writes
+     data-disabled="false" on enabled rows, hence the :not(). */
+  .korvin-option {
+    position: relative;
+    display: flex;
+    min-height: var(--control-h);
+    cursor: default;
+    user-select: none;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: hsl(var(--foreground));
+    outline: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .korvin-option:is(:focus-visible, [data-highlighted], [data-selected="true"]) {
+    background-color: hsl(var(--secondary));
+  }
+
+  .korvin-option:is([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"]) {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  /* Room on the left for the tick, so every label starts at the same x. */
+  .korvin-option-inset {
+    padding-left: 2rem;
+  }
+
+  .korvin-option-check {
+    position: absolute;
+    left: 0.5rem;
+    display: flex;
+    height: 1rem;
+    width: 1rem;
+    align-items: center;
+    justify-content: center;
   }
 
   .korvin-field-label[for]:has(+ .korvin-field-control),
@@ -1277,12 +749,12 @@
     padding: 0;
     border-radius: 0;
     background: transparent;
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     letter-spacing: 0;
     line-height: 1.3;
     text-transform: none;
-    color: hsl(var(--muted-foreground));
+    color: hsl(var(--secondary-foreground));
   }
 
   .korvin-search-field {
@@ -1333,11 +805,14 @@
     );
   }
 
-  .korvin-search-clear {
+  /* Two classes: the icon button is `relative` for its hit area, and this must win. */
+  .korvin-search-field .korvin-search-clear {
+    /* Centred by its margins, so the button's press transform stays its own. */
     position: absolute;
     right: var(--korvin-search-accessory-inset);
-    top: 50%;
-    transform: translateY(-50%);
+    top: 0;
+    bottom: 0;
+    margin-block: auto;
   }
 
   .korvin-search-shortcut {
@@ -1358,22 +833,6 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .korvin-dialog-surface {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--border-strong) / 0.62);
-    background: hsl(var(--secondary) / 0.2);
-  }
-
-  /* Inputs sitting ON a dialog surface have almost no contrast in LIGHT mode
-     (surface ≈ 95% L vs --input 94% L). Lift them to the page background so they
-     read as fields. Dark mode already has enough contrast — keep --input. */
-  .korvin-dialog-surface .korvin-field-control {
-    background-color: hsl(var(--background)) !important;
-  }
-  .dark .korvin-dialog-surface .korvin-field-control {
-    background-color: hsl(var(--input)) !important;
-  }
-
   .korvin-dialog-empty {
     border-radius: var(--radius-md);
     border: 1px dashed hsl(var(--border-strong) / 0.7);
@@ -1381,34 +840,12 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .korvin-dialog-link {
-    color: hsl(var(--primary));
-    font-size: 0.875rem;
-    text-decoration: none;
-  }
-
-  .korvin-dialog-link:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .korvin-dialog-status-positive {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--primary) / 0.3);
-    background: hsl(var(--primary) / 0.1);
-  }
-
-  .korvin-dialog-status-negative {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--destructive) / 0.3);
-    background: hsl(var(--destructive) / 0.12);
-  }
-
-  .korvin-dialog-danger-action {
+  /* Doubled so it outranks the button variant's text-foreground utility, which Tailwind emits later. */
+  .korvin-dialog-danger-action.korvin-dialog-danger-action {
     color: hsl(var(--destructive));
   }
 
-  .korvin-dialog-danger-action:hover {
+  .korvin-dialog-danger-action.korvin-dialog-danger-action:hover {
     color: hsl(var(--destructive));
     background: hsl(var(--destructive) / 0.1);
   }
@@ -1422,50 +859,9 @@
     background: hsl(var(--secondary));
   }
 
-  .korvin-icon-action-danger {
-    color: hsl(var(--destructive));
-  }
-
-  .korvin-icon-action-danger:hover {
-    color: hsl(var(--destructive));
-    background: hsl(var(--destructive) / 0.1);
-  }
-
-  .korvin-icon-action-accent {
-    color: hsl(var(--primary));
-  }
-
-  .korvin-icon-action-accent:hover {
-    color: hsl(var(--primary));
-    background: hsl(var(--primary) / 0.1);
-  }
-
-  .korvin-icon-chip {
-    border-radius: var(--radius-md);
-    border: 1px solid hsl(var(--border-strong) / 0.7);
-    background: hsl(var(--secondary) / 0.72);
-  }
-
-  .korvin-danger-nav-action {
-    color: hsl(var(--destructive));
-  }
-
-  .korvin-danger-nav-action:hover {
-    color: hsl(var(--destructive-foreground));
-    background: hsl(var(--destructive));
-  }
-
   .korvin-dialog-rating-active {
     color: hsl(var(--primary));
     fill: hsl(var(--primary));
-  }
-
-  .korvin-dialog-status-positive-text {
-    color: hsl(var(--primary));
-  }
-
-  .korvin-dialog-status-negative-text {
-    color: hsl(var(--destructive));
   }
 
   .korvin-dialog-required {
@@ -1476,7 +872,6 @@
      When the same utility-class string starts repeating across files, promote
      it to a korvin-* class here instead of copy-pasting it. */
 
-  /* Standard metric-tile grid at the top of every service page. */
   /* Page-content container: page grids respond to the actual content width
      rather than the viewport. */
   .korvin-shell-content {
@@ -1484,6 +879,74 @@
     container-name: shell;
   }
 
+  /* ── The page panel (Layout) ─────────────────────────────────────────
+     The page's own scroll container, a card inset from the window. Its
+     scrollbar starts under the pinned strip, so the thumb never runs under
+     the strip or the window buttons. */
+  .korvin-shell-panel {
+    scrollbar-gutter: stable;
+    /* A control scrolled into view clears the pinned strip, ring and all. */
+    scroll-padding-top: calc(var(--page-strip-h) + var(--focus-room));
+  }
+
+  .korvin-shell-panel::-webkit-scrollbar-track {
+    margin-block: var(--page-strip-h) var(--radius-xl);
+  }
+
+  /* The panel's head: the page's title row at the bottom of a 120px band.
+     Sticky with a negative top, so the band scrolls away until only the row
+     is left, pinned as a slim strip with a frosted fill and a hairline. */
+  .korvin-page-head {
+    position: sticky;
+    top: calc(var(--page-strip-h) - var(--page-head-h));
+    z-index: 30;
+    display: flex;
+    height: var(--page-head-h);
+    flex-direction: column;
+    justify-content: flex-end;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  /* The title and actions keep to the content column. On Windows and Linux
+     the window buttons sit over the panel's top-right corner, so the column
+     keeps 168px clear of the panel's edge, counting what its own margin
+     already leaves. On macOS with the sidebar hidden, the traffic lights
+     sit over the panel's top-left corner, so the column starts 84px from
+     the window's left edge, as the sidebar's logo does. */
+  .korvin-page-head-col {
+    display: flex;
+    width: 100%;
+    max-width: var(--content-max);
+    min-width: 0;
+    height: 100%;
+    margin-inline: auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  [data-own-window-controls] > .korvin-page-head-col {
+    padding-right: max(
+      0px,
+      calc(11.5rem - var(--panel-inset) - var(--layout-pad) - max(0px, (100% - var(--content-max)) / 2))
+    );
+  }
+
+  [data-traffic-lights] > .korvin-page-head-col {
+    padding-left: max(
+      0px,
+      calc(5.25rem - var(--panel-inset) - var(--layout-pad) - max(0px, (100% - var(--content-max)) / 2))
+    );
+  }
+
+  .korvin-page-head[data-stuck] {
+    background-color: hsl(var(--card) / 0.86);
+    box-shadow: inset 0 -1px 0 hsl(var(--border));
+    backdrop-filter: blur(12px);
+  }
+
+  /* Standard metric-tile grid at the top of every service page. */
   .korvin-metric-grid {
     @apply grid gap-4;
   }
@@ -1492,10 +955,303 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @container shell (min-width: 64rem) {
+  /* Four across from 44rem: a 1024px window with the sidebar open leaves
+     about 46rem of content, and a tile's figure fits a quarter of it. A row
+     of two or three tiles shares the width instead of leaving a gap. */
+  @container shell (min-width: 44rem) {
     .korvin-metric-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+    .korvin-metric-grid:has(> :last-child:nth-child(2)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .korvin-metric-grid:has(> :last-child:nth-child(3)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* A hero tile (MetricTile variant="hero", first in its grid) takes a row
+     of its own while a row is narrow (a 1024px window), the others sharing
+     the row under it; from 60rem it is two columns of one row (2 + 1 + 1 + 1). */
+  @container shell (min-width: 40rem) {
+    .korvin-metric-grid > [data-variant="hero"] {
+      grid-column: 1 / -1;
+    }
+    /* Two across: the odd tile left under the hero fills its row. */
+    .korvin-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even) {
+      grid-column: 1 / -1;
+    }
+  }
+  @container shell (min-width: 44rem) {
+    .korvin-metric-grid:has(> [data-variant="hero"]) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even):not([data-variant="hero"]) {
+      grid-column: auto;
+    }
+  }
+  @container shell (min-width: 60rem) {
+    .korvin-metric-grid:has(> [data-variant="hero"]) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .korvin-metric-grid > [data-variant="hero"] {
+      grid-column: span 2;
+    }
+  }
+
+  /* ── The metric tile (MetricTile) ─────────────────────────────────────
+     The figure and its context on the left, the chart on the right; in a
+     narrow tile the chart drops under the figure, left-aligned, so neither
+     is squeezed. A linked tile's label stretches over the whole card (one
+     focus stop, one hit area) and draws the focus ring round the card; the
+     period switch sits above it. */
+  .korvin-metric-tile {
+    position: relative;
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+
+  /* The query container sits inside the tile: containment would stop the
+     tile itself from being a subgrid. */
+  .korvin-metric-body {
+    display: flex;
+    flex-direction: column;
+    container: metric / inline-size;
+  }
+
+  /* In a grid of tiles, a row's labels and figures line up: each tile is two
+     rows of the grid (label, then the rest), whatever wraps in its label. */
+  .korvin-metric-grid > .korvin-metric-tile {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0.75rem;
+  }
+
+  .korvin-metric-tile:has(.korvin-metric-hit:hover) {
+    border-color: hsl(var(--border-strong));
+  }
+
+  .korvin-metric-hit {
+    color: inherit;
+    text-align: left;
+  }
+
+  .korvin-metric-hit::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .korvin-metric-tile:has(.korvin-metric-hit:hover) .korvin-metric-hit {
+    color: hsl(var(--foreground));
+  }
+
+  .korvin-metric-hit:focus-visible {
+    outline: none;
+  }
+
+  .korvin-metric-hit:focus-visible::after {
+    outline: 2px solid hsl(var(--ring) / 0.7);
+    outline-offset: 2px;
+  }
+
+  .korvin-metric-period {
+    position: relative;
+    z-index: 1;
+    margin-block: -0.125rem;
+    margin-right: -0.375rem;
+  }
+
+  /* 32px to aim at, like every small control. */
+  .korvin-metric-period::before {
+    content: "";
+    position: absolute;
+    inset: -0.25rem;
+  }
+
+  .korvin-metric-period svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  /* Narrow: the figure, its line, then the chart across the tile. Wide: the
+     chart beside the figure and the line under both, so it is never cut.
+     Every variant but `standard` keeps the stacked order at any width. */
+  .korvin-metric-layout {
+    --metric-chart-justify: flex-start;
+    display: grid;
+    flex: 1;
+    gap: 0.25rem 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "figure" "hint" "chart";
+  }
+
+  /* Every figure's line box ends 2.25rem under the label row, whatever its
+     size, so a row's figures share a baseline: the padding is 2.25rem less
+     the variant's line height. */
+  .korvin-metric-figure {
+    grid-area: figure;
+    overflow: hidden;
+    padding-top: 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.75rem;
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .korvin-metric-hint {
+    grid-area: hint;
+  }
+
+  /* The picture sits on the tile's floor, so a row's pictures line up too. */
+  .korvin-metric-chart {
+    grid-area: chart;
+    align-self: end;
+    min-width: 0;
+    margin-top: 0.5rem;
+  }
+
+  /* Side by side once the figure keeps 11rem beside the chart (a row of two
+     or three tiles). */
+  @container metric (min-width: 18rem) {
+    [data-variant="standard"] .korvin-metric-layout:has(> .korvin-metric-chart) {
+      --metric-chart-justify: flex-end;
+      grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 38%);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "figure chart" "hint hint";
+    }
+    [data-variant="standard"] .korvin-metric-chart {
+      margin-top: 0;
+    }
+  }
+
+  @container metric (min-width: 14rem) {
+    .korvin-metric-figure {
+      font-size: 1.375rem;
+    }
+  }
+
+  .korvin-metric-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    margin-left: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .korvin-metric-change svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  /* Hero: the page's one figure, large, and a chart across its two columns. */
+  .korvin-metric-tile[data-variant="hero"] {
+    --metric-chart-h: 4.5rem;
+  }
+
+  .korvin-metric-tile[data-variant="hero"] .korvin-metric-figure {
+    padding-top: 0;
+    font-size: 2rem;
+    line-height: 2.25rem;
+    letter-spacing: -0.03em;
+  }
+
+  .korvin-metric-tile[data-variant="hero"] .korvin-metric-chart {
+    margin-top: 1rem;
+  }
+
+  /* A hero with a row to itself (a 1024px window) draws its chart beside
+     the figure, so the row stays as low as the tiles under it. */
+  @container metric (min-width: 32rem) {
+    [data-variant="hero"] .korvin-metric-layout:has(> .korvin-metric-chart) {
+      --metric-chart-justify: flex-end;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 60%);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "figure chart" "hint chart";
+    }
+    [data-variant="hero"] .korvin-metric-chart {
+      margin-top: 0;
+    }
+  }
+
+  /* Status: a fact at text size (its quiet surface is set on the Card). */
+  .korvin-metric-tile[data-variant="status"] .korvin-metric-figure {
+    padding-top: 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    letter-spacing: -0.01em;
+  }
+
+  /* Attention: tinted while it holds records (on the Card); the icon takes the tone. */
+  .korvin-metric-tile[data-alert="warning"] .korvin-metric-icon {
+    color: hsl(var(--warning));
+  }
+
+  .korvin-metric-tile[data-alert="danger"] .korvin-metric-icon {
+    color: hsl(var(--destructive));
+  }
+
+  .korvin-metric-items {
+    display: grid;
+    gap: 0.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  .korvin-metric-items > li {
+    display: flex;
+    min-width: 0;
+    gap: 0.75rem;
+    justify-content: space-between;
+  }
+
+  .korvin-metric-clear {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .korvin-metric-clear svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Breakdown: the parts under the bar, as many to a line as fit. */
+  .korvin-metric-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.875rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  .korvin-metric-legend > li {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.375rem;
   }
 
   /* Report-builder control grid: 1 → 2 → 4 columns by content width. */
@@ -1510,9 +1266,6 @@
   @container shell (min-width: 64rem) {
     .korvin-report-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .korvin-report-datecol {
-      grid-column: span 3 / span 3;
     }
   }
 
@@ -1554,25 +1307,9 @@
     }
   }
 
-  .korvin-dialog-error-text {
-    color: hsl(var(--destructive));
-  }
-
-  .korvin-dialog-danger-icon {
-    color: hsl(var(--destructive));
-  }
-
-  .korvin-dialog-divider-top {
-    border-top: 1px solid hsl(var(--border));
-  }
-
-  .korvin-dialog-divider-bottom {
-    border-bottom: 1px solid hsl(var(--border));
-  }
-
   [data-korvin-dialog-content="true"] {
-    border-color: hsl(var(--border-strong) / 0.78);
-    background: hsl(var(--card) / 0.985);
+    border-color: hsl(var(--border));
+    background: hsl(var(--card));
     color: hsl(var(--foreground));
     box-shadow: var(--shadow-soft-xl);
   }
@@ -1633,33 +1370,6 @@
     height: 0;
   }
 
-  /* Visible HORIZONTAL scrollbar (for side-by-side sidecar dialogs that overflow
-     the screen), vertical scrollbar hidden — keeps the app's clean look on y. */
-  .korvin-scrollbar-x {
-    scrollbar-width: thin; /* Firefox can't target one axis; thin is unobtrusive */
-    scrollbar-color: hsl(var(--muted-foreground) / 0.55) transparent;
-  }
-  .korvin-scrollbar-x::-webkit-scrollbar {
-    height: 10px; /* horizontal bar thickness */
-    width: 0; /* hide the vertical bar */
-  }
-  .korvin-scrollbar-x::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .korvin-scrollbar-x::-webkit-scrollbar-thumb {
-    background-color: hsl(var(--muted-foreground) / 0.5);
-    background-clip: content-box;
-    border: 2px solid transparent;
-    border-radius: 9999px;
-  }
-  .korvin-scrollbar-x::-webkit-scrollbar-thumb:hover {
-    background-color: hsl(var(--muted-foreground) / 0.8);
-  }
-
-  .text-balance {
-    text-wrap: balance;
-  }
-
   .contain-paint {
     content-visibility: auto;
     contain-intrinsic-size: auto 400px;
@@ -1670,18 +1380,6 @@
     font-feature-settings: "tnum";
   }
 
-  .text-faint {
-    color: hsl(var(--faint));
-  }
-
-  .korvin-enter {
-    animation: korvin-page-fade 500ms var(--ease) both;
-    will-change: opacity;
-  }
-
-  .korvin-ease-smooth {
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
 }
 
 @keyframes korvin-page-fade {
@@ -1706,20 +1404,331 @@
   }
 }
 
-@keyframes korvin-section-rise {
+/* ── Motion ──────────────────────────────────────────────────────────── *
+ * The named transitions (DESIGN.md, "Motion"). Each animates transform   *
+ * and opacity only, ends with no transform left on the element, and      *
+ * never delays input: what leaves stops taking the pointer at once.      *
+ * The reduced-motion rule at the end of this file switches them all off. */
+
+/* A page arriving in the shell. */
+.korvin-page-in {
+  animation: korvin-page-in var(--dur-med) var(--ease-out) backwards;
+}
+
+@keyframes korvin-page-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 28px, 0) scale3d(0.992, 0.992, 1);
+    transform: translate3d(0, 6px, 0);
   }
+}
 
-  60% {
-    opacity: 1;
+/* Popovers, menus, selects and tooltips grow out of the control that opened
+   them: Radix hands the popper its trigger's position as the origin. */
+.korvin-pop {
+  transform-origin: var(--radix-popper-transform-origin, center);
+}
+
+.korvin-pop:is(
+    [data-state="open"],
+    [data-state="delayed-open"],
+    [data-state="instant-open"]
+  ) {
+  animation: korvin-pop-in var(--dur-fast) var(--ease-out);
+}
+
+.korvin-pop[data-state="closed"] {
+  animation: korvin-pop-out var(--dur-instant) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+@keyframes korvin-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
+}
 
+@keyframes korvin-pop-out {
   to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
+    opacity: 0;
+    transform: scale(0.98);
   }
+}
+
+/* Dialogs. One motion for every modal surface, tuned by three variables:
+   - opening: it fades in fast while it travels from the direction of what
+     opened it (--korvin-from-x/y, lib/opened-from.ts) and scales up on the
+     spring, so it lands with a slight overshoot and settles (follow-through);
+   - closing: it swells a hair first (anticipation), then shrinks back toward
+     its opener and fades, faster than it came;
+   - --korvin-dialog-base is the resting transform the motion wraps: the
+     centring translate of a fixed, centred dialog, or none for the sidecar,
+     which is flex-centred (.korvin-dialog-flow).
+   Alerts and forced actions are firmer (.korvin-dialog-firm): a shorter
+   travel and no overshoot. Nothing is left transformed once it settles. */
+.korvin-dialog-pop {
+  --korvin-dialog-base: translate(-50%, -50%);
+  --korvin-dialog-scale: 0.95;
+  --korvin-dialog-settle: var(--ease-spring);
+}
+
+.korvin-dialog-flow {
+  --korvin-dialog-base: translate(0, 0);
+}
+
+.korvin-dialog-firm {
+  --korvin-dialog-scale: 0.97;
+  --korvin-dialog-settle: var(--ease-out);
+}
+
+.korvin-dialog-pop[data-state="open"] {
+  animation:
+    korvin-page-fade var(--dur-fast) var(--ease-out),
+    korvin-dialog-in var(--dur-med) var(--korvin-dialog-settle);
+}
+
+.korvin-dialog-pop[data-state="closed"] {
+  animation: korvin-dialog-out var(--dur-fast) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+@keyframes korvin-dialog-in {
+  from {
+    transform: var(--korvin-dialog-base)
+      translate(var(--korvin-from-x, 0px), var(--korvin-from-y, 8px))
+      scale(var(--korvin-dialog-scale));
+  }
+  to {
+    transform: var(--korvin-dialog-base);
+  }
+}
+
+@keyframes korvin-dialog-out {
+  30% {
+    opacity: 1;
+    transform: var(--korvin-dialog-base) translate(0, 0) scale(1.008);
+  }
+  to {
+    opacity: 0;
+    transform: var(--korvin-dialog-base)
+      translate(
+        calc(var(--korvin-from-x, 0px) * 0.5),
+        calc(var(--korvin-from-y, 8px) * 0.5)
+      )
+      scale(0.96);
+  }
+}
+
+/* A related dialog arriving beside the sidecar host: it slides out from
+   behind the host on the spring, and leaves the way it came. The host then
+   glides back to the centre (dialog-sidecar.tsx) and the quick-add buttons
+   follow it in, a beat late. */
+.korvin-sidecar-pane[data-state="open"] {
+  animation:
+    korvin-page-fade var(--dur-fast) var(--ease-out),
+    korvin-sidecar-in var(--dur-med) var(--ease-spring);
+}
+
+.korvin-sidecar-pane[data-state="closed"] {
+  animation: korvin-sidecar-out var(--dur-fast) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+.korvin-sidecar-actions {
+  animation: korvin-sidecar-in var(--dur-med) var(--ease-out) 60ms backwards;
+}
+
+@keyframes korvin-sidecar-in {
+  from {
+    opacity: 0;
+    transform: translate(-16px, 0) scale(0.97);
+  }
+}
+
+@keyframes korvin-sidecar-out {
+  to {
+    opacity: 0;
+    transform: translate(-12px, 0) scale(0.97);
+  }
+}
+
+/* The dim behind every modal surface. */
+.korvin-overlay[data-state="open"] {
+  animation: korvin-page-fade var(--dur-med) var(--ease-out);
+}
+
+.korvin-overlay[data-state="closed"] {
+  animation: korvin-fade-out var(--dur-fast) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+@keyframes korvin-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: modal surfaces still cross-fade, so it is clear where a
+   dialog went, but nothing moves or scales. These beat the global cut at
+   the end of this file on specificity. */
+@media (prefers-reduced-motion: reduce) {
+  .korvin-overlay[data-state="open"],
+  .korvin-dialog-pop[data-state="open"],
+  .korvin-sidecar-pane[data-state="open"],
+  .korvin-sidecar-actions {
+    animation: korvin-page-fade var(--dur-fast) var(--ease-out) !important;
+  }
+
+  .korvin-overlay[data-state="closed"],
+  .korvin-dialog-pop[data-state="closed"],
+  .korvin-sidecar-pane[data-state="closed"] {
+    animation: korvin-fade-out var(--dur-fast) var(--ease-in) forwards !important;
+  }
+}
+
+/* A row that was not in the list a moment ago: it fades in under an accent
+   wash that drains away, so the eye finds what was just added. */
+.korvin-row-in > td {
+  animation: korvin-row-in 1200ms var(--ease-out);
+}
+
+@keyframes korvin-row-in {
+  from {
+    background-color: hsl(var(--accent-soft));
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    background-color: hsl(var(--accent-soft));
+  }
+}
+
+/* A row whose removal is on its way to the business file: it steps back at
+   once and stops taking clicks; the list drops it when the save returns. */
+tr[data-row-pending="true"] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Skeletons: the shape of what is loading, under a slow sheen. */
+.korvin-skeleton {
+  border-radius: var(--radius-sm);
+  background-color: hsl(var(--secondary));
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    hsl(var(--card) / 0.7) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: korvin-shimmer 1600ms linear infinite;
+}
+
+@keyframes korvin-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .korvin-skeleton {
+    animation: none;
+    background-image: none;
+  }
+}
+
+/* ── The window's own title bar ──────────────────────────────────────── *
+ * The window has no native frame: the sidebar's head, the page panel's  *
+ * head, the canvas above the panel and the gate's logo bar are what the *
+ * person drags it by. Every control in them, and every layer that can   *
+ * open over them, opts back out, or the OS would take its clicks as a   *
+ * drag.                                                                 */
+.korvin-drag {
+  -webkit-app-region: drag;
+}
+
+.korvin-drag
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [role="menuitem"],
+    [role="combobox"],
+    [tabindex]
+  ),
+.korvin-no-drag,
+[role="dialog"],
+[role="alertdialog"],
+[data-radix-popper-content-wrapper],
+[data-korvin-tip] {
+  -webkit-app-region: no-drag;
+}
+
+/* Minimise, maximise and close, where the OS draws none (Windows, Linux). */
+.korvin-window-control {
+  display: inline-flex;
+  width: 2.875rem;
+  height: var(--titlebar-h);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: hsl(var(--muted-foreground));
+  outline-offset: -3px;
+  transition:
+    background-color var(--dur-instant) var(--ease-out),
+    color var(--dur-instant) var(--ease-out);
+}
+
+.korvin-window-control:hover {
+  background-color: hsl(var(--foreground) / 0.08);
+  color: hsl(var(--foreground));
+}
+
+.korvin-window-control:active {
+  background-color: hsl(var(--foreground) / 0.14);
+}
+
+.korvin-window-control[data-control="close"]:hover {
+  background-color: #c42b1c;
+  color: #fff;
+}
+
+.korvin-window-control[data-control="close"]:active {
+  background-color: #a52317;
+  color: #fff;
+}
+
+/* The gate is dark in both themes. */
+.korvin-gate .korvin-window-control {
+  color: rgb(255 255 255 / 0.72);
+}
+
+.korvin-gate .korvin-window-control:not([data-control="close"]):hover {
+  background-color: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+/* The one tooltip (TooltipLayer): names an icon-only button on hover or focus. */
+.korvin-tip {
+  max-width: 16rem;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--foreground));
+  padding: 0.25rem 0.5rem;
+  color: hsl(var(--background));
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: var(--shadow-soft);
+  animation: korvin-pop-in var(--dur-fast) var(--ease-out);
 }
 
 /* ── Theme transition (View Transitions API) ────────────────────────── *
@@ -1783,44 +1792,14 @@
   transition-duration: 0s !important;
 }
 
-/* Animated icons (see AnimatedIcon): a Phosphor glyph that tilts and pops once
-   when the enclosing interactive surface has been hovered for 150 ms, so quick
-   swipes across the sidebar don't fire it. Search fields count as a target so
-   the command palette's search glyph plays too. Motion-only, so it is scoped
-   to users who have not asked for reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  :is(
-      button,
-      a,
-      [role="button"],
-      [role="menuitem"],
-      [data-icon-target],
-      .korvin-search-field
-    ):hover
-    .korvin-animated-icon {
-    animation: korvin-icon-hover 600ms var(--ease) 150ms both;
-  }
-}
-
-@keyframes korvin-icon-hover {
-  0%,
-  100% {
-    transform: none;
-  }
-  35% {
-    transform: rotate(-8deg) scale(1.12);
-  }
-  70% {
-    transform: rotate(4deg) scale(1.04);
-  }
-}
-
-/* Animated add "+" — the header/action-button add icon (see AnimatedAddIcon).
-   A plain plus that pops in on mount and does a quarter-turn on the enclosing
-   interactive element's hover. Colour follows currentColor; the global
+/* Animated add "+" — the add icon of a page's primary (cobalt) button (see
+   AnimatedAddIcon). A plain plus that pops in on mount and does a
+   quarter-turn while its button is hovered: the only icon in the app that
+   moves on hover. Colour follows currentColor; the global
    prefers-reduced-motion rule below disables the motion. */
 .korvin-animated-plus {
-  animation: korvin-plus-in 380ms var(--ease) both;
+  /* The one overshoot in the system: the add mark lands with a small bounce. */
+  animation: korvin-plus-in var(--dur-slow) var(--ease-spring) both;
 }
 
 .korvin-animated-plus-mark {
@@ -1889,130 +1868,707 @@ a:hover .korvin-animated-plus-mark {
   }
 }
 
-/* ── react-day-picker v9: neutralise bundled style.css defaults ────── *
- * All visual styling is owned by calendar.tsx via Tailwind classNames  *
- * and shadcn component overrides. These rules only tame the bundled    *
- * react-day-picker/style.css so it doesn't fight the component.       */
-.rdp-root {
-  --rdp-accent-color: hsl(var(--primary));
-  --rdp-accent-background-color: hsl(var(--primary) / 0.14);
-  --rdp-day_button-border-radius: var(--radius-sm);
-  --rdp-day_button-border: 1px solid transparent;
-  --rdp-selected-border: 1px solid hsl(var(--primary) / 0.45);
-  --rdp-outside-opacity: 1;
-  --rdp-disabled-opacity: 1;
-  --rdp-weekday-opacity: 1;
-  --rdp-today-color: inherit;
+/* ── Calendar picker (react-day-picker, ui/calendar.tsx) ─────────────── *
+ * A compact head: the month and year as quiet text buttons (a native
+ * select laid over each, so the list and its keys are the system's), the
+ * arrows at the head's right. Day cells are a control tall; today is the
+ * accent with a dot under it, the chosen day is filled with the accent and
+ * a range is washed between its two filled ends. The cell (td) carries
+ * react-day-picker's data-today / data-selected and the range classes. */
+.korvin-cal {
+  --cal-cell: var(--control-h);
+  padding: 0.75rem 0.75rem 0.5rem;
 }
 
-/* Prevent rdp bundled CSS from forcing oversized text on selected/caption */
-.rdp-selected {
-  font-size: inherit;
-  font-weight: inherit;
-}
-.rdp-month_caption {
-  font-size: inherit;
-  font-weight: inherit;
-}
-
-/* ── Staff-centric appointments schedule (Orario pattern) ─────────── */
-.korvin-schedule-staff-filter {
-  display: grid;
-}
-
-.korvin-schedule-staff-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: 0.625rem;
-}
-
-.korvin-schedule-staff-card {
-  min-width: 0;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--staff-color) 6%, hsl(var(--card)));
-  padding: 0.5rem;
-  text-align: center;
-  opacity: 0.52;
-  transition:
-    opacity var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease),
-    background-color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
-}
-
-.korvin-schedule-staff-card:hover {
-  opacity: 0.78;
-  border-color: color-mix(in srgb, var(--staff-color) 42%, hsl(var(--border)));
-}
-
-.korvin-schedule-staff-card[data-selected] {
-  opacity: 1;
-  border-color: color-mix(in srgb, var(--staff-color) 48%, hsl(var(--border)));
-  background: color-mix(in srgb, var(--staff-color) 12%, hsl(var(--card)));
-  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05);
-}
-
-.korvin-schedule-staff-card strong {
-  display: block;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  background: var(--staff-color);
-  padding: 0.32rem 0.55rem;
-  color: var(--staff-foreground, white);
-  font-size: 0.8rem;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.korvin-schedule-staff-card span {
-  display: block;
-  overflow: hidden;
-  margin-top: 0.42rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.72rem;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.korvin-schedule-toolbar {
+.korvin-cal-months {
   position: relative;
-  z-index: 20;
+  display: flex;
+  gap: 1.25rem;
+}
+
+.korvin-cal-month {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.korvin-cal-nav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.125rem;
+}
+
+.korvin-cal-nav-button {
+  position: relative;
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: hsl(var(--muted-foreground));
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+/* A 32px hit area round the 28px arrow. */
+.korvin-cal-nav-button::before {
+  content: "";
+  position: absolute;
+  inset: -0.125rem;
+}
+
+.korvin-cal-nav-button:hover {
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+}
+
+.korvin-cal-nav-button[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.korvin-cal-caption {
+  display: flex;
+  height: 1.75rem;
+  align-items: center;
+  /* Room for the arrows, which sit over the last month's head. */
+  padding-right: 3.75rem;
+}
+
+.korvin-cal-caption-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.korvin-cal-caption-label > svg {
+  height: 0.75rem;
+  width: 0.75rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.korvin-cal-dropdowns {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-left: -0.375rem;
+}
+
+.korvin-cal-dropdown-root {
+  position: relative;
+  display: inline-flex;
+  height: 1.75rem;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.korvin-cal-dropdown-root:hover {
+  background-color: hsl(var(--secondary));
+}
+
+.korvin-cal-dropdown-root:has(select:focus-visible) {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* The native select is invisible over its label: the label is what shows. */
+.korvin-cal-dropdown {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.korvin-cal-grid {
+  border-collapse: collapse;
+}
+
+.korvin-cal-weekday {
+  height: 1.75rem;
+  width: var(--cal-cell);
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+
+.korvin-cal-day {
+  height: var(--cal-cell);
+  width: var(--cal-cell);
+  padding: 0;
+  text-align: center;
+}
+
+.korvin-cal-day-button {
+  position: relative;
+  display: inline-flex;
+  height: var(--cal-cell);
+  width: var(--cal-cell);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.korvin-cal-day-button:hover {
+  background-color: hsl(var(--secondary));
+}
+
+.korvin-cal-day-button:disabled {
+  pointer-events: none;
+  color: hsl(var(--muted-foreground));
+  opacity: 0.45;
+}
+
+.korvin-cal-day[data-outside] > .korvin-cal-day-button {
+  color: hsl(var(--muted-foreground));
+}
+
+.korvin-cal-day[data-today] > .korvin-cal-day-button {
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+
+.korvin-cal-day[data-today] > .korvin-cal-day-button::after {
+  content: "";
+  position: absolute;
+  bottom: 0.25rem;
+  left: 50%;
+  height: 0.25rem;
+  width: 0.25rem;
+  margin-left: -0.125rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+}
+
+.korvin-cal-day[data-selected] > .korvin-cal-day-button {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 500;
+}
+
+.korvin-cal-day[data-selected] > .korvin-cal-day-button:hover {
+  background-color: hsl(var(--primary-hover));
+}
+
+/* A range: the wash runs under the days between its ends (rounded where a
+   week breaks it), the ends keep the accent fill. */
+.korvin-cal-range-start,
+.korvin-cal-range-middle,
+.korvin-cal-range-end {
+  background-color: hsl(var(--accent-soft));
+}
+
+.korvin-cal-range-start,
+.korvin-cal-range-middle:first-child {
+  border-start-start-radius: var(--radius-sm);
+  border-end-start-radius: var(--radius-sm);
+}
+
+.korvin-cal-range-end,
+.korvin-cal-range-middle:last-child {
+  border-start-end-radius: var(--radius-sm);
+  border-end-end-radius: var(--radius-sm);
+}
+
+.korvin-cal-day.korvin-cal-range-middle > .korvin-cal-day-button {
+  background-color: transparent;
+  color: hsl(var(--foreground));
+  font-weight: inherit;
+}
+
+.korvin-cal-day.korvin-cal-range-middle > .korvin-cal-day-button:hover {
+  background-color: hsl(var(--accent) / 0.14);
+}
+
+.korvin-cal-day.korvin-cal-range-middle[data-today] > .korvin-cal-day-button {
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+
+.korvin-cal-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem;
+  border-top: 1px solid hsl(var(--border));
+  padding: 0.375rem 0.5rem;
+}
+
+/* ── Calendar (FullCalendar) ─────────────────────────────────────────── *
+ * One frame: the date and the view switch as its header, the grid under
+ * it, scrolling inside the frame so the day names stay in sight. Every
+ * rule names `.fc` too, so it outranks the styles FullCalendar injects.
+ * An event takes its calendar's colour (the owner's own choice, set as
+ * --korvin-event-color by the page) as a quiet tint and edge.            */
+.korvin-calendar-frame {
+  display: flex;
+  flex-direction: column;
+  height: max(26rem, calc(100dvh - var(--shell-chrome-h) - 7.25rem));
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--card));
+}
+
+.korvin-calendar-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+}
+
+/* Holds the title's jump-to-date button, which truncates itself; no clipping here, so its focus ring shows whole. */
+.korvin-calendar-title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  font-size: 0.9375rem;
+  letter-spacing: -0.01em;
+}
+
+.korvin-calendar-note {
+  flex: none;
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+}
+
+.korvin-calendar-shell {
+  --fc-border-color: hsl(var(--border));
+  --fc-page-bg-color: hsl(var(--card));
+  --fc-neutral-bg-color: hsl(var(--secondary) / 0.5);
+  --fc-list-event-hover-bg-color: hsl(var(--secondary) / 0.5);
+  --fc-today-bg-color: hsl(var(--accent-soft) / 0.45);
+  --fc-highlight-color: hsl(var(--accent-soft) / 0.8);
+  --fc-now-indicator-color: hsl(var(--primary));
+  --fc-event-selected-overlay-color: transparent;
+  min-height: 0;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* A week or month never squeezes a day under six rem; a column the person
+   widened (--korvin-calendar-min-width) makes the frame scroll sideways. */
+.korvin-calendar-view-dayGridMonth,
+.korvin-calendar-view-timeGridWeek {
+  --korvin-calendar-floor: 42rem;
+}
+
+.korvin-calendar-shell .fc {
+  height: 100%;
+  min-width: max(
+    100%,
+    var(--korvin-calendar-floor, 0px),
+    var(--korvin-calendar-min-width, 0px)
+  );
+  color: hsl(var(--foreground));
+  font-family: inherit;
+  font-size: 0.8125rem;
+}
+
+/* The frame draws the outer edge. */
+.korvin-calendar-shell .fc .fc-scrollgrid {
+  border-width: 0;
+}
+
+.korvin-calendar-shell .fc .fc-scrollgrid > * > tr > * {
+  border-right-width: 0;
+}
+
+.korvin-calendar-shell .fc .fc-scrollgrid > tbody > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+.korvin-calendar-shell .fc .fc-col-header-cell:last-child,
+.korvin-calendar-shell .fc .fc-daygrid-day:last-child,
+.korvin-calendar-shell .fc .fc-timegrid-col:last-child,
+.korvin-calendar-shell .fc .fc-timegrid-slot-lane,
+.korvin-calendar-shell .fc .fc-list {
+  border-right-width: 0;
+}
+
+.korvin-calendar-shell .fc .fc-list {
+  border-width: 0;
+}
+
+/* Day names: the table header's tone and type. */
+.korvin-calendar-shell .fc .fc-col-header-cell {
+  background: hsl(var(--secondary) / 0.5);
+}
+
+.korvin-calendar-shell .fc .fc-col-header-cell-cushion {
+  padding: 0.4375rem 0.5rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.korvin-calendar-shell .fc .fc-day-today .fc-col-header-cell-cushion {
+  /* Text on today's tint: the deeper accent keeps 4.5:1 in both themes. */
+  color: hsl(var(--primary-hover));
+  font-weight: 600;
+}
+
+/* Month: the day's number, and today's in the accent. */
+.korvin-calendar-shell .fc .fc-daygrid-day-number {
+  min-width: 1.5rem;
+  margin: 0.25rem;
+  border-radius: 999px;
+  padding: 0.125rem 0.375rem;
+  color: hsl(var(--foreground));
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.korvin-calendar-shell .fc .fc-day-today .fc-daygrid-day-number {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 600;
+}
+
+.korvin-calendar-shell .fc .fc-day-other .fc-daygrid-day-top {
+  opacity: 1;
+}
+
+.korvin-calendar-shell .fc .fc-day-other .fc-daygrid-day-number {
+  color: hsl(var(--muted-foreground));
+}
+
+/* Week and day: half-hour slots, quiet hour labels. */
+.korvin-calendar-shell .fc .fc-timegrid-slot {
+  height: 1.75rem;
+}
+
+.korvin-calendar-shell .fc .fc-timegrid-slot-label-cushion,
+.korvin-calendar-shell .fc .fc-timegrid-axis-cushion {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.korvin-calendar-shell .fc .fc-timegrid-now-indicator-line {
+  border-width: 1px 0 0;
+}
+
+/* Event chips. */
+.korvin-calendar-shell .fc .fc-h-event,
+.korvin-calendar-shell .fc .fc-v-event {
+  --korvin-event-color: hsl(var(--muted-foreground));
+  border: 0 solid var(--korvin-event-color) !important;
+  border-inline-start-width: 3px !important;
+  border-radius: var(--radius-sm);
+  background-color: color-mix(
+    in srgb,
+    var(--korvin-event-color) 14%,
+    hsl(var(--card))
+  ) !important;
+  box-shadow: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 500;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+/* An event sits flush with its day's edge, inside a clipped scroller. */
+.korvin-calendar-shell .fc .fc-event:focus-visible {
+  outline-offset: -2px;
+}
+
+.korvin-calendar-shell .fc .fc-h-event:hover,
+.korvin-calendar-shell .fc .fc-v-event:hover,
+.korvin-calendar-shell .fc .fc-event-mirror {
+  background-color: color-mix(
+    in srgb,
+    var(--korvin-event-color) 26%,
+    hsl(var(--card))
+  ) !important;
+}
+
+.korvin-calendar-shell .fc .fc-h-event .fc-event-main,
+.korvin-calendar-shell .fc .fc-v-event .fc-event-main {
+  padding: 1px 0.3125rem;
+  color: hsl(var(--foreground)) !important;
+}
+
+.korvin-calendar-shell .fc .fc-event-time {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+}
+
+.korvin-calendar-shell .fc .fc-h-event {
+  overflow: hidden;
+}
+
+.korvin-calendar-shell .fc .fc-v-event .fc-event-time {
+  white-space: nowrap;
+}
+
+.korvin-calendar-shell .fc .fc-h-event .fc-event-time {
+  flex: none;
+  margin-inline-end: 0.25rem;
+  overflow: visible;
+}
+
+.korvin-calendar-shell .fc .fc-h-event .fc-event-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.korvin-calendar-shell .fc .fc-daygrid-event-harness + .fc-daygrid-event-harness {
+  margin-top: 1px;
+}
+
+/* A packed day's "+N": opens the day's full list. */
+.korvin-calendar-shell .fc .fc-daygrid-more-link {
+  margin: 1px 0.125rem;
+  border-radius: var(--radius-sm);
+  padding: 0 0.375rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.korvin-calendar-shell .fc .fc-daygrid-more-link:hover {
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+}
+
+.korvin-calendar-shell .fc .fc-more-popover {
+  overflow: hidden;
+  max-height: 60vh;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--popover));
+  box-shadow: var(--shadow-soft-lg);
+  color: hsl(var(--popover-foreground));
+  animation: korvin-pop-in var(--dur-fast) var(--ease-out);
+}
+
+.korvin-calendar-shell .fc .fc-more-popover .fc-popover-header {
+  border-bottom: 1px solid hsl(var(--border));
+  background: transparent;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.korvin-calendar-shell .fc .fc-more-popover .fc-popover-body {
+  max-height: calc(60vh - 2.5rem);
+  overflow-y: auto;
+  padding: 0.375rem;
+}
+
+/* Agenda: one row per event, grouped by day. */
+.korvin-calendar-shell .fc .fc-list-day-cushion {
+  background: hsl(var(--secondary) / 0.5);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.korvin-calendar-shell .fc .fc-list-day-text,
+.korvin-calendar-shell .fc .fc-list-day-side-text {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.korvin-calendar-shell .fc .fc-list-day-side-text {
+  color: hsl(var(--muted-foreground));
+  font-weight: 450;
+}
+
+.korvin-calendar-shell .fc .fc-list-day.fc-day-today .fc-list-day-text {
+  color: hsl(var(--primary));
+}
+
+.korvin-calendar-shell .fc .fc-list-event {
+  cursor: pointer;
+}
+
+.korvin-calendar-shell .fc .fc-list-event td {
+  padding: 0.4375rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.korvin-calendar-shell .fc .fc-list-event-time {
+  color: hsl(var(--muted-foreground));
+  font-variant-numeric: tabular-nums;
+}
+
+.korvin-calendar-shell .fc .fc-list-event-title {
+  font-weight: 500;
+}
+
+.korvin-calendar-shell .fc .fc-list-event-dot {
+  border-width: 4px;
+}
+
+.korvin-calendar-shell .fc .fc-list-empty {
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+}
+
+/* The dividers the person drags to resize a day column or a row. */
+.korvin-resize-handle {
+  position: absolute;
+  z-index: 6;
+  touch-action: none;
+  user-select: none;
+}
+
+.korvin-resize-handle--col {
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+}
+
+.korvin-resize-handle--row {
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 7px;
+  cursor: row-resize;
+}
+
+.korvin-resize-handle::after {
+  position: absolute;
+  margin: auto;
+  border-radius: 999px;
+  content: "";
+  inset: 0;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.korvin-resize-handle--col::after {
+  width: 2px;
+  height: 60%;
+}
+
+.korvin-resize-handle--row::after {
+  width: 60%;
+  height: 2px;
+}
+
+.korvin-resize-handle:hover::after,
+.korvin-resize-handle[data-active="true"]::after {
+  background-color: hsl(var(--primary));
+}
+
+/* ── Appointments schedule: a column per staff member against a time axis ─ *
+ * A staff member's colour is the owner's own choice (--staff-color): it
+ * marks their chip, column and appointments as a dot or an edge, never a
+ * fill.                                                                   */
+.korvin-schedule-staff {
+  display: flex;
   flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.korvin-schedule-staff-chip {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 16rem;
+  height: var(--control-h);
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid hsl(var(--border-strong));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  padding: 0 0.625rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.korvin-schedule-staff-chip:hover {
+  background: hsl(var(--secondary) / 0.6);
+  color: hsl(var(--foreground));
+}
+
+.korvin-schedule-staff-chip[aria-pressed="true"] {
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+}
+
+.korvin-schedule-staff-chip > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.korvin-schedule-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--staff-color);
+}
+
+.korvin-schedule-staff-chip[aria-pressed="false"] .korvin-schedule-dot {
+  opacity: 0.35;
+}
+
+.korvin-schedule-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
 }
 
 .korvin-schedule-datebar,
+.korvin-schedule-navigation,
 .korvin-schedule-toolbar-actions {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 0.5rem;
-  min-width: 0;
 }
 
 .korvin-schedule-navigation {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.5rem;
+  flex: none;
+  gap: 0.25rem;
 }
 
 .korvin-schedule-location-control {
-  min-width: 12rem;
-}
-
-.korvin-schedule-date-picker {
-  width: auto;
-}
-
-.korvin-schedule-date-picker button {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  width: 12rem;
 }
 
 .korvin-schedule-frame {
@@ -2022,14 +2578,22 @@ a:hover .korvin-animated-plus-mark {
   background: hsl(var(--card));
 }
 
+/* The grid scrolls inside its frame, so the staff names and the hours stay in sight. */
+.korvin-schedule-scroll {
+  max-height: max(24rem, calc(100dvh - var(--shell-chrome-h) - 4.5rem));
+  overflow: auto;
+}
+
 .korvin-schedule-grid {
   display: grid;
-  grid-template-columns: 4rem repeat(
-      var(--schedule-columns),
-      minmax(10.5rem, 1fr)
-    );
+  min-width: calc(
+    3.5rem + var(--schedule-columns) * var(--schedule-col-min, 9.5rem)
+  );
   align-items: stretch;
-  min-width: max-content;
+  grid-template-columns: 3.5rem repeat(
+      var(--schedule-columns),
+      minmax(var(--schedule-col-min, 9.5rem), 1fr)
+    );
 }
 
 .korvin-schedule-corner,
@@ -2037,25 +2601,26 @@ a:hover .korvin-animated-plus-mark {
   position: sticky;
   top: 0;
   z-index: 8;
-  min-height: 4.1rem;
+  min-height: 2.75rem;
   border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--secondary) / 0.55);
+  /* The table header's tone, opaque: appointments scroll under it. */
+  background:
+    linear-gradient(hsl(var(--secondary) / 0.5), hsl(var(--secondary) / 0.5)),
+    hsl(var(--card));
 }
 
 .korvin-schedule-corner {
   left: 0;
   z-index: 12;
-  border-right: 1px solid hsl(var(--border));
 }
 
 .korvin-schedule-column-head {
   display: flex;
+  min-width: 0;
   align-items: center;
-  justify-content: center;
-  gap: 0.7rem;
-  border-right: 1px solid hsl(var(--border));
-  padding: 0.65rem 0.8rem;
-  text-align: left;
+  gap: 0.5rem;
+  border-left: 1px solid hsl(var(--border));
+  padding: 0.375rem 0.75rem;
 }
 
 .korvin-schedule-column-head strong,
@@ -2067,71 +2632,55 @@ a:hover .korvin-animated-plus-mark {
 }
 
 .korvin-schedule-column-head strong {
-  font-size: 0.78rem;
-  line-height: 1.25;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .korvin-schedule-column-head small {
-  margin-top: 0.12rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.72rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
 }
 
-.korvin-schedule-avatar {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--staff-color) 14%, hsl(var(--card)));
-  box-shadow:
-    0 0 0 2px var(--staff-color),
-    0 0 0 4px color-mix(in srgb, var(--staff-color) 18%, transparent);
-  color: hsl(var(--foreground));
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  font-weight: 700;
+.korvin-schedule-column-head[data-today] strong {
+  color: hsl(var(--primary));
 }
 
 .korvin-schedule-time-axis {
   position: sticky;
   left: 0;
   z-index: 7;
-  border-right: 1px solid hsl(var(--border));
   background: hsl(var(--card));
 }
 
 .korvin-schedule-time-axis span {
   position: absolute;
   right: 0.5rem;
-  translate: 0 -50%;
   color: hsl(var(--muted-foreground));
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
+  translate: 0 -50%;
 }
 
 .korvin-schedule-column-body {
   position: relative;
-  min-width: 10.5rem;
-  overflow: visible;
-  border-right: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
-  cursor: cell;
-  transition: background-color var(--dur-fast) var(--ease);
+  min-width: var(--schedule-col-min, 9.5rem);
+  border-left: 1px solid hsl(var(--border));
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
 }
 
+/* While an appointment is dragged: where it may land, and where it may not. */
 .korvin-schedule-column-body.is-drop-supported {
-  background: rgb(var(--korvin-page-accent-rgb) / 0.075);
-  box-shadow: inset 0 0 0 2px rgb(var(--korvin-page-accent-rgb) / 0.58);
+  background: hsl(var(--accent-soft) / 0.5);
 }
 
 .korvin-schedule-column-body.is-drop-unsupported {
   cursor: not-allowed;
-  opacity: 0.42;
+  opacity: 0.45;
 }
 
 .korvin-schedule-column-body.is-closure-mode {
@@ -2147,37 +2696,33 @@ a:hover .korvin-animated-plus-mark {
 }
 
 .korvin-schedule-grid-line {
-  z-index: 0;
   height: 1px;
   background: hsl(var(--border));
 }
 
+.korvin-schedule-grid-line[data-half] {
+  opacity: 0.5;
+}
+
+/* Outside working hours, and breaks. */
 .korvin-schedule-off-hours {
-  z-index: 1;
-  background: repeating-linear-gradient(
-    135deg,
-    hsl(var(--foreground) / 0.055) 0,
-    hsl(var(--foreground) / 0.055) 1px,
-    hsl(var(--foreground) / 0.018) 1px,
-    hsl(var(--foreground) / 0.018) 8px
-  );
-  box-shadow: inset 0 0 0 1px hsl(var(--foreground) / 0.035);
+  background: hsl(var(--secondary) / 0.6);
 }
 
 .korvin-schedule-now-line {
   z-index: 5;
   height: 1px;
-  background: hsl(var(--destructive));
+  background: hsl(var(--primary));
 }
 
 .korvin-schedule-now-line::before {
   position: absolute;
   top: 50%;
-  left: -0.22rem;
-  width: 0.45rem;
-  height: 0.45rem;
+  left: -0.1875rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
   border-radius: 999px;
-  background: hsl(var(--destructive));
+  background: hsl(var(--primary));
   content: "";
   translate: 0 -50%;
 }
@@ -2185,32 +2730,42 @@ a:hover .korvin-animated-plus-mark {
 .korvin-schedule-event {
   position: absolute;
   top: var(--event-top);
-  right: 0.26rem;
-  left: 0.26rem;
+  right: 0.25rem;
+  left: 0.25rem;
   z-index: 4;
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  min-height: 2.6rem;
   height: var(--event-height);
+  flex-direction: column;
+  gap: 0.125rem;
   overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--event-color);
-  box-shadow: 0 1px 2px hsl(0 0% 0% / 0.18);
-  padding: 0.5rem 0.6rem;
-  color: var(--event-foreground);
+  border-inline-start: 3px solid var(--event-color);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--event-color) 14%, hsl(var(--card)));
+  padding: 0.25rem 0.5rem;
+  color: hsl(var(--foreground));
   text-align: left;
-  transition: box-shadow var(--dur-fast) var(--ease);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
 }
 
+/* Under the pointer or in focus, an appointment opens to show all of itself. */
 .korvin-schedule-event:hover,
 .korvin-schedule-event:focus-visible {
   z-index: 6;
   height: auto;
   min-height: var(--event-height);
-  overflow: visible;
-  box-shadow: 0 0.8rem 1.8rem hsl(var(--foreground) / 0.22);
+  background: color-mix(in srgb, var(--event-color) 22%, hsl(var(--card)));
+  box-shadow: var(--shadow-soft);
+}
+
+/* Too short for two lines: the time and the name share one. */
+.korvin-schedule-event[data-compact]:not(:hover, :focus-visible) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.375rem;
+  padding-block: 0;
 }
 
 .korvin-schedule-event.is-draggable {
@@ -2225,273 +2780,116 @@ a:hover .korvin-animated-plus-mark {
 
 .korvin-schedule-event.is-dragging {
   z-index: 20;
-  opacity: 0.42;
+  opacity: 0.4;
 }
 
 .korvin-schedule-event.is-saving {
   cursor: wait;
-  opacity: 0.62;
+  opacity: 0.6;
   pointer-events: none;
 }
 
+/* A closure is time nobody can book: neutral and hatched, not a status colour. */
 .korvin-schedule-event.is-closure {
-  border: 1px dashed hsl(var(--destructive) / 0.58);
+  border: 1px dashed hsl(var(--border-strong));
   background: repeating-linear-gradient(
     135deg,
-    hsl(var(--destructive) / 0.16) 0,
-    hsl(var(--destructive) / 0.16) 8px,
-    hsl(var(--destructive) / 0.08) 8px,
-    hsl(var(--destructive) / 0.08) 16px
+    hsl(var(--secondary)) 0,
+    hsl(var(--secondary)) 6px,
+    hsl(var(--card)) 6px,
+    hsl(var(--card)) 12px
   );
-  color: hsl(var(--foreground));
-  box-shadow: inset 0 0 0 1px hsl(var(--background) / 0.35);
-}
-
-.korvin-schedule-closure-draft {
-  position: absolute;
-  inset-inline: 0.3rem;
-  z-index: 7;
-  display: flex;
-  min-height: 2px;
-  align-items: flex-start;
-  justify-content: center;
-  overflow: hidden;
-  border: 1px dashed hsl(var(--destructive) / 0.72);
-  border-radius: var(--radius-md);
-  background: hsl(var(--destructive) / 0.16);
-  padding: 0.25rem;
-  color: hsl(var(--foreground));
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-
-.korvin-schedule-drag-preview,
-.korvin-schedule-quick-create {
-  position: absolute;
-  inset-inline: 0.26rem;
-  display: flex;
-  min-height: 2.6rem;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-
-.korvin-schedule-drag-preview {
-  z-index: 24;
-  border: 1px solid rgb(var(--korvin-page-accent-rgb) / 0.9);
-  background: rgb(var(--korvin-page-accent-rgb) / 0.2);
-  box-shadow:
-    0 0 0 2px rgb(var(--korvin-page-accent-rgb) / 0.12),
-    0 0.45rem 1rem hsl(var(--foreground) / 0.1);
-  color: hsl(var(--foreground));
-  font-weight: 700;
-}
-
-.korvin-schedule-drag-preview.is-invalid {
-  border-color: hsl(var(--destructive) / 0.9);
-  border-style: dashed;
-  background: hsl(var(--destructive) / 0.14);
-}
-
-.korvin-schedule-quick-create {
-  z-index: 18;
-  flex-direction: column;
-  gap: 0.1rem;
-  border: 1px dashed
-    color-mix(in srgb, var(--staff-color) 82%, hsl(var(--border)));
-  background: color-mix(in srgb, var(--staff-color) 12%, hsl(var(--card)));
-  color: hsl(var(--foreground));
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.korvin-schedule-quick-create:hover,
-.korvin-schedule-quick-create:focus-visible {
-  border-style: dashed;
-  background: color-mix(in srgb, var(--staff-color) 19%, hsl(var(--card)));
-  outline: none;
-}
-
-.korvin-schedule-quick-create span {
-  font-family: var(--font-body);
-  font-size: 0.66rem;
-  font-weight: 600;
-}
-
-.korvin-schedule-quick-create strong {
-  font-size: 0.68rem;
 }
 
 .korvin-schedule-event__time {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
+  flex: none;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
-}
-
-.korvin-schedule-event__time svg {
-  width: 0.8rem;
-  height: 0.8rem;
 }
 
 .korvin-schedule-event__customer,
 .korvin-schedule-event__service,
 .korvin-schedule-event__resource {
+  flex: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .korvin-schedule-event__customer {
-  margin-top: 0.14rem;
-  font-size: 0.8rem;
-  line-height: 1.2;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.korvin-schedule-event[data-compact]:not(:hover, :focus-visible)
+  .korvin-schedule-event__customer {
+  min-width: 0;
+  flex: 1;
 }
 
 .korvin-schedule-event__service,
 .korvin-schedule-event__resource {
-  margin-top: 0.14rem;
-  font-size: 0.68rem;
-  line-height: 1.25;
-  opacity: 0.92;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  line-height: 1.3;
 }
 
-.korvin-schedule-empty {
+.korvin-schedule-closure-draft,
+.korvin-schedule-drag-preview,
+.korvin-schedule-quick-create {
+  position: absolute;
+  inset-inline: 0.25rem;
   display: flex;
-  min-height: 16rem;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  border: 1px dashed hsl(var(--border));
-  border-radius: var(--radius-lg);
-  color: hsl(var(--muted-foreground));
-  text-align: center;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  pointer-events: none;
 }
 
-.korvin-schedule-empty svg {
-  width: 2rem;
-  height: 2rem;
+.korvin-schedule-closure-draft {
+  z-index: 7;
+  border: 1px dashed hsl(var(--border-strong));
+  background: hsl(var(--secondary) / 0.85);
 }
 
-.korvin-schedule-empty strong {
-  color: hsl(var(--foreground));
+.korvin-schedule-drag-preview {
+  z-index: 24;
+  border: 1px solid hsl(var(--primary));
+  background: hsl(var(--accent-soft));
+  color: hsl(var(--primary-hover));
 }
 
-@media (max-width: 1024px) {
-  .korvin-schedule-toolbar {
-    align-items: stretch;
-  }
-
-  .korvin-schedule-datebar,
-  .korvin-schedule-toolbar-actions {
-    width: 100%;
-  }
-
-  .korvin-schedule-toolbar-actions {
-    display: grid;
-    grid-template-columns: minmax(12rem, 1fr) auto auto;
-    justify-content: stretch;
-  }
-
-  .korvin-schedule-location-control {
-    min-width: 0;
-  }
-
-  .korvin-schedule-date-picker {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .korvin-schedule-navigation > button,
-  .korvin-schedule-location-control button {
-    min-height: 2.75rem;
-  }
+.korvin-schedule-drag-preview.is-invalid {
+  border: 1px dashed hsl(var(--destructive));
+  background: hsl(var(--destructive) / 0.1);
+  color: hsl(var(--destructive));
 }
 
-@media (max-width: 640px) {
-  .korvin-schedule-staff-grid {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    padding-bottom: 0.35rem;
-    overscroll-behavior-inline: contain;
-  }
-
-  .korvin-schedule-staff-card {
-    min-width: min(10rem, 72vw);
-    min-height: 3.25rem;
-    scroll-snap-align: start;
-  }
-
-  .korvin-schedule-datebar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-
-  .korvin-schedule-navigation {
-    display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
-    width: 100%;
-  }
-
-  .korvin-schedule-navigation > button {
-    width: 100%;
-  }
-
-  .korvin-schedule-date-picker {
-    width: 100%;
-  }
-
-  .korvin-schedule-date-picker button {
-    width: 100%;
-    max-width: none;
-    justify-content: center;
-  }
-
-  .korvin-schedule-toolbar-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .korvin-schedule-location-control {
-    grid-column: 1 / -1;
-  }
-
-  .korvin-schedule-mode-toggle,
-  .korvin-schedule-view-toggle {
-    display: flex;
-    width: max-content;
-    max-width: 100%;
-  }
-
-  .korvin-schedule-mode-toggle {
-    justify-self: start;
-  }
-
-  .korvin-schedule-view-toggle {
-    justify-self: end;
-  }
-
-  .korvin-schedule-toolbar-actions:not([data-has-mode])
-    .korvin-schedule-view-toggle {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
+/* Where a click would add an appointment: the free slot under the pointer. */
+.korvin-schedule-quick-create {
+  z-index: 18;
+  gap: 0.375rem;
+  border: 1px dashed hsl(var(--primary));
+  background: hsl(var(--accent-soft) / 0.7);
+  color: hsl(var(--primary-hover));
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-/* Per-person availability editor: expandable rows, matching Orario settings. */
+.korvin-schedule-quick-create:hover,
+.korvin-schedule-quick-create:focus-visible {
+  background: hsl(var(--accent-soft));
+}
+
+/* ── A row per staff member that opens an editor (working hours, topics) ─ */
 .korvin-staff-schedule-table {
   overflow: hidden;
   border: 1px solid hsl(var(--border));
@@ -2505,26 +2903,22 @@ a:hover .korvin-animated-plus-mark {
 
 .korvin-staff-schedule-head {
   display: grid;
-  grid-template-columns: 0.25rem minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 0.8rem;
   width: 100%;
-  border: 0;
-  background: transparent;
-  padding: 0.9rem 1rem;
+  align-items: center;
+  gap: 0.75rem;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  padding: 0.625rem 0.75rem;
   color: hsl(var(--foreground));
+  font-size: 0.8125rem;
   text-align: left;
-  transition: background-color var(--dur-fast) var(--ease);
+  /* The row fills the rounded, clipped table: the ring goes inside it. */
+  outline-offset: -2px;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.korvin-staff-schedule-head:hover {
-  background: hsl(var(--secondary) / 0.45);
-}
-
-.korvin-staff-schedule-color {
-  width: 0.25rem;
-  height: 2.5rem;
-  border-radius: 999px;
+.korvin-staff-schedule-head:hover,
+.korvin-staff-schedule-head[aria-expanded="true"] {
+  background: hsl(var(--secondary) / 0.5);
 }
 
 .korvin-staff-schedule-head strong,
@@ -2536,7 +2930,7 @@ a:hover .korvin-animated-plus-mark {
 }
 
 .korvin-staff-schedule-head strong {
-  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .korvin-staff-schedule-head small,
@@ -2545,87 +2939,51 @@ a:hover .korvin-animated-plus-mark {
   font-size: 0.75rem;
 }
 
+.korvin-staff-schedule-head svg {
+  color: hsl(var(--muted-foreground));
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.korvin-staff-schedule-head[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
 .korvin-staff-schedule-summary {
   max-width: 28rem;
   overflow: hidden;
-  font-family: var(--font-mono);
-  letter-spacing: 0.035em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .korvin-staff-schedule-editor {
   display: grid;
-  gap: 1rem;
+  gap: 1.25rem;
   border-top: 1px solid hsl(var(--border));
-  background: hsl(var(--background));
-  padding: 1rem;
+  padding: 1rem 0.75rem;
 }
 
 .korvin-staff-schedule-labels,
 .korvin-staff-schedule-day {
   display: grid;
-  grid-template-columns: minmax(7.5rem, 1.2fr) repeat(4, minmax(6.5rem, 1fr));
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
+  grid-template-columns: minmax(7.5rem, 1.2fr) repeat(4, minmax(6rem, 1fr));
 }
 
 .korvin-staff-schedule-labels {
-  padding-inline: 0.75rem;
+  padding-bottom: 0.25rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .korvin-staff-schedule-day {
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  background: hsl(var(--secondary) / 0.35);
-  padding: 0.55rem 0.75rem;
+  border-top: 1px solid hsl(var(--border));
+  padding: 0.375rem 0;
 }
 
-.korvin-staff-schedule-day.is-active {
-  border-color: rgb(var(--korvin-page-accent-rgb) / 0.35);
-  background: hsl(var(--card));
-}
-
-.korvin-staff-schedule-section {
-  display: grid;
-  gap: 0.8rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  background: hsl(var(--secondary) / 0.25);
-  padding: 1rem;
-}
-
-@media (max-width: 900px) {
-  .korvin-staff-schedule-summary {
-    display: none;
-  }
-
-  .korvin-staff-schedule-labels {
-    display: none;
-  }
-
-  .korvin-staff-schedule-day {
-    grid-template-columns: minmax(7rem, 1fr) repeat(2, minmax(6rem, 1fr));
-  }
-
-  .korvin-staff-schedule-day > :nth-child(4),
-  .korvin-staff-schedule-day > :nth-child(5) {
-    grid-column: span 1;
-  }
-}
-
-@media (max-width: 640px) {
-  .korvin-staff-schedule-head {
-    grid-template-columns: 0.25rem minmax(0, 1fr) auto;
-  }
-
-  .korvin-staff-schedule-day {
-    grid-template-columns: minmax(0, 1fr) minmax(6rem, 1fr);
-  }
-
-  .korvin-staff-schedule-day > :first-child {
-    grid-column: 1 / -1;
-  }
+/* A picker (a button that opens a list or a calendar) whose field was refused
+   takes the red edge an invalid input has; its wrapper says so. */
+[data-field-invalid="true"] button:is([role="combobox"], [aria-haspopup="dialog"]) {
+  border-color: hsl(var(--destructive));
 }

@@ -2,7 +2,7 @@
 // period, and the separator and decimal mark the owner picks shape the files it
 // writes. Each file is a browser-style download, which the desktop app saves
 // through a native save dialog; nothing is sent.
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -87,13 +87,23 @@ const choose = async (user: ReturnType<typeof userEvent.setup>, field: string, o
   await user.click(screen.getByRole("option", { name: option }));
 };
 
+/** Picks `date` ("YYYY-MM-DD") in the calendar picker the label `field` names. */
+const pickDate = async (user: ReturnType<typeof userEvent.setup>, field: RegExp, date: string) => {
+  const [year, month, day] = date.split("-").map(Number);
+  await user.click(screen.getByRole("button", { name: field }));
+  const grid = screen.getByRole("grid").parentElement!.parentElement!;
+  await user.selectOptions(within(grid).getByRole("combobox", { name: "Choose the Year" }), String(year));
+  await user.selectOptions(within(grid).getByRole("combobox", { name: "Choose the Month" }), String(month - 1));
+  await user.click(within(screen.getByRole("grid")).getByRole("button", { name: new RegExp(`\\b${day}, ${year}`) }));
+};
+
 describe("the accountant export dialog", () => {
   it("reads the export for the chosen period and writes the files with the chosen separator and decimal mark", async () => {
     const user = userEvent.setup();
     render(<AccountantExportDialog open onClose={vi.fn()} />);
 
-    fireEvent.change(screen.getByLabelText(/^From/), { target: { value: "2026-05-01" } });
-    fireEvent.change(screen.getByLabelText(/^To/), { target: { value: "2026-05-31" } });
+    await pickDate(user, /^From/, "2026-05-01");
+    await pickDate(user, /^To/, "2026-05-31");
     await choose(user, "Column separator", "Semicolon (;)");
     await choose(user, "Decimal mark", "Comma (1234,56)");
     await user.click(screen.getByRole("button", { name: /download csvs/i }));

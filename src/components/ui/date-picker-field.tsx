@@ -2,15 +2,12 @@ import * as React from "react";
 import { CalendarIcon } from "@/components/ui/phosphor-icons";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar, CalendarFooter, CalendarPopoverContent, canPickToday } from "@/components/ui/calendar";
 import type { CalendarProps } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { formatDate } from "@/lib/formats";
+import { FieldTrigger } from "@/components/ui/field-trigger";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { businessTodayDate, formatDate } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
@@ -54,18 +51,27 @@ interface DatePickerFieldBaseProps {
   className?: string;
   /** Extra className applied to the trigger button. */
   triggerClassName?: string;
-  /** Button treatment for the trigger. Defaults to the universal outlined field. */
+  /** A plain button in place of the field trigger, for a date bar (the schedule's). Unset: the field trigger every form uses. */
   buttonVariant?: ButtonProps["variant"];
   /** Optional custom trigger label while retaining the universal calendar picker. */
   triggerContent?: React.ReactNode;
   /** Show a required marker next to the label. */
   required?: boolean;
-  /** Alignment of the popover panel. @default "center" */
+  /** Alignment of the popover panel. @default "start" */
   align?: "start" | "center" | "end";
   /** Predicate passed to Calendar to disable specific dates. */
   disabledDates?: (date: Date) => boolean;
   /** Additional CalendarProps forwarded to the inner Calendar. */
   calendarProps?: Partial<CalendarProps>;
+  /** The trigger's id, so an outside label names it and a failed check can focus it. */
+  id?: string;
+  /** Names the trigger when no label is shown (a date in a table row). */
+  "aria-label"?: string;
+  /** Marks the trigger invalid; `describedBy` points it at the error text. */
+  invalid?: boolean;
+  describedBy?: string;
+  /** An optional date: the footer gets Clear, which empties the value. */
+  clearable?: boolean;
 }
 
 /**
@@ -106,15 +112,21 @@ function DatePickerField(props: DatePickerFieldProps) {
     disabled = false,
     className,
     triggerClassName,
-    buttonVariant = "outline",
+    buttonVariant,
     triggerContent,
     required = false,
-    align = "center",
+    align = "start",
     disabledDates,
     calendarProps,
+    id,
+    "aria-label": ariaLabel,
+    invalid,
+    describedBy,
+    clearable = false,
   } = props;
 
   const [open, setOpen] = React.useState(false);
+  const valueId = React.useId();
 
   // Normalise value → Date | undefined regardless of mode
   const selectedDate: Date | undefined =
@@ -136,14 +148,29 @@ function DatePickerField(props: DatePickerFieldProps) {
     setOpen(false);
   };
 
+  const clear = () => {
+    if (props.valueType === "string") props.onChange("");
+    else props.onChange(undefined);
+    setOpen(false);
+  };
+
   const displayText = selectedDate
     ? formatDate(selectedDate, displayFormat)
     : null;
 
+  const triggerProps = {
+    id,
+    // A label replaces a button's text as its name, so the chosen date joins it.
+    "aria-label": ariaLabel && displayText ? `${ariaLabel}, ${displayText}` : ariaLabel,
+    "aria-invalid": invalid || undefined,
+    // An outside label (htmlFor=id) also replaces the text, so the date describes the trigger.
+    "aria-describedby": [describedBy, id && !ariaLabel ? valueId : undefined].filter(Boolean).join(" ") || undefined,
+  };
+
   return (
     <Field className={className} data-disabled={disabled || undefined}>
       {label != null && (
-        <FieldLabel>
+        <FieldLabel htmlFor={id}>
           {label}
           {required && <span className="korvin-dialog-required"> *</span>}
         </FieldLabel>
@@ -151,25 +178,33 @@ function DatePickerField(props: DatePickerFieldProps) {
 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant={buttonVariant}
-            disabled={disabled}
-            className={cn(
-              "w-full justify-start text-left font-normal focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-ring",
-              !selectedDate && "text-muted-foreground",
-              triggerClassName,
-            )}
-          >
-            <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
-            {triggerContent ?? displayText ?? (placeholder || t("Pick a date"))}
-          </Button>
+          {buttonVariant ? (
+            <Button
+              {...triggerProps}
+              type="button"
+              variant={buttonVariant}
+              disabled={disabled}
+              className={cn("w-full justify-start text-left font-normal", triggerClassName)}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+              <span id={valueId}>{triggerContent ?? displayText ?? (placeholder || t("Pick a date"))}</span>
+            </Button>
+          ) : (
+            <FieldTrigger
+              {...triggerProps}
+              icon={CalendarIcon}
+              disabled={disabled}
+              placeholder={!selectedDate}
+              className={triggerClassName}
+            >
+              <span id={valueId} className="truncate">
+                {triggerContent ?? displayText ?? (placeholder || t("Pick a date"))}
+              </span>
+            </FieldTrigger>
+          )}
         </PopoverTrigger>
 
-        <PopoverContent
-          className="w-auto overflow-hidden p-0"
-          align={align}
-        >
+        <CalendarPopoverContent align={align}>
           <Calendar
             {...({
               mode: "single",
@@ -184,7 +219,17 @@ function DatePickerField(props: DatePickerFieldProps) {
               ...calendarProps,
             } as CalendarProps)}
           />
-        </PopoverContent>
+          <CalendarFooter
+            onToday={() => handleSelect(businessTodayDate())}
+            todayDisabled={!canPickToday(calendarProps?.disabled ?? disabledDates)}
+          >
+            {clearable && selectedDate ? (
+              <Button type="button" variant="ghost" size="sm" onClick={clear}>
+                {t("Clear")}
+              </Button>
+            ) : null}
+          </CalendarFooter>
+        </CalendarPopoverContent>
       </Popover>
     </Field>
   );

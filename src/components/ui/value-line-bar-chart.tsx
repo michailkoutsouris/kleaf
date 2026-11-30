@@ -1,197 +1,93 @@
-"use client";
+import type { ReactNode } from "react";
+import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis } from "recharts";
+import { useReducedMotion } from "motion/react";
 
-import { Bar, BarChart, Cell, XAxis, ReferenceLine } from "recharts";
-import React from "react";
-import { AnimatePresence } from "framer-motion";
 import {
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
-import { cn } from "@/lib/utils";
-import { useMotionValueEvent, useSpring } from "framer-motion";
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
 import { t } from "@/lib/i18n";
-
-const CHART_MARGIN = 35;
-const REFERENCE_LABEL_HEIGHT = 18;
-const REFERENCE_LABEL_TOP_PADDING = 2;
+import { cn } from "@/lib/utils";
 
 interface ValueLineBarChartProps {
   data: Array<{ label: string; value: number }>;
   title?: string;
   description?: string;
-  totalLabel?: string;
+  /** The average, formatted; when given it is shown under the title and drawn as a dashed line. */
   averageLabel?: string;
-  headerAction?: React.ReactNode;
+  headerAction?: ReactNode;
   formatValue?: (value: number) => string;
   className?: string;
-  /** Notifies the parent when a bar is hovered (null on leave). */
-  onActiveChange?: (entry: { label: string; value: number } | null) => void;
 }
 
-const chartConfig = {
-  value: {
-    label: "Value",
-    color: "hsl(var(--secondary-foreground))",
-  },
-} satisfies ChartConfig;
-
+/**
+ * A bar chart in the dashboard's style (Dashboard.tsx, "Revenue"): one accent
+ * series, hairline grid, the average as a quiet dashed line, values in the
+ * tooltip. It sits inside a Card the caller provides.
+ */
 export function ValueLineBarChart({
   data,
   title,
   description,
-  totalLabel,
   averageLabel,
   headerAction,
   formatValue = (v) => String(v),
   className,
-  onActiveChange,
 }: ValueLineBarChartProps) {
-  const [activeIndex, setActiveIndex] = React.useState<number | undefined>(
-    undefined
-  );
-
-  const maxValueIndex = React.useMemo(() => {
-    if (activeIndex !== undefined) {
-      return { index: activeIndex, value: data[activeIndex].value };
-    }
-    return data.reduce(
-      (max, d, index) => {
-        return d.value > max.value ? { index, value: d.value } : max;
-      },
-      { index: 0, value: 0 }
-    );
-  }, [activeIndex, data]);
-
-  const maxValueIndexSpring = useSpring(maxValueIndex.value, {
-    stiffness: 100,
-    damping: 20,
-  });
-
-  const [springyValue, setSpringyValue] = React.useState(maxValueIndex.value);
-
-  useMotionValueEvent(maxValueIndexSpring, "change", (latest) => {
-    setSpringyValue(Number(latest.toFixed(0)));
-  });
-
-  React.useEffect(() => {
-    maxValueIndexSpring.set(maxValueIndex.value);
-  }, [maxValueIndex.value, maxValueIndexSpring]);
+  // Bars draw at once for a person who asked for less motion.
+  const animate = !useReducedMotion();
+  const chartConfig = {
+    value: { label: title ?? t("Value"), color: "hsl(var(--primary))" },
+  } satisfies ChartConfig;
+  const average = data.length
+    ? data.reduce((sum, d) => sum + d.value, 0) / data.length
+    : 0;
 
   return (
     <div className={cn("flex flex-col", className)}>
-      <CardHeader className="flex-row items-start justify-between gap-3">
-        <div className="grid">
-          {title && <CardTitle>{title}</CardTitle>}
-          {description && <CardDescription>{description}</CardDescription>}
+      <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+        <div className="min-w-0 space-y-1">
+          {title ? <CardTitle>{title}</CardTitle> : null}
+          {description ? <CardDescription>{description}</CardDescription> : null}
+          {averageLabel ? (
+            <CardDescription>
+              {`${t("Average")}: `}
+              <span className="font-mono tabular-nums text-foreground">{averageLabel}</span>
+            </CardDescription>
+          ) : null}
         </div>
-        {headerAction ?? (totalLabel ? (
-          <span className="shrink-0 font-mono text-2xl font-semibold tabular-nums tracking-tighter text-foreground">
-            {totalLabel}
-          </span>
-        ) : null)}
+        {headerAction}
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col">
-        <AnimatePresence mode="wait">
-          <ChartContainer config={chartConfig} className="aspect-auto h-[250px] w-full">
-            <BarChart
-              accessibilityLayer
-              data={data}
-              onMouseLeave={() => {
-                setActiveIndex(undefined);
-                onActiveChange?.(null);
-              }}
-              margin={{
-                left: CHART_MARGIN,
-              }}
-            >
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                tickMargin={10}
-                axisLine={false}
-              />
-              <Bar dataKey="value" fill="var(--color-value)" radius={4}>
-                {data.map((_, index) => (
-                  <Cell
-                    className="duration-200"
-                    opacity={index === maxValueIndex.index ? 1 : 0.2}
-                    key={index}
-                    onMouseEnter={() => {
-                      setActiveIndex(index);
-                      onActiveChange?.(data[index]);
-                    }}
-                  />
-                ))}
-              </Bar>
-              <ReferenceLine
-                opacity={0.4}
-                y={springyValue}
-                stroke="hsl(var(--secondary-foreground))"
-                strokeWidth={1}
-                strokeDasharray="3 3"
-                label={<CustomReferenceLabel value={formatValue(maxValueIndex.value)} />}
-              />
-            </BarChart>
-          </ChartContainer>
-        </AnimatePresence>
-
-        {averageLabel && (
-          <p className="mt-3 text-center text-sm text-muted-foreground">
-            <span>{`${t("Average")}: `}</span>
-            <span className="font-mono font-medium tabular-nums text-foreground">
-              {averageLabel}
-            </span>
-          </p>
-        )}
+      <CardContent>
+        <ChartContainer config={chartConfig} className="aspect-auto h-[250px] w-full">
+          <BarChart accessibilityLayer data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} />
+            <ChartTooltip
+              cursor={{ fill: "hsl(var(--secondary))" }}
+              content={<ChartTooltipContent valueFormatter={(v) => formatValue(Number(v))} />}
+            />
+            {averageLabel ? (
+              <ReferenceLine y={average} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />
+            ) : null}
+            <Bar
+              dataKey="value"
+              fill="var(--color-value)"
+              radius={[3, 3, 0, 0]}
+              maxBarSize={48}
+              isAnimationActive={animate}
+            />
+          </BarChart>
+        </ChartContainer>
       </CardContent>
     </div>
   );
 }
-
-interface CustomReferenceLabelProps {
-  viewBox?: {
-    x?: number;
-    y?: number;
-  };
-  value: string;
-}
-
-const CustomReferenceLabel: React.FC<CustomReferenceLabelProps> = (props) => {
-  const { viewBox, value } = props;
-  const x = viewBox?.x ?? 0;
-  const y = viewBox?.y ?? 0;
-  const labelY = Math.max(
-    y - REFERENCE_LABEL_HEIGHT / 2,
-    REFERENCE_LABEL_TOP_PADDING
-  );
-
-  const width = React.useMemo(() => {
-    const characterWidth = 8;
-    const padding = 10;
-    return value.toString().length * characterWidth + padding;
-  }, [value]);
-
-  return (
-    <>
-      <rect
-        x={x - CHART_MARGIN}
-        y={labelY}
-        width={width}
-        height={REFERENCE_LABEL_HEIGHT}
-        fill="hsl(var(--secondary-foreground))"
-        rx={4}
-      />
-      <text
-        fontWeight={600}
-        x={x - CHART_MARGIN + 6}
-        y={labelY + 13}
-        fill="hsl(var(--primary-foreground))"
-      >
-        {value}
-      </text>
-    </>
-  );
-};

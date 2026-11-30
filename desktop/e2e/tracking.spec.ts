@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { choose, createBusinessFile, goTo, launch, mutate, workspace } from "./app";
+import { choose, createBusinessFile, goTo, launch, mutate, pickDate, rowAction, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -46,7 +46,6 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   const add = page.getByRole("dialog", { name: "Add Inventory Item" });
   await add.getByRole("textbox", { name: /SKU/ }).fill("OIL-5W30");
   await add.getByRole("textbox", { name: /Item Name/ }).fill("Engine oil");
-  await add.getByRole("tab", { name: "Stock Settings" }).click();
   await choose(add.getByRole("combobox", { name: "Unit tracking" }), "Lots / batches (expiry)");
   await add.getByRole("button", { name: "Add Item" }).click();
   await expect(add).toBeHidden();
@@ -58,22 +57,22 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await adjust.getByRole("button", { name: "Add lot" }).click();
   await adjust.getByRole("textbox", { name: "Lot number", exact: true }).fill("L-2401");
   await adjust.getByRole("spinbutton", { name: "Quantity", exact: true }).fill("12");
-  await adjust.getByLabel("Expiry date").fill("2027-09-15");
+  await pickDate(adjust.getByRole("button", { name: "Expiry date" }), "2027-09-15");
   await adjust.getByRole("button", { name: /Adjust Stock|Save/ }).last().click();
   await expect(adjust).toBeHidden();
   await expect(row("Engine oil").getByRole("cell").filter({ hasText: /^12/ })).not.toHaveCount(0);
 
   // The lot register keeps the lot with its expiry date.
-  await row("Engine oil").getByRole("button", { name: "Lot register" }).click();
+  await rowAction(page, row("Engine oil"), "Lot register");
   const lots = page.getByRole("dialog", { name: "Lot register" });
-  await expect(lots.getByText("L-2401")).toBeVisible();
-  await expect(lots).toContainText("12 / 12");
-  await expect(lots).toContainText("Expires 2027-09-15");
+  const lot = lots.getByRole("row").filter({ hasText: "L-2401" });
+  await expect(lot.getByRole("cell", { name: "12", exact: true })).toHaveCount(2); // remaining and received
+  await expect(lot).toContainText("2027-09-15");
   await lots.getByRole("button", { name: "Close" }).last().click();
   await expect(lots).toBeHidden();
 
   // Look up a serial: which item it is and whether it is in stock.
-  await row("Camera").getByRole("button", { name: "Serial register" }).click();
+  await rowAction(page, row("Camera"), "Serial register");
   const serials = page.getByRole("dialog", { name: "Serial register" });
   await serials.getByPlaceholder("Look up any serial number (warranty check)").fill("SN-1002");
   await serials.getByRole("button", { name: "Look up" }).click();

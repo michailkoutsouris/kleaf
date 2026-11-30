@@ -28,7 +28,7 @@ function Field({
       <div
         role="group"
         data-slot="field"
-        className={cn("group/field flex w-full flex-col gap-2", className)}
+        className={cn("group/field flex w-full flex-col gap-1.5", className)}
         {...props}
       />
     </FieldLabelContext.Provider>
@@ -66,7 +66,7 @@ function FieldLabel({
         // Universal dialog field-label style (font/size/colour/position). This
         // is the single source of truth so a bare <FieldLabel> looks identical
         // to one with the explicit class string scattered across older dialogs.
-        "flex w-fit gap-2 text-[0.78rem] font-medium leading-[1.3] tracking-normal text-muted-foreground group-data-[disabled=true]/field:opacity-50",
+        "flex w-fit gap-1 text-[0.8125rem] font-medium leading-[1.3] tracking-normal text-secondary-foreground group-data-[disabled=true]/field:opacity-50",
         className,
       )}
       {...props}
@@ -108,7 +108,7 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-sm font-normal text-destructive", className)}
+      className={cn("text-[0.8125rem] leading-snug text-destructive", className)}
       {...props}
     />
   );
@@ -127,11 +127,107 @@ function FieldWarning({
   return (
     <p
       data-slot="field-warning"
-      className={cn("text-sm font-normal text-[hsl(var(--warning-foreground))]", className)}
+      className={cn("text-[0.8125rem] leading-snug text-[hsl(var(--warning-foreground))]", className)}
       {...props}
     />
   );
 }
 FieldWarning.displayName = "FieldWarning";
 
-export { Field, FieldLabel, FieldError, FieldWarning, useFieldLabelId };
+/* ------------------------------------------------------------------ */
+/*  FieldHint                                                           */
+/* ------------------------------------------------------------------ */
+
+/** Help text under a control: one or two lines in the caption size. */
+function FieldHint({
+  className,
+  ...props
+}: React.ComponentProps<"p">) {
+  return (
+    <p
+      data-slot="field-hint"
+      className={cn("text-xs leading-snug text-muted-foreground", className)}
+      {...props}
+    />
+  );
+}
+FieldHint.displayName = "FieldHint";
+
+/* ------------------------------------------------------------------ */
+/*  FieldToggle                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A switch or checkbox setting in a form: its label and one line of help at
+ * the leading edge, the control (the child) at the trailing edge.
+ */
+function FieldToggle({
+  label,
+  description,
+  htmlFor,
+  className,
+  children,
+}: {
+  label: React.ReactNode;
+  description?: React.ReactNode;
+  /** The id of the switch or checkbox, so the label toggles it. */
+  htmlFor: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      data-slot="field-toggle"
+      className={cn("flex items-center justify-between gap-4", className)}
+    >
+      <div className="min-w-0 space-y-0.5">
+        <FieldLabel htmlFor={htmlFor} className="cursor-pointer">
+          {label}
+        </FieldLabel>
+        {description ? <FieldHint>{description}</FieldHint> : null}
+      </div>
+      <div className="flex shrink-0 items-center">{children}</div>
+    </div>
+  );
+}
+FieldToggle.displayName = "FieldToggle";
+
+/* ------------------------------------------------------------------ */
+/*  FieldSection                                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A titled group of fields in a form. The title sits in a side column on a
+ * wide dialog and above the fields on a narrow one; sections are divided by a
+ * hairline. The title is an h3: a dialog's own title is the h2 above it.
+ */
+function FieldSection({
+  title,
+  description,
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"section">, "title"> & {
+  title: React.ReactNode;
+  description?: React.ReactNode;
+}) {
+  return (
+    <section
+      data-slot="field-section"
+      className={cn(
+        "grid gap-x-6 gap-y-3 border-t border-border py-5 first:border-t-0 first:pt-1 last:pb-1 grid-cols-[10.5rem_minmax(0,1fr)]",
+        className,
+      )}
+      {...props}
+    >
+      <div className="space-y-1">
+        <h3 className="text-[0.8125rem] font-semibold leading-5 text-foreground">{title}</h3>
+        {description ? <p className="text-xs leading-snug text-muted-foreground">{description}</p> : null}
+      </div>
+      <div className="grid min-w-0 gap-4">{children}</div>
+    </section>
+  );
+}
+FieldSection.displayName = "FieldSection";
+
+export { Field, FieldLabel, FieldError, FieldHint, FieldSection, FieldToggle, FieldWarning, useFieldLabelId };

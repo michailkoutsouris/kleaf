@@ -37,9 +37,6 @@ vi.mock("@/components/reports/CustomerSaleDialog", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: {
-    sales: "none",
-  },
   ServicePageShell: ({
     metrics,
     children,
@@ -183,9 +180,11 @@ describe("/operations/sales", () => {
 
     render(<ReportsService />);
 
-    expect(screen.getByText("VAT collected").previousElementSibling).toHaveTextContent("£1.20");
-    expect(screen.getByText("Net sales").nextElementSibling).toHaveTextContent("£60.00");
-    expect(screen.getByText("Gross").nextElementSibling).toHaveTextContent("£61.20");
+    // The quarter's tax is a tab away from the ledger.
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Tax summary" }));
+    expect(screen.getByText("VAT collected").closest(".korvin-metric-tile")).toHaveTextContent("£1.20");
+    expect(screen.getByText("Net sales").closest(".korvin-metric-tile")).toHaveTextContent("£60.00");
+    expect(screen.getByText("Gross").closest(".korvin-metric-tile")).toHaveTextContent("£61.20");
     vi.useRealTimers();
   });
 
@@ -281,7 +280,11 @@ describe("/operations/sales", () => {
     const rowsDesc = within(salesTable).getAllByRole("row");
     expect(rowsDesc[1]).toHaveTextContent("SAL-AAAABBBD");
 
-    await user.click(screen.getAllByRole("button", { name: "Delete sale" })[0]);
+    // Delete is one of the sale's rarer actions: More actions, pick it, continue.
+    await user.click(screen.getAllByRole("button", { name: "More actions" })[0]);
+    const actions = await screen.findByRole("dialog", { name: /Sale actions/ });
+    await user.click(within(actions).getByRole("radio", { name: /Delete sale/ }));
+    await user.click(within(actions).getByRole("button", { name: /Continue/ }));
 
     expect(await screen.findByText("Delete Sale")).toBeInTheDocument();
     const deleteDialog = screen.getByRole("alertdialog");

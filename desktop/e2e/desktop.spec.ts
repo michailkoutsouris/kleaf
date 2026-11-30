@@ -29,8 +29,7 @@ import { es } from "../../src/lib/translations/es";
 import { fr } from "../../src/lib/translations/fr";
 import { it as italian } from "../../src/lib/translations/it";
 
-// The customer list shows cards ("Edit") or a table ("Edit customer").
-const EDIT = /^Edit( customer)?$/;
+const EDIT = "Edit customer";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -405,7 +404,8 @@ test("customers are imported from a CSV file in the window, shown in History and
   await createBusinessFile(app, page, join(space.dir, "Import Test.korvin"));
   await goTo(page, "/operations/customers");
 
-  await page.getByRole("button", { name: "Import" }).click();
+  // With no customers yet, the empty list offers Import too: the first is the page head's.
+  await page.getByRole("button", { name: "Import" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Import customers" });
   await dialog.getByLabel("File").setInputFiles({
     name: "clients.csv",

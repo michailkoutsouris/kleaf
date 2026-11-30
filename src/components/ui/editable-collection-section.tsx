@@ -12,7 +12,6 @@ interface EditableCollectionSectionProps {
   className?: string;
   headerClassName?: string;
   bodyClassName?: string;
-  scrollable?: boolean;
 }
 
 const EditableCollectionSection = ({
@@ -25,7 +24,6 @@ const EditableCollectionSection = ({
   className,
   headerClassName,
   bodyClassName,
-  scrollable = false,
 }: EditableCollectionSectionProps) => {
   const hasHeader = title || description || action;
   const body = isEmpty ? emptyState : children;
@@ -58,13 +56,7 @@ const EditableCollectionSection = ({
           {action ? <div className="flex-shrink-0">{action}</div> : null}
         </div>
       ) : null}
-      {scrollable ? (
-        <div className={cn("flex-1 min-h-0 overflow-y-auto", bodyClassName)}>
-          {body}
-        </div>
-      ) : (
-        <div className={bodyClassName}>{body}</div>
-      )}
+      <div className={bodyClassName}>{body}</div>
     </div>
   );
 };

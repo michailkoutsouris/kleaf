@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import {
@@ -16,11 +16,21 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { PricingSummary } from "@/components/ui/pricing-summary";
 import { SearchField } from "@/components/ui/search-field";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
+import { DataTableErrorState } from "@/components/ui/data-table-state";
+import {
+  LineItemActions,
+  LineItemFields,
+  LineItemFigure,
+  LineItemList,
+  LineItemRow,
+  LineItemTotalRow,
+  LineItemTotals,
+} from "@/components/ui/line-items";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -28,24 +38,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { EmptyState } from "@/components/ui/state";
 import {
   Plus,
   Trash2,
-  Package,
-  Coins,
-  FileText,
-  Loader2,
+  SlidersHorizontal,
   Wallet,
   X,
   Save,
@@ -65,7 +62,6 @@ import {
   type InventoryCategory,
 } from "@/lib/storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { TabbedFormContent, TabbedFormShell } from "@/components/ui/tabbed-form-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
@@ -105,8 +101,25 @@ const PurchaseOrderDialog = ({
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetchingOrder, setIsFetchingOrder] = useState(false);
-  const [activeTab, setActiveTab] = useState("basic");
+  // An order being edited shows its skeleton until its saved values are in the
+  // form, so the fields never mount on the previous record's (or empty) state.
+  const [loadedOrderId, setLoadedOrderId] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const isFetchingOrder = Boolean(order) && loadedOrderId !== order?.id && !loadFailed;
+  // Shown under the field once a save is refused for it, and cleared as it is corrected.
+  const [errors, setErrors] = useState<{ supplier?: string; items?: string }>({});
+  const clearError = (field: "supplier" | "items") =>
+    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+  const formRef = useRef<HTMLDivElement>(null);
+  // Lines whose tax group is open.
+  const [openLines, setOpenLines] = useState<ReadonlySet<string>>(new Set());
+  const toggleLine = (lineId: string) =>
+    setOpenLines((current) => {
+      const next = new Set(current);
+      if (!next.delete(lineId)) next.add(lineId);
+      return next;
+    });
 
   // Form state
   const [supplierId, setSupplierId] = useState<string>("");
@@ -160,12 +173,16 @@ const PurchaseOrderDialog = ({
 
   // Fetch full order details when editing
   useEffect(() => {
+    let cancelled = false;
     const fetchOrderDetails = async () => {
       if (order?.id && open) {
-        setIsFetchingOrder(true);
+        setLoadFailed(false);
         try {
           const fullOrder = await getPurchaseOrderById(order.id);
-          if (fullOrder) {
+          if (cancelled) return;
+          if (!fullOrder) {
+            setLoadFailed(true);
+          } else {
             setSupplierId(String(fullOrder.supplierId));
             setOrderDate(fullOrder.orderDate);
             setExpectedDate(fullOrder.expectedDate || "");
@@ -188,16 +205,27 @@ const PurchaseOrderDialog = ({
                 tempId: `existing-${idx}`,
               }))
             );
+            // A line with its own tax group opens on it.
+            setOpenLines(
+              new Set((fullOrder.items || []).flatMap((item, idx) => (item.taxGroupId ? [`existing-${idx}`] : []))),
+            );
+            setLoadedOrderId(order.id);
           }
         } catch (error) {
           console.error("Error fetching order details:", error);
-        } finally {
-          setIsFetchingOrder(false);
+          if (!cancelled) setLoadFailed(true);
         }
       }
     };
 
-    if (open) {
+    setErrors({});
+    setOpenLines(new Set());
+    setItemSearchQuery("");
+    if (!open) {
+      // The next opening reads the order again and starts from its skeleton.
+      setLoadedOrderId(null);
+      setLoadFailed(false);
+    } else {
       if (order) {
         fetchOrderDetails();
       } else {
@@ -216,10 +244,12 @@ const PurchaseOrderDialog = ({
         setInternalNotes("");
         setLocationId("");
         setItems([]);
-        setActiveTab("basic");
       }
     }
-  }, [order, open, organizationCurrency]);
+    return () => {
+      cancelled = true;
+    };
+  }, [order, open, organizationCurrency, loadAttempt]);
 
   const formatCurrency = (amount: number) => {
     return formatMoney(amount, currency || organizationCurrency);
@@ -258,6 +288,7 @@ const PurchaseOrderDialog = ({
     };
     setItems([...items, newItem]);
     setItemSearchQuery("");
+    clearError("items");
   };
 
   const handleRemoveItem = (tempId: string) => {
@@ -308,22 +339,16 @@ const PurchaseOrderDialog = ({
   }, [discountAmount, isEditingItemlessOrder, order?.total, shippingCost, linesGross]);
 
   const handleSubmit = async () => {
-    // Validation
-    if (!supplierId) {
-      toast({
-        title: t("Validation error"),
-        description: t("Please select a supplier"),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (items.length === 0 && !isEditingItemlessOrder) {
-      toast({
-        title: t("Validation error"),
-        description: t("Please add at least one item"),
-        variant: "destructive",
-      });
+    // Each reason goes under its field; focus lands on the first one.
+    const refused = {
+      supplier: supplierId ? undefined : t("Please select a supplier"),
+      items: items.length === 0 && !isEditingItemlessOrder ? t("Please add at least one item") : undefined,
+    };
+    setErrors(refused);
+    if (refused.supplier || refused.items) {
+      formRef.current
+        ?.querySelector<HTMLElement>(refused.supplier ? "#supplier" : "#purchase-order-item-search")
+        ?.focus();
       return;
     }
 
@@ -455,6 +480,7 @@ const PurchaseOrderDialog = ({
       prev.some((s) => s.id === created.id) ? prev : [...prev, created],
     );
     setSupplierId(String(created.id));
+    clearError("supplier");
   };
 
   const handleInventoryItemCreated = (created?: InventoryItem) => {
@@ -525,6 +551,10 @@ const PurchaseOrderDialog = ({
     },
   ];
 
+  const supplierError = errors.supplier;
+  const itemsError = errors.items;
+  const currencyCode = currency || organizationCurrency;
+
   return (
     <DialogSidecarHost
       open={open}
@@ -534,7 +564,6 @@ const PurchaseOrderDialog = ({
       actions={sidecarActions}
     >
       <FormDialogShell
-        module="suppliers-orders"
         contentClassName="max-w-4xl"
         title={
           isEditing
@@ -544,398 +573,351 @@ const PurchaseOrderDialog = ({
             : t("New Purchase Order")
         }
       >
-        {/* Universal pricing block — pinned at the top, visible across tabs. */}
-        <PricingSummary
-          className="mb-4 flex-shrink-0"
-          currency={currency}
-          rows={[
-            { label: t("Subtotal"), value: subtotal },
-            { label: t("Tax"), value: taxAmount },
-            { label: t("Shipping"), value: Number(shippingCost) || 0 },
-            {
-              label: t("Discount"),
-              value: Number(discountAmount) || 0,
-              negative: true,
-            },
-          ]}
-          total={total}
-        />
-
-        {isFetchingOrder ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        {/* Not a <form>: the supplier options load after the dialog opens, and
+            a form's native mirror of the select would reset the saved value. */}
+        {loadFailed ? (
+          <DataTableErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
+        ) : isFetchingOrder ? (
+          <SkeletonRegion className="space-y-5 py-2">
+            <div aria-hidden="true" className="grid gap-4 md:grid-cols-2">
+              <Skeleton className="h-8" />
+              <Skeleton className="h-8" />
+              <Skeleton className="h-8" />
+              <Skeleton className="h-8" />
             </div>
-          ) : (
-            <>
-          <TabbedFormShell
-            value={activeTab}
-            onValueChange={setActiveTab}
-            listClassName="grid w-full grid-cols-1 sm:grid-cols-3"
-            triggers={
-              <>
-                <TabsTrigger value="basic">
-                  <FileText />
-                  {t("Basic Info")}
-                </TabsTrigger>
-                <TabsTrigger value="items">
-                  <Package />
-                  {t("Items")} ({items.length})
-                </TabsTrigger>
-                <TabsTrigger value="shipping">
-                  <Coins />
-                  {t("Financial")}
-                </TabsTrigger>
-              </>
-            }
-          >
-              {/* Basic Info Tab */}
-              <TabbedFormContent
-                value="basic"
-                className="space-y-4"
-              >
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="korvin-dialog-required">*</span></FieldLabel>
-                    <Select
-                      value={supplierId}
-                      onValueChange={setSupplierId}
-                      disabled={isReadOnly}
+            <Skeleton aria-hidden="true" className="h-28" />
+          </SkeletonRegion>
+        ) : (
+          <div ref={formRef}>
+            <FieldSection title={t("Order")}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="supplier">
+                    {t("Supplier")} <span className="korvin-dialog-required">*</span>
+                  </FieldLabel>
+                  <Select
+                    value={supplierId}
+                    onValueChange={(value) => {
+                      setSupplierId(value);
+                      clearError("supplier");
+                    }}
+                    disabled={isReadOnly}
+                  >
+                    <SelectTrigger
+                      id="supplier"
+                      aria-required="true"
+                      aria-invalid={supplierError ? true : undefined}
+                      aria-describedby={supplierError ? "supplier-error" : undefined}
                     >
-                      <SelectTrigger id="supplier">
-                        <SelectValue placeholder={t("Select supplier")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {allSuppliers.map((supplier) => (
-                          <SelectItem
-                            key={supplier.id}
-                            value={String(supplier.id)}
-                          >
-                            {supplier.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
+                      <SelectValue placeholder={t("Select supplier")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {allSuppliers.map((supplier) => (
+                        <SelectItem key={supplier.id} value={String(supplier.id)}>
+                          {supplier.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {supplierError && <FieldError id="supplier-error">{supplierError}</FieldError>}
+                </Field>
 
-                  <LocationSelect
-                    value={locationId}
-                    onChange={setLocationId}
-                    id="purchase-order-location"
-                    label={t("Delivery location")}
-                    disabled={isReadOnly}
-                    showQuickAdd={false}
+                <LocationSelect
+                  value={locationId}
+                  onChange={setLocationId}
+                  id="purchase-order-location"
+                  label={t("Delivery location")}
+                  disabled={isReadOnly}
+                  showQuickAdd={false}
+                />
+
+                <DatePickerField
+                  label={t("Order Date")}
+                  required
+                  valueType="string"
+                  value={orderDate}
+                  onChange={setOrderDate}
+                  disabled={isReadOnly}
+                />
+
+                <DatePickerField
+                  label={t("Expected Delivery")}
+                  valueType="string"
+                  value={expectedDate}
+                  onChange={setExpectedDate}
+                  disabled={isReadOnly}
+                />
+              </div>
+            </FieldSection>
+
+            {/* One column: a line needs the dialog's whole width. */}
+            <FieldSection title={t("Items")} className="md:grid-cols-1">
+              {!isReadOnly ? (
+                <div className="grid gap-2">
+                  <SearchField
+                    id="purchase-order-item-search"
+                    placeholder={t("Search inventory items...")}
+                    value={itemSearchQuery}
+                    onChange={(e) => setItemSearchQuery(e.target.value)}
+                    onClear={() => setItemSearchQuery("")}
+                    clearLabel={t("Clear search")}
+                    aria-invalid={itemsError ? true : undefined}
+                    aria-describedby={itemsError ? "purchase-order-items-error" : undefined}
                   />
+                  {availableItems.length > 0 ? (
+                    <div className="rounded-lg border border-border">
+                      {!itemSearchQuery && (
+                        <p className="px-3 pt-2 text-xs text-muted-foreground">
+                          {t("Browse inventory items, or type to filter")}
+                        </p>
+                      )}
+                      <ScrollArea className="max-h-40">
+                        <div className="grid gap-0.5 p-1">
+                          {availableItems.map((item) => (
+                            <Button
+                              key={item.id}
+                              type="button"
+                              variant="ghost"
+                              className="h-auto w-full justify-between gap-3 px-2 py-1.5 text-left"
+                              onClick={() => handleAddItem(item)}
+                            >
+                              <span className="flex min-w-0 items-baseline gap-2">
+                                <span className="truncate font-medium">{item.name}</span>
+                                <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.sku}</span>
+                              </span>
+                              <span className="flex shrink-0 items-center gap-2 font-mono text-xs tabular-nums text-muted-foreground">
+                                {formatCurrency(item.costPrice)}
+                                <Plus />
+                              </span>
+                            </Button>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    </div>
+                  ) : (
+                    <p className="text-[0.8125rem] text-muted-foreground">
+                      {itemSearchQuery
+                        ? t("No inventory items found matching your search.")
+                        : t("No inventory items available. Add an inventory item first.")}
+                    </p>
+                  )}
                 </div>
+              ) : null}
+              {itemsError && <FieldError id="purchase-order-items-error">{itemsError}</FieldError>}
 
-                <div className="grid gap-4 md:grid-cols-2">
-                  <DatePickerField
-                    label={t("Order Date")}
-                    required
-                    valueType="string"
-                    value={orderDate}
-                    onChange={setOrderDate}
-                    disabled={isReadOnly}
-                  />
-
-                  <DatePickerField
-                    label={t("Expected Delivery")}
-                    valueType="string"
-                    value={expectedDate}
-                    onChange={setExpectedDate}
-                    disabled={isReadOnly}
-                  />
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
-                    <Textarea
-                      id="notes"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder={t("Notes visible to supplier")}
-                      maxLength={2000}
-                      rows={3}
-                      disabled={isReadOnly}
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="internalNotes">{t("Internal Notes")}</FieldLabel>
-                    <Textarea
-                      id="internalNotes"
-                      value={internalNotes}
-                      onChange={(e) => setInternalNotes(e.target.value)}
-                      placeholder={t("Internal notes (not visible to supplier)")}
-                      maxLength={2000}
-                      rows={3}
-                      disabled={isReadOnly}
-                    />
-                  </Field>
-                </div>
-              </TabbedFormContent>
-
-              {/* Items Tab */}
-              <TabbedFormContent
-                value="items"
-                className="space-y-4"
-              >
-                {/* Add Item — heading on top, search + results below (vertical,
-                    so it never forces the dialog to overflow sideways). */}
-                {!isReadOnly ? (
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-medium">{t("Add Item")}</h4>
-                    <SearchField
-                      placeholder={t("Search inventory items...")}
-                      value={itemSearchQuery}
-                      onChange={(e) => setItemSearchQuery(e.target.value)}
-                      onClear={() => setItemSearchQuery("")}
-                      clearLabel={t("Clear search")}
-                    />
-                    {availableItems.length > 0 ? (
-                      <Card>
-                        {!itemSearchQuery && (
-                          <div className="px-3 pt-2 text-xs text-muted-foreground">
-                            {t("Browse inventory items, or type to filter")}
+              {items.length > 0 ? (
+                <LineItemList>
+                  {items.map((item, index) => {
+                    const lineId = item.tempId!;
+                    const moreId = `po-line-more-${lineId}`;
+                    const showMore = openLines.has(lineId);
+                    return (
+                      <LineItemRow key={lineId}>
+                        <LineItemFields>
+                          <div className="min-w-0 md:pt-[1.4375rem]">
+                            <p className="truncate text-[0.8125rem] font-medium leading-[var(--control-h)]">
+                              {item.itemName}
+                            </p>
                           </div>
-                        )}
-                        <ScrollArea className="max-h-40">
-                          <div className="p-2">
-                            {availableItems.map((item) => (
+                          <Field>
+                            <FieldLabel htmlFor={`po-line-qty-${lineId}`}>{t("Qty")}</FieldLabel>
+                            <Input
+                              id={`po-line-qty-${lineId}`}
+                              type="number"
+                              min="1"
+                              max="99999999.99"
+                              step="1"
+                              value={item.quantityOrdered}
+                              onChange={(e) => handleItemChange(lineId, "quantityOrdered", Number(e.target.value))}
+                              disabled={isReadOnly}
+                            />
+                          </Field>
+                          <Field>
+                            <FieldLabel htmlFor={`po-line-price-${lineId}`}>{t("Unit cost")}</FieldLabel>
+                            <MoneyInput
+                              id={`po-line-price-${lineId}`}
+                              currencyCode={currency}
+                              min="0"
+                              max="99999999.99"
+                              step="0.01"
+                              value={item.unitPrice}
+                              onChange={(e) => handleItemChange(lineId, "unitPrice", e.target.value)}
+                              disabled={isReadOnly}
+                            />
+                          </Field>
+                          <Field>
+                            <FieldLabel htmlFor={`po-line-discount-${lineId}`}>{t("Discount %")}</FieldLabel>
+                            <Input
+                              id={`po-line-discount-${lineId}`}
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="1"
+                              value={item.discountPercent || 0}
+                              onChange={(e) => handleItemChange(lineId, "discountPercent", Number(e.target.value))}
+                              disabled={isReadOnly}
+                            />
+                          </Field>
+                          <Field>
+                            <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
+                            <LineItemFigure>{formatCurrency(taxedLines[index].gross)}</LineItemFigure>
+                          </Field>
+                          <LineItemActions>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={t("Tax group")}
+                              aria-expanded={showMore}
+                              aria-controls={moreId}
+                              data-state={showMore ? "on" : "off"}
+                              onClick={() => toggleLine(lineId)}
+                            >
+                              <SlidersHorizontal />
+                            </Button>
+                            {!isReadOnly && (
                               <Button
-                                key={item.id}
+                                type="button"
                                 variant="ghost"
-                                className="w-full justify-start text-left h-auto py-2"
-                                onClick={() => handleAddItem(item)}
+                                size="icon-sm"
+                                className="korvin-dialog-danger-action"
+                                onClick={() => handleRemoveItem(lineId)}
+                                aria-label={t("Remove item")}
                               >
-                                <div className="flex flex-col items-start">
-                                  <span className="font-medium">
-                                    {item.name}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {item.sku} • {formatCurrency(item.costPrice)}
-                                  </span>
-                                </div>
+                                <Trash2 />
                               </Button>
-                            ))}
-                          </div>
-                        </ScrollArea>
-                      </Card>
-                    ) : itemSearchQuery ? (
-                      <EmptyState
-                        density="compact"
-                        className="border-0 bg-transparent py-2"
-                        title={t(
-                          "No inventory items found matching your search.",
-                        )}
-                      />
-                    ) : (
-                      <EmptyState
-                        density="compact"
-                        className="border-0 bg-transparent py-2"
-                        title={t(
-                          "No inventory items available. Add an inventory item first.",
-                        )}
-                      />
-                    )}
-                  </div>
-                ) : null}
+                            )}
+                          </LineItemActions>
+                        </LineItemFields>
 
-                {items.length === 0 ? (
-                  <div className="korvin-dialog-empty py-8 text-center">
-                    {t("No items added yet. Search and add items above.")}
-                  </div>
-                ) : (
-                    <div className="w-full overflow-x-auto">
-                      <Table className="min-w-[680px]">
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("Item")}</TableHead>
-                          <TableHead className="w-24">{t("Qty")}</TableHead>
-                          <TableHead className="w-28">{t("Price")}</TableHead>
-                          <TableHead className="w-24">
-                            {t("Discount %")}
-                          </TableHead>
-                          <TableHead className="w-40">{t("Tax group")}</TableHead>
-                          <TableHead className="w-28 text-right">
-                            {t("Total")}
-                          </TableHead>
-                          {!isReadOnly && <TableHead className="w-12" />}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {items.map((item, index) => (
-                          <TableRow key={item.tempId}>
-                            <TableCell>
-                              <div>
-                                <div className="font-medium">
-                                  {item.itemName}
-                                </div>
-                                <div className="text-xs text-muted-foreground">
-                                  {item.sku}
-                                </div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Input
-                                type="number"
-                                min="1"
-                                max="99999999.99"
-                                step="1"
-                                value={item.quantityOrdered}
-                                onChange={(e) =>
-                                  handleItemChange(
-                                    item.tempId!,
-                                    "quantityOrdered",
-                                    Number(e.target.value)
-                                  )
-                                }
-                                className="w-20"
-                                disabled={isReadOnly}
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <MoneyInput
-                                currencyCode={currency}
-                                min="0"
-                                max="99999999.99"
-                                step="0.01"
-                                value={item.unitPrice}
-                                onChange={(e) =>
-                                  handleItemChange(
-                                    item.tempId!,
-                                    "unitPrice",
-                                    e.target.value
-                                  )
-                                }
-                                containerClassName="w-24"
-                                disabled={isReadOnly}
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <Input
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="1"
-                                value={item.discountPercent || 0}
-                                onChange={(e) =>
-                                  handleItemChange(
-                                    item.tempId!,
-                                    "discountPercent",
-                                    Number(e.target.value)
-                                  )
-                                }
-                                className="w-20"
-                                disabled={isReadOnly}
-                              />
-                            </TableCell>
-                            <TableCell>
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          <span className="min-w-0 truncate font-mono">{item.sku}</span>
+                          {/* What the line is taxed with shows without opening it. */}
+                          <span className="flex shrink-0 items-baseline gap-1.5">
+                            <span>{groupLabel(item.taxGroupId || itemTaxGroup(item.itemId) || taxSettings.defaultTaxGroup || null)} ·</span>
+                            <span>{t("Tax")}</span>
+                            <span className="font-mono tabular-nums">{formatCurrency(taxedLines[index].tax)}</span>
+                          </span>
+                        </div>
+
+                        <CollapsibleRegion open={showMore}>
+                          <div id={moreId} className="grid gap-3 md:grid-cols-2">
+                            <Field>
+                              <FieldLabel htmlFor={`po-line-tax-group-${lineId}`}>{t("Tax group")}</FieldLabel>
                               <TaxGroupSelect
-                                id={`po-line-tax-group-${item.tempId}`}
+                                id={`po-line-tax-group-${lineId}`}
                                 value={item.taxGroupId ?? ""}
-                                onChange={(taxGroupId) => handleItemChange(item.tempId!, "taxGroupId", taxGroupId)}
+                                onChange={(taxGroupId) => handleItemChange(lineId, "taxGroupId", taxGroupId)}
                                 inheritLabel={`${t("Automatic")}: ${groupLabel(itemTaxGroup(item.itemId) ?? taxSettings.defaultTaxGroup ?? null)}`}
                                 disabled={isReadOnly}
                               />
-                            </TableCell>
-                            <TableCell className="text-right font-medium">
-                              {formatCurrency(taxedLines[index].gross)}
-                            </TableCell>
-                            {!isReadOnly && (
-                              <TableCell>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="korvin-dialog-danger-action h-8 w-8"
-                                  onClick={() => handleRemoveItem(item.tempId!)}
-                                  aria-label={t("Remove item")}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </TableCell>
-                            )}
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                      </Table>
-                    </div>
-                )}
-              </TabbedFormContent>
+                            </Field>
+                          </div>
+                        </CollapsibleRegion>
+                      </LineItemRow>
+                    );
+                  })}
+                </LineItemList>
+              ) : isReadOnly || isEditingItemlessOrder ? (
+                <p className="text-[0.8125rem] text-muted-foreground">{t("No items on this order.")}</p>
+              ) : null}
 
-              {/* Financial Tab */}
-              <TabbedFormContent
-                value="shipping"
-                className="space-y-4"
-              >
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor="shippingCost">{t("Shipping Cost")}</FieldLabel>
-                    <MoneyInput
-                      id="shippingCost"
-                      currencyCode={currency}
-                      min="0"
-                      max="99999999.99"
-                      step="0.01"
-                      value={shippingCost}
-                      onChange={(e) => setShippingCost(e.target.value)}
-                      containerClassName="w-full"
-                      disabled={isReadOnly}
-                    />
-                  </Field>
+              <LineItemTotals>
+                <LineItemTotalRow label={t("Subtotal")} value={formatCurrency(subtotal)} />
+                <LineItemTotalRow label={t("Tax")} value={formatCurrency(taxAmount)} />
+                {Number(shippingCost) ? (
+                  <LineItemTotalRow label={t("Shipping")} value={formatCurrency(Number(shippingCost))} />
+                ) : null}
+                {Number(discountAmount) ? (
+                  <LineItemTotalRow label={t("Discount")} value={`-${formatCurrency(Number(discountAmount))}`} />
+                ) : null}
+                <LineItemTotalRow total label={t("Total")} value={formatCurrency(total)} />
+              </LineItemTotals>
+            </FieldSection>
 
-                  <Field>
-                    <FieldLabel htmlFor="discountAmount">
-                      {t("Order Discount")}
-                    </FieldLabel>
-                    <MoneyInput
-                      id="discountAmount"
-                      currencyCode={currency}
-                      min="0"
-                      max="99999999.99"
-                      step="0.01"
-                      value={discountAmount}
-                      onChange={(e) => setDiscountAmount(e.target.value)}
-                      containerClassName="w-full"
-                      disabled={isReadOnly}
-                    />
-                  </Field>
-                </div>
+            <FieldSection title={t("Costs")}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="shippingCost">{t("Shipping Cost")}</FieldLabel>
+                  <MoneyInput
+                    id="shippingCost"
+                    currencyCode={currency}
+                    min="0"
+                    max="99999999.99"
+                    step="0.01"
+                    value={shippingCost}
+                    onChange={(e) => setShippingCost(e.target.value)}
+                    containerClassName="w-full"
+                    disabled={isReadOnly}
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="discountAmount">{t("Order Discount")}</FieldLabel>
+                  <MoneyInput
+                    id="discountAmount"
+                    currencyCode={currency}
+                    min="0"
+                    max="99999999.99"
+                    step="0.01"
+                    value={discountAmount}
+                    onChange={(e) => setDiscountAmount(e.target.value)}
+                    containerClassName="w-full"
+                    disabled={isReadOnly}
+                  />
+                </Field>
 
                 <Field>
                   <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
                   <CurrencySelect
                     id="currency"
-                    value={currency ?? undefined}
+                    value={currencyCode}
                     onValueChange={setCurrency}
                     disabled={isReadOnly}
                   />
                 </Field>
-              </TabbedFormContent>
-          </TabbedFormShell>
-            </>
+              </div>
+            </FieldSection>
+
+            <FieldSection title={t("Notes")}>
+              <Field>
+                <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+                <Textarea
+                  id="notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={t("Notes visible to supplier")}
+                  maxLength={2000}
+                  rows={2}
+                  disabled={isReadOnly}
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="internalNotes">{t("Internal Notes")}</FieldLabel>
+                <Textarea
+                  id="internalNotes"
+                  value={internalNotes}
+                  onChange={(e) => setInternalNotes(e.target.value)}
+                  placeholder={t("Internal notes (not visible to supplier)")}
+                  maxLength={2000}
+                  rows={2}
+                  disabled={isReadOnly}
+                />
+              </Field>
+            </FieldSection>
+          </div>
         )}
 
         <FormDialogFooter>
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={isLoading}
-          >
+          <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
             <X />
             {isReadOnly ? t("Close") : t("Cancel")}
           </Button>
           {!isReadOnly && (
-            <Button
-              onClick={handleSubmit}
-              disabled={isLoading}
-            >
+            <Button type="button" onClick={handleSubmit} loading={isLoading} disabled={isFetchingOrder || loadFailed}>
               {isEditing ? <Save /> : <Plus />}
-              {isLoading
-                ? t("Saving...")
-                : isEditing
-                ? t("Update Purchase Order")
-                : t("Add Purchase Order")}
+              {isEditing ? t("Update Purchase Order") : t("Add Purchase Order")}
             </Button>
           )}
         </FormDialogFooter>

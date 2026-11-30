@@ -46,7 +46,8 @@ export async function launch(
   const app = await electron.launch({
     // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
     ...(PACKAGED ? { executablePath: PACKAGED, args: [...TEST_SWITCHES, ...switches], chromiumSandbox: true } : { args: [MAIN, ...switches] }),
-    env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...env },
+    // Hidden windows, so a run doesn't take over the screen; KORVIN_FOREGROUND=1 shows them.
+    env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...(process.env.KORVIN_FOREGROUND === "1" ? {} : { KORVIN_BACKGROUND_WINDOWS: "1" }), ...env },
   });
   const page = await app.firstWindow();
   // The tests read English text; the language choice lives on this computer.
@@ -193,14 +194,17 @@ export async function goTo(page: Page, path: string) {
   await page.goto(`app://korvin${path}`);
 }
 
-/** Chooses the business currency (an ISO 4217 code) in Settings and saves it. */
+/** Chooses the business currency (an ISO 4217 code) in Settings and saves it if it changed. */
 export async function setBusinessCurrency(page: Page, code: string) {
   await goTo(page, "/settings/organization");
   await page.waitForLoadState("networkidle"); // the saved settings fill the form first
   await page.locator("#organizationCurrency").click();
   await page.getByPlaceholder("Search currency").fill(code);
   await page.getByRole("option", { name: new RegExp(`^${code}\\b`) }).click();
-  await page.getByRole("button", { name: "Save Settings" }).click();
+  // Save stays disabled when the file already uses that currency: nothing to save then.
+  const save = page.getByRole("button", { name: "Save Settings" });
+  if (!(await save.isEnabled())) return;
+  await save.click();
   await expect(page.getByText("Financial settings updated").first()).toBeVisible();
 }
 
@@ -336,4 +340,23 @@ export const mutate = <T = any>(page: Page, name: string, args: Record<string, u
 export async function choose(combobox: Locator, option: string | RegExp) {
   await combobox.click();
   await combobox.page().getByRole("option", { name: option, exact: true }).click();
+}
+
+/** Opens a date picker's `trigger` and picks `date` ("YYYY-MM-DD") from its calendar: year and month from the head's selects, then the day. */
+export async function pickDate(trigger: Locator, date: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  await trigger.click();
+  const calendar = trigger.page().locator(".korvin-cal").last();
+  const [monthSelect, yearSelect] = [calendar.locator("select").nth(0), calendar.locator("select").nth(1)];
+  await yearSelect.selectOption(String(year));
+  await monthSelect.selectOption(String(month - 1));
+  await calendar.locator(".korvin-cal-day-button", { hasText: new RegExp(`^${day}$`) }).click();
+}
+
+/** One of a table row's rarer actions: its More actions dialog, the action picked, Continue. */
+export async function rowAction(page: Page, row: Locator, action: string) {
+  await row.getByRole("button", { name: "More actions" }).click();
+  const dialog = page.getByRole("dialog").filter({ has: page.getByRole("radiogroup") });
+  await dialog.getByRole("radio", { name: action }).click();
+  await dialog.getByRole("button", { name: "Continue" }).click();
 }

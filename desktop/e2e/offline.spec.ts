@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import { pdfText } from "../../src/test/pdf-text";
 
-import { addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rpc, unlock, workspace } from "./app";
+import { addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rowAction, rpc, unlock, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -446,6 +446,7 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
       (globalThis as never as { shell: typeof record }).shell = record;
       shell.openExternal = (async (url: string) => void record.opened.push(url)) as never;
     });
+    await page.getByRole("tab", { name: /Receivables/ }).click(); // what is owed is a tab away from the ledger
     await page.getByRole("row").filter({ hasText: "Acme Ltd" }).getByRole("button", { name: "Payment reminder" }).click();
     const reminder = page.getByRole("dialog", { name: "Payment reminder" });
     // In the business currency, which the business country's preset chose.
@@ -508,7 +509,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
 
     expect(quote.documentNumber).toBe("QUO-00001");
     await goTo(page, "/operations/quotes");
-    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "View quote" }).click();
+    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByText(quote.documentNumber).click(); // the row opens the quote
     const forCustomer = page.getByRole("dialog").getByRole("group", { name: "For the customer" });
 
     // Save PDF: a download, written where the native save dialog says.
@@ -547,7 +548,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
 
     // The customer said yes: the owner accepts the quote with its own action, which records the sale.
     await page.keyboard.press("Escape");
-    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "Quote actions" }).click();
+    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "More actions" }).click();
     const actions = page.getByRole("dialog", { name: /^Quote actions/ });
     await actions.getByRole("radio", { name: /Accept & convert to sale/ }).click();
     await actions.getByRole("button", { name: "Apply" }).click();
@@ -630,7 +631,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     });
     const drafted = join(space.dir, "Draft attachment.pdf");
     await answerSaveDialog(app, drafted);
-    await row.getByRole("button", { name: "Email draft" }).click();
+    await rowAction(page, row, "Email draft");
     await expect(page.getByText("The document was saved and a draft opened in your mail app.")).toBeVisible();
     expect(pdfText(await readFile(drafted)).text).toContain("Ремонт двигателя");
     const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
@@ -652,7 +653,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
         if (sheet) document.body.append(Object.assign(sheet.cloneNode(true), { id: "printed-copy" }));
       };
     });
-    await row.getByRole("button", { name: "Print" }).click();
+    await rowAction(page, row, "Print");
     await expect(page.locator("body")).toHaveAttribute("data-printed", /INV-00001/);
     const printed = (await page.locator("body").getAttribute("data-printed"))!;
     for (const name of [...names, NOT_A_TAX_DOCUMENT]) expect(printed).toContain(name);
@@ -665,7 +666,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     await page.evaluate(() => document.getElementById("printed-copy")?.remove());
 
     // A credit note against it, and both documents in History from the desktop app.
-    await row.getByRole("button", { name: "Issue credit note" }).click();
+    await rowAction(page, row, "Issue credit note");
     await page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Issue credit note" }).click();
     await expect(page.getByText("Credit note issued")).toBeVisible();
     const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "invoice");
@@ -703,12 +704,12 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
     await invoicing.getByRole("button", { name: "Issue" }).click();
     await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await sale.getByRole("button", { name: "Issue delivery note" }).click();
+    await rowAction(page, sale, "Issue delivery note");
     await page.getByRole("dialog", { name: "Issue delivery note" }).getByRole("button", { name: "Issue delivery note" }).click();
     await expect(page.getByText("Delivery note issued")).toBeVisible();
 
     await goTo(page, "/operations/invoicing");
-    await page.getByRole("row").filter({ hasText: "RCT-00001" }).getByRole("button", { name: "Issue credit note" }).click();
+    await rowAction(page, page.getByRole("row").filter({ hasText: "RCT-00001" }), "Issue credit note");
     await page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Issue credit note" }).click();
     await expect(page.getByText("Credit note issued")).toBeVisible();
 
@@ -744,7 +745,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
 
       const drafted = join(space.dir, `${number} attachment.pdf`);
       await answerSaveDialog(app, drafted);
-      await row.getByRole("button", { name: "Email draft" }).click();
+      await rowAction(page, row, "Email draft");
       await expect.poll(async () => (await readFile(drafted).catch(() => Buffer.alloc(0))).subarray(0, 5).toString()).toBe("%PDF-");
       const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
       expect(revealed.at(-1)).toBe(drafted);
@@ -753,7 +754,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
       expect(mailto.pathname).toBe("maria@example.test");
       expect(mailto.searchParams.get("subject")).toContain(number);
 
-      await row.getByRole("button", { name: "Print" }).click();
+      await rowAction(page, row, "Print");
       await expect(page.locator("body")).toHaveAttribute("data-printed", new RegExp(`${title} ${number}`));
       await expect(page.locator(".korvin-print-only")).toHaveCount(0);
     }

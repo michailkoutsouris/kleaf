@@ -95,14 +95,17 @@ test("the dashboard loads from the business file, and Needs attention lists the 
   await goTo(page, "/dashboard");
   // The heading carries the count badge once the reminders load: match its start.
   await expect(page.getByRole("heading", { name: /^Needs attention/ })).toBeVisible();
-  const card = page.getByRole("list").filter({ has: page.getByRole("button", { name: /Brake pads/ }) });
+  // The reminders are grouped by what is done about them, inside one region.
+  const card = page.getByRole("region", { name: /^Needs attention/ });
   for (const title of ["Brake pads", "Engine oil", "Jane Owing", bill.id, "Office rent", "Maria Visit", "Fleet contract"]) {
     await expect(card.getByRole("button", { name: new RegExp(title) })).toBeVisible();
   }
   await expect(card.getByRole("button", { name: /Engine oil/ })).toContainText("Expiring lot · L-SOON (4)");
   await expect(card.getByRole("button", { name: /Fleet contract/ })).toContainText("Follow-up due");
-  // Today's register closure is today's sales.
-  await expect(page.getByText("Today's Sales").locator("xpath=../..")).toContainText(/20[.,]00/);
+  // Today's register closure is today's sales: the Sales tile opens on Today.
+  const salesTile = page.locator(".korvin-metric-tile", { has: page.getByRole("link", { name: "Sales", exact: true }) });
+  await expect(salesTile).toContainText(/20[.,]00/);
+  await expect(salesTile.getByRole("button", { name: /^Today\. Change the period of Sales/ })).toBeVisible();
 
   await card.getByRole("button", { name: /Engine oil/ }).click();
   await expect(page).toHaveURL(/\/operations\/inventory/);

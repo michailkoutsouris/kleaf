@@ -10,19 +10,17 @@ import {
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { Button } from "@/components/ui/button";
 import {
   DataTableCodeText,
   DataTableDateText,
   DataTableNumericText,
   DataTablePlaceholder,
   DataTablePrimaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import { DataTableStateRow, DataTableZeroState } from "@/components/ui/data-table-state";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { ClipboardList } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { Table, TableBody } from "@/components/ui/table";
 import { formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -40,7 +38,7 @@ export interface CountDueItem {
 
 /** Items due for a cycle count (never counted, or not in 90 days), longest-waiting first. */
 export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }) {
-  const { data, isPending } = useRpcQuery<CountDueItem[]>(api.inventory.listCountDueItems, {});
+  const { data, isPending, error, refetch } = useRpcQuery<CountDueItem[]>(api.inventory.listCountDueItems, {});
   const items = useMemo(() => data ?? [], [data]);
 
   const columns = useMemo<ColumnDef<CountDueItem>[]>(
@@ -49,13 +47,15 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
         id: "name",
         accessorKey: "name",
         header: ({ column }) => <DataTableColumnHeader column={column} label={t("Item")} />,
-        cell: ({ row }) => (
-          <DataTableTextStack>
-            <DataTablePrimaryText>{row.original.name}</DataTablePrimaryText>
-            <DataTableCodeText>{row.original.sku}</DataTableCodeText>
-          </DataTableTextStack>
-        ),
+        cell: ({ row }) => <DataTablePrimaryText>{row.original.name}</DataTablePrimaryText>,
         meta: { label: t("Item") },
+      },
+      {
+        id: "sku",
+        accessorKey: "sku",
+        header: ({ column }) => <DataTableColumnHeader column={column} label={t("SKU")} />,
+        cell: ({ row }) => <DataTableCodeText>{row.original.sku}</DataTableCodeText>,
+        meta: { label: t("SKU") },
       },
       {
         id: "currentStock",
@@ -78,17 +78,15 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
       },
       {
         id: "actions",
-        size: 56,
+        size: 148,
         header: () => <span className="sr-only">{t("Actions")}</span>,
+        // Counting is what this list is for: the action is a named button, not an icon.
         cell: ({ row }) => (
           <div className="flex items-center justify-end">
-            <DataTableIconActionButton
-              onClick={() => onCount(row.original.id)}
-              title={t("Count Stock")}
-              aria-label={t("Count Stock")}
-            >
-              <ClipboardList className="h-4 w-4" />
-            </DataTableIconActionButton>
+            <Button size="sm" variant="outline" onClick={() => onCount(row.original.id)}>
+              <ClipboardList />
+              {t("Count Stock")}
+            </Button>
           </div>
         ),
         enableSorting: false,
@@ -113,25 +111,23 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
     getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (isPending) {
-    return (
-      <Table>
-        <TableBody>
-          <DataTableStateRow state="loading" colSpan={4} message={t("Loading...")} />
-        </TableBody>
-      </Table>
-    );
-  }
-
-  if (items.length === 0) {
+  if (data !== undefined && items.length === 0) {
     return (
       <DataTableZeroState
-        icon={<StaticModuleIcon module="inventory" className="h-10 w-10" />}
+        icon={<StaticModuleIcon module="inventory" />}
         title={t("No counts due")}
         description={t("Every stocked item was counted in the last 90 days.")}
       />
     );
   }
 
-  return <DataTable table={table} summaryLabel={t("items")} />;
+  return (
+    <DataTable
+      table={table}
+      summaryLabel={t("items")}
+      loading={isPending}
+      error={error && data === undefined ? t("Unable to load data. Please try again.") : undefined}
+      onRetry={() => void refetch()}
+    />
+  );
 }

@@ -22,9 +22,6 @@ vi.mock("@/components/bookings/BookingDialog", () => ({
 
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  OPERATION_PAGE_ACCENTS: {
-    accommodation: "none",
-  },
   ServicePageShell: ({
     metrics,
     children,
@@ -144,6 +141,20 @@ describe("/operations/accommodation", () => {
       expect(within(bookingsTable).getByText("Beta Loft")).toBeInTheDocument();
       expect(within(bookingsTable).getByText("Gamma Studio")).toBeInTheDocument();
     });
+  });
+
+  it("opens the whole list from a metric tile, clearing the table's filters", async () => {
+    const user = userEvent.setup();
+    render(<AccommodationService />);
+    await user.type(
+      await screen.findByPlaceholderText(/Search bookings \(guest, listing, booking ID, dates, etc\.\)/i),
+      "beta",
+    );
+    expect(await screen.findByText("Showing 1 of 3 items")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Confirmed", { exact: true }).closest("button")!);
+
+    expect(await screen.findByText("Showing 3 of 3 items")).toBeInTheDocument();
   });
 
   it("keeps cached bookings visible while the accommodation page syncs in the background", () => {

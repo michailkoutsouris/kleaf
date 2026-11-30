@@ -1,6 +1,7 @@
 import {
   flexRender,
   type Column,
+  type ColumnFiltersState,
   type Table as TanstackTable,
 } from "@tanstack/react-table";
 import * as React from "react";
@@ -18,6 +19,8 @@ import {
   ContextMenuContent,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { DataTableErrorState } from "@/components/ui/data-table-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +58,35 @@ import {
 
    `rowContextMenu` optionally wraps each row in the shared right-click
    menu. Controls (search/filters/columns) come from DataTableToolbar,
-   passed as children. */
+   passed as children.
+
+   STATES, all drawn here so every list has them (DESIGN.md, "List page"):
+   • loading (`loading`): the header stays and the body is skeleton rows;
+   • error (`error`): one message in the body, with Try again (`onRetry`);
+   • no match: the filtered-empty line (`emptyContent`);
+   • a new row: a table with `getRowId` washes a row that was not there on
+     the last render with the accent for a moment (`.korvin-row-in`);
+   • a row on its way out (`pendingRowIds`): dimmed and inert until the
+     list is read again.
+   The dataset being empty altogether is the page's (DataTableZeroState). */
+
+/** How many rows may arrive at once and still read as "just added": more is a reload. */
+const MAX_NEW_ROWS = 3;
+
+/** The ids of rows that were not in the table on its previous render. */
+function useNewRowIds<TData>(table: TanstackTable<TData>, active: boolean) {
+  const known = React.useRef<Set<string> | null>(null);
+  const ids = table.getCoreRowModel().rows.map((row) => row.id);
+  const fresh = new Set<string>();
+  if (active && known.current) {
+    for (const id of ids) if (!known.current.has(id)) fresh.add(id);
+  }
+  React.useEffect(() => {
+    // The first rows a table shows are its starting point, not additions.
+    if (active && (known.current || ids.length > 0)) known.current = new Set(ids);
+  });
+  return fresh.size > 0 && fresh.size <= MAX_NEW_ROWS ? fresh : null;
+}
 
 /** TanStack's fallback column width — meaningless as a real size. */
 const DEFAULT_COLUMN_SIZE = 150;
@@ -145,7 +176,25 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   /** Drop the pagination row — for short tables embedded in a panel/card,
    *  where a rows-per-page control is noise. Full pages keep it. */
   hidePagination?: boolean;
+  /** The first load is running: skeleton rows under the real header. */
+  loading?: boolean;
+  /** The load failed and there is nothing to show: the reason, in the body. */
+  error?: React.ReactNode;
+  /** Shown as "Try again" with `error`. */
+  onRetry?: () => void;
+  /** Rows being removed or saved: dimmed and inert until the list is read again (row ids, see `getRowId`). */
+  pendingRowIds?: ReadonlySet<string>;
+  /** Filters set from outside the table (a metric tile's click): each new array replaces the column filters, shown in the toolbar like any other. */
+  filterRequest?: ColumnFiltersState;
+  /** The page's wide table: its frame leaves the content column for the panel's full width (`.korvin-bleed`); toolbar and pagination stay in the column. */
+  wide?: boolean;
 }
+
+// Requests already applied: a tab that remounts (Radix unmounts hidden tabs) must not bring back a filter the person cleared.
+const appliedFilterRequests = new WeakSet<ColumnFiltersState>();
+
+const SKELETON_ROWS = 8;
+const SKELETON_WIDTHS = ["w-32", "w-44", "w-24", "w-20", "w-28", "w-16"];
 
 export function DataTable<TData>({
   table,
@@ -158,12 +207,28 @@ export function DataTable<TData>({
   renderSubRow,
   renderExpandedRow,
   hidePagination = false,
+  loading = false,
+  error,
+  onRetry,
+  pendingRowIds,
+  filterRequest,
+  wide = false,
   children,
   className,
   ...props
 }: DataTableProps<TData>) {
   const tableRef = React.useRef<HTMLTableElement>(null);
+  React.useEffect(() => {
+    if (!filterRequest || appliedFilterRequests.has(filterRequest)) return;
+    appliedFilterRequests.add(filterRequest);
+    table.setColumnFilters(filterRequest);
+    table.setPageIndex(0);
+    // A new request is a new array; the table instance is the page's own.
+  }, [filterRequest]);
   usePinnedScrollFlags(tableRef);
+  // Only a table that names its rows can tell a new row from a re-sorted one.
+  const newRowIds = useNewRowIds(table, !loading && Boolean(table.options.getRowId));
+  const columnCount = table.getVisibleLeafColumns().length;
 
   const tableNode = (
     // The FRAME (border + radius + surface) and the SCROLLER are deliberately
@@ -172,7 +237,10 @@ export function DataTable<TData>({
     // with the border out here the scrollbar stays wholly inside the frame,
     // and overflow-hidden clips it to the rounded corners. rounded-lg matches
     // Card (and so MetricTile), so the table's corners equal the metric tiles'.
-    <div className="korvin-dt-frame overflow-hidden rounded-lg border border-border">
+    <div
+      className={cn("korvin-dt-frame overflow-hidden rounded-lg border border-border", wide && "korvin-bleed")}
+      aria-busy={loading || undefined}
+    >
       <Table
         ref={tableRef}
         // The scroller: horizontal only. overflow-y-hidden keeps any 1px
@@ -214,7 +282,23 @@ export function DataTable<TData>({
         </TableHeader>
         <TableBody>
           {beforeRows}
-          {table.getRowModel().rows?.length ? (
+          {loading ? (
+            Array.from({ length: SKELETON_ROWS }, (_, row) => (
+              <TableRow key={`loading-${row}`} className="!border-b-0 hover:bg-transparent" aria-hidden="true">
+                {Array.from({ length: columnCount }, (_, column) => (
+                  <TableCell key={column}>
+                    <Skeleton className={cn("h-3", SKELETON_WIDTHS[(row + column * 2) % SKELETON_WIDTHS.length])} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          ) : error && !table.getRowModel().rows?.length ? (
+            <TableRow className="!border-b-0 hover:bg-transparent">
+              <TableCell colSpan={columnCount} className="p-0">
+                <DataTableErrorState message={error} onRetry={onRetry} />
+              </TableCell>
+            </TableRow>
+          ) : table.getRowModel().rows?.length ? (
             table.getRowModel().rows.map((row) => {
               const cells = row.getVisibleCells().map((cell) => (
                 <TableCell
@@ -224,6 +308,9 @@ export function DataTable<TData>({
                   // [data-dt-pinned] — see .korvin-dt-* rules.
                   data-dt-pinned={cell.column.getIsPinned() || undefined}
                   style={getPinningStyles(cell.column)}
+                  // One line per row: a narrow window scrolls the table sideways
+                  // instead of wrapping; long text truncates in its own cell.
+                  className="whitespace-nowrap"
                 >
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </TableCell>
@@ -231,9 +318,14 @@ export function DataTable<TData>({
               const tableRow = (
                 <TableRow
                   key={row.id}
+                  // Lets a dialog opened from this row find its button again if the row re-rendered (ui/return-focus.ts).
+                  data-row-id={row.id}
                   data-state={row.getIsSelected() && "selected"}
+                  data-row-pending={pendingRowIds?.has(row.id) || undefined}
+                  aria-busy={pendingRowIds?.has(row.id) || undefined}
                   className={cn(
                     "!border-b-0",
+                    newRowIds?.has(row.id) && "korvin-row-in",
                     onRowClick && "cursor-pointer",
                     typeof rowClassName === "function"
                       ? rowClassName(row.original)
@@ -290,7 +382,7 @@ export function DataTable<TData>({
           ) : emptyContent === null ? null : (
             <TableRow>
               <TableCell
-                colSpan={table.getVisibleLeafColumns().length}
+                colSpan={columnCount}
                 className="py-8 text-center text-sm text-muted-foreground"
               >
                 {emptyContent ?? t("No results found")}
@@ -306,7 +398,7 @@ export function DataTable<TData>({
     <div className={cn("flex w-full flex-col gap-3", className)} {...props}>
       {children}
       {tableNode}
-      {hidePagination ? null : (
+      {hidePagination || loading ? null : (
         <DataTablePagination table={table} summaryLabel={summaryLabel} />
       )}
     </div>

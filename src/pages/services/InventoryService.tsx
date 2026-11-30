@@ -1,7 +1,7 @@
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -9,6 +9,7 @@ import {
   Plus,
   AlertTriangle,
   Box,
+  Download,
   Upload,
   FolderOpen,
   TrendingDown,
@@ -32,15 +33,13 @@ import { TrackingDialog } from "@/components/inventory/TrackingDialog";
 import { createReplenishmentDraft } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { MetricTile } from "@/components/ui/metric-tile";
-import { EmptyState, StaleDataNotice } from "@/components/ui/state";
+import { Meter } from "@/components/ui/metric-charts";
+import { type MetricItem, MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
+import { StaleDataNotice } from "@/components/ui/state";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import {
-  OPERATION_PAGE_ACCENTS,
-  ServicePageInitialSkeleton,
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { downloadCsv } from "@/lib/csv-export";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -50,7 +49,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 type InventoryPageMetrics = {
   totalItems: number;
   activeItems: number;
-  lowStockItems: number;
+  lowStockItems: MetricItem[];
   outOfStockItems: number;
   inventoryValue: number;
 };
@@ -112,6 +111,7 @@ const InventoryService = () => {
     data: suppliersData,
     isPending: suppliersInitialLoading,
     error: supplierServerError,
+    refetch: reloadSuppliers,
   } = useRpcQuery<InventorySupplier[]>(
     api.inventory.listInventorySuppliers,
     {},
@@ -120,6 +120,7 @@ const InventoryService = () => {
     data: categoriesData,
     isPending: categoriesInitialLoading,
     error: categoryServerError,
+    refetch: reloadCategories,
   } = useRpcQuery<InventoryCategory[]>(
     api.inventory.listInventoryCategories,
     {},
@@ -128,6 +129,7 @@ const InventoryService = () => {
     data: itemsData,
     isPending: itemsInitialLoading,
     error: itemServerError,
+    refetch: reloadItems,
   } = useRpcQuery<InventoryItem[]>(
     api.inventory.listInventoryItems,
     {},
@@ -168,6 +170,9 @@ const InventoryService = () => {
   useEffect(() => {
     setMovementsNonce((n) => n + 1);
   }, [itemsFingerprint]);
+
+  // The movement log names the item each movement moved.
+  const itemNames = useMemo(() => new Map(items.map((item) => [item.id, item.name])), [items]);
 
   const handleAddItem = () => {
     setEditingItem(undefined);
@@ -305,38 +310,26 @@ const InventoryService = () => {
     }
   }, [toast, navigate]);
 
+  // Outline buttons first, the page's one primary action last.
   useSetPageActions(
     <>
       {lowStockCount > 0 ? (
-        <Button
-          variant="outline"
-          onClick={handleReplenish}
-          disabled={replenishing}
-        >
-          <Truck className="h-4 w-4" />
-          {replenishing
-            ? t("Creating…")
-            : `${t("Replenish")} (${lowStockCount})`}
+        <Button variant="outline" onClick={handleReplenish} loading={replenishing}>
+          <Truck />
+          {`${t("Replenish")} (${lowStockCount})`}
         </Button>
       ) : null}
+      <Button variant="outline" onClick={handleExportCsv} disabled={items.length === 0}>
+        <Download />
+        {t("Export CSV")}
+      </Button>
       <Button variant="outline" onClick={() => setImportOpen(true)}>
-        <Upload className="h-4 w-4" />
+        <Upload />
         {t("Import opening stock")}
       </Button>
       <Button onClick={handleAddItem}>
         <AnimatedAddIcon />
         {t("Add Item")}
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        className="!h-10 !w-10 shrink-0 grow-0 rounded-md"
-        aria-label={t("Export CSV")}
-        title={t("Export CSV")}
-        onClick={handleExportCsv}
-        disabled={items.length === 0}
-      >
-        <Upload className="h-4 w-4" />
       </Button>
     </>,
   );
@@ -345,11 +338,20 @@ const InventoryService = () => {
     return {
       totalItems: items.length,
       activeItems: items.filter((item) => item.status === "active").length,
-      lowStockItems: items.filter((item) => {
-        if (item.trackStock === false) return false;
-        const reorderPoint = Number(item.reorderPoint ?? item.minimumStock ?? 0);
-        return Number(item.currentStock ?? 0) <= reorderPoint;
-      }).length,
+      // The items to reorder, the emptiest first.
+      lowStockItems: items
+        .flatMap((item) => {
+          if (item.trackStock === false) return [];
+          const reorderPoint = Number(item.reorderPoint ?? item.minimumStock ?? 0);
+          const stock = Number(item.currentStock ?? 0);
+          return stock <= reorderPoint ? [{ item, stock, reorderPoint }] : [];
+        })
+        .sort((left, right) => left.stock - right.stock)
+        .map(({ item, stock, reorderPoint }) => ({
+          key: item.id,
+          label: item.name,
+          detail: `${formatNumber(stock)} (${t("min")} ${formatNumber(reorderPoint)})`,
+        })),
       outOfStockItems: items.filter((item) => item.currentStock <= 0).length,
       inventoryValue: items.reduce((sum, item) => {
         return sum + item.currentStock * item.costPrice;
@@ -359,104 +361,104 @@ const InventoryService = () => {
 
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  const [tab, setTab] = useState("items");
+  // A tile opens the items tab with the filters it stands for (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  const showItems = (filters: ColumnFiltersState) => {
+    setTab("items");
+    setFilterRequest(filters);
+  };
 
-  const showInitialSkeleton = inventoryInitialLoading;
-
+  // The list recipe (DESIGN.md) on a tabbed page. Each state has one home:
+  // the shell draws loading and a failed first load, the zero state invites
+  // the first item, and each table owns its "no match" line.
   return (
     <>
       <ServicePageShell
-        backgroundClassName={OPERATION_PAGE_ACCENTS.inventory}
-        kicker={t("Manage your inventory items and stock levels")}
         title={t("Inventory")}
-        description={t(
-          "Stock visibility, movement history and replenishment actions are preserved with clearer card grouping.",
-        )}
-        showInitialSkeleton={showInitialSkeleton}
-        initialSkeleton={
-          <ServicePageInitialSkeleton
-            metricsCount={5}
-            metricsGridClassName="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
-          />
-        }
+        showInitialSkeleton={inventoryInitialLoading}
+        showFatalError={Boolean(inventoryServerError) && !hasResolvedInventoryPage}
+        onRetry={() => {
+          void reloadSuppliers();
+          void reloadCategories();
+          void reloadItems();
+        }}
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="progress"
               title={t("Active Items")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.activeItems)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeItems)}</span>}
+              unit={ofTotal(formatNumber(metrics.totalItems))}
+              chart={<Meter part={metrics.activeItems} total={metrics.totalItems} />}
               icon={Box}
+              onSelect={() => showItems([{ id: "status", value: ["active"] }])}
             />
             <MetricTile
+              variant="attention"
               title={t("Low Stock")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.lowStockItems)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.lowStockItems.length)}</span>}
+              items={metrics.lowStockItems}
+              hint={shareOfTotal(metrics.lowStockItems.length, metrics.totalItems)}
               icon={TrendingDown}
+              onSelect={() => showItems([{ id: "currentStock", value: ["low"] }])}
             />
             <MetricTile
+              variant="progress"
               title={t("Out of Stock")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(metrics.outOfStockItems)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.outOfStockItems)}</span>}
+              unit={ofTotal(formatNumber(metrics.totalItems))}
+              chart={<Meter part={metrics.outOfStockItems} total={metrics.totalItems} tone="danger" />}
               icon={AlertTriangle}
+              onSelect={() => showItems([{ id: "currentStock", value: ["out"] }])}
             />
             <MetricTile
+              variant="status"
               title={t("Inventory Value")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatCurrency(metrics.inventoryValue)}
-                </span>
-              }
+              value={<span className="font-mono tabular-nums">{formatCurrency(metrics.inventoryValue)}</span>}
+              hint={t("At cost")}
               icon={FolderOpen}
+              onSelect={() => showItems([])}
             />
           </div>
         }
       >
-        <Tabs defaultValue="items" className="space-y-4 section-change">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <TabsList macroKeys>
-              <TabsTrigger value="items">
-                {t("Inventory Items")} ({metrics.totalItems})
-              </TabsTrigger>
-              <TabsTrigger value="categories">
-                {t("Categories")} ({categories.length})
-              </TabsTrigger>
-              <TabsTrigger value="movements">{t("Stock Movements")}</TabsTrigger>
-              <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
-            </TabsList>
-          </div>
+        <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+          <TabsList macroKeys>
+            <TabsTrigger value="items">
+              {t("Inventory Items")} ({metrics.totalItems})
+            </TabsTrigger>
+            <TabsTrigger value="categories">
+              {t("Categories")} ({categories.length})
+            </TabsTrigger>
+            <TabsTrigger value="movements">{t("Stock Movements")}</TabsTrigger>
+            <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
+          </TabsList>
 
-          {inventoryServerError ? (
-            <StaleDataNotice />
-          ) : null}
+          {inventoryServerError && items.length > 0 ? <StaleDataNotice /> : null}
 
+          {/* The items tab has no section label: the tab already names the list. */}
           <TabsContent value="items" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Stock list")} />
             {hasResolvedInventoryPage && items.length === 0 ? (
-              <Card>
-                <CardContent className="py-10">
-                  <EmptyState
-                    icon={<StaticModuleIcon module="inventory" className="h-10 w-10" />}
-                    title={t("No inventory items yet")}
-                    description={t(
-                      "Create your first inventory item to start tracking stock movements.",
-                    )}
-                    action={
-                      <Button onClick={handleAddItem}>
-                        <Plus className="h-4 w-4" />
-                        {t("Add Item")}
-                      </Button>
-                    }
-                  />
-                </CardContent>
-              </Card>
+              <DataTableZeroState
+                icon={<StaticModuleIcon module="inventory" />}
+                title={t("No inventory items yet")}
+                description={t(
+                  "Create your first inventory item to start tracking stock movements.",
+                )}
+                action={
+                  <>
+                    <Button variant="outline" onClick={() => setImportOpen(true)}>
+                      <Upload />
+                      {t("Import opening stock")}
+                    </Button>
+                    <Button onClick={handleAddItem}>
+                      <Plus />
+                      {t("Add Item")}
+                    </Button>
+                  </>
+                }
+              />
             ) : (
               <InventoryItemsTable
                 items={items}
@@ -467,18 +469,19 @@ const InventoryService = () => {
                 onTransferStock={handleTransferStock}
                 onViewTracking={handleViewTracking}
                 onUpdate={() => {}}
+                filterRequest={filterRequest}
               />
             )}
           </TabsContent>
 
+          {/* The categories tab's header (with its Add action) is the manager's own. */}
           <TabsContent value="categories" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Category tree")} />
             <CategoriesManager categories={categories} onUpdate={() => {}} />
           </TabsContent>
 
           <TabsContent value="movements" className="space-y-4">
             <SectionHeader className="pt-1" title={t("Movement log")} />
-            <StockMovementsTable refreshNonce={movementsNonce} />
+            <StockMovementsTable refreshNonce={movementsNonce} itemNames={itemNames} />
           </TabsContent>
 
           <TabsContent value="counts-due" className="space-y-4">
