@@ -10,8 +10,8 @@ import BookingsTable from "@/components/bookings/BookingsTable";
 import BookingDialog from "@/components/bookings/BookingDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { DayBars, ProgressRing } from "@/components/ui/metric-charts";
-import { MetricTile, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
+import { DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaleDataNotice } from "@/components/ui/state";
@@ -120,10 +120,11 @@ const AccommodationService = () => {
               onSelect={() => setFilterRequest([])}
             />
             <MetricTile
+              variant="progress"
               title={t("Confirmed")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.confirmedBookings)}</span>}
-              hint={shareOfTotal(metrics.confirmedBookings, metrics.totalBookings)}
-              chart={<ProgressRing value={metrics.totalBookings ? metrics.confirmedBookings / metrics.totalBookings : 0} />}
+              unit={ofTotal(formatNumber(metrics.totalBookings))}
+              chart={<Meter part={metrics.confirmedBookings} total={metrics.totalBookings} tone="success" />}
               icon={CheckCircle2}
               onSelect={() => setFilterRequest([])}
             />

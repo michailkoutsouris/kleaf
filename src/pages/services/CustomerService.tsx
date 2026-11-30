@@ -12,8 +12,8 @@ import {
 } from "@/lib/storage";
 import CustomersTable from "@/components/customers/CustomersTable";
 import CustomerDialog from "@/components/customers/CustomerDialog";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
-import { DayBars, ProgressRing, Sparkline } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
 import { cumulativeSeries, dailySeries, monthToDate } from "@/lib/metric-series";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaleDataNotice } from "@/components/ui/state";
@@ -164,14 +164,16 @@ const CustomerService = () => {
               icon={UserPlus}
             />
             <MetricTile
+              variant="progress"
               title={t("VIP Customers")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.vipCustomers)}</span>}
-              hint={shareOfTotal(metrics.vipCustomers, metrics.totalCustomers)}
-              chart={<ProgressRing value={metrics.totalCustomers ? metrics.vipCustomers / metrics.totalCustomers : 0} />}
+              unit={ofTotal(formatNumber(metrics.totalCustomers))}
+              chart={<Meter part={metrics.vipCustomers} total={metrics.totalCustomers} />}
               icon={Crown}
               onSelect={() => setFilterRequest([{ id: "segment", value: ["vip"] }])}
             />
             <MetricTile
+              variant="status"
               title={t("Avg Purchase Value")}
               value={<span className="font-mono tabular-nums">{formatCurrency(metrics.avgPurchaseValue)}</span>}
               hint={t("Per customer")}

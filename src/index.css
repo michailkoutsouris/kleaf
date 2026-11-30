@@ -946,6 +946,47 @@
     }
   }
 
+  /* A hero tile (MetricTile variant="hero", first in its grid) takes a row
+     of its own while a row is narrow (a 1024px window), the others sharing
+     the row under it; from 60rem it is two columns of one row (2 + 1 + 1 + 1). */
+  @container shell (min-width: 40rem) {
+    .korvin-metric-grid > [data-variant="hero"] {
+      grid-column: 1 / -1;
+    }
+    /* Two across: the odd tile left under the hero fills its row. */
+    .korvin-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even) {
+      grid-column: 1 / -1;
+    }
+  }
+  @container shell (min-width: 44rem) {
+    .korvin-metric-grid:has(> [data-variant="hero"]) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even):not([data-variant="hero"]) {
+      grid-column: auto;
+    }
+  }
+  @container shell (min-width: 60rem) {
+    .korvin-metric-grid:has(> [data-variant="hero"]) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .korvin-metric-grid > [data-variant="hero"] {
+      grid-column: span 2;
+    }
+  }
+
   /* ── The metric tile (MetricTile) ─────────────────────────────────────
      The figure and its context on the left, the chart on the right; in a
      narrow tile the chart drops under the figure, left-aligned, so neither
@@ -1023,7 +1064,8 @@
   }
 
   /* Narrow: the figure, its line, then the chart across the tile. Wide: the
-     chart beside the figure and the line under both, so it is never cut. */
+     chart beside the figure and the line under both, so it is never cut.
+     Every variant but `standard` keeps the stacked order at any width. */
   .korvin-metric-layout {
     --metric-chart-justify: flex-start;
     display: grid;
@@ -1034,10 +1076,13 @@
     grid-template-areas: "figure" "hint" "chart";
   }
 
+  /* Every figure's line box ends 2.25rem under the label row, whatever its
+     size, so a row's figures share a baseline: the padding is 2.25rem less
+     the variant's line height. */
   .korvin-metric-figure {
     grid-area: figure;
-    align-self: end;
     overflow: hidden;
+    padding-top: 0.5rem;
     font-size: 1.25rem;
     font-weight: 600;
     line-height: 1.75rem;
@@ -1050,6 +1095,7 @@
     grid-area: hint;
   }
 
+  /* The picture sits on the tile's floor, so a row's pictures line up too. */
   .korvin-metric-chart {
     grid-area: chart;
     align-self: end;
@@ -1057,21 +1103,17 @@
     margin-top: 0.5rem;
   }
 
-  /* Side by side once the figure keeps 11rem beside the chart (a 1920px
-     window, or a row of two or three tiles). */
+  /* Side by side once the figure keeps 11rem beside the chart (a row of two
+     or three tiles). */
   @container metric (min-width: 18rem) {
-    .korvin-metric-layout:has(> .korvin-metric-chart) {
+    [data-variant="standard"] .korvin-metric-layout:has(> .korvin-metric-chart) {
       --metric-chart-justify: flex-end;
       grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 38%);
       grid-template-rows: auto 1fr;
       grid-template-areas: "figure chart" "hint hint";
     }
-    .korvin-metric-chart {
+    [data-variant="standard"] .korvin-metric-chart {
       margin-top: 0;
-    }
-    /* The chart's height, so a row's figures line up with or without one. */
-    .korvin-metric-figure {
-      padding-top: 0.75rem;
     }
   }
 
@@ -1081,6 +1123,112 @@
     }
   }
 
+  .korvin-metric-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    margin-left: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .korvin-metric-change svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  /* Hero: the page's one figure, large, and a chart across its two columns. */
+  .korvin-metric-tile[data-variant="hero"] {
+    --metric-chart-h: 4.5rem;
+  }
+
+  .korvin-metric-tile[data-variant="hero"] .korvin-metric-figure {
+    padding-top: 0;
+    font-size: 2rem;
+    line-height: 2.25rem;
+    letter-spacing: -0.03em;
+  }
+
+  .korvin-metric-tile[data-variant="hero"] .korvin-metric-chart {
+    margin-top: 1rem;
+  }
+
+  /* A hero with a row to itself (a 1024px window) draws its chart beside
+     the figure, so the row stays as low as the tiles under it. */
+  @container metric (min-width: 32rem) {
+    [data-variant="hero"] .korvin-metric-layout:has(> .korvin-metric-chart) {
+      --metric-chart-justify: flex-end;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 60%);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "figure chart" "hint chart";
+    }
+    [data-variant="hero"] .korvin-metric-chart {
+      margin-top: 0;
+    }
+  }
+
+  /* Status: a fact at text size (its quiet surface is set on the Card). */
+  .korvin-metric-tile[data-variant="status"] .korvin-metric-figure {
+    padding-top: 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    letter-spacing: -0.01em;
+  }
+
+  /* Attention: tinted while it holds records (on the Card); the icon takes the tone. */
+  .korvin-metric-tile[data-alert="warning"] .korvin-metric-icon {
+    color: hsl(var(--warning));
+  }
+
+  .korvin-metric-tile[data-alert="danger"] .korvin-metric-icon {
+    color: hsl(var(--destructive));
+  }
+
+  .korvin-metric-items {
+    display: grid;
+    gap: 0.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  .korvin-metric-items > li {
+    display: flex;
+    min-width: 0;
+    gap: 0.75rem;
+    justify-content: space-between;
+  }
+
+  .korvin-metric-clear {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .korvin-metric-clear svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Breakdown: the parts under the bar, as many to a line as fit. */
+  .korvin-metric-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.875rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  .korvin-metric-legend > li {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.375rem;
+  }
 
   /* Report-builder control grid: 1 → 2 → 4 columns by content width. */
   .korvin-report-grid {

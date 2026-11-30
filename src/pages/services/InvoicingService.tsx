@@ -78,7 +78,7 @@ import {
 import { StaleDataNotice } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
-import { businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
@@ -237,7 +237,7 @@ const InvoicingService = () => {
       businessCurrency,
     );
     // What still waits to be issued.
-    const drafts = invoices.filter((invoice) => invoice.documentNumber == null && invoice.cancelledAt == null).length;
+    const drafts = invoices.filter((invoice) => invoice.documentNumber == null && invoice.cancelledAt == null);
     const currencyOf = (invoice: InvoiceRecord) => invoice.totals.currency || invoice.currency || businessCurrency;
     // A line of amounts only while every invoice is in one currency: amounts are never added across currencies.
     const oneCurrency = new Set(invoices.map(currencyOf)).size <= 1;
@@ -684,6 +684,14 @@ const InvoicingService = () => {
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="hero"
+              title={t("Invoiced this month")}
+              value={<span className="font-mono tabular-nums">{metrics.monthAmount}</span>}
+              chart={metrics.monthPerDay ? <Sparkline values={metrics.monthPerDay} /> : undefined}
+              icon={CalendarCheck}
+              onSelect={() => invoiceTable.resetColumnFilters()}
+            />
+            <MetricTile
               title={t("Generated invoices")}
               periods={{
                 all: {
@@ -704,16 +712,14 @@ const InvoicingService = () => {
               onSelect={() => invoiceTable.resetColumnFilters()}
             />
             <MetricTile
-              title={t("Invoiced this month")}
-              value={<span className="font-mono tabular-nums">{metrics.monthAmount}</span>}
-              chart={metrics.monthPerDay ? <Sparkline values={metrics.monthPerDay} /> : undefined}
-              icon={CalendarCheck}
-              onSelect={() => invoiceTable.resetColumnFilters()}
-            />
-            <MetricTile
+              variant="attention"
               title={t("Drafts to issue")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.drafts)}</span>}
-              hint={metrics.drafts > 0 ? t("Waiting to be issued") : t("All issued")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.drafts.length)}</span>}
+              items={metrics.drafts.map((invoice) => ({
+                key: invoice.publicId,
+                label: invoice.customerSnapshot.name || "—",
+                detail: formatDate(invoice.issueDate),
+              }))}
               icon={FileText}
               onSelect={() => invoiceTable.resetColumnFilters()}
             />

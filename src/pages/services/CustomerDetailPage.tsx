@@ -371,12 +371,14 @@ const CustomerDetailPage = () => {
                 onSelect={() => setHistoryOpen(true)}
               />
               <MetricTile
+                variant="status"
                 title={t("Customer since")}
                 value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.customer_since)}</span>}
                 hint={customer.customer_since ? formatTimeAgo(customer.customer_since) : undefined}
                 icon={CalendarDays}
               />
               <MetricTile
+                variant="status"
                 title={t("Last Purchase")}
                 value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.last_purchase_date)}</span>}
                 hint={customer.last_purchase_date ? formatTimeAgo(customer.last_purchase_date) : undefined}

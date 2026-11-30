@@ -212,6 +212,7 @@ const VehicleDetailPage = () => {
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="status"
               title={t("Mileage")}
               value={
                 <span className="font-mono tabular-nums">
@@ -235,6 +236,7 @@ const VehicleDetailPage = () => {
               icon={CalendarGlyph}
             />
             <MetricTile
+              variant="status"
               title={t("Next Service Due")}
               value={
                 <span className="font-mono tabular-nums">

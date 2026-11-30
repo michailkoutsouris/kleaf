@@ -35,8 +35,8 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { DotGrid } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
 import { PageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -337,10 +337,11 @@ const SupplierDetailPage = () => {
           supplier ? (
             <div className="korvin-metric-grid">
               <MetricTile
+                variant="progress"
                 title={t("Open Orders")}
                 value={<span className="font-mono tabular-nums">{openOrders.length}</span>}
-                hint={shareOfTotal(openOrders.length, orders.length)}
-                chart={<DotGrid filled={openOrders.length} total={orders.length} />}
+                unit={ofTotal(String(orders.length))}
+                chart={<Meter part={openOrders.length} total={orders.length} />}
                 icon={ClipboardList}
               />
               <MetricTile
@@ -360,6 +361,7 @@ const SupplierDetailPage = () => {
                 icon={ShoppingCart}
               />
               <MetricTile
+                variant="status"
                 title={t("Last order")}
                 value={<span className="font-mono tabular-nums">{formatSupplierDate(lastOrderDate)}</span>}
                 hint={lastOrderDate ? formatTimeAgo(lastOrderDate) : undefined}

@@ -33,8 +33,8 @@ import BillDialog from "@/components/bills/BillDialog";
 import BillsTable from "@/components/bills/BillsTable";
 import RecurringExpensesPanel from "@/components/bills/RecurringExpensesPanel";
 import ReceiveItemsDialog from "@/components/purchase-orders/ReceiveItemsDialog";
-import { DayBars, DotGrid } from "@/components/ui/metric-charts";
-import { MetricTile, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
+import { DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaleDataNotice } from "@/components/ui/state";
@@ -371,16 +371,18 @@ const SuppliersAndOrdersService = () => {
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="status"
               title={t("Total Suppliers")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.suppliers)}</span>}
               icon={Factory}
               onSelect={() => showTab("suppliers", [])}
             />
             <MetricTile
+              variant="progress"
               title={t("Active Orders")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeOrders)}</span>}
-              hint={shareOfTotal(metrics.activeOrders, metrics.totalOrders)}
-              chart={<DotGrid filled={metrics.activeOrders} total={metrics.totalOrders} />}
+              unit={ofTotal(formatNumber(metrics.totalOrders))}
+              chart={<Meter part={metrics.activeOrders} total={metrics.totalOrders} />}
               icon={Clock}
               onSelect={() => showTab("orders", [{ id: "status", value: OPEN_ORDER_STATUSES }])}
             />

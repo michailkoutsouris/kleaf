@@ -4,7 +4,7 @@ import { Link, type To } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
-import { ChevronRight, type LucideIcon } from "@/components/ui/phosphor-icons";
+import { ArrowDown, ArrowUp, CheckCircle2, ChevronRight, type LucideIcon, Minus } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -17,6 +17,21 @@ import {
 } from "@/lib/metric-series";
 import { cn } from "@/lib/utils";
 
+/**
+ * The tile family, one per kind of figure (DESIGN.md, "Metric tiles"):
+ * - `standard`: a figure, its line and a small chart beside it (a sum over days, a count).
+ * - `hero`: the page's one figure that matters most; two columns wide, a large figure, the change on the span before it and a wide chart.
+ * - `progress`: a part of a whole ("42 of 120"), a meter with its share.
+ * - `breakdown`: a whole and its parts, a split bar and a legend with each part's figure.
+ * - `attention`: a count of records that want something done, the first of them by name; tinted while there are any.
+ * - `compare`: this span against the one before it, two bars and the change.
+ * - `status`: a short fact (a date, a name, a reading) at text size on a quiet surface.
+ */
+export type MetricVariant = "standard" | "hero" | "progress" | "breakdown" | "attention" | "compare" | "status";
+
+/** One record behind an attention tile's figure: its name and a quiet detail (a date, the stock left). */
+export type MetricItem = { key: string; label: React.ReactNode; detail?: React.ReactNode };
+
 /** What a tile shows: the figure, its unit, one line of context and a small chart (ui/metric-charts.tsx). */
 export type MetricView = {
   value: React.ReactNode;
@@ -26,10 +41,17 @@ export type MetricView = {
   hint?: React.ReactNode;
   /** The picture on the right (under the figure when the tile is narrow); decorative, the figure carries the meaning. */
   chart?: React.ReactNode;
+  /** The figure and the one before it as numbers: a hero or compare tile shows the change between them. */
+  change?: { current: number; previous: number };
+  /** An attention tile's records, all of them: the tile names the first few and counts the rest. */
+  items?: readonly MetricItem[];
 };
 
 type MetricTileBase = {
   title: string;
+  variant?: MetricVariant;
+  /** An attention tile's colour while it has records: amber to look at soon, red when something is wrong. */
+  tone?: "warning" | "danger";
   icon?: LucideIcon;
   /** The figure is still loading: the figure and the chart hold skeletons, the label stays. */
   loading?: boolean;
@@ -51,6 +73,8 @@ type MetricTileProps = MetricTileBase &
         unit?: undefined;
         hint?: undefined;
         chart?: undefined;
+        change?: undefined;
+        items?: undefined;
       }
   );
 
@@ -61,13 +85,33 @@ const PERIOD_LABELS: Record<MetricPeriod, string> = {
   "30d": "30 days",
 };
 
+// An attention tile names this many records; past it, one fewer and a "more" line.
+const ITEMS_SHOWN = 3;
+
+/** The change from the span before, as a signed share with an arrow: up is green, down red. Nothing when there was nothing before. */
+function MetricChange({ current, previous, id }: { current: number; previous: number; id: string }) {
+  if (!(previous > 0) || !Number.isFinite(current)) return null;
+  const ratio = (current - previous) / previous;
+  const Arrow = ratio > 0 ? ArrowUp : ratio < 0 ? ArrowDown : Minus;
+  return (
+    <span
+      id={id}
+      className={cn("korvin-metric-change", ratio > 0 ? "text-success" : ratio < 0 ? "text-destructive" : "text-muted-foreground")}
+    >
+      <Arrow aria-hidden weight="bold" />
+      {numberFormat({ style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" }).format(ratio)}
+    </span>
+  );
+}
+
 /**
  * THE metric tile: a grey icon and the label, the figure, a line of context
- * and a small chart. A tile with `to` or `onSelect` is one focus stop that
- * opens the list behind it; its period switch stays a control of its own.
+ * and a picture, laid out by its `variant`. A tile with `to` or `onSelect` is
+ * one focus stop that opens the list behind it; its period switch stays a
+ * control of its own.
  */
 const MetricTile = (props: MetricTileProps) => {
-  const { title, icon: Icon, loading = false, to, onSelect, className } = props;
+  const { title, icon: Icon, loading = false, to, onSelect, className, variant = "standard", tone = "warning" } = props;
   const id = React.useId();
   const available = props.periods
     ? METRIC_PERIODS.filter((period) => props.periods?.[period])
@@ -79,7 +123,18 @@ const MetricTile = (props: MetricTileProps) => {
   const view: MetricView = props.periods
     ? (props.periods[current!] as MetricView)
     : (props as MetricView);
-  const describedBy = `${id}-figure${view.hint ? ` ${id}-hint` : ""}`;
+  const showsChange = (variant === "hero" || variant === "compare") && view.change;
+  const items = variant === "attention" ? view.items : undefined;
+  const describedBy = [
+    `${id}-figure`,
+    showsChange ? `${id}-change` : "",
+    view.hint ? `${id}-hint` : "",
+    items || variant === "breakdown" ? `${id}-detail` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const alert = items?.length && !loading ? tone : undefined;
+  const shown = items && items.length > ITEMS_SHOWN ? items.slice(0, ITEMS_SHOWN - 1) : items;
 
   const label = to ? (
     <Link
@@ -104,7 +159,15 @@ const MetricTile = (props: MetricTileProps) => {
 
   return (
     <Card
-      className={cn("korvin-metric-tile flex flex-col gap-3 p-4", className)}
+      data-variant={variant}
+      data-alert={alert}
+      className={cn(
+        "korvin-metric-tile flex flex-col gap-3 p-4",
+        variant === "status" && "bg-secondary/50 shadow-none",
+        alert === "warning" && "border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))]",
+        alert === "danger" && "border-destructive/30 bg-destructive/5",
+        className,
+      )}
     >
       {/* The period switch drops under the label when a narrow tile cannot hold both. */}
       <div className="flex min-h-6 flex-wrap items-start gap-x-2 gap-y-1">
@@ -113,7 +176,7 @@ const MetricTile = (props: MetricTileProps) => {
           {Icon ? (
             <Icon
               aria-hidden
-              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              className="korvin-metric-icon mt-0.5 size-4 shrink-0 text-muted-foreground"
             />
           ) : null}
           {/* A label, not a heading: tiles sit under the page title and would skip a level. Two lines at most. */}
@@ -150,10 +213,34 @@ const MetricTile = (props: MetricTileProps) => {
                   {view.unit}
                 </span>
               ) : null}
+              {showsChange ? <MetricChange id={`${id}-change`} {...view.change!} /> : null}
             </p>
           )}
-          {view.chart ? (
-            <div className="korvin-metric-chart">
+          {items && !loading ? (
+            <div id={`${id}-detail`} className="korvin-metric-chart">
+              {items.length === 0 ? (
+                <p className="korvin-metric-clear">
+                  <CheckCircle2 aria-hidden className="text-success" />
+                  {t("All clear")}
+                </p>
+              ) : (
+                <ul className="korvin-metric-items">
+                  {shown!.map((item) => (
+                    <li key={item.key}>
+                      <span className="truncate">{item.label}</span>
+                      {item.detail ? <span className="shrink-0 text-muted-foreground">{item.detail}</span> : null}
+                    </li>
+                  ))}
+                  {items.length > shown!.length ? (
+                    <li className="text-muted-foreground">
+                      {t("{{count}} more").replace("{{count}}", numberFormat().format(items.length - shown!.length))}
+                    </li>
+                  ) : null}
+                </ul>
+              )}
+            </div>
+          ) : view.chart ? (
+            <div id={variant === "breakdown" ? `${id}-detail` : undefined} className="korvin-metric-chart">
               {loading ? (
                 <Skeleton className="h-10 w-full rounded-md" />
               ) : (
@@ -210,6 +297,7 @@ function seriesPeriods(
       value: <span className="font-mono tabular-nums">{format(current)}</span>,
       unit: unit?.(current),
       hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${format(previous)}`,
+      change: { current, previous },
       chart:
         chart === "line" ? (
           <Sparkline values={window} />
@@ -221,11 +309,7 @@ function seriesPeriods(
   return views;
 }
 
-/** "12% of the total": a part's share, for the line under its figure. */
-const shareOfTotal = (part: number, total: number) =>
-  t("{{share}} of the total").replace(
-    "{{share}}",
-    numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0),
-  );
+/** "of 120": a progress tile's unit, the whole its figure is part of (already formatted). */
+const ofTotal = (total: string) => t("of {{total}}").replace("{{total}}", total);
 
-export { MetricTile, PREVIOUS_PERIOD_LABELS, seriesPeriods, shareOfTotal };
+export { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods };

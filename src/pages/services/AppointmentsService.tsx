@@ -19,8 +19,8 @@ import {
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { DayBars, DotGrid } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { addDays, dailySeries } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsStack } from "@/components/ui/settings-panel";
@@ -295,10 +295,11 @@ const AppointmentsService = () => {
               onSelect={() => handleTabChange("appointments")}
             />
             <MetricTile
+              variant="progress"
               title={t("Open Appointments")}
               value={<span className="font-mono tabular-nums">{formatNumber(openAppointments)}</span>}
-              hint={shareOfTotal(openAppointments, regularAppointments.length)}
-              chart={<DotGrid filled={openAppointments} total={regularAppointments.length} />}
+              unit={ofTotal(formatNumber(regularAppointments.length))}
+              chart={<Meter part={openAppointments} total={regularAppointments.length} />}
               icon={CheckCircle2}
               onSelect={() => handleTabChange("appointments")}
             />

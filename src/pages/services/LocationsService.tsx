@@ -18,8 +18,8 @@ import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { DotGrid } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -144,21 +144,23 @@ const LocationsService = () => {
             />
             <MetricTile
               title={t("Warehouses")}
+              variant="progress"
               value={count(metrics.warehouses)}
-              hint={shareOfTotal(metrics.warehouses, metrics.total)}
-              chart={<DotGrid filled={metrics.warehouses} total={metrics.total} />}
+              unit={ofTotal(formatNumber(metrics.total))}
+              chart={<Meter part={metrics.warehouses} total={metrics.total} />}
               icon={Warehouse}
               onSelect={() => setFilterRequest([{ id: "type", value: ["warehouse"] }])}
             />
             <MetricTile
               title={t("Stores")}
+              variant="progress"
               value={count(metrics.stores)}
-              hint={shareOfTotal(metrics.stores, metrics.total)}
-              chart={<DotGrid filled={metrics.stores} total={metrics.total} />}
+              unit={ofTotal(formatNumber(metrics.total))}
+              chart={<Meter part={metrics.stores} total={metrics.total} />}
               icon={Building2}
               onSelect={() => setFilterRequest([{ id: "type", value: ["store"] }])}
             />
-            <MetricTile title={t("Default location")} value={metrics.defaultName} hint={t("New records start here")} icon={Star} />
+            <MetricTile variant="status" title={t("Default location")} value={metrics.defaultName} hint={t("New records start here")} icon={Star} />
           </div>
         }
       >

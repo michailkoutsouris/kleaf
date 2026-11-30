@@ -7,8 +7,8 @@ import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { DayBars, DotGrid } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { Breakdown, DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { addDays, dailySeries } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
@@ -138,6 +138,7 @@ const VehiclesService = () => {
   const productsServices = data?.productsServices ?? [];
   const inventoryItems = data?.inventoryItems ?? [];
   const metrics = data?.metrics;
+  const otherVehicles = Math.max(0, (metrics?.totalVehicles ?? 0) - (metrics?.rentalFleet ?? 0) - (metrics?.dealerStock ?? 0));
   const businessTimeZone = useBusinessTimeZone(); // memo key: this week is this zone's
   // This week, Sunday to Saturday as the server counts it: a bar per day, today's the accent.
   const week = useMemo(() => {
@@ -296,17 +297,30 @@ const VehiclesService = () => {
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="breakdown"
               title={t("All Vehicles")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.totalVehicles ?? 0)}</span>}
-              hint={`${t("Rental Fleet")} ${formatNumber(metrics?.rentalFleet ?? 0)} · ${t("Dealer Stock")} ${formatNumber(metrics?.dealerStock ?? 0)}`}
+              chart={
+                <Breakdown
+                  segments={[
+                    { key: "rental", label: t("Rental Fleet"), value: metrics?.rentalFleet ?? 0, display: formatNumber(metrics?.rentalFleet ?? 0), tone: "accent" },
+                    { key: "dealer", label: t("Dealer Stock"), value: metrics?.dealerStock ?? 0, display: formatNumber(metrics?.dealerStock ?? 0), tone: "soft" },
+                    // The rest of the fleet (customers' vehicles in for service), so the bar is the whole.
+                    ...(otherVehicles > 0
+                      ? [{ key: "other", label: t("Other"), value: otherVehicles, display: formatNumber(otherVehicles), tone: "muted" as const }]
+                      : []),
+                  ]}
+                />
+              }
               icon={Car}
               onSelect={() => showTab("vehicles", [])}
             />
             <MetricTile
+              variant="progress"
               title={t("Active Repair Orders")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.openRepairOrders ?? 0)}</span>}
-              hint={shareOfTotal(metrics?.openRepairOrders ?? 0, repairOrders.length)}
-              chart={<DotGrid filled={metrics?.openRepairOrders ?? 0} total={repairOrders.length} />}
+              unit={ofTotal(formatNumber(repairOrders.length))}
+              chart={<Meter part={metrics?.openRepairOrders ?? 0} total={repairOrders.length} />}
               icon={Wrench}
               onSelect={() => showTab("repair-orders", [{ id: "status", value: OPEN_REPAIR_STATUSES }])}
             />
@@ -319,10 +333,11 @@ const VehiclesService = () => {
               onSelect={() => showTab("appointments", [])}
             />
             <MetricTile
+              variant="progress"
               title={t("Listings Available")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.listingsAvailable ?? 0)}</span>}
-              hint={shareOfTotal(metrics?.listingsAvailable ?? 0, listings.length)}
-              chart={<DotGrid filled={metrics?.listingsAvailable ?? 0} total={listings.length} />}
+              unit={ofTotal(formatNumber(listings.length))}
+              chart={<Meter part={metrics?.listingsAvailable ?? 0} total={listings.length} tone="success" />}
               icon={Tag}
               onSelect={() => showTab("listings", [{ id: "listingStatus", value: ["available"] }])}
             />

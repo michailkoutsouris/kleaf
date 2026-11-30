@@ -19,13 +19,13 @@ import { Button } from "@/components/ui/button";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { DayBars, ProgressRing } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
-import { addDays, dailySeries } from "@/lib/metric-series";
+import { Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { addDays } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { businessDate, businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { businessDate, businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/lib/official-job-titles";
@@ -38,12 +38,20 @@ import {
 } from "@/lib/storage";
 import { api } from "@/lib/rpc-api";
 
-const calculatePersonnelMetrics = (personnel: Personnel[]): PersonnelMetrics => {
+const calculatePersonnelMetrics = (personnel: Personnel[]): PersonnelMetrics & { endingSoon: Personnel[] } => {
   // Business dates: a contract ending today counts, whatever the computer's zone.
   const today = businessToday();
   const inThirtyDays = addDays(today, 30);
+  // The contracts ending in the next 30 days, the soonest first.
+  const endingSoon = personnel
+    .filter((person) => {
+      const endDate = person.endDate ? businessDate(person.endDate) : "";
+      return endDate !== "" && endDate >= today && endDate <= inThirtyDays;
+    })
+    .sort((left, right) => businessDate(left.endDate!).localeCompare(businessDate(right.endDate!)));
 
   return {
+    endingSoon,
     totalPersonnel: personnel.length,
     activePersonnel: personnel.filter(
       (person) => person.employmentStatus === "active",
@@ -59,10 +67,7 @@ const calculatePersonnelMetrics = (personnel: Personnel[]): PersonnelMetrics => 
         .map((person) => person.department?.trim())
         .filter((department): department is string => Boolean(department)),
     ).size,
-    contractsEndingSoon: personnel.filter((person) => {
-      const endDate = person.endDate ? businessDate(person.endDate) : "";
-      return endDate !== "" && endDate >= today && endDate <= inThirtyDays;
-    }).length,
+    contractsEndingSoon: endingSoon.length,
   };
 };
 
@@ -104,11 +109,6 @@ const PersonnelService = () => {
     [personnel, businessTimeZone],
   );
   const hasResolvedPersonnelPage = personnelRows !== undefined;
-  // Contracts ending, a bar per day from today through the next 30 days.
-  const endingPerDay = useMemo(
-    () => dailySeries(personnel, (person) => person.endDate, undefined, 31, addDays(businessToday(), 30)),
-    [personnel, businessTimeZone],
-  );
   const [tab, setTab] = useState("team");
   // A tile opens the team tab with the filters it stands for (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
@@ -161,26 +161,33 @@ const PersonnelService = () => {
               onSelect={() => showTeam([])}
             />
             <MetricTile
+              variant="progress"
               title={t("Active Personnel")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.activePersonnel)}</span>}
-              hint={shareOfTotal(metrics.activePersonnel, metrics.totalPersonnel)}
-              chart={<ProgressRing value={metrics.totalPersonnel ? metrics.activePersonnel / metrics.totalPersonnel : 0} />}
+              unit={ofTotal(formatNumber(metrics.totalPersonnel))}
+              chart={<Meter part={metrics.activePersonnel} total={metrics.totalPersonnel} tone="success" />}
               icon={UserCheck}
               onSelect={() => showTeam([{ id: "employment", value: ["active"] }])}
             />
             <MetricTile
+              variant="progress"
               title={t("On Leave")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.onLeavePersonnel)}</span>}
-              hint={shareOfTotal(metrics.onLeavePersonnel, metrics.totalPersonnel)}
-              chart={<ProgressRing value={metrics.totalPersonnel ? metrics.onLeavePersonnel / metrics.totalPersonnel : 0} tone="muted" />}
+              unit={ofTotal(formatNumber(metrics.totalPersonnel))}
+              chart={<Meter part={metrics.onLeavePersonnel} total={metrics.totalPersonnel} tone="muted" />}
               icon={CalendarClock}
               onSelect={() => showTeam([{ id: "employment", value: ["on_leave"] }])}
             />
             <MetricTile
+              variant="attention"
               title={t("Ending Soon")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.contractsEndingSoon)}</span>}
               hint={t("Next 30 days")}
-              chart={<DayBars values={endingPerDay} current={0} />}
+              items={metrics.endingSoon.map((person) => ({
+                key: person.id,
+                label: person.fullName,
+                detail: formatDate(person.endDate),
+              }))}
               icon={AlertCircle}
             />
           </div>

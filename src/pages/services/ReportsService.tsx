@@ -17,8 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { DayBars, ProgressRing, ShareBar, Sparkline } from "@/components/ui/metric-charts";
-import { MetricTile, PREVIOUS_PERIOD_LABELS, seriesPeriods, shareOfTotal, type MetricView } from "@/components/ui/metric-tile";
+import { CompareBars, DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods, type MetricView } from "@/components/ui/metric-tile";
 import { DAY_PERIODS, dailySeries, type DayPeriod, monthlySeries, periodFigures } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -332,11 +332,15 @@ const SalesService = () => {
       const revenue = periodFigures(tileSeries.revenue, period);
       const count = periodFigures(tileSeries.count, period);
       const average = (total: number, n: number) => (n > 0 ? total / n : 0);
+      const current = average(revenue.current, count.current);
+      const previous = average(revenue.previous, count.previous);
       return [
         period,
         {
-          value: <span className="font-mono tabular-nums">{formatVatAmount(average(revenue.current, count.current))}</span>,
-          hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${formatVatAmount(average(revenue.previous, count.previous))}`,
+          value: <span className="font-mono tabular-nums">{formatVatAmount(current)}</span>,
+          hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${formatVatAmount(previous)}`,
+          change: { current, previous },
+          chart: <CompareBars current={current} previous={previous} labels={[t(PERIOD_LABELS[period]), t(PREVIOUS_PERIOD_LABELS[period])]} />,
         },
       ];
     }),
@@ -371,13 +375,7 @@ const SalesService = () => {
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
-              title={t("Customers with Sales")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.customersWithSales)}</span>}
-              hint={shareOfTotal(metrics.customersWithSales, customers.length)}
-              chart={<ProgressRing value={customers.length ? metrics.customersWithSales / customers.length : 0} />}
-              icon={Users}
-            />
-            <MetricTile
+              variant="hero"
               title={t("Total Revenue")}
               periods={{
                 all: {
@@ -404,12 +402,21 @@ const SalesService = () => {
               onSelect={() => setTab("ledger")}
             />
             <MetricTile
+              variant="compare"
               title={t("Average Transaction")}
               periods={{
                 all: { value: <span className="font-mono tabular-nums">{formatVatAmount(metrics.averageTransaction)}</span> },
                 ...averagePeriods,
               }}
               icon={Calculator}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Customers with Sales")}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.customersWithSales)}</span>}
+              unit={ofTotal(formatNumber(customers.length))}
+              chart={<Meter part={metrics.customersWithSales} total={customers.length} />}
+              icon={Users}
             />
           </div>
         }
@@ -472,17 +479,11 @@ const SalesService = () => {
               <>
                 <div className="korvin-metric-grid">
                   <MetricTile
+                    variant="progress"
                     title={t("VAT collected")}
                     value={<span className="font-mono tabular-nums">{formatVatAmount(vatSummary.vat)}</span>}
-                    hint={shareOfTotal(vatSummary.vat, vatSummary.gross)}
-                    chart={
-                      <ShareBar
-                        segments={[
-                          { value: vatSummary.vat, tone: "accent" },
-                          { value: vatSummary.net, tone: "muted" },
-                        ]}
-                      />
-                    }
+                    unit={ofTotal(formatVatAmount(vatSummary.gross))}
+                    chart={<Meter part={vatSummary.vat} total={vatSummary.gross} />}
                   />
                   <MetricTile
                     title={t("Net sales")}

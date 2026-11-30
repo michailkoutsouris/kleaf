@@ -33,8 +33,8 @@ import { TrackingDialog } from "@/components/inventory/TrackingDialog";
 import { createReplenishmentDraft } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { DotGrid, ProgressRing } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { Meter } from "@/components/ui/metric-charts";
+import { type MetricItem, MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice } from "@/components/ui/state";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -49,7 +49,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 type InventoryPageMetrics = {
   totalItems: number;
   activeItems: number;
-  lowStockItems: number;
+  lowStockItems: MetricItem[];
   outOfStockItems: number;
   inventoryValue: number;
 };
@@ -338,11 +338,20 @@ const InventoryService = () => {
     return {
       totalItems: items.length,
       activeItems: items.filter((item) => item.status === "active").length,
-      lowStockItems: items.filter((item) => {
-        if (item.trackStock === false) return false;
-        const reorderPoint = Number(item.reorderPoint ?? item.minimumStock ?? 0);
-        return Number(item.currentStock ?? 0) <= reorderPoint;
-      }).length,
+      // The items to reorder, the emptiest first.
+      lowStockItems: items
+        .flatMap((item) => {
+          if (item.trackStock === false) return [];
+          const reorderPoint = Number(item.reorderPoint ?? item.minimumStock ?? 0);
+          const stock = Number(item.currentStock ?? 0);
+          return stock <= reorderPoint ? [{ item, stock, reorderPoint }] : [];
+        })
+        .sort((left, right) => left.stock - right.stock)
+        .map(({ item, stock, reorderPoint }) => ({
+          key: item.id,
+          label: item.name,
+          detail: `${formatNumber(stock)} (${t("min")} ${formatNumber(reorderPoint)})`,
+        })),
       outOfStockItems: items.filter((item) => item.currentStock <= 0).length,
       inventoryValue: items.reduce((sum, item) => {
         return sum + item.currentStock * item.costPrice;
@@ -377,30 +386,33 @@ const InventoryService = () => {
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="progress"
               title={t("Active Items")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeItems)}</span>}
-              hint={shareOfTotal(metrics.activeItems, metrics.totalItems)}
-              chart={<ProgressRing value={metrics.totalItems ? metrics.activeItems / metrics.totalItems : 0} />}
+              unit={ofTotal(formatNumber(metrics.totalItems))}
+              chart={<Meter part={metrics.activeItems} total={metrics.totalItems} />}
               icon={Box}
               onSelect={() => showItems([{ id: "status", value: ["active"] }])}
             />
             <MetricTile
+              variant="attention"
               title={t("Low Stock")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.lowStockItems)}</span>}
-              hint={shareOfTotal(metrics.lowStockItems, metrics.totalItems)}
-              chart={<DotGrid filled={metrics.lowStockItems} total={metrics.totalItems} tone="warning" />}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.lowStockItems.length)}</span>}
+              items={metrics.lowStockItems}
               icon={TrendingDown}
               onSelect={() => showItems([{ id: "currentStock", value: ["low"] }])}
             />
             <MetricTile
+              variant="progress"
               title={t("Out of Stock")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.outOfStockItems)}</span>}
-              hint={shareOfTotal(metrics.outOfStockItems, metrics.totalItems)}
-              chart={<DotGrid filled={metrics.outOfStockItems} total={metrics.totalItems} tone="danger" />}
+              unit={ofTotal(formatNumber(metrics.totalItems))}
+              chart={<Meter part={metrics.outOfStockItems} total={metrics.totalItems} tone="danger" />}
               icon={AlertTriangle}
               onSelect={() => showItems([{ id: "currentStock", value: ["out"] }])}
             />
             <MetricTile
+              variant="status"
               title={t("Inventory Value")}
               value={<span className="font-mono tabular-nums">{formatCurrency(metrics.inventoryValue)}</span>}
               hint={t("At cost")}

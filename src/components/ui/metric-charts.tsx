@@ -1,22 +1,27 @@
 import * as React from "react";
 
 import { Check } from "@/components/ui/phosphor-icons";
+import { numberFormat } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 
 /* ── Metric tile charts ────────────────────────────────────────────────
-   The small pictures on the right of a MetricTile (ui/metric-tile.tsx).
-   Plain SVG and boxes: no chart library for a 40px picture. Each one is
-   decorative (aria-hidden): the tile's figure and its context line say what
-   it shows. The accent draws the data; a status colour only where the
+   The pictures of a MetricTile (ui/metric-tile.tsx), one or more per tile
+   variant: Sparkline and DayBars (standard, hero), DayChecks and DotGrid
+   (standard), Meter (progress), Breakdown (breakdown), CompareBars
+   (compare). Plain SVG and boxes: no chart library for a 40px picture. Each
+   one is decorative (aria-hidden): the tile's figure and its context line
+   say what it shows; a Breakdown's legend is text and is read. The accent draws the data; a status colour only where the
    picture is about that status (overdue red, done green, low amber). An
    empty or all-zero series still draws its frame (a flat line, stubs, empty
    rings), so a quiet day looks like a quiet day and not like a fault.
    Nothing animates, so there is nothing for reduced motion to stop. */
 
-export type MetricTone = "accent" | "success" | "warning" | "danger" | "muted";
+export type MetricTone = "accent" | "soft" | "success" | "warning" | "danger" | "muted";
 
 const TONE_COLOR: Record<MetricTone, string> = {
   accent: "hsl(var(--primary))",
+  // A second part of a breakdown beside the accent one, before the grey rest.
+  soft: "hsl(var(--primary) / 0.45)",
   success: "hsl(var(--success))",
   warning: "hsl(var(--warning))",
   danger: "hsl(var(--destructive))",
@@ -27,8 +32,9 @@ const TONE_COLOR: Record<MetricTone, string> = {
 const TRACK = "hsl(var(--border-strong) / 0.7)";
 
 // Charts that do not fill the width sit at the tile's edge beside the figure, and under it at its start.
+// The height is the tile's (--metric-chart-h): a hero draws taller.
 const Frame = ({ className, children }: { className?: string; children: React.ReactNode }) => (
-  <div aria-hidden="true" className={cn("h-10 w-full", className)} style={{ justifyContent: "var(--metric-chart-justify, flex-end)" }}>
+  <div aria-hidden="true" className={cn("h-[var(--metric-chart-h,2.5rem)] w-full", className)} style={{ justifyContent: "var(--metric-chart-justify, flex-end)" }}>
     {children}
   </div>
 );
@@ -131,27 +137,51 @@ function DotGrid({ filled, total, tone = "accent", max = 24, className }: { fill
   );
 }
 
-/** A ring filled to a ratio (0 to 1): a rate or a share of a whole. */
-function ProgressRing({ value, tone = "accent", className }: { value: number; tone?: MetricTone; className?: string }) {
-  const ratio = Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 0;
-  const circumference = 2 * Math.PI * 15;
+/** A progress tile's meter: a bar filled to `part` of `total`, its share printed at the end. */
+function Meter({ part, total, tone = "accent", className }: { part: number; total: number; tone?: MetricTone; className?: string }) {
+  const ratio = total > 0 && Number.isFinite(part) ? Math.min(Math.max(part / total, 0), 1) : 0;
   return (
-    <Frame className={cn("flex", className)}>
-      <svg viewBox="0 0 40 40" className="size-10 -rotate-90">
-        <circle cx="20" cy="20" r="15" fill="none" stroke={TRACK} strokeWidth="5" />
+    <Frame className={cn("flex h-auto items-center gap-3", className)}>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: TRACK }}>
         {ratio > 0 ? (
-          <circle
-            cx="20"
-            cy="20"
-            r="15"
-            fill="none"
-            stroke={TONE_COLOR[tone]}
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray={`${ratio * circumference} ${circumference}`}
-          />
+          <div className="h-full rounded-full" style={{ width: `${ratio * 100}%`, backgroundColor: TONE_COLOR[tone] }} />
         ) : null}
-      </svg>
+      </div>
+      <span className="font-mono text-xs font-medium tabular-nums text-foreground">
+        {numberFormat({ style: "percent", maximumFractionDigits: 0 }).format(ratio)}
+      </span>
+    </Frame>
+  );
+}
+
+/** A compare tile's two bars, each after its span's name: this span (accent) over the one before it (grey), on one scale. */
+function CompareBars({
+  current,
+  previous,
+  labels,
+  className,
+}: {
+  current: number;
+  previous: number;
+  labels: readonly [React.ReactNode, React.ReactNode];
+  className?: string;
+}) {
+  const max = Math.max(current, previous, 0);
+  const bar = (label: React.ReactNode, value: number, color: string) => (
+    <>
+      <span className="truncate text-xs leading-4 text-muted-foreground">{label}</span>
+      <div className="h-2 min-w-0">
+        <div
+          className="h-full rounded-full"
+          style={{ width: value > 0 && max > 0 ? `${Math.max(2, (value / max) * 100)}%` : "2px", backgroundColor: value > 0 ? color : TRACK }}
+        />
+      </div>
+    </>
+  );
+  return (
+    <Frame className={cn("grid h-auto grid-cols-[minmax(0,max-content)_minmax(0,1fr)] items-center gap-x-2 gap-y-1", className)}>
+      {bar(labels[0], current, TONE_COLOR.accent)}
+      {bar(labels[1], previous, TONE_COLOR.muted)}
     </Frame>
   );
 }
@@ -178,4 +208,32 @@ function ShareBar({ segments, className }: { segments: ReadonlyArray<{ value: nu
   );
 }
 
-export { DayBars, DayChecks, DotGrid, ProgressRing, ShareBar, Sparkline };
+/**
+ * A breakdown tile's picture: the split bar and, under it, a legend that
+ * names each part with its figure. The legend is text a screen reader reads
+ * (the bar stays decorative); a part with nothing still has its line.
+ */
+function Breakdown({
+  segments,
+  className,
+}: {
+  segments: ReadonlyArray<{ key: string; label: React.ReactNode; value: number; display: React.ReactNode; tone: MetricTone }>;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-col gap-2.5", className)}>
+      <ShareBar segments={segments} className="h-2" />
+      <ul className="korvin-metric-legend">
+        {segments.map((segment) => (
+          <li key={segment.key}>
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: TONE_COLOR[segment.tone] }} />
+            <span className="truncate text-muted-foreground">{segment.label}</span>
+            <span className="font-mono tabular-nums">{segment.display}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export { Breakdown, CompareBars, DayBars, DayChecks, DotGrid, Meter, Sparkline };

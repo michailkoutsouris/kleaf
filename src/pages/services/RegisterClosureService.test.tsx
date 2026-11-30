@@ -127,18 +127,13 @@ describe("/operations/register-closure", () => {
     expect(screen.getByText("Total Card/Bank Sales")).toBeInTheDocument();
     expect(screen.getByText("Total Cash Mismatch")).toBeInTheDocument();
 
-    expect(
-      screen.getByText(formatMoney(200, "USD")),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(formatMoney(300, "USD")),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(formatMoney(100, "USD")),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(formatMoney(12, "USD")),
-    ).toBeInTheDocument();
+    // Each tile's figure; a breakdown's legend and an attention tile's records repeat amounts beside it.
+    const figures = screen
+      .getAllByText((_, element) => element?.classList.contains("korvin-metric-figure") ?? false)
+      .map((figure) => figure.firstChild?.textContent);
+    expect(figures).toEqual(
+      expect.arrayContaining([200, 300, 100, 12].map((amount) => formatMoney(amount, "USD"))),
+    );
   });
 
   it("renders the table when suggestions exist even without saved closures", () => {

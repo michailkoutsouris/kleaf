@@ -547,34 +547,52 @@ Checklist:
 
 ### Metric tiles
 
-`MetricTile` (`ui/metric-tile.tsx`) is the one tile. Top left, a grey icon
+`MetricTile` (`ui/metric-tile.tsx`) is the one tile primitive, in a family
+of seven `variant`s. Every variant shares the frame: top left a grey icon
 and the label (two lines at most); top right, when the figure depends on
-time, the period switch: a small ghost button that names the period and
+time, the period switch, a small ghost button that names the period and
 cycles it on each press (All time, Today, 7 days, 30 days, in that order,
-as far as the tile has them). Under them the figure, with a smaller `unit`
-when it is a count of something; a quiet line that puts it in context (the
-span before it, a share of the whole, what the chart shows); and a small
-chart from `ui/metric-charts.tsx`.
+as far as the tile has them); under them the figure, with a smaller `unit`;
+then what the variant draws, sitting on the tile's floor. The variants
+differ in layout and weight, so a row reads as a hierarchy, not four copies
+of one card. Pick per metric; never pick a variant for variety alone.
+
+| Variant | For | Layout |
+| --- | --- | --- |
+| `standard` (default) | A sum over days, a count, a plain amount | Figure, its line, a small chart beside it (under it when narrow); no chart is fine |
+| `hero` | The one figure that matters most on the page; at most one per grid, first | Two columns wide; a 32px figure with the change on the span before (`change`); a 72px chart across the tile, beside the figure when the hero has a row to itself |
+| `progress` | A part of a whole (active of all, open of all) | The figure with `unit={ofTotal(…)}` ("42 of 120"), a full-width `Meter` with its share |
+| `breakdown` | A whole and its parts (quotes by status, card and cash) | The figure, a split bar and a legend naming each part with its figure (`Breakdown`); the legend is text |
+| `attention` | Records that want something done (low stock, drafts, follow-ups due) | The count and the first records by name with a detail (`items`, three lines at most, then "N more"); tinted amber or red (`tone`) while it has any, "All clear" when it has none |
+| `compare` | This span against the one before (this month, the average sale) | The figure and its change, two labelled bars on one scale (`CompareBars`) |
+| `status` | A short fact: a date, a name, a reading, a small count | The value at text size on the quiet grey surface, its line under it; no chart |
 
 - **Periods.** A figure that is a sum over days takes `periods`, built with
   `seriesPeriods` from a daily series (`lib/metric-series.ts`): each period's
   total, the span before it as the line ("Yesterday …", "Previous 7 days
-  …") and its days as the chart. A figure that has always been all-time
-  keeps that as its first period, so the tile opens on the figure it always
-  showed. A count of things as they are now (open orders, VIP customers)
-  has no switch. Days are business days: the business time zone decides
-  where midnight falls.
-- **The chart fits the meaning.** `Sparkline` (a line with a soft area) for
-  money over time; `DayBars` for counts per day (today's bar is the accent,
-  `current` moves it for a series that looks ahead); `DayChecks` for a daily
-  routine done or not (the register closed); `DotGrid` for a count out of a
-  small whole; `ProgressRing` for a rate; `ShareBar` for the split of a
-  whole. The accent draws the data; success, warning and danger only where
-  the chart is about that status (paid against owed, overdue, low stock).
-  No chart is better than one that repeats the chart under the tiles or
-  mixes currencies. Charts are `aria-hidden`: the figure and its line carry
-  the meaning. An empty series still draws its frame (a flat line, stubs,
-  empty rings).
+  …"), the two as `change` and its days as the chart. A figure that has
+  always been all-time keeps that as its first period, so the tile opens on
+  the figure it always showed. A count of things as they are now (open
+  orders, VIP customers) has no switch. Days are business days: the
+  business time zone decides where midnight falls. Everything a variant
+  draws belongs to the view (`items`, `chart`, `change`), so a period can
+  differ: Register Closure's mismatch tile lists its closures under All
+  time and draws bars per day.
+- **The picture fits the meaning.** `Sparkline` (a line with a soft area)
+  for money over time; `DayBars` for counts per day (today's bar is the
+  accent, `current` moves it for a series that looks ahead); `DayChecks`
+  for a daily routine done or not (the register closed); `DotGrid` for a
+  count out of a small whole; `Meter`, `Breakdown` and `CompareBars` for
+  their variants. The accent draws the data; success, warning and danger
+  only where the picture is about that status (paid against owed, overdue,
+  low stock). No chart is better than one that repeats the chart under the
+  tiles or mixes currencies. Charts are `aria-hidden`: the figure and its
+  line carry the meaning; a breakdown's legend and an attention tile's
+  records are text, and a linked tile is described by them. An empty
+  series still draws its frame (a flat line, stubs, empty rings).
+- **The change.** `change: { current, previous }` shows on hero and
+  compare tiles as a signed share with an arrow, green up and red down;
+  nothing when there was nothing before. Only for figures where up is good.
 - **Opening the list.** `to` makes the whole tile one link (another page);
   `onSelect` makes it one button (the list on this page: its tab, and the
   filter the figure stands for through the table's `filterRequest` or the
@@ -582,13 +600,40 @@ chart from `ui/metric-charts.tsx`.
   starts unfiltered; another page's list takes it in the link, as the
   dashboard's Outstanding payments does with `?status=`). One focus stop, the ring round the whole tile,
   the border darkens under the pointer; the period switch stays its own
-  control. Where the list has no matching filter, the tile opens it
-  unfiltered or not at all; never invent a filter for a tile.
-- **Layout.** In a grid the tiles are subgrids, so a row's labels and
-  figures line up whatever wraps. A narrow tile stacks figure, line and
-  chart; once it has 18rem (a 1920px window, a row of two or three) the
-  chart moves beside the figure. A row of two or three tiles shares the
-  width. `loading` holds the figure, the line and the chart with skeletons.
+  control. An attention tile's records are not links of their own. Where
+  the list has no matching filter, the tile opens it unfiltered or not at
+  all; never invent a filter for a tile.
+- **Layout.** In a grid the tiles are subgrids, so a row's labels line up
+  whatever wraps, and every figure's line box ends at the same height
+  whatever its size, so figures share a baseline. A narrow standard tile
+  stacks figure, line and chart; once it has 18rem (a row of two or three)
+  the chart moves beside the figure. A row of two or three tiles shares the
+  width. A hero takes a row of its own under 60rem of content (a 1024px
+  window), the others sharing the row under it; from 60rem it is two
+  columns of one row (2 + 1 + 1 + 1). `loading` holds the figure, the line
+  and the chart with skeletons.
+
+| Page | Tiles (variant) |
+| --- | --- |
+| Dashboard | Sales (hero), This Month (compare), Outstanding payments (breakdown: unpaid, paid bills), All time income (standard) |
+| Sales | Total Revenue (hero), Total Transactions (standard), Average Transaction (compare), Customers with Sales (progress); Tax summary: VAT collected (progress of gross), Net sales, Gross (standard) |
+| Invoicing | Invoiced this month (hero), Generated invoices (standard), Total invoiced (standard), Drafts to issue (attention) |
+| Quotes | Quotes (breakdown by status), Open (progress), Accepted (progress), Open value (standard) |
+| Customers | Total Customers, New This Month (standard), VIP Customers (progress), Avg Purchase Value (status) |
+| CRM | Open leads (progress), Pipeline value (standard), Won (breakdown: won, lost), Follow-ups due (attention) |
+| Register Closure | Total Declared Sales (hero), Total Card Sales (breakdown: card, cash), Total Cash Sales (progress of both), Total Cash Mismatch (attention, red) |
+| Products & Services | Store catalog (breakdown: products, services), Only active, Only inactive (progress), Template library (status) |
+| Inventory | Active Items (progress), Low Stock (attention), Out of Stock (progress, red), Inventory Value (status) |
+| Suppliers & Orders | Total Suppliers (status), Active Orders (progress), Received (standard), Pending Value (standard) |
+| Appointments | Upcoming This Week (standard), Open Appointments (progress) |
+| Vehicles | All Vehicles (breakdown: rental fleet, dealer stock), Active Repair Orders (progress), Upcoming This Week (standard), Listings Available (progress) |
+| Accommodation | Total Bookings (standard), Confirmed (progress) |
+| Reports | Total, Average (standard), Groups, Records (status) |
+| Working Personnel | Total Personnel (standard), Active Personnel, On Leave (progress), Ending Soon (attention) |
+| Locations | Locations (standard), Warehouses, Stores (progress), Default location (status) |
+| Customer page | Total Spent, Avg. Purchase (standard), Customer since, Last Purchase (status) |
+| Supplier page | Open Orders (progress), Pending Value, Purchase volume (standard), Last order (status) |
+| Vehicle page | Mileage (status), Repair Orders, Appointments (standard with dots), Next Service Due (status) |
 
 ### 2. Form dialog
 

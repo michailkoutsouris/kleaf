@@ -13,7 +13,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { ShareBar, Sparkline } from "@/components/ui/metric-charts";
+import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import {
   CashRegister,
@@ -43,7 +43,7 @@ import { businessTodayDate, formatDate, formatLocale, numberFormat, useBusinessT
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
+import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "@/lib/sales-trend";
 import { type Bill, type DailySale, type Supplier } from "@/lib/storage";
 
@@ -411,6 +411,7 @@ const Dashboard = () => {
     ...sellingPeriods.today,
     value: <span className="font-mono tabular-nums">{formatMoney(metrics.todaySales)}</span>,
     hint: `${t("Yesterday")} ${formatMoney(metrics.yesterdaySales)}`,
+    change: { current: metrics.todaySales, previous: metrics.yesterdaySales },
   };
 
   const greeting = (() => {
@@ -487,20 +488,24 @@ const Dashboard = () => {
 
               <div className="korvin-metric-grid">
                 <MetricTile
+                  variant="hero"
                   title={t("Sales")}
                   periods={sellingPeriods}
                   icon={ShoppingCart}
                   to="/operations/register-closure"
                 />
                 <MetricTile
+                  variant="compare"
                   title={t("This Month")}
                   value={<span className="font-mono tabular-nums">{formatMoney(metrics.monthSales)}</span>}
                   hint={`${t("Last month")} ${formatMoney(metrics.lastMonthSales)}`}
-                  chart={<Sparkline values={monthToDate(salesSeries)} />}
+                  change={{ current: metrics.monthSales, previous: metrics.lastMonthSales }}
+                  chart={<CompareBars current={metrics.monthSales} previous={metrics.lastMonthSales} labels={[t("This Month"), t("Last month")]} />}
                   icon={TrendingUp}
                   to="/operations/register-closure"
                 />
                 <MetricTile
+                  variant="breakdown"
                   title={t("Outstanding payments")}
                   value={
                     <span className="font-mono tabular-nums">
@@ -515,13 +520,12 @@ const Dashboard = () => {
                             .join(" · ")}
                     </span>
                   }
-                  hint={t("{{count}} unpaid bills").replace("{{count}}", String(unpaidBills))}
                   chart={
                     // Bills still owed against bills settled: counts, so currencies never mix.
-                    <ShareBar
+                    <Breakdown
                       segments={[
-                        { value: unpaidBills, tone: "warning" },
-                        { value: bills.length - unpaidBills, tone: "success" },
+                        { key: "unpaid", label: t("Unpaid"), value: unpaidBills, display: numberFormat().format(unpaidBills), tone: "warning" },
+                        { key: "paid", label: t("Paid"), value: bills.length - unpaidBills, display: numberFormat().format(bills.length - unpaidBills), tone: "success" },
                       ]}
                     />
                   }

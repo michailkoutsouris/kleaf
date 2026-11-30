@@ -35,8 +35,8 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { HorizontalScrollFades } from "@/components/ui/horizontal-scroll-fades";
 import { Input } from "@/components/ui/input";
-import { DotGrid, ShareBar } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { Breakdown, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import {
@@ -464,9 +464,10 @@ export default function CrmService() {
       open: open.length,
       openValue: open.reduce((sum, lead) => sum + (lead.valueEstimate ?? 0), 0),
       won: serverLeads.filter((lead) => lead.stage === "won").length,
-      dueToday: open.filter(
-        (lead) => lead.nextFollowUpAt && lead.nextFollowUpAt <= today,
-      ).length,
+      // The open leads whose follow-up is today or past, the longest waiting first.
+      dueToday: open
+        .filter((lead) => lead.nextFollowUpAt && lead.nextFollowUpAt <= today)
+        .sort((left, right) => left.nextFollowUpAt!.localeCompare(right.nextFollowUpAt!)),
     };
   }, [serverLeads, today]);
 
@@ -724,10 +725,11 @@ export default function CrmService() {
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="progress"
               title={t("Open leads")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>}
-              hint={shareOfTotal(metrics.open, metrics.total)}
-              chart={<DotGrid filled={metrics.open} total={metrics.total} />}
+              unit={ofTotal(formatNumber(metrics.total))}
+              chart={<Meter part={metrics.open} total={metrics.total} />}
               icon={Handshake}
               onSelect={() => setFilters(EMPTY_FILTERS)}
             />
@@ -738,24 +740,28 @@ export default function CrmService() {
               onSelect={() => setFilters(EMPTY_FILTERS)}
             />
             <MetricTile
+              variant="breakdown"
               title={t("Won")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.won)}</span>}
-              hint={`${t("Lost")} ${formatNumber(metrics.lost)}`}
               chart={
-                <ShareBar
+                <Breakdown
                   segments={[
-                    { value: metrics.won, tone: "success" },
-                    { value: metrics.lost, tone: "danger" },
+                    { key: "won", label: t("Won"), value: metrics.won, display: formatNumber(metrics.won), tone: "success" },
+                    { key: "lost", label: t("Lost"), value: metrics.lost, display: formatNumber(metrics.lost), tone: "danger" },
                   ]}
                 />
               }
               icon={CheckCircle2}
             />
             <MetricTile
+              variant="attention"
               title={t("Follow-ups due")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.dueToday)}</span>}
-              hint={shareOfTotal(metrics.dueToday, metrics.open)}
-              chart={<DotGrid filled={metrics.dueToday} total={metrics.open} tone="warning" />}
+              value={<span className="font-mono tabular-nums">{formatNumber(metrics.dueToday.length)}</span>}
+              items={metrics.dueToday.map((lead) => ({
+                key: lead.id,
+                label: lead.title,
+                detail: formatDate(lead.nextFollowUpAt),
+              }))}
               icon={ChatCircle}
               onSelect={() => setFilters({ ...EMPTY_FILTERS, followUp: ["due"] })}
             />

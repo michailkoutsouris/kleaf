@@ -24,8 +24,8 @@ import {
 } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { ProgressRing, ShareBar } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { Breakdown, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaleDataNotice } from "@/components/ui/state";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
@@ -845,14 +845,14 @@ const ProductsServices = () => {
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="breakdown"
               title={t("Store catalog")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.catalogCount)}</span>}
-              hint={`${t("Products")} ${formatNumber(metrics.productCount)} · ${t("Services")} ${formatNumber(metrics.serviceCount)}`}
               chart={
-                <ShareBar
+                <Breakdown
                   segments={[
-                    { value: metrics.productCount, tone: "accent" },
-                    { value: metrics.catalogCount - metrics.productCount, tone: "muted" },
+                    { key: "products", label: t("Products"), value: metrics.productCount, display: formatNumber(metrics.productCount), tone: "accent" },
+                    { key: "services", label: t("Services"), value: metrics.serviceCount, display: formatNumber(metrics.serviceCount), tone: "muted" },
                   ]}
                 />
               }
@@ -860,22 +860,25 @@ const ProductsServices = () => {
               onSelect={() => showCatalog([])}
             />
             <MetricTile
+              variant="progress"
               title={t("Only active")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeCatalogCount)}</span>}
-              hint={shareOfTotal(metrics.activeCatalogCount, metrics.catalogCount)}
-              chart={<ProgressRing value={metrics.catalogCount ? metrics.activeCatalogCount / metrics.catalogCount : 0} />}
+              unit={ofTotal(formatNumber(metrics.catalogCount))}
+              chart={<Meter part={metrics.activeCatalogCount} total={metrics.catalogCount} tone="success" />}
               icon={CheckCircle2}
               onSelect={() => showCatalog([{ id: "status", value: ["active"] }])}
             />
             <MetricTile
+              variant="progress"
               title={t("Only inactive")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.inactiveCatalogCount)}</span>}
-              hint={shareOfTotal(metrics.inactiveCatalogCount, metrics.catalogCount)}
-              chart={<ProgressRing value={metrics.catalogCount ? metrics.inactiveCatalogCount / metrics.catalogCount : 0} tone="muted" />}
+              unit={ofTotal(formatNumber(metrics.catalogCount))}
+              chart={<Meter part={metrics.inactiveCatalogCount} total={metrics.catalogCount} tone="muted" />}
               icon={CircleOff}
               onSelect={() => showCatalog([{ id: "status", value: ["inactive"] }])}
             />
             <MetricTile
+              variant="status"
               title={t("Template library")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.templateCount)}</span>}
               icon={BookOpenText}

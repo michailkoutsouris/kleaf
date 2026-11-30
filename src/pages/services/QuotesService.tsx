@@ -38,8 +38,8 @@ import {
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { DotGrid, ProgressRing, ShareBar } from "@/components/ui/metric-charts";
-import { MetricTile, shareOfTotal } from "@/components/ui/metric-tile";
+import { Breakdown, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
@@ -454,15 +454,16 @@ const QuotesService = () => {
         metrics={
           <div className="korvin-metric-grid">
             <MetricTile
+              variant="breakdown"
               title={t("Quotes")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.total)}</span>}
               chart={
-                <ShareBar
+                <Breakdown
                   segments={[
-                    { value: metrics.draft, tone: "muted" },
-                    { value: metrics.sent, tone: "accent" },
-                    { value: metrics.accepted, tone: "success" },
-                    { value: metrics.declined, tone: "danger" },
+                    { key: "draft", label: t("Draft"), value: metrics.draft, display: formatNumber(metrics.draft), tone: "muted" },
+                    { key: "sent", label: t("Sent"), value: metrics.sent, display: formatNumber(metrics.sent), tone: "accent" },
+                    { key: "accepted", label: t("Accepted"), value: metrics.accepted, display: formatNumber(metrics.accepted), tone: "success" },
+                    { key: "declined", label: t("Declined"), value: metrics.declined, display: formatNumber(metrics.declined), tone: "danger" },
                   ]}
                 />
               }
@@ -470,18 +471,20 @@ const QuotesService = () => {
               onSelect={() => quoteTable.resetColumnFilters()}
             />
             <MetricTile
+              variant="progress"
               title={t("Open")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>}
-              hint={`${t("Draft")} ${formatNumber(metrics.draft)} · ${t("Sent")} ${formatNumber(metrics.sent)}`}
-              chart={<DotGrid filled={metrics.open} total={metrics.total} />}
+              unit={ofTotal(formatNumber(metrics.total))}
+              chart={<Meter part={metrics.open} total={metrics.total} />}
               icon={PaperPlaneRight}
               onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["draft", "sent"] }])}
             />
             <MetricTile
+              variant="progress"
               title={t("Accepted")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.accepted)}</span>}
-              hint={shareOfTotal(metrics.accepted, metrics.total)}
-              chart={<ProgressRing value={metrics.total ? metrics.accepted / metrics.total : 0} tone="success" />}
+              unit={ofTotal(formatNumber(metrics.total))}
+              chart={<Meter part={metrics.accepted} total={metrics.total} tone="success" />}
               icon={CheckCircle2}
               onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["accepted"] }])}
             />
