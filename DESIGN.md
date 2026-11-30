@@ -409,8 +409,11 @@ it opens.
 - **Every date, time and range is picked with these**, never the browser's
   own date or time input. A time of day (`TimePickerField`) opens the
   date-time picker's hour and minute columns alone, seven rows tall, with
-  focus on the chosen hour; it shows the time in the format locale, and an
-  optional one ends on Clear.
+  focus on the chosen hour (an empty one opens on its default time, 09:00,
+  not midnight); it shows the time in the format locale, and an optional one
+  ends on Clear. Relative periods (Last 7 days, This week, a dashboard's
+  timeframe) stay preset choices in their filter or select; a calendar
+  appears only where a day is picked.
 
 ## The shell
 

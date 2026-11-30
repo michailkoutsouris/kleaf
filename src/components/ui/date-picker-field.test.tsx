@@ -194,6 +194,8 @@ describe("the time picker", () => {
     expect(screen.getByRole("button", { name: "Start" })).toHaveTextContent("Pick a time");
 
     await user.click(screen.getByRole("button", { name: "Start" }));
+    // It opens on the default hour, not midnight.
+    expect(document.activeElement).toHaveTextContent("09");
     await user.click(within(screen.getByLabelText("Hour")).getAllByRole("button", { name: "14" }).find((b) => b.tabIndex === 0)!);
     expect(onChange).toHaveBeenLastCalledWith("14:00");
   });

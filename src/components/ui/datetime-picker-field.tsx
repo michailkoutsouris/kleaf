@@ -27,6 +27,8 @@ interface TimeColumnProps {
   selected: number | null;
   onSelect: (value: number) => void;
   open: boolean;
+  /** The value to open on when none is picked yet. @default 0 */
+  fallback?: number;
 }
 
 /**
@@ -35,7 +37,7 @@ interface TimeColumnProps {
  * nearing either end, so 59→00 (minutes) and 23→00 (hours) loop seamlessly.
  * The selected value is auto-centred on open and when picked.
  */
-function TimeColumn({ label, values, selected, onSelect, open }: TimeColumnProps) {
+function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: TimeColumnProps) {
   const viewportRef = React.useRef<HTMLDivElement | null>(null);
   const selectedRef = React.useRef(selected);
   selectedRef.current = selected;
@@ -74,7 +76,7 @@ function TimeColumn({ label, values, selected, onSelect, open }: TimeColumnProps
     const tryCenter = () => {
       if (centeredRef.current) return;
       if (vp.clientHeight > 0 && vp.scrollHeight > vp.clientHeight) {
-        centerAbsIndex(baseCopy * n + (selectedRef.current ?? 0));
+        centerAbsIndex(baseCopy * n + (selectedRef.current ?? fallback));
         centeredRef.current = true;
       }
     };
@@ -89,7 +91,7 @@ function TimeColumn({ label, values, selected, onSelect, open }: TimeColumnProps
       cancelAnimationFrame(raf);
       ro?.disconnect();
     };
-  }, [open, baseCopy, n, centerAbsIndex]);
+  }, [open, baseCopy, n, centerAbsIndex, fallback]);
 
   // Seamless wrap + manual wheel. The picker lives in a portalled Popover inside
   // a Radix Dialog whose `react-remove-scroll` lock swallows native wheel events
@@ -153,6 +155,7 @@ function TimeColumn({ label, values, selected, onSelect, open }: TimeColumnProps
                 // column never rests at.
                 tabIndex={Math.floor(i / n) === baseCopy ? undefined : -1}
                 data-active={active}
+                data-value={value}
                 onClick={() => {
                   onSelect(value);
                   centerAbsIndex(i, true);
@@ -427,12 +430,12 @@ function TimePickerField({
       <PopoverContent
         align={align}
         className="w-auto overflow-hidden p-0"
-        // Focus lands on the chosen hour (or the middle copy's first), not the scroller's end.
+        // Focus lands on the chosen hour (or the default one), not the scroller's end.
         onOpenAutoFocus={(event) => {
           const column = (event.target as HTMLElement).querySelector("[data-time-column]");
           const target =
             column?.querySelector<HTMLElement>("button[data-active='true']:not([tabindex='-1'])") ??
-            column?.querySelector<HTMLElement>("button:not([tabindex='-1'])");
+            column?.querySelector<HTMLElement>(`button[data-value='${defH || 0}']:not([tabindex='-1'])`);
           if (!target) return;
           event.preventDefault();
           target.focus({ preventScroll: true });
@@ -445,6 +448,7 @@ function TimePickerField({
             selected={hour}
             onSelect={(h) => emit(h, minute ?? (defM || 0))}
             open={open}
+            fallback={defH || 0}
           />
           <TimeColumn
             label={t("Minute")}
@@ -452,6 +456,7 @@ function TimePickerField({
             selected={minute}
             onSelect={(m) => emit(hour ?? (defH || 0), m)}
             open={open}
+            fallback={defM || 0}
           />
         </div>
         {clearable && match ? (
