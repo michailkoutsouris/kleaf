@@ -499,7 +499,7 @@ const Dashboard = () => {
                   title={t("This Month")}
                   value={<span className="font-mono tabular-nums">{formatMoney(metrics.monthSales)}</span>}
                   hint={`${t("Last month")} ${formatMoney(metrics.lastMonthSales)}`}
-                  change={{ current: metrics.monthSales, previous: metrics.lastMonthSales }}
+                  // No change chip: the month so far against a whole month would read as a fall.
                   chart={<CompareBars current={metrics.monthSales} previous={metrics.lastMonthSales} labels={[t("This Month"), t("Last month")]} />}
                   icon={TrendingUp}
                   to="/operations/register-closure"

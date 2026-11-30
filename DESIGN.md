@@ -587,12 +587,16 @@ of one card. Pick per metric; never pick a variant for variety alone.
   only where the picture is about that status (paid against owed, overdue,
   low stock). No chart is better than one that repeats the chart under the
   tiles or mixes currencies. Charts are `aria-hidden`: the figure and its
-  line carry the meaning; a breakdown's legend and an attention tile's
-  records are text, and a linked tile is described by them. An empty
+  line carry the meaning; a breakdown's legend, a meter's share and an
+  attention tile's records are text, and a linked tile is described by them.
+  A variant never drops a figure the tile showed: where its chart does not
+  print a share or a count, the line does (`shareOfTotal`). An empty
   series still draws its frame (a flat line, stubs, empty rings).
 - **The change.** `change: { current, previous }` shows on hero and
   compare tiles as a signed share with an arrow, green up and red down;
-  nothing when there was nothing before. Only for figures where up is good.
+  nothing when there was nothing before. Only for figures where up is good,
+  and only like for like: the month so far against a whole month gets no
+  change (Dashboard's This Month shows its two bars without one).
 - **Opening the list.** `to` makes the whole tile one link (another page);
   `onSelect` makes it one button (the list on this page: its tab, and the
   filter the figure stands for through the table's `filterRequest` or the

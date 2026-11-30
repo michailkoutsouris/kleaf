@@ -141,8 +141,9 @@ function DotGrid({ filled, total, tone = "accent", max = 24, className }: { fill
 function Meter({ part, total, tone = "accent", className }: { part: number; total: number; tone?: MetricTone; className?: string }) {
   const ratio = total > 0 && Number.isFinite(part) ? Math.min(Math.max(part / total, 0), 1) : 0;
   return (
-    <Frame className={cn("flex h-auto items-center gap-3", className)}>
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: TRACK }}>
+    // Not a Frame: the printed share is read with the tile (its detail), only the bar is hidden.
+    <div className={cn("flex w-full items-center gap-3", className)}>
+      <div aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: TRACK }}>
         {ratio > 0 ? (
           <div className="h-full rounded-full" style={{ width: `${ratio * 100}%`, backgroundColor: TONE_COLOR[tone] }} />
         ) : null}
@@ -150,7 +151,7 @@ function Meter({ part, total, tone = "accent", className }: { part: number; tota
       <span className="font-mono text-xs font-medium tabular-nums text-foreground">
         {numberFormat({ style: "percent", maximumFractionDigits: 0 }).format(ratio)}
       </span>
-    </Frame>
+    </div>
   );
 }
 

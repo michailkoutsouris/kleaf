@@ -36,7 +36,7 @@ import {
 import { HorizontalScrollFades } from "@/components/ui/horizontal-scroll-fades";
 import { Input } from "@/components/ui/input";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
-import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import {
@@ -762,6 +762,7 @@ export default function CrmService() {
                 label: lead.title,
                 detail: formatDate(lead.nextFollowUpAt, { day: "numeric", month: "short" }),
               }))}
+              hint={shareOfTotal(metrics.dueToday.length, metrics.open)}
               icon={ChatCircle}
               onSelect={() => setFilters({ ...EMPTY_FILTERS, followUp: ["due"] })}
             />

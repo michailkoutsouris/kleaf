@@ -158,6 +158,15 @@ describe("MetricTile variants", () => {
     expect(figure("Active Items")).toHaveTextContent("42of 12035%");
   });
 
+  it("a linked progress tile is described by its share too", () => {
+    render(
+      <MemoryRouter>
+        <MetricTile variant="progress" title="Active Items" value="42" unit={ofTotal("120")} to="/items" chart={<Meter part={42} total={120} />} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Active Items" })).toHaveAccessibleDescription("42 of 120 35%");
+  });
+
   it("a breakdown tile names each part with its figure, and a linked tile is described by them", () => {
     render(
       <MemoryRouter>

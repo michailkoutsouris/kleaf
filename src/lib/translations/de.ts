@@ -2895,6 +2895,8 @@ export const de: Record<string, string> = {
   "Remove filter": "Filter entfernen",
   "The saved report is removed. The records it reads are not touched.": "Der gespeicherte Bericht wird entfernt. Die Datensätze, die er liest, bleiben unberührt.",
   "of {{total}}": "von {{total}}",
+  "{{share}} of the total": "Anteil: {{share}}",
+  "{{count}} with a mismatch": "{{count}} mit Abweichung",
   "All clear": "Alles erledigt",
   "{{count}} more": "{{count}} weitere",
   "Season": "Jahreszeit",

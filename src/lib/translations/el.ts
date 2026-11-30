@@ -3459,6 +3459,8 @@ export const el: Record<string, string> = {
   "Remove filter": "Αφαίρεση φίλτρου",
   "The saved report is removed. The records it reads are not touched.": "Η αποθηκευμένη αναφορά αφαιρείται. Οι εγγραφές που διαβάζει δεν επηρεάζονται.",
   "of {{total}}": "από {{total}}",
+  "{{share}} of the total": "{{share}} του συνόλου",
+  "{{count}} with a mismatch": "{{count}} με απόκλιση",
   "All clear": "Όλα εντάξει",
   "{{count}} more": "{{count}} ακόμη",
   "Season": "Εποχή",

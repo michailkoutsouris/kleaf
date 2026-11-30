@@ -34,7 +34,7 @@ import { createReplenishmentDraft } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Meter } from "@/components/ui/metric-charts";
-import { type MetricItem, MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { type MetricItem, MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice } from "@/components/ui/state";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -399,6 +399,7 @@ const InventoryService = () => {
               title={t("Low Stock")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.lowStockItems.length)}</span>}
               items={metrics.lowStockItems}
+              hint={shareOfTotal(metrics.lowStockItems.length, metrics.totalItems)}
               icon={TrendingDown}
               onSelect={() => showItems([{ id: "currentStock", value: ["low"] }])}
             />

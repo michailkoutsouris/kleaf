@@ -89,7 +89,10 @@ export function DateRangePicker({
             // Today does what a click on today's day does (starts the range, or ends it),
             // and the pair of months turns so today is in the second one.
             const today = businessTodayDate();
-            emit(addToRange(today, selected));
+            // A range with only an end is treated as started there; a click that would clear
+            // the range (today to today already) keeps it on today instead.
+            const base = selected && !selected.from ? { from: selected.to, to: undefined } : selected;
+            emit(addToRange(today, base) ?? { from: today, to: today });
             setMonth(new Date(today.getFullYear(), today.getMonth() - 1, 1));
           }}
         >

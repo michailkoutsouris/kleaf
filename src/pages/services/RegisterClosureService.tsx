@@ -23,7 +23,7 @@ import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Breakdown, DayChecks, Meter } from "@/components/ui/metric-charts";
-import { MetricTile, type MetricVariant, type MetricView, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
+import { MetricTile, type MetricVariant, type MetricView, ofTotal, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
 import { dailySeries, lastDayKeys } from "@/lib/metric-series";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -275,6 +275,7 @@ const RegisterClosureService = () => {
       title: t("Total Card Sales"),
       variant: "breakdown",
       value: formatMetricAmount(metrics.totalCardSales),
+      hint: shareOfTotal(metrics.totalCardSales, tenderTotal),
       chart: (
         <Breakdown
           segments={[
@@ -301,6 +302,7 @@ const RegisterClosureService = () => {
       title: t("Total Cash Mismatch"),
       variant: "attention",
       value: formatMetricAmount(metrics.totalCashMismatch),
+      hint: t("{{count}} with a mismatch").replace("{{count}}", String(mismatchedClosures.length)),
       items: mismatchedClosures.map((closure) => ({
         key: closure.id,
         label: formatDate(closure.date),

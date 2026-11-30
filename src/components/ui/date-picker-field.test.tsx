@@ -128,4 +128,18 @@ describe("every calendar picker ends on Today", () => {
 
     expect(onChange).toHaveBeenCalledWith({ from: "2026-11-02", to: "2026-11-30" });
   });
+
+  it.each([
+    [{ from: "2026-11-30", to: "2026-11-30" }, { from: "2026-11-30", to: "2026-11-30" }],
+    [{ to: "2026-11-02" }, { from: "2026-11-02", to: "2026-11-30" }],
+  ])("never clears the range %o, gives %o", async (value, expected) => {
+    at("2026-11-30T10:00:00Z");
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<DateRangePicker value={value} onChange={onChange} />);
+    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByRole("button", { name: "Today" }));
+
+    expect(onChange).toHaveBeenCalledWith(expected);
+  });
 });

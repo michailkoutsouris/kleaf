@@ -3392,6 +3392,8 @@ export const en: Record<string, string> = {
   "Remove filter": "Remove filter",
   "The saved report is removed. The records it reads are not touched.": "The saved report is removed. The records it reads are not touched.",
   "of {{total}}": "of {{total}}",
+  "{{share}} of the total": "{{share}} of the total",
+  "{{count}} with a mismatch": "{{count}} with a mismatch",
   "All clear": "All clear",
   "{{count}} more": "{{count}} more",
   "Season": "Season",

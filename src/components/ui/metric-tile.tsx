@@ -129,7 +129,7 @@ const MetricTile = (props: MetricTileProps) => {
     `${id}-figure`,
     showsChange ? `${id}-change` : "",
     view.hint ? `${id}-hint` : "",
-    items || variant === "breakdown" ? `${id}-detail` : "",
+    items || variant === "breakdown" || variant === "progress" ? `${id}-detail` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -240,7 +240,7 @@ const MetricTile = (props: MetricTileProps) => {
               )}
             </div>
           ) : view.chart ? (
-            <div id={variant === "breakdown" ? `${id}-detail` : undefined} className="korvin-metric-chart">
+            <div id={variant === "breakdown" || variant === "progress" ? `${id}-detail` : undefined} className="korvin-metric-chart">
               {loading ? (
                 <Skeleton className="h-10 w-full rounded-md" />
               ) : (
@@ -312,4 +312,11 @@ function seriesPeriods(
 /** "of 120": a progress tile's unit, the whole its figure is part of (already formatted). */
 const ofTotal = (total: string) => t("of {{total}}").replace("{{total}}", total);
 
-export { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods };
+/** "35% of the total": a part's share, for a tile whose chart does not print it. */
+const shareOfTotal = (part: number, total: number) =>
+  t("{{share}} of the total").replace(
+    "{{share}}",
+    numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0),
+  );
+
+export { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods, shareOfTotal };
