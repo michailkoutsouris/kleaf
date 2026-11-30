@@ -2297,13 +2297,13 @@ a:hover .korvin-animated-plus-mark {
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.korvin-calendar-shell .fc .fc-h-event:hover,
-.korvin-calendar-shell .fc .fc-v-event:hover,
 /* An event sits flush with its day's edge, inside a clipped scroller. */
 .korvin-calendar-shell .fc .fc-event:focus-visible {
   outline-offset: -2px;
 }
 
+.korvin-calendar-shell .fc .fc-h-event:hover,
+.korvin-calendar-shell .fc .fc-v-event:hover,
 .korvin-calendar-shell .fc .fc-event-mirror {
   background-color: color-mix(
     in srgb,
