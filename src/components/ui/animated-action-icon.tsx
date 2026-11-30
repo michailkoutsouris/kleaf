@@ -1,5 +1,3 @@
-import type { ElementType } from "react";
-
 import { cn } from "@/lib/utils";
 
 interface AnimatedActionIconProps {
@@ -7,11 +5,11 @@ interface AnimatedActionIconProps {
 }
 
 /**
- * The add-action button icon (top-right of every page / sidecar quick-adds): a
- * plain "+" that pops in on mount and does a quarter-turn on the enclosing
- * interactive element's hover — the motion lives in `.korvin-animated-plus*`
- * (index.css), so every add button reads as one simple, consistent plus.
- * Colour follows `currentColor`.
+ * The add icon of a page's primary (cobalt) add button: a plain "+" that pops
+ * in on mount and does a quarter-turn while its button is hovered. Only the
+ * accent button's icon moves on hover; every other icon stays still. The
+ * motion lives in `.korvin-animated-plus*` (index.css). Colour follows
+ * `currentColor`.
  */
 const AnimatedAddIcon = ({ className }: AnimatedActionIconProps) => (
   <span
@@ -34,20 +32,4 @@ const AnimatedAddIcon = ({ className }: AnimatedActionIconProps) => (
   </span>
 );
 
-interface AnimatedIconProps {
-  /** A Phosphor icon (from `@/components/ui/phosphor-icons`). */
-  icon: ElementType;
-  className?: string;
-}
-
-/**
- * A Phosphor icon that plays a short CSS motion when its enclosing button,
- * link, menu item or `[data-icon-target]` surface is hovered — the motion lives
- * in `.korvin-animated-icon` (index.css) and is off under reduced motion.
- * Used for sidebar, module, command-palette, menu and sidecar icons.
- */
-const AnimatedIcon = ({ icon: Icon, className }: AnimatedIconProps) => (
-  <Icon aria-hidden className={cn("korvin-animated-icon shrink-0", className)} />
-);
-
-export { AnimatedAddIcon, AnimatedIcon };
+export { AnimatedAddIcon };

@@ -215,7 +215,7 @@ const OrganizationSettings = () => {
     id,
     "data-settings-group": true,
     tabIndex: -1,
-    className: "space-y-8 scroll-mt-[calc(var(--page-strip-h)+3.5rem)] outline-none",
+    className: "space-y-8 scroll-mt-[calc(3.5rem-var(--focus-room))] outline-none",
   });
 
   return (

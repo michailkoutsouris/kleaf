@@ -14,7 +14,6 @@ import {
 import { AboutDialog } from "@/components/AboutDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AnimatedIcon } from "@/components/ui/animated-action-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -233,23 +232,21 @@ export default function SidebarUserPopup() {
 
       {/* Navigation items */}
       <DropdownMenuItem
-        data-icon-target="true"
         onClick={() => handleNavigate("/settings/organization")}
       >
-        <AnimatedIcon icon={Building2} className="h-4 w-4" />
+        <Building2 aria-hidden="true" className="h-4 w-4 shrink-0" />
         {t("Business profile")}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       {/* The desktop shell opens the tracker in the system browser; the app sends nothing. */}
       <DropdownMenuItem
-        data-icon-target="true"
         onClick={() => window.open(newIssueUrl(APP_VERSION), "_blank", "noopener,noreferrer")}
       >
-        <AnimatedIcon icon={Bug} className="h-4 w-4" />
+        <Bug aria-hidden="true" className="h-4 w-4 shrink-0" />
         {t("Report an issue")}
       </DropdownMenuItem>
-      <DropdownMenuItem data-icon-target="true" onClick={() => setAboutOpen(true)}>
-        <AnimatedIcon icon={Info} className="h-4 w-4" />
+      <DropdownMenuItem onClick={() => setAboutOpen(true)}>
+        <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
         {t("About LM Korvin")}
       </DropdownMenuItem>
     </>
@@ -262,10 +259,9 @@ export default function SidebarUserPopup() {
           <Button
             type="button"
             variant="ghost"
-            data-icon-target="true"
             className="min-w-0 flex-1 justify-start gap-2.5 px-2 text-left text-muted-foreground hover:text-foreground"
           >
-            <AnimatedIcon icon={Settings} className="size-4 shrink-0" />
+            <Settings aria-hidden="true" className="size-4 shrink-0" />
             <span className="truncate">{t("Settings")}</span>
           </Button>
         </DropdownMenuTrigger>

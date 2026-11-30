@@ -324,6 +324,7 @@ const DialogScrollBody = React.forwardRef<
     <div className="relative -m-3 flex min-h-0 flex-1 flex-col">
       <div
         ref={setScrollRef}
+        data-dialog-scroll=""
         className={cn(
           "korvin-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 has-[[data-dialog-footer]]:pb-0 [&_[data-dialog-footer]]:pb-3",
           className,

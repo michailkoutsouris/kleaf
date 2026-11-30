@@ -146,6 +146,10 @@ function TimeColumn({ label, values, selected, onSelect, open }: TimeColumnProps
               <button
                 key={i}
                 type="button"
+                // Tab walks the middle copy only: the copies around it are the
+                // loop's scenery, and the first and last sit at the ends the
+                // column never rests at.
+                tabIndex={Math.floor(i / n) === baseCopy ? undefined : -1}
                 data-active={active}
                 onClick={() => {
                   onSelect(value);

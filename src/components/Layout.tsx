@@ -15,7 +15,6 @@ import BrandLogo from "@/components/BrandLogo";
 import CommandPalette from "@/components/CommandPalette";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { hasTrafficLights, useWindowState, WindowControls } from "@/components/desktop/WindowControls";
-import { AnimatedIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, Search } from "@/components/ui/phosphor-icons";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
@@ -115,7 +114,6 @@ const NavLinkItem = memo(function NavLinkItem({
   return (
     <Link
       to={item.path}
-      data-icon-target="true"
       aria-current={active ? "page" : undefined}
       className={cn(
         // 30px rows a pixel apart; the ::before fills the gap, so each link is a 32px target.
@@ -132,7 +130,7 @@ const NavLinkItem = memo(function NavLinkItem({
             {macroKey}
           </span>
         ) : (
-          <AnimatedIcon icon={item.icon} className="size-4" />
+          <item.icon aria-hidden="true" className="size-4 shrink-0" />
         )}
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -513,27 +511,25 @@ const Layout = ({ children }: LayoutProps) => {
             ref={collapseRef}
             variant="ghost"
             size="icon"
-            data-icon-target="true"
             data-sidebar-toggle
             className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
             onClick={toggleSidebar}
             aria-expanded
             aria-label={t("Collapse sidebar")}
           >
-            <AnimatedIcon icon={PanelLeftClose} className="size-4" />
+            <PanelLeftClose aria-hidden="true" className="size-4 shrink-0" />
           </Button>
         </div>
 
-        <div className="shrink-0 px-2 pb-2">
+        <div className="shrink-0 px-2 pb-1">
           <Button
             variant="outline"
-            data-icon-target="true"
             data-sidebar-search
             className="w-full min-w-0 justify-start gap-2.5 px-2 text-muted-foreground hover:text-foreground"
             onClick={handleSearchOpen}
             aria-keyshortcuts="Control+K Meta+K"
           >
-            <AnimatedIcon icon={Search} className="size-4" />
+            <Search aria-hidden="true" className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate text-left">{t("Search")}</span>
             {/* Not part of the name: aria-keyshortcuts announces it. */}
             <kbd aria-hidden="true" className="rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4">
@@ -544,7 +540,8 @@ const Layout = ({ children }: LayoutProps) => {
 
         <nav ref={navRef} aria-label={t("Main navigation")} className="min-h-0 flex-1" onKeyDown={moveNavFocus}>
           <VerticalScrollFades className="h-full" viewportClassName="h-full">
-            <div className="flex flex-col gap-1.5 px-2 pb-3">
+            {/* pt-1: the first link's ring clears the scroller's top edge. */}
+            <div className="flex flex-col gap-1.5 px-2 pb-3 pt-1">
               {NAV_GROUPS.map((group) => (
                 <NavGroupSection
                   key={group.id}
@@ -566,13 +563,12 @@ const Layout = ({ children }: LayoutProps) => {
             <Button
               variant="ghost"
               size="icon"
-              data-icon-target="true"
               className="shrink-0 text-muted-foreground hover:text-foreground"
               aria-label={t("Lock")}
               aria-keyshortcuts="Control+L Meta+L"
               onClick={() => void desktop?.lock()}
             >
-              <AnimatedIcon icon={Lock} className="size-4" />
+              <Lock aria-hidden="true" className="size-4 shrink-0" />
             </Button>
           ) : null}
         </div>
@@ -601,14 +597,13 @@ const Layout = ({ children }: LayoutProps) => {
                     ref={expandRef}
                     variant="ghost"
                     size="icon"
-                    data-icon-target="true"
                     data-sidebar-toggle
                     className="shrink-0 text-muted-foreground hover:text-foreground"
                     onClick={toggleSidebar}
                     aria-expanded={false}
                     aria-label={t("Expand sidebar")}
                   >
-                    <AnimatedIcon icon={PanelLeftOpen} className="size-4" />
+                    <PanelLeftOpen aria-hidden="true" className="size-4 shrink-0" />
                   </Button>
                 ) : null}
                 <div data-page-head-title className="flex min-w-0 flex-1 items-center">

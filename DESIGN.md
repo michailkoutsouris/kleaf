@@ -50,8 +50,9 @@ reference implementation. New screens follow the checklists literally.
   leaves when the business file confirms (`pendingRowIds`); a dialog lands
   on the spring with a slight overshoot and, closing, swells a hair before it
   shrinks away; the add mark lands with the same spring (`--ease-spring`).
-- *Secondary action*: an icon tilts once when its button has been hovered for
-  150ms (`.korvin-animated-icon`). That is the only decorative motion.
+- *Secondary action*: icons stay still under the pointer. The one exception
+  is the add mark of a page's primary (cobalt) button, which turns a quarter
+  while it is hovered (`.korvin-animated-plus`). That is the only decorative motion.
 - *Pose to pose*: states are distinct poses (rest, hover, pressed, focused,
   selected, disabled, loading); only the change between two is animated.
 - *Purposeful*: no motion loops, none delays input (what leaves stops taking
@@ -304,7 +305,7 @@ without asking:
 | Toast | Sonner's own | `SonnerToaster` | Slides in from the top-right, under the page head's title row (never over its actions), stacks, fades out |
 | Skeleton | `.korvin-skeleton` | `Skeleton` and the skeleton set | A slow sheen, 1.6s |
 | Collapse in place | `CollapsibleRegion` | card details, the toolbar's search | Height and opacity, 200ms |
-| Icon tilt | `.korvin-animated-icon` | `AnimatedIcon` | One tilt after 150ms of hover |
+| Add mark | `.korvin-animated-plus` | `AnimatedAddIcon`, in a page's primary button only | Lands on the spring when it mounts; turns a quarter while its button is hovered |
 
 Rules: animate transform and opacity only; leave no transform on a settled
 element (no permanent `transform-gpu` or `will-change`); what leaves gets
@@ -326,8 +327,19 @@ Every shared primitive has all of these, so a page never styles a state.
 - **Focus-visible**: one ring for everything: a 2px cobalt outline, 2px off
   the element (`:focus-visible` in `index.css`). A text control draws the
   same cobalt as its edge plus a 3px halo (`.korvin-field-control`); an
-  element in a clipped frame (a tab, a sortable header, a window button)
-  draws the outline inside itself. Never add `focus-visible:outline-none`
+  element that fills a clipped frame edge to edge (a tab, a sortable header,
+  a window button, a table row, a list, a tab panel, a scrolling region, a
+  chart, a calendar event, a staff-schedule row) draws the outline inside
+  itself. No ring is ever cropped: a ring reaches `--focus-room` (4px) past
+  its control, and whatever clips keeps that room. Every scroller has
+  `scroll-padding: var(--focus-room)`, so a control scrolled into view (by
+  focus or the arrow keys) stops short of its edge; the page panel adds the
+  pinned strip to it and a dialog's scroller its pinned footer, so nothing
+  focused hides under either. A box that clips only to animate
+  (`CollapsibleRegion`) uses `overflow: clip` with
+  `overflow-clip-margin: var(--focus-room)`. A list that starts at a
+  scroller's edge pads it (the sidebar's links). Never put `overflow-hidden`
+  round controls to round a corner. Never add `focus-visible:outline-none`
   with a Tailwind ring: the ring utilities are switched off and the control
   would have no focus at all.
 - **Selected**: the accent wash on a table row (`data-state="selected"`); a

@@ -8,7 +8,6 @@ import {
   restoreDialogFocus,
 } from "@/components/ui/dialog";
 import { ChevronLeft, ChevronRight, Plus } from "@/components/ui/phosphor-icons";
-import { AnimatedIcon } from "@/components/ui/animated-action-icon";
 import { useReturnFocus } from "@/components/ui/return-focus";
 import { t } from "@/lib/i18n";
 import { setOpenedFrom } from "@/lib/opened-from";
@@ -376,7 +375,7 @@ export function DialogSidecarHost({
                   className="group/quick h-11 justify-start gap-2.5 rounded-lg px-3.5 text-sm shadow-lg"
                 >
                   {action.icon ? (
-                    <AnimatedIcon icon={action.icon} className="h-5 w-5 text-muted-foreground group-hover/quick:text-foreground" />
+                    <action.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground group-hover/quick:text-foreground" />
                   ) : null}
                   <span className="min-w-0 flex-1 truncate text-left">{action.label}</span>
                   <Plus aria-hidden="true" className="text-muted-foreground group-hover/quick:text-foreground" />
