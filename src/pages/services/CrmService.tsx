@@ -760,7 +760,7 @@ export default function CrmService() {
               items={metrics.dueToday.map((lead) => ({
                 key: lead.id,
                 label: lead.title,
-                detail: formatDate(lead.nextFollowUpAt),
+                detail: formatDate(lead.nextFollowUpAt, { day: "numeric", month: "short" }),
               }))}
               icon={ChatCircle}
               onSelect={() => setFilters({ ...EMPTY_FILTERS, followUp: ["due"] })}

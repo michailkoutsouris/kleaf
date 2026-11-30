@@ -186,7 +186,7 @@ const PersonnelService = () => {
               items={metrics.endingSoon.map((person) => ({
                 key: person.id,
                 label: person.fullName,
-                detail: formatDate(person.endDate),
+                detail: formatDate(person.endDate, { day: "numeric", month: "short" }),
               }))}
               icon={AlertCircle}
             />

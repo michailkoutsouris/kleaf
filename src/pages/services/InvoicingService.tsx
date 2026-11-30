@@ -718,7 +718,7 @@ const InvoicingService = () => {
               items={metrics.drafts.map((invoice) => ({
                 key: invoice.publicId,
                 label: invoice.customerSnapshot.name || "—",
-                detail: formatDate(invoice.issueDate),
+                detail: formatDate(invoice.issueDate, { day: "numeric", month: "short" }),
               }))}
               icon={FileText}
               onSelect={() => invoiceTable.resetColumnFilters()}
