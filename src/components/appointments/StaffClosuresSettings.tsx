@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
 import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -276,25 +277,19 @@ export function StaffClosuresSettings({ personnel }: Props) {
               <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="staff-closure-start">{t("Start")}</FieldLabel>
-                  <Input
-                    id="staff-closure-start"
-                    type="time"
-                    value={start}
-                    onChange={(event) => setStart(event.target.value)}
-                  />
+                  <TimePickerField id="staff-closure-start" value={start} onChange={setStart} />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="staff-closure-end">{t("End")}</FieldLabel>
-                  <Input
+                  <TimePickerField
                     id="staff-closure-end"
-                    type="time"
                     value={end}
-                    onChange={(event) => {
-                      setEnd(event.target.value);
+                    onChange={(value) => {
+                      setEnd(value);
                       setErrors((current) => ({ ...current, end: undefined }));
                     }}
-                    aria-invalid={errors.end ? true : undefined}
-                    aria-describedby={errors.end ? "staff-closure-end-error" : undefined}
+                    invalid={Boolean(errors.end)}
+                    describedBy={errors.end ? "staff-closure-end-error" : undefined}
                   />
                   {errors.end ? <FieldError id="staff-closure-end-error">{errors.end}</FieldError> : null}
                 </Field>

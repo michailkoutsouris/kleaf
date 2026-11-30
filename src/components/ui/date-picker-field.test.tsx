@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { setBusinessTimeZone, setFormatOverride } from "@/lib/formats";
 
 afterEach(() => setFormatOverride(null));
@@ -141,5 +142,72 @@ describe("every calendar picker ends on Today", () => {
     await user.click(screen.getByRole("button", { name: "Today" }));
 
     expect(onChange).toHaveBeenCalledWith(expected);
+  });
+});
+
+describe("an optional date clears", () => {
+  it("offers Clear only when clearable and set, and gives an empty string", async () => {
+    setFormatOverride("en-US");
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DatePickerField valueType="string" value="2027-09-15" onChange={onChange} aria-label="Expiry date" clearable />,
+    );
+    // A label names the trigger without hiding the chosen date.
+    await user.click(screen.getByRole("button", { name: "Expiry date, September 15, 2027" }));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onChange).toHaveBeenCalledWith("");
+
+    rerender(<DatePickerField valueType="string" value="2027-09-15" onChange={onChange} aria-label="Expiry date" />);
+    await user.click(screen.getByRole("button", { name: /Expiry date/ }));
+    expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
+  });
+});
+
+describe("the time picker", () => {
+  // jsdom has no element scrolling; the columns centre a picked value with it.
+  Element.prototype.scrollTo ??= () => {};
+
+  it("shows the time in the format locale and gives HH:mm", async () => {
+    setFormatOverride("en-US");
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<TimePickerField value="17:05" onChange={onChange} aria-label="End" />);
+    const trigger = screen.getByRole("button", { name: "End, 5:05 PM" });
+    expect(trigger).toHaveTextContent("5:05 PM");
+
+    await user.click(trigger);
+    // It opens on the chosen hour, so the keys start there.
+    expect(document.activeElement).toHaveTextContent("17");
+    const minutes = screen.getByLabelText("Minute");
+    await user.click(within(minutes).getAllByRole("button", { name: "30" }).find((b) => b.tabIndex === 0)!);
+    expect(onChange).toHaveBeenLastCalledWith("17:30");
+    const hours = screen.getByLabelText("Hour");
+    await user.click(within(hours).getAllByRole("button", { name: "08" }).find((b) => b.tabIndex === 0)!);
+    expect(onChange).toHaveBeenLastCalledWith("08:05");
+  });
+
+  it("starts an empty time from the default for the column not picked", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<TimePickerField value="" onChange={onChange} aria-label="Start" />);
+    expect(screen.getByRole("button", { name: "Start" })).toHaveTextContent("Pick a time");
+
+    await user.click(screen.getByRole("button", { name: "Start" }));
+    await user.click(within(screen.getByLabelText("Hour")).getAllByRole("button", { name: "14" }).find((b) => b.tabIndex === 0)!);
+    expect(onChange).toHaveBeenLastCalledWith("14:00");
+  });
+
+  it("clears to an empty string only when clearable", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<TimePickerField value="12:30" onChange={onChange} aria-label="Break start" clearable />);
+    await user.click(screen.getByRole("button", { name: /Break start/ }));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onChange).toHaveBeenCalledWith("");
+
+    rerender(<TimePickerField value="12:30" onChange={onChange} aria-label="Start" />);
+    await user.click(screen.getByRole("button", { name: /Start/ }));
+    expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
   });
 });

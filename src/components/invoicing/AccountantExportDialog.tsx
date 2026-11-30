@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Download, X } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -83,25 +83,26 @@ export function AccountantExportDialog({
         <div>
           <FieldSection title={t("Period")}>
             <div className="grid gap-4 sm:grid-cols-2">
-              {/* Typed dates: a period is quicker to key in than to pick twice from a calendar. */}
+              <DatePickerField
+                id="acc-from"
+                label={t("From")}
+                required
+                valueType="string"
+                value={from}
+                onChange={setFrom}
+                displayFormat={{ dateStyle: "medium" }}
+              />
               <Field>
-                <FieldLabel htmlFor="acc-from">
-                  {t("From")} <span className="korvin-dialog-required">*</span>
-                </FieldLabel>
-                <Input id="acc-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-required="true" />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="acc-to">
-                  {t("To")} <span className="korvin-dialog-required">*</span>
-                </FieldLabel>
-                <Input
+                <DatePickerField
                   id="acc-to"
-                  type="date"
+                  label={t("To")}
+                  required
+                  valueType="string"
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                  aria-required="true"
-                  aria-invalid={rangeValid ? undefined : true}
-                  aria-describedby={rangeValid ? undefined : "acc-range-error"}
+                  onChange={setTo}
+                  displayFormat={{ dateStyle: "medium" }}
+                  invalid={!rangeValid}
+                  describedBy={rangeValid ? undefined : "acc-range-error"}
                 />
                 {rangeValid ? null : (
                   <FieldError id="acc-range-error">{t("The period must end on or after the day it starts.")}</FieldError>

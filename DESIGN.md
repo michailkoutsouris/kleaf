@@ -377,12 +377,14 @@ it opens.
   `ui/field-trigger.tsx`) is an input's box: `--control-h` tall, the control
   edge, 10px radius, the input fill, `--control-px` padding, 14px text. The
   value sits on the left and truncates; one 16px icon at half opacity sits at
-  the right: the chevron for a list, the calendar for a date. Hover darkens
-  the edge, focus and an open popover draw the cobalt edge, `aria-invalid`
+  the right: the chevron for a list, the calendar for a date, the clock for
+  a time. Hover darkens the edge, focus and an open popover draw the cobalt edge, `aria-invalid`
   the red one, disabled is half opacity, an empty one shows its placeholder
-  muted. `Select`, the date, date-time and range pickers, `EntityPicker`,
-  `CountryDropdown` and `CurrencySelect` all use it; the schedule's date bar
-  (`DatePickerField buttonVariant`) is the one plain-button trigger.
+  muted. `Select`, the date, date-time, time and range pickers, `EntityPicker`,
+  `CountryDropdown` and `CurrencySelect` all use it. The date bars (the
+  schedule's day, the calendar's period title, the worked-hours week) are the
+  plain-button triggers (`DatePickerField buttonVariant`): the label opens a
+  calendar and a picked day goes there.
 - **An option row** (`.korvin-option`, index.css) is as tall as the control
   that opened it, in its 14px text, 8px in from the list's edge. The chosen
   option is ticked on the left (`.korvin-option-inset` with
@@ -402,7 +404,13 @@ it opens.
   Today picks the business's today (and closes a date picker), keeps the time
   of a date-time picker, and in a range does what a click on today does
   (starts it, or ends it) and turns the months to today. Where the field
-  refuses today (`disabledDates`), the button is disabled.
+  refuses today (`disabledDates`), the button is disabled. An optional date
+  (`clearable`) adds Clear.
+- **Every date, time and range is picked with these**, never the browser's
+  own date or time input. A time of day (`TimePickerField`) opens the
+  date-time picker's hour and minute columns alone, seven rows tall, with
+  focus on the chosen hour; it shows the time in the format locale, and an
+  optional one ends on Clear.
 
 ## The shell
 

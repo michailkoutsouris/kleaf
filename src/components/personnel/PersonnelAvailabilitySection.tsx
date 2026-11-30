@@ -3,9 +3,9 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePickerField } from "@/components/ui/date-picker-field";
+import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { ColorInput } from "@/components/ui/color-input";
 import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   CalendarClock,
   ChevronDown,
@@ -194,44 +194,32 @@ export function PersonnelAvailabilitySection({
                               />
                               <span className="text-[0.8125rem] font-medium">{t(label)}</span>
                             </label>
-                            <Input
-                              type="time"
+                            <TimePickerField
                               value={day.start}
                               disabled={!day.enabled}
-                              onChange={(event) =>
-                                updateDay(key, { start: event.target.value })
-                              }
+                              onChange={(start) => updateDay(key, { start })}
                               aria-label={`${t(label)} ${t("Start")}`}
                             />
-                            <Input
-                              type="time"
+                            <TimePickerField
                               value={day.end}
                               disabled={!day.enabled}
-                              onChange={(event) =>
-                                updateDay(key, { end: event.target.value })
-                              }
+                              onChange={(end) => updateDay(key, { end })}
                               aria-label={`${t(label)} ${t("End")}`}
                             />
-                            <Input
-                              type="time"
+                            <TimePickerField
                               value={day.breakStart ?? ""}
                               disabled={!day.enabled}
-                              onChange={(event) =>
-                                updateDay(key, {
-                                  breakStart: event.target.value || null,
-                                })
-                              }
+                              clearable
+                              placeholder="--:--"
+                              onChange={(value) => updateDay(key, { breakStart: value || null })}
                               aria-label={`${t(label)} ${t("Break start")}`}
                             />
-                            <Input
-                              type="time"
+                            <TimePickerField
                               value={day.breakEnd ?? ""}
                               disabled={!day.enabled}
-                              onChange={(event) =>
-                                updateDay(key, {
-                                  breakEnd: event.target.value || null,
-                                })
-                              }
+                              clearable
+                              placeholder="--:--"
+                              onChange={(value) => updateDay(key, { breakEnd: value || null })}
                               aria-label={`${t(label)} ${t("Break end")}`}
                             />
                           </div>
@@ -264,20 +252,16 @@ export function PersonnelAvailabilitySection({
                           />
                           <span className="text-[0.8125rem]">{t("Working")}</span>
                         </label>
-                        <Input
-                          type="time"
+                        <TimePickerField
                           value={overrideStart}
                           disabled={!overrideEnabled}
-                          onChange={(event) =>
-                            setOverrideStart(event.target.value)
-                          }
+                          onChange={setOverrideStart}
                           aria-label={t("Start")}
                         />
-                        <Input
-                          type="time"
+                        <TimePickerField
                           value={overrideEnd}
                           disabled={!overrideEnabled}
-                          onChange={(event) => setOverrideEnd(event.target.value)}
+                          onChange={setOverrideEnd}
                           aria-label={t("End")}
                         />
                         <Button

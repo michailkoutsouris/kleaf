@@ -554,6 +554,7 @@ export const de: Record<string, string> = {
   "Your changes were saved.": "Ihre Änderungen wurden gespeichert.",
   "The quote is ready to send.": "Das Angebot ist versandbereit.",
   "Pick date & time": "Datum & Uhrzeit auswählen",
+  "Pick a time": "Uhrzeit auswählen",
   "Hour": "Stunde",
   "Minute": "Minute",
   "Payment Method": "Zahlungsart",

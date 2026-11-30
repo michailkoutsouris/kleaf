@@ -34,6 +34,7 @@ import { LocalCalendarsDialog } from "@/components/calendar/LocalCalendarsDialog
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   DataTableDisplayPanel,
   FilterToolbar,
@@ -79,6 +80,8 @@ const CalendarService = () => {
   const { toast } = useToast();
   const [range, setRange] = useState(() => getCalendarRangeForDate());
   const [calendarTitle, setCalendarTitle] = useState("");
+  // The date FullCalendar is showing, for the title's jump-to-date picker.
+  const [calendarDate, setCalendarDate] = useState<Date | undefined>();
   const [currentView, setCurrentView] = useState<CalendarView>(
     getInitialCalendarView,
   );
@@ -245,6 +248,7 @@ const CalendarService = () => {
     (arg: DatesSetArg) => {
       const nextView = arg.view.type as CalendarView;
       setCalendarTitle(arg.view.title);
+      setCalendarDate(arg.view.calendar.getDate());
       setCurrentView(nextView);
       if (CALENDAR_VIEW_VALUES.has(nextView)) {
         persistCalendarView(nextView, calendarViewStorageKey);
@@ -461,9 +465,17 @@ const CalendarService = () => {
                 <ChevronRight />
               </Button>
             </div>
-            <h2 className="korvin-calendar-title" aria-live="polite">
-              {calendarTitle || t("Calendar")}
-            </h2>
+            {/* The period's title opens a calendar: pick any day to go to it. */}
+            <div className="korvin-calendar-title" aria-live="polite">
+              <DatePickerField
+                value={calendarDate}
+                onChange={(next) => next && calendarRef.current?.getApi().gotoDate(next)}
+                className="w-auto min-w-0"
+                buttonVariant="ghost"
+                triggerContent={<span className="truncate">{calendarTitle || t("Calendar")}</span>}
+                triggerClassName="w-auto max-w-full justify-start px-2 text-[0.9375rem] font-semibold"
+              />
+            </div>
             <SegmentedControl
               value={currentView}
               onValueChange={changeView}

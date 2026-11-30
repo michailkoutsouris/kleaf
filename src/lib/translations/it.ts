@@ -554,6 +554,7 @@ export const it: Record<string, string> = {
   "Your changes were saved.": "Le modifiche sono state salvate.",
   "The quote is ready to send.": "Il preventivo è pronto per l'invio.",
   "Pick date & time": "Selezionare data e ora",
+  "Pick a time": "Selezionare un'ora",
   "Hour": "Ora",
   "Minute": "Minuto",
   "Payment Method": "Metodo di Pagamento",

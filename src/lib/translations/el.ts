@@ -983,6 +983,7 @@ export const el: Record<string, string> = {
   "Your changes were saved.": "Οι αλλαγές σας αποθηκεύτηκαν.",
   "The quote is ready to send.": "Η προσφορά είναι έτοιμη για αποστολή.",
   "Pick date & time": "Επιλέξτε ημερομηνία & ώρα",
+  "Pick a time": "Επιλέξτε ώρα",
   Hour: "Ώρα",
   Minute: "Λεπτό",
   "Payment Method": "Μέθοδος Πληρωμής",

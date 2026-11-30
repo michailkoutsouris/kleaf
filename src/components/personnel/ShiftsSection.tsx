@@ -4,6 +4,8 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -163,9 +165,15 @@ export function ShiftsSection({
               <Button type="button" variant="ghost" size="icon" onClick={() => shiftWeek(-1)} aria-label={t("Previous week")}>
                 <ChevronLeft />
               </Button>
-              <span className="min-w-[11rem] text-center text-[0.8125rem] font-medium tabular-nums">
-                {day(range.from)} – {day(range.to)}
-              </span>
+              {/* The week's label opens a calendar: pick any day to jump to its week. */}
+              <DatePickerField
+                value={anchor}
+                onChange={(next) => next && setAnchor(next)}
+                className="w-auto min-w-0"
+                buttonVariant="ghost"
+                triggerContent={`${day(range.from)} – ${day(range.to)}`}
+                triggerClassName="w-auto min-w-[11rem] justify-center px-2 text-[0.8125rem] font-medium tabular-nums"
+              />
               <Button type="button" variant="ghost" size="icon" onClick={() => shiftWeek(1)} aria-label={t("Next week")}>
                 <ChevronRight />
               </Button>
@@ -283,17 +291,17 @@ export function ShiftsSection({
                   <FieldLabel htmlFor="shift-date">
                     {t("Date")} <span className="korvin-dialog-required">*</span>
                   </FieldLabel>
-                  <Input
+                  <DatePickerField
                     id="shift-date"
-                    type="date"
+                    valueType="string"
                     value={dialog.date}
-                    onChange={(e) => {
-                      setDialog((d) => (d ? { ...d, date: e.target.value } : d));
+                    onChange={(date) => {
+                      setDialog((d) => (d ? { ...d, date } : d));
                       setErrors((current) => ({ ...current, date: undefined }));
                     }}
-                    aria-required="true"
-                    aria-invalid={errors.date ? true : undefined}
-                    aria-describedby={errors.date ? "shift-date-error" : undefined}
+                    displayFormat={{ dateStyle: "medium" }}
+                    invalid={Boolean(errors.date)}
+                    describedBy={errors.date ? "shift-date-error" : undefined}
                   />
                   {errors.date ? <FieldError id="shift-date-error">{errors.date}</FieldError> : null}
                 </Field>
@@ -301,20 +309,18 @@ export function ShiftsSection({
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field>
                   <FieldLabel htmlFor="shift-start">{t("Start")}</FieldLabel>
-                  <Input
+                  <TimePickerField
                     id="shift-start"
-                    type="time"
                     value={dialog.startTime}
-                    onChange={(e) => setDialog((d) => (d ? { ...d, startTime: e.target.value } : d))}
+                    onChange={(startTime) => setDialog((d) => (d ? { ...d, startTime } : d))}
                   />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="shift-end">{t("End")}</FieldLabel>
-                  <Input
+                  <TimePickerField
                     id="shift-end"
-                    type="time"
                     value={dialog.endTime}
-                    onChange={(e) => setDialog((d) => (d ? { ...d, endTime: e.target.value } : d))}
+                    onChange={(endTime) => setDialog((d) => (d ? { ...d, endTime } : d))}
                   />
                 </Field>
                 <Field>

@@ -702,6 +702,7 @@ export const en: Record<string, string> = {
   "Your changes were saved.": "Your changes were saved.",
   "The quote is ready to send.": "The quote is ready to send.",
   "Pick date & time": "Pick date & time",
+  "Pick a time": "Pick a time",
   Hour: "Hour",
   Minute: "Minute",
   "Payment Method": "Payment Method",

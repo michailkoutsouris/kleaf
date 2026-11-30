@@ -341,6 +341,17 @@ export async function choose(combobox: Locator, option: string | RegExp) {
   await combobox.page().getByRole("option", { name: option, exact: true }).click();
 }
 
+/** Opens a date picker's `trigger` and picks `date` ("YYYY-MM-DD") from its calendar: year and month from the head's selects, then the day. */
+export async function pickDate(trigger: Locator, date: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  await trigger.click();
+  const calendar = trigger.page().locator(".korvin-cal").last();
+  const [monthSelect, yearSelect] = [calendar.locator("select").nth(0), calendar.locator("select").nth(1)];
+  await yearSelect.selectOption(String(year));
+  await monthSelect.selectOption(String(month - 1));
+  await calendar.locator(".korvin-cal-day-button", { hasText: new RegExp(`^${day}$`) }).click();
+}
+
 /** One of a table row's rarer actions: its More actions dialog, the action picked, Continue. */
 export async function rowAction(page: Page, row: Locator, action: string) {
   await row.getByRole("button", { name: "More actions" }).click();

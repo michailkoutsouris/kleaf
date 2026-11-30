@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { choose, createBusinessFile, goTo, launch, mutate, rowAction, workspace } from "./app";
+import { choose, createBusinessFile, goTo, launch, mutate, pickDate, rowAction, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -57,7 +57,7 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await adjust.getByRole("button", { name: "Add lot" }).click();
   await adjust.getByRole("textbox", { name: "Lot number", exact: true }).fill("L-2401");
   await adjust.getByRole("spinbutton", { name: "Quantity", exact: true }).fill("12");
-  await adjust.getByLabel("Expiry date").fill("2027-09-15");
+  await pickDate(adjust.getByRole("button", { name: "Expiry date" }), "2027-09-15");
   await adjust.getByRole("button", { name: /Adjust Stock|Save/ }).last().click();
   await expect(adjust).toBeHidden();
   await expect(row("Engine oil").getByRole("cell").filter({ hasText: /^12/ })).not.toHaveCount(0);

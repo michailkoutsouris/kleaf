@@ -2138,15 +2138,13 @@ a:hover .korvin-animated-plus-mark {
   padding: 0.5rem 0.75rem;
 }
 
+/* Holds the title's jump-to-date button, which truncates itself; no clipping here, so its focus ring shows whole. */
 .korvin-calendar-title {
+  display: flex;
   min-width: 0;
   flex: 1;
-  overflow: hidden;
   font-size: 0.9375rem;
-  font-weight: 600;
   letter-spacing: -0.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .korvin-calendar-note {

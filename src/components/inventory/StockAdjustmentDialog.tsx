@@ -5,6 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -381,7 +382,7 @@ const StockAdjustmentDialog = ({
                     {t("Lot allocations")} <span className="korvin-dialog-required">*</span>
                   </FieldLabel>
                   {lotRows.map((row, index) => (
-                    <div key={index} className="grid grid-cols-[1fr_88px_140px_auto] items-center gap-2">
+                    <div key={index} className="grid grid-cols-[1fr_88px_160px_auto] items-center gap-2">
                       <Input
                         value={row.lotNumber}
                         onChange={(e) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, lotNumber: e.target.value } : r)))}
@@ -397,11 +398,14 @@ const StockAdjustmentDialog = ({
                         placeholder={t("Qty")}
                         aria-label={t("Quantity")}
                       />
-                      <Input
-                        type="date"
+                      <DatePickerField
+                        valueType="string"
                         value={row.expiryDate}
-                        onChange={(e) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, expiryDate: e.target.value } : r)))}
+                        onChange={(expiryDate) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, expiryDate } : r)))}
                         aria-label={t("Expiry date")}
+                        placeholder={t("Expiry date")}
+                        displayFormat={{ dateStyle: "medium" }}
+                        clearable
                       />
                       <DataTableIconActionButton
                         type="button"

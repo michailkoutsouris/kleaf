@@ -1,11 +1,12 @@
 import * as React from "react";
-import { CalendarIcon } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, Clock } from "@/components/ui/phosphor-icons";
 
+import { Button } from "@/components/ui/button";
 import { Calendar, CalendarFooter, CalendarPopoverContent, canPickToday } from "@/components/ui/calendar";
 import type { CalendarProps } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
-import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { businessTodayDate, formatDate } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
@@ -135,6 +136,7 @@ function TimeColumn({ label, values, selected, onSelect, open }: TimeColumnProps
     <div className="flex w-16 shrink-0 flex-col">
       <div
         ref={viewportRef}
+        data-time-column=""
         aria-label={label}
         className="korvin-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
@@ -353,4 +355,125 @@ function DateTimePickerField({
 
 DateTimePickerField.displayName = "DateTimePickerField";
 
-export { DateTimePickerField };
+/** Seven rows of the time columns: the open time-only picker's height. */
+const TIME_ONLY_H = ITEM_H * 7;
+
+interface TimePickerFieldProps {
+  /** "HH:mm", or "" for no time. */
+  value: string;
+  onChange: (value: string) => void;
+  /** The trigger's id, so an outside label names it. */
+  id?: string;
+  /** Names the trigger when no label is shown (a time in a table row). */
+  "aria-label"?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  /** An optional time: the picker gets Clear, which gives "". */
+  clearable?: boolean;
+  /** Hour:minute the other column takes when one is picked first. @default "09:00" */
+  defaultTime?: string;
+  invalid?: boolean;
+  describedBy?: string;
+  className?: string;
+  align?: "start" | "center" | "end";
+}
+
+/**
+ * The time-only member of the picker family: the date-time picker's hour and
+ * minute columns in the same trigger and popover, for a time of day stored as
+ * "HH:mm" (opening hours, a shift, a closure). Shows the time in the format locale.
+ */
+function TimePickerField({
+  value,
+  onChange,
+  id,
+  "aria-label": ariaLabel,
+  placeholder,
+  disabled = false,
+  clearable = false,
+  defaultTime = "09:00",
+  invalid,
+  describedBy,
+  className,
+  align = "start",
+}: TimePickerFieldProps) {
+  const [open, setOpen] = React.useState(false);
+  const match = /^(\d{2}):(\d{2})/.exec(value);
+  const hour = match ? Number(match[1]) : null;
+  const minute = match ? Number(match[2]) : null;
+  const [defH, defM] = defaultTime.split(":").map(Number);
+  const emit = (h: number, m: number) => onChange(`${pad(h)}:${pad(m)}`);
+  const shown = match ? formatDate(new Date(2000, 0, 1, hour ?? 0, minute ?? 0), { timeStyle: "short" }) : null;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <FieldTrigger
+          id={id}
+          // A label replaces a button's text as its name, so the chosen time joins it.
+          aria-label={ariaLabel && shown ? `${ariaLabel}, ${shown}` : ariaLabel}
+          icon={Clock}
+          disabled={disabled}
+          placeholder={!match}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          className={className}
+        >
+          <span className="truncate">
+            {shown ?? (placeholder || t("Pick a time"))}
+          </span>
+        </FieldTrigger>
+      </PopoverTrigger>
+      <PopoverContent
+        align={align}
+        className="w-auto overflow-hidden p-0"
+        // Focus lands on the chosen hour (or the middle copy's first), not the scroller's end.
+        onOpenAutoFocus={(event) => {
+          const column = (event.target as HTMLElement).querySelector("[data-time-column]");
+          const target =
+            column?.querySelector<HTMLElement>("button[data-active='true']:not([tabindex='-1'])") ??
+            column?.querySelector<HTMLElement>("button:not([tabindex='-1'])");
+          if (!target) return;
+          event.preventDefault();
+          target.focus({ preventScroll: true });
+        }}
+      >
+        <div style={{ height: TIME_ONLY_H }} className="flex [&>*+*]:border-l [&>*+*]:border-border">
+          <TimeColumn
+            label={t("Hour")}
+            values={HOURS}
+            selected={hour}
+            onSelect={(h) => emit(h, minute ?? (defM || 0))}
+            open={open}
+          />
+          <TimeColumn
+            label={t("Minute")}
+            values={MINUTES}
+            selected={minute}
+            onSelect={(m) => emit(hour ?? (defH || 0), m)}
+            open={open}
+          />
+        </div>
+        {clearable && match ? (
+          <div className="korvin-cal-footer" style={{ justifyContent: "flex-end" }}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+            >
+              {t("Clear")}
+            </Button>
+          </div>
+        ) : null}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+TimePickerField.displayName = "TimePickerField";
+
+export { DateTimePickerField, TimePickerField };
