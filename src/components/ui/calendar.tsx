@@ -88,7 +88,7 @@ interface CalendarFooterProps {
 function CalendarFooter({ onToday, todayDisabled, children }: CalendarFooterProps) {
   return (
     <div className="korvin-cal-footer">
-      <Button type="button" variant="ghost" size="sm" onClick={onToday} disabled={todayDisabled}>
+      <Button type="button" variant="ghost" className="h-7 rounded-[var(--radius-sm)] px-1.5 text-xs" onClick={onToday} disabled={todayDisabled}>
         {t("Today")}
       </Button>
       {children}
@@ -109,7 +109,7 @@ const CalendarPopoverContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <PopoverContent
     ref={ref}
-    className={cn("w-auto overflow-hidden p-0", className)}
+    className={cn("w-max min-w-[min(var(--radix-popover-trigger-width),calc(100vw-1rem))] overflow-x-auto p-0", className)}
     onOpenAutoFocus={(event) => {
       const day = (event.target as HTMLElement).querySelector<HTMLElement>(".korvin-cal-day-button[tabindex='0']");
       if (!day) return;

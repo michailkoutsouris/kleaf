@@ -48,7 +48,7 @@ test("first run creates a business file, prints the recovery key and opens the a
   ({ app, page } = await launch(space.userData));
   const path = join(space.dir, "Acme Workshop.korvin");
 
-  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
   await chooseBusinessCountry(page, "Greece");
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
@@ -166,7 +166,7 @@ test("the idle period is set in settings, applies at once, locks the app once it
   let page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Idle Test.korvin"));
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-security");
   const idlePeriod = page.getByRole("combobox", { name: "Idle period" });
   await expect(idlePeriod).toHaveText("15 minutes");
   await idlePeriod.click();
@@ -186,7 +186,7 @@ test("the idle period is set in settings, applies at once, locks the app once it
   await app.close();
   ({ app, page } = await launch(space.userData));
   await unlock(page);
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-security");
   await expect(page.getByRole("combobox", { name: "Idle period" })).toHaveText("1 minute");
 });
 
@@ -519,7 +519,7 @@ test("each new language translates navigation and settings with no English left,
   let page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Languages.korvin"));
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Preferences" }).click();
   const englishMenu = await texts(page, "[role=menu]");
   await page.keyboard.press("Escape");
   const englishNavigation = await texts(page, "aside");
@@ -541,11 +541,11 @@ test("each new language translates navigation and settings with no English left,
   let current: Record<string, string> = en;
   for (const [lang, table] of tables) {
     await goTo(page, "/dashboard");
-    await page.getByRole("button", { name: current["Settings"] }).click();
+    await page.getByRole("button", { name: current["Preferences"] }).click();
     await page.getByRole("menuitemradio", { name: new RegExp(`^${LANGUAGES[lang].name}`) }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
 
-    await page.getByRole("button", { name: table["Settings"] }).click();
+    await page.getByRole("button", { name: table["Preferences"] }).click();
     expect(untranslated(englishMenu, await texts(page, "[role=menu]"), table), `${lang} menu`).toEqual([]);
     await page.keyboard.press("Escape");
     expect(untranslated(englishNavigation, await texts(page, "aside"), table), `${lang} navigation`).toEqual([]);

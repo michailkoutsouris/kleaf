@@ -49,6 +49,7 @@ export { CaretUpDownIcon as ChevronsUpDown } from "@phosphor-icons/react/dist/cs
 export { CaretDoubleLeftIcon as ChevronsLeft } from "@phosphor-icons/react/dist/csr/CaretDoubleLeft";
 export { CaretDoubleRightIcon as ChevronsRight } from "@phosphor-icons/react/dist/csr/CaretDoubleRight";
 export { CheckIcon as Check, CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
+export { ChecksIcon as CheckCheck } from "@phosphor-icons/react/dist/csr/Checks";
 export { CheckCircleIcon as CheckCircle2 } from "@phosphor-icons/react/dist/csr/CheckCircle";
 export { ChatCircleIcon as ChatCircle } from "@phosphor-icons/react/dist/csr/ChatCircle";
 export { CircleIcon as Circle, CircleIcon } from "@phosphor-icons/react/dist/csr/Circle";

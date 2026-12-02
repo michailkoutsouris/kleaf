@@ -48,9 +48,9 @@ export function UpdateReadyNotice({ api }: { api: KorvinDesktop }) {
       description: readyText(ready),
       actions: [
         { label: "Restart to update", onClick: () => void restart() },
-        toastLinks.settings(),
+        toastLinks.about(),
       ],
-      // One row per version in the notification history, with the way to Settings (Restart is this toast's only).
+      // One row per version in the notification history, with the way to About (Restart is this toast's only).
       history: { source: "update", dedupeKey: `update:${ready}` },
     });
   }, [ready, restart, toast]);

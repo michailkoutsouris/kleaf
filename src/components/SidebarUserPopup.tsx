@@ -1,23 +1,25 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   Bug,
-  Building2,
   Circle,
   Info,
   Monitor,
   Moon,
   Settings,
   Sun,
+  SlidersHorizontal,
 } from "@/components/ui/phosphor-icons";
 
+import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { desktop } from "@/lib/desktop";
 import { AboutDialog } from "@/components/AboutDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -33,7 +35,9 @@ import { APP_VERSION } from "@/lib/version";
 
 /** The sidebar's settings menu: this computer's preferences and the business settings. */
 export default function SidebarUserPopup() {
-  const navigate = useNavigate();
+  const { masterKey, setMasterKey } = useKeyboardMacro();
+  const platform = desktop?.windowChrome.platform;
+  const mac = platform === "darwin" || (!platform && /Mac/.test(navigator.platform));
   const {
     theme,
     language,
@@ -50,11 +54,6 @@ export default function SidebarUserPopup() {
 
   const preferenceControlsLocked =
     pendingFields.theme || pendingFields.language || pendingFields.borderRadius;
-
-  const handleNavigate = (path: string) => {
-    setOpen(false);
-    navigate(path);
-  };
 
   const handleThemeSelect = async (
     newTheme: "light" | "dark" | "system",
@@ -118,10 +117,11 @@ export default function SidebarUserPopup() {
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-50 lg:h-7 lg:w-7",
               theme === "light"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
+                ? "bg-card text-foreground ring-1 ring-inset ring-muted-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
             onClick={(e) => handleThemeSelect("light", e)}
+            aria-pressed={theme === "light"}
             aria-label={t("Light mode")}
           >
             <Sun className="h-3.5 w-3.5" />
@@ -132,10 +132,11 @@ export default function SidebarUserPopup() {
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-50 lg:h-7 lg:w-7",
               theme === "system"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
+                ? "bg-card text-foreground ring-1 ring-inset ring-muted-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
             onClick={(e) => handleThemeSelect("system", e)}
+            aria-pressed={theme === "system"}
             aria-label={t("System theme")}
           >
             <Monitor className="h-3.5 w-3.5" />
@@ -146,10 +147,11 @@ export default function SidebarUserPopup() {
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-50 lg:h-7 lg:w-7",
               theme === "dark"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
+                ? "bg-card text-foreground ring-1 ring-inset ring-muted-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
             onClick={(e) => handleThemeSelect("dark", e)}
+            aria-pressed={theme === "dark"}
             aria-label={t("Dark mode")}
           >
             <Moon className="h-3.5 w-3.5" />
@@ -166,10 +168,11 @@ export default function SidebarUserPopup() {
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-50 lg:h-7 lg:w-7",
               borderRadius === "rounded"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
+                ? "bg-card text-foreground ring-1 ring-inset ring-muted-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
             onClick={() => handleBorderRadiusToggle("rounded")}
+            aria-pressed={borderRadius === "rounded"}
             aria-label={t("Rounded corners")}
           >
             <Circle className="h-3.5 w-3.5" />
@@ -180,10 +183,11 @@ export default function SidebarUserPopup() {
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-50 lg:h-7 lg:w-7",
               borderRadius === "sharp"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
+                ? "bg-card text-foreground ring-1 ring-inset ring-muted-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
             onClick={() => handleBorderRadiusToggle("sharp")}
+            aria-pressed={borderRadius === "sharp"}
             aria-label={t("Sharp corners")}
           >
             <svg
@@ -206,6 +210,16 @@ export default function SidebarUserPopup() {
 
       <DropdownMenuSeparator />
 
+      <DropdownMenuLabel>{t("Master key")}</DropdownMenuLabel>
+      <div className="px-3 pb-2">
+        <SegmentedControl ariaLabel={t("Master key")} value={masterKey} onValueChange={setMasterKey}
+          itemClassName="h-7" items={[
+            { value: "control", label: "Ctrl", content: "CTRL" },
+            { value: "alt", label: mac ? "Option" : "Alt", content: mac ? "OPT" : "ALT" },
+            { value: "meta", label: mac ? "Command" : "Super", content: mac ? "CMD" : platform === "win32" ? "WIN" : "SUPER" },
+          ]} />
+      </div>
+      <DropdownMenuSeparator />
       <DropdownMenuLabel>{t("Language")}</DropdownMenuLabel>
       <DropdownMenuRadioGroup
         value={language}
@@ -228,41 +242,28 @@ export default function SidebarUserPopup() {
         ))}
       </DropdownMenuRadioGroup>
 
-      <DropdownMenuSeparator />
-
-      {/* Navigation items */}
-      <DropdownMenuItem
-        onClick={() => handleNavigate("/settings/organization")}
-      >
-        <Building2 aria-hidden="true" className="h-4 w-4 shrink-0" />
-        {t("Business profile")}
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      {/* The desktop shell opens the tracker in the system browser; the app sends nothing. */}
-      <DropdownMenuItem
-        onClick={() => window.open(newIssueUrl(APP_VERSION), "_blank", "noopener,noreferrer")}
-      >
-        <Bug aria-hidden="true" className="h-4 w-4 shrink-0" />
-        {t("Report an issue")}
-      </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => setAboutOpen(true)}>
-        <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
-        {t("About LM Korvin")}
-      </DropdownMenuItem>
     </>
   );
 
   return (
     <>
+      <NavLink title={t("Settings")} aria-label={t("Settings")} to="/settings/organization" className={({ isActive }) => cn(
+        "flex h-[1.875rem] min-w-0 flex-1 items-center gap-2.5 rounded-md border px-2 text-[0.8125rem] font-medium",
+        isActive ? "border-border bg-card font-semibold text-foreground shadow-xs" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground",
+      )}>
+        <Settings aria-hidden="true" className="size-4 shrink-0" />
+        <span className="truncate">{t("Settings")}</span>
+      </NavLink>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
             variant="ghost"
-            className="min-w-0 flex-1 justify-start gap-2.5 px-2 text-left text-muted-foreground hover:text-foreground"
+            size="icon"
+            aria-label={t("Preferences")}
+            className="shrink-0 text-muted-foreground hover:text-foreground"
           >
-            <Settings aria-hidden="true" className="size-4 shrink-0" />
-            <span className="truncate">{t("Settings")}</span>
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -274,6 +275,13 @@ export default function SidebarUserPopup() {
           {menuContent}
         </DropdownMenuContent>
       </DropdownMenu>
+      <Button variant="ghost" size="icon" aria-label={t("Report an issue")}
+        onClick={() => window.open(newIssueUrl(APP_VERSION), "_blank", "noopener,noreferrer")}>
+        <Bug aria-hidden="true" />
+      </Button>
+      <Button variant="ghost" size="icon" aria-label={t("About LM Korvin")} onClick={() => setAboutOpen(true)}>
+        <Info aria-hidden="true" />
+      </Button>
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
     </>
   );

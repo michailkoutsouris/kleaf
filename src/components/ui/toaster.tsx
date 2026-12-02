@@ -8,12 +8,13 @@ import type { ToastAction } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 
 /**
- * The toast viewport: Sileo's pills, top-right just under the page head's
- * title row (never over its actions or the top bar's bell), above dialogs.
+ * The toast viewport: Sileo's toasts in the page panel's bottom-right corner,
+ * above dialogs; each rises into place and, done, flies up into the top bar's
+ * bell (index.css).
  * Sileo draws them; this file makes them ours:
  *
- * - the look is tokens in index.css (`--toast-*`, `--sileo-state-*`): a grey
- *   pill inverted from the theme, a muted status badge, cobalt actions;
+ * - the look is tokens in index.css (`--toast-*`, `--sileo-state-*`): the
+ *   app's card (fill, hairline, shadow), a status badge, outline actions;
  * - the viewport sits in an always-present live region named Notifications
  *   (Sileo mounts its own region with the first toast, too late to be read);
  * - `ToastIcon` tags each toast (`data-toast-id`), hides Sileo's drawing from
@@ -155,9 +156,14 @@ export function Toaster() {
       {/* Takes no room: Sileo's viewports inside it are fixed. */}
       <section aria-label={t("Notifications")} aria-live="polite">
         <SileoToaster
-          position="top-right"
-          // The viewport pads 12px itself: the pills start under the head's title row and end at the page's content edge.
-          offset={{ top: "calc(var(--titlebar-h) + var(--page-head-h))", right: "calc(var(--panel-inset) + var(--layout-pad) - 0.75rem)" }}
+          position="bottom-right"
+          // The viewport pads 12px itself: toasts sit in the page panel's bottom-right corner, as far in
+          // from its edges as the page content is; left of the notification center while it is open.
+          offset={{
+            bottom: "calc(var(--panel-inset) + var(--layout-pad) - 0.75rem)",
+            right: "calc(var(--panel-inset) + var(--layout-pad) - 0.75rem + var(--notifications-room))",
+          }}
+          options={{ roundness: 12 }}
         />
       </section>
     </MotionConfig>

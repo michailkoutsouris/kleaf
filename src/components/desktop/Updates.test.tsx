@@ -108,9 +108,9 @@ describe("an update that finished downloading", () => {
     expect(shown).toMatchObject({
       title: "An update is ready",
       description: "LM Korvin 2.0.0 is ready to install.",
-      // The notification history keeps one row per version, with the way to Settings.
+      // The notification history keeps one row per version, with the way to About.
       history: { source: "update", dedupeKey: "update:2.0.0" },
-      actions: [{ label: "Restart to update" }, { label: "Open settings", to: "/settings/organization" }],
+      actions: [{ label: "Restart to update" }, { label: "About LM Korvin", to: "/settings/organization?about" }],
     });
     shown.actions[0].onClick();
     expect(mocks.restartToUpdate).toHaveBeenCalledTimes(1);

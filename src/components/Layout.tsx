@@ -14,9 +14,11 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import BrandLogo from "@/components/BrandLogo";
 import CommandPalette from "@/components/CommandPalette";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
 import { hasTrafficLights, useWindowState, WindowControls } from "@/components/desktop/WindowControls";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, Search } from "@/components/ui/phosphor-icons";
+import { Bookmark, ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, Search } from "@/components/ui/phosphor-icons";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
 import { usePageActions, usePageHeading } from "@/context/PageActionsContext";
@@ -73,6 +75,25 @@ interface LayoutProps {
 const SIDEBAR_COLLAPSED_KEY = "korvin_sidebar_collapsed";
 const CLOSED_GROUPS_KEY = "korvin_nav_closed_groups";
 
+const widthKey = "korvin_sidebar_width";
+const maxPins = 4;
+const pinsKey = "korvin_sidebar_pins";
+const minWidth = 192;
+const maxWidth = 360;
+const clampWidth = (width: number) => Math.max(minWidth, Math.min(maxWidth, width));
+const pages = NAV_GROUPS.flatMap(group => group.items);
+function readPins(): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(pinsKey) ?? "[]");
+    const pins = Array.isArray(saved)
+      ? [...new Set(saved.filter((path): path is string => pages.some(page => page.path === path)))].slice(0, maxPins)
+      : [];
+    return pins.includes(DASHBOARD_PATH) ? pins : [DASHBOARD_PATH, ...pins.slice(0, maxPins - 1)];
+  } catch {
+    return [DASHBOARD_PATH];
+  }
+}
+
 const getInitialSidebarCollapsed = () =>
   typeof window !== "undefined" && window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
 
@@ -88,7 +109,7 @@ const readClosedGroups = (): string[] => {
 /** Up, Down, Home and End move between the sidebar's links, as in a menu; Tab still works. */
 const moveNavFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
   if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-  const stops = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"));
+  const stops = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("a[href], button[aria-expanded]:not([disabled])"));
   const at = stops.indexOf(document.activeElement as HTMLElement);
   if (at < 0) return;
   event.preventDefault();
@@ -104,7 +125,13 @@ const NavLinkItem = memo(function NavLinkItem({
   item,
   active,
   macroKey,
+  pinned = false,
+  pinLimitReached,
+  onTogglePin,
 }: {
+  pinned?: boolean;
+  pinLimitReached: boolean;
+  onTogglePin: (path: string) => void;
   item: NavItem;
   active: boolean;
   /** The key that jumps here, shown in the icon's place while the master key is held. */
@@ -112,31 +139,38 @@ const NavLinkItem = memo(function NavLinkItem({
 }) {
   useLanguage(); // re-render this memo'd item when the language changes
   const label = t(item.label);
+  const glyph = macroKey ? (
+    <span className="korvin-macro-key" aria-hidden="true">
+      {macroKey}
+    </span>
+  ) : (
+    <item.icon aria-hidden="true" className="size-4 shrink-0" />
+  );
 
+  const tile = pinned || item.path === DASHBOARD_PATH;
   return (
-    <Link
-      to={item.path}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        // 30px rows a pixel apart; the ::before fills the gap, so each link is a 32px target.
-        // scroll-my-8: scrolled into view, the current page clears the sidebar's 28px edge fade.
-        "relative flex h-[1.875rem] min-w-0 shrink-0 scroll-my-8 items-center gap-2.5 rounded-md border px-2 text-[0.8125rem] font-medium transition-[background-color,border-color,color] duration-fast ease-korvin before:absolute before:-inset-y-px before:inset-x-0 before:content-['']",
-        active
-          ? "border-border bg-card font-semibold text-foreground shadow-xs"
-          : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground",
-      )}
-    >
-      <span className="flex size-4 shrink-0 items-center justify-center">
-        {macroKey ? (
-          <span className="korvin-macro-key" aria-hidden="true">
-            {macroKey}
-          </span>
-        ) : (
-          <item.icon aria-hidden="true" className="size-4 shrink-0" />
-        )}
-      </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-    </Link>
+    <div className="group/nav relative min-w-0">
+      <Link to={item.path} draggable={false} title={label} aria-current={active ? "page" : undefined}
+        className={cn(
+          "relative flex min-w-0 scroll-my-8 items-center border text-[0.8125rem] font-medium transition-colors",
+          tile
+            ? "h-16 flex-col justify-center gap-1.5 rounded-lg"
+            : "h-[1.875rem] gap-2.5 rounded-md px-2 group-hover/nav:pr-8 group-focus-within/nav:pr-8",
+          active ? "border-border bg-card font-semibold text-foreground shadow-xs"
+            : cn("text-muted-foreground hover:bg-secondary hover:text-foreground", tile ? "border-border/70" : "border-transparent"),
+        )}>
+        <span className={cn("flex shrink-0 items-center justify-center", tile ? "size-5 [&_svg]:size-5" : "size-4")}>{glyph}</span>
+        <span className={tile ? "max-w-full truncate px-1" : "min-w-0 flex-1 truncate"}>{label}</span>
+      </Link>
+      {item.path !== DASHBOARD_PATH && <Button variant="ghost" size="icon-sm"
+        className={cn("pointer-events-none absolute right-0.5 size-6 opacity-0 disabled:opacity-0 group-hover/nav:disabled:opacity-50 group-hover/nav:pointer-events-auto group-hover/nav:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 lg:size-6",
+          tile ? "top-0.5" : "top-1/2 -translate-y-1/2")}
+        disabled={!pinned && pinLimitReached}
+        aria-label={`${pinned ? t("Unpin page") : t("Pin page")} · ${label}`}
+        onClick={() => onTogglePin(item.path)}>
+        <Bookmark weight={pinned ? "fill" : "regular"} />
+      </Button>}
+    </div>
   );
 });
 
@@ -147,7 +181,11 @@ const NavGroupSection = memo(function NavGroupSection({
   onToggle,
   macroActive,
   macroKeys,
+  onTogglePin,
+  pinLimitReached,
 }: {
+  onTogglePin: (path: string) => void;
+  pinLimitReached: boolean;
   group: NavGroup;
   pathname: string;
   closed: boolean;
@@ -184,6 +222,8 @@ const NavGroupSection = memo(function NavGroupSection({
       <div id={listId} className="flex flex-col gap-px">
         {items.map((item) => (
           <NavLinkItem
+            onTogglePin={onTogglePin}
+            pinLimitReached={pinLimitReached}
             key={item.path}
             item={item}
             active={isNavItemActive(pathname, item)}
@@ -210,6 +250,35 @@ const Layout = ({ children }: LayoutProps) => {
   // Collapsed, the sidebar is hidden altogether, not folded to icons.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(getInitialSidebarCollapsed);
   const [closedGroups, setClosedGroups] = useState(readClosedGroups);
+
+  const [sidebarWidth, setSidebarWidth] = useState(() => clampWidth(Number(localStorage.getItem(widthKey)) || 240));
+  const [resizing, setResizing] = useState(false);
+  const [pins, setPins] = useState(readPins);
+  const currentPage = pages.find(page => page.path === location.pathname);
+  const detailPage = pages.find(page => isNavItemActive(location.pathname, page));
+  const dragPath = useRef<string | null>(null);
+  const contextualItem = !currentPage && detailPage ? { ...detailPage, path: location.pathname, label: `${t(detailPage.label)} · ${location.pathname.split("/").pop()}` } : null;
+  const togglePin = useCallback((path: string) => setPins(current => {
+    if (path === DASHBOARD_PATH) return current;
+    if (current.includes(path)) return current.filter(pin => pin !== path);
+    return current.length < maxPins ? [...current, path] : current;
+  }), []);
+  useEffect(() => {
+    localStorage.setItem(widthKey, String(sidebarWidth));
+  }, [sidebarWidth]);
+  useEffect(() => {
+    // Record-specific routes belong only to the current unlocked session.
+    localStorage.setItem(pinsKey, JSON.stringify(pins.filter(path => pages.some(page => page.path === path))));
+  }, [pins]);
+  const [previewPins, setPreviewPins] = useState<string[] | null>(null);
+  const orderedPins = pins.length === 3 ? [DASHBOARD_PATH, ...pins.filter(path => path !== DASHBOARD_PATH)] : pins;
+  const visiblePins = previewPins ?? orderedPins;
+  function reordered(path: string, target: string) {
+    if (path === target || (pins.length === 3 && [path, target].includes(DASHBOARD_PATH))) return visiblePins;
+    const next = [...visiblePins];
+    next.splice(visiblePins.indexOf(target), 0, ...next.splice(visiblePins.indexOf(path), 1));
+    return next;
+  }
 
   const toggleGroup = useCallback((id: string) => {
     setClosedGroups((current) => {
@@ -262,6 +331,23 @@ const Layout = ({ children }: LayoutProps) => {
   useEffect(() => {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, sidebarCollapsed ? "1" : "0");
   }, [sidebarCollapsed]);
+
+  // The bell's panel, the notification center. Closing it gives focus back to
+  // the bell when focus was inside it. While it is open the root carries
+  // data-notifications-open, so the page (on a wide window) and the toasts make room.
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const bellRef = useRef<HTMLButtonElement>(null);
+  const centerRef = useRef<HTMLElement>(null);
+  const toggleNotifications = useCallback(() => setNotificationsOpen((current) => !current), []);
+  const closeNotifications = useCallback(() => {
+    setNotificationsOpen(false);
+    if (centerRef.current?.contains(document.activeElement)) bellRef.current?.focus();
+  }, []);
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-notifications-open", notificationsOpen);
+    return () => document.documentElement.removeAttribute("data-notifications-open");
+  }, [notificationsOpen]);
+  useAttentionSync();
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -467,7 +553,14 @@ const Layout = ({ children }: LayoutProps) => {
   return (
     <div
       className="h-dvh overflow-hidden text-foreground"
-      style={{ "--shell-sidebar-w": sidebarCollapsed ? "var(--panel-inset)" : "var(--sidebar-w)" } as CSSProperties}
+      style={
+        {
+          "--sidebar-w": `min(${sidebarWidth}px, 36vw)`,
+          "--shell-sidebar-w": sidebarCollapsed ? "var(--panel-inset)" : "var(--sidebar-w)",
+          // What sits right of the bell: the bar's padding, or the window buttons (four at 2.875rem).
+          "--bell-end": ownWindowControls ? "11.5rem" : "0.5rem",
+        } as CSSProperties
+      }
     >
       <a
         href="#main"
@@ -483,14 +576,28 @@ const Layout = ({ children }: LayoutProps) => {
           window; its controls take their own clicks. */}
       <div
         data-topbar
-        className="korvin-drag fixed inset-x-0 top-0 z-40 grid h-[var(--titlebar-h)] grid-cols-[1fr_minmax(12rem,32rem)_1fr] items-center gap-3"
+        className="korvin-drag fixed inset-x-0 top-0 z-40 grid h-[var(--titlebar-h)] grid-cols-[1fr_minmax(12rem,min(32rem,calc(100vw-2*(var(--sidebar-w)+3rem))))_1fr] items-center gap-3"
       >
-        <div className={cn("flex min-w-0 items-center gap-1.5 pl-2", trafficLights && "pl-[5.25rem]")}>
+        <div className="flex min-w-0 items-center">
+          {/* The bar's left part is the sidebar's top: as wide as the sidebar while it shows, so the
+              divider and then the toggle sit just past its edge. */}
+          <div
+            className={cn(
+              "flex shrink-0 items-center pl-2",
+              trafficLights && "pl-[5.25rem]",
+              sidebarCollapsed ? "pr-1" : "w-[var(--sidebar-w)]",
+            )}
+          >
+            {/* Named by the logo's own text alternative. */}
+            <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm px-1">
+              <BrandLogo className="h-5" />
+            </Link>
+          </div>
           <Button
             variant="ghost"
             size="icon"
             data-sidebar-toggle
-            className="shrink-0 text-muted-foreground hover:text-foreground"
+            className={cn("shrink-0 text-muted-foreground hover:text-foreground", !sidebarCollapsed && "ml-1.5")}
             onClick={toggleSidebar}
             aria-expanded={!sidebarCollapsed}
             aria-controls="korvin-sidebar"
@@ -502,10 +609,6 @@ const Layout = ({ children }: LayoutProps) => {
               <PanelLeftClose aria-hidden="true" className="size-4 shrink-0" />
             )}
           </Button>
-          {/* Named by the logo's own text alternative. */}
-          <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm px-1">
-            <BrandLogo className="h-5" />
-          </Link>
         </div>
 
         <Button
@@ -524,14 +627,16 @@ const Layout = ({ children }: LayoutProps) => {
         </Button>
 
         <div className={cn("flex min-w-0 items-center justify-end self-stretch", !ownWindowControls && "pr-2")}>
+          <NotificationBell ref={bellRef} open={notificationsOpen} onClick={toggleNotifications} />
           <WindowControls />
         </div>
 
-        {/* A short hairline under the bar's left part, over the sidebar; it goes with the sidebar. */}
+        {/* A short upright hairline where the sidebar ends: the bar's left part reads as the sidebar's
+            top, and the line goes with the sidebar. */}
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute bottom-0 left-4 h-px w-[calc(var(--sidebar-w)-2rem)] bg-border transition-opacity duration-slow ease-korvin-in-out",
+            "pointer-events-none absolute left-[calc(var(--sidebar-w)-1px)] top-1/2 h-5 w-px -translate-y-1/2 bg-border-strong transition-opacity duration-slow ease-korvin-in-out",
             sidebarCollapsed && "opacity-0",
           )}
         />
@@ -544,21 +649,87 @@ const Layout = ({ children }: LayoutProps) => {
         data-desktop-sidebar
         data-state={sidebarCollapsed ? "closed" : "open"}
         className={cn(
-          "fixed bottom-0 left-0 top-[var(--titlebar-h)] z-30 flex w-[var(--sidebar-w)] flex-col pt-1.5 transition-[transform,visibility] duration-slow ease-korvin-in-out",
+          "fixed bottom-0 left-0 top-[var(--titlebar-h)] z-30 flex w-[var(--sidebar-w)] flex-col transition-[transform,visibility] duration-slow ease-korvin-in-out",
           sidebarCollapsed && "invisible -translate-x-full",
         )}
       >
+        <div role="separator" aria-label={t("Sidebar width")} aria-orientation="vertical" aria-valuenow={sidebarWidth}
+          aria-valuemin={minWidth} aria-valuemax={maxWidth} tabIndex={0}
+          className="group/grip absolute inset-y-0 right-0 z-10 flex w-3 translate-x-1/2 cursor-col-resize touch-none items-center justify-center"
+          onPointerDown={event => {
+            if (event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setResizing(true);
+          }}
+          onPointerMove={event => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) setSidebarWidth(clampWidth(event.clientX));
+          }}
+          onLostPointerCapture={() => setResizing(false)}
+          onKeyDown={event => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+            event.preventDefault();
+            setSidebarWidth(width => event.key === "Home" ? minWidth : event.key === "End" ? maxWidth : clampWidth(width + (event.key === "ArrowRight" ? 8 : -8)));
+          }}
+        >
+          <div aria-hidden className={cn(
+            "flex h-10 w-3 flex-col items-center justify-center gap-1 rounded-full bg-secondary text-muted-foreground transition-[opacity,transform,color,background-color] duration-fast motion-reduce:transition-none",
+            resizing ? "scale-95 bg-primary text-primary-foreground opacity-100" :
+              "opacity-0 group-hover/grip:opacity-100 group-focus-visible/grip:opacity-100 hover:scale-110 hover:bg-accent hover:text-primary",
+          )}>
+            {[0, 1, 2].map(dot => <span key={dot} className="size-0.5 rounded-full bg-current" />)}
+          </div>
+        </div>
         <nav ref={navRef} aria-label={t("Main navigation")} className="min-h-0 flex-1" onKeyDown={moveNavFocus}>
           <VerticalScrollFades className="h-full" viewportClassName="h-full">
-            {/* pt-1: the first link's ring clears the scroller's top edge. */}
-            <div className="flex flex-col gap-1.5 px-2 pb-3 pt-1">
-              {NAV_GROUPS.map((group) => (
+            <div className="flex flex-col gap-1.5 px-2 pb-3">
+              {pins.length > 0 && <section aria-label={t("Pinned pages")} className="grid gap-1"
+                style={{ gridTemplateColumns: `repeat(${Math.min(2, pins.length)}, minmax(0, 1fr))` }}>
+                {visiblePins.map((path, index) => {
+                  const parent = pages.find(page => isNavItemActive(path, page));
+                  const item = pages.find(page => page.path === path) ?? {
+                    path, label: `${parent ? t(parent.label) : ""} · ${path.split("/").pop()}`, icon: parent?.icon ?? Bookmark,
+                  };
+                  return <div key={path} draggable={pins.length > 1 && !(pins.length === 3 && path === DASHBOARD_PATH)}
+                    className={cn("min-w-0", pins.length === 3 && path === DASHBOARD_PATH ? "col-span-2" : "cursor-grab active:cursor-grabbing")}
+                    onDragStart={event => {
+                      dragPath.current = path;
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("application/x-korvin-pin", "move");
+                    }}
+                    onDragOver={event => {
+                      if (!dragPath.current) return;
+                      event.preventDefault();
+                      if (dragPath.current !== path) setPreviewPins(reordered(dragPath.current, path));
+                    }}
+                    onDrop={event => {
+                      event.preventDefault();
+                      if (dragPath.current && previewPins) setPins(previewPins);
+                      setPreviewPins(null);
+                      dragPath.current = null;
+                    }}
+                    onDragEnd={() => { dragPath.current = null; setPreviewPins(null); }}
+                    onKeyDown={event => {
+                      if (!event.altKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+                      event.preventDefault();
+                      const target = visiblePins[index + (event.key === "ArrowLeft" ? -1 : 1)];
+                      if (target) setPins(reordered(path, target));
+                    }}>
+                    <NavLinkItem item={item} pinned pinLimitReached={false} onTogglePin={togglePin}
+                      active={isNavItemActive(location.pathname, item)} macroKey={macroActive ? navMacro.keys.get(path) ?? null : null} />
+                  </div>;
+                })}
+              </section>}
+              {contextualItem && !pins.includes(contextualItem.path) && <NavLinkItem item={contextualItem} active
+                macroKey={null} onTogglePin={togglePin} pinLimitReached={pins.length >= maxPins} />}
+              {NAV_GROUPS.map(group => ({ ...group, items: group.items.filter(item => !pins.includes(item.path)) })).filter(group => group.items.length).map((group) => (
                 <NavGroupSection
                   key={group.id}
                   group={group}
                   pathname={location.pathname}
                   closed={closedGroups.includes(group.id)}
                   onToggle={toggleGroup}
+                  onTogglePin={togglePin}
+                  pinLimitReached={pins.length >= maxPins}
                   macroActive={macroActive}
                   macroKeys={navMacro.keys}
                 />
@@ -567,7 +738,7 @@ const Layout = ({ children }: LayoutProps) => {
           </VerticalScrollFades>
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1 p-2">
+        <div className="flex shrink-0 items-center gap-0.5 p-2 [&>button]:size-[1.875rem] [&>button]:shrink-0 [&>button]:text-muted-foreground">
           <SidebarUserPopup />
           {desktop ? (
             <Button
@@ -585,7 +756,7 @@ const Layout = ({ children }: LayoutProps) => {
       </aside>
 
       {/* ── The page panel: its own scroll container ───────────────────── */}
-      <div className="h-full pb-[var(--panel-inset)] pl-[var(--shell-sidebar-w)] pt-[var(--titlebar-h)] pr-[var(--panel-inset)] transition-[padding] duration-slow ease-korvin-in-out">
+      <div style={resizing ? { transition: "none" } : undefined} className="korvin-shell-frame h-full pb-[var(--panel-inset)] pl-[var(--shell-sidebar-w)] pt-[var(--titlebar-h)] transition-[padding] duration-slow ease-korvin-in-out">
         <div
           ref={panelRef}
           data-shell-scroll
@@ -618,6 +789,8 @@ const Layout = ({ children }: LayoutProps) => {
           </main>
         </div>
       </div>
+
+      <NotificationCenter ref={centerRef} open={notificationsOpen} onClose={closeNotifications} />
 
       <CommandPalette open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} />
     </div>

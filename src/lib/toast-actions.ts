@@ -31,7 +31,8 @@ export const toastLinks = {
   vehicleTab: (tab: keyof typeof VEHICLE_TABS) => link(VEHICLE_TABS[tab], `/operations/vehicles?tab=${tab}`),
   /** A deletion or change can be reversed from History. */
   history: () => link("Open History", "/operations/history"),
-  settings: () => link("Open settings", "/settings/organization"),
+  /** Settings with About open: the version, the last update check and Restart to update. */
+  about: () => link("About LM Korvin", "/settings/organization?about"),
 };
 
 const VEHICLE_TABS = {

@@ -4,6 +4,7 @@
 // dialog that creates it, and never again.
 import { useEffect, useState } from "react";
 
+import agentSkill from "../../../skills/lm-korvin/SKILL.md?raw";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
   const { toast } = useToast();
   const [connector, setConnector] = useState<LocalConnectorState>();
   const [saving, setSaving] = useState(false);
+  const [setup, setSetup] = useState(false);
   const [creating, setCreating] = useState(false);
   // Revoking cuts an agent off at once: it is confirmed first.
   const [revoking, setRevoking] = useState<AgentGrant | null>(null);
@@ -72,7 +74,7 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
         "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.",
       )}
       actions={
-        <Button variant="outline" size="settings-action" onClick={() => setCreating(true)}>
+        <Button variant="outline" size="settings-action" onClick={() => { setSetup(false); setCreating(true); }}>
           <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Create agent grant")} showLabelOnMobile />
         </Button>
       }
@@ -94,6 +96,10 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
             disabled={!connector?.supported || saving}
             onCheckedChange={(on) => void turn(on)}
           />
+        </SettingsRow>
+        <SettingsRow title={t("MCP server setup")} description={t("Connect an agent using a private stdio configuration.")}>
+          <Button variant="outline" size="settings-inline" disabled={!connector?.supported || !connector.bridgePath || saving}
+            onClick={() => { setSetup(true); setCreating(true); }}>{t("Set up MCP")}</Button>
         </SettingsRow>
         {(grants ?? []).map((grant) => (
           <SettingsRow
@@ -133,13 +139,13 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
 
       {/* Mounted only while open, so the token leaves the screen with the dialog. */}
       <Dialog open={creating} onOpenChange={(open) => !open && setCreating(false)}>
-        {creating ? <CreateGrantDialog api={api} onClose={() => setCreating(false)} /> : null}
+        {creating ? <CreateGrantDialog api={api} setup={setup ? connector : undefined} onEnabled={() => setConnector(current => current && { ...current, on: true })} onClose={() => setCreating(false)} /> : null}
       </Dialog>
     </SettingsSection>
   );
 }
 
-function CreateGrantDialog({ api, onClose }: { api: KorvinDesktop; onClose: () => void }) {
+function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KorvinDesktop; setup?: LocalConnectorState; onEnabled: () => void; onClose: () => void }) {
   const { toast } = useToast();
   const [agentName, setAgentName] = useState("");
   const [token, setToken] = useState<string | null>(null);
@@ -148,6 +154,11 @@ function CreateGrantDialog({ api, onClose }: { api: KorvinDesktop; onClose: () =
   const create = async () => {
     setBusy(true);
     try {
+      if (setup && !setup.on) {
+        const reply = await api.setLocalConnector(true);
+        if (reply.status !== 200) throw new Error(desktopErrorText(reply.body));
+        onEnabled();
+      }
       setToken((await createAgentGrant(agentName.trim())).token);
     } catch (error) {
       toast({ title: t("Couldn't create the agent grant"), description: errorText(error), variant: "destructive" });
@@ -156,7 +167,18 @@ function CreateGrantDialog({ api, onClose }: { api: KorvinDesktop; onClose: () =
     }
   };
 
+  const copy = async (value: string) => {
+    try {
+      await api.copyText(value);
+      toast({ title: t("Copied") });
+    } catch (error) {
+      toast({ title: t("Copy failed"), description: errorText(error), variant: "destructive" });
+    }
+  };
+
   if (token) {
+    const env = { LMK_GRANT: token, ...(setup?.connectorDir ? { LMK_CONNECTOR_DIR: setup.connectorDir } : {}) };
+    const config = JSON.stringify({ mcpServers: { "lm-korvin": { command: setup?.bridgePath, args: [], env } } }, null, 2);
     return (
       <FormDialogShell
         title={t("The agent's token")}
@@ -166,8 +188,17 @@ function CreateGrantDialog({ api, onClose }: { api: KorvinDesktop; onClose: () =
         <p aria-label={t("Token")} className="korvin-secret-text text-sm">
           {token}
         </p>
+        {setup && <div className="space-y-3">
+          <p className="text-sm">{t("Merge the server entry into your MCP client’s private settings and reload the client. For a form-based client, select stdio and enter the command and environment shown below. Keep LM Korvin open and unlocked.")}</p>
+          <pre className="overflow-auto whitespace-pre-wrap break-all rounded-md bg-secondary p-3 text-xs">{config}</pre>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => void copy(config)}>{t("Copy MCP configuration")}</Button>
+            <Button variant="outline" onClick={() => void copy(agentSkill)}>{t("Copy agent skill")}</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">{t("To install the optional skill, save the copied text as lm-korvin/SKILL.md in your agent’s skills directory. Test the connection by asking the agent to search the catalog.")}</p>
+        </div>}
         <FormDialogFooter>
-          <Button variant="outline" onClick={() => void api.copyText(token)}>
+          <Button variant="outline" onClick={() => void copy(token)}>
             <Copy className="h-4 w-4" />
             {t("Copy token")}
           </Button>
@@ -181,13 +212,14 @@ function CreateGrantDialog({ api, onClose }: { api: KorvinDesktop; onClose: () =
   }
 
   return (
-    <FormDialogShell title={t("Create agent grant")} contentClassName="sm:max-w-md">
+    <FormDialogShell title={setup ? t("Set up MCP") : t("Create agent grant")} contentClassName="sm:max-w-md">
       <div className="space-y-4">
         <p className="text-sm font-medium text-destructive">
           {t(
             "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog and stock levels.",
           )}
         </p>
+        {setup && !setup.on && <p className="text-sm">{t("Creating this grant also turns on the local connector.")}</p>}
         <Field>
           <FieldLabel htmlFor="agent-name">{t("Agent name")}</FieldLabel>
           <Input id="agent-name" autoComplete="off" maxLength={100} value={agentName} onChange={(event) => setAgentName(event.target.value)} />

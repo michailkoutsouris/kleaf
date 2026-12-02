@@ -1,5 +1,4 @@
 import * as React from "react";
-import { SpinnerGapIcon } from "@phosphor-icons/react/dist/csr/SpinnerGap";
 
 import { cn } from "@/lib/utils";
 
@@ -18,20 +17,60 @@ const removeLegacySpinClass = (className?: string) =>
  * `animate-spin` on the wrapper is stripped to avoid a double-speed spin.
  */
 const LoadingSpinner = React.forwardRef<HTMLSpanElement, LoadingSpinnerProps>(
-  ({ className, ...props }, ref) => (
-    <span
-      ref={ref}
-      data-loading-spinner
-      aria-hidden={props["aria-label"] ? undefined : true}
-      className={cn(
-        "inline-flex size-4 shrink-0 items-center justify-center text-current",
-        removeLegacySpinClass(className),
-      )}
-      {...props}
-    >
-      <SpinnerGapIcon className="size-full motion-safe:animate-spin" />
-    </span>
-  ),
+  ({ className, ...props }, ref) => {
+    const id = React.useId();
+    const leadingGradientId = id + "-leading";
+    const trailingGradientId = id + "-trailing";
+    return (
+      <span
+        ref={ref}
+        data-loading-spinner
+        aria-hidden={props["aria-label"] ? undefined : true}
+        className={cn(
+          "inline-flex size-4 shrink-0 items-center justify-center text-current",
+          removeLegacySpinClass(className),
+        )}
+        {...props}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-full motion-safe:animate-spin">
+          <defs>
+            <linearGradient
+              id={leadingGradientId}
+              x1="50%"
+              x2="50%"
+              y1="5.271%"
+              y2="91.793%"
+            >
+              <stop offset="0%" stopColor="currentColor" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0.55" />
+            </linearGradient>
+            <linearGradient
+              id={trailingGradientId}
+              x1="50%"
+              x2="50%"
+              y1="15.24%"
+              y2="87.15%"
+            >
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0.55" />
+            </linearGradient>
+          </defs>
+          <g fill="none">
+            <path
+              d="M8.749.021a1.5 1.5 0 0 1 .497 2.958A7.5 7.5 0 0 0 3 10.375a7.5 7.5 0 0 0 7.5 7.5v3c-5.799 0-10.5-4.7-10.5-10.5C0 5.23 3.726.865 8.749.021"
+              fill={`url(#${leadingGradientId})`}
+              transform="translate(1.5 1.625)"
+            />
+            <path
+              d="M15.392 2.673a1.5 1.5 0 0 1 2.119-.115A10.48 10.48 0 0 1 21 10.375c0 5.8-4.701 10.5-10.5 10.5v-3a7.5 7.5 0 0 0 5.007-13.084a1.5 1.5 0 0 1-.115-2.118"
+              fill={`url(#${trailingGradientId})`}
+              transform="translate(1.5 1.625)"
+            />
+          </g>
+        </svg>
+      </span>
+    );
+  },
 );
 
 LoadingSpinner.displayName = "LoadingSpinner";

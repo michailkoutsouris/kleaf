@@ -45,18 +45,24 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   expect(info.resizable).toBe(true);
 
   // The gate's logo bar is the title bar of a locked window.
-  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
   expect(await appRegion(page, ".korvin-gate-bar")).toBe("drag");
+
+  // Resize the native window itself, including its draggable title bar.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(600, 360));
+  await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([600, 360]);
+  const actions = page.locator(".korvin-gate-bar .korvin-gate-ways button");
+  await expect(actions).toHaveCount(3);
+  for (const action of await actions.all()) await expect(action).toBeInViewport();
+  await app.evaluate(({ BrowserWindow }, bounds) => BrowserWindow.getAllWindows()[0].setBounds(bounds), info.window);
 
   await createBusinessFile(app, page, join(space.dir, "Frameless.korvin"));
   expect(await appRegion(page, "header")).toBe("drag");
   expect(await appRegion(page, "[data-topbar]")).toBe("drag");
   // The top bar's controls take their own clicks: the sidebar toggle, the search and the bell.
-  for (const control of ["[data-sidebar-toggle]", "[data-command-center]"]) {
+  for (const control of ["[data-sidebar-toggle]", "[data-command-center]", "[data-notification-bell]"]) {
     expect(await appRegion(page, `[data-topbar] ${control}`)).toBe("no-drag");
   }
-  // The window never gets narrower or shorter than the shell with its sidebar open needs.
-  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getMinimumSize())).toEqual([1024, 680]);
 
   // Hidden, the sidebar leaves nothing behind; the toggle stays in the top bar, focused, and shows it again.
   const toggle = page.locator("[data-topbar] [data-sidebar-toggle]");
@@ -78,6 +84,14 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // The notification center lies over the page head below 1360px: it takes its own clicks too.
+  const bell = page.locator("[data-topbar] [data-notification-bell]");
+  await bell.click();
+  await expect(page.locator("#korvin-notifications")).toBeVisible();
+  expect(await appRegion(page, ".korvin-notifications")).toBe("no-drag");
+  await bell.click();
+  await expect(bell).toHaveAttribute("aria-expanded", "false");
 
   if (process.platform === "darwin") {
     // macOS draws the window buttons (its traffic lights) and keeps the menu bar.
@@ -103,7 +117,7 @@ test("the window's own buttons minimise, maximise, restore and close the window,
   expect((await windowInfo(running)).content).toEqual((await windowInfo(running)).window);
 
   // On the gate, before any business file is open.
-  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
   await page.getByRole("button", { name: "Maximize" }).click();
   await expect.poll(async () => (await windowInfo(running)).maximized).toBe(true);
   await page.getByRole("button", { name: "Restore", exact: true }).click();

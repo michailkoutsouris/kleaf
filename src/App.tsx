@@ -329,20 +329,20 @@ const App = () => (
     <IconContext.Provider value={{ weight: "bold" }}>
       <TooltipProvider>
         <TooltipLayer />
-        <BusinessFileGate>
-          {desktop ? <UpdateReadyNotice api={desktop} /> : null}
-          <BrowserRouter
-            future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-          >
-            {/* Inside the gate and the router: toast actions navigate, and locking clears them. */}
-            <Toaster />
-            <UniversalLoaderProvider>
-              <UserPreferencesSyncProvider>
+        <UserPreferencesSyncProvider>
+          <BusinessFileGate>
+            {desktop ? <UpdateReadyNotice api={desktop} /> : null}
+            <BrowserRouter
+              future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+            >
+              {/* Inside the gate and the router: toast actions navigate, and locking clears them. */}
+              <Toaster />
+              <UniversalLoaderProvider>
                 <PreferenceAwareAppShell />
-              </UserPreferencesSyncProvider>
-            </UniversalLoaderProvider>
-          </BrowserRouter>
-        </BusinessFileGate>
+              </UniversalLoaderProvider>
+            </BrowserRouter>
+          </BusinessFileGate>
+        </UserPreferencesSyncProvider>
       </TooltipProvider>
     </IconContext.Provider>
   </QueryClientProvider>

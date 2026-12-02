@@ -7,13 +7,16 @@ import { cn } from "@/lib/utils";
  * filled. The filled share grows as they go, so the end is always in sight.
  * The text carries the meaning; the bars are decoration.
  */
-function StepProgress({ step, total, className }: { step: number; total: number; className?: string }) {
+function StepProgress({ step, total, action, className }: { step: number; total: number; action?: React.ReactNode; className?: string }) {
   const label = t("Step {{step}} of {{total}}").replace("{{step}}", String(step)).replace("{{total}}", String(total));
   return (
     <div className={cn("space-y-2", className)}>
-      <p className="text-xs font-medium text-muted-foreground" aria-current="step">
-        {label}
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-muted-foreground" aria-current="step">
+          {label}
+        </p>
+        {action}
+      </div>
       <div className="flex gap-1" aria-hidden="true">
         {Array.from({ length: total }, (_, index) => (
           <span

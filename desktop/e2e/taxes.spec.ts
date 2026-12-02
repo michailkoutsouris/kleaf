@@ -32,7 +32,7 @@ test("the owner renames a seeded tax code in Settings, and a sale line shows its
   });
 
   // The Greek preset's codes, renamed in Settings.
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-documents");
   const codes = page.getByRole("region", { name: "Tax codes" });
   await expect(codes.getByText("VAT 24%", { exact: true })).toBeVisible();
   await codes.getByRole("button", { name: "Edit VAT 6%" }).click();

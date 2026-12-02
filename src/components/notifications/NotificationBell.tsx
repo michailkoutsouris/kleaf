@@ -6,6 +6,7 @@ import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { cn } from "@/lib/utils";
 
 /**
  * The top bar's bell: it opens the notification center and shows how many
@@ -25,9 +26,14 @@ export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; o
         variant="ghost"
         size="icon"
         data-notification-bell
-        className="relative shrink-0 text-muted-foreground hover:text-foreground aria-expanded:bg-secondary aria-expanded:text-foreground"
+        // With a count the button widens to hold it beside the bell, so the badge never covers the glyph.
+        className={cn(
+          "shrink-0 text-muted-foreground hover:text-foreground aria-expanded:bg-secondary aria-expanded:text-foreground",
+          unread > 0 && "w-auto gap-1.5 px-2",
+        )}
         aria-label={label}
         aria-expanded={open}
+        aria-controls="korvin-notifications"
         tooltip={t("Notifications")}
         onClick={onClick}
       >
@@ -35,7 +41,7 @@ export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; o
         {unread > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute right-0 top-0.5 flex h-4 min-w-4 ring-2 ring-background items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold leading-none tabular-nums text-primary-foreground"
+            className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold leading-none tabular-nums text-primary-foreground"
           >
             {unread > 99 ? "99+" : countLabel}
           </span>

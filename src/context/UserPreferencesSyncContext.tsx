@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -99,6 +100,14 @@ export function UserPreferencesSyncProvider({
 }) {
   const [snapshot, setSnapshot] = useState<UserPreferenceValues>(readInitialPreferences);
   const snapshotRef = useRef(snapshot);
+
+  useEffect(() => {
+    if (snapshot.theme !== "system") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => document.documentElement.classList.toggle("dark", media.matches);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, [snapshot.theme]);
 
   const commitPreferencePatch = useCallback(
     async (

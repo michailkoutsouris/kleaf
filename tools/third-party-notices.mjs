@@ -217,6 +217,11 @@ the shadcn/ui command line (https://ui.shadcn.com), under the MIT License:
 
 ${fence(standardText("MIT").replace("<year> <copyright holders>", "2023 shadcn"))}
 
+The Fade Arc in the startup screen and shared loading indicator comes from
+Loading UI (https://www.loading-ui.com/docs/components/fade-arc).
+
+${fence(standardText("MIT").replace("<year> <copyright holders>", "2026 Bartosz Zagrodzki"))}
+
 ## Electron
 
 The desktop app runs on Electron ${electron.version} (${electron.licence}). Chromium's

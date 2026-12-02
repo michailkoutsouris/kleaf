@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -93,14 +93,27 @@ describe("Business country", () => {
 });
 
 describe("Settings sections bar", () => {
-  it("marks the one group in view", () => {
+  it("switches the active settings panel", async () => {
     render(
       <MemoryRouter>
         <OrganizationSettings />
       </MemoryRouter>,
     );
-    const bar = screen.getByRole("navigation", { name: "Settings sections" });
-    const current = [...bar.querySelectorAll("button")].filter((button) => button.getAttribute("aria-current") === "true");
-    expect(current).toHaveLength(1);
+    const bar = screen.getByRole("tablist", { name: "Settings sections" });
+    await userEvent.click(within(bar).getByRole("tab", { name: "Documents and taxes" }));
+    expect(within(bar).getByRole("tab", { name: "Documents and taxes" })).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+describe("About from a link", () => {
+  it("opens About over Settings for ?about (the update alert's way to Restart to update), and closes it off the link", async () => {
+    render(
+      <MemoryRouter initialEntries={["/settings/organization?about"]}>
+        <OrganizationSettings />
+      </MemoryRouter>,
+    );
+    const about = screen.getByRole("dialog", { name: "About LM Korvin" });
+    await userEvent.click(within(about).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "About LM Korvin" })).not.toBeInTheDocument();
   });
 });

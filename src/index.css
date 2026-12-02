@@ -30,10 +30,10 @@
     --card-foreground: 0 0% 12%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 12%;
-    --secondary: 0 0% 94%;
+    --secondary: 0 0% 89%;
     --secondary-foreground: 0 0% 21%;
     /* Deep enough that small text keeps AA on the canvas and on a hovered row. */
-    --muted-foreground: 0 0% 42%;
+    --muted-foreground: 0 0% 39%;
 
     /* The one accent: cobalt. A touch deeper than #266df0 so it reads as link
        text on the canvas and under white button text at AA. */
@@ -97,6 +97,11 @@
     --titlebar-h: 3rem;
     --sidebar-w: 15rem;
     --panel-inset: 0.5rem;
+    /* The notification center, open: beside the page panel on a wide window,
+       over it on a narrower one. --notifications-room is what it takes from
+       the right edge while open (toasts move left of it). */
+    --notifications-w: 22rem;
+    --notifications-room: 0px;
     --page-head-h: 5rem;
     --page-strip-h: 3rem;
     /* What the window spends above and below a page's content at rest. */
@@ -120,17 +125,18 @@
     --warning-border: 40 65% 74%;
     --warning-bg: 44 75% 95%;
 
-    /* Toasts: a grey pill inverted from the theme, so it reads over any page.
-       Its status colours are the other theme's (they keep AA on the pill),
-       and its actions are cobalt. */
-    --toast-fill: 0 0% 12%;
-    --toast-text: 0 0% 96%;
-    --toast-muted: 0 0% 72%;
-    --toast-action: 219 78% 70%;
-    --toast-success: 145 42% 52%;
-    --toast-warning: 40 72% 58%;
-    --toast-error: 0 62% 67%;
-    --toast-info: 219 78% 68%;
+    /* Toasts: a card like the app's own (card fill, hairline, soft shadow),
+       status colours from the theme, cobalt actions. */
+    --toast-fill: var(--card);
+    --toast-text: var(--foreground);
+    --toast-muted: var(--muted-foreground);
+    --toast-action: var(--accent);
+    --toast-success: var(--success);
+    --toast-warning: var(--warning);
+    --toast-error: var(--destructive);
+    --toast-info: var(--accent);
+    --toast-edge: var(--border-strong);
+    --toast-shadow: rgb(0 0 0 / 0.09);
   }
 
   .sharp {
@@ -185,14 +191,7 @@
     --warning-border: 40 35% 24%;
     --warning-bg: 40 25% 11%;
 
-    --toast-fill: 0 0% 87%;
-    --toast-text: 0 0% 10%;
-    --toast-muted: 0 0% 30%;
-    --toast-action: 220 80% 40%;
-    --toast-success: 145 52% 27%;
-    --toast-warning: 32 70% 30%;
-    --toast-error: 0 62% 42%;
-    --toast-info: 220 80% 42%;
+    --toast-shadow: rgb(0 0 0 / 0.45);
   }
 
   html,
@@ -354,16 +353,14 @@
 
 @layer components {
   /* ── The gate (setup, unlock, restore) ────────────────────────────────
-     A dark window with the brand in a slim bar and, below it, a landscape
-     photograph in a rounded frame. The screen's title sits on the photograph
-     and its form in one card. The frame is dark in both themes; the card
-     follows the theme through the tokens. See DESIGN.md, "The gate". */
+     Static rounded tiles surround the centered panel in both themes. */
   .korvin-gate {
+    --gate-window-surface: #0d0d0d;
     display: flex;
     min-height: 100vh;
     flex-direction: column;
     padding: 0 0.5rem 0.5rem;
-    background: #0d0d0d;
+    background: var(--gate-window-surface);
     color: #fff;
   }
 
@@ -373,8 +370,8 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
-    /* The gate's own edge padding is 0.5rem; the window controls reach the corner. */
-    margin: 0 -0.5rem;
+    /* The right edge shares the panel inset; the left accommodates native window chrome. */
+    margin-left: -0.5rem;
     padding: 0 0 0 1.25rem;
   }
 
@@ -394,129 +391,172 @@
     isolation: isolate;
   }
 
-  .korvin-gate-photo {
+  .korvin-gate:has([data-backdrop="geometry"]) {
+    --gate-window-surface: hsl(var(--background));
+    --unlock-surface: hsl(var(--card));
+    height: 100dvh;
+    overflow-y: auto;
+    --unlock-grid: hsl(var(--border));
+    --unlock-hatch: hsl(var(--border-strong));
+    color: hsl(var(--foreground));
+  }
+
+  .korvin-unlock-lines {
     position: absolute;
     inset: 0;
-    z-index: -2;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    background: var(--unlock-surface);
+    pointer-events: none;
   }
 
-  /* The shade: an even veil plus a darker pool behind the title and card, so
-     white text keeps AA whatever the photograph does there, and the picture
-     stays bright towards the edges. */
-  .korvin-gate-frame::before {
-    content: "";
+  .korvin-outgoing-pattern {
     position: absolute;
     inset: 0;
-    z-index: -1;
-    background:
-      radial-gradient(
-        ellipse 55% 80% at 50% 38%,
-        rgb(9 9 9 / 0.58),
-        rgb(9 9 9 / 0.14) 70%,
-        transparent
-      ),
-      linear-gradient(
-        180deg,
-        rgb(9 9 9 / 0.42),
-        rgb(9 9 9 / 0.22) 45%,
-        rgb(9 9 9 / 0.5)
-      );
+    overflow: hidden;
+    pointer-events: none;
   }
 
-  /* The heading block (title and intro) starts in the upper part of the
-     frame; the card follows after a clear gap, so the two read as a heading
-     and the thing it heads, not as one stack. */
+
+  .korvin-outgoing-pattern[data-dashboard] {
+    position: fixed;
+    z-index: 145;
+  }
+
+  .korvin-outgoing-pattern canvas {
+    border-radius: var(--radius-xl);
+    animation: korvin-fade-out var(--dur-slow) var(--ease-out) both;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .korvin-gate-content {
+      animation: korvin-gate-content-in calc(var(--dur-med) + var(--dur-fast)) var(--ease-in-out) backwards;
+    }
+  }
+
+  .korvin-gate-frame[data-backdrop="geometry"] {
+    flex: 1 0 auto;
+    container-type: inline-size;
+  }
+
+  .korvin-gate-frame[data-backdrop="geometry"] .korvin-gate-stage {
+    position: relative;
+    padding: 1rem 1rem calc(1rem + var(--titlebar-h) - 0.5rem);
+  }
+
+  /* Reserve the expanded country/currency, passphrase, recovery and restore layouts. */
+  .korvin-gate-frame:is([data-pattern="1"], [data-pattern="2"], [data-pattern="3"], [data-pattern="6"]) {
+    --reserved-rows: 3;
+  }
+
+  @container (max-width: 24rem) {
+    .korvin-gate-frame:is([data-pattern="1"], [data-pattern="2"], [data-pattern="3"], [data-pattern="6"]) .korvin-unlock-panel {
+      --reserved-rows: 4;
+    }
+  }
+
+  @container (max-width: 20rem) {
+    .korvin-gate-frame:is([data-pattern="1"], [data-pattern="2"], [data-pattern="3"], [data-pattern="6"]) .korvin-unlock-panel {
+      --reserved-rows: 5;
+    }
+  }
+
+  .korvin-unlock-panel {
+    --cell: min(13.5rem, clamp(10rem, 27dvh, 13.5rem), calc((100cqw - 2rem) / 2));
+    width: calc(2 * var(--cell));
+    min-height: calc(var(--reserved-rows, 2) * var(--cell));
+    height: calc-size(auto, round(up, size, var(--cell)));
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    padding: clamp(1.25rem, 3.5vw, 2.75rem);
+    border: 1px solid hsl(var(--border));
+    border-radius: 8px;
+    background: var(--gate-window-surface);
+    color: hsl(var(--card-foreground));
+  }
+
+  .korvin-gate-content {
+    flex: 1;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    min-width: 0;
+  }
+
+  .korvin-gate-fields {
+    grid-row: 2;
+    align-self: center;
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .korvin-gate-fields + button { grid-row: 3; }
+  .korvin-gate-fields > *,
+  .korvin-gate-content > *,
+  .korvin-unlock-panel form > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .korvin-unlock-panel button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .korvin-unlock-panel { overflow-wrap: anywhere; }
+  .korvin-unlock-panel form > button[type="submit"] {
+    min-height: var(--control-h);
+    height: auto;
+    padding-block: 0.375rem;
+  }
+  @media (max-width: 420px) {
+    .korvin-gate-bar > img { max-width: 3.5rem; object-fit: contain; }
+  }
+
+  .korvin-unlock-title {
+    margin: 1rem 0 1.5rem;
+    font-size: clamp(1.35rem, 2vw, 1.6rem);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+
   .korvin-gate-stage {
     display: flex;
     width: 100%;
     flex-direction: column;
     align-items: center;
-    gap: clamp(2rem, 5.5vh, 3.25rem);
-    overflow-y: auto;
-    padding: clamp(2rem, 9vh, 6rem) 1.25rem 3rem;
+    justify-content: safe center;
+    gap: clamp(1.25rem, 3vh, 2rem);
+    padding: 2rem 1.25rem;
   }
 
-  .korvin-gate-heading {
-    display: flex;
-    max-width: 34rem;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.875rem;
-    text-align: center;
-  }
-
-  .korvin-gate-title {
-    max-width: 22ch;
-    color: #fff;
-    font-size: clamp(1.75rem, 1.1rem + 1.7vw, 2.5rem);
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-    text-wrap: balance;
-    text-shadow: 0 1px 18px rgb(9 9 9 / 0.45);
-  }
-
-  /* The intro under the title: the only running text on the photograph, over
-     the shade's darkest pool. */
-  .korvin-gate-intro {
-    max-width: 30rem;
-    color: rgb(255 255 255 / 0.92);
-    font-size: 0.9375rem;
-    line-height: 1.5;
-    text-wrap: pretty;
-    text-shadow: 0 1px 12px rgb(9 9 9 / 0.7);
-  }
-
-  .korvin-gate-card {
-    /* Roomier controls than the app's compact default: this is the one form on the screen. */
-    --control-h: 2.5rem;
-    --control-px: 0.75rem;
-    display: flex;
-    width: 100%;
-    max-width: 27rem;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1.5rem;
-  }
-
+  .korvin-gate-tools,
   .korvin-gate-ways {
     display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    margin: 0 -0.5rem -0.5rem;
-    border-top: 1px solid hsl(var(--border));
-    padding: 0.75rem 0 0;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    gap: 0.25rem;
   }
-
-  .korvin-gate-ways > button {
-    --control-h: 2.125rem;
-    justify-content: flex-start;
+  .korvin-gate-tools { margin-left: auto; }
+  .korvin-gate-ways {
+    gap: 0.75rem;
+    font-size: 0.8125rem;
     color: hsl(var(--muted-foreground));
   }
+  .korvin-action-prompt { color: color-mix(in srgb, currentColor 86%, hsl(var(--background))); }
+  .korvin-gate-ways svg { display: none; }
 
-  .korvin-gate-ways > button:hover {
-    color: hsl(var(--foreground));
+  @media (max-width: 90rem) {
+    .korvin-action-prompt { display: none; }
   }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .korvin-gate-photo {
-      animation: korvin-page-fade 700ms var(--ease) both;
-    }
-
-    .korvin-gate-heading,
-    .korvin-gate-card {
-      /* backwards, not both: no transform is left on the card once it has settled. */
-      animation: korvin-fade-up 420ms var(--ease) backwards;
-    }
-
-    .korvin-gate-card {
-      animation-delay: 60ms;
-    }
+  @media (max-width: 64rem) {
+    .korvin-gate-ways { gap: 0; }
+    .korvin-gate-ways button { width: var(--control-h); padding-inline: 0; }
+    .korvin-gate-ways button span { display: none; }
+    .korvin-gate-ways svg { display: block; width: 1rem; height: 1rem; }
   }
-
 
   .korvin-kicker {
     font-size: 0.68rem;
@@ -942,6 +982,50 @@
     margin-inline: auto;
     align-items: center;
     gap: 0.75rem;
+  }
+
+  :root[data-notifications-open] {
+    --notifications-room: calc(var(--notifications-w) + var(--panel-inset));
+  }
+
+  /* ── The notification center (NotificationCenter) ────────────────────
+     A card like the page panel, under the top bar at the window's right.
+     From 1360px it sits beside the page, which narrows to make room (the
+     page frame's right padding, .korvin-shell-frame); below that it lies
+     over the page with the floating shadow. It slides 16px in from the
+     right and fades, on the motion tokens, and is out of the tab order
+     (visibility) once it has gone. */
+  .korvin-shell-frame {
+    padding-right: var(--panel-inset);
+  }
+
+  @media (min-width: 1360px) {
+    .korvin-shell-frame {
+      padding-right: calc(var(--panel-inset) + var(--notifications-room));
+    }
+  }
+
+  .korvin-notifications {
+    transition:
+      transform var(--dur-med) var(--ease-out),
+      opacity var(--dur-med) var(--ease-out);
+  }
+
+  .korvin-notifications[data-state="closed"] {
+    visibility: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(1rem);
+    transition:
+      transform var(--dur-fast) var(--ease-in),
+      opacity var(--dur-fast) var(--ease-in),
+      visibility 0s linear var(--dur-fast);
+  }
+
+  @media (max-width: 1359.98px) {
+    .korvin-notifications {
+      box-shadow: var(--shadow-soft-lg);
+    }
   }
 
   .korvin-page-head[data-stuck] {
@@ -1386,6 +1470,12 @@
 
 }
 
+@keyframes korvin-gate-content-in {
+  0% { opacity: 0; transform: translateY(18px); }
+  20% { opacity: 0.1; }
+  100% { opacity: 1; transform: none; }
+}
+
 @keyframes korvin-page-fade {
   from {
     opacity: 0;
@@ -1696,6 +1786,44 @@ tr[data-row-pending="true"] {
   fill: hsl(var(--toast-fill));
 }
 
+/* The app's card edge and shadow, drawn around the merged shape (a stroke
+   would seam where the pill meets the body). */
+[data-sileo-viewport] [data-sileo-canvas] {
+  filter: drop-shadow(0 0 0.6px hsl(var(--toast-edge))) drop-shadow(0 0 0.4px hsl(var(--toast-edge)))
+    drop-shadow(0 8px 20px var(--toast-shadow));
+}
+
+/* Toasts sit in the page panel's bottom-right corner and rise into place;
+   done, each flies up into the top bar's bell (shrinking toward its top
+   right corner), so the eye follows it to the notification center. Sileo
+   transitions transform and opacity: these set where it starts and ends,
+   and give the flight a plain ease-in instead of Sileo's springy overshoot. */
+[data-sileo-viewport][data-position^="bottom"] [data-sileo-toast] {
+  transform-origin: top right;
+}
+
+[data-sileo-viewport][data-position^="bottom"] [data-sileo-toast]:not([data-ready="true"]) {
+  opacity: 0;
+  transform: translateY(1rem) scale(0.96);
+}
+
+[data-sileo-viewport][data-position^="bottom"] [data-sileo-toast][data-ready="true"][data-exiting="true"] {
+  opacity: 0;
+  transform: translate(calc(var(--panel-inset) + var(--layout-pad) - var(--bell-end, 0.5rem) - 0.5rem), calc(-100dvh + 5rem))
+    scale(0.12);
+  transition:
+    transform 420ms var(--ease-in),
+    opacity 420ms cubic-bezier(0.7, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sileo-viewport][data-position^="bottom"] [data-sileo-toast]:not([data-ready="true"]),
+  [data-sileo-viewport][data-position^="bottom"] [data-sileo-toast][data-ready="true"][data-exiting="true"] {
+    transform: none;
+  }
+}
+
+
 [data-sileo-viewport] [data-sileo-title] {
   max-width: 17.5rem;
   overflow: hidden;
@@ -1736,18 +1864,65 @@ tr[data-row-pending="true"] {
   margin-top: 0;
 }
 
+/* The app's small outline button: card fill, hairline, 6px corners; the
+   first action's text in cobalt, Dismiss a plain ghost. */
 [data-sileo-viewport] .korvin-toast-action {
-  --sileo-btn-color: hsl(var(--toast-action));
-  --sileo-btn-bg: hsl(var(--toast-action) / 0.16);
-  --sileo-btn-bg-hover: hsl(var(--toast-action) / 0.26);
+  --sileo-btn-color: hsl(var(--toast-text));
+  --sileo-btn-bg: hsl(var(--toast-fill));
+  --sileo-btn-bg-hover: hsl(var(--secondary));
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
   margin-top: 0;
+  padding: 0 0.625rem;
+  border: 1px solid hsl(var(--border-strong));
+  border-radius: calc(var(--radius) - 4px);
+  font-size: 0.75rem;
+  font-weight: 500;
   text-decoration: none;
+  box-shadow: var(--shadow-xs, 0 1px 1px rgb(0 0 0 / 0.04));
+}
+
+[data-sileo-viewport] .korvin-toast-action:first-child:not([data-quiet]) {
+  --sileo-btn-color: hsl(var(--toast-action));
 }
 
 [data-sileo-viewport] .korvin-toast-action[data-quiet] {
   --sileo-btn-color: hsl(var(--toast-muted));
-  --sileo-btn-bg: hsl(var(--toast-text) / 0.08);
-  --sileo-btn-bg-hover: hsl(var(--toast-text) / 0.16);
+  --sileo-btn-bg: transparent;
+  --sileo-btn-bg-hover: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-sileo-viewport] .korvin-toast-action[data-quiet]:hover {
+  color: hsl(var(--toast-text));
+}
+
+/* The command palette, opened on the top bar's search (CommandPalette): it
+   grows down out of the field, which stays put, and folds back into it. */
+.korvin-dialog-pop.korvin-palette[data-state="open"] {
+  animation: korvin-palette-in var(--dur-med) var(--ease-out);
+}
+
+.korvin-dialog-pop.korvin-palette[data-state="closed"] {
+  animation: korvin-palette-out var(--dur-fast) var(--ease-in) forwards;
+}
+
+@keyframes korvin-palette-in {
+  from {
+    clip-path: inset(0 0 calc(100% - var(--cc-height)) 0 round 0.5rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0.5rem);
+  }
+}
+
+@keyframes korvin-palette-out {
+  to {
+    opacity: 0;
+    clip-path: inset(0 0 calc(100% - var(--cc-height)) 0 round 0.5rem);
+  }
 }
 
 [data-sileo-viewport] .korvin-toast-action:focus-visible {
@@ -1969,9 +2144,10 @@ a:hover .korvin-animated-plus-mark {
 }
 
 .korvin-cal-month {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
 
 .korvin-cal-nav {
@@ -2042,8 +2218,7 @@ a:hover .korvin-animated-plus-mark {
 .korvin-cal-dropdowns {
   display: flex;
   align-items: center;
-  gap: 0.125rem;
-  margin-left: -0.375rem;
+  gap: 0.25rem;
 }
 
 .korvin-cal-dropdown-root {
@@ -2192,7 +2367,7 @@ a:hover .korvin-animated-plus-mark {
   justify-content: space-between;
   gap: 0.5rem;
   border-top: 1px solid hsl(var(--border));
-  padding: 0.375rem 0.5rem;
+  padding: 0.5rem 0.75rem;
 }
 
 /* ── Calendar (FullCalendar) ─────────────────────────────────────────── *

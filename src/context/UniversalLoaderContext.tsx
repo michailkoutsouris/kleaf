@@ -34,7 +34,7 @@ const UniversalLoaderContext = createContext<UniversalLoaderContextType | undefi
  *
  * Canonical spec (must match the boot loader in index.html):
  *   background: hsl(0 0% 1%)       — .dark --background
- *   spinner:    Phosphor SpinnerGap, hsl(0 0% 72%), h-7 (1.75rem), below logo
+ *   spinner:    Fade Arc, hsl(0 0% 72%), h-7 (1.75rem), below logo
  *   gap:        1.25rem (gap-5)
  *   logo:       h-10 (2.5rem), dark variant, animate-pulse
  */

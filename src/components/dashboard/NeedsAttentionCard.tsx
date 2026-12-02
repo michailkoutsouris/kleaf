@@ -16,61 +16,23 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { formatDate } from "@/lib/formats";
+import { formatAttentionDetail, type AttentionCategory, type AttentionFacts } from "@/lib/attention-detail";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
-type ReminderCategory =
-  | "low_stock"
-  | "receivable"
-  | "bill_due"
-  | "appointment"
-  | "recurring_due"
-  | "expiring_lot"
-  | "follow_up";
-
-interface Reminder {
+interface Reminder extends AttentionFacts {
   id: string;
-  category: ReminderCategory;
+  category: AttentionCategory;
   severity: "info" | "warning";
   title: string;
   detail: string;
   entityId?: string;
-  amount?: number;
-  date?: string;
-  meta?: Record<string, number | string | boolean>;
   /** Where it is resolved (the local service's route; the notification center keeps the same). */
   action: { label: string; to: string };
 }
 
-function formatDetail(r: Reminder, money: (amount: number | undefined) => string): string {
-  switch (r.category) {
-    case "low_stock": {
-      const stock = Number(r.meta?.stock ?? 0);
-      const min = Number(r.meta?.min ?? 0);
-      return stock <= 0
-        ? t("Out of stock")
-        : `${t("Low stock")}: ${stock} (${t("min")} ${min})`;
-    }
-    case "receivable":
-      return `${t("Owes")} ${money(r.amount)}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
-    case "bill_due":
-      return `${t("Unpaid bill")}: ${money(r.amount)}`;
-    case "appointment":
-      return t("Upcoming appointment");
-    case "recurring_due":
-      return `${r.meta?.overdue ? t("Overdue") : t("Due")} ${money(r.amount)}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
-    case "expiring_lot":
-      return `${t("Expiring lot")} · ${r.meta?.lotNumber} (${r.meta?.quantity}) · ${formatDate(r.date)}`;
-    case "follow_up":
-      return `${t("Follow-up due")} · ${formatDate(r.date)}`;
-    default:
-      return r.detail;
-  }
-}
-
-const CATEGORY_META: Record<ReminderCategory, { icon: typeof Package; group: GroupKey }> = {
+const CATEGORY_META: Record<AttentionCategory, { icon: typeof Package; group: GroupKey }> = {
   low_stock: { icon: Package, group: "stock" },
   receivable: { icon: Coins, group: "collect" },
   bill_due: { icon: Coins, group: "pay" },
@@ -182,7 +144,7 @@ export function NeedsAttentionCard() {
                             />
                             <span className="min-w-0 shrink truncate font-medium">{r.title}</span>
                             <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                              {formatDetail(r, formatAmount)}
+                              {formatAttentionDetail(r, formatAmount, r.detail)}
                             </span>
                             <ChevronRight
                               aria-hidden

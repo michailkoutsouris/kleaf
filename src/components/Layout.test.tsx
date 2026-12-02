@@ -22,6 +22,11 @@ vi.mock("@/components/SidebarUserPopup", () => ({
   default: () => <div>Sidebar user</div>,
 }));
 
+const unread = vi.hoisted(() => ({ count: 0 }));
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (name: string) => ({ data: name === "notifications.unreadCount" ? { count: unread.count } : undefined }),
+}));
+
 const renderShell = (path: string, page: React.ReactNode = <div>Page</div>) =>
   render(
     <PageActionsProvider>
@@ -85,7 +90,7 @@ describe("the shell's sidebar", () => {
     const sidebar = container.querySelector("[data-desktop-sidebar]");
     const topBar = container.querySelector<HTMLElement>("[data-topbar]")!;
     // The page head no longer carries a toggle of its own.
-    expect(within(screen.getByRole("banner")).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
 
     const toggle = within(topBar).getByRole("button", { name: "Collapse sidebar" });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -133,6 +138,45 @@ describe("the shell's sidebar", () => {
     expect(search).toHaveTextContent("Ctrl+K");
     expect(search).not.toHaveAttribute("aria-label");
     expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
+  });
+});
+
+describe("the top bar's notification bell", () => {
+  it("names the unread count, shows it as a badge, and reports whether its panel is open", () => {
+    unread.count = 0;
+    const { unmount } = renderShell("/dashboard");
+    const quiet = screen.getByRole("button", { name: "Notifications" });
+    expect(quiet).toHaveAttribute("aria-expanded", "false");
+    expect(quiet).toHaveTextContent("");
+    unmount();
+
+    unread.count = 3;
+    renderShell("/dashboard");
+    const bell = screen.getByRole("button", { name: "Notifications, 3 unread" });
+    expect(bell).toHaveTextContent("3");
+    fireEvent.click(bell);
+    expect(bell).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(bell);
+    expect(bell).toHaveAttribute("aria-expanded", "false");
+    unread.count = 0;
+  });
+
+  it("opens the notification center beside the page: focus goes in, Escape closes it and gives focus back", async () => {
+    renderShell("/dashboard");
+    const bell = screen.getByRole("button", { name: "Notifications" });
+    expect(bell).toHaveAttribute("aria-controls", "korvin-notifications");
+    const center = document.getElementById("korvin-notifications")!;
+    expect(center).toHaveAttribute("data-state", "closed");
+
+    fireEvent.click(bell);
+    expect(center).toHaveAttribute("data-state", "open");
+    expect(center).toHaveFocus();
+    expect(document.documentElement).toHaveAttribute("data-notifications-open");
+
+    fireEvent.keyDown(center, { key: "Escape" });
+    expect(center).toHaveAttribute("data-state", "closed");
+    expect(bell).toHaveFocus();
+    expect(document.documentElement).not.toHaveAttribute("data-notifications-open");
   });
 });
 
