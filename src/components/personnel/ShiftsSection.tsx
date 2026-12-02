@@ -23,6 +23,7 @@ import { SettingsPanel } from "@/components/ui/settings-panel";
 import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -120,7 +121,7 @@ export function ShiftsSection({
         breakMinutes: Number(dialog.breakMinutes) || 0,
         notes: dialog.notes.trim() || undefined,
       });
-      toast({ title: t("Shift saved") });
+      toast({ title: t("Shift saved"), actions: [toastLinks.personnel()] });
       setDialog(null);
     } catch (err) {
       toast({
@@ -138,7 +139,7 @@ export function ShiftsSection({
     setDeleteBusy(true);
     try {
       await deleteShift(deleting.id);
-      toast({ title: t("Shift deleted") });
+      toast({ title: t("Shift deleted"), actions: [toastLinks.history()] });
       setDeleting(null);
     } catch (err) {
       toast({

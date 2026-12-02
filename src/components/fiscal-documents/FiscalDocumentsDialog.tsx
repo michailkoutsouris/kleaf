@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import {
   deleteFiscalDocument,
   FISCAL_DOCUMENT_CHANNELS,
@@ -92,7 +93,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
     setBusy(true);
     try {
       await saveFiscalDocument(editing ? { id: editing.id, expectedVersion: editing.version, ...fields } : { ...fields, ...target });
-      toast({ title: editing ? t("Fiscal document updated") : t("Fiscal document recorded"), description: fields.documentNumber });
+      toast({ title: editing ? t("Fiscal document updated") : t("Fiscal document recorded"), description: fields.documentNumber, actions: [target?.invoiceId ? toastLinks.invoice(target.invoiceId) : toastLinks.sales()] });
       stopEdit();
     } catch (error) {
       toast({
@@ -112,7 +113,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
     try {
       await deleteFiscalDocument(record.id);
       if (editing?.id === record.id) stopEdit();
-      toast({ title: t("Fiscal document deleted"), description: record.documentNumber });
+      toast({ title: t("Fiscal document deleted"), description: record.documentNumber, actions: [toastLinks.history()] });
     } catch (error) {
       toast({
         title: t("Couldn't delete the fiscal document"),

@@ -29,6 +29,7 @@ import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { createCatalogItem, getPersonnel, type Customer, type Personnel } from "@/lib/storage";
@@ -499,6 +500,7 @@ const RepairOrderDialog = ({
       toast({
         title: t("Changes saved"),
         description: t("Your updates have been saved."),
+        actions: [toastLinks.vehicleTab("repair-orders")],
       });
       onSaved?.(saved);
       onClose();

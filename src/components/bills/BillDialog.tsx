@@ -22,6 +22,7 @@ import {
 import { Plus, Save, Wallet, X } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { sanitizeNumber } from "@/lib/sanitize";
@@ -157,6 +158,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       toast({
         title: bill ? t("Bill updated") : t("Bill created"),
         description: t("The bill has been saved successfully."),
+        actions: [toastLinks.expenses()],
       });
       onClose();
     } catch (error) {

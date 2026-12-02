@@ -27,6 +27,7 @@ import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
   convertAppointmentToRepairOrder,
@@ -93,6 +94,7 @@ const AppointmentsTable = ({
       toast({
         title: t("Changes saved"),
         description: t("Your updates have been saved."),
+        actions: [toastLinks.vehicleTab("appointments")],
       });
       onChanged?.();
     } catch (error) {
@@ -114,6 +116,7 @@ const AppointmentsTable = ({
       toast({
         title: t("Converted to Repair Order"),
         description: t("The appointment is now a repair order."),
+        actions: [toastLinks.vehicleTab("repair-orders")],
       });
       onChanged?.();
     } catch (error) {

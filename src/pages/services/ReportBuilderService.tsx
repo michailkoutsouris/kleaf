@@ -71,6 +71,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -466,7 +467,7 @@ export default function ReportBuilderService() {
       setEditingId(savedRec.publicId);
       setReportName(name);
       setSaveOpen(false);
-      toast({ title: t("Report saved"), description: t("Your report is available in the saved list.") });
+      toast({ title: t("Report saved"), description: t("Your report is available in the saved list."), actions: [toastLinks.reports()] });
     } catch (err) {
       toast({ title: t("Couldn't save the report"), description: t(err instanceof Error ? err.message : "Please try again."), variant: "destructive" });
     } finally {

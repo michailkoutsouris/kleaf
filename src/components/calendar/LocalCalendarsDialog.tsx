@@ -11,6 +11,7 @@ import { CalendarGlyph, Edit, Plus, Save, Trash2, X } from "@/components/ui/phos
 import { EmptyState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import {
   CALENDAR_SOURCE_IDS,
   CUSTOM_CALENDAR_COLOR,
@@ -42,7 +43,7 @@ export function LocalCalendarsDialog({
     setIsDeleting(true);
     try {
       await deleteCalendar(deleting.id);
-      toast({ title: t("Calendar deleted"), description: deleting.title });
+      toast({ title: t("Calendar deleted"), description: deleting.title, actions: [toastLinks.history()] });
       setDeleting(null);
     } catch (error) {
       toast({
@@ -162,7 +163,7 @@ function CalendarFormDialog({
         color,
         defaultVisible,
       });
-      toast({ title: t("Calendar saved"), description: saved.title });
+      toast({ title: t("Calendar saved"), description: saved.title, actions: [toastLinks.calendar()] });
       onClose();
     } catch (error) {
       toast({

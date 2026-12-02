@@ -15,6 +15,7 @@ import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import type { Customer } from "@/lib/storage";
@@ -230,6 +231,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       toast({
         title: t("Changes saved"),
         description: t("Your updates have been saved."),
+        actions: [toastLinks.vehicleTab("rentals")],
       });
       onSaved?.(saved);
       onClose();

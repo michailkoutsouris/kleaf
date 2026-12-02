@@ -21,6 +21,7 @@ import {
 import { formatNumber } from "@/lib/formats";
 import { createStockMovement, type InventoryItem } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { Plus, Minus, RotateCcw, Trash2, X, Check } from "@/components/ui/phosphor-icons";
@@ -181,6 +182,7 @@ const StockAdjustmentDialog = ({
       toast({
         title: t("Changes saved"),
         description: `${t("Stock adjusted successfully")}. ${t("New stock")}: ${newStock} ${formatUnitLabel(item.unit)}`,
+        actions: [toastLinks.inventory()],
       });
 
       onUpdate();

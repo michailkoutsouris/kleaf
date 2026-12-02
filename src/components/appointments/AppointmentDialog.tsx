@@ -26,6 +26,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import type { Customer, Personnel, StoreCatalogItem } from "@/lib/storage";
@@ -400,6 +401,7 @@ export default function AppointmentDialog({
         description: appointment
           ? t("The appointment was updated.")
           : t("The appointment was added to the schedule."),
+          actions: [toastLinks.appointments()],
       });
       onSaved?.(saved);
       onClose();

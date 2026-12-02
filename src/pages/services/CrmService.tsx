@@ -82,6 +82,7 @@ import { EntityPicker } from "@/components/vehicles/EntityPicker";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, formatDate, formatNumber } from "@/lib/formats";
 import {
   addLeadActivity,
@@ -546,7 +547,7 @@ export default function CrmService() {
     }
     setBusy(true);
     try {
-      await saveLead({
+      const saved = await saveLead({
         id: form.id,
         version: form.version,
         customerId: form.customerId || null,
@@ -565,6 +566,7 @@ export default function CrmService() {
         description: form.id
           ? t("Your changes to the opportunity were saved.")
           : t("The opportunity was added to the sales pipeline."),
+          actions: [toastLinks.lead(saved.id)],
       });
       setForm(null);
     } catch (err) {
@@ -586,6 +588,7 @@ export default function CrmService() {
         toast({
           title: t("Lead won!"),
           description: `${t("Customer")}: ${result.customerId}`,
+          actions: [toastLinks.customer(result.customerId)],
         });
       } else {
         await updateLeadStage(lead.id, stage);
@@ -623,6 +626,7 @@ export default function CrmService() {
       toast({
         title: t("Lead deleted"),
         description: t("The opportunity was removed from the sales pipeline."),
+        actions: [toastLinks.history()],
       });
       setPendingDelete(null);
       // It was deleted from its own dialog: that closes with it.

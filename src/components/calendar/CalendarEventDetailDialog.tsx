@@ -10,6 +10,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { Edit, Link2, Trash2, X } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import type { CalendarEventRecord, CalendarSourceRecord } from "@/lib/calendar-events";
 import { deleteCalendarEvent } from "@/lib/calendar-storage";
 import { formatDate } from "@/lib/formats";
@@ -59,6 +60,7 @@ export function CalendarEventDetailDialog({
       toast({
         title: t("Event deleted"),
         description: t("The event has been removed from your calendar."),
+        actions: [toastLinks.history()],
       });
       setConfirming(false);
       onDeleted();

@@ -12,6 +12,7 @@ import {
   type InventoryItem,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { X, Check } from "@/components/ui/phosphor-icons";
@@ -73,6 +74,7 @@ const StockCountDialog = ({
       toast({
         title: t("Changes saved"),
         description: `${t("Stock count reconciled successfully")}. ${t("New stock")}: ${formatNumber(countedValue)} ${formatUnitLabel(item.unit)}`,
+        actions: [toastLinks.inventory()],
       });
       onUpdate();
       handleOpenChange(false);

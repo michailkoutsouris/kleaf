@@ -26,6 +26,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import {
   getEventPublicId,
   type CalendarEventFormValues,
@@ -267,6 +268,7 @@ export function CalendarEventDialog({
         description: event
           ? t("The event has been updated.")
           : t("The event has been added to your calendar."),
+          actions: [toastLinks.calendar()],
       });
       onSaved();
       onClose();

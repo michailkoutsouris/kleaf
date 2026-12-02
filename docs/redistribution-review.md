@@ -58,6 +58,14 @@ FullCalendar views. `tools/repo-hygiene.test.ts` keeps the packages and the key 
 `react-leaflet` (Hippocratic-2.1, not an open-source licence), used only by
 the online map, is no longer a dependency.
 
+Toasts are drawn by Sileo (`sileo` 0.1.6, added 2026-11-30 at the owner's
+request; it replaces `sonner`, and `next-themes`, which only `sonner`'s
+wrapper used, went with it). Its `package.json` declares MIT; neither the npm
+package nor its repository (github.com/hiaaryan/sileo) carries a licence
+file, so `THIRD-PARTY-NOTICES.md` gives the standard MIT text for it, as it
+does for the other packages that ship none. Its one dependency, `motion`, was
+already in the app.
+
 The interface fonts are npm packages since 2026-11-27: Inter
 (`@fontsource-variable/inter`, "Copyright 2016 The Inter Project Authors") and
 JetBrains Mono (`@fontsource-variable/jetbrains-mono`, "Copyright 2020 The

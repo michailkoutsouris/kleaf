@@ -82,10 +82,11 @@ import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
+import { retryAction, toastLinks } from "@/lib/toast-actions";
 import { downloadBlob } from "@/lib/csv-export";
 import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
 import { DOCUMENT_KIND_LABELS, formatInvoiceDate, formatInvoiceMoney, getInvoiceFileName, invoiceEmailDraft } from "@/lib/invoice-format";
-import { BUSINESS_PROFILE_PATH, issueFailureToast } from "@/components/invoicing/issue-failure";
+import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import type {
@@ -277,6 +278,7 @@ const InvoicingService = () => {
         title: failure,
         description: error instanceof Error ? error.message : t("Please try again."),
         variant: "destructive",
+        actions: [retryAction(() => void withPdf(invoice, failure, work))],
       });
     } finally {
       setDownloadingId(null);
@@ -329,6 +331,7 @@ const InvoicingService = () => {
       toast({
         title: t("Invoice language updated"),
         description: t("The invoice language has been updated."),
+        actions: [toastLinks.invoice(invoice.publicId)],
       });
     } catch (error) {
       setLanguageOverrides((current) => ({
@@ -357,6 +360,7 @@ const InvoicingService = () => {
       toast({
         title: t("Delivery status updated"),
         description: t(DELIVERY_STATUS_LABELS[next]),
+        actions: [toastLinks.invoice(invoice.publicId)],
       });
     } catch (error) {
       toast({
@@ -371,9 +375,9 @@ const InvoicingService = () => {
   const handleIssue = async (invoice: InvoiceRecord) => {
     try {
       const saved = await issueInvoice(invoice.publicId);
-      toast({ title: t("Document issued"), description: invoiceDisplayNumber(saved) });
+      toast({ title: t("Document issued"), description: invoiceDisplayNumber(saved), actions: [toastLinks.invoice(saved.publicId)] });
     } catch (error) {
-      toast(issueFailureToast(t("Couldn't issue the document"), error, () => navigate(BUSINESS_PROFILE_PATH)));
+      toast(issueFailureToast(t("Couldn't issue the document"), error));
     }
   };
 
@@ -385,10 +389,11 @@ const InvoicingService = () => {
       toast({
         title: t("Credit note issued"),
         description: credit.documentNumber ?? credit.publicId,
+        actions: [toastLinks.invoice(credit.publicId)],
       });
       setPendingCredit(null);
     } catch (error) {
-      toast(issueFailureToast(t("Couldn't issue the credit note"), error, () => navigate(BUSINESS_PROFILE_PATH)));
+      toast(issueFailureToast(t("Couldn't issue the credit note"), error));
     } finally {
       setCrediting(false);
     }
@@ -403,6 +408,7 @@ const InvoicingService = () => {
       toast({
         title: t("Invoice removed"),
         description: t("The invoice has been removed."),
+        actions: [toastLinks.history()],
       });
       if (selectedPublicId === pendingDelete.publicId) {
         const nextParams = new URLSearchParams(searchParams);

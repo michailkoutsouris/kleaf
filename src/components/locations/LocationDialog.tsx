@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
   LOCATION_TYPES,
@@ -141,6 +142,7 @@ export function LocationDialog({
       toast({
         title: location ? t("Location updated") : t("Location created"),
         description: saved.name,
+        actions: [toastLinks.locations()],
       });
       onSaved?.(saved);
       onClose();

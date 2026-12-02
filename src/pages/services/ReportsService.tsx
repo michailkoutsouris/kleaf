@@ -26,6 +26,7 @@ import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
@@ -261,6 +262,7 @@ const SalesService = () => {
       toast({
         title: t("Sale deleted"),
         description: t("The customer sale has been removed successfully."),
+        actions: [toastLinks.history()],
       });
       setDeleteDialog({ open: false, sale: null, customerName: null });
     } catch (error) {

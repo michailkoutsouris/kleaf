@@ -43,6 +43,7 @@ import {
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { CATALOG_IMPORT, ImportDialog } from "@/components/import/ImportDialog";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import {
@@ -314,6 +315,7 @@ const ProductsServices = () => {
       toast({
         title: t("Catalog item added"),
         description: t("The template is now available in your catalog."),
+        actions: [toastLinks.catalog()],
       });
       closeCreateDialog();
       // The flow ends where the new row is.
@@ -342,6 +344,7 @@ const ProductsServices = () => {
       toast({
         title: t("Catalog item updated"),
         description: t("Changes saved successfully."),
+        actions: [toastLinks.catalog()],
       });
       closeEditDialog();
     } catch (error) {
@@ -369,6 +372,7 @@ const ProductsServices = () => {
         description: nextState
           ? t("The entry is available for new sales.")
           : t("Existing sales keep their link, but new ones cannot use it."),
+          actions: [toastLinks.catalog()],
       });
     } catch (error) {
       console.error("Failed to toggle catalog item", error);
@@ -409,6 +413,7 @@ const ProductsServices = () => {
       toast({
         title: t("Catalog item deleted"),
         description: t("The entry has been removed from your catalog."),
+        actions: [toastLinks.history()],
       });
       closeDeleteDialog(true);
     } catch (error) {

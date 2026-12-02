@@ -30,6 +30,7 @@ import {
   type InventoryCategory,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { Plus, Pencil, Trash2 } from "@/components/ui/phosphor-icons";
@@ -71,6 +72,7 @@ const CategoriesManager = ({
       toast({
         title: t("Changes saved"),
         description: t("Category deleted successfully"),
+        actions: [toastLinks.history()],
       });
       onUpdate();
     } catch (error) {

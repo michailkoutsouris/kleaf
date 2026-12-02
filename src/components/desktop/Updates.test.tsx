@@ -105,8 +105,14 @@ describe("an update that finished downloading", () => {
 
     expect(toast).toHaveBeenCalledTimes(1);
     const shown = toast.mock.calls[0][0];
-    expect(shown).toMatchObject({ title: "An update is ready", description: "LM Korvin 2.0.0 is ready to install." });
-    shown.action.onClick();
+    expect(shown).toMatchObject({
+      title: "An update is ready",
+      description: "LM Korvin 2.0.0 is ready to install.",
+      // The notification history keeps one row per version, with the way to Settings.
+      history: { source: "update", dedupeKey: "update:2.0.0" },
+      actions: [{ label: "Restart to update" }, { label: "Open settings", to: "/settings/organization" }],
+    });
+    shown.actions[0].onClick();
     expect(mocks.restartToUpdate).toHaveBeenCalledTimes(1);
   });
 

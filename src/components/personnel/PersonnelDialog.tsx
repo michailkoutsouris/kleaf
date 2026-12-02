@@ -25,6 +25,7 @@ import { X, Plus, Save } from "@/components/ui/phosphor-icons";
 import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "@/lib/official-job-titles";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { businessCountryAlpha2 } from "@/lib/business-countries";
@@ -235,12 +236,14 @@ const PersonnelDialog = ({
         toast({
           title: t("Changes saved"),
           description: t("Personnel record updated successfully"),
+          actions: [toastLinks.personnel()],
         });
       } else {
         await savePersonnel(payload);
         toast({
           title: t("Changes saved"),
           description: t("Personnel record added successfully"),
+          actions: [toastLinks.personnel()],
         });
       }
       onClose();

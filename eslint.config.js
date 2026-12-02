@@ -113,7 +113,6 @@ export default tseslint.config(
       "src/components/ui/button.tsx",
       "src/components/ui/form.tsx",
       "src/components/ui/navigation-menu.tsx",
-      "src/components/ui/sonner.tsx",
       "src/components/ui/toggle.tsx",
     ],
     rules: {

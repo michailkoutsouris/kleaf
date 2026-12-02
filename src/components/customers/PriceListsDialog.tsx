@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -146,7 +147,7 @@ export function PriceListsDialog({
   const onDelete = async (list: PriceListRecord) => {
     try {
       await deletePriceList(list.id);
-      toast({ title: t("Price list deleted") });
+      toast({ title: t("Price list deleted"), actions: [toastLinks.history()] });
     } catch (err) {
       toast({
         title: t("Couldn't delete the price list"),

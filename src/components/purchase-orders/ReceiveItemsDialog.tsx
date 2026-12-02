@@ -21,6 +21,7 @@ import { CheckCircle2, X, Check } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { measureAsync } from "@/lib/performanceMarks";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import {
   getInventoryItemById,
   receivePurchaseOrder,
@@ -265,6 +266,7 @@ const ReceiveItemsDialog = ({
           result.orderStatus === "received"
             ? t("All items received. Order completed!")
             : t("Items received successfully"),
+            actions: [toastLinks.inventory()],
       });
 
       onUpdate();

@@ -21,6 +21,7 @@ import { X, Plus, Save } from "@/components/ui/phosphor-icons";
 import { businessToday, NUMERIC_DATE } from "@/lib/formats";
 import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatISO } from "date-fns";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -244,6 +245,7 @@ const BookingDialog = ({
         description: booking
           ? t("The booking has been updated successfully.")
           : t("The booking has been saved successfully."),
+          actions: [toastLinks.bookings()],
       });
 
       onUpdate();

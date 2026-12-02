@@ -47,6 +47,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LogOut, Plus, Trash2, X } from "@/components/ui/phosphor-icons";
 import { StaleDataNotice } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -136,7 +137,7 @@ export function CheckInLogTab({
     async (entry: CheckInEntry) => {
       try {
         await closeCheckInEntry(entry.publicId);
-        toast({ title: t("Vehicle checked out") });
+        toast({ title: t("Vehicle checked out"), actions: [toastLinks.vehicleTab("check-in-log")] });
       } catch (error) {
         toast({
           title: t("Something went wrong"),
@@ -163,7 +164,7 @@ export function CheckInLogTab({
         entryType,
         notes: notes.trim() || undefined,
       });
-      toast({ title: t("Vehicle checked in") });
+      toast({ title: t("Vehicle checked in"), actions: [toastLinks.vehicleTab("check-in-log")] });
       setDialogOpen(false);
       setPlate("");
       setNotes("");

@@ -36,6 +36,7 @@ import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { NUMERIC_DATE } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
@@ -282,6 +283,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
         description: `${saved.id} — ${
           quote ? t("Your changes were saved.") : t("The quote is ready to send.")
         }`,
+        actions: [toastLinks.quotes()],
       });
       onSaved?.(saved);
       onClose();

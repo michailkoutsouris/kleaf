@@ -26,6 +26,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import {
   canMoveScheduleItem,
   isScheduleClosure,
@@ -695,6 +696,7 @@ function ScheduleGrid({
           ? t("Closure moved")
           : t("Appointment moved"),
         description: t("The schedule was updated with the new time and staff member."),
+        actions: [toastLinks.appointments()],
       });
     } catch (error) {
       toast({

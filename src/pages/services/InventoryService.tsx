@@ -32,6 +32,7 @@ import StockTransferDialog from "@/components/inventory/StockTransferDialog";
 import { TrackingDialog } from "@/components/inventory/TrackingDialog";
 import { createReplenishmentDraft } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Meter } from "@/components/ui/metric-charts";
 import { type MetricItem, MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
@@ -280,13 +281,16 @@ const InventoryService = () => {
     try {
       const result = await createReplenishmentDraft();
       if (result.ordersCreated === 0) {
-        toast({
-          title: t("Nothing to replenish"),
-          description:
-            result.skipped.length > 0
-              ? t("Low-stock items have no preferred supplier set.")
-              : t("No items are below their reorder point."),
-        });
+        toast(
+          result.skipped.length > 0
+            ? {
+                title: t("Nothing to replenish"),
+                description: t("Low-stock items have no preferred supplier set."),
+                variant: "warning",
+                actions: [toastLinks.inventory()],
+              }
+            : { title: t("Nothing to replenish"), description: t("No items are below their reorder point."), variant: "info" },
+        );
       } else {
         toast({
           title: t("Draft purchase orders created"),
@@ -295,6 +299,7 @@ const InventoryService = () => {
               ? ` · ${result.skipped.length} ${t("skipped (no supplier)")}`
               : ""
           }`,
+          actions: [toastLinks.orders()],
         });
         navigate("/operations/suppliers-orders");
       }

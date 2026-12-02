@@ -16,6 +16,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -302,6 +303,7 @@ const RegisterClosureDialog = ({
       toast({
         title: t("Register closure saved"),
         description: t("Register closure saved successfully."),
+        actions: [toastLinks.registerClosures()],
       });
 
       onClose();

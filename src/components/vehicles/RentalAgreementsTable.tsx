@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
   deleteRentalAgreement,
@@ -100,7 +101,7 @@ const RentalAgreementsTable = ({
     setActingId(rental.publicId);
     try {
       await updateRentalAgreementStatus(rental.publicId, next);
-      toast({ title: t("Changes saved"), description: t("Your updates have been saved.") });
+      toast({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("rentals")] });
       onChanged?.();
     } catch (error) {
       toast({

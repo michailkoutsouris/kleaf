@@ -781,7 +781,6 @@ export const el: Record<string, string> = {
   "Enter any additional notes about this customer":
     "Εισάγετε τυχόν πρόσθετες σημειώσεις για αυτόν τον πελάτη",
   "Saving...": "Αποθήκευση...",
-  "Dismiss all": "Απόρριψη όλων",
   "Update Customer": "Ενημέρωση Πελάτη",
   "Update Vehicle": "Ενημέρωση Οχήματος",
   "Update Appointment": "Ενημέρωση Ραντεβού",
@@ -3559,4 +3558,23 @@ export const el: Record<string, string> = {
   // The top bar's notification bell (components/notifications/NotificationBell.tsx)
   "Notifications": "Ειδοποιήσεις",
   "{{count}} unread": "{{count}} μη αναγνωσμένες",
+  // Toast actions and the toast's Dismiss (lib/toast-actions.ts, components/ui/toaster.tsx)
+  "Open supplier": "Άνοιγμα προμηθευτή",
+  "Open vehicle": "Άνοιγμα οχήματος",
+  "Open catalog": "Άνοιγμα καταλόγου",
+  "Open orders": "Άνοιγμα παραγγελιών",
+  "Open quotes": "Άνοιγμα προσφορών",
+  "Open calendar": "Άνοιγμα ημερολογίου",
+  "Open personnel": "Άνοιγμα προσωπικού",
+  "Open locations": "Άνοιγμα τοποθεσιών",
+  "Open register closures": "Άνοιγμα κλεισιμάτων ταμείου",
+  "Open reports": "Άνοιγμα αναφορών",
+  "Open bookings": "Άνοιγμα κρατήσεων",
+  "Open History": "Άνοιγμα ιστορικού",
+  "Open settings": "Άνοιγμα ρυθμίσεων",
+  "Open repair orders": "Άνοιγμα εντολών επισκευής",
+  "Open rentals": "Άνοιγμα ενοικιάσεων",
+  "Open listings": "Άνοιγμα αγγελιών",
+  "Open check-in log": "Άνοιγμα βιβλίου παραλαβών",
+  "Dismiss": "Απόρριψη",
 };

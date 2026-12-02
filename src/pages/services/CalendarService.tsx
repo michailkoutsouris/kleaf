@@ -55,6 +55,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatLocale, formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import {
   CalendarEventRecord,
   CalendarPageData,
@@ -333,6 +334,7 @@ const CalendarService = () => {
       toast({
         title: t("Event updated"),
         description: t("The event has been updated."),
+        actions: [toastLinks.calendar()],
       });
     } catch (error) {
       console.error("Failed to move calendar event", error);

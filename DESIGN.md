@@ -145,6 +145,7 @@ state.
 | `--success` | `#237044` | `#4ab577` | Paid, done: success figures and badges |
 | `--warning` | `#bc7915` | `#e0aa3e` | Warning fills; warning text is `--warning-foreground` on `--warning-bg` |
 | `--overlay` | `#121212` | `#0a0a0a` | The dim behind a dialog (35% light, 70% dark) |
+| `--toast-*` | `#1f1f1f` fill | `#dedede` fill | A toast: a grey pill inverted from the theme, its text, its muted body text, its cobalt actions, and status colours taken from the other theme so they keep AA on the pill |
 
 Every neutral (the first ten rows and `--overlay`) has 0% saturation: no
 slate, zinc or blue-grey anywhere, in tokens or hard-coded. The dark theme
@@ -306,7 +307,7 @@ without asking:
 | Row added | `.korvin-row-in` | `DataTable` (tables with `getRowId`) | An accent wash that drains in 1.2s |
 | Row leaving | `tr[data-row-pending]` | `DataTable pendingRowIds` | Dims to 40% and stops taking clicks at once |
 | Press | `active:scale-[0.97]` | `Button` | Gives under the pointer, 90ms |
-| Toast | Sonner's own | `SonnerToaster` | Slides in from the top-right, under the page head's title row (never over its actions), stacks, fades out |
+| Toast | Sileo's springs | `Toaster` (`ui/toaster.tsx`) | A pill drops in at the top-right under the page head's title row (never over its actions or the bell) and its body unfolds; the newest is on top and open, older ones fold to pills. Under reduced motion it appears and goes without moving |
 | Skeleton | `.korvin-skeleton` | `Skeleton` and the skeleton set | A slow sheen, 1.6s |
 | Collapse in place | `CollapsibleRegion` | card details, the toolbar's search | Height and opacity, 200ms |
 | Add mark | `.korvin-animated-plus` | `AnimatedAddIcon`, in a page's primary button only | Lands on the spring when it mounts; turns a quarter while its button is hovered |
@@ -366,6 +367,19 @@ Every shared primitive has all of these, so a page never styles a state.
 - **Error**: `DataTable error` with Try again; `ServicePageShell
   showFatalError` when the page could not load at all; `StaleDataNotice`
   over a list whose refresh failed.
+- **Told**: a toast (`toast()` from `hooks/use-toast.ts`, drawn by Sileo
+  in `ui/toaster.tsx`). A confirmation fades after six seconds, paused while
+  hovered or focused; an error, and a toast with a live action, stays until
+  dismissed (its body has Dismiss; Escape dismisses the focused one). A toast
+  about a record or a problem someone can fix carries the actions that lead
+  there, in its body: the record's page or its list (`toastLinks` in
+  `lib/toast-actions.ts`), History after a deletion (where it can be
+  reversed), Settings, or Try again. Links are kept with the toast in the
+  notification history; a live callback (Try again, Restart to update) is
+  this toast's only. The toasts sit in an always-present live region named
+  Notifications; each is a group named by its title (Sileo's button holds
+  links and buttons, so it leaves the tab order) and its actions are in the
+  tab order even folded: focus inside opens the body like hover.
 
 Icon-only buttons: `Button size="icon"` or `"icon-sm"` with an `aria-label`.
 The label is also its tooltip (`TooltipLayer`, mounted once in `App`; any
