@@ -1917,8 +1917,9 @@ export type NotificationAction = { label: string; to: string };
  * The notification center's history (routes/notifications.ts): every toast
  * shown, the update alert and each new Needs attention item. Not a business
  * record: no History entries, no version, and pruned to the newest 1000 within
- * 90 days. `dismissedAt` hides a row but keeps its `dedupeKey` taken, so a
- * dismissed attention item is not recorded again while it still applies.
+ * 90 days, except an attention row that still holds its key. `dismissedAt`
+ * hides a row but keeps its `dedupeKey` taken, so a dismissed attention item
+ * is not recorded again while it still applies.
  */
 export const notifications = sqliteTable(
   "notifications",

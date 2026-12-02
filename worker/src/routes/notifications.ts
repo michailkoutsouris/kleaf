@@ -3,7 +3,7 @@
 // first. Notifications are not business records: they write no History, carry
 // no version, and the file keeps only the newest NOTIFICATION_RETENTION.rows
 // of the last NOTIFICATION_RETENTION.days days (pruned on every record).
-import { and, desc, eq, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lt, ne, notInArray, or, sql } from "drizzle-orm";
 
 import type { LocalDb } from "../local/database";
 import { runOrgMutation } from "../local/mutations";
@@ -69,13 +69,18 @@ async function insertNotification(tx: LocalDb, organizationId: string, value: Ne
   return { row, created: true };
 }
 
-/** Drops what is older than the retention window or beyond its newest rows (rowid breaks a same-millisecond tie). */
+/**
+ * Drops what is older than the retention window or beyond its newest rows
+ * (rowid breaks a same-millisecond tie). A Needs attention item that still
+ * applies keeps its row, or the next sync would record it again as new.
+ */
 async function prune(tx: LocalDb, organizationId: string, now: number) {
   await tx
     .delete(notifications)
     .where(
       and(
         ofOrg(organizationId),
+        or(isNull(notifications.dedupeKey), ne(notifications.source, "attention")),
         or(
           lt(notifications.createdAt, now - NOTIFICATION_RETENTION.days * DAY_MS),
           sql`rowid NOT IN (SELECT rowid FROM ${notifications} WHERE ${ofOrg(organizationId)} ORDER BY ${notifications.createdAt} DESC, rowid DESC LIMIT ${NOTIFICATION_RETENTION.rows})`,
@@ -102,7 +107,11 @@ const unreadCount: RpcHandler = async ({ db, session }) => {
   return { count };
 };
 
-/** Records one notification; with a `dedupeKey` already recorded, returns that one unchanged. */
+/**
+ * Records one notification (with a `dedupeKey` already recorded, leaves that
+ * one unchanged) and returns its id only: the receipt keeps the result, and
+ * receipts are never pruned, so it must carry no notification text.
+ */
 const record: RpcHandler = async (ctx) => {
   const { args, session } = ctx;
   return await runOrgMutation(receipt(ctx, "notifications.record"), async ({ tx }) => {
@@ -121,7 +130,7 @@ const record: RpcHandler = async (ctx) => {
       now,
     );
     if (created) await prune(tx, session.organizationId, now);
-    return { result: notificationResponse(row), entityKinds: ["notifications"] };
+    return { result: { id: row.id }, entityKinds: ["notifications"] };
   });
 };
 
@@ -144,7 +153,7 @@ const markRead: RpcHandler = async (ctx) => {
   });
 };
 
-// Dismissed rows stay (hidden) until retention drops them, so their dedupe key still holds.
+// Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
 const hide = (operationName: string, one: boolean): RpcHandler => async (ctx) => {
   const { args, session } = ctx;
   return await runOrgMutation(receipt(ctx, operationName), async ({ tx }) => {

@@ -48,7 +48,7 @@ const write = async <T>(name: string, args: Record<string, unknown> = {}) => {
   return result;
 };
 
-/** Records a toast or the update alert; with `dedupeKey` already recorded, returns that one. */
+/** Records a toast or the update alert (once per `dedupeKey`); returns its id. */
 export const recordNotification = (input: {
   source: "toast" | "update";
   kind: NotificationKind;
@@ -56,7 +56,7 @@ export const recordNotification = (input: {
   body?: string | null;
   actions?: NotificationAction[];
   dedupeKey?: string | null;
-}) => write<NotificationRecord>(rpcApi.notifications.record, input);
+}) => write<{ id: string }>(rpcApi.notifications.record, input);
 
 /** Marks one notification read, or every unread one when `id` is left out. */
 export const markNotificationsRead = (id?: string) =>

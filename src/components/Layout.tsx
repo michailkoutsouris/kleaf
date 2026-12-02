@@ -14,7 +14,6 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import BrandLogo from "@/components/BrandLogo";
 import CommandPalette from "@/components/CommandPalette";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { hasTrafficLights, useWindowState, WindowControls } from "@/components/desktop/WindowControls";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, Search } from "@/components/ui/phosphor-icons";
@@ -263,10 +262,6 @@ const Layout = ({ children }: LayoutProps) => {
   useEffect(() => {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, sidebarCollapsed ? "1" : "0");
   }, [sidebarCollapsed]);
-
-  // The bell's panel (the notification center) is wired by its own component.
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const toggleNotifications = useCallback(() => setNotificationsOpen((current) => !current), []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -529,7 +524,6 @@ const Layout = ({ children }: LayoutProps) => {
         </Button>
 
         <div className={cn("flex min-w-0 items-center justify-end self-stretch", !ownWindowControls && "pr-2")}>
-          <NotificationBell open={notificationsOpen} onClick={toggleNotifications} />
           <WindowControls />
         </div>
 

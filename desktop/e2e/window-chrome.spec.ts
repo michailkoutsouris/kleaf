@@ -52,7 +52,7 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   expect(await appRegion(page, "header")).toBe("drag");
   expect(await appRegion(page, "[data-topbar]")).toBe("drag");
   // The top bar's controls take their own clicks: the sidebar toggle, the search and the bell.
-  for (const control of ["[data-sidebar-toggle]", "[data-command-center]", "[data-notification-bell]"]) {
+  for (const control of ["[data-sidebar-toggle]", "[data-command-center]"]) {
     expect(await appRegion(page, `[data-topbar] ${control}`)).toBe("no-drag");
   }
   // The window never gets narrower or shorter than the shell with its sidebar open needs.
