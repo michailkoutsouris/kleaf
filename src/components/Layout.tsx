@@ -48,18 +48,20 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * The app shell: the sidebar on the window's canvas, and the page in a panel.
+ * The app shell: the top bar and the sidebar on the window's canvas, and the
+ * page in a panel.
  *
+ * - The top bar is the window's title bar: the sidebar toggle and the logo on
+ *   the left (after the traffic lights on macOS), the search in the centre
+ *   (the command palette), the notification bell on the right, then the
+ *   window buttons on Windows and Linux. It drags the window.
  * - The sidebar lists every module, grouped (lib/navigation.ts), so any screen
- *   is one click away. The button beside the logo hides it altogether; the
- *   button that shows it again then leads the page head's row. A group folds
+ *   is one click away. The top bar's toggle hides it altogether. A group folds
  *   to its heading; folded, it still shows the page you are on.
  * - The panel is the page's own scroll container. Its head carries the page's
  *   title (the h1) or a detail page's breadcrumbs and the page-level actions;
  *   scrolled, the head pins as a slim strip. Pages hand title and actions
  *   over through `PageHeader` and `useSetPageActions`.
- * - The window has no native frame: the sidebar's head and the panel's head
- *   drag it, and on Windows and Linux the window buttons sit top-right.
  *
  * Layout sits above the routes (App.tsx), so it stays mounted across
  * navigation. `children` is for tests that render it without a router outlet.
@@ -255,19 +257,10 @@ const Layout = ({ children }: LayoutProps) => {
     }
   }, [location.pathname]);
 
-  // Hiding or showing the sidebar by its button hands focus to the button that undoes it.
-  const collapseRef = useRef<HTMLButtonElement>(null);
-  const expandRef = useRef<HTMLButtonElement>(null);
-  const focusToggleRef = useRef(false);
-  const toggleSidebar = useCallback(() => {
-    focusToggleRef.current = true;
-    setSidebarCollapsed((current) => !current);
-  }, []);
+  // One button hides and shows the sidebar, and keeps focus while it does.
+  const toggleSidebar = useCallback(() => setSidebarCollapsed((current) => !current), []);
   useEffect(() => {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, sidebarCollapsed ? "1" : "0");
-    if (!focusToggleRef.current) return;
-    focusToggleRef.current = false;
-    (sidebarCollapsed ? expandRef : collapseRef).current?.focus();
   }, [sidebarCollapsed]);
 
   useEffect(() => {
@@ -483,61 +476,78 @@ const Layout = ({ children }: LayoutProps) => {
         {t("Skip to content")}
       </a>
 
-      {/* The canvas above the panel drags the window too. */}
-      <div aria-hidden="true" className="korvin-drag fixed inset-x-0 top-0 h-[var(--panel-inset)]" />
+      {/* ── The top bar: the window's title bar, on the canvas ─────────── */}
+      {/* Left: the traffic lights' room (macOS), the sidebar toggle and the
+          logo. Centre: the search (the command palette). Right: the bell,
+          then the window buttons on Windows and Linux. The bar drags the
+          window; its controls take their own clicks. */}
+      <div
+        data-topbar
+        className="korvin-drag fixed inset-x-0 top-0 z-40 grid h-[var(--titlebar-h)] grid-cols-[1fr_minmax(12rem,32rem)_1fr] items-center gap-3"
+      >
+        <div className={cn("flex min-w-0 items-center gap-1.5 pl-2", trafficLights && "pl-[5.25rem]")}>
+          <Button
+            variant="ghost"
+            size="icon"
+            data-sidebar-toggle
+            className="shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={toggleSidebar}
+            aria-expanded={!sidebarCollapsed}
+            aria-controls="korvin-sidebar"
+            aria-label={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen aria-hidden="true" className="size-4 shrink-0" />
+            ) : (
+              <PanelLeftClose aria-hidden="true" className="size-4 shrink-0" />
+            )}
+          </Button>
+          {/* Named by the logo's own text alternative. */}
+          <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm px-1">
+            <BrandLogo className="h-5" />
+          </Link>
+        </div>
+
+        <Button
+          variant="ghost"
+          data-command-center
+          className="relative h-8 w-full min-w-0 justify-center gap-2 border border-border bg-foreground/[0.03] px-2.5 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
+          onClick={handleSearchOpen}
+          aria-keyshortcuts="Control+K Meta+K"
+        >
+          <Search aria-hidden="true" className="size-4 shrink-0" />
+          <span className="truncate">{t("Search")}</span>
+          {/* Not part of the name: aria-keyshortcuts announces it. */}
+          <kbd aria-hidden="true" className="absolute right-2 rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4">
+            {searchKeys}
+          </kbd>
+        </Button>
+
+        <div className={cn("flex min-w-0 items-center justify-end self-stretch", !ownWindowControls && "pr-2")}>
+          <WindowControls />
+        </div>
+
+        {/* A short hairline under the bar's left part, over the sidebar; it goes with the sidebar. */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute bottom-0 left-4 h-px w-[calc(var(--sidebar-w)-2rem)] bg-border transition-opacity duration-slow ease-korvin-in-out",
+            sidebarCollapsed && "opacity-0",
+          )}
+        />
+      </div>
 
       {/* ── Sidebar: on the window's canvas, no fill and no edge ───────── */}
       {/* Hidden, it slides away and then leaves the page and the tab order (visibility). */}
       <aside
+        id="korvin-sidebar"
         data-desktop-sidebar
         data-state={sidebarCollapsed ? "closed" : "open"}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[var(--sidebar-w)] flex-col transition-[transform,visibility] duration-slow ease-korvin-in-out",
+          "fixed bottom-0 left-0 top-[var(--titlebar-h)] z-30 flex w-[var(--sidebar-w)] flex-col pt-1.5 transition-[transform,visibility] duration-slow ease-korvin-in-out",
           sidebarCollapsed && "invisible -translate-x-full",
         )}
       >
-        {/* The head is part of the window's title bar: it drags the window,
-            leaves the traffic lights their corner on macOS, and holds the
-            button that hides the sidebar, beside the logo. */}
-        <div
-          data-sidebar-section="brand"
-          className={cn("korvin-drag flex h-[var(--titlebar-h)] shrink-0 items-center gap-2 pl-3.5 pr-2", trafficLights && "pl-[5.25rem]")}
-        >
-          {/* Named by the logo's own text alternative. */}
-          <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm">
-            <BrandLogo className="h-5" />
-          </Link>
-          <Button
-            ref={collapseRef}
-            variant="ghost"
-            size="icon"
-            data-sidebar-toggle
-            className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={toggleSidebar}
-            aria-expanded
-            aria-label={t("Collapse sidebar")}
-          >
-            <PanelLeftClose aria-hidden="true" className="size-4 shrink-0" />
-          </Button>
-        </div>
-
-        <div className="shrink-0 px-2 pb-1">
-          <Button
-            variant="outline"
-            data-sidebar-search
-            className="w-full min-w-0 justify-start gap-2.5 px-2 text-muted-foreground hover:text-foreground"
-            onClick={handleSearchOpen}
-            aria-keyshortcuts="Control+K Meta+K"
-          >
-            <Search aria-hidden="true" className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate text-left">{t("Search")}</span>
-            {/* Not part of the name: aria-keyshortcuts announces it. */}
-            <kbd aria-hidden="true" className="rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4">
-              {searchKeys}
-            </kbd>
-          </Button>
-        </div>
-
         <nav ref={navRef} aria-label={t("Main navigation")} className="min-h-0 flex-1" onKeyDown={moveNavFocus}>
           <VerticalScrollFades className="h-full" viewportClassName="h-full">
             {/* pt-1: the first link's ring clears the scroller's top edge. */}
@@ -575,7 +585,7 @@ const Layout = ({ children }: LayoutProps) => {
       </aside>
 
       {/* ── The page panel: its own scroll container ───────────────────── */}
-      <div className="h-full py-[var(--panel-inset)] pl-[var(--shell-sidebar-w)] pr-[var(--panel-inset)] transition-[padding] duration-slow ease-korvin-in-out">
+      <div className="h-full pb-[var(--panel-inset)] pl-[var(--shell-sidebar-w)] pt-[var(--titlebar-h)] pr-[var(--panel-inset)] transition-[padding] duration-slow ease-korvin-in-out">
         <div
           ref={panelRef}
           data-shell-scroll
@@ -584,28 +594,8 @@ const Layout = ({ children }: LayoutProps) => {
         >
           {/* The head drags the window; it pins as a slim strip once the band above the title has scrolled away. */}
           <header ref={headRef} data-stuck={stuck ? "" : undefined} className="korvin-drag korvin-page-head">
-            <div
-              data-page-head-row
-              data-own-window-controls={ownWindowControls ? "" : undefined}
-              // With the sidebar hidden, macOS's traffic lights sit over the panel's corner.
-              data-traffic-lights={sidebarCollapsed && trafficLights ? "" : undefined}
-              className="h-[var(--page-strip-h)] shrink-0 px-[var(--layout-pad)]"
-            >
+            <div data-page-head-row className="h-[var(--page-strip-h)] shrink-0 px-[var(--layout-pad)]">
               <div className="korvin-page-head-col">
-                {sidebarCollapsed ? (
-                  <Button
-                    ref={expandRef}
-                    variant="ghost"
-                    size="icon"
-                    data-sidebar-toggle
-                    className="shrink-0 text-muted-foreground hover:text-foreground"
-                    onClick={toggleSidebar}
-                    aria-expanded={false}
-                    aria-label={t("Expand sidebar")}
-                  >
-                    <PanelLeftOpen aria-hidden="true" className="size-4 shrink-0" />
-                  </Button>
-                ) : null}
                 <div data-page-head-title className="flex min-w-0 flex-1 items-center">
                   {heading?.breadcrumbs ?? (heading ? <h1 className="korvin-page-title">{heading.title}</h1> : null)}
                 </div>
@@ -627,11 +617,6 @@ const Layout = ({ children }: LayoutProps) => {
             <div className="korvin-shell-content w-full">{children ?? <Outlet />}</div>
           </main>
         </div>
-      </div>
-
-      {/* Windows and Linux: the window buttons, top-right over everything but a modal. */}
-      <div className="fixed right-0 top-0 z-30 flex">
-        <WindowControls />
       </div>
 
       <CommandPalette open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} />

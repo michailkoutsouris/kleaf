@@ -3548,4 +3548,15 @@ export const el: Record<string, string> = {
   "All time": "Από την αρχή",
   "New records start here": "Οι νέες εγγραφές ξεκινούν εδώ",
   "{{count}} purchases": "{{count}} αγορές",
+  // Needs attention: where each item is resolved (worker/src/routes/reminders.ts)
+  "Open inventory": "Άνοιγμα αποθήκης",
+  "Open customer": "Άνοιγμα πελάτη",
+  "View sales": "Προβολή πωλήσεων",
+  "Open expenses": "Άνοιγμα εξόδων",
+  "Open appointments": "Άνοιγμα ραντεβού",
+  "Open lots": "Άνοιγμα παρτίδων",
+  "Open lead": "Άνοιγμα ευκαιρίας",
+  // The top bar's notification bell (components/notifications/NotificationBell.tsx)
+  "Notifications": "Ειδοποιήσεις",
+  "{{count}} unread": "{{count}} μη αναγνωσμένες",
 };

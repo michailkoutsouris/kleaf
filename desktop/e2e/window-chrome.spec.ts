@@ -1,4 +1,4 @@
-// The window has no native frame on any OS: the sidebar's head and the page
+// The window has no native frame on any OS: the shell's top bar and the page
 // panel's head (and the gate's logo bar) are its title bar. macOS keeps its
 // traffic lights; elsewhere the window draws minimise, maximise and close
 // top-right and offers the application menu. KORVIN_WINDOW_CONTROLS=custom
@@ -50,25 +50,34 @@ test("the window is frameless: the page fills it, the bars drag it and their con
 
   await createBusinessFile(app, page, join(space.dir, "Frameless.korvin"));
   expect(await appRegion(page, "header")).toBe("drag");
-  expect(await appRegion(page, "[data-sidebar-section=brand]")).toBe("drag");
-  // The sidebar's fold button sits in its head, beside the logo, and takes its own clicks.
-  expect(await appRegion(page, "[data-sidebar-section=brand] [data-sidebar-toggle]")).toBe("no-drag");
+  expect(await appRegion(page, "[data-topbar]")).toBe("drag");
+  // The top bar's controls take their own clicks: the sidebar toggle, the search and the bell.
+  for (const control of ["[data-sidebar-toggle]", "[data-command-center]"]) {
+    expect(await appRegion(page, `[data-topbar] ${control}`)).toBe("no-drag");
+  }
   // The window never gets narrower or shorter than the shell with its sidebar open needs.
   expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getMinimumSize())).toEqual([1024, 680]);
 
-  // Hidden, the sidebar leaves nothing behind; the button that shows it again leads the page head's row.
-  await page.locator("[data-sidebar-section=brand] [data-sidebar-toggle]").click();
-  await expect(page.locator("[data-desktop-sidebar]")).toBeHidden();
-  const expand = page.locator("header").getByRole("button", { name: "Expand sidebar" });
-  await expect(expand).toBeFocused();
-  expect(await appRegion(page, "header [data-sidebar-toggle]")).toBe("no-drag");
+  // Hidden, the sidebar leaves nothing behind; the toggle stays in the top bar, focused, and shows it again.
+  const toggle = page.locator("[data-topbar] [data-sidebar-toggle]");
   if (process.platform === "darwin") {
     // It sits after the traffic lights (16px in, three 14px lights 8px apart), never under them.
-    expect((await expand.boundingBox())!.x).toBeGreaterThanOrEqual(16 + 3 * 14 + 2 * 8);
+    expect((await toggle.boundingBox())!.x).toBeGreaterThanOrEqual(16 + 3 * 14 + 2 * 8);
   }
-  await expand.click();
-  await expect(page.locator("[data-desktop-sidebar]")).toBeVisible();
+  await toggle.click();
+  await expect(page.locator("[data-desktop-sidebar]")).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("header [data-sidebar-toggle]")).toHaveCount(0);
+  await toggle.click();
+  await expect(page.locator("[data-desktop-sidebar]")).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+  // The search in the top bar's centre opens the command palette.
+  await page.locator("[data-topbar] [data-command-center]").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   if (process.platform === "darwin") {
     // macOS draws the window buttons (its traffic lights) and keeps the menu bar.
@@ -103,8 +112,8 @@ test("the window's own buttons minimise, maximise, restore and close the window,
 
   await createBusinessFile(running, page, join(space.dir, "Own Controls.korvin"));
 
-  // In the shell: the same buttons, top-right over the page panel, each with a name.
-  const controls = page.locator("[data-window-controls]");
+  // In the shell: the same buttons, at the top bar's right end, each with a name.
+  const controls = page.locator("[data-topbar] [data-window-controls]");
   await expect(controls.getByRole("button")).toHaveCount(4);
   for (const name of ["Application menu", "Minimize", "Maximize", "Close window"]) {
     await expect(controls.getByRole("button", { name })).toBeVisible();

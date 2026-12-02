@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 vi.mock("@/components/BrandLogo", () => ({ default: () => <div>Brand</div> }));
 vi.mock("@/components/CommandPalette", () => ({ default: () => null }));
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
 vi.mock("@/components/SidebarUserPopup", () => ({
   default: () => <div>Sidebar user</div>,
 }));

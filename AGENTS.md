@@ -237,7 +237,9 @@ later browser view are thin adapters over it. Its interface is
 - `onChange(listener)` announces `{ rpc, changeSource }` after every RPC that
   committed a change (also when the handler threw after committing). The
   desktop shell forwards it to every window, which invalidates its RPC
-  queries; nothing polls.
+  queries; nothing polls. A `notifications.*` write refreshes only the
+  notification center's two reads (`src/lib/query-client.ts`), and it does not
+  count as a change for the automatic backup.
 - Every failure is an `RpcError` with a code: `LOCKED`, `NOT_A_BUSINESS_FILE`,
   `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`,
   `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
@@ -706,7 +708,39 @@ many items need attention (`desktop/attention-notice.ts`), none when the list
 is empty, and none for later unlocks. Tests:
 `worker/tests/local/dashboard.test.ts`, `needs-attention.test.ts`,
 `src/components/dashboard/NeedsAttentionCard.test.tsx`,
-`desktop/attention-notice.test.ts` and `desktop/e2e/dashboard.spec.ts`.
+`desktop/attention-notice.test.ts` and `desktop/e2e/dashboard.spec.ts`. Each
+reminder carries its `action` (`{ label, to }`: an English `t()` key and the
+in-app route where it is resolved), which the card opens and the notification
+center keeps.
+
+**Notifications** (`routes/notifications.ts`, table `notifications`, migration
+`0036_notifications`) are the notification center's history in the business
+file: every toast shown, the update alert and each new Needs attention item,
+for that business only. They are not business records: no History entry, no
+version, no public id, and they never reach `localStorage`, IndexedDB or a
+file outside the business file. A row has `source` (`toast`, `update` or
+`attention`), `kind` (`success`, `error`, `warning`, `info`), `title`, `body`,
+`actions` (descriptors `{ label, to }` only, `to` an in-app path; a live-only
+callback such as Undo is never stored), `attention` (an attention row's
+reminder: category, record, amount, date, meta, so the window words it in its
+language), `readAt`, `dismissedAt` and `dedupeKey` (unique per business when
+set). Reads: `notifications.list` (the shown rows, newest first) and
+`notifications.unreadCount` (`{ count }`). Writes, each with its receipt:
+`notifications.record` (`source` `toast` or `update`; with a `dedupeKey`
+already recorded it returns that row unchanged), `notifications.markRead` (one
+`id`, or all), `notifications.dismiss` (one `id`), `notifications.clear` (all)
+and `notifications.syncAttention`, which records each Needs attention item not
+recorded yet under `attention:<category>:<record>:<condition>` (low or out of
+stock; overdue; unpaid; the appointment's or follow-up's date; the recurring
+expense's due date and due or overdue; a lot expiring or expired) with its
+reminder's action. An item that no longer applies gives up its key, so it is
+recorded again if it comes back; dismissing or clearing only hides a row, so a
+dismissed item that still applies is not recorded again. Retention: every
+record keeps the newest 1000 rows of the last 90 days
+(`NOTIFICATION_RETENTION`). Client: `src/lib/notifications-storage.ts`. Tests:
+`worker/tests/local/notifications.test.ts`, the notification case in
+`upgrades.test.ts`, `src/lib/notifications-routing.test.ts` and
+`src/lib/query-client.test.ts`.
 
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
 run on the business file. A staff member is an ordinary record and grants no
@@ -1002,12 +1036,11 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   `lock-screen`). Linux locks on sleep and idle but not on screen lock:
   Electron reports none there (`docs/offline-research/linux-screen-lock.md`).
 - The window has no native frame on any OS (`desktop/window-chrome.ts`,
-  `frameOptions`): the sidebar's head and the page panel's head are its title
+  `frameOptions`): the shell's top bar (and the page panel's head) is its title
   bar (`DESIGN.md`, "The window's title bar"). macOS keeps its traffic lights (`titleBarStyle:
   "hidden"`, `trafficLightPosition`) and its menu bar; on Windows and Linux
   (`frame: false`) the app draws minimise, maximise or restore and close
-  (`WindowControls`, fixed in the window's top-right corner over the page
-  panel) and a menu button for New Window, Open Business File…,
+  (`WindowControls`, at the top bar's right end) and a menu button for New Window, Open Business File…,
   Lock and Quit. Those go through the preload bridge: `windowChrome` (read
   once, synchronously), `windowState`, `onWindowState`, `windowControl` and
   `menuCommand`, which clicks the application menu's own item by id
@@ -1160,9 +1193,9 @@ it.** Canonical homes:
 | Content that slides open and shut in place (card details, a toolbar's search field) | `CollapsibleRegion` (`ui/collapsible.tsx`) | shut, it is `inert` as well as `aria-hidden`, so nothing focusable sits in a hidden region; never hand-roll an `aria-hidden` max-height or grid-rows wrapper |
 | Page shell (THE page) | `ServicePageShell` (`services/ServicePageShell.tsx`) with `useSetPageActions` (`context/PageActionsContext.tsx`) | every module page: it hands `title` to the page head (the page's one `h1`), then lays out a refresh error, `metrics` and the content, and draws the first-load skeleton (`showInitialSkeleton`) and the failed-load state (`showFatalError` + `onRetry`). A detail page also passes `breadcrumbs`, `media` and `description`; `width="narrow"` is for settings and step-by-step pages. Page actions go to the page head through `useSetPageActions`, primary last. A page keeps to the centred content column (`--content-max`); see the next row for the one component that may leave it. There is **no per-module accent**: no page sets a background, a kicker or a tint (`DESIGN.md`, "Recipes") |
 | Page heading, breadcrumbs, key facts | `PageHeader`, `Breadcrumbs`, `DetailFacts`, `FactList` (`ui/page-header.tsx`); `PageSection` (`ui/section-header.tsx`) | `PageHeader` is what puts a title in the page head (the shell calls it; Settings calls it directly). `Breadcrumbs items={[{label, to}, {label}]}`: two levels, never an "Operations" level. `DetailFacts` is the one line of label/value pairs under a detail heading; `FactList` a block of them in a card, with no icon or tint per row; `PageSection` a titled part of a detail page |
-| The shell: sidebar, page panel, page head | `Layout.tsx`; the sidebar's contents are `NAV_GROUPS` (`lib/navigation.ts`) | add or move a module in `NAV_GROUPS` only (it also orders the master-key number shortcuts). Never render a page title or a page-level action bar inside a page, and never add a card page of links: the sidebar lists every module. The page panel (`[data-shell-scroll]`) is the scroll container, not the window: scroll it, listen to it (`OrganizationSettings` captures scroll on `window`), and stick things under the pinned strip at `top: var(--page-strip-h)`. Its head is sticky with a negative top (`.korvin-page-head`, `data-stuck` once pinned). The sidebar is open or hidden altogether (`data-state="closed"`, remembered in `korvin_sidebar_collapsed`): there is no icon rail and no width at which the shell forces a layout; hidden, the button that shows it again leads the page head's row (after the traffic lights on macOS, `data-traffic-lights`). The window is never smaller than 1024 by 680 (`minWidth`/`minHeight` in `desktop/main.ts`), so the shell has no narrow-window code path |
+| The shell: sidebar, page panel, page head | `Layout.tsx`; the sidebar's contents are `NAV_GROUPS` (`lib/navigation.ts`) | add or move a module in `NAV_GROUPS` only (it also orders the master-key number shortcuts). Never render a page title or a page-level action bar inside a page, and never add a card page of links: the sidebar lists every module. The page panel (`[data-shell-scroll]`) is the scroll container, not the window: scroll it, listen to it (`OrganizationSettings` captures scroll on `window`), and stick things under the pinned strip at `top: var(--page-strip-h)`. Its head is sticky with a negative top (`.korvin-page-head`, `data-stuck` once pinned). The sidebar is open or hidden altogether (`data-state="closed"`, remembered in `korvin_sidebar_collapsed`): there is no icon rail and no width at which the shell forces a layout. The top bar (`[data-topbar]`, the window's title bar) holds what is always there: the one sidebar toggle (`[data-sidebar-toggle]`, `aria-expanded`) and the logo on the left, after the traffic lights on macOS; the search (`[data-command-center]`, opens `CommandPalette`) in the centre; the notification bell (`NotificationBell`, `components/notifications/`) and the window buttons on the right. Put nothing that belongs to a page there, and never give the page head a sidebar button again. The window is never smaller than 1024 by 680 (`minWidth`/`minHeight` in `desktop/main.ts`), so the shell has no narrow-window code path |
 | Page width | `.korvin-page` (the column, `--content-max`), `.korvin-bleed` and `DataTable wide` (index.css, `ui/data-table/data-table.tsx`) | everything in a page stays in the content column, the head's title and actions with it (`.korvin-page-head-col`). A page's one wide component (a many-column table, the calendar, the schedule, the board, the report's chart) may take the panel's full width: `wide` on its `DataTable` (only the frame bleeds; toolbar and pagination stay in the column) or `korvin-bleed` on anything else. Only the components `DESIGN.md` ("Page width") lists do; add a page's choice there. `.korvin-bleed` sizes itself from the page area (`100cqw` of `.korvin-shell-content`), so put it in a box centred on the column, never inside a card, a padded side panel or a dialog |
-| Window buttons and menu (Windows, Linux) | `WindowControls` (`components/desktop/WindowControls.tsx`), `.korvin-window-control`, `.korvin-drag` / `.korvin-no-drag` (index.css) | the window is frameless: the sidebar's head, the page head, the canvas strip above the panel and the gate's logo bar drag it. Anything new that opens over those bars must be `no-drag` (dialogs, overlays, poppers, toasts and the tooltip already are) |
+| Window buttons and menu (Windows, Linux) | `WindowControls` (`components/desktop/WindowControls.tsx`), `.korvin-window-control`, `.korvin-drag` / `.korvin-no-drag` (index.css) | the window is frameless: the shell's top bar, the page head and the gate's logo bar drag it. Anything new that opens over those bars must be `no-drag` (dialogs, overlays, poppers, toasts and the tooltip already are) |
 | Loading | `Skeleton`, `PageSkeleton`, `DetailSkeleton`, `TableSkeleton`, `MetricTilesSkeleton`, `SkeletonRegion` (`ui/skeleton.tsx`); `DataTable loading`; `MetricTile loading`; `Button loading` | content that is loading keeps its shape; a spinner (`LoadingSpinner`) is only for an action in progress. Never a "Loading…" line or a centred spinner for a page or a list |
 | Tooltips | `TooltipLayer` (`ui/tooltip-layer.tsx`), mounted once in `App` | any element with `data-tip="…"`. `Button size="icon"`/`"icon-sm"` sets it from its `aria-label`, so every icon-only button needs only the `aria-label`. Use the Radix `Tooltip` only for rich content |
 | Motion | the `--dur-*` / `--ease-*` tokens and the named classes `korvin-page-in`, `korvin-pop`, `korvin-dialog-pop`, `korvin-sidecar-pane`, `korvin-overlay`, `korvin-row-in`, `korvin-skeleton` (index.css) | built into the primitives (`DESIGN.md`, "Motion"). Never write a duration or a curve by hand, never `transition-all`; a new floating layer takes `korvin-pop`, a new modal `korvin-dialog-pop` (plus `korvin-dialog-firm` for a confirmation) and `DIALOG_OVERLAY_CLASS`, with no `duration-*` class on it (tailwindcss-animate makes that an `animation-duration`) |

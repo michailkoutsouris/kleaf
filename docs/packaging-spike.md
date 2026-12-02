@@ -429,8 +429,8 @@ while it derived the key drops the key and answers `LOCKED`
   (`KORVIN_WINDOW_CONTROLS=custom`) and checks the drag regions everywhere,
   but nothing has run on a Windows or Linux machine since the change. To check
   there, by hand: the window resizes from every edge and corner; dragging the
-  page head (at rest and as the pinned strip of a scrolled page), the
-  sidebar's head or the canvas above the panel moves it and double-clicking
+  page head (at rest and as the pinned strip of a scrolled page) or the top
+  bar around its buttons moves it and double-clicking
   maximises; clicks on content just under the pinned strip are not taken as
   drags; Aero Snap (drag to an edge,
   Win+arrows) and the tiling shortcuts of GNOME and KDE work; Ctrl+N, Ctrl+O,

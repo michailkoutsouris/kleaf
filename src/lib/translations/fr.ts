@@ -2984,4 +2984,15 @@ export const fr: Record<string, string> = {
   "All time": "Depuis le début",
   "New records start here": "Les nouveaux enregistrements partent d’ici",
   "{{count}} purchases": "{{count}} achats",
+  // Needs attention: where each item is resolved (worker/src/routes/reminders.ts)
+  "Open inventory": "Ouvrir le stock",
+  "Open customer": "Ouvrir le client",
+  "View sales": "Voir les ventes",
+  "Open expenses": "Ouvrir les dépenses",
+  "Open appointments": "Ouvrir les rendez-vous",
+  "Open lots": "Ouvrir les lots",
+  "Open lead": "Ouvrir le prospect",
+  // The top bar's notification bell (components/notifications/NotificationBell.tsx)
+  "Notifications": "Notifications",
+  "{{count}} unread": "{{count}} non lues",
 };

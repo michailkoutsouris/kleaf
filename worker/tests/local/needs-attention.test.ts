@@ -33,6 +33,21 @@ async function attentionFile() {
 }
 
 describe("Needs attention", () => {
+  it("opens purchase orders with lines in the order book", async () => {
+    const { service, oil } = await attentionFile();
+    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Parts supplier" });
+    const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      items: [{ itemId: oil.id, quantityOrdered: 1, unitPrice: 100 }],
+    });
+    const { reminders } = await call(service, "reminders.listReminders");
+    expect(reminders).toContainEqual(expect.objectContaining({
+      category: "bill_due",
+      entityId: order.id,
+      action: { label: "Open orders", to: "/operations/suppliers-orders?tab=orders" },
+    }));
+  });
+
   it("lists each record needing action once, under its category, and drops it once it is resolved", async () => {
     const { service, oil, lots } = await attentionFile();
 
@@ -93,6 +108,16 @@ describe("Needs attention", () => {
       meta: { lotNumber: "L-SOON", quantity: 4 },
     });
     expect(reminders.find((r: any) => r.category === "follow_up")).toMatchObject({ title: "Fleet contract", date: day(0) });
+    // Each opens the record where it is resolved: the card and the notification center both follow it.
+    expect(Object.fromEntries(reminders.map((r: any) => [r.category, r.action]))).toEqual({
+      low_stock: { label: "Open inventory", to: "/operations/inventory" },
+      receivable: { label: "Open customer", to: `/operations/customers/customer/${customer.publicId}` },
+      bill_due: { label: "Open expenses", to: "/operations/suppliers-orders?tab=bills" },
+      appointment: { label: "Open appointments", to: "/operations/appointments" },
+      recurring_due: { label: "Open expenses", to: "/operations/suppliers-orders?tab=bills" },
+      expiring_lot: { label: "Open lots", to: `/operations/inventory?lots=${oil.id}` },
+      follow_up: { label: "Open lead", to: `/operations/crm?lead=${lead.id}` },
+    });
 
     // Resolve each: restock, pay the sale and the bill, post the expense,
     // use up the lot, move the follow-up and complete the appointment.

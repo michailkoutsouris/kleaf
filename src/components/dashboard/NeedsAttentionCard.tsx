@@ -40,6 +40,8 @@ interface Reminder {
   amount?: number;
   date?: string;
   meta?: Record<string, number | string | boolean>;
+  /** Where it is resolved (the local service's route; the notification center keeps the same). */
+  action: { label: string; to: string };
 }
 
 function formatDetail(r: Reminder, money: (amount: number | undefined) => string): string {
@@ -68,22 +70,14 @@ function formatDetail(r: Reminder, money: (amount: number | undefined) => string
   }
 }
 
-const CATEGORY_META: Record<
-  ReminderCategory,
-  { icon: typeof Package; group: GroupKey; route: (r: Reminder) => string }
-> = {
-  low_stock: { icon: Package, group: "stock", route: () => "/operations/inventory" },
-  receivable: {
-    icon: Coins,
-    group: "collect",
-    route: (r) => (r.meta?.customerId ? `/operations/customers/customer/${r.meta.customerId}` : "/operations/sales"),
-  },
-  bill_due: { icon: Coins, group: "pay", route: () => "/operations/suppliers-orders?tab=bills" },
-  appointment: { icon: CalendarDays, group: "schedule", route: () => "/operations/appointments" },
-  recurring_due: { icon: RefreshCw, group: "pay", route: () => "/operations/suppliers-orders?tab=bills" },
-  // The lot's item, with its lots open; the lead, open to move its follow-up.
-  expiring_lot: { icon: Hourglass, group: "stock", route: (r) => `/operations/inventory?lots=${r.entityId}` },
-  follow_up: { icon: Handshake, group: "schedule", route: (r) => `/operations/crm?lead=${r.entityId}` },
+const CATEGORY_META: Record<ReminderCategory, { icon: typeof Package; group: GroupKey }> = {
+  low_stock: { icon: Package, group: "stock" },
+  receivable: { icon: Coins, group: "collect" },
+  bill_due: { icon: Coins, group: "pay" },
+  appointment: { icon: CalendarDays, group: "schedule" },
+  recurring_due: { icon: RefreshCw, group: "pay" },
+  expiring_lot: { icon: Hourglass, group: "stock" },
+  follow_up: { icon: Handshake, group: "schedule" },
 };
 
 // What to do about a reminder, in the order money and stock are chased.
@@ -100,7 +94,7 @@ const GROUP_PREVIEW = 3;
 // Reminders derived by the local service (reminders.listReminders): low stock,
 // overdue receivables, unpaid bills, upcoming appointments, due recurring
 // expenses, expiring lots and due follow-ups. Grouped by what is done about
-// them; each row opens the record where it is resolved.
+// them; each row opens the record where it is resolved (the reminder's action).
 export function NeedsAttentionCard() {
   const navigate = useNavigate();
   const { formatAmount } = useOrganizationCurrency();
@@ -173,7 +167,7 @@ export function NeedsAttentionCard() {
                         <li key={r.id}>
                           <button
                             type="button"
-                            onClick={() => navigate(meta.route(r))}
+                            onClick={() => navigate(r.action.to)}
                             className="group/row flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-[0.8125rem] transition-colors duration-fast hover:bg-secondary"
                           >
                             {/* Colour is the status: what is overdue or out takes the warning tone. */}

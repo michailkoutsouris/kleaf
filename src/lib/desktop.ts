@@ -130,8 +130,8 @@ export type KorvinDesktop = {
   onUpdateState(callback: (state: UpdateState) => void): () => void;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
-  /** Records changed: a save in any window, or by an agent. */
-  onChanged(callback: () => void): () => void;
+  /** Records changed: a save in any window, or by an agent; `rpc` names the call that committed. */
+  onChanged(callback: (change?: { rpc: string; changeSource: string }) => void): () => void;
 };
 
 export const desktop = (globalThis as { korvinDesktop?: KorvinDesktop }).korvinDesktop;
