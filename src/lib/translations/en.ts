@@ -2840,7 +2840,6 @@ export const en: Record<string, string> = {
   "Use at least 8 characters.": "Use at least 8 characters.",
   "The passphrases do not match.": "The passphrases do not match.",
   "Create business file": "Create business file",
-  "Open an existing business file": "Open an existing business file",
   "Your recovery key": "Your recovery key",
   "If you forget your passphrase, this key is the only way to open your business file. Print it or write it down and keep it somewhere safe, away from this computer. Anyone who has it can open your records.": "If you forget your passphrase, this key is the only way to open your business file. Print it or write it down and keep it somewhere safe, away from this computer. Anyone who has it can open your records.",
   "Recovery key": "Recovery key",
@@ -2865,8 +2864,6 @@ export const en: Record<string, string> = {
   "This recovery key does not open this business file.": "This recovery key does not open this business file.",
   "This is not a valid recovery key. Check it for typing mistakes.": "This is not a valid recovery key. Check it for typing mistakes.",
   "A business file needs a new or empty folder.": "A business file needs a new or empty folder.",
-  "Open file": "Open file",
-  "New file": "New file",
   "Your router can take the day off.": "Your router can take the day off.",
   "Your records stay in an encrypted file on this computer. You can run your business offline.": "Your records stay in an encrypted file on this computer. You can run your business offline.",
   "Give the router a break": "Give the router a break",
@@ -2876,7 +2873,6 @@ export const en: Record<string, string> = {
   "Yes, you can read the source.": "Yes, you can read the source.",
   "LM Korvin is open source. Inspect it, change it, or just get on with your invoices.": "LM Korvin is open source. Inspect it, change it, or just get on with your invoices.",
   "Invoices first, source code later": "Invoices first, source code later",
-  "Open another business file": "Open another business file",
   "Create a new business file": "Create a new business file",
 
   // Desktop app: backups and restore
