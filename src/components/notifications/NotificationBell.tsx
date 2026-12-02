@@ -2,6 +2,7 @@ import { forwardRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Bell } from "@/components/ui/phosphor-icons";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -15,7 +16,8 @@ export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; o
   function NotificationBell({ open, onClick }, ref) {
     const { data } = useRpcQuery<{ count: number }>(api.notifications.unreadCount, {});
     const unread = data?.count ?? 0;
-    const label = unread > 0 ? `${t("Notifications")}, ${t("{{count}} unread").replace("{{count}}", String(unread))}` : t("Notifications");
+    const countLabel = formatNumber(unread);
+    const label = unread > 0 ? `${t("Notifications")}, ${t("{{count}} unread").replace("{{count}}", countLabel)}` : t("Notifications");
 
     return (
       <Button
@@ -35,7 +37,7 @@ export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; o
             aria-hidden="true"
             className="absolute right-0 top-0.5 flex h-4 min-w-4 ring-2 ring-background items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold leading-none tabular-nums text-primary-foreground"
           >
-            {unread > 99 ? "99+" : unread}
+            {unread > 99 ? "99+" : countLabel}
           </span>
         ) : null}
       </Button>

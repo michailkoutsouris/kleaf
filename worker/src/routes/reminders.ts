@@ -11,6 +11,7 @@ import {
   inventoryItems,
   inventoryLots,
   purchaseOrders,
+  purchaseOrderItems,
   recurringExpenses,
   serviceAppointments,
 } from "../local/schema";
@@ -50,7 +51,7 @@ export const listReminders: RpcHandler = async ({ db, session }) => {
   const today = businessToday(session);
   const daysFromNow = (n: number) => addDays(today, n);
 
-  const [items, sales, orders, appts, recurring, customerRows, lots, followUps] = await Promise.all([
+  const [items, sales, orders, appts, recurring, customerRows, lots, followUps, orderLines] = await Promise.all([
     db.select().from(inventoryItems).where(and(eq(inventoryItems.organizationId, orgId), isNull(inventoryItems.deletedAt))),
     db.select().from(customerSales).where(and(eq(customerSales.organizationId, orgId), isNull(customerSales.deletedAt))),
     db.select().from(purchaseOrders).where(and(eq(purchaseOrders.organizationId, orgId), isNull(purchaseOrders.deletedAt))),
@@ -59,6 +60,8 @@ export const listReminders: RpcHandler = async ({ db, session }) => {
     db.select().from(customers).where(and(eq(customers.organizationId, orgId), isNull(customers.deletedAt))),
     db.select().from(inventoryLots).where(and(eq(inventoryLots.organizationId, orgId), isNull(inventoryLots.deletedAt))),
     listDueFollowUps(db, orgId, today),
+    db.selectDistinct({ orderId: purchaseOrderItems.purchaseOrderId }).from(purchaseOrderItems)
+      .where(and(eq(purchaseOrderItems.organizationId, orgId), isNull(purchaseOrderItems.deletedAt))),
   ]);
 
   const customerName = new Map(customerRows.map((c) => [c.publicId, c.fullName]));
@@ -109,7 +112,8 @@ export const listReminders: RpcHandler = async ({ db, session }) => {
     });
   }
 
-  // Unpaid supplier bills.
+  // Unpaid supplier bills and purchase orders with payment actions.
+  const ordersWithLines = new Set(orderLines.map(({ orderId }) => orderId));
   for (const order of orders) {
     if (order.status === "cancelled") continue;
     const status = order.paymentStatus ?? "unpaid";
@@ -125,7 +129,9 @@ export const listReminders: RpcHandler = async ({ db, session }) => {
       entityId: order.publicId,
       amount: outstanding,
       date: order.orderDate ?? undefined,
-      action: EXPENSES,
+      action: ordersWithLines.has(order.publicId)
+        ? { label: "Open orders", to: "/operations/suppliers-orders?tab=orders" }
+        : EXPENSES,
     });
   }
 

@@ -4,7 +4,7 @@ import { mutationBase, noArgs, z } from "./common";
 
 const action = z.object({
   label: z.string().min(1).max(200),
-  to: z.string().max(500).regex(/^\/(?!\/)/, "Expected an in-app route"),
+  to: z.string().max(500).refine((path) => /^\/(?!\/)/.test(path) && !/[\\\p{Cc}]/u.test(path), "Expected an in-app route"),
 });
 
 export const notificationsSchemas: Record<string, z.ZodTypeAny> = {
@@ -17,7 +17,9 @@ export const notificationsSchemas: Record<string, z.ZodTypeAny> = {
     title: z.string().min(1).max(500),
     body: z.string().max(5_000).optional().nullable(),
     actions: z.array(action).max(5).optional(),
-    dedupeKey: z.string().min(1).max(200).optional().nullable(),
+    dedupeKey: z.string().min(1).max(200)
+      .refine((key) => !key.startsWith("attention:"), "Reserved notification key")
+      .optional().nullable(),
   }),
   "notifications.markRead": z.object({ ...mutationBase, id: z.string().min(1).max(64).optional() }),
   "notifications.dismiss": z.object({ ...mutationBase, id: z.string().min(1).max(64) }),

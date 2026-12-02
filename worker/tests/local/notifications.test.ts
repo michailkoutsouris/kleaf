@@ -61,9 +61,14 @@ describe("notifications", () => {
   });
 
   it("returns the notification already recorded under a dedupe key, as it is", async () => {
-    const { service } = await freshBusinessFile();
+    const { service, path } = await freshBusinessFile();
     const ready = await mutate(service, "notifications.record", { source: "update", kind: "info", title: "Update ready", dedupeKey: "update:1.4.0" });
     await mutate(service, "notifications.markRead", { id: ready.id });
+
+    const old = await mutate(service, "notifications.record", toast("Expired"));
+    const db = await inspect(path, { writable: true });
+    db.run("UPDATE notifications SET created_at = ? WHERE id = ?", Date.now() - 91 * 86_400_000, old.id);
+    db.close();
 
     const again = await mutate(service, "notifications.record", { source: "update", kind: "info", title: "Update ready again", dedupeKey: "update:1.4.0" });
     expect(again).toEqual({ id: ready.id });
@@ -72,10 +77,11 @@ describe("notifications", () => {
 
   it("refuses an action that leaves the app, and a source only the service records", async () => {
     const { service } = await freshBusinessFile();
-    for (const to of ["https://example.com", "//example.com/x", "javascript:alert(1)"]) {
+    for (const to of ["https://example.com", "//example.com/x", "/\\example.com/x", "/\t/example.com", "/operations/sales\n", "javascript:alert(1)"]) {
       await expect(mutate(service, "notifications.record", toast("Bad", { actions: [{ label: "Go", to }] }))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     }
     await expect(mutate(service, "notifications.record", toast("Bad", { source: "attention" }))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(mutate(service, "notifications.record", toast("Bad", { dedupeKey: "attention:low_stock:test:low" }))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     await expect(mutate(service, "notifications.dismiss")).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
@@ -110,7 +116,7 @@ describe("notifications", () => {
     insert("elsewhere", "another-org", now, "Another business");
     db.close();
 
-    expect(await unread(service)).toBe(NOTIFICATION_RETENTION.rows + 1);
+    expect(await unread(service)).toBe(NOTIFICATION_RETENTION.rows);
     await mutate(service, "notifications.record", toast("Newest"));
 
     const kept = await titles(service);
@@ -179,7 +185,7 @@ describe("the Needs attention feed", () => {
     const { service, path } = await freshBusinessFile();
     await mutate(service, "settings.updateTimeZone", { timeZone: "UTC" });
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
-    await mutate(service, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
+    const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
     expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 1 });
 
     // Past the window and beyond the newest rows, as a long-standing item would be.
@@ -194,5 +200,11 @@ describe("the Needs attention feed", () => {
 
     expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 0 });
     expect((await inspect(path)).all("SELECT count(*) AS n FROM notifications WHERE source = 'attention'")).toEqual([{ n: 1 }]);
+    expect(await unread(service)).toBe(NOTIFICATION_RETENTION.rows);
+
+    // Resolving the item releases the key and removes the expired entry.
+    await mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 10 });
+    expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 0 });
+    expect((await inspect(path)).all("SELECT count(*) AS n FROM notifications WHERE source = 'attention'")).toEqual([{ n: 0 }]);
   });
 });
