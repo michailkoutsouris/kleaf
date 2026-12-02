@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a problem with LM Korvin
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security vulnerabilities, use [private vulnerability reporting](https://github.com/michailkoutsouris/lm-korvin/security/advisories/new).
+        Use a sample business file to reproduce the problem and omit private business data from screenshots and logs.
+  - type: input
+    id: version
+    attributes:
+      label: LM Korvin version and operating system
+      placeholder: "Example: LM Korvin 0.2.0 on Windows 11 x64"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
