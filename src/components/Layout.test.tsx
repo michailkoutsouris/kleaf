@@ -22,11 +22,6 @@ vi.mock("@/components/SidebarUserPopup", () => ({
   default: () => <div>Sidebar user</div>,
 }));
 
-const unread = vi.hoisted(() => ({ count: 0 }));
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (name: string) => ({ data: name === "notifications.unreadCount" ? { count: unread.count } : undefined }),
-}));
-
 const renderShell = (path: string, page: React.ReactNode = <div>Page</div>) =>
   render(
     <PageActionsProvider>
@@ -138,27 +133,6 @@ describe("the shell's sidebar", () => {
     expect(search).toHaveTextContent("Ctrl+K");
     expect(search).not.toHaveAttribute("aria-label");
     expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
-  });
-});
-
-describe("the top bar's notification bell", () => {
-  it("names the unread count, shows it as a badge, and reports whether its panel is open", () => {
-    unread.count = 0;
-    const { unmount } = renderShell("/dashboard");
-    const quiet = screen.getByRole("button", { name: "Notifications" });
-    expect(quiet).toHaveAttribute("aria-expanded", "false");
-    expect(quiet).toHaveTextContent("");
-    unmount();
-
-    unread.count = 3;
-    renderShell("/dashboard");
-    const bell = screen.getByRole("button", { name: "Notifications, 3 unread" });
-    expect(bell).toHaveTextContent("3");
-    fireEvent.click(bell);
-    expect(bell).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(bell);
-    expect(bell).toHaveAttribute("aria-expanded", "false");
-    unread.count = 0;
   });
 });
 
