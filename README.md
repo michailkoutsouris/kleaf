@@ -1,23 +1,25 @@
 # LM Korvin
 
-LM Korvin is becoming an open-source, fully offline desktop ERP for small
-businesses: shops, workshops, rentals and service businesses. It covers
-customers, suppliers, catalog and stock, purchasing, sales documents,
-appointments, staff, vehicles and repairs, and reports.
+LM Korvin is an open-source desktop ERP for shops, workshops, rentals and
+service businesses. It covers customers, inventory, purchasing, sales documents,
+appointments, staff, vehicles, repairs and reporting. You can run it on macOS,
+Windows and Linux without an account.
 
-There is no account and no online service. Each business keeps its records in an
-encrypted business file on its own computer, with backups that open only with the
-passphrase or a printed recovery key. The one network request is the update
-check against the project's GitHub Releases, which sends no business data and
-can be turned off ([docs/updates.md](docs/updates.md)).
+Business records stay in an encrypted file on your computer. An optional
+update check connects to GitHub Releases. [How updates work](docs/updates.md)
 
-## Status
+## Downloads
 
-Work in progress. This repository was seeded from the code of a hosted web
-version, which has been retired and deleted. The v1 spec (issue #1) makes it an
-Electron desktop app for macOS, Windows and Linux: a React window (`src/`) over
-the local service (`worker/src`), which keeps every record in an encrypted
-SQLite business file. There is no release yet.
+[Download a preview build](https://github.com/michailkoutsouris/lm-korvin/releases)
+or [build from source](CONTRIBUTING.md). The current Windows and macOS previews
+are unsigned. Windows automatic installation requires a signed update.
+See [security support](SECURITY.md#supported-versions) for the status of
+preview builds.
+
+## Project structure
+
+The Electron desktop app serves a React interface from `src/`. The local
+service in `worker/src/` stores records in an encrypted SQLite business file.
 
 - `GLOSSARY.md`: the domain language.
 - `docs/adr/`: the decisions so far (desktop shell, encrypted SQLite, licence).

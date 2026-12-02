@@ -42,10 +42,10 @@ LM Korvin is maintained by volunteers, so there is no bug bounty.
 
 ## Supported versions
 
-There is no release yet. Until the first release, fixes go to the development
-branch only.
+The available downloads are previews. Until the first stable release, fixes
+go to the development branch.
 
-From the first release on, security fixes go to the latest release only. LM
+Starting with the first stable release, security fixes go to the latest stable release only. LM
 Korvin checks the project's GitHub Releases at launch and once a day, downloads
 a newer version in the background and installs it when you choose Restart to
 update ([docs/updates.md](docs/updates.md)). If you turn that check off, install
@@ -54,8 +54,8 @@ the bundled Chromium keeps receiving security fixes.
 
 | Version | Security fixes |
 | --- | --- |
-| Latest release | Yes |
-| Older releases | No: update to the latest |
+| Latest stable release, once available | Yes |
+| Earlier releases and previews | Development branch only |
 | Development branch | Yes |
 
 ## Scope
