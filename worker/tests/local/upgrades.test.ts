@@ -368,7 +368,7 @@ describe("upgrading to the notification center", () => {
       title: "Customer saved",
       clientMutationId: crypto.randomUUID(),
     });
-    expect(await call(svc, "notifications.list")).toEqual([saved]);
+    expect(await call(svc, "notifications.list")).toMatchObject([{ id: saved.id, title: "Customer saved" }]);
     expect((await call(svc, "customers.listCustomers")).map((c: { publicId: string }) => c.publicId).sort()).toEqual([
       "CUS-UPGRADE1",
       "CUS-UPGRADE2",

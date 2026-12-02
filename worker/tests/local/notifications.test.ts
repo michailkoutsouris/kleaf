@@ -22,7 +22,7 @@ const unread = async (service: LocalService) => (await call(service, "notificati
 
 describe("notifications", () => {
   it("records each notification once per client mutation id, lists the newest first, and writes no History", async () => {
-    const { service } = await freshBusinessFile();
+    const { service, path } = await freshBusinessFile();
     const first = await call(service, "notifications.record", {
       ...toast("Invoice issued", {
         body: "INV-0001 for Jane",
@@ -30,8 +30,13 @@ describe("notifications", () => {
       }),
       clientMutationId: "cmid-1",
     });
-    expect(first).toMatchObject({
-      id: expect.any(String),
+    // The receipt keeps the result, so it is the id only: no notification text.
+    expect(first).toEqual({ id: expect.any(String) });
+    expect((await inspect(path)).all("SELECT result FROM mutation_receipts WHERE operation_name = 'notifications.record'")).toEqual([
+      { result: JSON.stringify(first) },
+    ]);
+    expect((await call(service, "notifications.list"))[0]).toMatchObject({
+      id: first.id,
       createdAt: expect.any(Number),
       source: "toast",
       kind: "success",
@@ -43,7 +48,11 @@ describe("notifications", () => {
       dedupeKey: null,
     });
     // A retry of the same submit replays its receipt: no second row.
-    expect(await call(service, "notifications.record", { ...toast("Invoice issued", { body: "INV-0001 for Jane", actions: first.actions }), clientMutationId: "cmid-1" })).toEqual(first);
+    const retry = {
+      ...toast("Invoice issued", { body: "INV-0001 for Jane", actions: [{ label: "Open invoice", to: "/operations/invoices?invoice=INV-0001", onClick: "ignored" }] }),
+      clientMutationId: "cmid-1",
+    };
+    expect(await call(service, "notifications.record", retry)).toEqual(first);
     await mutate(service, "notifications.record", { source: "toast", kind: "error", title: "Couldn't save the customer" });
 
     expect(await titles(service)).toEqual(["Couldn't save the customer", "Invoice issued"]);
@@ -57,8 +66,8 @@ describe("notifications", () => {
     await mutate(service, "notifications.markRead", { id: ready.id });
 
     const again = await mutate(service, "notifications.record", { source: "update", kind: "info", title: "Update ready again", dedupeKey: "update:1.4.0" });
-    expect(again).toMatchObject({ id: ready.id, title: "Update ready", readAt: expect.any(Number) });
-    expect(await titles(service)).toEqual(["Update ready"]);
+    expect(again).toEqual({ id: ready.id });
+    expect(await call(service, "notifications.list")).toMatchObject([{ id: ready.id, title: "Update ready", readAt: expect.any(Number) }]);
   });
 
   it("refuses an action that leaves the app, and a source only the service records", async () => {
@@ -164,5 +173,26 @@ describe("the Needs attention feed", () => {
       `attention:follow_up:${lead.id}:${day(-1)}`,
       null, // the first low stock, resolved by the restock
     ]);
+  });
+
+  it("keeps an item that still applies past retention, so it is not recorded again", async () => {
+    const { service, path } = await freshBusinessFile();
+    await mutate(service, "settings.updateTimeZone", { timeZone: "UTC" });
+    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+    await mutate(service, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
+    expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 1 });
+
+    // Past the window and beyond the newest rows, as a long-standing item would be.
+    const db = await inspect(path, { writable: true });
+    const now = Date.now();
+    db.run("UPDATE notifications SET created_at = ? WHERE source = 'attention'", now - (NOTIFICATION_RETENTION.days + 1) * 86_400_000);
+    for (let i = 1; i <= NOTIFICATION_RETENTION.rows; i++) {
+      db.run("INSERT INTO notifications (id, organization_id, created_at, source, kind, title, actions) VALUES (?, 'local', ?, 'toast', 'info', ?, '[]')", `n${i}`, now - i * 60_000, `Minute ${i}`);
+    }
+    db.close();
+    await mutate(service, "notifications.record", toast("Newest"));
+
+    expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 0 });
+    expect((await inspect(path)).all("SELECT count(*) AS n FROM notifications WHERE source = 'attention'")).toEqual([{ n: 1 }]);
   });
 });
