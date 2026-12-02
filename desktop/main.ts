@@ -346,10 +346,8 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
-    // The shell with its sidebar open: a 1024px window leaves the page a 734px column
-    // (four tiles across); 680px fits a 1366x768 screen's work area and a full form dialog.
-    minWidth: 1024,
-    minHeight: 680,
+    minWidth: 600,
+    minHeight: 360,
     show: !BACKGROUND_WINDOWS,
     title: "LM Korvin",
     // No native title bar on any OS: the sidebar's head and the page panel's head are the window's.
@@ -670,7 +668,10 @@ function registerIpc() {
   ipcMain.handle("korvin:local-connector", async (event) => {
     fromApp(event);
     const reply = CONNECTOR_SUPPORTED ? await call({ op: "connectorStatus" }) : null;
-    return { supported: CONNECTOR_SUPPORTED, on: (reply?.body as { on?: boolean } | null)?.on === true };
+    return {
+      bridgePath: app.isPackaged ? join(process.resourcesPath, "lmk-mcp") : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, "lmk-mcp"),
+      connectorDir: process.env.LMK_CONNECTOR_DIR,
+      supported: CONNECTOR_SUPPORTED, on: (reply?.body as { on?: boolean } | null)?.on === true };
   });
   ipcMain.handle("korvin:set-local-connector", async (event, on: unknown) => {
     fromApp(event);

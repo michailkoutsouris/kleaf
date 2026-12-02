@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { X, Check, Eye } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { getLanguage, t } from "@/lib/i18n";
 import {
   createVehicleRentalInvoice,
@@ -126,6 +127,7 @@ const CloseRentalDialog = ({
       toast({
         title: t("Invoice created"),
         description: t("The invoice has been created successfully."),
+        actions: [toastLinks.invoice(invoice.publicId)],
       });
       onClosed?.();
     } catch (error) {

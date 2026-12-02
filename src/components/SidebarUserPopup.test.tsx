@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
+import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { getLanguage, LANGUAGES, setLanguage } from "@/lib/i18n";
 
@@ -12,7 +13,7 @@ function renderPopup() {
     <MemoryRouter initialEntries={["/dashboard"]}>
       <UserPreferencesSyncProvider>
         <Routes>
-          <Route path="/dashboard" element={<SidebarUserPopup />} />
+          <Route path="/dashboard" element={<KeyboardMacroProvider><SidebarUserPopup /></KeyboardMacroProvider>} />
           <Route path="/settings/organization" element={<p>Business profile page</p>} />
         </Routes>
       </UserPreferencesSyncProvider>
@@ -30,13 +31,12 @@ describe("SidebarUserPopup", () => {
     const user = userEvent.setup();
     renderPopup();
 
-    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Preferences" }));
 
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "Business profile",
-      "Report an issue",
-      "About LM Korvin",
-    ]);
+    expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
+    const ctrl = screen.getByRole("radio", { name: "Ctrl" });
+    await user.click(ctrl);
+    expect(ctrl).toHaveAttribute("aria-checked", "true");
   });
 
   it("offers preferences and the business profile, with no account, notification or sign-out entries", async () => {
@@ -44,12 +44,13 @@ describe("SidebarUserPopup", () => {
     renderPopup();
 
     expect(screen.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Preferences" }));
 
     expect(screen.getByRole("button", { name: "Dark mode" })).toBeEnabled();
     expect(screen.queryByRole("menuitem", { name: /account|logout|notifications/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("menuitem", { name: "Business profile" }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("link", { name: "Settings" }));
     expect(screen.getByText("Business profile page")).toBeInTheDocument();
   });
 
@@ -59,8 +60,7 @@ describe("SidebarUserPopup", () => {
     const user = userEvent.setup();
     renderPopup();
 
-    await user.click(screen.getByRole("button", { name: "Settings" }));
-    await user.click(screen.getByRole("menuitem", { name: "Report an issue" }));
+    await user.click(screen.getByRole("button", { name: "Report an issue" }));
 
     expect(open).toHaveBeenCalledTimes(1);
     const url = new URL(String(open.mock.calls[0][0]));
@@ -74,8 +74,7 @@ describe("SidebarUserPopup", () => {
     const user = userEvent.setup();
     renderPopup();
 
-    await user.click(screen.getByRole("button", { name: "Settings" }));
-    await user.click(screen.getByRole("menuitem", { name: "About LM Korvin" }));
+    await user.click(screen.getByRole("button", { name: "About LM Korvin" }));
 
     const about = await screen.findByRole("dialog", { name: "About LM Korvin" });
     expect(within(about).getByText("test")).toBeInTheDocument();
@@ -88,7 +87,7 @@ describe("SidebarUserPopup", () => {
     const user = userEvent.setup();
     renderPopup();
 
-    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Preferences" }));
 
     expect(screen.getAllByRole("menuitemradio").map((option) => option.textContent)).toEqual([
       "Ελληνικά",
@@ -104,7 +103,7 @@ describe("SidebarUserPopup", () => {
     const user = userEvent.setup();
     renderPopup();
 
-    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Preferences" }));
 
     const beta = screen
       .getAllByRole("menuitemradio")
@@ -120,11 +119,11 @@ describe("SidebarUserPopup", () => {
     const user = userEvent.setup();
     renderPopup();
 
-    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Preferences" }));
     await user.click(screen.getByRole("menuitemradio", { name: /^Italiano/ }));
 
     expect(getLanguage()).toBe("it");
     expect(localStorage.getItem("language")).toBe("it");
-    expect(screen.getByRole("button", { name: "Impostazioni" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Impostazioni" })).toBeInTheDocument();
   });
 });

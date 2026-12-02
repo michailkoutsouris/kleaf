@@ -77,7 +77,7 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
   await expect(page.getByText("Milestone Customer").first()).toBeVisible();
   expect(await sha256(await storedAvatar(page, id))).toBe(checksum);
 
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-security");
   await backupsSection().getByRole("button", { name: "Back up now" }).click();
   await expect(backupsSection().getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
   await app.close();
@@ -166,7 +166,7 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
   await addAvatar(page, id);
   const attachment = Buffer.from(await storedAvatar(page, id), "base64");
   expect(attachment.length).toBeGreaterThan(200);
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-security");
   await backupsSection().getByRole("button", { name: "Back up now" }).click();
   await expect(backupsSection().getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
   await goTo(page, "/operations/customers");
@@ -424,7 +424,7 @@ async function accessibility(page: Page) {
 test("measures printing the recovery key and the keyring backend on Linux, and finds no serious or critical accessibility problem on setup, unlock and customers", async () => {
   test.setTimeout(180_000);
   ({ app, page } = await launch(space.userData));
-  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
   const setup = await accessibility(page);
   await chooseBusinessCountry(page, "Greece");
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();

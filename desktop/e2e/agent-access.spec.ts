@@ -61,28 +61,27 @@ test("the local connector is off until turned on, and a grant made in Settings l
   await createBusinessFile(app, page, join(space.dir, "Agents.korvin"));
   expect(existsSync(socket)).toBe(false);
 
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-security");
   const section = page.getByRole("region", { name: "Agent access" });
   const connector = section.getByRole("switch", { name: "Local connector" });
   await expect(connector).not.toBeChecked();
-  await connector.click();
-  await expect(connector).toBeChecked();
-  expect(statSync(socket).isSocket()).toBe(true);
-  expect(statSync(connectorDir).mode & 0o777).toBe(0o700);
-
-  await section.getByRole("button", { name: "Create agent grant" }).click();
+  await section.getByRole("button", { name: "Set up MCP" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/including sending it to an online AI service/)).toBeVisible();
   await dialog.getByLabel("Agent name").fill("Claude Desktop");
   await dialog.getByRole("button", { name: "Create grant" }).click();
-  const token = (await dialog.getByLabel("Token").textContent())!.trim();
-  expect(token).toMatch(/^lmk_/);
+  const config = JSON.parse(await dialog.locator("pre").innerText()).mcpServers["lm-korvin"];
+  expect(config.env.LMK_GRANT).toMatch(/^lmk_/);
+  expect(config.env.LMK_CONNECTOR_DIR).toBe(connectorDir);
+  expect(config.command).toBe(await bridgePath(app));
+  expect(statSync(socket).isSocket()).toBe(true);
+  expect(statSync(connectorDir).mode & 0o777).toBe(0o700);
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(section.getByText("Claude Desktop")).toBeVisible();
 
   const bridge = await bridgePath(app);
   if (PACKAGED) await recordMeasurements({ mcpBridgeBytes: statSync(bridge).size });
-  const client = agent(bridge, { LMK_GRANT: token, LMK_CONNECTOR_DIR: connectorDir });
+  const client = agent(config.command, config.env);
   try {
     const opened = await client.request("initialize", {
       protocolVersion: "2025-06-18",

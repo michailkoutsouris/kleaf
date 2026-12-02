@@ -115,6 +115,13 @@ export async function clickMenu(app: ElectronApplication, id: string) {
  * for a preset with no currency of its own (Other), the business `currency`.
  */
 export async function chooseBusinessCountry(page: Page, country: string, currency?: string) {
+  const firstIntro = page.getByRole("button", { name: "Give the router a break" });
+  await expect(firstIntro.or(page.getByRole("combobox", { name: "Business country" }))).toBeVisible();
+  if (await firstIntro.isVisible()) {
+    await firstIntro.click();
+    await page.getByRole("button", { name: "Skip my imaginary signup" }).click();
+    await page.getByRole("button", { name: "Invoices first, source code later" }).click();
+  }
   await page.getByRole("combobox", { name: "Business country" }).click();
   await page.getByRole("option", { name: country, exact: true }).click();
   if (currency) {
@@ -123,6 +130,7 @@ export async function chooseBusinessCountry(page: Page, country: string, currenc
     await page.getByRole("option", { name: new RegExp(`^${currency}\\b`) }).click();
   }
   await page.getByRole("button", { name: "Continue" }).click();
+
 }
 
 /**
@@ -137,10 +145,10 @@ export async function createBusinessFile(
   backupFolder?: string,
   { country = "Greece", currency }: { country?: string; currency?: string } = {},
 ) {
-  const step = page.getByRole("heading", { level: 1, name: /^(Choose your business country|Create your business file)$/ });
+  const step = page.getByRole("heading", { level: 1, name: /^(Your router can take the day off\.|Choose your business country|Create your business file)$/ });
   await expect(step).toBeVisible();
   // An older version (the install-over test's first phase) has no business-country step.
-  if ((await step.textContent()) === "Choose your business country") await chooseBusinessCountry(page, country, currency);
+  if ((await step.textContent()) !== "Create your business file") await chooseBusinessCountry(page, country, currency);
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat the passphrase").fill(PASSPHRASE);

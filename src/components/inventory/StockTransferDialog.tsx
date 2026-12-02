@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { transferStock, type InventoryItem } from "@/lib/storage";
@@ -105,6 +106,7 @@ const StockTransferDialog = ({
       toast({
         title: t("Stock transferred"),
         description: `${qty} ${formatUnitLabel(item.unit)} · ${t("New stock")}: ${result.sourceStock}`,
+        actions: [toastLinks.inventory()],
       });
       onUpdate();
       onClose();

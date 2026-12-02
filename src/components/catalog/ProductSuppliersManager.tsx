@@ -20,6 +20,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { retryAction } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
   getInventorySuppliers,
@@ -95,6 +96,7 @@ export default function ProductSuppliersManager({
             title: t("Couldn't load data"),
             description: t("Failed to load supplier links."),
             variant: "destructive",
+            actions: [retryAction(() => void loadData())],
           });
         }
       } finally {

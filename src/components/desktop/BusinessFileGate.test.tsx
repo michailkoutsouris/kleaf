@@ -1,3 +1,4 @@
+import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -25,9 +26,9 @@ function fakeDesktop(keyringUnlock: boolean, overrides: Partial<KorvinDesktop> =
 
 async function renderGate(api: KorvinDesktop) {
   render(
-    <DesktopGate api={api}>
+    <UserPreferencesSyncProvider><DesktopGate api={api}>
       <p>The records</p>
-    </DesktopGate>,
+    </DesktopGate></UserPreferencesSyncProvider>,
   );
   return userEvent.setup();
 }
@@ -88,6 +89,16 @@ describe("setup's business-country step", () => {
     });
   });
 
+  async function finishIntro(user: ReturnType<typeof userEvent.setup>) {
+    expect(await screen.findByText("Step 1 of 7")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Give the router a break" }));
+    expect(screen.getByText("Step 2 of 7")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Skip my imaginary signup" }));
+    expect(screen.getByText("Step 3 of 7")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Invoices first, source code later" }));
+    expect(screen.getByText("Step 4 of 7")).toBeVisible();
+  }
+
   async function chooseCountry(user: ReturnType<typeof userEvent.setup>, name: string) {
     await user.click(await screen.findByRole("combobox", { name: "Business country" }));
     await user.click(screen.getByRole("option", { name }));
@@ -103,6 +114,7 @@ describe("setup's business-country step", () => {
 
   it("lists all 28 country presets by name, then Other", async () => {
     const user = await renderGate(firstRun());
+    await finishIntro(user);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Choose your business country" })).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "Business country" }));
@@ -117,6 +129,7 @@ describe("setup's business-country step", () => {
   it("creates the business file with a preset's country and no currency question", async () => {
     const api = firstRun();
     const user = await renderGate(api);
+    await finishIntro(user);
 
     await chooseCountry(user, "Greece");
     expect(screen.queryByRole("combobox", { name: "Business currency" })).not.toBeInTheDocument();
@@ -129,6 +142,7 @@ describe("setup's business-country step", () => {
   it("with Other, asks for the business currency and creates the business file with it", async () => {
     const api = firstRun();
     const user = await renderGate(api);
+    await finishIntro(user);
 
     await chooseCountry(user, "Other");
     await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -143,6 +157,7 @@ describe("setup's business-country step", () => {
 
   it("needs a country before the passphrase, and Back returns to it", async () => {
     const user = await renderGate(firstRun());
+    await finishIntro(user);
 
     await user.click(await screen.findByRole("button", { name: "Continue" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Choose your business country.");
@@ -158,7 +173,7 @@ describe("the gate's page outline", () => {
   it("gives setup one level-1 heading, its title", async () => {
     await renderGate(firstRun());
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Choose your business country");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Your router can take the day off.");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 

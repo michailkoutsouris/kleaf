@@ -23,6 +23,7 @@ import {
   getSupplierTypeMeta,
 } from "@/components/suppliers/supplier-ui";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { useDeferredSearch } from "@/hooks/useDeferredSearch";
 import { t } from "@/lib/i18n";
 import {
@@ -158,6 +159,7 @@ const SuppliersTable = ({
       toast({
         title: t("Changes saved"),
         description: t("Supplier deleted successfully"),
+        actions: [toastLinks.history()],
       });
       onUpdate();
     } catch {

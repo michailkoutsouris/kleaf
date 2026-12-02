@@ -11,6 +11,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { StepProgress } from "@/components/ui/steps";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-file";
@@ -324,7 +325,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
     setBusy(true);
     try {
       const { imported } = await kind.run(request());
-      toast({ title: t(kind.imported), description: t(kind.added).replace("{{count}}", String(imported)) });
+      toast({ title: t(kind.imported), description: t(kind.added).replace("{{count}}", String(imported)), actions: [toastLinks.history()] });
       close();
     } catch (error) {
       const failed = (error as { details?: { errors?: ImportRowError[] } }).details?.errors;

@@ -88,6 +88,7 @@ describe("Settings → Backups", () => {
         title: "The backup failed",
         description: "The backup folder's drive is full.",
         variant: "destructive",
+        actions: [{ label: "Try again", onClick: expect.any(Function) }],
       }),
     );
   });

@@ -63,7 +63,7 @@ test("the session cancels every request from a window to an address outside the 
 
 test("the Content Security Policy refuses an injected inline script and a remote image", async () => {
   ({ app, page } = await launch(space.userData));
-  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
 
   const outcome = await page.evaluate(async () => {
     const violations: string[] = [];
@@ -94,7 +94,7 @@ test("the Content Security Policy refuses an injected inline script and a remote
 test("the permission handler grants the camera and denies every other permission", async () => {
   // A fake camera and microphone, so the answer comes from the permission handler, not the hardware.
   ({ app, page } = await launch(space.userData, {}, ["--use-fake-device-for-media-stream"]));
-  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
 
   const answers = await page.evaluate(async () => {
     const outcome = (request: () => Promise<unknown>) =>
@@ -129,7 +129,7 @@ test("the permission handler grants the camera and denies every other permission
 
 test("copying text goes through the shell, since the window itself may not write the clipboard", async () => {
   ({ app, page } = await launch(space.userData));
-  await expect(page.getByRole("heading", { name: "Choose your business country" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
   const before = await app.evaluate(({ clipboard }) => clipboard.readText());
 
   try {
@@ -152,16 +152,14 @@ test("Report an issue opens the public tracker's new-issue page in the system br
   });
   const opened = () => app!.evaluate(() => (globalThis as never as { opened: string[] }).opened);
 
-  await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("menuitem", { name: "About LM Korvin" }).click();
+  await page.getByRole("button", { name: "About LM Korvin" }).click();
   const about = page.getByRole("dialog", { name: "About LM Korvin" });
   await expect(about).toContainText("https://github.com/michailkoutsouris/lm-korvin/releases");
   const version = (await about.locator("dd").first().textContent())!;
   expect(version).not.toBe("");
   await about.getByRole("button", { name: "Close" }).click();
 
-  await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("menuitem", { name: "Report an issue" }).click();
+  await page.getByRole("button", { name: "Report an issue" }).click();
   await expect.poll(opened).toHaveLength(1);
   const url = new URL((await opened())[0]);
   expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/lm-korvin/issues/new");
@@ -291,13 +289,12 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     );
     expect(printed).toBeGreaterThan(1_000);
 
-    await page.getByRole("button", { name: "Settings" }).click();
-    await page.getByRole("menuitem", { name: "About LM Korvin" }).click();
+    await page.getByRole("button", { name: "About LM Korvin" }).click();
     await expect(page.getByRole("dialog", { name: "About LM Korvin" })).toContainText("releases");
     await page.getByRole("dialog", { name: "About LM Korvin" }).getByRole("button", { name: "Close" }).click();
 
     // Back up, then restore that backup into a new business file.
-    await goTo(page, "/settings/organization");
+    await goTo(page, "/settings/organization?tab=settings-security");
     const backups = page.getByRole("region", { name: "Backups" });
     await backups.getByRole("button", { name: "Back up now" }).click();
     await expect(backups.getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one

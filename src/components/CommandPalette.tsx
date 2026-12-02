@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
 import {
   Dialog,
   DialogContent,
@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { EmptyState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -79,6 +79,27 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  // Like VS Code's command centre: the palette opens ON the top bar's search, its field
+  // exactly where the search was, and the results drop below it.
+  // shortcut: measured once per opening; a window resized while it is open keeps the old spot.
+  const [anchor, setAnchor] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const field = document.querySelector<HTMLElement>("[data-command-center]");
+    const bar = field?.offsetParent;
+    // The button's resting box (offset*), not its rect: a press scales it, and the palette must
+    // land on the button as it looks idle.
+    setAnchor(
+      field && bar instanceof HTMLElement
+        ? {
+            top: bar.getBoundingClientRect().top + field.offsetTop,
+            left: bar.getBoundingClientRect().left + field.offsetLeft,
+            width: field.offsetWidth,
+            height: field.offsetHeight,
+          }
+        : null,
+    );
+  }, [open]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const commandRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -632,7 +653,21 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="grid max-h-[min(30rem,calc(100dvh-1.5rem))] max-w-2xl grid-rows-[auto,minmax(0,1fr),auto] gap-0 overflow-hidden p-0 sm:max-h-[min(30rem,calc(100dvh-2.5rem))]"
+        style={
+          anchor
+            ? ({
+                "--cc-top": `${anchor.top}px`,
+                "--cc-left": `${anchor.left}px`,
+                "--cc-width": `${anchor.width}px`,
+                "--cc-height": `${anchor.height}px`,
+              } as CSSProperties)
+            : undefined
+        }
+        className={cn(
+          "flex flex-col max-h-[min(30rem,calc(100dvh-1.5rem))] max-w-2xl gap-0 overflow-hidden p-0 sm:max-h-[min(30rem,calc(100dvh-2.5rem))]",
+          anchor &&
+            "korvin-palette left-[var(--cc-left)] top-[var(--cc-top)] w-[var(--cc-width)] max-w-none translate-x-0 translate-y-0 rounded-lg sm:w-[var(--cc-width)] sm:max-h-[min(30rem,calc(100dvh-var(--cc-top)-1rem))]",
+        )}
         onEscapeKeyDown={(event) => {
           if (!search.trim()) {
             return;
@@ -646,8 +681,10 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         <DialogDescription className="sr-only">
           {t("Search for actions, pages, and more")}
         </DialogDescription>
-        <div className="border-b border-border p-3">
+        <div className={anchor ? "shrink-0 h-[calc(var(--cc-height)-1px)] border-b border-border bg-foreground/[0.03]" : "border-b border-border p-3"}>
           <SearchField
+            rootClassName={anchor ? "h-full" : undefined}
+            className={anchor ? "h-full rounded-none border-0 bg-transparent shadow-none focus-visible:border-0 focus-visible:shadow-none focus-visible:ring-0" : undefined}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={handleSearchKeyDown}
@@ -662,7 +699,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           />
         </div>
 
-        <ScrollArea className="min-h-0">
+        <VerticalScrollFades surface="card" className="flex min-h-0 flex-col" viewportClassName="min-h-0">
           <div className="p-2">
             {!search && recentSearches.length > 0 && (
               <div className="mb-2">
@@ -755,7 +792,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
               </div>
             )}
           </div>
-        </ScrollArea>
+        </VerticalScrollFades>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <div className="flex flex-wrap items-center gap-3">

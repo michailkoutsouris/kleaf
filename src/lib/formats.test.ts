@@ -112,6 +112,7 @@ describe("relative times", () => {
     expect((await formatsOn("en-US")).formatTimeAgo(threeDaysAgo, now)).toBe("3 days ago");
     expect((await formatsOn("de-DE")).formatTimeAgo(threeDaysAgo, now)).toBe("vor 3 Tagen");
     expect((await formatsOn("en-US")).formatTimeAgo(now - 20_000, now)).toBe("20 seconds ago");
+    expect((await formatsOn("en-US")).formatTimeAgo(now - 400, now)).toBe("now");
   });
 });
 

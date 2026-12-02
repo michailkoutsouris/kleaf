@@ -93,6 +93,16 @@ describe("Needs attention", () => {
       meta: { lotNumber: "L-SOON", quantity: 4 },
     });
     expect(reminders.find((r: any) => r.category === "follow_up")).toMatchObject({ title: "Fleet contract", date: day(0) });
+    // Each opens the record where it is resolved: the card and the notification center both follow it.
+    expect(Object.fromEntries(reminders.map((r: any) => [r.category, r.action]))).toEqual({
+      low_stock: { label: "Open inventory", to: "/operations/inventory" },
+      receivable: { label: "Open customer", to: `/operations/customers/customer/${customer.publicId}` },
+      bill_due: { label: "Open expenses", to: "/operations/suppliers-orders?tab=bills" },
+      appointment: { label: "Open appointments", to: "/operations/appointments" },
+      recurring_due: { label: "Open expenses", to: "/operations/suppliers-orders?tab=bills" },
+      expiring_lot: { label: "Open lots", to: `/operations/inventory?lots=${oil.id}` },
+      follow_up: { label: "Open lead", to: `/operations/crm?lead=${lead.id}` },
+    });
 
     // Resolve each: restock, pay the sale and the bill, post the expense,
     // use up the lot, move the follow-up and complete the appointment.

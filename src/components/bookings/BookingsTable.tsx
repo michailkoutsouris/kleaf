@@ -34,6 +34,7 @@ import {
 import { businessDate, formatDate } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -103,6 +104,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
       toast({
         title: t("Booking deleted"),
         description: t("The booking has been removed successfully."),
+        actions: [toastLinks.history()],
       });
       setDeleteDialog({ open: false, bookingId: null, displayId: null });
       onUpdate();

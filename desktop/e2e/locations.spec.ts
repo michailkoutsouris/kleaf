@@ -136,6 +136,7 @@ test("settings and the business profile survive lock and restart", async () => {
   await page.getByRole("button", { name: "Save Settings" }).click();
   await expect(page.getByText("Financial settings updated").first()).toBeVisible();
 
+  await page.getByRole("tab", { name: "Documents and taxes" }).click();
   await page.getByRole("textbox", { name: "IBAN" }).fill("GR1601101250000000012300695");
   await page.getByRole("textbox", { name: "Beneficiary name" }).fill("Example Workshop Ltd");
   await page.getByRole("button", { name: "Save account" }).click();
@@ -150,6 +151,7 @@ test("settings and the business profile survive lock and restart", async () => {
     await expect(page.getByRole("textbox", { name: "Company Name" })).toHaveValue("Example Workshop Ltd");
     await expect(page.getByRole("textbox", { name: "City", exact: true })).toHaveValue("Patras");
     await expect(page.getByRole("spinbutton", { name: "Base Register Amount" })).toHaveValue("250");
+    await page.getByRole("tab", { name: "Documents and taxes" }).click();
     await expect(page.getByRole("textbox", { name: "IBAN" })).toHaveValue("GR1601101250000000012300695");
     await expect(page.getByRole("spinbutton", { name: "Approval threshold" })).toHaveValue("500");
   };

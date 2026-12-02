@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatISO } from "date-fns";
 import { Trash2, Banknote, CreditCard, Landmark, SlidersHorizontal, Wallet, X, Save, Plus } from "@/components/ui/phosphor-icons";
@@ -349,6 +350,7 @@ const CustomerSaleDialog = ({
       toast({
         title: sale ? t("Sale updated") : t("Sale recorded"),
         description: t("Customer sale has been saved successfully."),
+        actions: [toastLinks.sales()],
       });
 
       onSave();

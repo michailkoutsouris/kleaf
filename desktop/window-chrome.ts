@@ -1,14 +1,14 @@
-// The window has no native frame: the sidebar's head and the page panel's head
-// are its title bar. macOS keeps its own window buttons (the traffic lights)
-// over the sidebar's head; on Windows and Linux the app draws minimise,
-// maximise and close top-right and offers the application menu, which a
-// frameless window has nowhere to show.
+// The window has no native frame: the shell's top bar (and the page panel's
+// head) is its title bar. macOS keeps its own window buttons (the traffic
+// lights) at the top bar's left end; on Windows and Linux the app draws
+// minimise, maximise and close at its right end and offers the application
+// menu, which a frameless window has nowhere to show.
 import type { BrowserWindowConstructorOptions } from "electron";
 
 /** "native": the OS draws the window buttons. "custom": the app draws them. */
 export type WindowControls = "native" | "custom";
 
-/** Where the traffic lights sit: centred in the 48px bar, with the sidebar's own inset. */
+/** Where the traffic lights sit: centred in the 48px top bar (and the gate's logo bar), 16px in. */
 export const TRAFFIC_LIGHT_POSITION = { x: 16, y: 17 };
 
 /**

@@ -84,7 +84,7 @@ test("after a forced exit during writes, a copy of representative data reopens i
   const userData = join(space.dir, "crash user data");
   ({ app, page } = await launch(userData));
   await answerOpenDialog(app, copy);
-  await page.getByRole("button", { name: "Open an existing business file" }).click();
+  await page.getByRole("button", { name: "Open your business file" }).click();
   await unlock(page);
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
 

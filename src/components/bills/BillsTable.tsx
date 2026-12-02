@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatDate, formatLocale } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { deleteBill, type Bill, type Supplier } from "@/lib/storage";
@@ -140,6 +141,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       toast({
         title: t("Bill removed"),
         description: t("The bill has been removed from the expense ledger."),
+        actions: [toastLinks.history()],
       });
       setDeleteDialog({ open: false, billId: null });
       onUpdate();

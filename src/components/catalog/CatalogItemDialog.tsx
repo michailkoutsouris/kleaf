@@ -32,6 +32,7 @@ import {
   type StoreCatalogItem,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { X, Save, Plus } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -219,6 +220,7 @@ const CatalogItemDialog = ({
         title: t("Couldn't save changes"),
         description: t("This catalog item is managed from Inventory."),
         variant: "destructive",
+        actions: [toastLinks.inventory()],
       });
       return;
     }

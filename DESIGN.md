@@ -145,6 +145,7 @@ state.
 | `--success` | `#237044` | `#4ab577` | Paid, done: success figures and badges |
 | `--warning` | `#bc7915` | `#e0aa3e` | Warning fills; warning text is `--warning-foreground` on `--warning-bg` |
 | `--overlay` | `#121212` | `#0a0a0a` | The dim behind a dialog (35% light, 70% dark) |
+| `--toast-*` | `#1f1f1f` fill | `#dedede` fill | A toast: a grey pill inverted from the theme, its text, its muted body text, its cobalt actions, and status colours taken from the other theme so they keep AA on the pill |
 
 Every neutral (the first ten rows and `--overlay`) has 0% saturation: no
 slate, zinc or blue-grey anywhere, in tokens or hard-coded. The dark theme
@@ -203,12 +204,14 @@ eyebrow.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--titlebar-h` | 48px | The sidebar's head row, the gate's logo bar, the window buttons |
+| `--titlebar-h` | 48px | The shell's top bar, the gate's logo bar, the window buttons |
 | `--sidebar-w` | 240px | The sidebar, open |
-| `--panel-inset` | 8px | The canvas around the page panel (top, right, bottom) |
-| `--page-head-h` | 120px | The page head at rest: a 72px band, then the title row |
+| `--panel-inset` | 8px | The canvas around the page panel (right, bottom, and left when the sidebar is hidden); the top bar is above it |
+| `--notifications-w` | 352px | The notification center, open |
+| `--notifications-room` | 0, or 360px while the center is open | What the center takes from the window's right edge: the page panel gives it up from a 1360px window, and toasts always move left of it |
+| `--page-head-h` | 80px | The page head at rest: a 32px band, then the title row |
 | `--page-strip-h` | 48px | The title row, and the strip it pins as when the page scrolls |
-| `--shell-chrome-h` | inset × 2 + head | What a frame sized to the window (the calendar) leaves for the shell |
+| `--shell-chrome-h` | top bar + inset + head | What a frame sized to the window (the calendar) leaves for the shell |
 | `--content-max` | 1440px | The content column: a page and the head's title and actions, centred in the panel |
 | `--content-narrow` | 896px | A settings or step-by-step page (`width="narrow"`), on the column's left edge |
 | `--layout-pad` | 16-28px | The page's side padding, by window width |
@@ -306,7 +309,8 @@ without asking:
 | Row added | `.korvin-row-in` | `DataTable` (tables with `getRowId`) | An accent wash that drains in 1.2s |
 | Row leaving | `tr[data-row-pending]` | `DataTable pendingRowIds` | Dims to 40% and stops taking clicks at once |
 | Press | `active:scale-[0.97]` | `Button` | Gives under the pointer, 90ms |
-| Toast | Sonner's own | `SonnerToaster` | Slides in from the top-right, under the page head's title row (never over its actions), stacks, fades out |
+| Notification center | `.korvin-notifications` | `NotificationCenter` | Slides 16px in from the right and fades, 220ms ease-out; leaves the same way, 150ms ease-in, then leaves the tab order. The page narrows beside it on the sidebar's padding glide (320ms). Under reduced motion it appears and goes at once |
+| Toast | Sileo's springs | `Toaster` (`ui/toaster.tsx`) | A pill drops in at the top-right under the page head's title row (never over its actions or the bell; left of the notification center while it is open) and its body unfolds; the newest is on top and open, older ones fold to pills. Under reduced motion it appears and goes without moving |
 | Skeleton | `.korvin-skeleton` | `Skeleton` and the skeleton set | A slow sheen, 1.6s |
 | Collapse in place | `CollapsibleRegion` | card details, the toolbar's search | Height and opacity, 200ms |
 | Add mark | `.korvin-animated-plus` | `AnimatedAddIcon`, in a page's primary button only | Lands on the spring when it mounts; turns a quarter while its button is hovered |
@@ -366,6 +370,20 @@ Every shared primitive has all of these, so a page never styles a state.
 - **Error**: `DataTable error` with Try again; `ServicePageShell
   showFatalError` when the page could not load at all; `StaleDataNotice`
   over a list whose refresh failed.
+- **Told**: a toast (`toast()` from `hooks/use-toast.ts`, drawn by Sileo
+  in `ui/toaster.tsx`). A confirmation fades after six seconds, paused while
+  hovered or focused; an error, and a toast with a live action, stays until
+  dismissed (its body has Dismiss; Escape dismisses the focused one). A toast
+  about a record or a problem someone can fix carries the actions that lead
+  there, in its body: the record's page or its list (`toastLinks` in
+  `lib/toast-actions.ts`), History after a deletion (where it can be
+  reversed), About (the update alert), or Try again. Links are kept with
+  the toast in the notification history, which the bell's notification
+  center lists; a live callback (Try again, Restart to update) is this
+  toast's only. The toasts sit in an always-present live region named
+  Notifications; each is a group named by its title (Sileo's button holds
+  links and buttons, so it leaves the tab order) and its actions are in the
+  tab order even folded: focus inside opens the body like hover.
 
 Icon-only buttons: `Button size="icon"` or `"icon-sm"` with an `aria-label`.
 The label is also its tooltip (`TooltipLayer`, mounted once in `App`; any
@@ -427,23 +445,38 @@ it opens.
 `Layout` (`src/components/Layout.tsx`) is mounted once above the routes.
 
 ```
- ● ● ●  K      ▢  ╭──────────────────────────────────────────────╮ ─ ▢ ✕  (Windows, Linux)
- [Search    ⌘K]   │                                              │
- Dashboard        │     Sales             [Export] [+ Record]    │  head: band + title row, drags the window
- Sales            │                                              │
-  Sales           │     [tile] [tile] [tile] [tile]              │  tiles, tabs, toolbars: the content column
-  …               │ wide table: the panel's full width           │  the panel scrolls, not the window
- Settings     🔒  ╰──────────────────────────────────────────────╯
+ ● ● ●  ▢ K           [ ⌕ Search            ⌘K ]            🔔 3 ─ ▢ ✕   top bar: the title bar, drags the window
+ ──────────────    ╭──────────────────────────────────────────────╮   (─ ▢ ✕ on Windows, Linux)
+ Dashboard         │     Sales             [Export] [+ Record]    │  head: band + title row, drags the window
+ Sales             │                                              │
+  Sales            │     [tile] [tile] [tile] [tile]              │  tiles, tabs, toolbars: the content column
+  …                │ wide table: the panel's full width           │  the panel scrolls, not the window
+ Settings     🔒   ╰──────────────────────────────────────────────╯
 ```
 
-- **Sidebar** (240px, or hidden). It has no fill and no edge: it sits on
-  the window's canvas. Head: the logo and, to its right, the button that
-  hides the sidebar; the head is in the window's drag region. Hidden, the
-  sidebar slides away and leaves nothing behind (no icon rail): the panel
-  takes the window's width and the button that shows the sidebar again
-  leads the page head's row, focused when the other one hid it. The choice
-  is remembered on this computer.
-  Search (opens the command palette, Ctrl/Cmd+K). Then every module,
+- **Top bar** (48px, the window's width). It has no fill: it sits on the
+  window's canvas, as the sidebar does, and it is the window's title bar
+  (it drags the window; its buttons do not). Three parts, on a grid whose
+  side columns are equal, so the search stays centred on the window:
+  - Left: room for the traffic lights on macOS (84px), then the sidebar
+    toggle and the logo (it goes to the dashboard). The toggle is the only
+    one: it stays where it is with the sidebar hidden, says what it will do
+    ("Collapse sidebar", "Expand sidebar"), carries `aria-expanded` and
+    `aria-controls`, and keeps focus while the sidebar moves. A short
+    hairline under this part (16px in, 208px long) separates it from the
+    sidebar; it fades away with the sidebar.
+  - Centre: the search, a command-centre field 192-512px wide and 32px tall
+    (a hairline edge and a 3% foreground wash, the magnifier and "Search"
+    centred, the shortcut at its right end). It opens the command palette, as
+    Ctrl/Cmd+K does; "/" still focuses a page's visible search field.
+  - Right: the notification bell (the unread count in a cobalt pill beside
+    the bell, never over it, and in its name; `aria-expanded` and
+    `aria-controls` for the notification center), then, on Windows and
+    Linux, the window buttons in the corner.
+- **Sidebar** (240px, or hidden), under the top bar. It has no fill and no
+  edge: it sits on the window's canvas. Hidden, it slides away and leaves
+  nothing behind (no icon rail): the panel takes the window's width. The
+  choice is remembered on this computer. It lists every module,
   grouped (`src/lib/navigation.ts`): Dashboard; Sales (Sales, Invoicing,
   Quotes, Customers, CRM, Register Closure); Stock (Products & Services,
   Inventory); Purchasing (Suppliers & Orders); Schedule (Calendar,
@@ -456,16 +489,37 @@ it opens.
   links. Holding the master key shows the number that jumps to each
   of the first ten modules, in sidebar order.
 - **Page panel**. The page lives in a card-surface panel with a hairline
-  edge and 14px corners, inset 8px from the window's top, right and bottom
+  edge and 14px corners, right under the top bar and inset 8px from the
+  window's right and bottom
   (`.korvin-shell-panel`, `[data-shell-scroll]`). The panel is the page's
   scroll container (the window never scrolls); a new page starts at its
   top. Its scrollbar starts under the pinned strip.
-- **Page head** (`.korvin-page-head`, the `<header>`). A 120px band whose
-  last 48px is the title row: with the sidebar hidden, the button that
-  shows it; the page's title (its one `h1`, 28px) or, on a detail page, its
-  breadcrumbs; then the page's actions, primary last. The 72px above the
-  title row keep it clear of the panel's top edge (and of the traffic
-  lights when the sidebar is hidden on macOS). The title is the largest
+- **Notification center** (`NotificationCenter`,
+  `components/notifications/`, `#korvin-notifications`). The bell's panel:
+  a card like the page panel (card surface, hairline, 14px corners), right
+  under the top bar and inset 8px from the window's right and bottom,
+  352px wide. From a 1360px window it sits beside the page, which narrows
+  to make room (`--notifications-room`, the same padding glide as the
+  sidebar); below that it lies over the page with the floating shadow.
+  Toasts always move left of it. Its head (48px, like the pinned strip):
+  "Notifications", then Mark all read, Clear all (confirmed) and Close. Its
+  list is every notification the business file keeps, newest first, under
+  day headings (Today, Yesterday, then the date): a cobalt dot and a
+  semibold title while unread ("Unread" for screen readers), the kind's
+  icon in its status colour, the body (a Needs attention row is worded in
+  the window's language, `lib/attention-detail.ts`), the time ("now", how
+  long ago today, the time of day before), the related actions as small
+  outline buttons, and Dismiss. Opening it marks nothing read; an action,
+  Dismiss or Mark all read does. An action opens its route, marks the row
+  read and closes the panel. It has a skeleton while it loads, Couldn't load
+  data with Try again, and No notifications when empty. It is not modal:
+  focus moves into it when it opens; Escape (from inside it), Close and the
+  bell close it, and focus goes back to the bell. It stays open across
+  navigation.
+- **Page head** (`.korvin-page-head`, the `<header>`). An 80px band whose
+  last 48px is the title row: the page's title (its one `h1`, 28px) or, on a
+  detail page, its breadcrumbs; then the page's actions, primary last. The
+  32px above the title row keep it clear of the panel's top edge. The title is the largest
   heading in the shell: a detail page's record name and a tile's figure are
   22px (only a hero tile's one figure is larger, as a number, not a
   heading), section titles 15px. The
@@ -485,18 +539,18 @@ There is no Operations card page: `/operations` redirects to the dashboard.
 ### The window's title bar
 
 The window has no native frame on any OS (`desktop/window-chrome.ts`). The
-sidebar's head, the page head and the canvas strip above the panel are
-`-webkit-app-region: drag` (`.korvin-drag`), as is the gate's logo bar;
+top bar and the page head are `-webkit-app-region: drag` (`.korvin-drag`),
+as is the gate's logo bar;
 every control inside them, and every layer that can open over them
-(dialogs, overlays, popovers, toasts, the tooltip), is `no-drag`, or the OS
+(dialogs, overlays, popovers, toasts, the tooltip, the notification center), is `no-drag`, or the OS
 would take its clicks for a drag. Double-clicking a bar maximises as the OS
 does.
 
 | | macOS | Windows | Linux |
 | --- | --- | --- | --- |
 | Frame | `titleBarStyle: "hidden"` | `frame: false` | `frame: false` |
-| Window buttons | The traffic lights, at 16,17: in the sidebar's head, over the panel's top-left corner when the sidebar is hidden, in the gate's logo bar when locked | The app's own, in the window's top-right corner over the panel, always in view: minimise, maximise or restore, close | As Windows |
-| Room left for them | 84px before the logo; with the sidebar hidden, the page head's row starts 84px from the window's left edge (`data-traffic-lights`); none in full screen | The page head's row keeps 176px clear at its right end | As Windows |
+| Window buttons | The traffic lights, at 16,17 (centred in the 48px bar): at the top bar's left end, in the gate's logo bar when locked | The app's own, at the top bar's right end, in the window's corner: minimise, maximise or restore, close | As Windows |
+| Room left for them | 84px before the sidebar toggle (and before the gate's logo); none in full screen | The top bar's grid gives them their column; nothing else reaches the corner | As Windows |
 | Menu | The system menu bar | The menu button before the window buttons: New Window, Open Business File…, Lock, Quit, with their shortcuts | As Windows |
 | Close on hover | The OS's | Red (`#c42b1c`), white glyph | As Windows |
 
@@ -515,19 +569,11 @@ snap-layout flyout; that needs the OS's own button.
 
 ## The gate
 
-Setup, unlock and restore share one layout (`GateFrame` in
-`BusinessFileGate.tsx`): a dark window, the logo in a 48px bar that drags
-the window and holds the window buttons, and a landscape photograph in a
-14px-rounded frame. The **heading block** (the title, the page's `h1`, and
-one line of intro under it) sits high on the photograph, starting about 9% of
-the window's height down the frame. The **card** follows after a clear gap
-(32-52px) and holds the steps and the form: `StepProgress`, the business
-file's name, the fields, the action, and the quieter ways out under a
-hairline. A shade (an even veil plus a darker pool behind the heading and
-card) keeps the title and intro readable whatever the picture does there.
-Longer explanation (the recovery key's warning) stays inside the card. The
-frame is dark in both themes; the card follows the theme. The photographs are
-`public/backgrounds/` (valley: setup, lake: unlock, coast: restore).
+Setup, unlock and restore share a centered panel inside a static field of rounded
+tiles. Each stage varies the tile subdivisions. The panel and the logo bar use
+the window background. Tile surfaces and seams use the app’s card and divider
+colors in both themes. Titles, explanations, fields and actions sit inside
+the panel. Tall forms expand, and the window scrolls when space is short.
 
 ## Recipes
 
@@ -897,8 +943,7 @@ The rollout removed these; review rejects them.
 - Don't use a shadow to separate surfaces at rest, or a border heavier than 1px.
 - Don't round a control more than 10px or a card more than 14px.
 - Don't set body text at weight 400 or track it wider than 0.
-- Don't put running text on a photograph: only the gate's title and its one
-  line of intro, over the shade.
+- Keep running text on a solid surface.
 - Don't make a page, a toolbar or a tile row full width: only a page's one
   wide component bleeds (`DataTable wide`, `.korvin-bleed`), and only where
   "Page width" lists it.

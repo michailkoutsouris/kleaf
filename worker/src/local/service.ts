@@ -726,7 +726,8 @@ export function createLocalService(
       } finally {
         // Also after a failure: a handler may have committed before it threw.
         if (committed) {
-          current.changed = true;
+          // Notifications are no records: a toast alone doesn't call for an automatic backup.
+          if (!name.startsWith("notifications.")) current.changed = true;
           announce({ rpc: name, changeSource });
         }
       }

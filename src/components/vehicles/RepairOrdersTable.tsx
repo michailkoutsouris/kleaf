@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
   completeRepairOrder,
@@ -111,6 +112,7 @@ const RepairOrdersTable = ({
       toast({
         title: t("Changes saved"),
         description: t("Your updates have been saved."),
+        actions: [toastLinks.vehicleTab("repair-orders")],
       });
       onChanged?.();
     } catch (error) {

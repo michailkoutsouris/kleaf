@@ -7,6 +7,7 @@ import { ChevronDown, Save, Tag } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsEmptyState } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
   updatePersonnel,
@@ -108,6 +109,7 @@ export function PersonnelAppointmentTopicsSection({
         description: t(
           "This staff member's topics, prices and durations now apply to the schedule.",
         ),
+        actions: [toastLinks.personnel()],
       });
       setExpandedId(null);
     } catch (error) {

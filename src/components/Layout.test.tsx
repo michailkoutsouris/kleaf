@@ -22,6 +22,11 @@ vi.mock("@/components/SidebarUserPopup", () => ({
   default: () => <div>Sidebar user</div>,
 }));
 
+const unread = vi.hoisted(() => ({ count: 0 }));
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (name: string) => ({ data: name === "notifications.unreadCount" ? { count: unread.count } : undefined }),
+}));
+
 const renderShell = (path: string, page: React.ReactNode = <div>Page</div>) =>
   render(
     <PageActionsProvider>
@@ -80,19 +85,24 @@ describe("the shell's sidebar", () => {
     expect(screen.queryByRole("link", { name: "Customers" })).not.toBeInTheDocument();
   });
 
-  it("hides altogether, leaves the button that shows it at the head of the page, and remembers the choice", () => {
+  it("hides altogether by the top bar's toggle, which stays, keeps focus and says what it does, and remembers the choice", () => {
     const { container, unmount } = renderShell("/operations/crm", <PageHeader title="CRM" />);
     const sidebar = container.querySelector("[data-desktop-sidebar]");
-    const head = screen.getByRole("banner");
+    const topBar = container.querySelector<HTMLElement>("[data-topbar]")!;
+    // The page head no longer carries a toggle of its own.
+    expect(within(screen.getByRole("banner")).queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
 
-    expect(within(head).queryByRole("button", { name: "Expand sidebar" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    const toggle = within(topBar).getByRole("button", { name: "Collapse sidebar" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("aria-controls", sidebar!.id);
+    toggle.focus();
+    fireEvent.click(toggle);
 
     expect(sidebar).toHaveAttribute("data-state", "closed");
     expect(sidebar).toHaveClass("invisible");
-    const expand = within(head).getByRole("button", { name: "Expand sidebar" });
-    expect(expand).toHaveAttribute("aria-expanded", "false");
-    expect(expand).toHaveFocus();
+    expect(toggle).toHaveAccessibleName("Expand sidebar");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
     expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
 
     unmount();
@@ -100,8 +110,7 @@ describe("the shell's sidebar", () => {
     expect(again.container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "closed");
     fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
     expect(again.container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "open");
-    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toHaveFocus();
-    expect(screen.queryByRole("button", { name: "Expand sidebar" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toHaveAttribute("aria-expanded", "true");
     expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
   });
 
@@ -118,15 +127,56 @@ describe("the shell's sidebar", () => {
     expect(screen.getByRole("link", { name: "Locations" })).toHaveFocus();
   });
 
-  it("names the sidebar search by its visible label, and announces its shortcut as a key shortcut", () => {
-    renderShell("/dashboard");
+  it("names the top bar's search by its visible label, and announces its shortcut as a key shortcut", () => {
+    const { container } = renderShell("/dashboard");
 
     // Label in name (WCAG 2.5.3): with its label on screen, the button is named by
     // that label alone, not by an aria-label that leaves out the visible "Ctrl+K".
     const search = screen.getByRole("button", { name: "Search" });
+    expect(container.querySelector("[data-topbar]")).toContainElement(search);
+    expect(container.querySelector("[data-desktop-sidebar]")).not.toContainElement(search);
     expect(search).toHaveTextContent("Ctrl+K");
     expect(search).not.toHaveAttribute("aria-label");
     expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
+  });
+});
+
+describe("the top bar's notification bell", () => {
+  it("names the unread count, shows it as a badge, and reports whether its panel is open", () => {
+    unread.count = 0;
+    const { unmount } = renderShell("/dashboard");
+    const quiet = screen.getByRole("button", { name: "Notifications" });
+    expect(quiet).toHaveAttribute("aria-expanded", "false");
+    expect(quiet).toHaveTextContent("");
+    unmount();
+
+    unread.count = 3;
+    renderShell("/dashboard");
+    const bell = screen.getByRole("button", { name: "Notifications, 3 unread" });
+    expect(bell).toHaveTextContent("3");
+    fireEvent.click(bell);
+    expect(bell).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(bell);
+    expect(bell).toHaveAttribute("aria-expanded", "false");
+    unread.count = 0;
+  });
+
+  it("opens the notification center beside the page: focus goes in, Escape closes it and gives focus back", async () => {
+    renderShell("/dashboard");
+    const bell = screen.getByRole("button", { name: "Notifications" });
+    expect(bell).toHaveAttribute("aria-controls", "korvin-notifications");
+    const center = document.getElementById("korvin-notifications")!;
+    expect(center).toHaveAttribute("data-state", "closed");
+
+    fireEvent.click(bell);
+    expect(center).toHaveAttribute("data-state", "open");
+    expect(center).toHaveFocus();
+    expect(document.documentElement).toHaveAttribute("data-notifications-open");
+
+    fireEvent.keyDown(center, { key: "Escape" });
+    expect(center).toHaveAttribute("data-state", "closed");
+    expect(bell).toHaveFocus();
+    expect(document.documentElement).not.toHaveAttribute("data-notifications-open");
   });
 });
 

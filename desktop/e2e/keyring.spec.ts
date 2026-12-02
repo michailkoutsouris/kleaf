@@ -37,7 +37,7 @@ test("Remember on this computer is hidden without a real desktop keyring", async
   let page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "No Keyring.korvin"));
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-security");
 
   await expect(page.getByRole("button", { name: "Change passphrase" })).toBeVisible();
   // What the main process found, so the hidden switch below is not just a settings page still loading.
@@ -53,7 +53,7 @@ test("with a running keyring it is offered, unlocks after a restart, and turns o
   ({ app, page } = await launch(space.userData));
   const path = join(space.dir, "Remembered.korvin");
   await createBusinessFile(app, page, path);
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-security");
 
   // Off by default; turning it on explains the trade-off and needs the passphrase.
   await expect(rememberSwitch(page)).not.toBeChecked();
@@ -78,7 +78,7 @@ test("with a running keyring it is offered, unlocks after a restart, and turns o
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toHaveCount(0);
 
   // Turning it off removes the slot and deletes the keyring entry.
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-security");
   await expect(rememberSwitch(page)).toBeChecked();
   await rememberSwitch(page).click();
   await expect(rememberSwitch(page)).not.toBeChecked();

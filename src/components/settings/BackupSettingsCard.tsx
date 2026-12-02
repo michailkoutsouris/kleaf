@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FolderOpen, RotateCcw, Save } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
+import { retryAction } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import {
   desktop,
@@ -45,6 +46,7 @@ function BackupSettings({ api }: { api: KorvinDesktop }) {
           title: t("The backup failed"),
           description: desktopErrorText(reply.body),
           variant: "destructive",
+          actions: [retryAction(() => void backUpNow())],
         });
       }
     } finally {

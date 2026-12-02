@@ -95,8 +95,7 @@ async function fakeReleaseFeed(version: string, { slow = false } = {}) {
 }
 
 const settingsMenu = async (item: string) => {
-  await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("menuitem", { name: item }).click();
+  await page.getByRole("button", { name: item }).click();
 };
 
 /** About's "Last update check" line. */
@@ -183,7 +182,7 @@ test("with the update check off LM Korvin asks the release feed nothing, and tur
 
   // The download trickles in; turning the check off stops it.
   await expect.poll(feed.installerRequested).toBe(true);
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-computer");
   const toggle = page.getByRole("switch", { name: "Check for updates automatically" });
   await expect(toggle).toBeChecked();
   await toggle.click();
@@ -219,7 +218,7 @@ test("the update session reaches the release feed and nothing else, only while t
   const fromWindow = await app.evaluate(({ session }, address) => session.defaultSession.fetch(address).then(() => "reached", (e: Error) => e.message), `${feed.url}latest.yml`);
   expect(fromWindow).toMatch(/ERR_BLOCKED_BY_CLIENT/);
 
-  await goTo(page, "/settings/organization");
+  await goTo(page, "/settings/organization?tab=settings-computer");
   await page.getByRole("switch", { name: "Check for updates automatically" }).click();
   await expect(page.getByRole("switch", { name: "Check for updates automatically" })).not.toBeChecked();
   expect(await viaUpdateSession(`${feed.url}latest.yml`)).toMatch(/ERR_BLOCKED_BY_CLIENT/);

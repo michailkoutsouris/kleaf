@@ -45,7 +45,7 @@ export type UpdateState = {
 };
 
 /** The local connector for agents (MCP), off by default; `supported` is false on Windows for now. */
-export type LocalConnectorState = { supported: boolean; on: boolean };
+export type LocalConnectorState = { bridgePath?: string; connectorDir?: string; supported: boolean; on: boolean };
 
 export { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "./idle-periods";
 
@@ -130,8 +130,8 @@ export type KorvinDesktop = {
   onUpdateState(callback: (state: UpdateState) => void): () => void;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
-  /** Records changed: a save in any window, or by an agent. */
-  onChanged(callback: () => void): () => void;
+  /** Records changed: a save in any window, or by an agent; `rpc` names the call that committed. */
+  onChanged(callback: (change?: { rpc: string; changeSource: string }) => void): () => void;
 };
 
 export const desktop = (globalThis as { korvinDesktop?: KorvinDesktop }).korvinDesktop;

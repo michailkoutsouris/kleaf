@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -20,7 +19,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { BUSINESS_PROFILE_PATH, issueFailureToast } from "@/components/invoicing/issue-failure";
+import { toastLinks } from "@/lib/toast-actions";
+import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { t } from "@/lib/i18n";
 import {
   createDeliveryNote,
@@ -59,7 +59,6 @@ export function DeliveryNoteDialog({
   saleSummary,
 }: DeliveryNoteDialogProps) {
   const { toast } = useToast();
-  const navigate = useNavigate();
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [purpose, setPurpose] = useState<DeliveryPurpose>("sale");
   const [dispatchDate, setDispatchDate] = useState(todayIso());
@@ -94,10 +93,11 @@ export function DeliveryNoteDialog({
       toast({
         title: t("Delivery note issued"),
         description: invoiceDisplayNumber(created),
+        actions: [toastLinks.invoice(created.publicId)],
       });
       onClose();
     } catch (error) {
-      toast(issueFailureToast(t("Couldn't issue the delivery note"), error, () => navigate(BUSINESS_PROFILE_PATH)));
+      toast(issueFailureToast(t("Couldn't issue the delivery note"), error));
     } finally {
       setBusy(false);
     }

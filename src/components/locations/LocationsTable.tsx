@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/phosphor-icons";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { retryAction, toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
@@ -107,6 +108,7 @@ const LocationsTable = ({
         title: t("Couldn't save changes"),
         description: t("Please try again."),
         variant: "destructive",
+        actions: [retryAction(() => void copyToClipboard(value))],
       });
     }
   };
@@ -121,6 +123,7 @@ const LocationsTable = ({
       toast({
         title: t("Location deleted"),
         description: location.name,
+        actions: [toastLinks.history()],
       });
       setDeleteDialog({ open: false, location: null });
     } catch (error) {

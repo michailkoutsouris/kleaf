@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { desktopErrorText, type KorvinDesktop, type UpdateState } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
+import { toastLinks } from "@/lib/toast-actions";
 
 export const readyText = (version: string) => t("LM Korvin {{version}} is ready to install.").replace("{{version}}", version);
 
@@ -45,7 +46,12 @@ export function UpdateReadyNotice({ api }: { api: KorvinDesktop }) {
       id: "korvin-update-ready",
       title: t("An update is ready"),
       description: readyText(ready),
-      action: { label: t("Restart to update"), onClick: () => void restart() },
+      actions: [
+        { label: "Restart to update", onClick: () => void restart() },
+        toastLinks.about(),
+      ],
+      // One row per version in the notification history, with the way to About (Restart is this toast's only).
+      history: { source: "update", dedupeKey: `update:${ready}` },
     });
   }, [ready, restart, toast]);
 

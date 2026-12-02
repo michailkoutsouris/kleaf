@@ -37,6 +37,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -142,6 +143,7 @@ export default function RecurringExpensesPanel({
       toast({
         title: t("Changes saved"),
         description: t("The recurring expense was saved."),
+        actions: [toastLinks.expenses()],
       });
       setDialogOpen(false);
     } catch (error) {
@@ -163,6 +165,7 @@ export default function RecurringExpensesPanel({
       toast({
         title: t("Bill created"),
         description: t("An expense bill was created and the next due date advanced."),
+        actions: [toastLinks.expenses()],
       });
     } catch (error) {
       console.error("Error generating recurring bill:", error);
@@ -183,6 +186,7 @@ export default function RecurringExpensesPanel({
       toast({
         title: t("Deleted"),
         description: t("The recurring expense was removed."),
+        actions: [toastLinks.history()],
       });
     } catch (error) {
       console.error("Error deleting recurring expense:", error);

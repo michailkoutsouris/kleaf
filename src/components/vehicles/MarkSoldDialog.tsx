@@ -24,6 +24,7 @@ import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { getLanguage, t } from "@/lib/i18n";
 import {
   createVehicleSaleInvoice,
@@ -149,6 +150,7 @@ const MarkSoldDialog = ({
       toast({
         title: t("Invoice created"),
         description: t("The invoice has been created successfully."),
+        actions: [toastLinks.invoice(invoice.publicId)],
       });
       onSold?.();
     } catch (error) {

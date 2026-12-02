@@ -344,7 +344,7 @@ function DateTimePickerField({
 
         <CalendarPopoverContent align={align}>
           <div className="flex items-start">
-            <div ref={calendarRef}>
+            <div ref={calendarRef} className="flex-1">
               <Calendar
                 {...({
                   mode: "single",

@@ -30,6 +30,7 @@ import {
 } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { deleteCustomer, type Customer } from "@/lib/storage";
@@ -171,6 +172,7 @@ const CustomersTable = ({
       toast({
         title: t("Changes saved"),
         description: t("Customer deleted successfully"),
+        actions: [toastLinks.history()],
       });
       onUpdate();
     } catch {

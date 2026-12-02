@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Pencil, Trash2, Check, Eye, X } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { formatISO, subDays, subMonths } from "date-fns";
@@ -196,6 +197,7 @@ const RegisterClosuresTable = ({
       toast({
         title: t("Register closure deleted"),
         description: t("Register closure deleted successfully."),
+        actions: [toastLinks.history()],
       });
     } catch {
       setPendingRowIds(new Set());
@@ -232,6 +234,7 @@ const RegisterClosuresTable = ({
       toast({
         title: t("Register closure created"),
         description: t("Register closure created from sales data."),
+        actions: [toastLinks.registerClosures()],
       });
     } catch (error) {
       const message =
