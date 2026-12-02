@@ -33,6 +33,21 @@ async function attentionFile() {
 }
 
 describe("Needs attention", () => {
+  it("opens purchase orders with lines in the order book", async () => {
+    const { service, oil } = await attentionFile();
+    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Parts supplier" });
+    const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      items: [{ itemId: oil.id, quantityOrdered: 1, unitPrice: 100 }],
+    });
+    const { reminders } = await call(service, "reminders.listReminders");
+    expect(reminders).toContainEqual(expect.objectContaining({
+      category: "bill_due",
+      entityId: order.id,
+      action: { label: "Open orders", to: "/operations/suppliers-orders?tab=orders" },
+    }));
+  });
+
   it("lists each record needing action once, under its category, and drops it once it is resolved", async () => {
     const { service, oil, lots } = await attentionFile();
 

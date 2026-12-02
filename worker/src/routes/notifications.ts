@@ -9,6 +9,7 @@ import type { LocalDb } from "../local/database";
 import { runOrgMutation } from "../local/mutations";
 import { notifications, type NotificationAction, type NotificationRow } from "../local/schema";
 import { listReminders, type Reminder } from "./reminders";
+import { readBusinessTimeZone } from "./settings";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
 export const NOTIFICATION_RETENTION = { rows: 1000, days: 90 };
@@ -89,21 +90,20 @@ async function prune(tx: LocalDb, organizationId: string, now: number) {
     );
 }
 
-const list: RpcHandler = async ({ db, session }) => {
-  const rows = await db
+const visibleHistory = (db: LocalDb, organizationId: string) =>
+  db
     .select()
     .from(notifications)
-    .where(shown(session.organizationId))
+    .where(shown(organizationId))
     .orderBy(desc(notifications.createdAt), sql`rowid DESC`)
     .limit(NOTIFICATION_RETENTION.rows);
-  return rows.map(notificationResponse);
-};
+
+const list: RpcHandler = async ({ db, session }) =>
+  (await visibleHistory(db, session.organizationId)).map(notificationResponse);
 
 const unreadCount: RpcHandler = async ({ db, session }) => {
-  const [{ count }] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(notifications)
-    .where(and(shown(session.organizationId), isNull(notifications.readAt)));
+  const history = visibleHistory(db, session.organizationId).as("visible_history");
+  const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(history).where(isNull(history.readAt));
   return { count };
 };
 
@@ -116,7 +116,7 @@ const record: RpcHandler = async (ctx) => {
   const { args, session } = ctx;
   return await runOrgMutation(receipt(ctx, "notifications.record"), async ({ tx }) => {
     const now = Date.now();
-    const { row, created } = await insertNotification(
+    const { row } = await insertNotification(
       tx,
       session.organizationId,
       {
@@ -129,7 +129,7 @@ const record: RpcHandler = async (ctx) => {
       },
       now,
     );
-    if (created) await prune(tx, session.organizationId, now);
+    await prune(tx, session.organizationId, now);
     return { result: { id: row.id }, entityKinds: ["notifications"] };
   });
 };
@@ -189,9 +189,10 @@ const syncAttention: RpcHandler = async (ctx) => {
   const { session } = ctx;
   return await runOrgMutation(receipt(ctx, "notifications.syncAttention"), async ({ tx }) => {
     const now = Date.now();
-    const { reminders } = (await listReminders({ ...ctx, db: tx, args: {} })) as { reminders: Reminder[] };
+    const timeZone = await readBusinessTimeZone(tx, session.organizationId);
+    const { reminders } = (await listReminders({ ...ctx, db: tx, session: { ...session, timeZone }, args: {} })) as { reminders: Reminder[] };
     const keys = reminders.map(attentionKey);
-    await tx
+    const released = await tx
       .update(notifications)
       .set({ dedupeKey: null })
       .where(
@@ -201,7 +202,8 @@ const syncAttention: RpcHandler = async (ctx) => {
           isNotNull(notifications.dedupeKey),
           notInArray(notifications.dedupeKey, keys),
         ),
-      );
+      )
+      .returning({ id: notifications.id });
     let recorded = 0;
     for (const [i, r] of reminders.entries()) {
       const { created } = await insertNotification(
@@ -220,7 +222,7 @@ const syncAttention: RpcHandler = async (ctx) => {
       );
       if (created) recorded += 1;
     }
-    if (recorded) await prune(tx, session.organizationId, now);
+    if (recorded || released.length) await prune(tx, session.organizationId, now);
     return { result: { recorded }, entityKinds: ["notifications"] };
   });
 };
