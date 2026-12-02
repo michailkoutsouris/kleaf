@@ -3018,7 +3018,7 @@ export const it: Record<string, string> = {
   "Open lead": "Apri lead",
   // The top bar's notification bell (components/notifications/NotificationBell.tsx)
   "Notifications": "Notifiche",
-  "{{count}} unread": "{{count}} non lette",
+  "{{count}} unread": "{{count}} da leggere",
   // Toast actions and the toast's Dismiss (lib/toast-actions.ts, components/ui/toaster.tsx)
   "Open supplier": "Apri fornitore",
   "Open vehicle": "Apri veicolo",
