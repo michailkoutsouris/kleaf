@@ -27,6 +27,7 @@ import {
   type InventoryItemStatus,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -120,6 +121,7 @@ const InventoryItemsTable = ({
       toast({
         title: t("Changes saved"),
         description: t("Item deleted successfully"),
+        actions: [toastLinks.history()],
       });
       onUpdate();
     } catch (error) {

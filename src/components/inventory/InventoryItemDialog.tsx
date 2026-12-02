@@ -44,6 +44,7 @@ import {
 } from "@/lib/storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { Plus, Save, Trash2, Star, X } from "@/components/ui/phosphor-icons";
@@ -518,6 +519,7 @@ const InventoryItemDialog = ({
         description: item
           ? t("Item updated successfully")
           : t("Item added successfully"),
+          actions: [toastLinks.inventory()],
       });
 
       onUpdate(savedItem);

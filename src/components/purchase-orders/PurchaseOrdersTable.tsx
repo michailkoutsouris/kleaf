@@ -50,6 +50,7 @@ import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { measureAsync } from "@/lib/performanceMarks";
 import {
   approvePurchaseOrder,
@@ -259,6 +260,7 @@ const PurchaseOrdersTable = ({
           deletingOrder.status === "draft"
             ? t("Purchase order deleted successfully")
             : t("Purchase order cancelled successfully"),
+            actions: [toastLinks.history()],
       });
       onUpdate();
     } catch (error) {
@@ -289,7 +291,7 @@ const PurchaseOrdersTable = ({
     setBusyId(order.id);
     try {
       await approvePurchaseOrder(order.id);
-      toast({ title: t("Order approved"), description: order.id });
+      toast({ title: t("Order approved"), description: order.id, actions: [toastLinks.orders()] });
       onUpdate();
     } catch (error) {
       toast({
@@ -319,6 +321,7 @@ const PurchaseOrdersTable = ({
       toast({
         title: t("Changes saved"),
         description: t("Order status updated successfully"),
+        actions: [toastLinks.orders()],
       });
       onUpdate();
     } catch (error) {

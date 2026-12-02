@@ -51,6 +51,7 @@ import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { measureAsync } from "@/lib/performanceMarks";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import {
   savePurchaseOrder,
   getPurchaseOrderById,
@@ -379,6 +380,7 @@ const PurchaseOrderDialog = ({
         toast({
           title: t("Changes saved"),
           description: t("Purchase order saved successfully"),
+          actions: [toastLinks.orders()],
         });
         onUpdate();
         onClose();
@@ -458,6 +460,7 @@ const PurchaseOrderDialog = ({
         description: isEditing
           ? t("Purchase order updated successfully")
           : t("Purchase order created successfully"),
+          actions: [toastLinks.orders()],
       });
 
       onUpdate();

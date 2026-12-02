@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 
 /**
@@ -23,7 +24,7 @@ export function useRowDelete<T extends { publicId: string }>(
     setPendingRowIds(new Set([pending.publicId]));
     try {
       await remove(pending, options);
-      toast({ title: t("Deleted"), description: t("The item has been removed.") });
+      toast({ title: t("Deleted"), description: t("The item has been removed."), actions: [toastLinks.history()] });
       onChanged?.();
       setPending(null);
     } catch (error) {

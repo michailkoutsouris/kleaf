@@ -29,6 +29,7 @@ import {
   type InventorySupplierPaymentTerms,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { measureAsync } from "@/lib/performanceMarks";
@@ -357,6 +358,7 @@ const SupplierDialog = ({
         description: supplier
           ? t("Supplier updated successfully")
           : t("Supplier added successfully"),
+          actions: [toastLinks.supplier(savedSupplier.id)],
       });
 
       onUpdate(savedSupplier);

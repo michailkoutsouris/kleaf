@@ -14,6 +14,7 @@ import {
 import { Save, Trash2, X } from "@/components/ui/phosphor-icons";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import {
   deleteServiceAppointment,
   saveServiceAppointment,
@@ -171,6 +172,7 @@ export default function ClosureDialog({
         description: closure
           ? t("The closure was updated.")
           : t("The closure was added to the schedule."),
+          actions: [toastLinks.appointments()],
       });
       onClose();
     } catch (error) {
@@ -194,6 +196,7 @@ export default function ClosureDialog({
       toast({
         title: t("Closure deleted"),
         description: t("The closure was removed from the schedule."),
+        actions: [toastLinks.history()],
       });
       setDeleteOpen(false);
       onClose();

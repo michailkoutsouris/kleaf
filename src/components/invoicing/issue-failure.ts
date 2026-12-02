@@ -14,7 +14,7 @@ const ISSUER_DETAILS: Record<string, string> = {
 
 export const BUSINESS_PROFILE_PATH = "/settings/organization";
 
-export function issueFailureToast(title: string, error: unknown, openBusinessProfile: () => void) {
+export function issueFailureToast(title: string, error: unknown) {
   if (error instanceof RpcError && error.code === "BUSINESS_PROFILE_INCOMPLETE") {
     const missing = ((error.details as { missing?: string[] } | undefined)?.missing ?? []).map((field) => t(ISSUER_DETAILS[field] ?? field));
     return {
@@ -24,7 +24,7 @@ export function issueFailureToast(title: string, error: unknown, openBusinessPro
         missing.join(", "),
       ),
       variant: "destructive" as const,
-      action: { label: t("Business profile"), onClick: openBusinessProfile },
+      actions: [{ label: "Business profile", to: BUSINESS_PROFILE_PATH }],
     };
   }
   return { title, description: error instanceof Error ? error.message : t("Please try again."), variant: "destructive" as const };

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/phosphor-icons";
 import { SettingsEmptyState, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import {
   normalizeStaffWorkingHours,
   weeklyWorkingMinutes,
@@ -118,6 +119,7 @@ export function PersonnelAvailabilitySection({
         description: t(
           "The staff calendar was updated.",
         ),
+        actions: [toastLinks.personnel()],
       });
       setExpandedId(null);
     } catch (error) {

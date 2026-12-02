@@ -30,6 +30,7 @@ import {
 import { Trash2, RefreshCw, X } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
+import { retryAction } from "@/lib/toast-actions";
 import { formatUnitLabel } from "@/lib/unit-options";
 import {
   getProductComponents,
@@ -80,6 +81,7 @@ const ProductComponentsManager = ({
         title: t("Couldn't load data"),
         description: t("Failed to load components. Please try again."),
         variant: "destructive",
+        actions: [retryAction(() => void loadData())],
       });
     } finally {
       setIsLoading(false);

@@ -119,6 +119,18 @@
     --warning-foreground: 32 70% 28%;
     --warning-border: 40 65% 74%;
     --warning-bg: 44 75% 95%;
+
+    /* Toasts: a grey pill inverted from the theme, so it reads over any page.
+       Its status colours are the other theme's (they keep AA on the pill),
+       and its actions are cobalt. */
+    --toast-fill: 0 0% 12%;
+    --toast-text: 0 0% 96%;
+    --toast-muted: 0 0% 72%;
+    --toast-action: 219 78% 70%;
+    --toast-success: 145 42% 52%;
+    --toast-warning: 40 72% 58%;
+    --toast-error: 0 62% 67%;
+    --toast-info: 219 78% 68%;
   }
 
   .sharp {
@@ -172,6 +184,15 @@
     --warning-foreground: 44 70% 76%;
     --warning-border: 40 35% 24%;
     --warning-bg: 40 25% 11%;
+
+    --toast-fill: 0 0% 87%;
+    --toast-text: 0 0% 10%;
+    --toast-muted: 0 0% 30%;
+    --toast-action: 220 80% 40%;
+    --toast-success: 145 52% 27%;
+    --toast-warning: 32 70% 30%;
+    --toast-error: 0 62% 42%;
+    --toast-info: 220 80% 42%;
   }
 
   html,
@@ -1648,11 +1669,90 @@ tr[data-row-pending="true"] {
     [tabindex]
   ),
 .korvin-no-drag,
+[data-sileo-viewport],
 [role="dialog"],
 [role="alertdialog"],
 [data-radix-popper-content-wrapper],
 [data-korvin-tip] {
   -webkit-app-region: no-drag;
+}
+
+/* Toasts (Sileo; components/ui/toaster.tsx). Sileo injects its own sheet
+ * after this one, so every rule here starts at the viewport to outrank it.
+ * The pill and its body take the toast fill; the title is plain text (Sileo
+ * tints and capitalises it), the badge carries the status; the actions are
+ * Sileo's small pill buttons in cobalt, Dismiss in grey. */
+[data-sileo-viewport] {
+  z-index: 100;
+  --sileo-state-success: hsl(var(--toast-success));
+  --sileo-state-warning: hsl(var(--toast-warning));
+  --sileo-state-error: hsl(var(--toast-error));
+  --sileo-state-info: hsl(var(--toast-info));
+  --sileo-state-action: hsl(var(--toast-action));
+  --sileo-state-loading: hsl(var(--toast-muted));
+}
+
+[data-sileo-viewport] :is([data-sileo-pill], [data-sileo-body]) {
+  fill: hsl(var(--toast-fill));
+}
+
+[data-sileo-viewport] [data-sileo-title] {
+  max-width: 17.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: hsl(var(--toast-text));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: none;
+}
+
+[data-sileo-viewport] [data-sileo-description] {
+  padding: 0.75rem 1rem 1rem;
+  color: hsl(var(--toast-muted));
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* Sileo skips a folded body (content-visibility: hidden), which takes its
+   text from screen readers and its actions from the tab order. It stays
+   transparent instead; focus inside opens it (toaster.tsx). */
+[data-sileo-viewport] [data-sileo-content]:not([data-visible="true"]) {
+  content-visibility: visible;
+}
+
+.korvin-toast-text {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.korvin-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+
+.korvin-toast-actions:first-child {
+  margin-top: 0;
+}
+
+[data-sileo-viewport] .korvin-toast-action {
+  --sileo-btn-color: hsl(var(--toast-action));
+  --sileo-btn-bg: hsl(var(--toast-action) / 0.16);
+  --sileo-btn-bg-hover: hsl(var(--toast-action) / 0.26);
+  margin-top: 0;
+  text-decoration: none;
+}
+
+[data-sileo-viewport] .korvin-toast-action[data-quiet] {
+  --sileo-btn-color: hsl(var(--toast-muted));
+  --sileo-btn-bg: hsl(var(--toast-text) / 0.08);
+  --sileo-btn-bg-hover: hsl(var(--toast-text) / 0.16);
+}
+
+[data-sileo-viewport] .korvin-toast-action:focus-visible {
+  outline: 2px solid hsl(var(--toast-action));
+  outline-offset: 2px;
 }
 
 /* Minimise, maximise and close, where the OS draws none (Windows, Linux). */

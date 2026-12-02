@@ -20,6 +20,7 @@ import { X, Save, Plus } from "@/components/ui/phosphor-icons";
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
 import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -220,12 +221,14 @@ const CustomerDialog = ({
         toast({
           title: t("Changes saved"),
           description: t("Customer updated successfully"),
+          actions: [toastLinks.customer(String(customer.id))],
         });
       } else {
         savedCustomer = await saveCustomer(customerData);
         toast({
           title: t("Changes saved"),
           description: t("Customer added successfully"),
+          actions: [toastLinks.customer(String(savedCustomer.id))],
         });
       }
 

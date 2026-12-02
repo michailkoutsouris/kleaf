@@ -1,43 +1,42 @@
-import * as React from "react";
-import { toast as sonnerToast, useSonner } from "sonner";
+import { createElement } from "react";
+import { sileo, type SileoState } from "sileo";
+
+import { ToastBody, ToastIcon, toasterMounted } from "@/components/ui/toaster";
+import { recordNotification, type NotificationKind } from "@/lib/notifications-storage";
 
 /**
- * Compatibility layer over `sonner`.
+ * The app's one toast API, over Sileo (`<Toaster />` in `components/ui/toaster.tsx`
+ * renders them). Every call site uses `toast({ title, description, variant, actions })`
+ * through `useToast()` or the `toast` export.
  *
- * The whole app calls `toast({ title, description, variant })` through
- * `useToast()`. The viewport is rendered by `<SonnerToaster />`
- * (mounted via `<Toaster />` in `App.tsx`), which is configured in
- * `@/components/ui/sonner.tsx` for:
- *   - top-right placement, below the navbar
- *   - confirmations fade after a few seconds (paused while hovered); errors and
- *     toasts with an action stay until the user dismisses them
- *   - stacked with the most recent toast in front, expanding on hover
- *
- * This hook keeps the existing `{ title, description, variant }` API so the
- * ~300 existing call sites don't need to change. Each call is forwarded into
- * `sonner`'s `toast()` (default) or `toast.error()` (destructive variant).
+ * - `default` (and `success`) is a confirmation, `destructive` an error;
+ *   `warning` and `info` are the other two kinds.
+ * - A confirmation fades after CONFIRMATION_MS (paused while hovered or
+ *   focused); an error, and a toast with a live action (`onClick`), stays
+ *   until it is dismissed.
+ * - `actions` are the related actions, in the toast's body: `{ label, to }`
+ *   opens an in-app route; `{ label, onClick }` is a live callback (Undo,
+ *   Restart to update) that only the toast on screen can run.
+ * - While a business file is open, every toast is also recorded in its
+ *   notification history (`notifications.record`) with its `to` actions only:
+ *   fire and forget, it never holds up or fails the toast.
  */
 
-type ToastVariant = "default" | "destructive";
+type ToastVariant = "default" | "success" | "destructive" | "warning" | "info";
+
+/** A related action: a route to open (kept in the notification history) or a live callback (this toast only). */
+export type ToastAction = { label: string; to: string; onClick?: never } | { label: string; onClick: () => void; to?: never };
 
 export type Toast = {
-  id?: string | number;
-  title?: React.ReactNode;
-  description?: React.ReactNode;
+  id?: string;
+  title: string;
+  description?: string;
   variant?: ToastVariant;
-  /**
-   * Optional override (ms). Defaults to CONFIRMATION_MS for a plain
-   * confirmation, and to `Infinity` for errors and toasts with an action.
-   */
+  /** Overrides the time on screen (ms). */
   duration?: number;
-  /**
-   * Forward-compat fields kept for typing parity with the previous Radix-based
-   * implementation. They are accepted but ignored — sonner does not render
-   * them.
-   */
-  action?: React.ReactNode | { label: React.ReactNode; onClick: () => void };
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  actions?: ToastAction[];
+  /** How the notification history keeps it: the update alert is one row per version. */
+  history?: { source: "update"; dedupeKey: string };
 };
 
 type ToastReturn = {
@@ -49,54 +48,71 @@ type ToastReturn = {
 // A confirmation that stayed until dismissed piled up over the tab bars; errors
 // and toasts the user may act on still wait for them.
 export const CONFIRMATION_MS = 6000;
+// shortcut: Sileo only keeps the body open on its own (autopilot) for a toast with a
+// duration, so "until dismissed" is the longest timer a browser keeps (24.8 days).
+export const UNTIL_DISMISSED_MS = 2 ** 31 - 1;
 
-const fire = (props: Toast): string | number => {
-  const { title, description, variant, duration, id, action } = props;
-  const hasAction = Boolean(action && typeof action === "object" && "onClick" in action);
-  const options = {
+const STATE: Record<ToastVariant, SileoState> = {
+  default: "success",
+  success: "success",
+  destructive: "error",
+  warning: "warning",
+  info: "info",
+};
+
+let counter = 0;
+
+const record = ({ title, description, variant = "default", actions = [], history }: Toast) => {
+  // The viewport is mounted only while a business file is open and unlocked.
+  if (!toasterMounted() || !title.trim()) return;
+  const kind = STATE[variant] as NotificationKind;
+  void recordNotification({
+    source: history?.source ?? "toast",
+    kind,
+    title: title.slice(0, 500),
+    body: description ? description.slice(0, 5000) : null,
+    actions: actions.flatMap((action) => (action.to ? [{ label: action.label, to: action.to }] : [])).slice(0, 5),
+    dedupeKey: history?.dedupeKey ?? null,
+  }).catch(() => {
+    // The history is a convenience: a toast it could not keep is still shown.
+  });
+};
+
+const show = (id: string, props: Toast) => {
+  const { title, description, variant = "default", duration, actions = [] } = props;
+  const state = STATE[variant];
+  const sticky = variant === "destructive" || actions.some((action) => action.onClick);
+  const time = duration ?? (sticky ? UNTIL_DISMISSED_MS : CONFIRMATION_MS);
+  const hasBody = Boolean(description) || actions.length > 0 || time === UNTIL_DISMISSED_MS;
+  sileo.show({
     id,
-    description,
-    duration: duration ?? (variant === "destructive" || hasAction ? Infinity : CONFIRMATION_MS),
-    // Sonner renders actions given as { label, onClick }; legacy ReactNode
-    // actions (old Radix shape) remain accepted-but-ignored.
-    ...(action && typeof action === "object" && "onClick" in action
-      ? { action }
-      : {}),
-  };
-  if (variant === "destructive") {
-    return sonnerToast.error(title as React.ReactNode, options);
-  }
-  return sonnerToast(title as React.ReactNode, options);
+    type: state,
+    title,
+    duration: time,
+    icon: createElement(ToastIcon, { id, state, title }),
+    description: hasBody
+      ? createElement(ToastBody, { id, description, actions, dismissible: time === UNTIL_DISMISSED_MS })
+      : undefined,
+    // A toast that stays keeps its body open until the person hovers it away.
+    ...(time === UNTIL_DISMISSED_MS ? { autopilot: { expand: 150, collapse: UNTIL_DISMISSED_MS } } : {}),
+  } as Parameters<typeof sileo.show>[0] & { id: string });
 };
 
 function toast(props: Toast): ToastReturn {
-  const id = fire(props);
+  const id = props.id ?? `korvin-toast-${++counter}`;
+  show(id, props);
+  record(props);
   return {
-    id: String(id),
-    dismiss: () => {
-      sonnerToast.dismiss(id);
-    },
-    update: (next: Toast) => {
-      fire({ ...next, id });
-    },
+    id,
+    dismiss: () => sileo.dismiss(id),
+    update: (next: Toast) => show(id, next),
   };
 }
 
-function useToast() {
-  const { toasts } = useSonner();
+const dismiss = (id?: string) => (id ? sileo.dismiss(id) : sileo.clear());
 
-  return {
-    /**
-     * Active toasts as reported by sonner. Kept for callers that previously
-     * read `useToast().toasts`. The shape matches sonner's `ToastT` rather
-     * than the old internal Radix shape.
-     */
-    toasts,
-    toast,
-    dismiss: (toastId?: string | number) => {
-      sonnerToast.dismiss(toastId);
-    },
-  };
+function useToast() {
+  return { toast, dismiss };
 }
 
 export { useToast, toast };

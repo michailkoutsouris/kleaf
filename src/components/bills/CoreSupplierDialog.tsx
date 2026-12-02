@@ -8,6 +8,7 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { Plus, Save, X } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { businessCountryAlpha2 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
@@ -111,6 +112,7 @@ const CoreSupplierDialog = ({
         toast({
           title: t("Supplier updated"),
           description: t("The supplier has been updated successfully."),
+          actions: [toastLinks.supplier(String(savedSupplier.id))],
         });
         onSaved(savedSupplier);
         onClose();
@@ -158,6 +160,7 @@ const CoreSupplierDialog = ({
       toast({
         title: t("Supplier created"),
         description: t("The supplier has been created successfully."),
+        actions: [toastLinks.supplier(String(savedSupplier.id))],
       });
       onSaved(savedSupplier);
       onClose();

@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { isScheduleClosure } from "@/lib/appointment-scheduling";
 import { t, useLanguage } from "@/lib/i18n";
@@ -104,6 +105,7 @@ export default function AppointmentsTable({
       toast({
         title: t("Appointment updated"),
         description: t("The appointment status was updated."),
+        actions: [toastLinks.appointments()],
       });
     } catch (error) {
       toast({
@@ -132,6 +134,7 @@ export default function AppointmentsTable({
             ? "The closure was removed from the schedule."
             : "The appointment was removed from the schedule.",
         ),
+        actions: [toastLinks.history()],
       });
       setPendingDelete(null);
     } catch (error) {

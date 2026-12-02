@@ -25,6 +25,7 @@ import { X, Save, Plus } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import type { Customer } from "@/lib/storage";
@@ -207,6 +208,7 @@ const VehicleSalesListingDialog = ({
       toast({
         title: t("Changes saved"),
         description: t("Your updates have been saved."),
+        actions: [toastLinks.vehicleTab("listings")],
       });
       onSaved?.(saved);
       onClose();

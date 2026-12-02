@@ -539,7 +539,6 @@ export const en: Record<string, string> = {
   "Enter any additional notes about this customer":
     "Enter any additional notes about this customer",
   "Saving...": "Saving...",
-  "Dismiss all": "Dismiss all",
   "Update Customer": "Update Customer",
   "Update Vehicle": "Update Vehicle",
   "Update Appointment": "Update Appointment",
@@ -3492,4 +3491,23 @@ export const en: Record<string, string> = {
   // The top bar's notification bell (components/notifications/NotificationBell.tsx)
   "Notifications": "Notifications",
   "{{count}} unread": "{{count}} unread",
+  // Toast actions and the toast's Dismiss (lib/toast-actions.ts, components/ui/toaster.tsx)
+  "Open supplier": "Open supplier",
+  "Open vehicle": "Open vehicle",
+  "Open catalog": "Open catalog",
+  "Open orders": "Open orders",
+  "Open quotes": "Open quotes",
+  "Open calendar": "Open calendar",
+  "Open personnel": "Open personnel",
+  "Open locations": "Open locations",
+  "Open register closures": "Open register closures",
+  "Open reports": "Open reports",
+  "Open bookings": "Open bookings",
+  "Open History": "Open History",
+  "Open settings": "Open settings",
+  "Open repair orders": "Open repair orders",
+  "Open rentals": "Open rentals",
+  "Open listings": "Open listings",
+  "Open check-in log": "Open check-in log",
+  "Dismiss": "Dismiss",
 };

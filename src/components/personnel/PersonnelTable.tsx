@@ -35,6 +35,7 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatDate as formatLocaleDate } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import {
@@ -112,6 +113,7 @@ const PersonnelTable = ({
       toast({
         title: t("Personnel removed"),
         description: t("The personnel record has been removed."),
+        actions: [toastLinks.history()],
       });
       setDeleteDialog({ open: false, id: null, name: null });
     } catch {

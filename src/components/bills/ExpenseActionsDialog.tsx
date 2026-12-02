@@ -10,6 +10,7 @@ import { Slider } from "@/components/ui/slider";
 import { CheckCircle2, CircleOff, Save, Wallet } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { savePayment, type Bill, type PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
@@ -136,6 +137,7 @@ export function ExpenseActionsDialog({
       toast({
         title: t("Changes saved"),
         description: t("Payment status updated successfully"),
+        actions: [toastLinks.expenses()],
       });
       onSaved?.({ status, paidAmount });
       onClose();

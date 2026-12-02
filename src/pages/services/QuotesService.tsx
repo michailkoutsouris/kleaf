@@ -55,6 +55,7 @@ import {
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { formatMoney, formatTotalsByCurrency } from "@/shared/currency";
@@ -185,6 +186,7 @@ const QuotesService = () => {
       toast({
         title: t(successKey),
         description: `${quote.id} — ${t(STATUS_DONE_DESCRIPTION[status])}`,
+        actions: [toastLinks.quotes()],
       });
     } catch (error) {
       toast({
@@ -205,6 +207,7 @@ const QuotesService = () => {
       toast({
         title: t("Quote accepted"),
         description: `${t("Sale created")}: ${result.saleId}`,
+        actions: [toastLinks.sales()],
       });
       return true;
     } catch (error) {

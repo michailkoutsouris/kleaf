@@ -19,8 +19,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { X, Check, Save } from "@/components/ui/phosphor-icons";
-import { BUSINESS_PROFILE_PATH, issueFailureToast } from "@/components/invoicing/issue-failure";
+import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { getLanguage, t } from "@/lib/i18n";
 import type {
   InvoiceLanguage,
@@ -129,9 +130,10 @@ const InvoiceDraftDialog = ({
         description: draft
           ? t("Issue it from Invoicing once it is ready.")
           : t("The invoice has been created successfully."),
+          actions: [toastLinks.invoice(invoice.publicId)],
       });
     } catch (error) {
-      toast(issueFailureToast(t("Couldn't create invoice"), error, () => navigate(BUSINESS_PROFILE_PATH)));
+      toast(issueFailureToast(t("Couldn't create invoice"), error));
     } finally {
       setSubmitting(null);
     }

@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Download, Mail, Printer } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
+import { retryAction } from "@/lib/toast-actions";
 import { downloadBlob } from "@/lib/csv-export";
 import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
@@ -53,6 +54,7 @@ export function DocumentActions({
         title: t("Couldn't save changes"),
         description: error instanceof Error ? error.message : t("Something went wrong. Please try again."),
         variant: "destructive",
+        actions: [retryAction(() => void run(kind, work))],
       });
     } finally {
       setBusy(null);
