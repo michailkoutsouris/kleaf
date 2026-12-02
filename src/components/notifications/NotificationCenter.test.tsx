@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
 import type { NotificationRecord } from "@/lib/notifications-storage";
@@ -71,12 +71,16 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+afterEach(() => vi.useRealTimers());
+
 describe("the notification center", () => {
   it("lists notifications newest first by day, marks the unread and words attention rows in the window's language", () => {
+    const now = new Date(2026, 11, 3, 0, 10);
+    vi.setSystemTime(now);
     state.list = [
-      row({ id: "a", title: "Brake pads", source: "attention", kind: "warning", body: "Out of stock", attention: { category: "low_stock", meta: { stock: 2, min: 5 } } }),
-      row({ id: "b", createdAt: Date.now() - 26 * HOUR, title: "Sale deleted", readAt: Date.now() }),
-      row({ id: "c", createdAt: Date.now() - 50 * HOUR, kind: "error", title: "Couldn't print" }),
+      row({ id: "a", createdAt: now.getTime() - 60_000, title: "Brake pads", source: "attention", kind: "warning", body: "Out of stock", attention: { category: "low_stock", meta: { stock: 2, min: 5 } } }),
+      row({ id: "b", createdAt: new Date(2026, 11, 2, 12).getTime(), title: "Sale deleted", readAt: Date.now() }),
+      row({ id: "c", createdAt: new Date(2026, 11, 1, 12).getTime(), kind: "error", title: "Couldn't print" }),
     ];
     renderCenter();
     const center = screen.getByRole("complementary", { name: "Notifications" });
