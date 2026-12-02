@@ -1,0 +1,6 @@
+# Published recovery key for the synthetic sample business.
+68699f8fbbe6fa037e84edd40c82f61771b60eab:CONTRIBUTING.md:generic-api-key:50
+# Source for the same public sample recovery key.
+867aa2b5db0176176ea1dce1666fa4ccd1d93fa4:worker/src/local/sample-business.ts:generic-api-key:17
+# Mock recovery key used by the business file security component test.
+048dde48268c3251d6a128a7ca317c7355242f19:src/components/desktop/BusinessFileSecurity.test.tsx:generic-api-key:11
