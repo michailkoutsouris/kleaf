@@ -15,10 +15,11 @@ import {
   serviceAppointments,
 } from "../local/schema";
 import { listDueFollowUps } from "./crm";
+import type { NotificationAction } from "../local/schema";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
 type Severity = "info" | "warning";
-interface Reminder {
+export interface Reminder {
   id: string;
   category: "low_stock" | "receivable" | "bill_due" | "appointment" | "recurring_due" | "expiring_lot" | "follow_up";
   severity: Severity;
@@ -29,6 +30,8 @@ interface Reminder {
   date?: string;
   // Structured extras so the client can localize the detail line.
   meta?: Record<string, number | string | boolean>;
+  /** Where it is resolved: the label is an English t() key, `to` an in-app route. */
+  action: NotificationAction;
 }
 
 const num = (v: unknown) => {
@@ -40,8 +43,9 @@ const RECEIVABLE_OVERDUE_DAYS = 30;
 const APPOINTMENT_HORIZON_DAYS = 2;
 const RECURRING_HORIZON_DAYS = 7;
 const LOT_EXPIRY_HORIZON_DAYS = 30;
+const EXPENSES: NotificationAction = { label: "Open expenses", to: "/operations/suppliers-orders?tab=bills" };
 
-const listReminders: RpcHandler = async ({ db, session }) => {
+export const listReminders: RpcHandler = async ({ db, session }) => {
   const orgId = session.organizationId;
   const today = businessToday(session);
   const daysFromNow = (n: number) => addDays(today, n);
@@ -76,6 +80,7 @@ const listReminders: RpcHandler = async ({ db, session }) => {
       detail: stock <= 0 ? "Out of stock" : `Low stock: ${stock} left (min ${min})`,
       entityId: it.publicId,
       meta: { stock, min },
+      action: { label: "Open inventory", to: "/operations/inventory" },
     });
   }
 
@@ -98,6 +103,9 @@ const listReminders: RpcHandler = async ({ db, session }) => {
       amount: outstanding,
       date: saleDate,
       meta: { customerId: sale.customerPublicId ?? "" },
+      action: sale.customerPublicId
+        ? { label: "Open customer", to: `/operations/customers/customer/${sale.customerPublicId}` }
+        : { label: "View sales", to: "/operations/sales" },
     });
   }
 
@@ -117,6 +125,7 @@ const listReminders: RpcHandler = async ({ db, session }) => {
       entityId: order.publicId,
       amount: outstanding,
       date: order.orderDate ?? undefined,
+      action: EXPENSES,
     });
   }
 
@@ -135,6 +144,7 @@ const listReminders: RpcHandler = async ({ db, session }) => {
       detail: `Appointment ${start === today ? "today" : `on ${start}`}`,
       entityId: ap.publicId,
       date: start,
+      action: { label: "Open appointments", to: "/operations/appointments" },
     });
   }
 
@@ -154,6 +164,7 @@ const listReminders: RpcHandler = async ({ db, session }) => {
       amount: num(rec.amount),
       date: rec.nextDueDate,
       meta: { overdue },
+      action: EXPENSES,
     });
   }
 
@@ -171,6 +182,8 @@ const listReminders: RpcHandler = async ({ db, session }) => {
       entityId: lot.inventoryItemId,
       date: lot.expiryDate,
       meta: { lotNumber: lot.lotNumber, quantity: num(lot.quantityRemaining), expired },
+      // The lot's item, with its lot register open.
+      action: { label: "Open lots", to: `/operations/inventory?lots=${lot.inventoryItemId}` },
     });
   }
 
@@ -184,6 +197,7 @@ const listReminders: RpcHandler = async ({ db, session }) => {
       detail: `Follow up on ${lead.nextFollowUpAt}`,
       entityId: lead.id,
       date: lead.nextFollowUpAt ?? undefined,
+      action: { label: "Open lead", to: `/operations/crm?lead=${lead.id}` },
     });
   }
 

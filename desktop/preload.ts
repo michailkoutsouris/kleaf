@@ -30,7 +30,7 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
   copyText: (text: string) => ipcRenderer.invoke("korvin:copy-text", text),
   emailDraft: (draft: unknown) => ipcRenderer.invoke("korvin:email-draft", draft),
   onStateChanged: (callback: () => void) => subscribe("korvin:state-changed", callback),
-  onChanged: (callback: () => void) => subscribe("korvin:changed", callback),
+  onChanged: (callback: (change?: unknown) => void) => subscribe("korvin:changed", callback),
   changePassphrase: (current: { passphrase: string } | { recoveryKey: string }, newPassphrase: string) =>
     ipcRenderer.invoke("korvin:change-passphrase", current, newPassphrase),
   reissueRecoveryKey: (passphrase: string) => ipcRenderer.invoke("korvin:reissue-recovery-key", passphrase),

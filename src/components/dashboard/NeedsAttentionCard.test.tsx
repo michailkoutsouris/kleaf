@@ -18,6 +18,7 @@ const reminders = [
     entityId: "ITM-OIL00001",
     date: "2026-12-10",
     meta: { lotNumber: "L-SOON", quantity: 4, expired: false },
+    action: { label: "Open lots", to: "/operations/inventory?lots=ITM-OIL00001" },
   },
   {
     id: "follow_up:LED-FLEET001",
@@ -27,6 +28,7 @@ const reminders = [
     detail: "Follow up on 2026-12-01",
     entityId: "LED-FLEET001",
     date: "2026-12-01",
+    action: { label: "Open lead", to: "/operations/crm?lead=LED-FLEET001" },
   },
   {
     id: "receivable:SAL-ATTN0001",
@@ -38,6 +40,7 @@ const reminders = [
     amount: 100,
     date: "2026-10-17",
     meta: { customerId: "CUS-JANE0001" },
+    action: { label: "Open customer", to: "/operations/customers/customer/CUS-JANE0001" },
   },
 ];
 

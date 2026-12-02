@@ -3,7 +3,7 @@
 // lives in memory only: records are kept nowhere but the encrypted business
 // file, so nothing of them reaches the browser profile on disk.
 import { QueryClient } from "@tanstack/react-query";
-import { RpcError } from "@/lib/rpc-client";
+import { RpcError, rpcApi } from "@/lib/rpc-client";
 import { desktop } from "@/lib/desktop";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,8 +23,14 @@ export const queryClient = new QueryClient({
 });
 
 // A change committed in any window (or by an agent) refreshes what this window
-// shows. The local service announces it after the commit; nothing polls.
-desktop?.onChanged(() => invalidateAllRpc());
+// shows. The local service announces it after the commit; nothing polls. A
+// notification write refreshes only the notification center: recording a toast
+// or the attention feed must not refetch (and re-sync) every page.
+desktop?.onChanged((change) =>
+  change?.rpc.startsWith("notifications.")
+    ? invalidateRpc([rpcApi.notifications.list, rpcApi.notifications.unreadCount])
+    : invalidateAllRpc(),
+);
 
 /** Refreshes every RPC query, for a change that can touch any module. */
 export function invalidateAllRpc(): void {

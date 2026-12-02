@@ -84,10 +84,12 @@
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
     --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
-    /* The shell: a 240px sidebar on the window's canvas (hidden altogether
-       when the person collapses it), and the page in a rounded panel inset
-       from the window's edges. The panel's head is the page's title row (a
-       120px band at rest) that pins as a 48px strip when the page scrolls.
+    /* The shell: a 48px top bar (the window's title bar) and a 240px
+       sidebar on the window's canvas (hidden altogether when the person
+       collapses it), and the page in a rounded panel under the bar, inset
+       from the window's other edges. The panel's head is the page's title
+       row (an 80px band at rest) that pins as a 48px strip when the page
+       scrolls.
        A page keeps to a centred 1440px content column; only its one wide
        component (a table with many columns, the calendar, the board, the
        report's chart) takes the panel's full width (.korvin-bleed).
@@ -95,10 +97,10 @@
     --titlebar-h: 3rem;
     --sidebar-w: 15rem;
     --panel-inset: 0.5rem;
-    --page-head-h: 7.5rem;
+    --page-head-h: 5rem;
     --page-strip-h: 3rem;
     /* What the window spends above and below a page's content at rest. */
-    --shell-chrome-h: calc(2 * var(--panel-inset) + var(--page-head-h));
+    --shell-chrome-h: calc(var(--titlebar-h) + var(--panel-inset) + var(--page-head-h));
     --content-max: 90rem;
     --content-narrow: 56rem;
 
@@ -893,7 +895,7 @@
     margin-block: var(--page-strip-h) var(--radius-xl);
   }
 
-  /* The panel's head: the page's title row at the bottom of a 120px band.
+  /* The panel's head: the page's title row at the bottom of an 80px band.
      Sticky with a negative top, so the band scrolls away until only the row
      is left, pinned as a slim strip with a frosted fill and a hairline. */
   .korvin-page-head {
@@ -909,12 +911,7 @@
       box-shadow var(--dur-fast) var(--ease-out);
   }
 
-  /* The title and actions keep to the content column. On Windows and Linux
-     the window buttons sit over the panel's top-right corner, so the column
-     keeps 168px clear of the panel's edge, counting what its own margin
-     already leaves. On macOS with the sidebar hidden, the traffic lights
-     sit over the panel's top-left corner, so the column starts 84px from
-     the window's left edge, as the sidebar's logo does. */
+  /* The title and actions keep to the content column. */
   .korvin-page-head-col {
     display: flex;
     width: 100%;
@@ -924,20 +921,6 @@
     margin-inline: auto;
     align-items: center;
     gap: 0.75rem;
-  }
-
-  [data-own-window-controls] > .korvin-page-head-col {
-    padding-right: max(
-      0px,
-      calc(11.5rem - var(--panel-inset) - var(--layout-pad) - max(0px, (100% - var(--content-max)) / 2))
-    );
-  }
-
-  [data-traffic-lights] > .korvin-page-head-col {
-    padding-left: max(
-      0px,
-      calc(5.25rem - var(--panel-inset) - var(--layout-pad) - max(0px, (100% - var(--content-max)) / 2))
-    );
   }
 
   .korvin-page-head[data-stuck] {
@@ -1644,9 +1627,8 @@ tr[data-row-pending="true"] {
 }
 
 /* ── The window's own title bar ──────────────────────────────────────── *
- * The window has no native frame: the sidebar's head, the page panel's  *
- * head, the canvas above the panel and the gate's logo bar are what the *
- * person drags it by. Every control in them, and every layer that can   *
+ * The window has no native frame: the shell's top bar, the page panel's *
+ * head and the gate's logo bar are what the person drags it by.        * Every control in them, and every layer that can   *
  * open over them, opts back out, or the OS would take its clicks as a   *
  * drag.                                                                 */
 .korvin-drag {

@@ -1908,6 +1908,43 @@ export const savedReports = sqliteTable(
 
 export type SavedReport = typeof savedReports.$inferSelect;
 
+// ── notifications ───────────────────────────────────────────────────────────
+
+/** A related action a notification keeps: a label (an English t() key or text as shown) and an in-app route. */
+export type NotificationAction = { label: string; to: string };
+
+/**
+ * The notification center's history (routes/notifications.ts): every toast
+ * shown, the update alert and each new Needs attention item. Not a business
+ * record: no History entries, no version, and pruned to the newest 1000 within
+ * 90 days. `dismissedAt` hides a row but keeps its `dedupeKey` taken, so a
+ * dismissed attention item is not recorded again while it still applies.
+ */
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: pk(),
+    organizationId: text().notNull(),
+    createdAt: integer().notNull(),
+    source: text().notNull(), // toast | update | attention
+    kind: text().notNull(), // success | error | warning | info
+    title: text().notNull(),
+    body: text(),
+    actions: text({ mode: "json" }).$type<NotificationAction[]>().notNull(),
+    // An attention row's reminder (category, entityId, amount, date, meta), so the window can word it in its language.
+    attention: text({ mode: "json" }).$type<Record<string, unknown>>(),
+    readAt: integer(),
+    dismissedAt: integer(),
+    dedupeKey: text(),
+  },
+  (t) => [
+    index("notifications_org_created").on(t.organizationId, t.createdAt),
+    uniqueIndex("notifications_dedupe").on(t.organizationId, t.dedupeKey),
+  ],
+);
+
+export type NotificationRow = typeof notifications.$inferSelect;
+
 // ── idempotency receipts ────────────────────────────────────────────────────
 
 export const mutationReceipts = sqliteTable(

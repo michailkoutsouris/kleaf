@@ -146,3 +146,7 @@ _Avoid_: API, server, port
 **Change source**  
 Where a recorded change came from: the desktop app, the browser view, or a named agent. History shows it in place of a person.  
 _Avoid_: user, author, actor
+
+**Notification**  
+A message the app showed or raised for one business (a confirmation, an error, an update ready, a new item needing attention), kept in the business file's notification history with the actions that resolve it. It is not a record and is not in History.  
+_Avoid_: alert, activity

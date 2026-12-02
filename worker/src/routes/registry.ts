@@ -2,6 +2,7 @@ import { activityHandlers } from "./activity";
 import { agentGrantHandlers, agentGrantMutations } from "./agentGrants";
 import { recurringExpenseHandlers, recurringExpenseMutations } from "./recurringExpenses";
 import { reminderHandlers } from "./reminders";
+import { notificationHandlers, notificationMutations } from "./notifications";
 import { deletesHandlers } from "./deletes";
 import { bookingHandlers, bookingMutations } from "./bookings";
 import { businessProfileHandlers, businessProfileMutations } from "./businessProfile";
@@ -92,6 +93,7 @@ export const localRpcHandlers: Record<string, LocalRpcHandler> = {
   ...bookingHandlers,
   ...dashboardHandlers,
   ...reminderHandlers,
+  ...notificationHandlers,
   ...accountantHandlers,
   ...reportHandlers,
 };
@@ -108,6 +110,7 @@ const READ_EXCEPTIONS = new Set<string>([
   "activity.reverseAnalyze",
   "catalog.searchCatalog",
   "entities.deleteAnalyze",
+  "notifications.unreadCount",
   "tracking.lookupSerial",
 ]);
 
@@ -144,6 +147,7 @@ export const MUTATION_NAMES = new Set<string>([
   ...shiftMutations,
   ...crmMutations,
   ...agentGrantMutations,
+  ...notificationMutations,
 ]);
 
 // ── Fail-closed registration check ──────────────────────────────────────────

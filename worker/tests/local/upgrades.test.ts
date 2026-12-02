@@ -352,6 +352,30 @@ describe("upgrading to records that keep their currency", () => {
   });
 });
 
+describe("upgrading to the notification center", () => {
+  it("backs up a file from before it, then keeps its records and records notifications in it", async () => {
+    const before = journal.entries.findIndex((entry) => entry.tag === "0036_notifications"); // the chain before it
+    const { path } = await olderBusinessFile(before);
+    const svc = service();
+    await svc.open(path);
+
+    expect(await svc.unlock({ passphrase: PASSPHRASE })).toMatchObject({ ok: true, path: expect.stringMatching(/ before upgrade\.korvin-backup$/) });
+    expect(svc.status().schemaVersion).toBe(LATEST);
+    expect(await call(svc, "notifications.list")).toEqual([]);
+    const saved = await call(svc, "notifications.record", {
+      source: "toast",
+      kind: "success",
+      title: "Customer saved",
+      clientMutationId: crypto.randomUUID(),
+    });
+    expect(await call(svc, "notifications.list")).toEqual([saved]);
+    expect((await call(svc, "customers.listCustomers")).map((c: { publicId: string }) => c.publicId).sort()).toEqual([
+      "CUS-UPGRADE1",
+      "CUS-UPGRADE2",
+    ]);
+  });
+});
+
 describe("restoring a backup from another version", () => {
   /** A backup the service `svc` writes of the unlocked business file at `path`. */
   async function backUp(svc: LocalService) {
