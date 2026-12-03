@@ -86,7 +86,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await edit.getByRole("button", { name: "Update price list" }).click();
   const lists = page.getByRole("dialog", { name: "Price lists" });
   await expect(lists.getByText(/^-10% · Tax included · 2 tiers \((Widget, Gadget|Gadget, Widget)\)$/)).toBeVisible();
-  await lists.getByRole("button", { name: "Close" }).click();
+  await lists.getByRole("button", { name: "Close", exact: true }).click();
 
   // Assign it to the customer: their prices now come from the list.
   await assignPriceList("Trade");
@@ -110,7 +110,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Delete price list" }).click();
   await expect(page.getByText("Price list is assigned to 1 customer(s) — unassign them first")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("Trade")).toBeVisible();
-  await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Close" }).click();
+  await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Close", exact: true }).click();
   failures.length = 0; // the refused delete answered 409 on purpose
 
   await assignPriceList("Default prices");
@@ -146,7 +146,7 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
   }
   const lists = page.getByRole("dialog", { name: "Price lists" });
   await expect(lists.getByText("No adjustment · Tax excluded · 1 tiers (Widget)")).toBeVisible();
-  await lists.getByRole("button", { name: "Close" }).click();
+  await lists.getByRole("button", { name: "Close", exact: true }).click();
   for (const list of (await rpc("priceLists.listPriceLists", {})).body as Array<{ id: string; name: string }>) {
     expect((await rpc("customers.upsertCustomer", { fullName: `${list.name} buyer`, country: "GRC", priceListId: list.id })).status).toBe(200);
   }

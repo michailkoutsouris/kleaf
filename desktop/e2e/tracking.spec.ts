@@ -68,7 +68,7 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   const lot = lots.getByRole("row").filter({ hasText: "L-2401" });
   await expect(lot.getByRole("cell", { name: "12", exact: true })).toHaveCount(2); // remaining and received
   await expect(lot).toContainText("2027-09-15");
-  await lots.getByRole("button", { name: "Close" }).last().click();
+  await lots.getByRole("button", { name: "Close", exact: true }).click();
   await expect(lots).toBeHidden();
 
   // Look up a serial: which item it is and whether it is in stock.
@@ -77,7 +77,7 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await serials.getByPlaceholder("Look up any serial number (warranty check)").fill("SN-1002");
   await serials.getByRole("button", { name: "Look up" }).click();
   await expect(serials.getByText(/SN-1002 · Camera · In stock/)).toBeVisible();
-  await serials.getByRole("button", { name: "Close" }).last().click();
+  await serials.getByRole("button", { name: "Close", exact: true }).click();
   await expect(serials).toBeHidden();
 
   // The count-due list holds the never-counted untracked items, never the tracked ones.

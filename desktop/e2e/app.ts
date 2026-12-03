@@ -344,11 +344,25 @@ export const rpc = <T = any>(page: Page, name: string, args: Record<string, unkn
 export const mutate = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
   rpc<T>(page, name, { ...args, clientMutationId: crypto.randomUUID() });
 
-/** Opens `combobox` and picks the option named exactly `option`. */
+/** Holds Space until the action runs, including in throttled hidden test windows. */
 export async function holdToConfirm(button: Locator) {
-  await button.press("Space", { delay: 2100 });
+  const page = button.page();
+  await expect(button).toBeEnabled();
+  // A closing dialog can restore focus during its exit animation and cancel the hold.
+  await page.locator("[data-korvin-dialog-content]").evaluateAll(async (dialogs) => {
+    await Promise.allSettled(dialogs.flatMap((dialog) => dialog.getAnimations()).map((animation) => animation.finished));
+  });
+  await button.focus();
+  await page.keyboard.down("Space");
+  try {
+    await expect(button).toHaveAttribute("data-hold-phase", "holding");
+    await expect(button.and(page.locator('[data-hold-phase="holding"]'))).toHaveCount(0);
+  } finally {
+    await page.keyboard.up("Space");
+  }
 }
 
+/** Opens `combobox` and picks the option named exactly `option`. */
 export async function choose(combobox: Locator, option: string | RegExp) {
   await combobox.click();
   await combobox.page().getByRole("option", { name: option, exact: true }).click();

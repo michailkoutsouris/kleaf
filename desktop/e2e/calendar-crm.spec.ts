@@ -71,8 +71,8 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   const confirm = page.getByRole("alertdialog");
   await expect(confirm.getByText("1 × calendar event")).toBeVisible();
   await expect(confirm.getByRole("button", { name: "Delete" })).toHaveCount(0);
-  await confirm.getByRole("button", { name: "Close" }).click();
-  await page.getByRole("dialog", { name: "Local calendars" }).getByRole("button", { name: "Close" }).click();
+  await confirm.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("dialog", { name: "Local calendars" }).getByRole("button", { name: "Close", exact: true }).click();
 
   // The calendar file holds the visible events, saved where the native dialog says.
   await page.getByRole("button", { name: "Export Calendar" }).click();
@@ -90,6 +90,7 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   // Deleting the event frees the calendar, which is then deleted; another is added.
   dialog = await openEvent(page, "Team sync");
   await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(dialog).toBeHidden();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(page.locator(".fc-list-event").filter({ hasText: "Team sync" })).toHaveCount(0);
   await page.getByRole("button", { name: "Local calendars" }).click();

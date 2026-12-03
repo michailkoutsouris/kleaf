@@ -425,6 +425,7 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
   test.setTimeout(180_000);
   ({ app, page } = await launch(space.userData));
   await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const setup = await accessibility(page);
   await chooseBusinessCountry(page, "Greece");
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();

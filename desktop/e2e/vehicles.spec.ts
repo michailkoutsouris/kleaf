@@ -95,7 +95,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to create invoice" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
-  await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close" }).first().click();
+  await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   [order] = await rpc(page, "repairOrders.listRepairOrders");
   expect(order.status).toBe("invoiced");
   expect(await rpc(page, "invoices.listInvoices")).toMatchObject([{ sourceType: "vehicle_repair_order", sourcePublicId: order.id }]);

@@ -99,7 +99,9 @@ async function offline(
     // (docs/packaging-spike.md). DTrace records each connect() and addressed sendto() of
     // the watched processes, the DNS resolver's socket included, as it is made.
     const trace = join(dir, "connects.log");
-    const names = (app === "curl" ? ["curl"] : ["kleaf", "kleaf Helper"]).map((name) => `execname == "${name}"`).join(" || ");
+    const name = app ? basename(app) : "kleaf";
+    const names = (name === "curl" ? [name] : [name, `${name} Helper`])
+      .map((processName) => `execname == ${JSON.stringify(processName)}`).join(" || ");
     const script = `
       BEGIN { printf("ready\\n"); }
       syscall::connect:entry, syscall::connect_nocancel:entry /${names}/ {
@@ -431,8 +433,8 @@ async function installOver() {
     ]);
     kept = `${MAC_APP}/Contents/MacOS/kleaf`;
   } else if (platform === "win32") {
-    const older = windowsExe();
-    if (!older) throw new Error("No older kleaf.exe is installed");
+    const older = (await readFile(KEPT, "utf8")).trim();
+    if (!existsSync(older)) throw new Error("The recorded older executable is missing");
     const before = statSync(older).mtimeMs;
     const nsis = find(".exe");
     await installOffline("nsis over the older version", ["start", "/wait", '""', `"${nsis}"`, "/S"], { blocked: nsis });
@@ -441,7 +443,7 @@ async function installOver() {
       await new Promise((resolve) => setTimeout(resolve, 1_000));
     }
     kept = windowsExe() ?? "";
-    if (!kept || statSync(kept).mtimeMs === before) throw new Error("The NSIS installer did not replace the older kleaf.exe");
+    if (!kept || statSync(kept).mtimeMs === before) throw new Error("The NSIS installer did not install the new kleaf.exe");
   } else {
     await installOffline("deb over the older version", ["sudo", "dpkg", "-i", find(".deb")]);
     kept = LINUX_EXE;

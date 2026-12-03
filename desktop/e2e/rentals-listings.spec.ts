@@ -81,7 +81,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await numberField(dialog, "Return Mileage").fill("12345");
   await dialog.getByRole("button", { name: "Create Invoice" }).click();
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
-  await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close" }).first().click();
+  await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   rental = await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id });
   expect(rental).toMatchObject({ agreementStatus: "completed", paymentStatus: "paid", totalAmount: 120 });
   expect((await rpc(page, "vehicles.getVehicle", { id: fleet.id })).mileage).toBe(12345);
@@ -110,7 +110,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await numberField(dialog, "Sold Price").fill("14000");
   await dialog.getByRole("button", { name: "Create Invoice" }).click();
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
-  await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close" }).first().click();
+  await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   listing = await rpc(page, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id });
   expect(listing).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerPublicId: customer.publicId });
   expect(await rpc(page, "vehicles.getVehicle", { id: stock.id })).toMatchObject({ ownership: "customer", customerPublicId: customer.publicId });

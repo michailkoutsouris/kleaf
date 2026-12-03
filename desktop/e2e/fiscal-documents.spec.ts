@@ -67,12 +67,12 @@ test("the owner records a fiscal document from the sale and from the business do
   let dialog = page.getByRole("dialog", { name: "Recorded fiscal documents" });
   await expect(dialog.getByText("No fiscal documents recorded yet.")).toBeVisible();
   dialog = await record(page, "Tax authority app", "ΑΛΠ-1042", "400001234567890");
-  await dialog.getByRole("button", { name: "Close" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toBeHidden();
   // Opening it again lists it.
   await rowAction(page, page.getByRole("row").filter({ hasText: "Eleni Fiscal" }), "Recorded fiscal documents");
   await expect(dialog.getByRole("row").filter({ hasText: "ΑΛΠ-1042" })).toContainText("400001234567890");
-  await dialog.getByRole("button", { name: "Close" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
 
   // From the business document it covers, on the Invoicing page.
   await goTo(page, "/operations/invoicing");
