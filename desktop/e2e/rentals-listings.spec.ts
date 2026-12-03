@@ -6,7 +6,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { holdToConfirm, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Korvin Motors", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -128,7 +128,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await dialog.getByRole("button", { name: "Add Listing" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("row").filter({ hasText: "Skoda Octavia" }).getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(page.getByRole("row").filter({ hasText: "Skoda Octavia" })).toHaveCount(0);
 
   // History has every change from the desktop app; undoing the deletion brings the listing back.

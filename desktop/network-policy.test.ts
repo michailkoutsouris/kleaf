@@ -7,10 +7,10 @@ import { isUpdateRequest, testFeed } from "./network-policy";
 
 describe("the update host's endpoints", () => {
   it.each([
-    "https://github.com/michailkoutsouris/lm-korvin/releases.atom",
-    "https://github.com/michailkoutsouris/lm-korvin/releases/latest",
-    "https://github.com/michailkoutsouris/lm-korvin/releases/download/v1.2.0/latest-mac.yml",
-    "https://github.com/michailkoutsouris/lm-korvin/releases/download/v1.2.0/LM-Korvin-1.2.0-win-x64.exe.blockmap",
+    "https://github.com/michailkoutsouris/kleaf/releases.atom",
+    "https://github.com/michailkoutsouris/kleaf/releases/latest",
+    "https://github.com/michailkoutsouris/kleaf/releases/download/v1.2.0/latest-mac.yml",
+    "https://github.com/michailkoutsouris/kleaf/releases/download/v1.2.0/kleaf-1.2.0-win-x64.exe.blockmap",
     // GitHub answers a release download with a redirect to its asset storage.
     "https://release-assets.githubusercontent.com/github-production-release-asset/1234/abcd?sp=r&sv=2018",
     "https://objects.githubusercontent.com/github-production-release-asset-2e65be/1234/abcd?X-Amz-Algorithm=x",
@@ -19,17 +19,17 @@ describe("the update host's endpoints", () => {
   });
 
   it.each([
-    "https://github.com/michailkoutsouris/lm-korvin/issues/new", // the project, but not its releases
-    "https://github.com/michailkoutsouris/lm-korvin/releases-evil",
-    "https://github.com/michailkoutsouris/lm-korvin/releases/../../other/releases/latest",
+    "https://github.com/michailkoutsouris/kleaf/issues/new", // the project, but not its releases
+    "https://github.com/michailkoutsouris/kleaf/releases-evil",
+    "https://github.com/michailkoutsouris/kleaf/releases/../../other/releases/latest",
     "https://github.com/someone-else/lm-korvin/releases/latest",
-    "http://github.com/michailkoutsouris/lm-korvin/releases.atom", // not encrypted
-    "https://github.com:8443/michailkoutsouris/lm-korvin/releases.atom",
-    "https://user@github.com/michailkoutsouris/lm-korvin/releases.atom",
-    "https://api.github.com/repos/michailkoutsouris/lm-korvin/releases/latest",
-    "https://github.com.evil.example/michailkoutsouris/lm-korvin/releases.atom",
+    "http://github.com/michailkoutsouris/kleaf/releases.atom", // not encrypted
+    "https://github.com:8443/michailkoutsouris/kleaf/releases.atom",
+    "https://user@github.com/michailkoutsouris/kleaf/releases.atom",
+    "https://api.github.com/repos/michailkoutsouris/kleaf/releases/latest",
+    "https://github.com.evil.example/michailkoutsouris/kleaf/releases.atom",
     "https://release-assets.githubusercontent.com/some-other-bucket/1234",
-    "https://raw.githubusercontent.com/michailkoutsouris/lm-korvin/main/package.json",
+    "https://raw.githubusercontent.com/michailkoutsouris/kleaf/main/package.json",
     "https://example.com/",
     "app://korvin/api/rpc/customers.listCustomers",
     "not a url",

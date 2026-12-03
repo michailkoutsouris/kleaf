@@ -48,6 +48,7 @@ export default {
           DEFAULT: "hsl(var(--accent) / <alpha-value>)",
           foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
           soft: "hsl(var(--accent-soft) / <alpha-value>)",
+          ink: "hsl(var(--accent-ink) / <alpha-value>)",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive) / <alpha-value>)",

@@ -78,12 +78,12 @@ function BackupSettings({ api }: { api: KorvinDesktop }) {
       aria-label={t("Backups")}
       title={t("Backups")}
       description={t(
-        "Each backup is one encrypted file that restores on any computer with your passphrase or recovery key. Each day you close LM Korvin, it writes one to the backup folder and keeps the last 14.",
+        "Each backup is one encrypted file that restores on any computer with your passphrase or recovery key. Each day you close kleaf, it writes one to the backup folder and keeps the last 14.",
       )}
       actions={
         <Button
-          variant="outline"
-          size="settings-action"
+          variant="ghost"
+
           onClick={() => void backUpNow()}
           disabled={busy === "folder" || !status?.folder}
           loading={busy === "backup"}

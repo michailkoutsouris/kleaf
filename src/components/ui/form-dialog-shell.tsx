@@ -6,6 +6,7 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogDismissButton,
   DialogFooter,
   DialogHeader,
   DialogScrollBody,
@@ -17,6 +18,8 @@ import { useInSidecarLayout } from "@/components/ui/dialog-sidecar";
 import { Separator } from "@/components/ui/separator";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+const ConfirmationDialogContext = React.createContext(false);
 
 interface FormDialogShellProps {
   title?: ReactNode;
@@ -30,6 +33,7 @@ interface FormDialogShellProps {
    *  this false so the only way out is the Cancel/Close button (avoids losing a
    *  half-filled form to a stray click). */
   allowDismiss?: boolean;
+  confirmation?: boolean;
 }
 
 // ── Keyboard: Enter submits, Escape cancels ─────────────────────────────────
@@ -228,19 +232,9 @@ const useDialogKeyFallback = (
   }, [ref, allowDismiss]);
 };
 
-// ── Footer key hints ────────────────────────────────────────────────────────
-const KEY_HINT_CLASS =
-  "pointer-events-none -my-1 hidden h-[1.15rem] min-w-[1.15rem] select-none items-center justify-center rounded border border-current/30 px-1 font-body text-[0.65rem] font-medium leading-none opacity-75 sm:inline-flex";
-
-const DialogKeyHint = ({ children }: { children: ReactNode }) => (
-  <kbd aria-hidden="true" className={KEY_HINT_CLASS}>
-    {children}
-  </kbd>
-);
-
 type FooterChild = React.ReactElement<{
   variant?: string;
-  asChild?: boolean;
+  holdToConfirm?: boolean;
   children?: ReactNode;
 }>;
 
@@ -252,7 +246,7 @@ const isCancelLike = (child: FooterChild): boolean => {
 };
 
 const isPrimaryLike = (child: FooterChild): boolean => {
-  if (child.type !== Button) return false;
+  if (child.type !== Button || child.props.holdToConfirm) return false;
   const variant = child.props.variant;
   return variant === undefined || variant === "default";
 };
@@ -260,28 +254,13 @@ const isPrimaryLike = (child: FooterChild): boolean => {
 const markFooterButton = (
   child: FooterChild,
   dataAttr: "data-dialog-cancel" | "data-dialog-submit",
-  hint: ReactNode,
 ): FooterChild => {
-  // A DialogClose wraps a single Button (asChild) — mark the inner Button so the
-  // hint renders inside it and the data attribute lands on the real button.
+  // Mark the actual button when it is wrapped in DialogClose.
   if (child.type === DialogClose) {
     const inner = React.Children.only(child.props.children) as FooterChild;
-    return React.cloneElement(
-      child,
-      undefined,
-      markFooterButton(inner, dataAttr, hint),
-    );
+    return React.cloneElement(child, undefined, markFooterButton(inner, dataAttr));
   }
-  // asChild buttons (e.g. a link) can't take an extra child — tag only.
-  if (child.props.asChild) {
-    return React.cloneElement(child, { [dataAttr]: "" });
-  }
-  return React.cloneElement(
-    child,
-    { [dataAttr]: "" },
-    ...React.Children.toArray(child.props.children),
-    <DialogKeyHint key="__dialog-key-hint">{hint}</DialogKeyHint>,
-  );
+  return React.cloneElement(child, { [dataAttr]: "" });
 };
 
 const enhanceFooterChildren = (children: ReactNode): ReactNode => {
@@ -306,10 +285,10 @@ const enhanceFooterChildren = (children: ReactNode): ReactNode => {
     if (!React.isValidElement(child)) return child;
     const el = child as FooterChild;
     if (index === submitIndex) {
-      return markFooterButton(el, "data-dialog-submit", "↵");
+      return markFooterButton(el, "data-dialog-submit");
     }
     if (index === cancelIndex) {
-      return markFooterButton(el, "data-dialog-cancel", "Esc");
+      return markFooterButton(el, "data-dialog-cancel");
     }
     return child;
   });
@@ -324,6 +303,7 @@ const FormDialogShell = ({
   bodyClassName,
   scrollBody = true,
   allowDismiss = false,
+  confirmation = false,
 }: FormDialogShellProps) => {
   const sidecar = useInSidecarLayout();
   const contentRef = React.useRef<HTMLDivElement>(null);
@@ -344,7 +324,7 @@ const FormDialogShell = ({
   useDialogKeyFallback(contentRef, keyboardAllowDismiss);
 
   const inner = (
-    <>
+    <ConfirmationDialogContext.Provider value={confirmation}>
       {title ? (
         <>
           <DialogHeader className={headerClassName}>
@@ -371,7 +351,7 @@ const FormDialogShell = ({
       ) : (
         <div className={cn("flex flex-col", bodyClassName)}>{children}</div>
       )}
-    </>
+    </ConfirmationDialogContext.Provider>
   );
 
   // Inside a sidecar, render as its OWN dialog card "pane" (same card chrome as
@@ -407,12 +387,18 @@ const FormDialogShell = ({
         )}
       >
         {inner}
+        {!confirmation ? (
+          <DialogDismissButton onClick={() => {
+            contentRef.current?.querySelector<HTMLButtonElement>("[data-dialog-cancel]")?.click();
+          }} />
+        ) : null}
       </div>
     );
   }
 
   return (
     <DialogContent
+      dismissible={!confirmation}
       ref={contentRef}
       // Focusable (not tabbable) so an outside click that keeps the dialog open
       // can return focus here, keeping Enter/Escape/Tab working.
@@ -453,6 +439,7 @@ const FormDialogFooter = ({
   children,
   ...props
 }: HTMLAttributes<HTMLDivElement>) => {
+  const confirmation = React.useContext(ConfirmationDialogContext);
   return (
     // !mt-6: the universal gap above dialog actions must survive being nested
     // inside a `space-y-*` wrapper (whose `> * + *` margin rule otherwise wins
@@ -461,6 +448,7 @@ const FormDialogFooter = ({
     // scrolls (z above the scroll body's edge fades). `data-dialog-footer`
     // lets the scroll body hand it its bottom room (`DialogScrollBody`).
     <DialogFooter
+      confirmation={confirmation}
       data-dialog-footer=""
       className={cn(
         "sticky bottom-0 z-[2] !mt-6 flex-shrink-0 border-t border-border bg-card pt-4",

@@ -124,8 +124,8 @@ const SupplierDetailPage = () => {
 
   useEffect(() => {
     document.title = supplier
-      ? `LM Korvin - ${supplier.name}`
-      : `LM Korvin - ${t("Suppliers")}`;
+      ? `kleaf - ${supplier.name}`
+      : `kleaf - ${t("Suppliers")}`;
   }, [supplier]);
 
   const supplierInitials = useMemo(() => {
@@ -532,7 +532,7 @@ const SupplierDetailPage = () => {
                         value: (
                           <span className="flex min-w-0 flex-wrap justify-end gap-x-4 gap-y-0.5 font-normal">
                             {contact.email ? (
-                              <a href={`mailto:${contact.email}`} className="truncate text-primary hover:underline">
+                              <a href={`mailto:${contact.email}`} className="truncate text-accent-ink hover:underline">
                                 {contact.email}
                               </a>
                             ) : null}

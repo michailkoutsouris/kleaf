@@ -3,7 +3,6 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { motion } from "motion/react";
 
 import { cn } from "@/lib/utils";
-import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
 
 const Tabs = TabsPrimitive.Root;
 
@@ -33,9 +32,8 @@ const HIDDEN_INDICATOR_STYLE: IndicatorStyle = {
 
 /**
  * Opt-in `macroKeys` marks this list as a page-level tab bar for the keyboard
- * macro suite: while the master key is held it labels each tab with its QWERTY
- * shortcut letter (Q,W,E,…, left to right) and the global handler in `Layout`
- * activates the matching tab by clicking its trigger. Dialog/nested tab bars
+ * macro suite. The global handler in `Layout` activates the matching tab
+ * by clicking its trigger. Dialog/nested tab bars
  * omit the prop and are never targeted (they also portal outside `<main>`).
  */
 type TabsListProps = React.ComponentPropsWithoutRef<
@@ -49,34 +47,6 @@ const TabsList = React.forwardRef<
   TabsListProps
 >(({ className, children, macroKeys, ...props }, ref) => {
   const listRef = React.useRef<React.ElementRef<typeof TabsPrimitive.List>>(null);
-  // `tabLetters` is master-aware: Cmd/Ctrl masters skip Q/W (browser-reserved
-  // combos), so the chips always show the letters that actually work.
-  const { macroActive, tabLetters } = useKeyboardMacro();
-  const macroOn = Boolean(macroKeys) && macroActive;
-
-  // While active, stamp each direct trigger with its shortcut letter so CSS can
-  // reveal the overlay chip. Done imperatively (React doesn't own these
-  // attributes) and cleaned up when the hold ends. The trigger order here
-  // matches the order the Layout switch handler indexes, so letters and actions
-  // stay in sync.
-  React.useEffect(() => {
-    const list = listRef.current;
-    if (!list || !macroOn) {
-      return;
-    }
-    const triggers = Array.from(
-      list.querySelectorAll<HTMLElement>(':scope > [role="tab"]'),
-    );
-    triggers.forEach((trigger, index) => {
-      const letter = tabLetters[index];
-      if (letter) {
-        trigger.setAttribute("data-macro-key", letter);
-      }
-    });
-    return () => {
-      triggers.forEach((trigger) => trigger.removeAttribute("data-macro-key"));
-    };
-  }, [macroOn, tabLetters]);
   const [indicatorStyle, setIndicatorStyle] = React.useState<IndicatorStyle>(
     HIDDEN_INDICATOR_STYLE,
   );
@@ -224,7 +194,6 @@ const TabsList = React.forwardRef<
         className,
       )}
       data-macro-tabs={macroKeys ? "" : undefined}
-      data-macro-active={macroOn ? "" : undefined}
       {...props}
     >
       {children}

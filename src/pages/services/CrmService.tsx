@@ -428,7 +428,7 @@ export default function CrmService() {
   );
 
   useEffect(() => {
-    document.title = `LM Korvin - ${t("CRM")}`;
+    document.title = `kleaf - ${t("CRM")}`;
   }, []);
 
   // A link to one lead (Needs attention's due follow-ups) opens it to edit.
@@ -825,7 +825,7 @@ export default function CrmService() {
                 </CardContent>
               </Card>
             ) : (
-              <HorizontalScrollFades className="korvin-bleed" viewportClassName="pb-2">
+              <HorizontalScrollFades viewportClassName="pb-2">
                 {/* Five stages fit a 1440px window; a narrower one scrolls the board sideways. */}
                 <div className="grid min-w-[62rem] grid-cols-5 gap-3">
                   {PIPELINE.map(({ stage, label, dotClassName }) => {
@@ -861,7 +861,7 @@ export default function CrmService() {
                         onDrop={(event) => handleDrop(event, stage)}
                       >
                         {/* The stage's name is never cut: its value drops under it in a narrow column. */}
-                        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-1.5 pt-1">
+                        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-[var(--radius-lg)] pt-1">
                           <div className="flex items-center gap-2">
                             <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", dotClassName)} />
                             <h2 className="text-[0.8125rem] font-semibold">{t(label)}</h2>
@@ -879,7 +879,7 @@ export default function CrmService() {
                             <p
                               className={cn(
                                 "px-3 py-6 text-center text-xs text-muted-foreground",
-                                isDropTarget && "text-primary-hover",
+                                isDropTarget && "text-accent-ink",
                               )}
                             >
                               {draggedLeadId ? t("Drop lead here") : t("No leads in this stage")}

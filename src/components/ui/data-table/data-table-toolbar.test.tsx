@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-table";
 
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
+import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import "@/components/ui/data-table/types";
 
@@ -167,10 +168,13 @@ describe("DataTableToolbar", () => {
     );
   });
 
-  it("shows no shortcut cap while the master key is not held", () => {
-    render(<Harness />);
-
-    // The "/" cap is a macro reveal, not permanent chrome.
+  it("keeps the Search button free of shortcut badges while the master key is held", () => {
+    render(<KeyboardMacroProvider><Harness /></KeyboardMacroProvider>);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "Alt", code: "AltLeft", altKey: true,
+      }));
+    });
     expect(
       within(screen.getByRole("button", { name: "Search" })).queryByText("/"),
     ).not.toBeInTheDocument();

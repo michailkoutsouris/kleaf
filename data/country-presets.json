@@ -1445,7 +1445,7 @@
       "documentValidity": {
         "requiresCertifiedChannel": false,
         "notice": null,
-        "note": "No B2B or B2C e-invoicing mandate. The 2022 Bookkeeping Act requires digital bookkeeping systems (full compliance by January 2026, July 2026 for in-house systems); whether LM Korvin would need registration as such a system was not researched. Rules for cash registers and retail receipts were not researched for this preset.",
+        "note": "No B2B or B2C e-invoicing mandate. The 2022 Bookkeeping Act requires digital bookkeeping systems (full compliance by January 2026, July 2026 for in-house systems); whether kleaf would need registration as such a system was not researched. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
           {
             "title": "European Commission, eInvoicing in Denmark",
@@ -6287,8 +6287,8 @@
       "defaultTaxGroup": "no-tax",
       "taxSources": [
         {
-          "title": "LM Korvin v1 spec, user stories 8 and 72",
-          "url": "https://github.com/michailkoutsouris/lm-korvin/issues/1",
+          "title": "kleaf v1 spec, user stories 8 and 72",
+          "url": "https://github.com/michailkoutsouris/kleaf/issues/1",
           "accessed": "2026-11-24",
           "note": "Other has no country rules: the person types their own taxes, and the notice makes no claim either way."
         }
@@ -6305,8 +6305,8 @@
         "note": "No preset covers this country. Check locally whether self-issued documents are valid for tax purposes.",
         "sources": [
           {
-            "title": "LM Korvin v1 spec, user stories 8 and 72",
-            "url": "https://github.com/michailkoutsouris/lm-korvin/issues/1",
+            "title": "kleaf v1 spec, user stories 8 and 72",
+            "url": "https://github.com/michailkoutsouris/kleaf/issues/1",
             "accessed": "2026-11-24",
             "note": "Other has no country rules: the person types their own taxes, and the notice makes no claim either way."
           }

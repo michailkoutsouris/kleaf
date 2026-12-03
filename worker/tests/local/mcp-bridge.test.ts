@@ -20,7 +20,7 @@ import { freshBusinessFile, PASSPHRASE, type ServiceOptions } from "./helpers";
 
 const NATIVE = nativeTarget();
 const BRIDGE = join(NATIVE, "lmk-mcp");
-const LOCKED = /^LM Korvin is locked\./;
+const LOCKED = /^kleaf is locked\./;
 type Era = "legacy" | "modern" | "auto";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -166,7 +166,7 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     expect((await claude.stock()).items).toHaveLength(2);
     clock += 20_000;
     expect((await claude.search()).items).toHaveLength(3);
-    const limited = /^LM Korvin allows an agent 3 requests a minute, and this agent has made them\. Try again in 40 seconds\.$/;
+    const limited = /^kleaf allows an agent 3 requests a minute, and this agent has made them\. Try again in 40 seconds\.$/;
     expect(await claude.stock()).toEqual({ error: expect.stringMatching(limited) });
     expect(await claude.search()).toEqual({ error: expect.stringMatching(limited) });
     // Another grant reads as usual meanwhile.

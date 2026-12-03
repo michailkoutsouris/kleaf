@@ -1,6 +1,6 @@
 # The app checks GitHub Releases for updates
 
-LM Korvin is otherwise fully offline, but it updates itself. At launch and once a day it checks the project's GitHub Releases for a newer signed build. It downloads that build in the background, and the person installs it with "Restart to update". A setting turns the check off. Before the new version opens a business file, the app writes a backup. The update host is the only network destination the app may contact. The blocked-egress release gate allows exactly that host and fails on anything else.
+kleaf is otherwise fully offline, but it updates itself. At launch and once a day it checks the project's GitHub Releases for a newer signed build. It downloads that build in the background, and the person installs it with "Restart to update". A setting turns the check off. Before the new version opens a business file, the app writes a backup. The update host is the only network destination the app may contact. The blocked-egress release gate allows exactly that host and fails on anything else.
 
 We chose this over "no network at all" because an offline-only app depends on its users to install security fixes by hand. Electron needs a new Chromium release roughly every 8 weeks, and people rarely reinstall that often. The cost is a small, documented network surface: no business data is sent, and the request reveals the app version and the user's IP address to GitHub.
 

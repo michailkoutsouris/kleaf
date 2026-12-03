@@ -18,7 +18,7 @@
 //                                       check off, or against a fake release feed on loopback)
 //   bun desktop/ci/spike.ts glibc       records the minimum glibc of Electron and of the SQLite module
 //   bun desktop/ci/spike.ts uninstall   uninstalls the kept package (Windows, Linux) and checks that
-//                                       "Open in LM Korvin" went with it
+//                                       "Open in kleaf" went with it
 //
 // Blocking and monitoring per OS: Linux runs the command in its own network namespace whose only
 // route leads into a dummy interface, captured with tcpdump; macOS traces every connect() of the
@@ -99,7 +99,7 @@ async function offline(
     // (docs/packaging-spike.md). DTrace records each connect() and addressed sendto() of
     // the watched processes, the DNS resolver's socket included, as it is made.
     const trace = join(dir, "connects.log");
-    const names = (app === "curl" ? ["curl"] : ["LM Korvin", "LM Korvin Helper"]).map((name) => `execname == "${name}"`).join(" || ");
+    const names = (app === "curl" ? ["curl"] : ["kleaf", "kleaf Helper"]).map((name) => `execname == "${name}"`).join(" || ");
     const script = `
       BEGIN { printf("ready\\n"); }
       syscall::connect:entry, syscall::connect_nocancel:entry /${names}/ {
@@ -224,7 +224,7 @@ async function offlineChecked(command: string[], label: string, { app, updates =
   if (result.status !== 0) throw new Error(`${label} exited with ${result.status}`);
 }
 
-// ── "Open in LM Korvin" for business file folders (story 18) ────────────────
+// ── "Open in kleaf" for business file folders (story 18) ────────────────
 
 /**
  * What opens a .korvin folder in the app on this OS, or null when nothing does:
@@ -240,22 +240,22 @@ function openAction(): string | null {
   return types?.split(";").includes("inode/directory") ? `${entry}: MimeType=${types}` : null;
 }
 
-/** Fails unless "Open in LM Korvin" is registered (`present`) or gone; returns what is registered. */
+/** Fails unless "Open in kleaf" is registered (`present`) or gone; returns what is registered. */
 function expectOpenAction(label: string, present: boolean) {
   const action = openAction();
   if ((action !== null) !== present) {
-    throw new Error(`${label}: "Open in LM Korvin" is ${action === null ? "not registered" : `still registered: ${action}`}`);
+    throw new Error(`${label}: "Open in kleaf" is ${action === null ? "not registered" : `still registered: ${action}`}`);
   }
   return action;
 }
 
-/** Uninstalls the kept package and checks that "Open in LM Korvin" went with it. */
+/** Uninstalls the kept package and checks that "Open in kleaf" went with it. */
 async function uninstall() {
   if (platform === "darwin") return; // a dragged-in app has no uninstaller
   const exe = await readFile(KEPT, "utf8");
   if (platform === "win32") {
     // The NSIS uninstaller copies itself to the temp folder and runs from there, so wait for its work.
-    spawnSync(join(dirname(exe), "Uninstall LM Korvin.exe"), ["/S"]);
+    spawnSync(join(dirname(exe), "Uninstall kleaf.exe"), ["/S"]);
     for (let i = 0; i < 60 && openAction() !== null; i++) await new Promise((resolve) => setTimeout(resolve, 1_000));
   } else {
     sudo(["dpkg", "-r", "lm-korvin"]);
@@ -324,11 +324,11 @@ const find = (ext: string) => {
 const windowsExe = () => {
   const local = process.env.LOCALAPPDATA!;
   return [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
-    .flatMap((dir) => ["lm-korvin", "LM Korvin"].map((folder) => join(dir, folder, "LM Korvin.exe")))
+    .flatMap((dir) => ["lm-korvin", "kleaf"].map((folder) => join(dir, folder, "kleaf.exe")))
     .find(existsSync);
 };
-const LINUX_EXE = "/opt/LM Korvin/lm-korvin";
-const MAC_APP = "/Applications/LM Korvin.app";
+const LINUX_EXE = "/opt/kleaf/lm-korvin";
+const MAC_APP = "/Applications/kleaf.app";
 
 /**
  * The update metadata electron-updater reads from GitHub Releases (ADR-0004): this target's
@@ -364,11 +364,11 @@ async function install() {
     await installOffline("dmg", [
       "sh",
       "-c",
-      `hdiutil attach -nobrowse -readonly -mountpoint '${mount}' '${find(".dmg")}' && cp -R '${mount}/LM Korvin.app' /Applications/ && hdiutil detach '${mount}'`,
+      `hdiutil attach -nobrowse -readonly -mountpoint '${mount}' '${find(".dmg")}' && cp -R '${mount}/kleaf.app' /Applications/ && hdiutil detach '${mount}'`,
     ]);
     // LaunchServices learns the app's file type, as when the person opens it the first time.
-    run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", "/Applications/LM Korvin.app"]);
-    kept = installed.dmg = `${MAC_APP}/Contents/MacOS/LM Korvin`;
+    run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", "/Applications/kleaf.app"]);
+    kept = installed.dmg = `${MAC_APP}/Contents/MacOS/kleaf`;
     await checkInstalledFuses(kept, "dmg");
     await smoke(kept, "dmg");
     await smoke(kept, "dmg", { updates: false });
@@ -380,7 +380,7 @@ async function install() {
     // The NSIS installer may return before its files are all in place.
     for (let i = 0; i < 60 && !where(); i++) await new Promise((resolve) => setTimeout(resolve, 1_000));
     kept = installed.nsis = where() ?? "";
-    if (!kept) throw new Error("The NSIS installer installed no LM Korvin.exe");
+    if (!kept) throw new Error("The NSIS installer installed no kleaf.exe");
     openActions.nsis = expectOpenAction("nsis", true);
     await checkInstalledFuses(kept, "nsis");
     await smoke(kept, "nsis");
@@ -427,12 +427,12 @@ async function installOver() {
     await installOffline("dmg over the older version", [
       "sh",
       "-c",
-      `hdiutil attach -nobrowse -readonly -mountpoint '${mount}' '${find(".dmg")}' && rm -rf '${MAC_APP}' && cp -R '${mount}/LM Korvin.app' /Applications/ && hdiutil detach '${mount}'`,
+      `hdiutil attach -nobrowse -readonly -mountpoint '${mount}' '${find(".dmg")}' && rm -rf '${MAC_APP}' && cp -R '${mount}/kleaf.app' /Applications/ && hdiutil detach '${mount}'`,
     ]);
-    kept = `${MAC_APP}/Contents/MacOS/LM Korvin`;
+    kept = `${MAC_APP}/Contents/MacOS/kleaf`;
   } else if (platform === "win32") {
     const older = windowsExe();
-    if (!older) throw new Error("No older LM Korvin.exe is installed");
+    if (!older) throw new Error("No older kleaf.exe is installed");
     const before = statSync(older).mtimeMs;
     const nsis = find(".exe");
     await installOffline("nsis over the older version", ["start", "/wait", '""', `"${nsis}"`, "/S"], { blocked: nsis });
@@ -441,7 +441,7 @@ async function installOver() {
       await new Promise((resolve) => setTimeout(resolve, 1_000));
     }
     kept = windowsExe() ?? "";
-    if (!kept || statSync(kept).mtimeMs === before) throw new Error("The NSIS installer did not replace the older LM Korvin.exe");
+    if (!kept || statSync(kept).mtimeMs === before) throw new Error("The NSIS installer did not replace the older kleaf.exe");
   } else {
     await installOffline("deb over the older version", ["sudo", "dpkg", "-i", find(".deb")]);
     kept = LINUX_EXE;
@@ -479,7 +479,7 @@ function glibcNeeds(file: string) {
 }
 
 async function glibc() {
-  const root = "/opt/LM Korvin";
+  const root = "/opt/kleaf";
   const elf = (path: string) => readFileSync(path).subarray(0, 4).toString("latin1") === "\x7fELF";
   const files = readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())

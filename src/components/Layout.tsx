@@ -5,7 +5,6 @@ import {
   memo,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -26,8 +25,6 @@ import { desktop } from "@/lib/desktop";
 import { t, useLanguage } from "@/lib/i18n";
 import {
   DASHBOARD_CODE,
-  DASHBOARD_KEY,
-  MAX_NAV_SHORTCUTS,
   PEEK_HOLD_MS,
   SEARCH_CODE,
   SEARCH_TRIGGER_SELECTOR,
@@ -36,7 +33,6 @@ import {
   isModalOpen,
   isTextEntryElement,
   navIndexFromCode,
-  navKeyLabelForIndex,
   tabIndexFromCode,
 } from "@/lib/keyboard-macros";
 import {
@@ -124,7 +120,6 @@ const moveNavFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
 const NavLinkItem = memo(function NavLinkItem({
   item,
   active,
-  macroKey,
   pinned = false,
   pinLimitReached,
   onTogglePin,
@@ -134,19 +129,9 @@ const NavLinkItem = memo(function NavLinkItem({
   onTogglePin: (path: string) => void;
   item: NavItem;
   active: boolean;
-  /** The key that jumps here, shown in the icon's place while the master key is held. */
-  macroKey: string | null;
 }) {
   useLanguage(); // re-render this memo'd item when the language changes
   const label = t(item.label);
-  const glyph = macroKey ? (
-    <span className="korvin-macro-key" aria-hidden="true">
-      {macroKey}
-    </span>
-  ) : (
-    <item.icon aria-hidden="true" className="size-4 shrink-0" />
-  );
-
   const tile = pinned || item.path === DASHBOARD_PATH;
   return (
     <div className="group/nav relative min-w-0">
@@ -155,11 +140,13 @@ const NavLinkItem = memo(function NavLinkItem({
           "relative flex min-w-0 scroll-my-8 items-center border text-[0.8125rem] font-medium transition-colors",
           tile
             ? "h-16 flex-col justify-center gap-1.5 rounded-lg"
-            : "h-[1.875rem] gap-2.5 rounded-md px-2 group-hover/nav:pr-8 group-focus-within/nav:pr-8",
+            : "h-[var(--sidebar-row-h)] gap-2.5 rounded-md px-2 group-hover/nav:pr-8 group-focus-within/nav:pr-8",
           active ? "border-border bg-card font-semibold text-foreground shadow-xs"
             : cn("text-muted-foreground hover:bg-secondary hover:text-foreground", tile ? "border-border/70" : "border-transparent"),
         )}>
-        <span className={cn("flex shrink-0 items-center justify-center", tile ? "size-5 [&_svg]:size-5" : "size-4")}>{glyph}</span>
+        <span className={cn("flex shrink-0 items-center justify-center", tile ? "size-5 [&_svg]:size-5" : "size-4")}>
+          <item.icon aria-hidden="true" className="size-4 shrink-0" />
+        </span>
         <span className={tile ? "max-w-full truncate px-1" : "min-w-0 flex-1 truncate"}>{label}</span>
       </Link>
       {item.path !== DASHBOARD_PATH && <Button variant="ghost" size="icon-sm"
@@ -179,8 +166,6 @@ const NavGroupSection = memo(function NavGroupSection({
   pathname,
   closed,
   onToggle,
-  macroActive,
-  macroKeys,
   onTogglePin,
   pinLimitReached,
 }: {
@@ -190,9 +175,6 @@ const NavGroupSection = memo(function NavGroupSection({
   pathname: string;
   closed: boolean;
   onToggle: (id: string) => void;
-  macroActive: boolean;
-  /** path → shortcut key for the reveal overlay. */
-  macroKeys: Map<string, string>;
 }) {
   useLanguage(); // re-render this memo'd section when the language changes
   // A folded group keeps the page you are on in view.
@@ -227,7 +209,6 @@ const NavGroupSection = memo(function NavGroupSection({
             key={item.path}
             item={item}
             active={isNavItemActive(pathname, item)}
-            macroKey={macroActive ? (macroKeys.get(item.path) ?? null) : null}
           />
         ))}
       </div>
@@ -241,7 +222,7 @@ const Layout = ({ children }: LayoutProps) => {
   const navigate = useNavigate();
   const pageActions = usePageActions();
   const heading = usePageHeading();
-  const { macroActive, masterKey } = useKeyboardMacro();
+  const { masterKey } = useKeyboardMacro();
   const windowState = useWindowState();
   const trafficLights = hasTrafficLights(desktop, windowState);
   const ownWindowControls = desktop?.windowChrome.controls === "custom";
@@ -288,23 +269,6 @@ const Layout = ({ children }: LayoutProps) => {
     });
   }, []);
 
-  // Keyboard macro shortcut map: Dashboard = D (a mnemonic letter, off the
-  // QWERTY tab row), and the modules numbered 1..9,0 in sidebar order.
-  // `keys` drives the reveal overlay; `modulePaths` is what a number key targets.
-  const navMacro = useMemo(() => {
-    const modulePaths = NAV_MODULES.map((item) => item.path);
-    const keys = new Map<string, string>([[DASHBOARD_PATH, DASHBOARD_KEY]]);
-    modulePaths.slice(0, MAX_NAV_SHORTCUTS).forEach((path, index) => {
-      const label = navKeyLabelForIndex(index);
-      if (label) keys.set(path, label);
-    });
-    return { keys, modulePaths };
-  }, []);
-
-  // Refs so the window-level shortcut engine reads current values without
-  // re-subscribing on every route change.
-  const modulePathsRef = useRef(navMacro.modulePaths);
-  modulePathsRef.current = navMacro.modulePaths;
   // `useNavigate`'s identity changes on every navigation (it closes over the
   // location), so the engine reads it through a ref to subscribe only once.
   const navigateRef = useRef(navigate);
@@ -410,7 +374,7 @@ const Layout = ({ children }: LayoutProps) => {
   }, [commandPaletteOpen]);
 
   // ── Keyboard macro actions ─────────────────────────────────────────────
-  // While the MASTER modifier is held (the provider drives the overlays):
+  // While the master modifier is held:
   //   master+1..9,0 → operations pages · master+D → Dashboard
   //   master+letter row → the current page's tabs (Cmd/Ctrl skip Q/W — the
   //   browser owns Cmd+Q and Cmd/Ctrl+W and a page cannot cancel them)
@@ -457,7 +421,7 @@ const Layout = ({ children }: LayoutProps) => {
 
       const navIndex = navIndexFromCode(event.code);
       if (navIndex !== null) {
-        const path = modulePathsRef.current[navIndex];
+        const path = NAV_MODULES[navIndex]?.path;
         if (path) {
           event.preventDefault();
           navigateRef.current(path);
@@ -548,7 +512,6 @@ const Layout = ({ children }: LayoutProps) => {
     setCommandPaletteOpen(true);
   }, []);
 
-  const searchKeys = desktop?.windowChrome.platform === "darwin" ? "⌘K" : "Ctrl+K";
 
   return (
     <div
@@ -590,7 +553,7 @@ const Layout = ({ children }: LayoutProps) => {
           >
             {/* Named by the logo's own text alternative. */}
             <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm px-1">
-              <BrandLogo className="h-5" />
+              <BrandLogo className="h-4" />
             </Link>
           </div>
           <Button
@@ -620,10 +583,6 @@ const Layout = ({ children }: LayoutProps) => {
         >
           <Search aria-hidden="true" className="size-4 shrink-0" />
           <span className="truncate">{t("Search")}</span>
-          {/* Not part of the name: aria-keyshortcuts announces it. */}
-          <kbd aria-hidden="true" className="absolute right-2 rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4">
-            {searchKeys}
-          </kbd>
         </Button>
 
         <div className={cn("flex min-w-0 items-center justify-end self-stretch", !ownWindowControls && "pr-2")}>
@@ -674,7 +633,7 @@ const Layout = ({ children }: LayoutProps) => {
           <div aria-hidden className={cn(
             "flex h-10 w-3 flex-col items-center justify-center gap-1 rounded-full bg-secondary text-muted-foreground transition-[opacity,transform,color,background-color] duration-fast motion-reduce:transition-none",
             resizing ? "scale-95 bg-primary text-primary-foreground opacity-100" :
-              "opacity-0 group-hover/grip:opacity-100 group-focus-visible/grip:opacity-100 hover:scale-110 hover:bg-accent hover:text-primary",
+              "opacity-0 group-hover/grip:opacity-100 group-focus-visible/grip:opacity-100 hover:scale-110 hover:bg-accent hover:text-accent-foreground",
           )}>
             {[0, 1, 2].map(dot => <span key={dot} className="size-0.5 rounded-full bg-current" />)}
           </div>
@@ -715,12 +674,12 @@ const Layout = ({ children }: LayoutProps) => {
                       if (target) setPins(reordered(path, target));
                     }}>
                     <NavLinkItem item={item} pinned pinLimitReached={false} onTogglePin={togglePin}
-                      active={isNavItemActive(location.pathname, item)} macroKey={macroActive ? navMacro.keys.get(path) ?? null : null} />
+                      active={isNavItemActive(location.pathname, item)} />
                   </div>;
                 })}
               </section>}
               {contextualItem && !pins.includes(contextualItem.path) && <NavLinkItem item={contextualItem} active
-                macroKey={null} onTogglePin={togglePin} pinLimitReached={pins.length >= maxPins} />}
+                onTogglePin={togglePin} pinLimitReached={pins.length >= maxPins} />}
               {NAV_GROUPS.map(group => ({ ...group, items: group.items.filter(item => !pins.includes(item.path)) })).filter(group => group.items.length).map((group) => (
                 <NavGroupSection
                   key={group.id}
@@ -730,15 +689,13 @@ const Layout = ({ children }: LayoutProps) => {
                   onToggle={toggleGroup}
                   onTogglePin={togglePin}
                   pinLimitReached={pins.length >= maxPins}
-                  macroActive={macroActive}
-                  macroKeys={navMacro.keys}
                 />
               ))}
             </div>
           </VerticalScrollFades>
         </nav>
 
-        <div className="flex shrink-0 items-center gap-0.5 p-2 [&>button]:size-[1.875rem] [&>button]:shrink-0 [&>button]:text-muted-foreground">
+        <div className="flex shrink-0 items-center gap-0.5 p-2 [&>button]:size-[var(--sidebar-row-h)] [&>button]:shrink-0 [&>button]:text-muted-foreground">
           <SidebarUserPopup />
           {desktop ? (
             <Button

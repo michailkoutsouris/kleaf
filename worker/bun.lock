@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "lmkorvin-api",
+      "name": "kleaf-local-service",
       "dependencies": {
         "@modelcontextprotocol/server": "2.4.0",
         "better-sqlite3": "npm:better-sqlite3-multiple-ciphers@^13.2.0",

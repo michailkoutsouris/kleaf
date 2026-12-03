@@ -947,7 +947,7 @@ function ScheduleGrid({
 
   if (columns.length === 0) {
     return (
-      <div className="korvin-schedule-frame korvin-bleed">
+      <div className="korvin-schedule-frame">
         <EmptyState
           icon={<CalendarGlyph />}
           title={t("No staff selected")}
@@ -963,7 +963,7 @@ function ScheduleGrid({
   const showsSeveralDays = columns.some((column) => !isSameDay(column.date, columns[0].date));
 
   return (
-    <div className="korvin-schedule-frame korvin-bleed">
+    <div className="korvin-schedule-frame">
       {/* A tab stop of its own, so the keyboard can scroll the day. */}
       <div className="korvin-schedule-scroll" tabIndex={0} role="region" aria-label={t("Schedule")}>
         <div

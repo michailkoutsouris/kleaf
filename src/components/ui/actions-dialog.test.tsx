@@ -82,7 +82,7 @@ describe("ActionsDialog", () => {
         onSubmit={() => {}}
       />,
     );
-    expect(screen.getByRole("button", { name: /close/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /apply/i })).toBeNull();
   });
 });

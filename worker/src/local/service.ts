@@ -140,7 +140,7 @@ function backupFailure(error: unknown) {
   const code = (error as { code?: string })?.code;
   if (code === "ENOENT") return "The backup folder can't be found. Connect its drive or choose another folder.";
   if (code === "ENOSPC") return "The backup folder's drive is full.";
-  if (code === "EACCES" || code === "EPERM") return "LM Korvin may not write to the backup folder.";
+  if (code === "EACCES" || code === "EPERM") return "kleaf may not write to the backup folder.";
   return `The backup could not be written: ${(error as Error)?.message ?? String(error)}`;
 }
 
@@ -212,7 +212,7 @@ export function createLocalService(
         status: 429,
         code: "RATE_LIMITED",
         message:
-          `LM Korvin allows an agent ${perMinute} requests a minute, and this agent has made them. ` +
+          `kleaf allows an agent ${perMinute} requests a minute, and this agent has made them. ` +
           `Try again in ${seconds} second${seconds === 1 ? "" : "s"}.`,
       });
     }
@@ -220,7 +220,7 @@ export function createLocalService(
   }
 
   const lockedError = () =>
-    new RpcError({ status: 423, code: "LOCKED", message: "LM Korvin is locked." });
+    new RpcError({ status: 423, code: "LOCKED", message: "kleaf is locked." });
   const noBackupFolder = () =>
     new RpcError({ status: 409, code: "NO_BACKUP_FOLDER", message: "Choose a backup folder first." });
 
@@ -308,7 +308,7 @@ export function createLocalService(
       throw new RpcError({
         status: 500,
         code: "BUSINESS_FILE_UPGRADE_FAILED",
-        message: `This version of LM Korvin upgrades the business file only after backing it up, and could not back it up, so nothing was changed. ${record.message}`,
+        message: `This version of kleaf upgrades the business file only after backing it up, and could not back it up, so nothing was changed. ${record.message}`,
       });
     }
     return record;
@@ -425,7 +425,7 @@ export function createLocalService(
       file = null;
       const text = await readFile(join(path, BUSINESS_FILE.envelope), "utf8").catch(() => null);
       if (text === null && !existsSync(join(path, BUSINESS_FILE.database))) {
-        throw new RpcError({ status: 404, code: "NOT_A_BUSINESS_FILE", message: "This folder is not an LM Korvin business file." });
+        throw new RpcError({ status: 404, code: "NOT_A_BUSINESS_FILE", message: "This folder is not an kleaf business file." });
       }
       file = { path, envelope: parseEnvelope(text ?? ""), backups: await readBackupState(path) };
     },
@@ -636,8 +636,8 @@ export function createLocalService(
           status: 403,
           code: "AGENT_GRANT_REFUSED",
           message: token
-            ? "LM Korvin refused this agent: its grant was revoked or belongs to another business file."
-            : "LM Korvin refused this agent: it gave no grant token. Create an agent grant in LM Korvin and give the agent its token as LMK_GRANT.",
+            ? "kleaf refused this agent: its grant was revoked or belongs to another business file."
+            : "kleaf refused this agent: it gave no grant token. Create an agent grant in kleaf and give the agent its token as LMK_GRANT.",
         });
       }
       limitAgent(grant.publicId);

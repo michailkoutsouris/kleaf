@@ -5,6 +5,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { LANGUAGES, setLanguage, t, type Language } from "@/lib/i18n";
@@ -124,7 +125,7 @@ describe("recorded fiscal documents", () => {
     // Deleting asks first.
     await user.click(within(within(dialog).getByText("ΑΛΠ-1042").closest("tr")!).getByRole("button", { name: "Delete fiscal document" }));
     expect(deleteMock).not.toHaveBeenCalled();
-    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    await holdToConfirm(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hold to delete" }));
     expect(deleteMock).toHaveBeenCalledWith("FDC-AAAA1111");
   });
 

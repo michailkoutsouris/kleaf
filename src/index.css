@@ -21,6 +21,7 @@
     --radius-md: 0.625rem;
     --radius-lg: 0.75rem;
     --radius-xl: 0.875rem;
+    --sidebar-row-h: 1.875rem;
 
     /* White surfaces on a light grey canvas, separated by hairlines. Every
        neutral is a pure grey (0% saturation); colour is the accent and status. */
@@ -35,14 +36,14 @@
     /* Deep enough that small text keeps AA on the canvas and on a hovered row. */
     --muted-foreground: 0 0% 39%;
 
-    /* The one accent: cobalt. A touch deeper than #266df0 so it reads as link
-       text on the canvas and under white button text at AA. */
-    --accent: 219 81% 52.5%;
-    --accent-foreground: 0 0% 100%;
-    --accent-soft: 220 100% 94.7%;
+    /* Green fills use dark text. Small accent text uses a deeper green on light surfaces. */
+    --accent: 144.9122807 78.8018433% 57.4509804%;
+    --accent-foreground: 0 0% 10%;
+    --accent-ink: 146 73% 24%;
+    --accent-soft: 145 63% 91%;
     --primary: var(--accent);
     --primary-foreground: var(--accent-foreground);
-    --primary-hover: 220 80% 45%;
+    --primary-hover: 145 75% 48%;
     /* Status colours, muted: they mark a state and nothing else. */
     --destructive: 0 62% 46%;
     --destructive-foreground: 0 0% 100%;
@@ -57,6 +58,7 @@
     --control-edge: 0 0% 54%;
     --ring: var(--accent);
     --focus: var(--ring);
+    accent-color: hsl(var(--accent));
 
     --overlay: 0 0% 7%;
 
@@ -90,10 +92,7 @@
        from the window's other edges. The panel's head is the page's title
        row (an 80px band at rest) that pins as a 48px strip when the page
        scrolls.
-       A page keeps to a centred 1440px content column; only its one wide
-       component (a table with many columns, the calendar, the board, the
-       report's chart) takes the panel's full width (.korvin-bleed).
-       Settings keep a narrower column. */
+       The page and its header share one centered content column. */
     --titlebar-h: 3rem;
     --sidebar-w: 15rem;
     --panel-inset: 0.5rem;
@@ -106,8 +105,8 @@
     --page-strip-h: 3rem;
     /* What the window spends above and below a page's content at rest. */
     --shell-chrome-h: calc(var(--titlebar-h) + var(--panel-inset) + var(--page-head-h));
-    --content-max: 90rem;
-    --content-narrow: 56rem;
+    --content-max: 100rem;
+    --content-narrow: 64rem;
 
     /* Compact density on a 4px grid. */
     --layout-pad: clamp(1rem, 2.1vw, 1.75rem);
@@ -126,15 +125,15 @@
     --warning-bg: 44 75% 95%;
 
     /* Toasts: a card like the app's own (card fill, hairline, soft shadow),
-       status colours from the theme, cobalt actions. */
+       status colours from the theme, accent actions. */
     --toast-fill: var(--card);
     --toast-text: var(--foreground);
     --toast-muted: var(--muted-foreground);
-    --toast-action: var(--accent);
+    --toast-action: var(--accent-ink);
     --toast-success: var(--success);
     --toast-warning: var(--warning);
     --toast-error: var(--destructive);
-    --toast-info: var(--accent);
+    --toast-info: var(--accent-ink);
     --toast-edge: var(--border-strong);
     --toast-shadow: rgb(0 0 0 / 0.09);
   }
@@ -159,12 +158,9 @@
     --secondary-foreground: 0 0% 85%;
     --muted-foreground: 0 0% 62%;
 
-    /* A lighter cobalt carries text on the dark surfaces; buttons filled
-       with it take dark text. */
-    --accent: 219 78% 64%;
-    --accent-foreground: 0 0% 10%;
-    --accent-soft: 219 38% 21%;
-    --primary-hover: 219 82% 70%;
+    --accent-ink: var(--accent);
+    --accent-soft: 145 40% 17%;
+    --primary-hover: 145 80% 67%;
     --destructive: 0 62% 63%;
     --destructive-foreground: 0 0% 10%;
     --success: 145 42% 50%;
@@ -175,7 +171,6 @@
     --border: 0 0% 19.5%;
     --border-strong: 0 0% 26%;
     --control-edge: 0 0% 48%;
-    --ring: var(--accent);
 
     --overlay: 0 0% 4%;
 
@@ -274,10 +269,10 @@
     margin: 0;
   }
 
-  /* One keyboard focus treatment for everything: a cobalt outline. (The
+  /* One keyboard focus treatment for everything: an accent outline. (The
      Tailwind ring utilities stay switched off so nothing draws two.) */
   :focus-visible {
-    outline: 2px solid hsl(var(--ring) / 0.7);
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
     --tw-ring-offset-shadow: 0 0 #0000 !important;
     --tw-ring-shadow: 0 0 #0000 !important;
@@ -303,7 +298,8 @@
   }
 
   ::selection {
-    background-color: hsl(var(--accent) / 0.22);
+    background-color: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
   }
 
   a,
@@ -509,9 +505,6 @@
     height: auto;
     padding-block: 0.375rem;
   }
-  @media (max-width: 420px) {
-    .korvin-gate-bar > img { max-width: 3.5rem; object-fit: contain; }
-  }
 
   .korvin-unlock-title {
     margin: 1rem 0 1.5rem;
@@ -610,16 +603,7 @@
 
   .korvin-page[data-width="narrow"] {
     max-width: var(--content-narrow);
-    margin-left: max(0px, calc((100% - var(--content-max)) / 2));
-  }
-
-  /* A page's one wide component leaves the column for the panel's full
-     width, centred on the column; what is around it stays in the column.
-     100cqw is the page area (.korvin-shell-content, the nearest container),
-     so the component must sit in a box centred on the column. */
-  .korvin-bleed {
-    width: 100cqw;
-    margin-inline: calc(50% - 50cqw);
+    margin-inline-start: 0;
   }
 
   /* The list-table frame carries the SAME opaque surface the pinned cells
@@ -741,12 +725,12 @@
     }
   }
 
-  /* A control in focus: cobalt edge plus a soft halo, in place of the outline. */
+  /* Use the same accent edge in both themes with a contrasting outer keyline. */
   .korvin-field-control:focus,
   .korvin-field-control:focus-visible,
   .korvin-field-control:focus-within {
     border-color: hsl(var(--ring));
-    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.16);
+    box-shadow: 0 0 0 1px hsl(var(--accent-ink)), 0 0 0 3px hsl(var(--ring) / 0.16);
     outline: none;
   }
 
@@ -756,6 +740,96 @@
 
   .korvin-field-control[aria-invalid="true"]:focus-visible {
     box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.16);
+  }
+
+  :is(.korvin-number-field, .korvin-money-field) {
+    --number-stepper-width: 1.5rem;
+    --number-stepper-inset: 3px;
+  }
+
+  .korvin-number-field {
+    display: flex;
+    min-inline-size: 0;
+  }
+
+  .korvin-number-field:has(> .w-full) {
+    inline-size: 100%;
+  }
+
+  input.korvin-number-input {
+    min-inline-size: 0;
+    padding-inline-end: calc(var(--number-stepper-width) + var(--number-stepper-inset) + 5px);
+    appearance: textfield;
+  }
+
+  .korvin-number-input::-webkit-inner-spin-button,
+  .korvin-number-input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  .korvin-number-stepper {
+    position: relative;
+    inline-size: 0;
+    flex: none;
+  }
+
+  .korvin-number-stepper > button {
+    position: absolute;
+    inset-inline-end: var(--number-stepper-inset);
+    inline-size: var(--number-stepper-width);
+    display: grid;
+    place-items: center;
+    color: hsl(var(--muted-foreground));
+    background: hsl(var(--secondary) / 0.65);
+    transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .korvin-number-stepper > button:first-child {
+    inset-block: 3px calc(50% + 0.5px);
+    border-start-start-radius: var(--radius-sm);
+    border-start-end-radius: var(--radius-sm);
+  }
+
+  .korvin-number-stepper > button:last-child {
+    inset-block: calc(50% + 0.5px) 3px;
+    border-end-start-radius: var(--radius-sm);
+    border-end-end-radius: var(--radius-sm);
+  }
+
+  .korvin-number-stepper > button:not(:disabled):hover,
+  .korvin-number-stepper > button:focus-visible {
+    color: hsl(var(--foreground));
+    background: hsl(var(--secondary));
+  }
+
+  .korvin-number-stepper > button:not(:disabled):active {
+    background: hsl(var(--border-strong));
+  }
+
+  .korvin-number-stepper > button:disabled {
+    opacity: 0.45;
+  }
+
+  .korvin-number-stepper svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .korvin-money-field {
+    --currency-symbol-inset: var(--control-px);
+  }
+
+  .korvin-money-field[data-number-field] {
+    --currency-symbol-inset: calc(var(--number-stepper-width) + var(--number-stepper-inset) + 0.375rem);
+  }
+
+  .korvin-money-suffix {
+    inset-inline-end: var(--currency-symbol-inset);
+  }
+
+  input.korvin-money-input {
+    padding-inline-end: calc(var(--currency-symbol-inset) + var(--currency-symbol-width) + 0.5rem);
   }
 
   /* One option row for every list that drops from a field or a button (Select,
@@ -818,6 +892,27 @@
     line-height: 1.3;
     text-transform: none;
     color: hsl(var(--secondary-foreground));
+  }
+
+  /* Labels above controls line up where the control's top edge straightens.
+     Labels beside switches and checkboxes keep their own row alignment. */
+  :is(
+    [data-slot="field"] > [data-slot="field-label"],
+    .korvin-field-label:has(+ .korvin-field-control, + :is(div, span) .korvin-field-control)
+  ):not(.sr-only) {
+    margin-inline: var(--field-label-inset, var(--radius-md));
+  }
+
+  .korvin-field-label-row {
+    padding-inline: var(--radius-md);
+  }
+
+  [data-slot="field"] > [data-slot="field-label"]:has(+ :is(.rounded-lg, div > .rounded-lg)) {
+    --field-label-inset: var(--radius-lg);
+  }
+
+  [data-slot="field"] > [data-slot="field-label"]:has(+ :is(.rounded-xl, div > .rounded-xl)) {
+    --field-label-inset: var(--radius-xl);
   }
 
   .korvin-search-field {
@@ -923,8 +1018,8 @@
   }
 
   .korvin-dialog-rating-active {
-    color: hsl(var(--primary));
-    fill: hsl(var(--primary));
+    color: hsl(var(--accent-ink));
+    fill: hsl(var(--accent-ink));
   }
 
   .korvin-dialog-required {
@@ -938,6 +1033,8 @@
   /* Page-content container: page grids respond to the actual content width
      rather than the viewport. */
   .korvin-shell-content {
+    max-width: var(--content-max);
+    margin-inline: auto;
     container-type: inline-size;
     container-name: shell;
   }
@@ -972,7 +1069,7 @@
       box-shadow var(--dur-fast) var(--ease-out);
   }
 
-  /* The title and actions keep to the content column. */
+  /* Align the title and actions with the straight top edge of the page's cards. */
   .korvin-page-head-col {
     display: flex;
     width: 100%;
@@ -980,6 +1077,7 @@
     min-width: 0;
     height: 100%;
     margin-inline: auto;
+    padding-inline: var(--radius-lg);
     align-items: center;
     gap: 0.75rem;
   }
@@ -1152,7 +1250,7 @@
   }
 
   .korvin-metric-hit:focus-visible::after {
-    outline: 2px solid hsl(var(--ring) / 0.7);
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
 
@@ -1402,11 +1500,7 @@
     box-shadow: var(--shadow-soft-xl);
   }
 
-  /* ── Keyboard macro overlays ──────────────────────────────────────
-     While the master key is held, sidebar pages reveal their number-key
-     shortcut and page tabs reveal their QWERTY-letter shortcut. Sidebar:
-     `.korvin-macro-key` replaces the icon glyph. Page tabs: a small chip on
-     the tab's left edge (rendered via ::before so no markup change per tab). */
+  /* Key labels in the shortcut reference. */
   .korvin-macro-key {
     display: inline-flex;
     align-items: center;
@@ -1421,29 +1515,6 @@
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-  }
-
-  [data-macro-active] [role="tab"][data-macro-key]::before {
-    content: attr(data-macro-key);
-    position: absolute;
-    left: 0.25rem;
-    top: 50%;
-    transform: translateY(-50%);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1rem;
-    height: 1rem;
-    padding: 0 0.2rem;
-    border-radius: var(--radius-sm);
-    background: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
-    font-family: var(--font-mono);
-    font-size: 0.6rem;
-    font-weight: 700;
-    line-height: 1;
-    z-index: 20;
-    pointer-events: none;
   }
 }
 
@@ -2300,7 +2371,7 @@ a:hover .korvin-animated-plus-mark {
 }
 
 .korvin-cal-day[data-today] > .korvin-cal-day-button {
-  color: hsl(var(--primary));
+  color: hsl(var(--accent-ink));
   font-weight: 600;
 }
 
@@ -2357,7 +2428,7 @@ a:hover .korvin-animated-plus-mark {
 }
 
 .korvin-cal-day.korvin-cal-range-middle[data-today] > .korvin-cal-day-button {
-  color: hsl(var(--primary));
+  color: hsl(var(--accent-ink));
   font-weight: 600;
 }
 
@@ -2666,7 +2737,7 @@ a:hover .korvin-animated-plus-mark {
 }
 
 .korvin-calendar-shell .fc .fc-list-day.fc-day-today .fc-list-day-text {
-  color: hsl(var(--primary));
+  color: hsl(var(--accent-ink));
 }
 
 .korvin-calendar-shell .fc .fc-list-event {
@@ -2901,7 +2972,7 @@ a:hover .korvin-animated-plus-mark {
 }
 
 .korvin-schedule-column-head[data-today] strong {
-  color: hsl(var(--primary));
+  color: hsl(var(--accent-ink));
 }
 
 .korvin-schedule-time-axis {
@@ -3243,4 +3314,152 @@ a:hover .korvin-animated-plus-mark {
    takes the red edge an invalid input has; its wrapper says so. */
 [data-field-invalid="true"] button:is([role="combobox"], [aria-haspopup="dialog"]) {
   border-color: hsl(var(--destructive));
+}
+
+.korvin-dialog-dismiss {
+  position: absolute;
+  z-index: 3;
+  top: 0.875rem;
+  right: 0.875rem;
+}
+
+[data-korvin-dialog-content]:has(> .korvin-dialog-dismiss) > :is([data-dialog-header], h2) {
+  padding-inline-end: calc(var(--control-h) + 0.5rem);
+}
+
+[data-korvin-dialog-content] [cmdk-input-wrapper] {
+  padding-inline-end: calc(var(--control-h) + 1.25rem);
+}
+
+[data-korvin-dialog-content]:has(> [cmdk-root]) > .korvin-dialog-dismiss {
+  top: 0.375rem;
+  right: 0.375rem;
+}
+
+.korvin-command-glide > [cmdk-list-sizer] {
+  position: relative;
+  isolation: isolate;
+}
+
+.korvin-glide {
+  isolation: isolate;
+}
+
+.korvin-glide-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--secondary));
+  opacity: 0;
+}
+
+[data-glide-active] .korvin-glide-highlight {
+  opacity: 1;
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1), width 220ms ease, height 220ms ease;
+}
+
+:is(.korvin-glide, .korvin-command-glide) .korvin-option {
+  z-index: 1;
+}
+
+[data-glide-active] .korvin-option:is([data-highlighted], [data-selected="true"]) {
+  background-color: transparent;
+}
+
+button[data-hold-action] {
+  --hold-wave: 6px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+button[data-hold-action]::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--hold-wave)) 0 0;
+  content: "";
+  background: color-mix(in srgb, currentColor 32%, transparent);
+  mask-image: linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H10C24 16 24 34 10 50S-4 84 10 100H0Z'/%3E%3C/svg%3E");
+  mask-size: calc(100% - var(--hold-wave)) 100%, var(--hold-wave) 200%;
+  mask-position: left top, right top;
+  mask-repeat: no-repeat, repeat-y;
+  transform: translateX(-101%);
+  transition: transform 200ms ease-out;
+}
+
+button[data-hold-phase="holding"]::after {
+  transform: translateX(0);
+  transition: transform 2s linear;
+  animation: korvin-hold-wave 1.1s linear infinite;
+}
+
+@keyframes korvin-hold-wave {
+  to { mask-position: left top, right 200%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-glide-active] .korvin-glide-highlight {
+    transition: none;
+  }
+
+  button[data-hold-action]::after {
+    opacity: 0;
+    transform: none;
+    transition: opacity 200ms ease-out;
+  }
+
+  button[data-hold-phase="holding"]::after {
+    opacity: 1;
+    transition: opacity 2s linear;
+    animation: none;
+  }
+}
+
+.korvin-settings-page {
+  container-type: inline-size;
+}
+
+.korvin-settings-layout {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.korvin-settings-layout > [role="tabpanel"] {
+  container-type: inline-size;
+}
+
+@container (min-width: 43rem) {
+  .korvin-settings-layout {
+    grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 37rem) {
+  .korvin-settings-layout [data-settings-row] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .korvin-settings-layout [data-settings-row] > :last-child {
+    min-width: 0;
+    justify-self: stretch;
+  }
+}
+
+/* Secondary actions sit quietly beside the primary action in the page header. */
+[data-page-actions] [data-button-variant]:not([data-button-variant="default"], [data-button-variant="ghost"]) {
+  border-color: transparent;
+  background-color: transparent;
+  color: hsl(var(--foreground));
+  box-shadow: none;
+  text-decoration: none;
+}
+
+[data-page-actions] [data-button-variant]:not([data-button-variant="default"], [data-button-variant="ghost"], :disabled, [aria-disabled="true"]):is(:hover, [aria-pressed="true"], [data-state="on"], [data-state="open"]) {
+  background-color: hsl(var(--secondary));
 }

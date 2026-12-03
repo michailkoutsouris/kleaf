@@ -780,7 +780,7 @@ const CustomerSaleDialog = ({
                       ) : null}
                       {catalog?.trackingMode === "lot" ? (
                         <div className="space-y-2">
-                          <FieldLabel>{t("Lot allocations")}</FieldLabel>
+                          <FieldLabel className="mx-[var(--radius-md)]">{t("Lot allocations")}</FieldLabel>
                           {row.lots.map((lot, lotIndex) => {
                             const setLot = (updates: Partial<DraftSaleItem["lots"][number]>) =>
                               updateItemRow(index, { lots: row.lots.map((l, i) => (i === lotIndex ? { ...l, ...updates } : l)) });

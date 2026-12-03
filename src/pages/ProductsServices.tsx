@@ -96,7 +96,7 @@ const ProductsServices = () => {
   const { toast } = useToast();
 
   useEffect(() => {
-    const appName = "LM Korvin";
+    const appName = "kleaf";
     const pageTitle = t("Products & Services");
     document.title = `${appName} - ${pageTitle}`;
   }, []);
@@ -1002,7 +1002,6 @@ const ProductsServices = () => {
         onConfirm={confirmDeleteCatalogItem}
         onCancel={closeDeleteDialog}
         isLoading={deleteLoading}
-        confirmButtonText={t("Delete")}
         loadingButtonText={t("Deleting")}
       />
     </>

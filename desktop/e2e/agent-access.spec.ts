@@ -70,7 +70,7 @@ test("the local connector is off until turned on, and a grant made in Settings l
   await expect(dialog.getByText(/including sending it to an online AI service/)).toBeVisible();
   await dialog.getByLabel("Agent name").fill("Claude Desktop");
   await dialog.getByRole("button", { name: "Create grant" }).click();
-  const config = JSON.parse(await dialog.locator("pre").innerText()).mcpServers["lm-korvin"];
+  const config = JSON.parse(await dialog.locator("pre").innerText()).mcpServers["kleaf"];
   expect(config.env.LMK_GRANT).toMatch(/^lmk_/);
   expect(config.env.LMK_CONNECTOR_DIR).toBe(connectorDir);
   expect(config.command).toBe(await bridgePath(app));
@@ -88,12 +88,12 @@ test("the local connector is off until turned on, and a grant made in Settings l
       capabilities: {},
       clientInfo: { name: "e2e-client", version: "1.0.0" },
     });
-    expect(opened.result.serverInfo).toEqual({ name: "lm-korvin", version: "1.0.0" });
+    expect(opened.result.serverInfo).toEqual({ name: "kleaf", version: "1.0.0" });
     expect(await client.search("anything")).toEqual({ items: [] });
     await expect(section.getByText(/Last connected from e2e-client 1\.0\.0/)).toBeVisible();
 
     await clickMenu(app, "lock");
-    expect(await client.search("anything")).toEqual({ error: expect.stringMatching(/^LM Korvin is locked\./) });
+    expect(await client.search("anything")).toEqual({ error: expect.stringMatching(/^kleaf is locked\./) });
     await unlock(page);
     // The same agent, with no restart, reads again once the business file is unlocked.
     await expect.poll(() => client.search("anything")).toEqual({ items: [] });

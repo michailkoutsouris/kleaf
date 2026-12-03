@@ -25,8 +25,6 @@ import {
   SlidersHorizontal,
   X,
 } from "@/components/ui/phosphor-icons";
-import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
-import { SEARCH_KEY_LABEL } from "@/lib/keyboard-macros";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -114,7 +112,7 @@ export function DataTableToolbar<TData>({
   });
 
   return (
-    <div className={cn("flex w-full flex-col gap-2", className)} {...props}>
+    <div data-table-toolbar="" className={cn("flex w-full flex-col gap-2 px-[var(--radius-lg)]", className)} {...props}>
       {search.fieldNode}
       {/* items-start: when the controls wrap onto multiple rows, the right
           cluster stays level with the first row instead of centering. */}
@@ -255,7 +253,7 @@ export function FilterToolbar({
   };
 
   return (
-    <div className={cn("flex w-full flex-col gap-2", className)} {...props}>
+    <div data-table-toolbar="" className={cn("flex w-full flex-col gap-2 px-[var(--radius-lg)]", className)} {...props}>
       {search.fieldNode}
       <div
         role="toolbar"
@@ -308,7 +306,6 @@ function useExpandableSearch({
   fieldNode: React.ReactNode;
   buttonNode: React.ReactNode;
 } {
-  const { macroActive } = useKeyboardMacro();
   const [searchOpen, setSearchOpen] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   // A field holding a query never collapses — the active filter stays visible.
@@ -366,13 +363,7 @@ function useExpandableSearch({
       data-korvin-search-trigger="true"
       onClick={toggle}
     >
-      {/* While the master key is held, the icon is replaced by the shortcut
-          cap — same reveal as sidebar pages and tabs. */}
-      {macroActive && !open ? (
-        <span className="korvin-macro-key" aria-hidden="true">
-          {SEARCH_KEY_LABEL}
-        </span>
-      ) : open ? (
+      {open ? (
         <X className="h-4 w-4" />
       ) : (
         <Search className="h-4 w-4" />

@@ -77,7 +77,7 @@ const RegisterClosureService = () => {
   }>({ open: false });
 
   useEffect(() => {
-    const appName = "LM Korvin";
+    const appName = "kleaf";
     const pageTitle = t("Register Closure");
     document.title = `${appName} - ${pageTitle}`;
   }, []);
@@ -181,7 +181,7 @@ const RegisterClosureService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-register-closures-${businessToday()}.csv`,
+      `kleaf-register-closures-${businessToday()}.csv`,
       [
         t("Date"),
         t("Cash Sales"),

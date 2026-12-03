@@ -17,7 +17,7 @@ const BrandLogo = ({ className }: BrandLogoProps) => {
           className,
         )}
       >
-        LM Korvin
+        kleaf
       </span>
     );
   }
@@ -25,16 +25,17 @@ const BrandLogo = ({ className }: BrandLogoProps) => {
   return (
     <span className={cn("relative block h-8", className)}>
       <img
-        src="/logo-light.svg"
-        alt="LM Korvin"
+        src="/logo-light.png"
+        alt="kleaf"
         className="theme-logo-light h-full w-auto select-none"
         onError={() => setLogoError(true)}
         draggable="false"
       />
       <img
-        src="/logo-dark.svg"
+        src="/logo-dark.png"
         alt=""
         className="theme-logo-dark absolute inset-0 h-full w-auto select-none"
+        onError={() => setLogoError(true)}
         draggable="false"
         aria-hidden="true"
       />

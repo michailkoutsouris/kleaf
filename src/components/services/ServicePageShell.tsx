@@ -24,10 +24,8 @@ import { cn } from "@/lib/utils";
      shows the trail and the record's heading stays in the page, with
      `media` (its avatar) beside it and `description` (`<DetailFacts>`,
      one line of key facts) under it.
-   • A page keeps to the content column, centred in the panel; only its
-     one wide component leaves it (`DataTable wide`, `.korvin-bleed`).
-     `width="narrow"` keeps a settings or step-by-step page to a readable
-     column. */
+   • A page and its content share a centered width limit in the panel.
+     `width="narrow"` is available for short, text-focused pages. */
 
 interface ServicePageShellProps {
   title: ReactNode;

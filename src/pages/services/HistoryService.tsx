@@ -322,7 +322,7 @@ const HistoryService = () => {
   const [reversing, setReversing] = useState(false);
 
   useEffect(() => {
-    document.title = `LM Korvin - ${t("History")}`;
+    document.title = `kleaf - ${t("History")}`;
   }, []);
 
   const openReverse = async (entry: ActivityEntry) => {
@@ -526,7 +526,7 @@ const HistoryService = () => {
         ) : (
           days.map(({ day, entries: dayEntries }) => (
             <section key={day} aria-labelledby={`history-day-${day}`} className="space-y-1.5">
-              <h2 id={`history-day-${day}`} className="korvin-eyebrow px-1">
+              <h2 id={`history-day-${day}`} className="korvin-eyebrow px-[var(--radius-lg)]">
                 {dayLabel(day)}
               </h2>
               <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card shadow-xs">

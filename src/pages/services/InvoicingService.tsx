@@ -163,7 +163,7 @@ const InvoicingService = () => {
   const [printing, setPrinting] = useState<InvoiceRecord | null>(null);
 
   useEffect(() => {
-    document.title = `LM Korvin - ${t("Invoicing")}`;
+    document.title = `kleaf - ${t("Invoicing")}`;
   }, []);
 
   useEffect(() => {
@@ -640,7 +640,7 @@ const InvoicingService = () => {
               </DataTableIconActionButton>
               {/* The row's next step: a draft is issued, an issued document is saved as its PDF. */}
               {draft ? (
-                <DataTableIconActionButton tone="accent" aria-label={t("Issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
+                <DataTableIconActionButton tone="accent" holdToConfirm holdLabel={t("Hold to issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
                   <Check />
                 </DataTableIconActionButton>
               ) : (
@@ -883,17 +883,15 @@ const InvoicingService = () => {
               <X />
               {t("Cancel")}
             </AlertDialogCancel>
-            <AlertDialogAction asChild>
-              <Button
-                loading={crediting}
-                onClick={(event) => {
-                  event.preventDefault();
-                  void handleCreditNote();
-                }}
-              >
-                <Receipt />
-                {t("Issue credit note")}
-              </Button>
+            <AlertDialogAction
+              holdLabel={t("Hold to issue credit note")}
+              loading={crediting}
+              onClick={(event) => {
+                event.preventDefault();
+                void handleCreditNote();
+              }}
+            >
+              <Receipt />
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

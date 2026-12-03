@@ -380,7 +380,7 @@ const StockAdjustmentDialog = ({
               ) : null}
               {trackingMode === "lot" ? (
                 <div className="space-y-2" role="group" aria-labelledby="adj-lots-label">
-                  <FieldLabel id="adj-lots-label">
+                  <FieldLabel className="mx-[var(--radius-md)]" id="adj-lots-label">
                     {t("Lot allocations")} <span className="korvin-dialog-required">*</span>
                   </FieldLabel>
                   {lotRows.map((row, index) => (

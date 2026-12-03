@@ -231,7 +231,7 @@ describe("each agent grant's rate limit", () => {
     await expect(stock(service, token)).rejects.toMatchObject({
       status: 429,
       code: "RATE_LIMITED",
-      message: "LM Korvin allows an agent 60 requests a minute, and this agent has made them. Try again in 30 seconds.",
+      message: "kleaf allows an agent 60 requests a minute, and this agent has made them. Try again in 30 seconds.",
     });
     clock += 29_000;
     await expect(search(service, token, {})).rejects.toMatchObject({ code: "RATE_LIMITED", message: /Try again in 1 second\./ });

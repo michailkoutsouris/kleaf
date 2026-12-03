@@ -4,7 +4,7 @@
 // dialog that creates it, and never again.
 import { useEffect, useState } from "react";
 
-import agentSkill from "../../../skills/lm-korvin/SKILL.md?raw";
+import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
@@ -71,10 +71,10 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
       aria-label={t("Agent access")}
       title={t("Agent access")}
       description={t(
-        "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through LM Korvin.",
+        "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through kleaf.",
       )}
       actions={
-        <Button variant="outline" size="settings-action" onClick={() => { setSetup(false); setCreating(true); }}>
+        <Button variant="ghost" onClick={() => { setSetup(false); setCreating(true); }}>
           <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Create agent grant")} showLabelOnMobile />
         </Button>
       }
@@ -131,7 +131,7 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
         title={t("Revoke agent grant?")}
         description={t("The agent can no longer read this business file. To let it back in, create a new grant.")}
         itemName={revoking?.agentName}
-        confirmButtonText={t("Revoke")}
+        holdLabel={t("Hold to revoke")}
         isLoading={revokeBusy}
         onCancel={() => setRevoking(null)}
         onConfirm={() => revoking && void revoke(revoking)}
@@ -178,7 +178,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KorvinDesk
 
   if (token) {
     const env = { LMK_GRANT: token, ...(setup?.connectorDir ? { LMK_CONNECTOR_DIR: setup.connectorDir } : {}) };
-    const config = JSON.stringify({ mcpServers: { "lm-korvin": { command: setup?.bridgePath, args: [], env } } }, null, 2);
+    const config = JSON.stringify({ mcpServers: { "kleaf": { command: setup?.bridgePath, args: [], env } } }, null, 2);
     return (
       <FormDialogShell
         title={t("The agent's token")}
@@ -189,13 +189,13 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KorvinDesk
           {token}
         </p>
         {setup && <div className="space-y-3">
-          <p className="text-sm">{t("Merge the server entry into your MCP client’s private settings and reload the client. For a form-based client, select stdio and enter the command and environment shown below. Keep LM Korvin open and unlocked.")}</p>
+          <p className="text-sm">{t("Merge the server entry into your MCP client’s private settings and reload the client. For a form-based client, select stdio and enter the command and environment shown below. Keep kleaf open and unlocked.")}</p>
           <pre className="overflow-auto whitespace-pre-wrap break-all rounded-md bg-secondary p-3 text-xs">{config}</pre>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => void copy(config)}>{t("Copy MCP configuration")}</Button>
             <Button variant="outline" onClick={() => void copy(agentSkill)}>{t("Copy agent skill")}</Button>
           </div>
-          <p className="text-xs text-muted-foreground">{t("To install the optional skill, save the copied text as lm-korvin/SKILL.md in your agent’s skills directory. Test the connection by asking the agent to search the catalog.")}</p>
+          <p className="text-xs text-muted-foreground">{t("To install the optional skill, save the copied text as kleaf/SKILL.md in your agent’s skills directory. Test the connection by asking the agent to search the catalog.")}</p>
         </div>}
         <FormDialogFooter>
           <Button variant="outline" onClick={() => void copy(token)}>

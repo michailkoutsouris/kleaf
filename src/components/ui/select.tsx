@@ -1,5 +1,6 @@
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
+import { GlideHighlight } from "@/components/ui/glide-highlight";
 import { Check, ChevronDown, ChevronUp } from "@/components/ui/phosphor-icons";
 
 import { useFieldLabelId } from "@/components/ui/field";
@@ -89,10 +90,11 @@ const SelectContent = React.forwardRef<
       <SelectScrollUpButton />
       <SelectPrimitive.Viewport
         className={cn(
-          "p-1",
+          "korvin-glide relative p-1",
           position === "popper" && "w-full"
         )}
       >
+        <GlideHighlight />
         {children}
       </SelectPrimitive.Viewport>
       <SelectScrollDownButton />

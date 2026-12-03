@@ -116,14 +116,14 @@ export async function readBackup(file: string): Promise<{ envelope: KeyEnvelope;
     throw new RpcError({ status: 404, code: "BACKUP_NOT_FOUND", message: "The backup file can't be read.", cause });
   });
   if (bytes.length < PREFIX_BYTES + HASH_BYTES || !bytes.subarray(0, MAGIC.length).equals(MAGIC)) {
-    throw new RpcError({ status: 422, code: "NOT_A_BACKUP", message: "This file is not an LM Korvin backup." });
+    throw new RpcError({ status: 422, code: "NOT_A_BACKUP", message: "This file is not an kleaf backup." });
   }
   const version = bytes.readUInt32BE(MAGIC.length);
   if (version !== BACKUP_FORMAT_VERSION) {
     throw new RpcError({
       status: 422,
       code: "BACKUP_VERSION_UNSUPPORTED",
-      message: "This backup was made in a format this version of LM Korvin can't read.",
+      message: "This backup was made in a format this version of kleaf can't read.",
     });
   }
   const end = bytes.length - HASH_BYTES;

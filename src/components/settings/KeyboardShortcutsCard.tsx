@@ -35,9 +35,6 @@ const KeyboardShortcutsCard = () => {
   return (
     <SettingsSection
       title={t("Keyboard shortcuts")}
-      description={t(
-        "Hold the master key to reveal shortcuts, then press a key to jump.",
-      )}
     >
       <SettingsPanel>
         {/* border-b-0: the hints below are a continuation of this row, not a

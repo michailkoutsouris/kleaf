@@ -75,7 +75,7 @@ const InventoryService = () => {
   const [movementsNonce, setMovementsNonce] = useState(0);
 
   useEffect(() => {
-    const appName = "LM Korvin";
+    const appName = "kleaf";
     const pageTitle = t("Inventory");
     document.title = `${appName} - ${pageTitle}`;
   }, []);
@@ -240,7 +240,7 @@ const InventoryService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-inventory-${businessToday()}.csv`,
+      `kleaf-inventory-${businessToday()}.csv`,
       [
         t("SKU"),
         t("Name"),

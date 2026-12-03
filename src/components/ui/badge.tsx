@@ -24,7 +24,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         // The wash under cobalt text needs the deeper cobalt to keep AA at this size.
-        default: "border-transparent bg-accent-soft text-primary-hover",
+        default: "border-transparent bg-accent-soft text-accent-ink",
         secondary: "border-border bg-secondary text-secondary-foreground",
         destructive: "border-destructive/25 bg-destructive/[0.08] text-destructive",
         outline: "border-border bg-card text-foreground",

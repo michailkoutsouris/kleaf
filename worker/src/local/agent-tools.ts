@@ -22,14 +22,14 @@ export interface AgentToolDef {
 }
 
 /**
- * What every agent call gets while LM Korvin is locked, closed or has its local
+ * What every agent call gets while kleaf is locked, closed or has its local
  * connector off. The bridge answers with it when it can't reach the app.
  */
 export const LOCKED_MESSAGE =
-  "LM Korvin is locked. Open LM Korvin and unlock the business file, with the local connector on in Settings > Agent access.";
+  "kleaf is locked. Open kleaf and unlock the business file, with the local connector on in Settings > Agent access.";
 
 /** What an agent's client is told about the server behind the bridge. */
-export const MCP_SERVER_INFO = { name: "lm-korvin", version: "1.0.0" };
+export const MCP_SERVER_INFO = { name: "kleaf", version: "1.0.0" };
 
 /** The most rows a tool returns in one call; a larger `limit` is clamped to it. */
 export const AGENT_ROW_CAP = 50;

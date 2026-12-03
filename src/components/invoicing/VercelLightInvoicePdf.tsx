@@ -389,7 +389,7 @@ const VercelLightInvoicePdf = ({ invoice, payment }: VercelLightInvoicePdfProps)
   return (
     <Document
       title={title}
-      author={invoice.issuerSnapshot.name || "LM Korvin"}
+      author={invoice.issuerSnapshot.name || "kleaf"}
     >
       <Page size="A4" style={styles.page}>
         {/* The validity notice it was issued with, on top of every page. */}

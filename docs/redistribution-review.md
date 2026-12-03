@@ -1,6 +1,6 @@
 # Redistribution review: bundled assets and datasets
 
-Every asset and dataset that ships with LM Korvin needs a known source and a
+Every asset and dataset that ships with kleaf needs a known source and a
 licence that allows redistribution in an AGPL-3.0-or-later app. This review
 records both for each one. It was made on 2026-11-24, before the repository
 was seeded from the code of the retired hosted version, and it is kept
@@ -22,7 +22,7 @@ and the notices that must travel with the app are in `THIRD-PARTY-NOTICES.md`.
 | `public/fonts/NotoSans-Regular.ttf`, `public/fonts/NotoSans-Bold.ttf` (PDF output) | Noto Sans 2.008, "Copyright 2015-2021 Google LLC. All Rights Reserved." | OFL-1.1 (licence field in the font) | Kept, same notice |
 | `public/fonts/OFL.txt` | The PDF fonts' copyright line and the SIL Open Font License 1.1 text | OFL-1.1 | Kept: the OFL requires it to travel with the fonts |
 | `public/backgrounds/valley.jpg`, `public/backgrounds/lake.jpg`, `public/backgrounds/coast.jpg` (the photographs behind setup, unlock and restore; added 2026-11-27) | Generated for this project with an AI image model on 2026-11-27. No third-party source: no photograph, stock image or other work was used as input | AGPL-3.0-or-later, with the rest of the project | Kept |
-| `public/logo-light.svg`, `public/logo-dark.svg`, `public/favicon.svg` | The project's own artwork | AGPL-3.0-or-later with the code. The name and logo are not licensed as trademarks: see `TRADEMARKS.md` | Kept |
+| `public/logo-light.png`, `public/logo-dark.png`, `public/logo-accent.png`, `public/favicon.png`, `desktop/resources/icon.png` | The project's own artwork | AGPL-3.0-or-later with the code. The name and logo are not licensed as trademarks: see `TRADEMARKS.md` | Kept |
 | `public/boot.js` | The project's own code and configuration | AGPL-3.0-or-later | Kept |
 | `src/lib/official-job-titles.ts` (3,043 occupations, the optional job titles) | European Commission ESCO v1.2.1 occupations, https://esco.ec.europa.eu/en/use-esco/download | The ESCO page states no licence of its own. The Commission's legal notice (https://commission.europa.eu/legal-notice_en, read 2026-11-24) licenses EU-owned content under CC BY 4.0 per Decision 2011/833/EU, "provided appropriate credit is given and changes are indicated" | Kept. The file header credits "© European Union, ESCO v1.2.1" and states the change (reduced to identifiers, codes and the Greek and English labels) |
 | `data/greek-starter-catalog.json` (Greek starter catalog, 651 templates; was `nace_templates_preview.csv`) | Codes and Greek class titles of NACE Rev. 2.1 (Commission Delegated Regulation (EU) 2023/137, Greek version); the item type and unit-code columns are the project's own | EU legal text and Eurostat classification, reusable with acknowledgement (Decision 2011/833/EU, CC BY 4.0; Eurostat copyright notice: "reuse … authorised provided the source is acknowledged") | Kept. `data/README.md` records the source, licence and changes. The titles were not compared line by line with the regulation's Greek text |

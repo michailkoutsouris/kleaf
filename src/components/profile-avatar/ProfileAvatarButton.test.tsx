@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 import { setLanguage } from "@/lib/i18n";
 
 const useLocalAvatarUrlMock = vi.fn();
@@ -47,6 +48,9 @@ describe("ProfileAvatarButton", () => {
     );
     await user.click(await screen.findByRole("menuitem", { name: "Remove" }));
 
+    expect(onRemove).not.toHaveBeenCalled();
+    const confirm = await screen.findByRole("alertdialog", { name: "Remove profile photo?" });
+    await holdToConfirm(within(confirm).getByRole("button", { name: "Hold to remove photo" }));
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 

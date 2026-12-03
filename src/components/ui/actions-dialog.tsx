@@ -21,7 +21,7 @@ import { t } from "@/lib/i18n";
  * caller so it can be seeded from the record (e.g. the current payment status).
  *
  * Built on `FormDialogShell`, so Escape closes and Enter applies for free, and
- * the footer buttons carry the standard icons + key hints. Use this for every
+ * the footer buttons carry the standard icons. Use this for every
  * row-level "…actions" dialog (orders, expenses/payment, quotes, …) instead of
  * hand-rolling option lists.
  */
@@ -56,7 +56,7 @@ export type ActionsDialogSection = {
  */
 export const ACTION_TONES = {
   neutral: "bg-secondary text-muted-foreground border-border",
-  info: "bg-accent-soft text-primary-hover border-primary/20",
+  info: "bg-accent-soft text-accent-ink border-primary/20",
   success: "bg-success/10 text-success border-success/25",
   warning:
     "bg-[hsl(var(--warning-bg))] text-[hsl(var(--warning-foreground))] border-[hsl(var(--warning-border))]",

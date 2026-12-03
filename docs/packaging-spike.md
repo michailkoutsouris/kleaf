@@ -6,7 +6,7 @@ macOS, Windows and Linux, each on x64 and arm64. This page records what CI
 measured and every gate item that failed, with its cause and a proposed
 change.
 
-Source: run [45532802155](https://github.com/michailkoutsouris/lm-korvin/actions/runs/45532802155)
+Source: run [45532802155](https://github.com/michailkoutsouris/kleaf/actions/runs/45532802155)
 of the `Desktop packages` workflow on branch `ticket/11`; its
 `measurements-*` artifacts hold the raw numbers. Earlier runs on the branch
 found the failed items below.
@@ -81,7 +81,7 @@ target yet.
 | Blocked and monitored run (first run, printing, backup, restore and the rest of the suite) | pass, monitored only (item 5) | pass, monitored only (item 5) | pass | pass | pass | pass |
 | Session block, CSP and permission handler (#13) | pass | pass | pass | pass | pass | pass |
 | Database settings read back from the packaged app | pass | pass | pass | pass | pass | pass |
-| Story 18 as amended (item 1): one item of the app's type on macOS; on Windows and Linux a folder with the app's icon, type name and "Open in LM Korvin", opening from the file manager | pass | pass | to run | to run | to run | to run |
+| Story 18 as amended (item 1): one item of the app's type on macOS; on Windows and Linux a folder with the app's icon, type name and "Open in kleaf", opening from the file manager | pass | pass | to run | to run | to run | to run |
 | Backup made here restores on macOS arm64, Windows x64 and Linux x64 with its recovery key, same customer ID and attachment checksum | pass | pass | pass | pass | pass | pass |
 
 ## Measurements per target
@@ -198,8 +198,7 @@ file changed in the temp folder during the test.
 
 ### 1. A business file is not one item on Windows and Linux (story 18)
 
-**Result.** macOS passes: Finder reports the folder as a package of kind "LM
-Korvin business file", and `open` on it (what a double-click does) opens it
+**Result.** macOS passes: Finder reports the folder as a package of kind "kleaf business file", and `open` on it (what a double-click does) opens it
 in the running app, locked. On Windows, Explorer shows it as a "File folder"
 and a double-click opens the folder. On Linux, GIO reports
 `inode/directory` and the file manager opens the folder. The packaged test
@@ -217,7 +216,7 @@ file managers apply file types to files only; a folder's type is always
 - **A. Keep the folder and change story 18 for Windows and Linux.** The folder
   gets the app's icon and type name where each OS allows it (a `desktop.ini`
   with `IconResource` and `InfoTip` on Windows, marked read-only so Explorer
-  honours it; a `.directory` file for KDE), the app gains "Open in LM Korvin"
+  honours it; a `.directory` file for KDE), the app gains "Open in kleaf"
   for folders ending in `.korvin` (a `Directory\shell` verb on Windows, a
   file-manager action on Linux), and the app accepts a business file's path on
   its command line. The folder still opens as a folder on a double-click.
@@ -236,20 +235,19 @@ amended for Windows and Linux; macOS keeps its document package.
 
 - Creating or restoring a business file writes the folder's look beside the
   encrypted database (`worker/src/local/folder-look.ts`): on Windows a
-  `desktop.ini` in UTF-16 with `IconResource` (the installed `LM Korvin.exe`)
-  and `InfoTip` ("LM Korvin business file"), marked hidden and system, in a
+  `desktop.ini` in UTF-16 with `IconResource` (the installed `kleaf.exe`)
+  and `InfoTip` ("kleaf business file"), marked hidden and system, in a
   folder marked system, which is what makes Explorer read it (read-only would
   too, but stops programs deleting the folder); on Linux a `.directory` file
   with `Icon=lm-korvin` and the type name for KDE. Neither holds records.
-- The NSIS installer registers an Explorer verb, "Open in LM
-  Korvin", for folders whose name matches `*.korvin`
+- The NSIS installer registers an Explorer verb, "Open in kleaf", for folders whose name matches `*.korvin`
   (`HKCU\Software\Classes\Directory\shell\LMKorvin.Open`, `AppliesTo`
   `System.FileName:"*.korvin"`), and remove it on uninstall. The Linux desktop
   entry (deb, rpm, and the AppImage's own) lists `inode/directory`, so Files
-  and Dolphin offer LM Korvin under "Open With" for folders. GIO and KIO give
+  and Dolphin offer kleaf under "Open With" for folders. GIO and KIO give
   folders no type of their own, so this offers the app for every folder, and
   the app refuses one that is not a business file. On a desktop that sets no
-  default application for folders, LM Korvin could become it.
+  default application for folders, kleaf could become it.
 - The app takes a business file's path, or a file URL, on its command line
   and opens it locked, at launch or handed over by a second start to the
   running app. Any other path is refused with a message, and the open
@@ -260,7 +258,7 @@ amended for Windows and Linux; macOS keeps its document package.
 The packaged test is no longer an expected failure. On Windows it checks the
 `desktop.ini`, the attributes, and the verb (offered on the business file, not
 on another folder), then opens the business file through the verb. On Linux
-it checks the `.directory` file and that GIO lists LM Korvin for folders, then
+it checks the `.directory` file and that GIO lists kleaf for folders, then
 opens the business file through `gio launch` on the desktop entry. The
 install step checks that every installer registers the action and every
 uninstall removes it, and each target runs the Seam 1 folder test
@@ -301,7 +299,7 @@ be switched off at its source.
 ### 4. Windows looked up "wpad" at start (fixed)
 
 **Result.** The blocked launch of the MSI install caught four DNS lookups of
-`wpad` made by `LM Korvin.exe` itself.
+`wpad` made by `kleaf.exe` itself.
 
 **Cause.** Chromium's proxy auto-discovery (WPAD), on by default on Windows.
 
@@ -410,7 +408,7 @@ while it derived the key drops the key and answers `LOCKED`
   restricts them through AppArmor, where the deb installs the AppArmor profile
   electron-builder ships and the AppImage needs one from the person.
 - **Windows file type.** The NSIS installer registers no `.korvin`
-  file type; it adds the "Open in LM Korvin" folder verb instead (item 1).
+  file type; it adds the "Open in kleaf" folder verb instead (item 1).
 - **Unsigned.** Nothing is signed yet. macOS arm64 runs only because the
   packaging signs the bundle ad hoc again after flipping its fuses; Gatekeeper
   still blocks a downloaded copy until the person allows it.
@@ -444,10 +442,10 @@ while it derived the key drops the key and answers `LOCKED`
 
 ```sh
 bun run desktop:package --arm64           # installers in desktop/build/release
-cp -R "desktop/build/release/mac-arm64/LM Korvin.app" /tmp/
-bun desktop/fuses.ts check "/tmp/LM Korvin.app"
-bun desktop/fuses.ts test-build "/tmp/LM Korvin.app"
-KORVIN_APP="/tmp/LM Korvin.app/Contents/MacOS/LM Korvin" \
+cp -R "desktop/build/release/mac-arm64/kleaf.app" /tmp/
+bun desktop/fuses.ts check "/tmp/kleaf.app"
+bun desktop/fuses.ts test-build "/tmp/kleaf.app"
+KORVIN_APP="/tmp/kleaf.app/Contents/MacOS/kleaf" \
   npx playwright test --config desktop/e2e/playwright.config.ts
 ```
 

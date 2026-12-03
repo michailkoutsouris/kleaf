@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import type { Customer, CustomerSaleRecord } from "@/lib/storage";
 
@@ -299,7 +300,7 @@ describe("/operations/sales", () => {
     expect(within(deleteDialog).getByText(/Customer:/i)).toBeInTheDocument();
     expect(within(deleteDialog).getByText("Unknown customer")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await holdToConfirm(within(deleteDialog).getByRole("button", { name: "Hold to delete" }));
 
     await waitFor(() => {
       expect(deleteCustomerSaleMock).toHaveBeenCalledWith("SAL-AAAABBBD");

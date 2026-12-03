@@ -108,7 +108,7 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
           <SettingsRow
             title={t("Remember on this computer")}
             description={t(
-              "Unlock this business file without the passphrase when LM Korvin starts. Your desktop keyring keeps the key.",
+              "Unlock this business file without the passphrase when kleaf starts. Your desktop keyring keeps the key.",
             )}
           >
             <Switch
@@ -391,6 +391,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
 
   return (
     <FormDialogShell
+      confirmation
       title={t("Your new recovery key")}
       description={t("Until you confirm, your old recovery key keeps working.")}
       contentClassName="sm:max-w-md"
@@ -398,9 +399,8 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
       <RecoveryKeyPrintout recoveryKey={recoveryKey} stored={stored} onStoredChange={setStored} />
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}
-        <Button onClick={() => void confirm()} disabled={!stored} loading={busy}>
+        <Button holdToConfirm onClick={() => void confirm()} disabled={!stored} loading={busy}>
           <Check className="h-4 w-4" />
-          {t("Confirm")}
         </Button>
       </FormDialogFooter>
     </FormDialogShell>
@@ -466,7 +466,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
         </p>
         <p className="text-sm text-muted-foreground">
           {t(
-            "To open your business file in SQLCipher tools: lock LM Korvin, copy business.db out of the business file folder, open the copy, and run this before anything else. It uses the SQLCipher 4 settings, the default.",
+            "To open your business file in SQLCipher tools: lock kleaf, copy business.db out of the business file folder, open the copy, and run this before anything else. It uses the SQLCipher 4 settings, the default.",
           )}
         </p>
         <p className="korvin-secret-text text-xs">{`PRAGMA key = "${literal}";`}</p>
@@ -511,7 +511,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
         </p>
         <p className="text-sm text-muted-foreground">
           {t(
-            "LM Korvin uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.",
+            "kleaf uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.",
           )}
         </p>
         <PassphraseField id="remember-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />

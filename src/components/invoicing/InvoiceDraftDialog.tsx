@@ -152,6 +152,7 @@ const InvoiceDraftDialog = ({
         description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
         contentClassName={createdInvoice ? "sm:max-w-4xl" : "sm:max-w-3xl"}
         bodyClassName={createdInvoice ? "gap-4" : undefined}
+        confirmation={!createdInvoice}
         scrollBody={!createdInvoice}
       >
         {createdInvoice ? (
@@ -278,9 +279,9 @@ const InvoiceDraftDialog = ({
                   {t("Save draft")}
                 </Button>
               ) : null}
-              <Button type="submit" loading={submitting === "issue"} disabled={submitting !== null}>
+              <Button type="submit" holdToConfirm holdLabel={allowDraft ? t("Hold to issue") : t("Hold to create invoice")}
+                loading={submitting === "issue"} disabled={submitting !== null}>
                 <Check />
-                {allowDraft ? t("Issue") : t("Create Invoice")}
               </Button>
             </FormDialogFooter>
           </form>

@@ -1,6 +1,6 @@
-# LM Korvin
+# kleaf
 
-LM Korvin is an open-source desktop ERP for shops, workshops, rentals and
+kleaf is an open-source desktop ERP for shops, workshops, rentals and
 service businesses. It covers customers, inventory, purchasing, sales documents,
 appointments, staff, vehicles, repairs and reporting. You can run it on macOS,
 Windows and Linux without an account.
@@ -10,7 +10,7 @@ update check connects to GitHub Releases. [How updates work](docs/updates.md)
 
 ## Downloads
 
-[Download a preview build](https://github.com/michailkoutsouris/lm-korvin/releases)
+[Download a preview build](https://github.com/michailkoutsouris/kleaf/releases)
 or [build from source](CONTRIBUTING.md). The current Windows and macOS previews
 are unsigned. Windows automatic installation requires a signed update.
 See [security support](SECURITY.md#supported-versions) for the status of
@@ -51,12 +51,12 @@ network access. Coding agents and humans follow the same rules, in `AGENTS.md`.
 
 ## Licence
 
-LM Korvin is free software: you can redistribute it and/or modify it under the
+kleaf is free software: you can redistribute it and/or modify it under the
 terms of the GNU Affero General Public License as published by the Free Software
 Foundation, either version 3 of the License, or (at your option) any later
 version. See `LICENSE`.
 
 Bundled fonts, datasets and packages keep their own licences, listed in
 `THIRD-PARTY-NOTICES.md`; `REUSE.toml` and `LICENSES/` record the licence of
-every file. The LM Korvin name and logo are not licensed for use by modified
+every file. The kleaf name and logo are not licensed for use by modified
 versions: see `TRADEMARKS.md`.

@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { AgentAccessSettingsCard } from "@/components/settings/AgentAccessSettingsCard";
 import type { KorvinDesktop } from "@/lib/desktop";
@@ -83,7 +84,7 @@ describe("Agent access settings", () => {
     await user.click(screen.getByRole("button", { name: "Revoke Claude Desktop" }));
     // Revoking is confirmed first.
     expect(revokeAgentGrantMock).not.toHaveBeenCalled();
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Revoke" }));
+    await holdToConfirm(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Hold to revoke" }));
 
     expect(revokeAgentGrantMock).toHaveBeenCalledWith("AGT-TEST0001");
   });

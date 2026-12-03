@@ -25,18 +25,27 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
     ref,
     ) => {
       const resolvedSuffix = suffix || getCurrencyInputSuffix(currencyCode);
+      const suffixSpace = resolvedSuffix
+        ? `${Array.from(resolvedSuffix).length}em`
+        : "0px";
 
       return (
-        <div className={cn("relative w-full", containerClassName)}>
+        <div
+          className={cn("korvin-money-field relative w-full", containerClassName)}
+          style={{ "--currency-symbol-width": suffixSpace } as React.CSSProperties}
+          data-number-field={type === "number" ? "" : undefined}
+        >
           <Input
             ref={ref}
             type={type}
-            className={cn("pr-10", className)}
+            className={cn(resolvedSuffix && "korvin-money-input", className)}
             {...props}
           />
-          <span className="pointer-events-none absolute inset-y-0 right-[var(--control-px)] inline-flex items-center text-sm text-muted-foreground">
-            {resolvedSuffix}
-          </span>
+          {resolvedSuffix ? (
+            <span className="korvin-money-suffix pointer-events-none absolute inset-y-0 inline-flex items-center whitespace-nowrap text-sm text-muted-foreground">
+              {resolvedSuffix}
+            </span>
+          ) : null}
         </div>
       );
     },

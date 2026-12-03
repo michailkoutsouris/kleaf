@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { BusinessFileKeysSection, BusinessFileSecuritySection } from "@/components/desktop/BusinessFileSecurity";
 import type { KorvinDesktop } from "@/lib/desktop";
@@ -93,11 +94,11 @@ describe("Business file security settings", () => {
     expect(within(dialog).getByLabelText("Recovery key")).toHaveTextContent(NEW_KEY);
     expect(within(dialog).getByText(/keep it somewhere safe/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Print recovery key" })).toBeInTheDocument();
-    const confirm = within(dialog).getByRole("button", { name: "Confirm" });
+    const confirm = within(dialog).getByRole("button", { name: "Hold to confirm" });
     expect(confirm).toBeDisabled();
 
     await user.click(within(dialog).getByLabelText("I have stored my recovery key somewhere safe"));
-    await user.click(confirm);
+    await holdToConfirm(confirm);
 
     expect(api.confirmRecoveryKey).toHaveBeenCalledWith(NEW_KEY);
     expect(toast).toHaveBeenCalledWith(

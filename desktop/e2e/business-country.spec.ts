@@ -104,9 +104,11 @@ test("first run in Greece completes in the computer's time zone, and Settings sh
 
   await page.getByRole("tab", { name: "Business", exact: true }).click();
   // The interface language is this computer's choice, apart from the business country.
-  await page.getByRole("button", { name: "Preferences", exact: true }).click();
-  await page.getByRole("menuitemradio", { name: /^Deutsch/ }).click();
+  await page.getByRole("tab", { name: "Preferences", exact: true }).click();
+  await page.getByRole("combobox", { name: "Language", exact: true }).click();
+  await page.getByRole("option", { name: /^Deutsch/ }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await goTo(page, "/settings/organization");
   await expect(page.getByRole("textbox", { name: "Land des Unternehmens" })).toHaveValue("Griechenland");
   expect(await rpc(page, "settings.getSettings")).toMatchObject({ country: "GR", currency: "EUR" });
 });

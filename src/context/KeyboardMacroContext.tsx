@@ -23,7 +23,7 @@ import {
 } from "@/lib/keyboard-macros";
 
 type KeyboardMacroContextValue = {
-  /** True while the master modifier is held — drives the reveal overlays. */
+  /** True while the configured master modifier is held on its own. */
   macroActive: boolean;
   /** The configured master modifier (device-local). */
   masterKey: MasterKey;
@@ -34,9 +34,7 @@ type KeyboardMacroContextValue = {
 };
 
 /**
- * Default value so consumers rendered outside a provider (e.g. the shared
- * `TabsList` on the public auth pages) never throw — they simply see an
- * inert, never-active macro layer.
+ * The default keeps standalone consumers usable without a provider.
  */
 const DEFAULT_VALUE: KeyboardMacroContextValue = {
   macroActive: false,
@@ -50,9 +48,7 @@ const KeyboardMacroContext =
 
 /**
  * Owns ONLY the master-key configuration and the held/released state. It does
- * not perform any navigation or tab switching — those actions live with the
- * components that own the targets (the sidebar in `Layout`, page tab bars via
- * the shared `TabsList`), which read `macroActive` from here.
+ * not perform any navigation or tab switching. Layout owns those actions.
  */
 export function KeyboardMacroProvider({ children }: { children: ReactNode }) {
   const [masterKey, setMasterKeyState] = useState<MasterKey>(readMasterKey);
@@ -99,9 +95,7 @@ export function KeyboardMacroProvider({ children }: { children: ReactNode }) {
       const key = masterKeyRef.current;
 
       if (isMasterKeyEvent(key, event)) {
-        // Only reveal the overlays when a mapped keypress would actually act:
-        // no extra modifier held, focus not in a text field, no modal open.
-        // Otherwise the numbers/letters would advertise inert shortcuts.
+        // Track the hold only where a mapped shortcut can act.
         if (
           !hasOnlyMasterModifier(key, event) ||
           isTextEntryElement(document.activeElement) ||
@@ -118,7 +112,7 @@ export function KeyboardMacroProvider({ children }: { children: ReactNode }) {
         return;
       }
       // A non-master keydown while active: if the master modifier is no longer
-      // down, the keyup was missed — self-heal by clearing the overlay.
+      // down, the keyup was missed — self-heal by clearing the held state.
       // Otherwise mark the hold "used" so the lone-tap suppression won't fire.
       if (!hasMasterModifier(key, event)) {
         setActive(false);
@@ -133,7 +127,7 @@ export function KeyboardMacroProvider({ children }: { children: ReactNode }) {
         return;
       }
       // A same-named modifier may still be down (e.g. the opposite Alt) — that
-      // isn't a full release, so keep the overlay up.
+      // isn't a full release.
       if (hasMasterModifier(key, event)) {
         return;
       }

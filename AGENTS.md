@@ -1,4 +1,4 @@
-# LM Korvin agent instructions
+# kleaf agent instructions
 
 This is the one instructions file for coding agents in this repository.
 `CLAUDE.md` and `GEMINI.md` only point here. Prefer small changes that reuse
@@ -6,7 +6,7 @@ what exists, preserve working behaviour and follow the patterns below.
 
 ## What this repository is
 
-LM Korvin is an open-source (AGPL-3.0-or-later), fully offline desktop ERP for
+kleaf is an open-source (AGPL-3.0-or-later), fully offline desktop ERP for
 small businesses: an Electron app (the desktop shell) whose React window talks
 to the local service, which keeps every record in an encrypted SQLite business
 file. There is no server, database service or account. The v1 spec is issue #1.
@@ -743,7 +743,7 @@ key: it stays while the item applies, or the next sync would record it
 again. Client: `src/lib/notifications-storage.ts`; every toast is recorded by `toast()` itself (`hooks/use-toast.ts`: fire and forget,
 only while the toast viewport is mounted, which is only while a business file
 is open and unlocked), the update alert as `source: "update"` with
-`dedupeKey: "update:<version>"` (its kept action is About LM Korvin,
+`dedupeKey: "update:<version>"` (its kept action is About kleaf,
 `/settings/organization?about`, which opens About over Settings; Restart to
 update is the live toast's only). Needs attention is recorded silently by
 `useAttentionSync` (in `Layout`): it reads the dashboard's
@@ -944,7 +944,7 @@ chosen, `backups.json` (the folder, the last attempt and the automatic
 backups to prune; no records). On Windows and Linux, `create` and `restore`
 also write the file the file manager reads the folder's icon and type name
 from (`src/local/folder-look.ts`, no records): a hidden, system `desktop.ini`
-(the running program's icon, "LM Korvin business file" as its tip) in a
+(the running program's icon, "kleaf business file" as its tip) in a
 folder marked system, so Explorer reads it, or a `.directory` file for KDE.
 A failure there is logged, never thrown. The packaged app ships
 `worker/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
@@ -1017,7 +1017,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   business profile), restoring a backup, or the unlock screen. A
   business file this version can't use gets its own screen instead
   (`FileProblemScreen`): damaged (Restore a backup), from a newer version
-  (update LM Korvin) or a failed upgrade (nothing changed, Try again), also
+  (update kleaf) or a failed upgrade (nothing changed, Try again), also
   when the last business file can't be opened at start (`status().problem`).
   The dev web build has no gate.
 - Backups: Settings > Organization shows `BackupSettingsCard` (folder, last
@@ -1104,7 +1104,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   (`com.lmkorvin.business-file`): Finder shows it as one item, and opening it
   there sends `open-file`, which opens it locked. Explorer and the Linux file
   managers give file types to files only, so there it stays a folder with the
-  app's icon and type name (see "Local service") and an "Open in LM Korvin"
+  app's icon and type name (see "Local service") and an "Open in kleaf"
   action (`docs/packaging-spike.md`, item 1). The NSIS installer
   (`desktop/resources/installer.nsh`) writes the Explorer verb
   `Directory\shell\LMKorvin.Open` for folders named `*.korvin`. On Linux the
@@ -1152,7 +1152,7 @@ traffic blocked and monitored (`desktop/ci/spike.ts`). The gate allows the
 update host alone, and only to launches with the update check on
 (`desktop/ci/egress.ts`); the e2e `launch()` starts the app with the check off.
 It also runs the Seam 1 business file folder test on each OS, and checks that
-every installer registers "Open in LM Korvin" and every uninstall removes it.
+every installer registers "Open in kleaf" and every uninstall removes it.
 Results and the failed gate items are in `docs/packaging-spike.md`. Its
 `install-over` job builds and installs an older version (`OLDER_REF`; move it
 to the newest release once there is one), runs `upgrades.spec.ts`'s
@@ -1211,10 +1211,10 @@ it.** Canonical homes:
 | Toasts | `toast()` / `useToast()` (`hooks/use-toast.ts`), drawn by Sileo in `Toaster` (`ui/toaster.tsx`, mounted inside the business file gate and the router); related actions from `toastLinks` / `retryAction` (`lib/toast-actions.ts`) | `{ title, description, variant, actions }`: `default`/`success`, `destructive`, `warning`, `info`. A toast about a record or a fixable problem carries `actions`: `{ label, to }` opens an in-app route the page already reads (a record's own page, `?invoice=`, `?lead=`, a `?tab=`, else its list; History after a deletion; About, `?about` on Settings) and is kept in the notification history; `{ label, onClick }` (Try again, Restart to update) is live only and keeps the toast until dismissed. Labels are English keys (the toast and the notification center translate them). Never import `sileo` outside these two files, never pass a toast an `id` unless it replaces itself (Sileo replaces toasts that share one), and never invent a deep link a page does not read |
 | Empty states | `EmptyState` (`ui/state.tsx`) + `StaticModuleIcon` | an icon tile, title, one line and the action; it has no frame of its own, so put it in the `Card` or table it explains. `action` lays out one button or several side by side (pass a fragment, outline first and the primary last) |
 | Content that slides open and shut in place (card details, a toolbar's search field) | `CollapsibleRegion` (`ui/collapsible.tsx`) | shut, it is `inert` as well as `aria-hidden`, so nothing focusable sits in a hidden region; never hand-roll an `aria-hidden` max-height or grid-rows wrapper |
-| Page shell (THE page) | `ServicePageShell` (`services/ServicePageShell.tsx`) with `useSetPageActions` (`context/PageActionsContext.tsx`) | every module page: it hands `title` to the page head (the page's one `h1`), then lays out a refresh error, `metrics` and the content, and draws the first-load skeleton (`showInitialSkeleton`) and the failed-load state (`showFatalError` + `onRetry`). A detail page also passes `breadcrumbs`, `media` and `description`; `width="narrow"` is for settings and step-by-step pages. Page actions go to the page head through `useSetPageActions`, primary last. A page keeps to the centred content column (`--content-max`); see the next row for the one component that may leave it. There is **no per-module accent**: no page sets a background, a kicker or a tint (`DESIGN.md`, "Recipes") |
+| Page shell (THE page) | `ServicePageShell` (`services/ServicePageShell.tsx`) with `useSetPageActions` (`context/PageActionsContext.tsx`) | every module page: it hands `title` to the page head (the page's one `h1`), then lays out a refresh error, `metrics` and the content, and draws the first-load skeleton (`showInitialSkeleton`) and the failed-load state (`showFatalError` + `onRetry`). A detail page also passes `breadcrumbs`, `media` and `description`; `width="narrow"` is for settings and step-by-step pages. Page actions go to the page head through `useSetPageActions`, primary last. A page and its header share the centred content column (`--content-max`). Secondary actions in the page head use ghost styling. There is **no per-module accent**: no page sets a background, a kicker or a tint (`DESIGN.md`, "Recipes") |
 | Page heading, breadcrumbs, key facts | `PageHeader`, `Breadcrumbs`, `DetailFacts`, `FactList` (`ui/page-header.tsx`); `PageSection` (`ui/section-header.tsx`) | `PageHeader` is what puts a title in the page head (the shell calls it; Settings calls it directly). `Breadcrumbs items={[{label, to}, {label}]}`: two levels, never an "Operations" level. `DetailFacts` is the one line of label/value pairs under a detail heading; `FactList` a block of them in a card, with no icon or tint per row; `PageSection` a titled part of a detail page |
 | The shell: sidebar, page panel, page head | `Layout.tsx`; the sidebar's contents are `NAV_GROUPS` (`lib/navigation.ts`) | add or move a module in `NAV_GROUPS` only (it also orders the master-key number shortcuts). Never render a page title or a page-level action bar inside a page, and never add a card page of links: the sidebar lists every module. The page panel (`[data-shell-scroll]`) is the scroll container, not the window: scroll it, listen to it (`OrganizationSettings` captures scroll on `window`), and stick things under the pinned strip at `top: var(--page-strip-h)`. Its head is sticky with a negative top (`.korvin-page-head`, `data-stuck` once pinned). The sidebar is open or hidden altogether (`data-state="closed"`, remembered in `korvin_sidebar_collapsed`): there is no icon rail and no width at which the shell forces a layout. The top bar (`[data-topbar]`, the window's title bar) holds what is always there: the one sidebar toggle (`[data-sidebar-toggle]`, `aria-expanded`) and the logo on the left, after the traffic lights on macOS; the search (`[data-command-center]`, opens `CommandPalette`) in the centre; the notification bell (`NotificationBell`, `components/notifications/`) and the window buttons on the right. The bell opens the notification center (`NotificationCenter`, `#korvin-notifications`): beside the page from a 1360px window (`.korvin-shell-frame` gives up `--notifications-room`), over it below that; the root carries `data-notifications-open` while it is open, which also moves the toasts left of it. Put nothing that belongs to a page there, and never give the page head a sidebar button again. The window is never smaller than 1024 by 680 (`minWidth`/`minHeight` in `desktop/main.ts`), so the shell has no narrow-window code path |
-| Page width | `.korvin-page` (the column, `--content-max`), `.korvin-bleed` and `DataTable wide` (index.css, `ui/data-table/data-table.tsx`) | everything in a page stays in the content column, the head's title and actions with it (`.korvin-page-head-col`). A page's one wide component (a many-column table, the calendar, the schedule, the board, the report's chart) may take the panel's full width: `wide` on its `DataTable` (only the frame bleeds; toolbar and pagination stay in the column) or `korvin-bleed` on anything else. Only the components `DESIGN.md` ("Page width") lists do; add a page's choice there. `.korvin-bleed` sizes itself from the page area (`100cqw` of `.korvin-shell-content`), so put it in a box centred on the column, never inside a card, a padded side panel or a dialog |
+| Page width | `.korvin-shell-content`, `.korvin-page` and `.korvin-page-head-col` (index.css) | The centered column uses `--content-max`; keep tables, boards, calendars and charts within it. Wide tables scroll inside their frame. |
 | Window buttons and menu (Windows, Linux) | `WindowControls` (`components/desktop/WindowControls.tsx`), `.korvin-window-control`, `.korvin-drag` / `.korvin-no-drag` (index.css) | the window is frameless: the shell's top bar, the page head and the gate's logo bar drag it. Anything new that opens over those bars must be `no-drag` (dialogs, overlays, poppers, toasts, the tooltip and the notification center already are) |
 | Loading | `Skeleton`, `PageSkeleton`, `DetailSkeleton`, `TableSkeleton`, `MetricTilesSkeleton`, `SkeletonRegion` (`ui/skeleton.tsx`); `DataTable loading`; `MetricTile loading`; `Button loading` | content that is loading keeps its shape; a spinner (`LoadingSpinner`) is only for an action in progress. Never a "Loading…" line or a centred spinner for a page or a list |
 | Tooltips | `TooltipLayer` (`ui/tooltip-layer.tsx`), mounted once in `App` | any element with `data-tip="…"`. `Button size="icon"`/`"icon-sm"` sets it from its `aria-label`, so every icon-only button needs only the `aria-label`. Use the Radix `Tooltip` only for rich content |

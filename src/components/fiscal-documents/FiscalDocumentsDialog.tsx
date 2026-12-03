@@ -136,7 +136,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
           <>
             {subject ? <span className="block font-medium text-foreground">{subject}</span> : null}
             {t(
-              "Tax documents you issued outside LM Korvin, through the tax authority's app, a provider or a fiscal device. LM Korvin does not send or check them.",
+              "Tax documents you issued outside kleaf, through the tax authority's app, a provider or a fiscal device. kleaf does not send or check them.",
             )}
           </>
         }

@@ -314,7 +314,7 @@ const PersonnelTable = ({
             <a
               href={`mailto:${row.original.email}`}
               onClick={(event) => event.stopPropagation()}
-              className="hover:text-primary hover:underline"
+              className="hover:text-accent-ink hover:underline"
             >
               {row.original.email}
             </a>
@@ -332,7 +332,7 @@ const PersonnelTable = ({
             <a
               href={formatPhoneHref(row.original.phone)}
               onClick={(event) => event.stopPropagation()}
-              className="tabular-nums hover:text-primary hover:underline"
+              className="tabular-nums hover:text-accent-ink hover:underline"
             >
               {row.original.phone}
             </a>

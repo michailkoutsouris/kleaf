@@ -47,7 +47,7 @@ export function createRemember({
     if (platform !== "linux") return null;
     const backend = safeStorage.getSelectedStorageBackend();
     if (!REAL_KEYRINGS.includes(backend)) return null;
-    const probe = await safeStorage.encryptStringAsync("LM Korvin keyring probe").catch(() => null);
+    const probe = await safeStorage.encryptStringAsync("kleaf keyring probe").catch(() => null);
     const tag = probe?.subarray(0, 3).toString("latin1");
     return tag && KEYRING_TAGS.includes(tag) ? `${backend}/${tag}` : null;
   }
@@ -129,7 +129,7 @@ export function createRemember({
       if (keyringSecret === null) return unavailable();
       // Checked last, so a lock while the keyring answered still wins.
       if (lockedThisRun) {
-        return refused(423, "KEYRING_AFTER_LOCK", "After a lock, LM Korvin needs the passphrase until it restarts.");
+        return refused(423, "KEYRING_AFTER_LOCK", "After a lock, kleaf needs the passphrase until it restarts.");
       }
       return call({ op: "unlock", secret: { keyringSecret } });
     },

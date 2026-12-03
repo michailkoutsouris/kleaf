@@ -84,7 +84,7 @@ function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
 const AppointmentsService = () => {
 
   useEffect(() => {
-    document.title = `LM Korvin - ${t("Appointments")}`;
+    document.title = `kleaf - ${t("Appointments")}`;
   }, []);
 
   const [searchParams, setSearchParams] = useSearchParams();

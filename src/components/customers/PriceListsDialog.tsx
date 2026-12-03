@@ -207,7 +207,7 @@ export function PriceListsDialog({
             </div>
 
             <div className="space-y-2">
-              <FieldLabel>{t("Item price tiers")}</FieldLabel>
+              <FieldLabel className="mx-[var(--radius-md)]">{t("Item price tiers")}</FieldLabel>
               {editor.tiers.map((row, index) => (
                 <div key={index} className="grid grid-cols-[1fr_92px_120px_auto] items-end gap-2">
                   <Select

@@ -72,7 +72,7 @@ export function IdlePeriodSettingsCard({ api }: { api: KorvinDesktop }) {
         <SettingsRow
           title={t("Idle period")}
           description={t(
-            "The business file locks after this long with no typing or clicking in LM Korvin.",
+            "The business file locks after this long with no typing or clicking in kleaf.",
           )}
         >
           <Select

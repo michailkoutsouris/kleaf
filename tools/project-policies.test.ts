@@ -8,7 +8,9 @@ import { describe, expect, it } from "vitest";
 import { licenceAllowed } from "./third-party-notices.mjs";
 
 const read = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : "");
-const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
+const assets = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "public", "data"], {
+  encoding: "utf8",
+}).split("\0").filter((file) => file && existsSync(file));
 const scripts = (manifest: string) => Object.keys(JSON.parse(read(manifest)).scripts ?? {});
 
 /** The commands between the quickstart markers, as tools/quickstart.sh runs them. */
@@ -29,7 +31,7 @@ function expectScriptsExist(guide: string) {
 describe("project policies", () => {
   it("the security policy offers private vulnerability reporting, a response process and supported versions", () => {
     const policy = read("SECURITY.md");
-    expect(policy).toContain("https://github.com/michailkoutsouris/lm-korvin/security/advisories/new");
+    expect(policy).toContain("https://github.com/michailkoutsouris/kleaf/security/advisories/new");
     expect(policy).toMatch(/^## Supported versions/m);
     expect(policy).toMatch(/^## How a report is handled/m);
     expect(policy).toMatch(/\d+ days/);
@@ -55,7 +57,7 @@ describe("project policies", () => {
     const policy = read("TRADEMARKS.md");
     expect(policy).toMatch(/^## Modified builds must use a different name/m);
     expect(policy).toMatch(/^## Allowed without asking/m);
-    expect(policy).toContain("based on LM Korvin");
+    expect(policy).toContain("based on kleaf");
   });
 
   it("the contributor guide explains DCO sign-off and has a quickstart that needs no keys", () => {
@@ -65,7 +67,7 @@ describe("project policies", () => {
     expect(guide).toContain("https://developercertificate.org/");
 
     const commands = quickstartCommands(guide);
-    expect(commands[0]).toMatch(/^git clone https:\/\/github\.com\/michailkoutsouris\/lm-korvin\.git$/);
+    expect(commands[0]).toMatch(/^git clone https:\/\/github\.com\/michailkoutsouris\/kleaf\.git$/);
     for (const step of ["bun install", "bun run desktop", "bun run test:frontend", "bun run --cwd worker test:local"])
       expect(commands.some((command) => command.startsWith(step)), step).toBe(true);
     // No account, key or secret: nothing to export, sign in to or copy from an example env file.
@@ -92,7 +94,7 @@ describe("project policies", () => {
       "worker/src/lib/geo-data.ts",
       "src/lib/translations/",
     ];
-    const bundled = [...tracked.filter((path) => /^(public|data)\//.test(path)), ...datasets];
+    const bundled = [...assets, ...datasets];
     expect(bundled.filter((path) => !review.includes(`\`${path}\``))).toEqual([]);
   });
 

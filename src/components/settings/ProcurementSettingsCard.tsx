@@ -73,10 +73,10 @@ export function ProcurementSettingsCard() {
         <Button
           type="submit"
           form={FORM_ID}
-          size="settings-action"
           disabled={saving}
         >
           <SettingsButtonContent
+            showLabelOnMobile
             icon={
               saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

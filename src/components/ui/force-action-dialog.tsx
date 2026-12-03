@@ -5,7 +5,7 @@ import {
   handleDialogKeyDown,
   useDialogKeyFallback,
 } from "@/components/ui/form-dialog-shell";
-import { DIALOG_OVERLAY_CLASS } from "@/components/ui/dialog";
+import { DIALOG_OVERLAY_CLASS, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /**
@@ -127,12 +127,16 @@ ForceActionDialogContent.displayName = "ForceActionDialogContent";
 
 export {
   DialogDescription as ForceActionDialogDescription,
-  DialogFooter as ForceActionDialogFooter,
   DialogHeader as ForceActionDialogHeader,
   DialogTitle as ForceActionDialogTitle,
 } from "@/components/ui/dialog";
 
+const ForceActionDialogFooter = (props: React.ComponentProps<typeof DialogFooter>) => (
+  <DialogFooter {...props} confirmation />
+);
+
 export {
+  ForceActionDialogFooter,
   ForceActionDialog,
   ForceActionDialogContent,
 };

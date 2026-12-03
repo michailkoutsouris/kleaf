@@ -55,7 +55,7 @@ const CustomerService = () => {
   const customerListArgs = useMemo(() => ({}), []);
 
   useEffect(() => {
-    const appName = "LM Korvin";
+    const appName = "kleaf";
     const pageTitle = t("Customers");
     document.title = `${appName} - ${pageTitle}`;
   }, []);

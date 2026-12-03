@@ -4,7 +4,7 @@
 import { expect, test, type ElectronApplication } from "@playwright/test";
 import { join } from "node:path";
 
-import { clickMenu, createBusinessFile, goTo, launch, PASSPHRASE, unlock, workspace } from "./app";
+import { clickMenu, createBusinessFile, goTo, holdToConfirm, launch, PASSPHRASE, unlock, workspace } from "./app";
 
 const NEW_PASSPHRASE = "a brand new passphrase";
 
@@ -48,7 +48,7 @@ test("settings change the passphrase, issue a new recovery key and reveal the da
   const newRecoveryKey = (await shown.textContent())!;
   await expect(dialog.getByText(/keep it somewhere safe/)).toBeVisible();
   await dialog.getByLabel("I have stored my recovery key somewhere safe").check();
-  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await holdToConfirm(dialog.getByRole("button", { name: "Hold to confirm" }));
   await expect(page.getByText(/The next backup uses the new recovery key/)).toBeVisible();
 
   // Reveal the database key with the passphrase.
@@ -57,7 +57,7 @@ test("settings change the passphrase, issue a new recovery key and reveal the da
   await dialog.getByRole("button", { name: "Reveal key" }).click();
   await expect(dialog.getByLabel("Database key")).toHaveText(/^x'[0-9a-f]{64}'$/);
   await expect(dialog.getByText(/Changing the passphrase does not change this key/)).toBeVisible();
-  await dialog.getByRole("button", { name: "Close" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
 
   // The old secrets no longer open the business file; the new ones do.
   await clickMenu(app, "lock");

@@ -32,7 +32,7 @@ export const toastLinks = {
   /** A deletion or change can be reversed from History. */
   history: () => link("Open History", "/operations/history"),
   /** Settings with About open: the version, the last update check and Restart to update. */
-  about: () => link("About LM Korvin", "/settings/organization?about"),
+  about: () => link("About kleaf", "/settings/organization?tab=settings-about"),
 };
 
 const VEHICLE_TABS = {

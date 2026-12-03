@@ -9,7 +9,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { AlertTriangle, Trash2, X } from "@/components/ui/phosphor-icons";
 import { rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
@@ -41,7 +40,7 @@ interface DeleteConfirmDialogProps {
   onConfirm: (opts: { cascade: boolean }) => void;
   onCancel: () => void;
   isLoading?: boolean;
-  confirmButtonText?: string;
+  holdLabel?: string;
   /** Accepted for older callers; the button keeps its label while it works. */
   loadingButtonText?: string;
   /** When set (with `entityId`), the dialog dry-runs the delete server-side and
@@ -61,7 +60,7 @@ const DeleteConfirmDialog = ({
   onConfirm,
   onCancel,
   isLoading = false,
-  confirmButtonText,
+  holdLabel,
   entityType,
   entityId,
 }: DeleteConfirmDialogProps) => {
@@ -107,10 +106,10 @@ const DeleteConfirmDialog = ({
 
   // The label says what the button will do; while it checks or deletes, only its icon turns into the spinner.
   const actionLabel = hasCascade
-    ? `${t("Delete")} + ${cascadeTotal} ${
+    ? `${t("Hold to delete")} + ${cascadeTotal} ${
         cascadeTotal === 1 ? t("dependent") : t("dependents")
       }`
-    : confirmButtonText || t("Delete");
+    : holdLabel ?? t("Hold to delete");
 
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
@@ -168,14 +167,15 @@ const DeleteConfirmDialog = ({
           </AlertDialogCancel>
           {hasManual ? null : (
             <AlertDialogAction
-              asChild
               variant="destructive"
-              onClick={() => onConfirm({ cascade: hasCascade })}
+              holdLabel={actionLabel}
+              loading={busy}
+              onClick={(event) => {
+                event.preventDefault();
+                onConfirm({ cascade: hasCascade });
+              }}
             >
-              <Button variant="destructive" loading={busy}>
-                <Trash2 />
-                {actionLabel}
-              </Button>
+              <Trash2 />
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

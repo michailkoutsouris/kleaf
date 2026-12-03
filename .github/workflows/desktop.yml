@@ -161,7 +161,7 @@ jobs:
           dbus-run-session -- sh -c 'echo -n ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null &&
             KORVIN_KEYRING="GNOME Keyring unlocked" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures &&
             XDG_CURRENT_DESKTOP=GNOME KORVIN_KEYRING="GNOME Keyring unlocked, GNOME desktop" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures'
-      - name: Uninstalling removes "Open in LM Korvin"
+      - name: Uninstalling removes "Open in kleaf"
         if: runner.os != 'macOS'
         run: bun desktop/ci/spike.ts uninstall
       - name: The test printer's output

@@ -37,7 +37,7 @@ const LocationsService = () => {
   }>({ open: false });
 
   useEffect(() => {
-    const appName = "LM Korvin";
+    const appName = "kleaf";
     const pageTitle = t("Locations");
     document.title = `${appName} - ${pageTitle}`;
   }, []);
@@ -70,7 +70,7 @@ const LocationsService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-locations-${businessToday()}.csv`,
+      `kleaf-locations-${businessToday()}.csv`,
       [
         t("Name"),
         t("Code"),

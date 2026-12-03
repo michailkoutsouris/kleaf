@@ -1,6 +1,7 @@
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pencil, Trash2, User } from "@/components/ui/phosphor-icons";
 
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +40,8 @@ export function ProfileAvatarButton({
   ariaLabel,
   shape = "circle",
 }: ProfileAvatarButtonProps) {
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const resolvedImageUrl = useLocalAvatarUrl(
     localImage?.kind ?? "profile",
     localImage?.id,
@@ -82,50 +85,69 @@ export function ProfileAvatarButton({
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={ariaLabel}
-          className={cn(
-            "group hover:bg-secondary data-[state=open]:bg-secondary",
-            surfaceClassName,
-          )}
-        >
-          {avatar}
-          <span
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={ariaLabel}
             className={cn(
-              "absolute inset-0 grid place-items-center bg-background/0 text-foreground opacity-0 transition-opacity group-hover:bg-background/70 group-hover:opacity-100 group-focus-visible:bg-background/70 group-focus-visible:opacity-100",
-              shape === "square" ? "rounded-md" : "rounded-full",
+              "group hover:bg-secondary data-[state=open]:bg-secondary",
+              surfaceClassName,
             )}
           >
-            <Pencil className="!h-6 !w-6" aria-hidden="true" />
-          </span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="center" side="bottom">
-        <DropdownMenuItem
-          disabled={!onUpdate}
-          onClick={() => {
-            void onUpdate?.();
-          }}
-        >
-          <Pencil className="h-4 w-4" />
-          {t("Update")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={!onRemove || !hasImage}
-          onClick={() => {
-            void onRemove?.();
-          }}
-          className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-        >
-          <Trash2 className="h-4 w-4" />
-          {t("Remove")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+            {avatar}
+            <span
+              className={cn(
+                "absolute inset-0 grid place-items-center bg-background/0 text-foreground opacity-0 transition-opacity group-hover:bg-background/70 group-hover:opacity-100 group-focus-visible:bg-background/70 group-focus-visible:opacity-100",
+                shape === "square" ? "rounded-md" : "rounded-full",
+              )}
+            >
+              <Pencil className="!h-6 !w-6" aria-hidden="true" />
+            </span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" side="bottom">
+          <DropdownMenuItem
+            disabled={!onUpdate}
+            onClick={() => {
+              void onUpdate?.();
+            }}
+          >
+            <Pencil className="h-4 w-4" />
+            {t("Update")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!onRemove || !hasImage}
+            onSelect={() => setConfirmRemoval(true)}
+            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+          >
+            <Trash2 className="h-4 w-4" />
+            {t("Remove")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DeleteConfirmDialog
+        open={confirmRemoval}
+        title={t("Remove profile photo?")}
+        description={t("This action cannot be undone.")}
+        holdLabel={t("Hold to remove photo")}
+        isLoading={removing}
+        onCancel={() => {
+          if (!removing) setConfirmRemoval(false);
+        }}
+        onConfirm={async () => {
+          setRemoving(true);
+          try {
+            await onRemove?.();
+            setConfirmRemoval(false);
+          } finally {
+            setRemoving(false);
+          }
+        }}
+      />
+    </>
   );
 }

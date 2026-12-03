@@ -83,8 +83,8 @@ export function TaxSettingsCard() {
         title={t("Tax codes")}
         description={t("Each tax with its rate and the note printed on documents. A new rate applies to new sales only.")}
         actions={
-          <Button variant="outline" size="settings-action" onClick={() => setCode({ record: null })}>
-            <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Add tax code")} />
+          <Button variant="ghost" onClick={() => setCode({ record: null })}>
+            <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Add tax code")} showLabelOnMobile />
           </Button>
         }
       >
@@ -116,8 +116,8 @@ export function TaxSettingsCard() {
         title={t("Tax groups")}
         description={t("The taxes a line carries together. Catalog items, customers and sale lines pick a group.")}
         actions={
-          <Button variant="outline" size="settings-action" onClick={() => setGroup({ record: null })}>
-            <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Add tax group")} />
+          <Button variant="ghost" onClick={() => setGroup({ record: null })}>
+            <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Add tax group")} showLabelOnMobile />
           </Button>
         }
       >

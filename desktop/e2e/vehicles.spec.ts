@@ -6,7 +6,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { holdToConfirm, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -93,7 +93,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
   await moveTo(page, orderRow, "Invoiced");
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
-  await dialog.getByRole("button", { name: "Create Invoice" }).click();
+  await holdToConfirm(dialog.getByRole("button", { name: "Hold to create invoice" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close" }).first().click();
   [order] = await rpc(page, "repairOrders.listRepairOrders");
@@ -122,7 +122,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await walkIn.getByRole("button", { name: "Check out" }).click();
   await expect(walkIn.getByText("On premises")).toHaveCount(0);
   await walkIn.getByRole("button", { name: "Delete entry" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(walkIn).toHaveCount(0);
 
   // History has every change from the desktop app; undoing the deletion brings the walk-in back.

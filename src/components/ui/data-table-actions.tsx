@@ -32,7 +32,7 @@ const ACTION_TONE_CLASSES: Record<
   default: "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
   danger:
     "text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive",
-  accent: "text-primary hover:bg-primary/10 hover:text-primary",
+  accent: "text-accent-ink hover:bg-primary/10 hover:text-accent-ink",
 };
 
 const DataTableActionsHead = ({ className }: DataTableActionsHeadProps) => {

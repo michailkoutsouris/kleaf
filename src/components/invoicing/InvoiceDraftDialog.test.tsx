@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 import { RpcError } from "@/lib/rpc-client";
 
 const toastMock = vi.hoisted(() => vi.fn());
@@ -40,7 +41,7 @@ describe("the invoicing dialog", () => {
     expect(screen.getByRole("combobox", { name: "Document" })).toHaveTextContent("Receipt");
     await user.click(screen.getByRole("combobox", { name: "Document" }));
     await user.click(await screen.findByRole("option", { name: "Invoice" }));
-    await user.click(screen.getByRole("button", { name: "Issue" }));
+    await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
 
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: "invoice", draft: false }));
   });
@@ -55,13 +56,12 @@ describe("the invoicing dialog", () => {
   });
 
   it("names the business profile details issuing still needs, and leads to the business profile", async () => {
-    const user = userEvent.setup();
     const onConfirm = open({ documentKind: "invoice", allowDraft: true });
     onConfirm.mockRejectedValue(
       new RpcError({ status: 409, code: "BUSINESS_PROFILE_INCOMPLETE", message: "Fill in…", details: { missing: ["taxId", "postalCode"] } }),
     );
 
-    await user.click(screen.getByRole("button", { name: "Issue" }));
+    await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
 
     expect(toastMock).toHaveBeenCalledWith(
       expect.objectContaining({

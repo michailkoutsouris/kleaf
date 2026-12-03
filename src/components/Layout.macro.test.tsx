@@ -53,17 +53,15 @@ describe("Layout keyboard macro (master modifier)", () => {
     vi.useRealTimers();
   });
 
-  it("reveals the page letters/numbers while the master key is held", () => {
+  it("keeps the sidebar labels free of shortcut badges while the master key is held", () => {
     renderLayout();
-    const dashboard = screen.getByRole("link", { name: /dashboard/i });
-    expect(within(dashboard).queryByText("D")).toBeNull();
-
     holdAlt();
 
-    // Dashboard = D, and the modules count from 1 in sidebar order: Sales is first, Customers fourth.
-    expect(within(dashboard).getByText("D")).toBeInTheDocument();
-    expect(within(screen.getByRole("link", { name: /^1?Sales$/ })).getByText("1")).toBeInTheDocument();
-    expect(within(screen.getByRole("link", { name: /customers/i })).getByText("4")).toBeInTheDocument();
+    for (const label of ["Dashboard", "Sales", "Customers"]) {
+      const link = screen.getByRole("link", { name: label });
+      expect(within(link).getByText(label)).toBeInTheDocument();
+      expect(link).toHaveTextContent(new RegExp(`^${label}$`));
+    }
   });
 
   it("jumps to an operations page on master + a number", () => {

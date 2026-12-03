@@ -40,18 +40,23 @@ function renderShell({
   return { onCancel, onSubmit };
 }
 
-describe("FormDialogShell keyboard + key hints", () => {
-  it("tags the cancel and submit buttons with the correct key hints", () => {
+describe("FormDialogShell keyboard actions", () => {
+  it("uses the same cancel handler for the header close button", () => {
+    const { onCancel, onSubmit } = renderShell();
+    fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("tags cancel and submit for keyboard routing without rendering badges", () => {
     renderShell();
     const cancel = screen.getByRole("button", { name: "Cancel" });
     const submit = screen.getByRole("button", { name: "Save" });
 
     expect(cancel).toHaveAttribute("data-dialog-cancel");
     expect(submit).toHaveAttribute("data-dialog-submit");
-    // Hints are aria-hidden so they don't leak into the accessible name.
-    expect(cancel.querySelector("kbd")).toHaveAttribute("aria-hidden", "true");
-    expect(cancel.querySelector("kbd")?.textContent).toBe("Esc");
-    expect(submit.querySelector("kbd")?.textContent).toBe("↵");
+    expect(cancel.querySelector("kbd")).toBeNull();
+    expect(submit.querySelector("kbd")).toBeNull();
   });
 
   it("keeps Escape on Cancel when a destructive ghost action leads the footer", () => {
@@ -362,7 +367,7 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
 
     // And via the pane path too (focus inside the pane).
-    const paneButton = screen.getByRole("button", { name: /close/i });
+    const paneButton = screen.getByRole("button", { name: "Close" });
     paneButton.focus();
     fireEvent.keyDown(screen.getByText("Read-only content"), { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(2);

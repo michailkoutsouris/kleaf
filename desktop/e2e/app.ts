@@ -345,6 +345,10 @@ export const mutate = <T = any>(page: Page, name: string, args: Record<string, u
   rpc<T>(page, name, { ...args, clientMutationId: crypto.randomUUID() });
 
 /** Opens `combobox` and picks the option named exactly `option`. */
+export async function holdToConfirm(button: Locator) {
+  await button.press("Space", { delay: 2100 });
+}
+
 export async function choose(combobox: Locator, option: string | RegExp) {
   await combobox.click();
   await combobox.page().getByRole("option", { name: option, exact: true }).click();

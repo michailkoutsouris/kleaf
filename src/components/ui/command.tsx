@@ -1,6 +1,7 @@
 import * as React from "react";
 import { type DialogProps } from "@radix-ui/react-dialog";
 import { Command as CommandPrimitive } from "cmdk";
+import { GlideHighlight } from "@/components/ui/glide-highlight";
 import { Check, Search } from "@/components/ui/phosphor-icons";
 
 import { t } from "@/lib/i18n";
@@ -60,12 +61,15 @@ CommandInput.displayName = CommandPrimitive.Input.displayName;
 const CommandList = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.List>
->(({ className, ...props }, ref) => (
+>(({ className, children, ...props }, ref) => (
   <CommandPrimitive.List
     ref={ref}
-    className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
+    className={cn("korvin-command-glide max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
     {...props}
-  />
+  >
+    <GlideHighlight />
+    {children}
+  </CommandPrimitive.List>
 ));
 
 CommandList.displayName = CommandPrimitive.List.displayName;

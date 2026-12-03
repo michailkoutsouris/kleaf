@@ -16,7 +16,7 @@ import { fuseProblems, isMacBundle, RELEASE_FUSES } from "./fuses";
 const [owner, repo] = new URL(PROJECT_URL).pathname.slice(1).split("/");
 // The app's description and author, here alone: the packaged package.json gets them through extraMetadata.
 const DESCRIPTION = "An offline desktop ERP for small businesses";
-const AUTHOR = "LM Korvin contributors";
+const AUTHOR = "kleaf contributors";
 
 // The MCP bridge an agent's client starts (docs/adr/0005-mcp-bridge-native-relay.md), built by
 // desktop/build.mjs. Windows packages get it with the named pipe and its peer checks (#60).
@@ -24,16 +24,16 @@ const BRIDGE = { from: "worker/build/native/${platform}-${arch}/lmk-mcp", to: "l
 
 const config: Configuration = {
   appId: "com.lmkorvin.desktop",
-  productName: "LM Korvin",
+  productName: "kleaf",
   copyright: `${AUTHOR}, AGPL-3.0-or-later`,
-  extraMetadata: { productName: "LM Korvin", description: DESCRIPTION, author: AUTHOR, homepage: PROJECT_URL },
+  extraMetadata: { productName: "kleaf", description: DESCRIPTION, author: AUTHOR, homepage: PROJECT_URL },
   electronVersion: devDependencies.electron,
   // The Electron zips' SHA-256 sums as the electron package ships them, so a zip in Electron's
   // download cache is verified without fetching SHASUMS256.txt: packaging works offline.
   electronDownload: { checksums: electronChecksums },
-  // icon.png is public/favicon.svg (the project's own mark) rendered at 1024 px.
+  // electron-builder converts the supplied mark from desktop/resources/icon.png for each OS.
   directories: { app: "desktop/build/app", output: "desktop/build/release", buildResources: "desktop/resources" },
-  artifactName: "LM-Korvin-${version}-${os}-${arch}.${ext}",
+  artifactName: "kleaf-${version}-${os}-${arch}.${ext}",
   // Updates come from the project's GitHub Releases (ADR-0004): every package
   // carries app-update.yml naming them, and every build writes the metadata.
   publish: [{ provider: "github", owner, repo }],
@@ -81,7 +81,7 @@ const config: Configuration = {
     extendInfo: {
       CFBundleDocumentTypes: [
         {
-          CFBundleTypeName: "LM Korvin business file",
+          CFBundleTypeName: "kleaf business file",
           CFBundleTypeRole: "Editor",
           LSHandlerRank: "Owner",
           LSTypeIsPackage: true,
@@ -91,7 +91,7 @@ const config: Configuration = {
       UTExportedTypeDeclarations: [
         {
           UTTypeIdentifier: "com.lmkorvin.business-file",
-          UTTypeDescription: "LM Korvin business file",
+          UTTypeDescription: "kleaf business file",
           UTTypeConformsTo: ["com.apple.package", "public.composite-content"],
           UTTypeTagSpecification: { "public.filename-extension": ["korvin"] },
         },
@@ -106,7 +106,7 @@ const config: Configuration = {
     signtoolOptions: { publisherName: ["SignPath Foundation"] },
   },
   // Story 18 on Windows: a business file is a folder ending in .korvin, and Explorer gives file types
-  // to files only, so the installer gives those folders an "Open in LM Korvin" verb (installer.nsh).
+  // to files only, so the installer gives those folders an "Open in kleaf" verb (installer.nsh).
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, include: "desktop/resources/installer.nsh" },
   linux: {
     executableName: "lm-korvin",
@@ -117,7 +117,7 @@ const config: Configuration = {
     maintainer: AUTHOR,
     synopsis: DESCRIPTION,
     // Story 18: a business file is a folder, and GIO and KIO give folders no type of their own, so the
-    // desktop entry offers the app for folders ("Open With LM Korvin"); the app refuses one that is
+    // desktop entry offers the app for folders ("Open With kleaf"); the app refuses one that is
     // not a business file. The deb and rpm install the entry and remove it on uninstall.
     mimeTypes: ["inode/directory"],
   },

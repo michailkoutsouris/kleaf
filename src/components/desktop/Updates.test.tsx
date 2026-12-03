@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AboutDialog } from "@/components/AboutDialog";
+import { AboutSettingsCard } from "@/components/AboutDialog";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
 import type { KorvinDesktop, UpdateState } from "@/lib/desktop";
@@ -49,16 +49,16 @@ describe("the update check setting", () => {
 describe("About", () => {
   it("shows the version and that no update check has run yet", async () => {
     const { api } = fakeDesktop();
-    render(<AboutDialog open onClose={() => {}} api={api} />);
+    render(<AboutSettingsCard api={api} />);
 
-    const about = screen.getByRole("dialog", { name: "About LM Korvin" });
+    const about = screen.getByRole("region", { name: "About kleaf" });
     expect(within(about).getByText("test")).toBeInTheDocument();
-    await waitFor(() => expect(within(about).getByText("Last update check").nextSibling).toHaveTextContent("Never"));
+    await waitFor(() => expect(within(about).getByText("Last update check").closest("[data-settings-row]")).toHaveTextContent("Never"));
   });
 
   it("shows when the last update check ran, and whether it failed", async () => {
     const { api } = fakeDesktop({ lastCheck: { at: "2026-11-25T09:30:00.000Z", ok: false } });
-    render(<AboutDialog open onClose={() => {}} api={api} />);
+    render(<AboutSettingsCard api={api} />);
 
     const last = await screen.findByText(/^Failed · Nov 25, 2026/);
     expect(last).toBeInTheDocument();
@@ -67,9 +67,9 @@ describe("About", () => {
   it("offers Restart to update for a downloaded update", async () => {
     const user = userEvent.setup();
     const { api, mocks } = fakeDesktop({ lastCheck: { at: "2026-11-25T09:30:00.000Z", ok: true }, ready: "2.0.0" });
-    render(<AboutDialog open onClose={() => {}} api={api} />);
+    render(<AboutSettingsCard api={api} />);
 
-    expect(await screen.findByText("LM Korvin 2.0.0 is ready to install.")).toBeInTheDocument();
+    expect(await screen.findByText("kleaf 2.0.0 is ready to install.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Restart to update" }));
     expect(mocks.restartToUpdate).toHaveBeenCalledTimes(1);
   });
@@ -77,7 +77,7 @@ describe("About", () => {
   it("says why the update must wait when the backup before it can't be written", async () => {
     const user = userEvent.setup();
     const { api } = fakeDesktop({ ready: "2.0.0" }, { status: 409, body: { code: "NO_BACKUP_FOLDER", message: "Choose a backup folder first." } });
-    render(<AboutDialog open onClose={() => {}} api={api} />);
+    render(<AboutSettingsCard api={api} />);
 
     await user.click(await screen.findByRole("button", { name: "Restart to update" }));
     await waitFor(() =>
@@ -88,7 +88,7 @@ describe("About", () => {
   });
 
   it("in the web build shows no update check", () => {
-    render(<AboutDialog open onClose={() => {}} api={undefined} />);
+    render(<AboutSettingsCard api={undefined} />);
     expect(screen.queryByText("Last update check")).not.toBeInTheDocument();
   });
 });
@@ -107,10 +107,10 @@ describe("an update that finished downloading", () => {
     const shown = toast.mock.calls[0][0];
     expect(shown).toMatchObject({
       title: "An update is ready",
-      description: "LM Korvin 2.0.0 is ready to install.",
+      description: "kleaf 2.0.0 is ready to install.",
       // The notification history keeps one row per version, with the way to About.
       history: { source: "update", dedupeKey: "update:2.0.0" },
-      actions: [{ label: "Restart to update" }, { label: "About LM Korvin", to: "/settings/organization?about" }],
+      actions: [{ label: "Restart to update" }, { label: "About kleaf", to: "/settings/organization?tab=settings-about" }],
     });
     shown.actions[0].onClick();
     expect(mocks.restartToUpdate).toHaveBeenCalledTimes(1);

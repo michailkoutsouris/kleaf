@@ -1,4 +1,4 @@
-# Open-source readiness for offline LM Korvin
+# Open-source readiness for offline kleaf
 
 Research date: 2026-11-24. Scope: licence, third-party assets, project hygiene, name policy and funding for the local-only desktop ERP described in `docs/offline-desktop-plan.md`. Facts carry a source. Recommendations are marked **Rec**.
 
@@ -21,7 +21,7 @@ Research date: 2026-11-24. Scope: licence, third-party assets, project hygiene, 
 | GPL-3.0 | Must ship complete source under GPL | No obligation (no network clause) | [choosealicense](https://choosealicense.com/licenses/) |
 | AGPL-3.0 | Must ship complete source under AGPL | A modified version must "prominently offer all users interacting with it remotely through a computer network … the Corresponding Source" | AGPL §13 ([SPDX text](https://raw.githubusercontent.com/spdx/license-list-data/main/text/AGPL-3.0-or-later.txt); [OSI](https://opensource.org/license/agpl-v3)) |
 
-Copyleft does not stop anyone from charging money. choosealicense lists "Commercial use" as a permission for AGPL ([choosealicense AGPL](https://choosealicense.com/licenses/agpl-3.0/)). What stops a rebrander from passing a fork off as LM Korvin is a trademark policy (section 4), not the licence.
+Copyleft does not stop anyone from charging money. choosealicense lists "Commercial use" as a permission for AGPL ([choosealicense AGPL](https://choosealicense.com/licenses/agpl-3.0/)). What stops a rebrander from passing a fork off as kleaf is a trademark policy (section 4), not the licence.
 
 ### How comparable projects chose (LICENSE files read 2026-11-24)
 
@@ -87,9 +87,9 @@ BSL, ELv2 and FSL fail the Open Source Definition's criterion 6: "The license mu
 
 ## 3. What well-run local-first / desktop OSS projects ship
 
-Reference: the Actual Budget repo root has `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS`, `upcoming-release-notes/`, `.github/ISSUE_TEMPLATE/{bug-report,feature-request,documentation,tech-support}.yml`, `PULL_REQUEST_TEMPLATE.md` and `FUNDING.yml` (`gh api repos/actualbudget/actual/contents`, 2026-11-24). LM Korvin has none of CONTRIBUTING, SECURITY or CODE_OF_CONDUCT at the root (`ls`).
+Reference: the Actual Budget repo root has `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS`, `upcoming-release-notes/`, `.github/ISSUE_TEMPLATE/{bug-report,feature-request,documentation,tech-support}.yml`, `PULL_REQUEST_TEMPLATE.md` and `FUNDING.yml` (`gh api repos/actualbudget/actual/contents`, 2026-11-24). kleaf has none of CONTRIBUTING, SECURITY or CODE_OF_CONDUCT at the root (`ls`).
 
-| Item | Evidence | Rec for LM Korvin |
+| Item | Evidence | Rec for kleaf |
 |---|---|---|
 | SECURITY.md with private disclosure | GitHub private vulnerability reporting is available to "Owners and administrators of public repositories" ([docs](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository)). Actual's SECURITY.md points to "Report a vulnerability", lists supported versions ("Only the latest release") and gives a threat model. OpenSSF Passing: `vulnerability_report_private` and a first response within 14 days ([criteria/0](https://www.bestpractices.dev/en/criteria/0)) | Enable PVR. Write a threat model: theft of the business file at rest, other local OS users, MCP clients, the localhost port. State "no telemetry, no network calls" as a checkable claim |
 | Community health files | GitHub supports CODE_OF_CONDUCT, CONTRIBUTING, FUNDING.yml, SECURITY, SUPPORT, VULNERABILITY_REPORT.yml, issue/PR templates and discussion forms ([docs](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)) | Add all of them. Use YAML issue forms that ask for OS, app version and whether the business file is encrypted. Never ask users to attach business files |
@@ -102,7 +102,7 @@ Reference: the Actual Budget repo root has `CONTRIBUTING.md`, `SECURITY.md`, `CO
 | Reproducible builds | Definition: "any party can recreate bit-by-bit identical copies of all specified artifacts" ([reproducible-builds.org](https://reproducible-builds.org/docs/definition/)). OpenSSF puts it at Gold ([criteria/2](https://www.bestpractices.dev/en/criteria/2)) | Pin toolchains and lockfiles now. Treat bit-for-bit reproducibility as a later goal |
 | Dependency monitoring | Silver `dependency_monitoring` MUST ([criteria/1](https://www.bestpractices.dev/en/criteria/1)) | Dependabot or Renovate on both lockfiles |
 | Translations | Strings live as TS object literals in one 10,418-line file (`src/lib/i18n.ts:7` English, `:3740` Greek). Hosted Weblate's Libre plan is gratis "for public projects" ([weblate.org](https://weblate.org/en/hosting/)). Actual uses hosted Weblate and has paused community translations ([project page](https://hosted.weblate.org/projects/actualbudget/)) | Extract strings to per-locale JSON first. Open Weblate only when a reviewer per language exists |
-| Extension point | Decision 6: opt-in local MCP | Document the MCP tool schemas as a versioned public API. That is the supported way to extend LM Korvin without forking |
+| Extension point | Decision 6: opt-in local MCP | Document the MCP tool schemas as a versioned public API. That is the supported way to extend kleaf without forking |
 | Sample data | `tools/seed-demo-org.ts:1-15` seeds through Better Auth and the hosted HTTP stack, so it will not survive the migration | Ship a synthetic "Demo business" file built by the offline service. Reuse the rule that demo tax numbers are fabricated and checksum-valid (CLAUDE.md, site section) |
 | Docs | Plan item 6 asks for an offline build/release guide (`docs/offline-desktop-plan.md:38`) | Static docs site plus the same docs bundled in the app. A user with networking off still gets help |
 | Pre-publication secret audit | GitHub secret scanning is free for public repos and "scans your entire Git history", but only *after* publication ([docs](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning)). Untracked locally: `.env`, `.env.local`, `.env.sentry-build.local`, `worker/.dev.vars` (`git ls-files`) | Scan history locally before flipping visibility. Prefer a fresh squashed history over the hosted-era history (plan item 6) |
@@ -115,8 +115,8 @@ Reference: the Actual Budget repo root has `CONTRIBUTING.md`, `SECURITY.md`, `CO
 - ifrOSS for NLnet/NGI (2022-03-25, German/EU law): someone who forks a trademarked program "may not use the name … and must rename it". The same may apply to an unregistered name, so "a fork should be renamed as a default". "Based on" references stay permitted under Art. 14 of Regulation (EU) 2017/1001 ([PDF](https://NLnet.nl/NGI0/bestpractices/Forking_and_Trademarks.pdf) pp.2–4).
 - **Rec:** add TRADEMARKS.md:
   - Unmodified official builds may be redistributed under the name.
-  - Modified builds must change the name and logo and may say "based on LM Korvin" with a non-affiliation line.
-  - Descriptive use such as "LM Korvin support" is allowed if it implies no endorsement.
+  - Modified builds must change the name and logo and may say "based on kleaf" with a non-affiliation line.
+  - Descriptive use such as "kleaf support" is allowed if it implies no endorsement.
 - Registering an EU trade mark makes the policy enforceable. EUIPO's fee page returned HTTP 403, so the cost is not verified here.
 
 ## 5. Funding compatible with "no online services in the product" (informational)

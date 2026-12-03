@@ -53,7 +53,7 @@ Research note, 2026-11-24. Question: how can the device slot (see `encrypted-loc
 
 **Decision:** write a small addon: Swift (CryptoKit) functions exported with `@_cdecl`, called from a `node-addon-api` shim, built as a universal (arm64 + x86_64) binary. Run it in the main process; LocalAuthentication shows its sheet in the user's GUI session. Use `age-plugin-se`'s `Sources/Crypto.swift` as the reference.
 
-**Code identity (fuses).** A signed Electron app that can still be started with `--inspect-brk` lets anyone "enjoy your secrets from Secure Enclave", as the `secure-enclave` README puts it. Malware could then show a genuine-looking LM Korvin prompt. Turn these Electron fuses off before signing: `runAsNode`, `nodeOptions`, `nodeCliInspect`. Turn these on: `embeddedAsarIntegrityValidation`, `onlyLoadAppFromAsar` ([fuses](https://www.electronjs.org/docs/latest/tutorial/fuses)). The same applies on Windows.
+**Code identity (fuses).** A signed Electron app that can still be started with `--inspect-brk` lets anyone "enjoy your secrets from Secure Enclave", as the `secure-enclave` README puts it. Malware could then show a genuine-looking kleaf prompt. Turn these Electron fuses off before signing: `runAsNode`, `nodeOptions`, `nodeCliInspect`. Turn these on: `embeddedAsarIntegrityValidation`, `onlyLoadAppFromAsar` ([fuses](https://www.electronjs.org/docs/latest/tutorial/fuses)). The same applies on Windows.
 
 ## 3. Windows
 
@@ -82,7 +82,7 @@ Research note, 2026-11-24. Question: how can the device slot (see `encrypted-loc
   - The derived KEK is static. Anyone who once captured a signature (for example from a memory dump during unlock) can reopen the slot later. Re-enrol (new challenge) on every passphrase unlock.
 - **Recommended Windows slot**
   - Store a random 32-byte challenge in the slot.
-  - On unlock, `OpenAsync` the credential named "LM Korvin device unlock", then `RequestSignAsync(challenge)`.
+  - On unlock, `OpenAsync` the credential named "kleaf device unlock", then `RequestSignAsync(challenge)`.
   - KEK = HKDF-SHA256(signature, salt = challenge, info = "lmk-device-slot-v1"). Use it to unwrap the data key with AES-256-GCM.
 
 **Modules**
@@ -107,7 +107,7 @@ Research note, 2026-11-24. Question: how can the device slot (see `encrypted-loc
 - With that slot on, the idle lock still asks for the passphrase, and the slot is used only when the app starts.
 - Optional polkit gate (deb/rpm only), labelled as a UI confirmation, not encryption.
 - Suggested user text:
-  > On Linux, LM Korvin unlocks with your passphrase. If you turn on "Remember on this computer", your desktop keyring holds the key. Anyone using your unlocked desktop, and any program you run, can then open this business file without the passphrase. Leave it off on shared or untrusted computers.
+  > On Linux, kleaf unlocks with your passphrase. If you turn on "Remember on this computer", your desktop keyring holds the key. Anyone using your unlocked desktop, and any program you run, can then open this business file without the passphrase. Leave it off on shared or untrusted computers.
 
 ## 5. Threat model
 

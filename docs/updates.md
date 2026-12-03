@@ -1,6 +1,6 @@
 # Automatic updates
 
-LM Korvin works offline, with one exception: it checks the project's GitHub
+kleaf works offline, with one exception: it checks the project's GitHub
 Releases for a newer version ([ADR-0004](adr/0004-updates-from-github-releases.md)).
 This page says what that check does, what it reveals and how to turn it off.
 
@@ -14,7 +14,7 @@ This page says what that check does, what it reveals and how to turn it off.
   app itself (on Windows, by the publisher named in the app; on macOS, by the
   same Developer ID). Linux packages are checked by their SHA-512 alone.
 - When the download is ready, the app offers **Restart to update** (also in
-  Settings > About LM Korvin). Choosing it first writes a backup of the open
+  Settings > About kleaf). Choosing it first writes a backup of the open
   business file into its backup folder, then locks the business file once any
   save under way has finished, and only then installs the update and starts the
   new version. If that backup can't be written (no backup folder chosen, or its
@@ -24,7 +24,7 @@ This page says what that check does, what it reveals and how to turn it off.
   whether or not it was open when the update installed.
 - Nothing installs on its own: quitting without choosing Restart to update
   keeps the current version, and the next launch offers the update again.
-- Every copy can update itself: on Windows LM Korvin ships only the NSIS
+- Every copy can update itself: on Windows kleaf ships only the NSIS
   installer, never an MSI, so no Windows copy is left without updates.
 
 ## What the check reveals
@@ -37,12 +37,12 @@ per-install ID and the language header from every update request.
 
 ## The update host
 
-The update host is the only network destination LM Korvin contacts. Updates run
+The update host is the only network destination kleaf contacts. Updates run
 in the main process on a session of their own, which reaches only these
 addresses, over HTTPS, and only while the check is on:
 
-- `https://github.com/michailkoutsouris/lm-korvin/releases.atom` and
-  `https://github.com/michailkoutsouris/lm-korvin/releases/…` (the release feed,
+- `https://github.com/michailkoutsouris/kleaf/releases.atom` and
+  `https://github.com/michailkoutsouris/kleaf/releases/…` (the release feed,
   the update metadata and the release files);
 - `https://release-assets.githubusercontent.com/github-production-release-asset…`
   and `https://objects.githubusercontent.com/github-production-release-asset…`,
@@ -53,13 +53,20 @@ update installs with `dpkg -i` or `rpm -U` from the downloaded file alone, which
 asks for your password; nothing fetches missing packages from your
 distribution's mirrors.
 
+## Upgrading from an earlier build
+
+Install the first kleaf release manually from the [release page](https://github.com/michailkoutsouris/kleaf/releases).
+Earlier builds allow requests to the old release path only, so they cannot
+follow GitHub's redirect to the renamed repository. kleaf uses the same local
+app data and opens existing `.korvin` business files.
+
 ## Turning it off
 
 Settings > Updates > **Check for updates automatically**. Turning it off stops
 all update traffic at once, a download under way included. About shows the
-version and when the last check ran. With the check off, LM Korvin makes no
+version and when the last check ran. With the check off, kleaf makes no
 outbound request at all; to update, download a newer release from
-<https://github.com/michailkoutsouris/lm-korvin/releases> yourself.
+<https://github.com/michailkoutsouris/kleaf/releases> yourself.
 
 ## How it is tested
 

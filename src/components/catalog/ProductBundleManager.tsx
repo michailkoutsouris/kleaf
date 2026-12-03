@@ -256,6 +256,8 @@ export default function ProductBundleManager({
                   <DataTableIconActionButton
                     type="button"
                     tone="danger"
+                    holdToConfirm
+                    holdLabel={t("Hold to remove bundle item")}
                     onClick={() => handleRemove(component)}
                     disabled={isSaving}
                     aria-label={t("Remove bundle item")}

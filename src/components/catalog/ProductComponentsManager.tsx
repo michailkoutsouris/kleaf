@@ -514,10 +514,11 @@ const ProductComponentsManager = ({
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleRemoveComponent}
-              disabled={isSaving}
+              variant="destructive"
+              holdLabel={t("Hold to remove")}
+              loading={isSaving}
             >
               <Trash2 className="h-4 w-4" />
-              {isSaving ? t("Removing...") : t("Remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -123,7 +123,7 @@ function ReportSection(section: ReportPdfSection) {
       ) : null}
 
       <Text style={styles.footer} fixed>
-        LM Korvin
+        kleaf
       </Text>
     </Page>
   );

@@ -83,7 +83,7 @@ These are cited fact-finding notes. They inform the open decisions but do not se
 2. **Platforms:** macOS 13+ (Apple Silicon and Intel), Windows 10 and 11 (x64 and arm64), Linux AppImage, deb and rpm (x64 and arm64). Flathub may come after v1.
 3. **Backups:** automatic, to a folder chosen at setup (external drive, NAS, or a folder the user's own cloud app syncs). Written on close, at most daily, keeping the last 14.
 4. **Lock and unlock:** the app unlocks with the OS's native unlock (Touch ID or the macOS password, Windows Hello) or with the app passphrase. The idle period before locking is set in app settings. Locking the app and locking the business file are one and the same lock.
-5. **Teardown done (2026-11-24):** the `lm-korvin` and `lm-korvin-console` Workers, the `lm-korvin-r2` bucket and the three LM Korvin Neon projects are deleted, along with the stale GitHub production-environment secrets. lmkorvin.com serves a bilingual holding page (`site/holding/`, `worker/wrangler.holding.jsonc`) until it becomes the open-source project site after v1.
+5. **Teardown done (2026-11-24):** the `lm-korvin` and `lm-korvin-console` Workers, the `lm-korvin-r2` bucket and the three Neon projects are deleted, along with the stale GitHub production-environment secrets. lmkorvin.com serves a bilingual holding page (`site/holding/`, `worker/wrangler.holding.jsonc`) until it becomes the open-source project site after v1.
 6. **Money:** SQLite REAL columns through one shared column type that rounds on save (2 places for money, 4 for rates, 3 for quantities). Report totals are rounded after SQL sums. Handler arithmetic stays as it is.
 7. **Staff timeline:** drop the FullCalendar Premium resource-timeline view, and remove the Premium packages and licence key. The in-house appointment schedule grid stays.
 8. **Old bucket:** the empty, unreferenced `lm-korvin-bucket` R2 bucket is deleted as well.
@@ -128,8 +128,8 @@ These are cited fact-finding notes. They inform the open decisions but do not se
    - On macOS, the DTrace-monitored run (with its control attempt) is accepted, because GitHub's macOS runners cannot block the app's traffic.
 3. **Business file on Windows and Linux (story 18):**
    - The business file stays a folder.
-   - It gets the LM Korvin icon and type name where the OS allows it (`desktop.ini` on Windows, a `.directory` file for KDE).
-   - It gets an "Open in LM Korvin" action in Explorer and the Linux file managers, and the app accepts a business file's path on its command line.
+   - It gets the kleaf icon and type name where the OS allows it (`desktop.ini` on Windows, a `.directory` file for KDE).
+   - It gets an "Open in kleaf" action in Explorer and the Linux file managers, and the app accepts a business file's path on its command line.
    - macOS keeps its document package. Option A in `docs/packaging-spike.md` item 1.
 4. **Accessibility:** the three serious axe findings from the gate (unlock contrast, focusable content inside `aria-hidden`, labels missing from accessible names) are fixed in their own ticket.
 

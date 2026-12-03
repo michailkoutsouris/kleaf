@@ -284,6 +284,8 @@ export default function ProductSuppliersManager({
               <DataTableIconActionButton
                 type="button"
                 tone="danger"
+                holdToConfirm={isPersistedLink(link)}
+                holdLabel={t("Hold to remove supplier")}
                 onClick={() => void handleRemoveSupplier(link.localId)}
                 aria-label={t("Remove supplier")}
                 disabled={isSaving}

@@ -106,7 +106,7 @@ const SalesService = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    const appName = "LM Korvin";
+    const appName = "kleaf";
     const pageTitle = t("Sales");
     document.title = `${appName} - ${pageTitle}`;
   }, []);
@@ -189,7 +189,7 @@ const SalesService = () => {
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(
-      `lm-korvin-sales-${businessToday()}.csv`,
+      `kleaf-sales-${businessToday()}.csv`,
       [
         t("Date"),
         t("Customer"),

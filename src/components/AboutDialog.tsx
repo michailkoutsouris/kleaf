@@ -1,13 +1,12 @@
+import BrandLogo from "@/components/BrandLogo";
 import { readyText, useRestartToUpdate, useUpdateState } from "@/components/desktop/UpdateReadyNotice";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { FactList, type Fact } from "@/components/ui/page-header";
-import { RefreshCw, X } from "@/components/ui/phosphor-icons";
+import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { Bug, RefreshCw } from "@/components/ui/phosphor-icons";
 import { desktop, type KorvinDesktop, type UpdateState } from "@/lib/desktop";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { RELEASES_URL } from "@/lib/project-links";
+import { newIssueUrl, RELEASES_URL } from "@/lib/project-links";
 import { APP_VERSION } from "@/lib/version";
 
 function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
@@ -17,46 +16,61 @@ function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
 }
 
 /** The app version, the desktop app's update check, and where releases are published. */
-export function AboutDialog({ open, onClose, api = desktop }: { open: boolean; onClose: () => void; api?: KorvinDesktop }) {
+export function AboutSettingsCard({ api = desktop }: { api?: KorvinDesktop }) {
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <FormDialogShell title={t("About LM Korvin")} contentClassName="max-w-md" allowDismiss>
-        {api ? <AboutFacts api={api} /> : <FactList items={baseFacts()} />}
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <X />
-            {t("Close")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+    <SettingsSection title={t("About kleaf")} aria-label={t("About kleaf")}
+      description={t("Find app and update information, or report a problem.")} actions={
+      <Button variant="ghost" type="button"
+        onClick={() => window.open(newIssueUrl(APP_VERSION), "_blank", "noopener,noreferrer")}>
+        <Bug />
+        {t("Report an issue")}
+      </Button>
+    }>
+      <SettingsPanel>
+        <div className="border-b border-border px-5 py-6">
+          <BrandLogo className="h-10" />
+        </div>
+        <SettingsRow
+          title={t("Version")}
+          description={t("The version of kleaf installed on this computer.")}
+        >
+          <span className="font-mono text-sm">{APP_VERSION}</span>
+        </SettingsRow>
+        {api ? <AboutUpdates api={api} /> : null}
+        <SettingsRow
+          title={t("Releases")}
+          description={t("Where to find release notes and download published versions.")}
+          wideControl
+        >
+          <p className="select-all break-all text-right font-mono text-xs">{RELEASES_URL}</p>
+        </SettingsRow>
+      </SettingsPanel>
+    </SettingsSection>
   );
 }
 
-const baseFacts = (): Fact[] => [
-  { label: t("Version"), value: <span className="font-mono">{APP_VERSION}</span> },
-  { label: t("Releases"), value: <span className="select-all break-all font-mono text-xs">{RELEASES_URL}</span> },
-];
-
-/** The facts with the desktop app's update check: the last check, and Restart to update once an update is downloaded. */
-function AboutFacts({ api }: { api: KorvinDesktop }) {
+function AboutUpdates({ api }: { api: KorvinDesktop }) {
   const [state] = useUpdateState(api);
   const restart = useRestartToUpdate(api);
-  const [version, releases] = baseFacts();
 
   return (
     <>
-      <FactList
-        items={[version, { label: t("Last update check"), value: state ? lastCheckText(state.lastCheck) : null }, releases]}
-      />
+      <SettingsRow
+        title={t("Last update check")}
+        description={t("When the app last checked for a new version.")}
+      >
+        <span className="text-sm">{state ? lastCheckText(state.lastCheck) : null}</span>
+      </SettingsRow>
       {state?.ready ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[0.8125rem]">
-          <span>{readyText(state.ready)}</span>
-          <Button type="button" size="sm" onClick={() => void restart()}>
+        <SettingsRow
+          title={readyText(state.ready)}
+          description={t("Restart the app to install the downloaded update.")}
+        >
+          <Button type="button" onClick={() => void restart()}>
             <RefreshCw />
             {t("Restart to update")}
           </Button>
-        </div>
+        </SettingsRow>
       ) : null}
     </>
   );

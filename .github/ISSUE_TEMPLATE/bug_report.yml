@@ -1,16 +1,16 @@
 name: Bug report
-description: Report a problem with LM Korvin
+description: Report a problem with kleaf
 body:
   - type: markdown
     attributes:
       value: |
-        For security vulnerabilities, use [private vulnerability reporting](https://github.com/michailkoutsouris/lm-korvin/security/advisories/new).
+        For security vulnerabilities, use [private vulnerability reporting](https://github.com/michailkoutsouris/kleaf/security/advisories/new).
         Use a sample business file to reproduce the problem and omit private business data from screenshots and logs.
   - type: input
     id: version
     attributes:
-      label: LM Korvin version and operating system
-      placeholder: "Example: LM Korvin 0.2.0 on Windows 11 x64"
+      label: kleaf version and operating system
+      placeholder: "Example: kleaf 0.2.0 on Windows 11 x64"
     validations:
       required: true
   - type: textarea

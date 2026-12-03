@@ -4,7 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from "@playwright/t
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { answerSaveDialog, createBusinessFile, goTo, launch, workspace } from "./app";
+import { holdToConfirm, answerSaveDialog, createBusinessFile, goTo, launch, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -90,11 +90,11 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   // Deleting the event frees the calendar, which is then deleted; another is added.
   dialog = await openEvent(page, "Team sync");
   await dialog.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(page.locator(".fc-list-event").filter({ hasText: "Team sync" })).toHaveCount(0);
   await page.getByRole("button", { name: "Local calendars" }).click();
   await page.getByRole("dialog", { name: "Local calendars" }).getByRole("button", { name: "Delete calendar" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   calendars = page.getByRole("dialog", { name: "Local calendars" });
   await expect(calendars.getByText("No local calendars yet.")).toBeVisible();
   await calendars.getByRole("button", { name: "Add calendar" }).click();

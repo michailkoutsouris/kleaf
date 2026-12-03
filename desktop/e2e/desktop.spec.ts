@@ -516,18 +516,18 @@ const untranslated = (english: string[], shown: string[], table: Record<string, 
   });
 
 test("each new language translates navigation and settings with no English left, and survives a restart", async () => {
-  let page;
+  let page: Page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Languages.korvin"));
-  await page.getByRole("button", { name: "Preferences" }).click();
-  const englishMenu = await texts(page, "[role=menu]");
-  await page.keyboard.press("Escape");
+  await goTo(page, "/settings/organization?tab=settings-preferences");
+  const preferencesTexts = () => texts(page, "[role=tabpanel][data-state=active]");
+  const englishPreferences = await preferencesTexts();
   const englishNavigation = await texts(page, "aside");
   await goTo(page, "/settings/organization");
   await expect(page.getByRole("heading", { name: "Business profile" })).toBeVisible();
   const englishSettings = await texts(page, "main");
   // Enough UI strings that "nothing left in English" says something.
-  const uiStrings = [...englishMenu, ...englishNavigation, ...englishSettings].filter((text) =>
+  const uiStrings = [...englishPreferences, ...englishNavigation, ...englishSettings].filter((text) =>
     keysByEnglishText.has(text),
   );
   expect(uiStrings.length).toBeGreaterThan(40);
@@ -540,14 +540,12 @@ test("each new language translates navigation and settings with no English left,
   ];
   let current: Record<string, string> = en;
   for (const [lang, table] of tables) {
-    await goTo(page, "/dashboard");
-    await page.getByRole("button", { name: current["Preferences"] }).click();
-    await page.getByRole("menuitemradio", { name: new RegExp(`^${LANGUAGES[lang].name}`) }).click();
+    await goTo(page, "/settings/organization?tab=settings-preferences");
+    await page.getByRole("combobox", { name: current["Language"], exact: true }).click();
+    await page.getByRole("option", { name: new RegExp(`^${LANGUAGES[lang].name}`) }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
 
-    await page.getByRole("button", { name: table["Preferences"] }).click();
-    expect(untranslated(englishMenu, await texts(page, "[role=menu]"), table), `${lang} menu`).toEqual([]);
-    await page.keyboard.press("Escape");
+    expect(untranslated(englishPreferences, await preferencesTexts(), table), `${lang} preferences`).toEqual([]);
     expect(untranslated(englishNavigation, await texts(page, "aside"), table), `${lang} navigation`).toEqual([]);
     await goTo(page, "/settings/organization");
     await expect(page.getByRole("heading", { name: table["Business profile"] })).toBeVisible();

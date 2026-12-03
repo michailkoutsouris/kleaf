@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { List as SettingsTabsList } from "@radix-ui/react-tabs";
 import { useSearchParams } from "react-router-dom";
 
-import { AboutDialog } from "@/components/AboutDialog";
+import { AboutSettingsCard } from "@/components/AboutDialog";
+import { PreferencesSettingsCard } from "@/components/settings/PreferencesSettingsCard";
 import { Save, X } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -38,7 +40,7 @@ import {
   SettingsSection,
 
 } from "@/components/ui/settings-panel";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatMoney } from "@/shared/currency";
@@ -58,7 +60,7 @@ const EMPTY_PROFILE: BusinessProfile = {
 };
 
 const OrganizationSettings = () => {
-  // `?about` opens About over the page (the update alert's way to Restart to update).
+  // Older update notifications link to ?about.
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
 
@@ -170,21 +172,33 @@ const OrganizationSettings = () => {
   const groups = [
     { id: "settings-business", label: t("Business") },
     { id: "settings-documents", label: t("Documents and taxes") },
+    { id: "settings-preferences", label: t("Preferences") },
     { id: "settings-computer", label: t("This computer") },
     { id: "settings-security", label: t("Security and data") },
+    { id: "settings-about", label: t("About") },
   ];
-  const selectedTab = groups.find(group => group.id === searchParams.get("tab"))?.id ?? groups[0].id;
+  const requestedTab = searchParams.get("tab") ?? (searchParams.has("about") ? "settings-about" : null);
+  const selectedTab = groups.find(group => group.id === requestedTab)?.id ?? groups[0].id;
 
   return (
-    <ServicePageShell title={t("Settings")}>
-      <Tabs value={selectedTab} onValueChange={tab => setSearchParams(params => {
-        params.set("tab", tab);
-        return params;
-      }, { replace: true })}>
-        <TabsList macroKeys aria-label={t("Settings sections")}>
-          {groups.map(group => <TabsTrigger key={group.id} value={group.id}>{group.label}</TabsTrigger>)}
-        </TabsList>
-        <TabsContent value="settings-business" forceMount className="space-y-8 data-[state=inactive]:hidden">
+    <ServicePageShell title={t("Settings")} className="korvin-settings-page">
+      <Tabs orientation="vertical" className="korvin-settings-layout" value={selectedTab}
+        onValueChange={tab => setSearchParams(params => {
+          params.delete("about");
+          params.set("tab", tab);
+          return params;
+        }, { replace: true })}
+      >
+        <SettingsTabsList data-macro-tabs="" aria-label={t("Settings sections")}
+          className="flex flex-col gap-px">
+          {groups.map(({ id, label }) => (
+            <TabsTrigger key={id} value={id} title={label}
+              className="h-[var(--sidebar-row-h)] w-full flex-none justify-start rounded-md border border-transparent px-2 text-left hover:bg-secondary data-[state=active]:border-border data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:shadow-xs">
+              <span className="truncate">{label}</span>
+            </TabsTrigger>
+          ))}
+        </SettingsTabsList>
+        <TabsContent value="settings-business" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
           {/* ── Business profile ───────────────────────────────────── */}
           <SettingsSection
             title={t("Business profile")}
@@ -194,7 +208,7 @@ const OrganizationSettings = () => {
             actions={
               <>
                 {editMode ? (
-                  <Button variant="outline" onClick={() => setEditMode(false)} disabled={saving}>
+                  <Button variant="ghost" onClick={() => setEditMode(false)} disabled={saving}>
                     <X className="h-4 w-4" />
                     {t("Discard changes")}
                   </Button>
@@ -283,7 +297,7 @@ const OrganizationSettings = () => {
           <BusinessTimeZoneSettingsCard />
         </TabsContent>
 
-        <TabsContent value="settings-documents" forceMount className="space-y-8 data-[state=inactive]:hidden">
+        <TabsContent value="settings-documents" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
           {/* ── Tax codes and tax groups (seeded from the country preset) ── */}
           <TaxSettingsCard />
 
@@ -300,7 +314,11 @@ const OrganizationSettings = () => {
           <ProcurementSettingsCard />
         </TabsContent>
 
-        <TabsContent value="settings-computer" forceMount className="space-y-8 data-[state=inactive]:hidden">
+        <TabsContent value="settings-preferences" className="mt-0 min-w-0">
+          <PreferencesSettingsCard />
+        </TabsContent>
+
+        <TabsContent value="settings-computer" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
           {/* ── Formats (this computer) ───────────────── */}
           <FormatsSettingsCard />
 
@@ -308,7 +326,7 @@ const OrganizationSettings = () => {
           {desktop ? <UpdateSettingsCard api={desktop} /> : null}
         </TabsContent>
 
-        <TabsContent value="settings-security" forceMount className="space-y-8 data-[state=inactive]:hidden">
+        <TabsContent value="settings-security" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
           {/* ── Passphrase and keyring (desktop app) ─ */}
           <BusinessFileSecurity />
 
@@ -324,11 +342,10 @@ const OrganizationSettings = () => {
           {/* ── Recovery key and database key: the dangerous settings, last on the page ── */}
           <BusinessFileKeys />
         </TabsContent>
+        <TabsContent value="settings-about" className="mt-0 min-w-0">
+          <AboutSettingsCard />
+        </TabsContent>
       </Tabs>
-      <AboutDialog
-        open={searchParams.has("about")}
-        onClose={() => setSearchParams((params) => (params.delete("about"), params), { replace: true })}
-      />
     </ServicePageShell>
   );
 };

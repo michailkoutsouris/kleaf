@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { holdToConfirm } from "@/test/hold-to-confirm";
+import { HOLD_TIME } from "@/components/ui/hold-button";
 
 import {
   AlertDialog,
@@ -24,7 +26,7 @@ const renderConfirm = ({ withAction = true } = {}) => {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           {withAction ? (
-            <AlertDialogAction onClick={onConfirm}>Delete</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={onConfirm} />
           ) : null}
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -34,9 +36,9 @@ const renderConfirm = ({ withAction = true } = {}) => {
 };
 
 describe("AlertDialogContent default focus", () => {
-  it("focuses the action button on open so Enter confirms", async () => {
+  it("focuses the action button on open so it can be held from the keyboard", async () => {
     renderConfirm();
-    const action = screen.getByRole("button", { name: "Delete" });
+    const action = screen.getByRole("button", { name: "Hold to delete" });
     await waitFor(() => expect(action).toHaveFocus());
   });
 
@@ -50,10 +52,10 @@ describe("AlertDialogContent default focus", () => {
 });
 
 describe("AlertDialog Enter routing", () => {
-  it("confirms on Enter when focus moved to the content itself (padding click)", async () => {
+  it("ignores Enter when focus moved to the content itself (padding click)", async () => {
     const { onConfirm } = renderConfirm();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus(),
+      expect(screen.getByRole("button", { name: "Hold to delete" })).toHaveFocus(),
     );
 
     // Clicking the alert's own padding focuses the content element (Radix
@@ -65,18 +67,18 @@ describe("AlertDialog Enter routing", () => {
     expect(content).toHaveFocus();
 
     fireEvent.keyDown(content!, { key: "Enter" });
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it("confirms on Enter when focus was lost to <body> (overlay click)", async () => {
+  it("ignores Enter when focus was lost to <body> (overlay click)", async () => {
     const { onConfirm } = renderConfirm();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus(),
+      expect(screen.getByRole("button", { name: "Hold to delete" })).toHaveFocus(),
     );
     (document.activeElement as HTMLElement | null)?.blur?.();
 
     fireEvent.keyDown(window, { key: "Enter" });
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("keeps Enter = cancel while the Cancel button is focused", async () => {
@@ -88,4 +90,25 @@ describe("AlertDialog Enter routing", () => {
     // The routed submit must NOT fire — a focused button keeps native Enter.
     expect(onConfirm).not.toHaveBeenCalled();
   });
+});
+
+it("requires a complete hold and leaves cancellation available", async () => {
+  const { onConfirm } = renderConfirm();
+  const action = screen.getByRole("button", { name: "Hold to delete" });
+  expect(screen.queryByRole("button", { name: "Close dialog" })).not.toBeInTheDocument();
+  fireEvent.click(action);
+
+  vi.useFakeTimers();
+  try {
+    fireEvent.keyDown(action, { key: "Enter" });
+    act(() => vi.advanceTimersByTime(HOLD_TIME - 100));
+    fireEvent.keyUp(action, { key: "Enter" });
+    act(() => vi.advanceTimersByTime(200));
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(onConfirm).not.toHaveBeenCalled();
+
+  await holdToConfirm(action);
+  expect(onConfirm).toHaveBeenCalledTimes(1);
 });

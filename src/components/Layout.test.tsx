@@ -127,15 +127,14 @@ describe("the shell's sidebar", () => {
     expect(screen.getByRole("link", { name: "Locations" })).toHaveFocus();
   });
 
-  it("names the top bar's search by its visible label, and announces its shortcut as a key shortcut", () => {
+  it("names the top bar search by its label and exposes the shortcut to assistive technology", () => {
     const { container } = renderShell("/dashboard");
 
-    // Label in name (WCAG 2.5.3): with its label on screen, the button is named by
-    // that label alone, not by an aria-label that leaves out the visible "Ctrl+K".
     const search = screen.getByRole("button", { name: "Search" });
     expect(container.querySelector("[data-topbar]")).toContainElement(search);
     expect(container.querySelector("[data-desktop-sidebar]")).not.toContainElement(search);
-    expect(search).toHaveTextContent("Ctrl+K");
+    expect(search).toHaveTextContent(/^Search$/);
+    expect(search.querySelector("kbd")).toBeNull();
     expect(search).not.toHaveAttribute("aria-label");
     expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
   });

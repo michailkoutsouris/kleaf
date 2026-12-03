@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe("when LM Korvin checks for updates", () => {
+describe("when kleaf checks for updates", () => {
   it("checks at launch and once a day, the check being on by default", async () => {
     const { updates, updater } = setUp();
     await updates.start();

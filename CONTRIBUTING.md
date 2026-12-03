@@ -1,6 +1,6 @@
-# Contributing to LM Korvin
+# Contributing to kleaf
 
-Thank you for helping. LM Korvin is an offline desktop ERP: everything below
+Thank you for helping. kleaf is an offline desktop ERP: everything below
 runs on your own computer, with no account, service or API key.
 
 Before you change code, read [AGENTS.md](AGENTS.md). It holds the rules for
@@ -25,8 +25,8 @@ Then, from a terminal:
 
 <!-- quickstart -->
 ```sh
-git clone https://github.com/michailkoutsouris/lm-korvin.git
-cd lm-korvin
+git clone https://github.com/michailkoutsouris/kleaf.git
+cd kleaf
 bun install                       # the app and the desktop shell
 bun install --cwd worker          # the local service
 bun run sample                    # a made-up sample business file; passphrase: sample business only
@@ -102,7 +102,7 @@ described in [docs/offline-build.md](docs/offline-build.md).
 
 ## Sign off your commits (DCO)
 
-LM Korvin uses the [Developer Certificate of Origin](https://developercertificate.org/)
+kleaf uses the [Developer Certificate of Origin](https://developercertificate.org/)
 (DCO) instead of a contributor licence agreement. By signing off a commit you
 certify that you wrote it, or otherwise have the right to submit it under the
 project's licence. Sign off with:

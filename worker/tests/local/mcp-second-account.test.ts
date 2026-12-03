@@ -76,7 +76,7 @@ describe.runIf(usable)("an agent's client running as another OS account", () => 
   it("cannot reach the socket in the connector's 0700 folder", async () => {
     const { dir, token } = await runningApp();
 
-    expect(await otherAccountsAgent(dir, token)).toEqual({ isError: true, text: expect.stringMatching(/^LM Korvin is locked\./) });
+    expect(await otherAccountsAgent(dir, token)).toEqual({ isError: true, text: expect.stringMatching(/^kleaf is locked\./) });
   });
 
   it("is refused by the peer check when the socket is reachable", async () => {

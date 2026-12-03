@@ -1,4 +1,4 @@
-# LM Korvin design system
+# kleaf design system
 
 One system for the whole app: white surfaces on a grey canvas, hairlines in
 place of shadows, near-black text, and one accent. Every neutral is a pure
@@ -232,20 +232,13 @@ before its actions do.
 
 ### Page width
 
-A page keeps to one content column, at most `--content-max` (1440px) wide
-and centred in the panel: the head's title and actions, the metric tiles,
-tab bars, section headers, toolbars, pagination and cards. Only a page's
-one wide component, where the room is worth having, leaves the column for
-the panel's full width (`.korvin-bleed`, centred on the column): a list
-table opts in with `DataTable wide` (its frame bleeds; its toolbar and
-pagination stay in the column), anything else takes the class. 1440px
-holds a dense ten-column table or a two-column form without stretching a
-line past reading length; under about 1750px of window (1510px with the
-sidebar hidden) the panel is narrower than the column anyway, so this only
-shows on wider windows. `width="narrow"` pages (Settings) keep a
-896px column on the content column's left edge.
+A page keeps to one centered content column, at most `--content-max`
+(1600px) wide. The page header, toolbars, tables, calendars, boards and
+charts share this limit. Tables and boards scroll inside their own frames.
+`width="narrow"` gives short, text-focused pages a 1024px column aligned
+to the start of the content.
 
-| Page | Full width | In the column |
+| Page | Main surface | Supporting content |
 | --- | --- | --- |
 | Dashboard | nothing | everything: no single component needs more than the column |
 | Sales | the sales ledger table (ten columns, notes) | tiles, tabs, toolbar; Receivables and Tax summary (six columns or fewer) |
@@ -944,9 +937,7 @@ The rollout removed these; review rejects them.
 - Don't round a control more than 10px or a card more than 14px.
 - Don't set body text at weight 400 or track it wider than 0.
 - Keep running text on a solid surface.
-- Don't make a page, a toolbar or a tile row full width: only a page's one
-  wide component bleeds (`DataTable wide`, `.korvin-bleed`), and only where
-  "Page width" lists it.
+- Keep page content and header actions within the shared content column.
 - Don't load a font, image or icon from the network: everything ships in the app.
 - Don't mark anything over the title bar as draggable, and don't leave a
   layer that opens over it without `no-drag`.

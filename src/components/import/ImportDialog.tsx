@@ -465,10 +465,11 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
               <p className="text-sm font-medium text-foreground">{t(kind.toImport).replace("{{count}}", String(preview.records.length))}</p>
               {preview.errors.length > 0 ? (
                 <div className="space-y-2">
-                  <SectionHeader title={t("Rows that can't be imported")} />
-                  <p className="text-sm text-muted-foreground">
-                    {t("Fix these rows in your file and choose it again. Nothing is imported while a row has a problem.")}
-                  </p>
+                  <SectionHeader
+                    className="px-[var(--radius-md)]"
+                    title={t("Rows that can't be imported")}
+                    description={t("Fix these rows in your file and choose it again. Nothing is imported while a row has a problem.")}
+                  />
                   <div className="max-h-60 overflow-auto rounded-md border border-border">
                     <Table aria-label={t("Rows that can't be imported")}>
                       <TableHeader>

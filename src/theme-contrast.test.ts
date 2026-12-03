@@ -44,21 +44,22 @@ const themes = { light, dark: { ...light, ...tokens(".dark") } };
 describe.each(Object.entries(themes))("text in the %s theme", (_, theme) => {
   const card = colour(theme, "card");
   const canvas = colour(theme, "background");
+  const accentInk = colour(theme, "accent-ink");
   const primary = colour(theme, "primary");
 
   it.each([
     ["muted text (the business file's name)", colour(theme, "muted-foreground"), card],
     ["labels", colour(theme, "card-foreground"), card],
     ["field labels", colour(theme, "secondary-foreground"), card],
-    ["a link button (Use the recovery key instead)", primary, card],
+    ["a link button (Use the recovery key instead)", accentInk, card],
     ["an error", colour(theme, "destructive"), card],
     ["the Unlock button", colour(theme, "primary-foreground"), primary],
     ["the Unlock button under the pointer", colour(theme, "primary-foreground"), colour(theme, "primary-hover")],
     ["a destructive button", colour(theme, "destructive-foreground"), colour(theme, "destructive")],
-    ["an accent badge", colour(theme, "primary-hover"), colour(theme, "accent-soft")],
+    ["an accent badge", accentInk, colour(theme, "accent-soft")],
     ["text on the canvas", colour(theme, "foreground"), canvas],
     ["muted text on the canvas", colour(theme, "muted-foreground"), canvas],
-    ["a link on the canvas", primary, canvas],
+    ["a link on the canvas", accentInk, canvas],
     ["an error on the canvas", colour(theme, "destructive"), canvas],
     ["a success figure on the canvas", colour(theme, "success"), canvas],
     ["muted text on a hovered row", colour(theme, "muted-foreground"), colour(theme, "secondary")],

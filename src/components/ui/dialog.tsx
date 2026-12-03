@@ -1,6 +1,9 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 
+import { Button, type ButtonProps } from "@/components/ui/button";
+import { X } from "@/components/ui/phosphor-icons";
+import { t } from "@/lib/i18n";
 import { setOpenedFrom } from "@/lib/opened-from";
 import { cn } from "@/lib/utils";
 import { useReturnFocus } from "@/components/ui/return-focus";
@@ -204,10 +207,29 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+const DialogDismissButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  (props, ref) => (
+    <Button
+      ref={ref}
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="korvin-dialog-dismiss"
+      aria-label={t("Close dialog")}
+      {...props}
+    >
+      <X />
+    </Button>
+  ),
+);
+DialogDismissButton.displayName = "DialogDismissButton";
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    dismissible?: boolean;
+  }
+>(({ className, children, dismissible = true, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
   // The dialog arrives from the direction of what opened it (lib/opened-from.ts).
   const { fadeState, setScrollRef } = useDialogScrollFades(ref, setOpenedFrom);
   const returnFocus = useReturnFocus();
@@ -233,6 +255,19 @@ const DialogContent = React.forwardRef<
         {...props}
       >
         {children}
+        {dismissible ? (
+          <DialogClose asChild>
+            <DialogDismissButton onClick={(event) => {
+              const cancel = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(
+                "[data-dialog-cancel]",
+              );
+              if (cancel) {
+                cancel.click();
+                event.preventDefault();
+              }
+            }} />
+          </DialogClose>
+        ) : null}
 
         {/* Scroll fades — kept mounted and faded via opacity so they ease in/out
             as scrollability changes, instead of popping. */}
@@ -261,6 +296,7 @@ const DialogHeader = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
+    data-dialog-header=""
     className={cn("flex flex-col gap-1.5 text-left", className)}
     {...props}
   />
@@ -268,13 +304,17 @@ const DialogHeader = ({
 DialogHeader.displayName = "DialogHeader";
 
 const DialogFooter = ({
+  confirmation = false,
   className,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
+}: React.HTMLAttributes<HTMLDivElement> & { confirmation?: boolean }) => (
   <div
     className={cn(
       // Actions sit at the trailing edge, the primary one last; stacked full-width on a phone.
-      "mt-2 flex w-full flex-col-reverse gap-2 pb-px sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto sm:[&>*]:min-w-[6.5rem]",
+      "mt-2 flex w-full gap-2 pb-px",
+      confirmation
+        ? "flex-wrap justify-end [&>*]:w-auto"
+        : "flex-col-reverse sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto sm:[&>*]:min-w-[6.5rem]",
       className,
     )}
     {...props}
@@ -360,6 +400,7 @@ export {
   Dialog,
   DialogTrigger,
   DialogClose,
+  DialogDismissButton,
   DialogOverlay,
   DialogContent,
   DialogHeader,

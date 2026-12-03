@@ -5,7 +5,7 @@ import { desktopErrorText, type KorvinDesktop, type UpdateState } from "@/lib/de
 import { t } from "@/lib/i18n";
 import { toastLinks } from "@/lib/toast-actions";
 
-export const readyText = (version: string) => t("LM Korvin {{version}} is ready to install.").replace("{{version}}", version);
+export const readyText = (version: string) => t("kleaf {{version}} is ready to install.").replace("{{version}}", version);
 
 /**
  * Restart to update: the main process backs up and locks the open business

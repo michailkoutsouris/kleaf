@@ -2,18 +2,12 @@ import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
-import { MASTER_KEY_STORAGE_KEY } from "@/lib/keyboard-macros";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const holdMaster = (init: KeyboardEventInit) =>
   act(() => {
     window.dispatchEvent(new KeyboardEvent("keydown", init));
   });
-const releaseMaster = (init: KeyboardEventInit) =>
-  act(() => {
-    window.dispatchEvent(new KeyboardEvent("keyup", init));
-  });
-
 const renderTabs = (macroKeys = true) =>
   render(
     <KeyboardMacroProvider>
@@ -33,34 +27,16 @@ describe("TabsList keyboard macro", () => {
     window.localStorage.clear();
   });
 
-  it("labels opted-in page tabs with QWERTY letters while Alt is held", () => {
+  it("opts page tabs into shortcuts without adding badges while Alt is held", () => {
     renderTabs();
+    holdMaster({ key: "Alt", code: "AltLeft", altKey: true });
 
     const list = screen.getByRole("tablist");
     expect(list).toHaveAttribute("data-macro-tabs", "");
     expect(list).not.toHaveAttribute("data-macro-active");
-
-    holdMaster({ key: "Alt", code: "AltLeft", altKey: true });
-
-    expect(list).toHaveAttribute("data-macro-active", "");
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs[0]).toHaveAttribute("data-macro-key", "Q");
-    expect(tabs[1]).toHaveAttribute("data-macro-key", "W");
-
-    releaseMaster({ key: "Alt", code: "AltLeft" });
-    expect(tabs[0]).not.toHaveAttribute("data-macro-key");
-    expect(list).not.toHaveAttribute("data-macro-active");
-  });
-
-  it("starts the letters at E for a Cmd master (Q/W are browser-reserved)", () => {
-    window.localStorage.setItem(MASTER_KEY_STORAGE_KEY, "meta");
-    renderTabs();
-
-    holdMaster({ key: "Meta", code: "MetaLeft", metaKey: true });
-
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs[0]).toHaveAttribute("data-macro-key", "E");
-    expect(tabs[1]).toHaveAttribute("data-macro-key", "R");
+    for (const tab of screen.getAllByRole("tab")) {
+      expect(tab).not.toHaveAttribute("data-macro-key");
+    }
   });
 
   it("leaves tab bars without the macroKeys opt-in untouched", () => {

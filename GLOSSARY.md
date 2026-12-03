@@ -1,4 +1,4 @@
-# Offline LM Korvin
+# Offline kleaf
 
 These terms describe the planned desktop ERP.
 

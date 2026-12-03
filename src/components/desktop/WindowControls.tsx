@@ -10,7 +10,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FolderOpen, Lock, LogOut, MaximizeIcon, Menu, MinimizeIcon, PlusIcon, ZoomIn, ZoomOut } from "@/components/ui/phosphor-icons";
@@ -67,14 +66,13 @@ export function WindowControls({ api = desktop }: { api?: KorvinDesktop }) {
             <Menu className="size-4" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={4} className="min-w-[17rem]">
+        <DropdownMenuContent align="end" sideOffset={4} className="min-w-[11rem]">
           {MENU_ITEMS.map(({ id, label, keys, aria, icon: Icon, separated }) => (
             <Fragment key={id}>
               {separated ? <DropdownMenuSeparator /> : null}
               <DropdownMenuItem aria-keyshortcuts={aria ?? keys.replace("Ctrl", "Control")} onClick={() => void api.menuCommand(id)}>
                 <Icon className="size-4" />
                 {t(label)}
-                <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>
               </DropdownMenuItem>
             </Fragment>
           ))}

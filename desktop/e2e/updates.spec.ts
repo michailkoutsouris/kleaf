@@ -43,7 +43,7 @@ async function fakeReleaseFeed(version: string, { slow = false } = {}) {
   const installer = randomBytes(256 * 1024);
   const sha512 = createHash("sha512").update(installer).digest("base64");
   const files = ["mac.zip", "win-x64.exe", "linux-x86_64.AppImage", "linux-amd64.deb", "linux-x86_64.rpm"].map(
-    (suffix) => `LM-Korvin-${version}-${suffix}`,
+    (suffix) => `kleaf-${version}-${suffix}`,
   );
   const metadata = [
     `version: ${version}`,
@@ -94,19 +94,15 @@ async function fakeReleaseFeed(version: string, { slow = false } = {}) {
   };
 }
 
-const settingsMenu = async (item: string) => {
-  await page.getByRole("button", { name: item }).click();
-};
-
 /** About's "Last update check" line. */
 async function lastUpdateCheck() {
-  await settingsMenu("About LM Korvin");
-  const about = page.getByRole("dialog", { name: "About LM Korvin" });
-  const line = about.locator("dt", { hasText: "Last update check" }).locator("xpath=following-sibling::dd[1]");
+  const prior = new URL(page.url());
+  await goTo(page, "/settings/organization?tab=settings-about");
+  const about = page.getByRole("region", { name: "About kleaf" });
+  const line = about.locator("[data-settings-row]", { hasText: "Last update check" }).locator(":scope > :last-child");
   await expect(line).not.toBeEmpty();
   const text = (await line.textContent())!;
-  await about.getByRole("button", { name: "Close" }).click();
-  await expect(about).toBeHidden();
+  await goTo(page, prior.pathname + prior.search);
   return text;
 }
 
@@ -146,7 +142,7 @@ test("checks the release feed at launch, downloads the update in the background,
 
   const notice = page.getByRole("region", { name: /^Notifications/ }).getByRole("button", { name: "Restart to update" });
   await expect(notice).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("LM Korvin 999.0.0 is ready to install.")).toBeVisible();
+  await expect(page.getByText("kleaf 999.0.0 is ready to install.")).toBeVisible();
   expect(await lastUpdateCheck()).not.toMatch(/^(Never|Failed)/);
 
   const backupsBefore = (await readdir(folder)).filter((name) => !name.includes("automatic"));
@@ -175,7 +171,7 @@ test("checks the release feed at launch, downloads the update in the background,
   await expect(page.getByText("Update Check Customer").first()).toBeVisible();
 });
 
-test("with the update check off LM Korvin asks the release feed nothing, and turning it off breaks off a download at once", async () => {
+test("with the update check off kleaf asks the release feed nothing, and turning it off breaks off a download at once", async () => {
   feed = await fakeReleaseFeed("999.0.0", { slow: true });
   ({ app, page } = await launch(space.userData, { KORVIN_UPDATE_FEED: feed.url }, [], { updates: true }));
   await createBusinessFile(app, page, join(space.dir, "Update Off.korvin"));
@@ -213,7 +209,7 @@ test("the update session reaches the release feed and nothing else, only while t
 
   expect(await viaUpdateSession(`${feed.url}latest.yml`)).toBe("reached 200");
   expect(await viaUpdateSession("https://example.invalid/latest.yml")).toMatch(/ERR_BLOCKED_BY_CLIENT/);
-  expect(await viaUpdateSession("https://github.com/michailkoutsouris/lm-korvin/issues/new")).toMatch(/ERR_BLOCKED_BY_CLIENT/);
+  expect(await viaUpdateSession("https://github.com/michailkoutsouris/kleaf/issues/new")).toMatch(/ERR_BLOCKED_BY_CLIENT/);
   // The windows' session blocks the update host like any other address.
   const fromWindow = await app.evaluate(({ session }, address) => session.defaultSession.fetch(address).then(() => "reached", (e: Error) => e.message), `${feed.url}latest.yml`);
   expect(fromWindow).toMatch(/ERR_BLOCKED_BY_CLIENT/);

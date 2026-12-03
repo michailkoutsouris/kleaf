@@ -113,7 +113,7 @@ export function ExportReportsDialog({
             totalLabel: t("Total"),
           };
         });
-        await downloadReportPdf(sections, `lm-korvin-reports-${dateStamp()}.pdf`);
+        await downloadReportPdf(sections, `kleaf-reports-${dateStamp()}.pdf`);
       } else {
         // One CSV per report (data is per-report; sequential to satisfy browsers).
         for (let i = 0; i < chosen.length; i++) {

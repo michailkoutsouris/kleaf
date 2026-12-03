@@ -212,19 +212,19 @@ describe("a business file this version can't use", () => {
   it("when made by a newer version, asks for an update", async () => {
     const api = refusing(
       "BUSINESS_FILE_TOO_NEW",
-      "This business file was made by a newer version of LM Korvin. Update LM Korvin to open it.",
+      "This business file was made by a newer version of kleaf. Update kleaf to open it.",
     );
     await unlockWith(api);
 
-    expect(await screen.findByRole("heading", { name: "This business file needs a newer LM Korvin" })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Update LM Korvin to open it.");
+    expect(await screen.findByRole("heading", { name: "This business file needs a newer kleaf" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Update kleaf to open it.");
     expect(screen.queryByText("The records")).not.toBeInTheDocument();
   });
 
   it("when its upgrade failed, says nothing was changed and lets the person try again", async () => {
     const api = refusing(
       "BUSINESS_FILE_UPGRADE_FAILED",
-      "This business file could not be upgraded to this version of LM Korvin. Nothing in it was changed, and the version you used before still opens it. Please report this problem.",
+      "This business file could not be upgraded to this version of kleaf. Nothing in it was changed, and the version you used before still opens it. Please report this problem.",
     );
     const user = await unlockWith(api);
 

@@ -1,6 +1,6 @@
 # What encryption of the business file protects
 
-LM Korvin encrypts every business file on your computer. This page says
+kleaf encrypts every business file on your computer. This page says
 plainly what that protects you from and what it does not, so you can judge
 your own risk. It describes the app as it is in this repository today; a
 feature that is planned but not in the app yet is marked as such.
@@ -24,13 +24,13 @@ feature that is planned but not in the app yet is marked as such.
   unlock) and a checksum.
 - The app's one outbound request is its update check, which sends no business
   data ([updates.md](updates.md)), so nothing from the business file is sent
-  anywhere by LM Korvin. Before an update installs, the open business file is
+  anywhere by kleaf. Before an update installs, the open business file is
   backed up and locked.
 
 ## What encryption protects
 
 - **A stolen disk or computer.** Someone who takes the computer, its disk or
-  an old disk you threw away, while LM Korvin is locked or closed, cannot read
+  an old disk you threw away, while kleaf is locked or closed, cannot read
   the records without your passphrase or recovery key.
 - **A stolen backup.** A backup on an external drive, a NAS or a folder your
   cloud app syncs is encrypted the same way. Whoever copies it, the cloud
@@ -56,7 +56,7 @@ feature that is planned but not in the app yet is marked as such.
   connector on (Settings > Agent access, off by default), an agent grant lets
   an AI agent you choose search the open business file's catalog and read its
   stock levels, without prices, a limited number of rows and calls at a time.
-  LM Korvin itself sends nothing online, but what the agent does with
+  kleaf itself sends nothing online, but what the agent does with
   what it reads, such as sending it to its own online model, is up to the
   agent and its provider. Grant access only to agents you trust, and revoke
   grants you no longer use.
@@ -70,7 +70,7 @@ feature that is planned but not in the app yet is marked as such.
   the token useless.
 - **Files you export.** PDFs, CSV exports, printouts, email drafts, files you
   save from the app and copies you make with SQLCipher tools are ordinary files.
-  LM Korvin does not encrypt them once they leave the business file.
+  kleaf does not encrypt them once they leave the business file.
 - **A weak passphrase.** Someone with a copy of the business file or a backup
   can try passphrases on their own computer, with no limit on attempts. The
   passphrase slot makes every guess slow, but a short or common passphrase can
@@ -127,7 +127,7 @@ keyring keeps, encrypted by Electron's `safeStorage`. It is offered only when
 a real keyring (GNOME Keyring or KWallet) answers, never Chromium's built-in
 fallback key. It trades some protection for speed: anyone who can use your
 desktop session, and any program you run in it, can open the business file
-without the passphrase. LM Korvin tries the keyring only when it starts;
+without the passphrase. kleaf tries the keyring only when it starts;
 after a lock it asks for the passphrase. The slot stays on that computer and
 is never written into backups, so backups still open only with the
 passphrase or the recovery key. Turning it off removes the slot, then the

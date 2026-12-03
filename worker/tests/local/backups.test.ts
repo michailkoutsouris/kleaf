@@ -178,7 +178,7 @@ describe("restore refuses a bad backup", () => {
       {
         name: "newer format",
         bytes: craft(bytes, (b) => b.writeUInt32BE(2, 16)),
-        error: { code: "BACKUP_VERSION_UNSUPPORTED", message: expect.stringMatching(/format this version of LM Korvin can't read/) },
+        error: { code: "BACKUP_VERSION_UNSUPPORTED", message: expect.stringMatching(/format this version of kleaf can't read/) },
       },
       {
         name: "unknown format",
@@ -204,7 +204,7 @@ describe("restore refuses a bad backup", () => {
       {
         name: "not a backup",
         bytes: Buffer.from("Name,Email\r\nEleni,eleni@example.com\r\n"),
-        error: { code: "NOT_A_BACKUP", message: "This file is not an LM Korvin backup." },
+        error: { code: "NOT_A_BACKUP", message: "This file is not an kleaf backup." },
       },
     ];
     for (const { name, bytes: content, error } of cases) {

@@ -1,6 +1,6 @@
-# Build LM Korvin offline
+# Build kleaf offline
 
-LM Korvin builds with no network access once its dependencies are fetched. No
+kleaf builds with no network access once its dependencies are fetched. No
 account, API key or online service is involved at any step. This guide lists
 what you need, how to fetch the dependencies once, and how to build every
 package the repository produces from then on, offline. CI checks it: the
@@ -46,8 +46,8 @@ operating system and architecture inside its npm package.
 With network access:
 
 ```sh
-git clone https://github.com/michailkoutsouris/lm-korvin.git
-cd lm-korvin
+git clone https://github.com/michailkoutsouris/kleaf.git
+cd kleaf
 bun install --frozen-lockfile
 bun install --cwd worker --frozen-lockfile
 node node_modules/electron/install.js

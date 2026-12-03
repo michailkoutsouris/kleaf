@@ -70,6 +70,7 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
   ) => (
     <div
       ref={ref}
+      data-settings-row=""
       className={cn(
         "grid gap-4 border-b border-border px-5 py-4 last:border-b-0",
         stacked

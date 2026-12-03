@@ -24,7 +24,7 @@ export function schemaVersion(raw: Database.Database): number {
 }
 
 /** The one message for a business file (or its key envelope) from a newer version. */
-export const TOO_NEW_MESSAGE = "This business file was made by a newer version of LM Korvin. Update LM Korvin to open it.";
+export const TOO_NEW_MESSAGE = "This business file was made by a newer version of kleaf. Update kleaf to open it.";
 
 /** A business file whose database or key envelope can't be read: its backup is the way back. */
 export const businessFileDamaged = (cause?: unknown) =>
@@ -94,7 +94,7 @@ export function upgrade(raw: Database.Database, migrations: Migrations, from = c
       status: 500,
       code: "BUSINESS_FILE_UPGRADE_FAILED",
       message:
-        "This business file could not be upgraded to this version of LM Korvin. Nothing in it was changed, and the version you used before still opens it. Please report this problem.",
+        "This business file could not be upgraded to this version of kleaf. Nothing in it was changed, and the version you used before still opens it. Please report this problem.",
       details,
       cause,
     });

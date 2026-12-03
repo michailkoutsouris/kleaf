@@ -2,7 +2,7 @@ import * as React from "react";
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { cn } from "@/lib/utils";
-import { buttonVariants, type ButtonProps } from "@/components/ui/button";
+import { Button, buttonVariants, type ButtonProps } from "@/components/ui/button";
 import { DIALOG_OVERLAY_CLASS } from "@/components/ui/dialog";
 import { useReturnFocus } from "@/components/ui/return-focus";
 import {
@@ -48,11 +48,7 @@ const AlertDialogContent = React.forwardRef<
     [ref],
   );
 
-  // Same universal keyboard behaviour as FormDialogShell panes: Enter clicks
-  // the (first) AlertDialogAction — tagged data-dialog-submit — even when a
-  // padding/overlay click moved focus off the auto-focused button. A focused
-  // Cancel keeps Enter=cancel (BUTTON targets are excluded). allowDismiss=true
-  // leaves Escape entirely to Radix's own document-level close.
+  // Escape belongs to Radix. The focused confirmation owns its hold gesture.
   useDialogKeyFallback(contentRef, true);
 
   return (
@@ -65,10 +61,7 @@ const AlertDialogContent = React.forwardRef<
           onKeyDown?.(event);
           if (!event.defaultPrevented) handleDialogKeyDown(event, true);
         }}
-        // Native-dialog keyboard convention: focus the (first) ACTION button on
-        // open — Enter confirms immediately and the focus ring marks the
-        // default; Tab reaches Cancel; Escape still closes. Radix's own default
-        // (focus the cancel button) made Enter cancel every confirmation.
+        // Focus the action so keyboard users can hold Enter or Space to confirm.
         onOpenAutoFocus={(event) => {
           returnFocus.remember();
           onOpenAutoFocus?.(event);
@@ -116,8 +109,7 @@ const AlertDialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      // A lone button (Close) sits at the trailing edge, as in FormDialogFooter.
-      "mt-2 grid w-full grid-flow-col auto-cols-fr gap-2 pb-px [&>*]:w-full [&>*:only-child]:w-auto [&>*:only-child]:justify-self-end",
+      "mt-2 flex flex-wrap justify-end gap-2 pb-px [&>*]:w-auto",
       className
     )}
     {...props}
@@ -152,19 +144,11 @@ AlertDialogDescription.displayName =
 
 const AlertDialogAction = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Action>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action> &
-    Pick<ButtonProps, "variant" | "size">
->(({ className, variant, size, ...props }, ref) => (
-  <AlertDialogPrimitive.Action
-    ref={ref}
-    // Marks the confirm button so AlertDialogContent can focus it on open
-    // (Enter-to-confirm). With several actions the FIRST one is the default.
-    data-alert-dialog-action=""
-    // Shared with FormDialogShell's key routing: Enter targets this button.
-    data-dialog-submit=""
-    className={cn(buttonVariants({ variant, size }), className)}
-    {...props}
-  />
+  Omit<ButtonProps, "asChild" | "holdToConfirm">
+>((props, ref) => (
+  <AlertDialogPrimitive.Action asChild>
+    <Button ref={ref} {...props} holdToConfirm data-alert-dialog-action="" />
+  </AlertDialogPrimitive.Action>
 ));
 AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
 

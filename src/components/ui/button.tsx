@@ -2,7 +2,9 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { useHoldButton } from "@/components/ui/hold-button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /* States, one place (DESIGN.md, "States"):
@@ -32,7 +34,7 @@ const buttonVariants = cva(
           "border-transparent bg-transparent text-foreground hover:bg-secondary aria-pressed:bg-secondary data-[state=on]:bg-secondary data-[state=open]:bg-secondary",
         transparent:
           "border-transparent bg-transparent text-foreground hover:bg-transparent",
-        link: "border-transparent bg-transparent text-primary shadow-none underline-offset-4 hover:underline",
+        link: "border-transparent bg-transparent text-accent-ink shadow-none underline-offset-4 hover:underline",
         success: "bg-success text-white hover:bg-success/90",
       },
       size: {
@@ -59,6 +61,8 @@ export interface ButtonProps
     React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  holdToConfirm?: boolean;
+  holdLabel?: string;
   /** The action is running: a spinner takes the leading icon's place and a second click does nothing. */
   loading?: boolean;
   /**
@@ -69,18 +73,26 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading = false, tooltip, disabled, children, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, holdToConfirm, holdLabel, loading = false, tooltip, disabled, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
+    const isHoldAction = !asChild && (holdToConfirm ?? variant === "destructive");
+    const hold = useHoldButton(isHoldAction, disabled || loading);
+    const label = isHoldAction
+      ? holdLabel ?? (variant === "destructive" ? t("Hold to delete") : t("Hold to confirm"))
+      : undefined;
     const iconOnly = size === "icon" || size === "icon-sm";
-    const tip = tooltip ?? (iconOnly && !props.title ? props["aria-label"] : undefined);
+    const tip = tooltip ?? (iconOnly && !label && !props.title ? props["aria-label"] : undefined);
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }), loading && "[&>svg]:hidden")}
+        className={cn(buttonVariants({ variant, size: iconOnly && label ? "sm" : size, className }), loading && "[&>svg]:hidden")}
         ref={ref}
+        data-button-variant={variant ?? "default"}
         data-tip={tip || undefined}
         aria-busy={loading || undefined}
         disabled={disabled || loading}
         {...props}
+        aria-label={label ?? props["aria-label"]}
+        {...hold}
       >
         {/* A Slot takes exactly one child, so an asChild button draws no spinner of its own. */}
         {asChild ? (
@@ -89,6 +101,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           <>
             {loading ? <LoadingSpinner /> : null}
             {children}
+            {label}
           </>
         )}
       </Comp>

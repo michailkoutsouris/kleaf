@@ -5,7 +5,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, rpc, workspace } from "./app";
+import { holdToConfirm, createBusinessFile, goTo, launch, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -72,7 +72,7 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   expect(booking).toMatchObject({ id: booking.id, touristTax: 10, totalPrice: 400 });
 
   await row.getByRole("button", { name: "Delete Booking" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(row).toHaveCount(0);
   await expect(page.getByText("No bookings available")).toBeVisible();
   expect(await rpc(page, "bookings.listBookings")).toEqual([]);

@@ -1,12 +1,12 @@
 /*
  * lmk-mcp: the bridge an agent's MCP client starts over stdio (spec stories
  * 125-135, docs/adr/0005-mcp-bridge-native-relay.md). It relays the client's
- * newline-delimited JSON-RPC messages to the running LM Korvin over the local
+ * newline-delimited JSON-RPC messages to the running kleaf over the local
  * connector's Unix socket, <home>/.lm-korvin/agent.sock (LMK_CONNECTOR_DIR
  * overrides the folder), opening each connection with the agent grant's token
  * from LMK_GRANT. The MCP protocol itself is served by the app.
  *
- * It holds no keys and no records, and it never starts LM Korvin. While the
+ * It holds no keys and no records, and it never starts kleaf. While the
  * app can't be reached (closed, or its local connector off) or refuses the
  * connection, it answers by itself: the client can start and list the tools,
  * and every call gets the locked error (or the refusal). Each message tries

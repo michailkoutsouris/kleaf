@@ -10,7 +10,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { Check, RefreshCw } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
@@ -100,16 +99,14 @@ export function RpcConflictDialog() {
           </AlertDialogCancel>
           {typeof currentVersion === "number" && !details.tombstone ? (
             <AlertDialogAction
-              asChild
+              holdLabel={t("Hold to reapply changes")}
+              loading={reapplying}
               onClick={(event) => {
                 event.preventDefault();
                 void reapply();
               }}
             >
-              <Button loading={reapplying}>
-                <Check />
-                {t("Reapply my changes")}
-              </Button>
+              <Check />
             </AlertDialogAction>
           ) : null}
         </AlertDialogFooter>

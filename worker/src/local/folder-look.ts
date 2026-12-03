@@ -8,7 +8,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-const TYPE_NAME = "LM Korvin business file";
+const TYPE_NAME = "kleaf business file";
 const run = promisify(execFile);
 
 /** The file in a business file folder that this OS's file manager reads the icon and type name from, if any. */
@@ -20,7 +20,7 @@ export const FOLDER_LOOK_FILE = ({ win32: "desktop.ini", linux: ".directory" } a
 export async function markBusinessFileFolder(path: string) {
   if (process.platform === "win32") {
     // Explorer: desktop.ini, UTF-16 with a byte-order mark so the program's path may hold any
-    // character. The icon is the running program's: in the desktop app, the installed LM Korvin.exe.
+    // character. The icon is the running program's: in the desktop app, the installed kleaf.exe.
     const ini = join(path, "desktop.ini");
     const text = `[.ShellClassInfo]\r\nIconResource=${process.execPath},0\r\nInfoTip=${TYPE_NAME}\r\n`;
     await writeFile(ini, `\ufeff${text}`, "utf16le");

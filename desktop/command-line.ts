@@ -1,5 +1,5 @@
 // A business file named on the app's command line: what Explorer's "Open in
-// LM Korvin" verb and the Linux desktop entry start the app with, and what a
+// kleaf" verb and the Linux desktop entry start the app with, and what a
 // second start hands to the running app (story 18, docs/packaging-spike.md).
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";

@@ -34,14 +34,14 @@ export function nativePeerUid(nativeDir: string): (fd: number) => number {
 }
 
 const MAX_HELLO = 1024;
-const OTHER_USER = "LM Korvin refused this connection: it comes from another user account on this computer.";
+const OTHER_USER = "kleaf refused this connection: it comes from another user account on this computer.";
 
 /** What an agent is told when a call fails: the locked error, a refusal or a validation message. */
 function agentError(error: unknown) {
   if (isRpcError(error) && error.code === "LOCKED") return LOCKED_MESSAGE;
   if (isRpcError(error) && error.status < 500) return error.message;
   console.error("[connector] an agent's call failed:", error);
-  return "Something went wrong in LM Korvin. Please try again.";
+  return "Something went wrong in kleaf. Please try again.";
 }
 
 /** The client an agent reports about itself: a display label, never its identity. */

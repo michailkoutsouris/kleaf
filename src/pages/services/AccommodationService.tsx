@@ -56,7 +56,7 @@ const AccommodationService = () => {
 
   // Set browser tab title
   useEffect(() => {
-    const appName = "LM Korvin";
+    const appName = "kleaf";
     const pageTitle = t("Accommodation");
     document.title = `${appName} - ${pageTitle}`;
   }, []);

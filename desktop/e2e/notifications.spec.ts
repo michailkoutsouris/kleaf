@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { addCustomer, clickMenu, createBusinessFile, goTo, launch, rpc, unlock, workspace } from "./app";
+import { holdToConfirm, addCustomer, clickMenu, createBusinessFile, goTo, launch, rpc, unlock, workspace } from "./app";
 
 const SAMPLE_PASSPHRASE = "sample business only";
 const WORKER = fileURLToPath(new URL("../../worker", import.meta.url));
@@ -89,7 +89,7 @@ test("a toast lands in the notification center and stays there across a lock and
   await expect(center().locator("[data-unread]")).toHaveCount(0);
 
   await center().getByRole("button", { name: "Clear all" }).click();
-  await page.getByRole("alertdialog", { name: "Clear all notifications?" }).getByRole("button", { name: "Clear all" }).click();
+  await holdToConfirm(page.getByRole("alertdialog", { name: "Clear all notifications?" }).getByRole("button", { name: "Hold to clear all" }));
   await expect(center().getByText("No notifications")).toBeVisible();
   expect(await rpc(page, "notifications.list")).toEqual([]);
 });

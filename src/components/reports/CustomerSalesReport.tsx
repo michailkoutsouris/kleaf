@@ -513,7 +513,6 @@ const CustomerSalesReport = ({
   return (
     <DataTable
       table={table}
-      wide
       summaryLabel={t("sales")}
       emptyContent={t("No sales match your filters")}
       pendingRowIds={pendingRowIds}

@@ -188,7 +188,7 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
     win32: process.env.LOCALAPPDATA ?? "",
   }[process.platform as "darwin"] ?? (process.env.XDG_CACHE_HOME || join(places.home!, ".cache"));
   const owned = [space.dir, places.logs, places.crashDumps].filter(Boolean) as string[];
-  for (const name of ["LM Korvin", "com.lmkorvin.desktop", "lm-korvin"]) owned.push(join(cache, name));
+  for (const name of ["kleaf", "LM Korvin", "com.lmkorvin.desktop", "lm-korvin"]) owned.push(join(cache, name));
   if (process.platform === "darwin") {
     owned.push(
       join(places.home!, "Library/Saved Application State/com.lmkorvin.desktop.savedState"),
@@ -303,7 +303,7 @@ const powershell = (script: string, env: Record<string, string>) =>
 const EXPLORER_ITEM = `$shell = New-Object -ComObject Shell.Application
   function item($path) { $shell.NameSpace((Split-Path $path)).ParseName((Split-Path $path -Leaf)) }
   function verbs($path) { @((item $path).Verbs() | ForEach-Object { $_.Name -replace '&', '' }) }`;
-const OPEN_IN_LM_KORVIN = "Open in LM Korvin";
+const OPEN_IN_KLEAF = "Open in kleaf";
 /** The deb's and rpm's desktop entry, which offers the app for folders. */
 const LINUX_DESKTOP_ENTRY = "/usr/share/applications/lm-korvin.desktop";
 
@@ -339,8 +339,8 @@ function fileManagerView(path: string, other: string) {
       readsDesktopIni: explorer.attributes.includes("System") && explorer.iniAttributes.includes("Hidden"),
       icon: ini.match(/^IconResource=(.*)$/m)?.[1].trim().toLowerCase(),
       typeName: ini.match(/^InfoTip=(.*)$/m)?.[1].trim(),
-      openInLmKorvin: explorer.verbs.includes(OPEN_IN_LM_KORVIN),
-      onOtherFolders: explorer.otherVerbs.includes(OPEN_IN_LM_KORVIN),
+      openInLmKorvin: explorer.verbs.includes(OPEN_IN_KLEAF),
+      onOtherFolders: explorer.otherVerbs.includes(OPEN_IN_KLEAF),
     };
   }
   const type = execFileSync("gio", ["info", "-a", "standard::content-type", path], { encoding: "utf8" }).match(
@@ -355,14 +355,14 @@ function fileManagerView(path: string, other: string) {
   };
 }
 
-/** Opens `path` from the file manager: a double-click on macOS, "Open in LM Korvin" on Windows, "Open With LM Korvin" on Linux. */
+/** Opens `path` from the file manager: a double-click on macOS, "Open in kleaf" on Windows, "Open With kleaf" on Linux. */
 function openFromFileManager(path: string, userData: string) {
   // The new start hands the business file over to the app already running on this user data.
   const env = { ...process.env, KORVIN_USER_DATA_DIR: userData, KORVIN_PATH: path };
   if (process.platform === "win32") {
     powershell(
       `${EXPLORER_ITEM}
-      (item $env:KORVIN_PATH).Verbs() | Where-Object { ($_.Name -replace '&', '') -eq '${OPEN_IN_LM_KORVIN}' } | ForEach-Object { $_.DoIt() }
+      (item $env:KORVIN_PATH).Verbs() | Where-Object { ($_.Name -replace '&', '') -eq '${OPEN_IN_KLEAF}' } | ForEach-Object { $_.DoIt() }
       Start-Sleep 3`,
       env,
     );
@@ -374,18 +374,18 @@ function openFromFileManager(path: string, userData: string) {
 }
 
 const EXPECTED_VIEW: Partial<Record<NodeJS.Platform, Record<string, unknown>>> = {
-  darwin: { singleItem: true, type: "LM Korvin business file" },
+  darwin: { singleItem: true, type: "kleaf business file" },
   win32: {
     folder: true,
     readsDesktopIni: true,
     icon: `${PACKAGED},0`.toLowerCase(),
-    typeName: "LM Korvin business file",
+    typeName: "kleaf business file",
     openInLmKorvin: true,
     onOtherFolders: false,
   },
   linux: {
     folder: true,
-    directoryFile: "[Desktop Entry]\nIcon=lm-korvin\nComment=LM Korvin business file\n",
+    directoryFile: "[Desktop Entry]\nIcon=lm-korvin\nComment=kleaf business file\n",
     openWithLmKorvin: true,
   },
 };

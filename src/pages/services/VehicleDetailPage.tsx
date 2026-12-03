@@ -74,7 +74,7 @@ const VehicleDetailPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = `LM Korvin - ${t("Vehicle")}`;
+    document.title = `kleaf - ${t("Vehicle")}`;
   }, []);
 
   const { data: pageData, isPending, error, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, {});
@@ -199,7 +199,7 @@ const VehicleDetailPage = () => {
                     {
                       label: t("Customer"),
                       value: (
-                        <Link to={`/operations/customers/customer/${owner.id}`} className="text-primary hover:underline">
+                        <Link to={`/operations/customers/customer/${owner.id}`} className="text-accent-ink hover:underline">
                           {owner.full_name}
                         </Link>
                       ),

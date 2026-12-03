@@ -64,12 +64,12 @@ type ServiceRequest = Record<string, unknown> & { op: string };
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
-app.setName("LM Korvin");
+app.setName("kleaf");
 // Windows shows a notification only for the AUMID of the app's Start menu shortcut: the installers' appId.
 if (process.platform === "win32") app.setAppUserModelId("com.lmkorvin.desktop");
 // No proxy resolution: on Windows it would look up "wpad" (proxy auto-discovery) at start.
 app.commandLine.appendSwitch("no-proxy-server");
-// KORVIN_USER_DATA_DIR keeps test runs apart from the person's own settings.
+// Keep the original data directory so existing preferences and remembered files still load.
 app.setPath("userData", process.env.KORVIN_USER_DATA_DIR || join(app.getPath("appData"), "LM Korvin"));
 
 // ── the local service in a utility process ─────────────────────────────────
@@ -82,7 +82,7 @@ let nextId = 0;
 const pending = new Map<number, (reply: Reply) => void>();
 
 function startService() {
-  const child = utilityProcess.fork(SERVICE_ENTRY, [], { serviceName: "LM Korvin local service" });
+  const child = utilityProcess.fork(SERVICE_ENTRY, [], { serviceName: "kleaf local service" });
   child.on("message", (message: { id: number; reply: Reply } | { change: unknown }) => {
     if ("change" in message) {
       for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:changed", message.change);
@@ -233,7 +233,7 @@ async function openBusinessFile(win: BrowserWindow) {
 function refuseNotBusinessFile(path: string) {
   dialog.showErrorBox(
     t("This is not a business file"),
-    `${path}\n\n${t("LM Korvin opens only business files: the folders ending in .korvin that it creates.")}`,
+    `${path}\n\n${t("kleaf opens only business files: the folders ending in .korvin that it creates.")}`,
   );
 }
 
@@ -270,7 +270,7 @@ RpmUpdater.installWithCommandRunner = (_manager, file, run) => run(["rpm", "-U",
 async function prepareForUpdate(): Promise<UpdateError | null> {
   const { path, locked } = (await call({ op: "status" })).body as { path: string | null; locked: boolean };
   if (path && locked) {
-    return { code: "LOCKED", message: "Unlock the business file first, so that LM Korvin can back it up before the update." };
+    return { code: "LOCKED", message: "Unlock the business file first, so that kleaf can back it up before the update." };
   }
   if (path) {
     const backup = await call({ op: "backUp" });
@@ -324,7 +324,7 @@ function createUpdater() {
       const options = {
         type: "warning" as const,
         message: t("The update could not be installed"),
-        detail: `${detail}\n\n${t("LM Korvin keeps running this version. Your records are safe in the business file.")}`,
+        detail: `${detail}\n\n${t("kleaf keeps running this version. Your records are safe in the business file.")}`,
       };
       const win = focusedOrFirst();
       void (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options));
@@ -349,7 +349,8 @@ function createWindow() {
     minWidth: 600,
     minHeight: 360,
     show: !BACKGROUND_WINDOWS,
-    title: "LM Korvin",
+    title: "kleaf",
+    icon: join(DIST, "favicon.png"),
     // No native title bar on any OS: the sidebar's head and the page panel's head are the window's.
     ...frameOptions(WINDOW_CONTROLS),
     webPreferences: {
@@ -432,7 +433,7 @@ function buildMenu() {
 
 /** Only the app's own pages may call the preload API. */
 function fromApp(event: IpcMainInvokeEvent) {
-  if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error("Refused: not an LM Korvin window.");
+  if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error("Refused: not an kleaf window.");
   return BrowserWindow.fromWebContents(event.sender)!;
 }
 
@@ -444,7 +445,7 @@ const attentionNotice = createAttentionNotice({
     return (reply.body as { counts: { total: number } }).counts.total;
   },
   show: (count) => {
-    if (Notification.isSupported()) new Notification({ title: "LM Korvin", body: attentionText(count, t) }).show();
+    if (Notification.isSupported()) new Notification({ title: "kleaf", body: attentionText(count, t) }).show();
   },
 });
 
@@ -577,7 +578,7 @@ function registerIpc() {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
       title: t("Choose a backup to restore"),
       properties: ["openFile"],
-      filters: [{ name: t("LM Korvin backups"), extensions: ["korvin-backup"] }],
+      filters: [{ name: t("kleaf backups"), extensions: ["korvin-backup"] }],
     });
     if (canceled || !filePaths[0]) return null;
     chosenBackups.set(event.sender.id, filePaths[0]);
@@ -699,7 +700,7 @@ if (!app.requestSingleInstanceLock()) {
   // A second copy on the same user data would be a second writer: hand over.
   app.quit();
 } else {
-  // A business file on the command line ("Open in LM Korvin" in Explorer, the Linux desktop
+  // A business file on the command line ("Open in kleaf" in Explorer, the Linux desktop
   // entry, a terminal) opens locked; a second start hands its command line to this one.
   const commandLineFile = (argv: string[], cwd: string) => businessFileArgument(argv, { defaultApp: Boolean(process.defaultApp), cwd });
   app.on("second-instance", (_event, argv, cwd) => {
@@ -721,6 +722,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
+    if (!app.isPackaged) app.dock?.setIcon(join(DIST, "favicon.png"));
     language = pickLanguage([(await readSettings()).language, ...app.getPreferredSystemLanguages()]);
     if (launchFile && !isBusinessFile(launchFile)) refuseNotBusinessFile(launchFile);
     else if (launchFile) await rememberBusinessFile(launchFile);

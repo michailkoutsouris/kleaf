@@ -83,7 +83,7 @@ const PersonnelService = () => {
   const personnelListArgs = useMemo(() => ({}), []);
 
   useEffect(() => {
-    document.title = `LM Korvin - ${t("Working Personnel")}`;
+    document.title = `kleaf - ${t("Working Personnel")}`;
   }, []);
 
   const {

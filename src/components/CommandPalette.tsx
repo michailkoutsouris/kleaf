@@ -653,6 +653,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        dismissible={false}
         style={
           anchor
             ? ({
@@ -783,7 +784,6 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
                           <span className="min-w-0 flex-1 truncate text-muted-foreground">
                             {cmd.description}
                           </span>
-                          {isSelected ? <Kbd>↵</Kbd> : null}
                         </button>
                       );
                     })}

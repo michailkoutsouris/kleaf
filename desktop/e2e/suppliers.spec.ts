@@ -2,7 +2,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { holdToConfirm, clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -101,7 +101,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   );
   const deletedId = suppliers.find((s) => s.name === "Beta Lubricants")!.id;
   await row(page, "Beta Lubricants").getByRole("button", { name: "Delete supplier" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(row(page, "Beta Lubricants")).toHaveCount(0);
   await expect(row(page, "Acme Parts")).toBeVisible();
   await goTo(page, `/operations/suppliers-orders/supplier/${deletedId}`);

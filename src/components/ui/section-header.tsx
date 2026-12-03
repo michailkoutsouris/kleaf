@@ -14,20 +14,21 @@ const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps>(
   ({ title, description, actions, className, ...props }, ref) => (
     <div
       ref={ref}
+      data-section-header=""
       className={cn(
-        "flex items-center justify-between gap-2",
+        "flex flex-wrap items-center justify-between gap-2 px-[var(--radius-lg)]",
         className,
       )}
       {...props}
     >
-      <div className="space-y-1">
+      <div className="min-w-0 flex-[1_1_12rem] space-y-1">
         <Text as="h2" variant="sectionTitle">
           {title}
         </Text>
         {description ? <Text variant="muted">{description}</Text> : null}
       </div>
       {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
           {actions}
         </div>
       ) : null}

@@ -1,5 +1,5 @@
-// The desktop shell's network policy: nothing leaves the computer through LM
-// Korvin but the update check. Pages may load only the app's own files (the
+// The desktop shell's network policy: nothing leaves the computer through
+// kleaf but the update check. Pages may load only the app's own files (the
 // Content Security Policy), the windows' session cancels every request not
 // addressed to the app, every permission but the camera (barcode scanning) is
 // refused, and no spellchecker dictionary is downloaded. The update check runs

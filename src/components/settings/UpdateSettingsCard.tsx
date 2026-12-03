@@ -33,7 +33,7 @@ export function UpdateSettingsCard({ api }: { api: KorvinDesktop }) {
     <SettingsSection
       title={t("Updates")}
       description={t(
-        "At launch and once a day, LM Korvin asks the project's GitHub Releases for a newer version. The request reveals the app version and your IP address to GitHub, and no business data.",
+        "At launch and once a day, kleaf asks the project's GitHub Releases for a newer version. The request reveals the app version and your IP address to GitHub, and no business data.",
       )}
     >
       <SettingsPanel>

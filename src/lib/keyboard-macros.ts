@@ -127,20 +127,7 @@ export const tabIndexFromCode = (
   return index === -1 ? null : index;
 };
 
-/** The letter shown on a page tab's overlay for a tab index. */
-export const tabLetterForIndex = (
-  masterKey: MasterKey,
-  index: number,
-): string | null => {
-  const letters = tabLettersForMaster(masterKey);
-  return index >= 0 && index < letters.length ? letters[index] : null;
-};
-
-/** How many operations pages / page tabs can carry a shortcut. */
-export const MAX_NAV_SHORTCUTS = 10;
-
-/** The mnemonic letter for the Dashboard, the one non-operations page. */
-export const DASHBOARD_KEY = "D";
+/** Dashboard has a dedicated mnemonic shortcut. */
 export const DASHBOARD_CODE = "KeyD";
 
 /** master + Backspace = previous-page toggle (tap) / peek (hold). */
@@ -148,7 +135,6 @@ export const TOGGLE_CODE = "Backspace";
 
 /** master + / = open the current table's collapsed search field. */
 export const SEARCH_CODE = "Slash";
-export const SEARCH_KEY_LABEL = "/";
 /** Marks the control the search macro opens (the toolbar's Search button). */
 export const SEARCH_TRIGGER_SELECTOR = '[data-korvin-search-trigger="true"]';
 
@@ -167,14 +153,6 @@ export const navIndexFromCode = (code: string): number | null => {
   }
   const digit = Number(match[1]);
   return digit === 0 ? 9 : digit - 1;
-};
-
-/** The number-key label shown on the Nth operations page (the key to press). */
-export const navKeyLabelForIndex = (index: number): string | null => {
-  if (index < 0 || index >= MAX_NAV_SHORTCUTS) {
-    return null;
-  }
-  return index === 9 ? "0" : String(index + 1);
 };
 
 /**

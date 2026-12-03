@@ -169,8 +169,8 @@ test("a business file from a newer version and a damaged one are explained, and 
   let before = await fingerprint(path);
   ({ app, page } = await launch(space.userData));
   await unlock(page);
-  await expect(page.getByRole("heading", { name: "This business file needs a newer LM Korvin" })).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("Update LM Korvin to open it.");
+  await expect(page.getByRole("heading", { name: "This business file needs a newer kleaf" })).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Update kleaf to open it.");
   await app.close();
   expect(await fingerprint(path)).toEqual(before);
 

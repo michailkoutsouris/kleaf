@@ -55,8 +55,6 @@ function updateTitle() {
     document.documentElement.lang ||
     "el";
 
-  let pageName = "Dashboard";
-
   // English titles
   const titlesEn = {
     "/": "Dashboard",
@@ -88,11 +86,8 @@ function updateTitle() {
   };
 
   const titles = language === "el" ? titlesEl : titlesEn;
-  pageName =
-    titles[path] || (language === "en" ? "LM Korvin" : "LM Korvin");
-
-  const appName = language === "en" ? "LM Korvin" : "LM Korvin";
-  document.title = appName + " - " + pageName;
+  const pageName = titles[path];
+  document.title = pageName ? `kleaf - ${pageName}` : "kleaf";
 }
 
 updateTitle();

@@ -7,7 +7,7 @@ import { businessFileArgument, isBusinessFile } from "./command-line";
 
 describe("a business file's path on the command line", () => {
   it("is the first argument after the executable, past Chromium's switches", () => {
-    const argv = ["/opt/LM Korvin/lm-korvin", "--inspect=0", "--no-sandbox", "/home/eleni/Shop.korvin"];
+    const argv = ["/opt/kleaf/lm-korvin", "--inspect=0", "--no-sandbox", "/home/eleni/Shop.korvin"];
     expect(businessFileArgument(argv, { defaultApp: false, cwd: "/" })).toBe("/home/eleni/Shop.korvin");
   });
 

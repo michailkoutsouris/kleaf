@@ -360,7 +360,6 @@ const AppointmentsTable = ({
     <>
       <DataTable
         table={table}
-        wide={!related}
         summaryLabel={t("appointments")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

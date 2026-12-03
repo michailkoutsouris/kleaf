@@ -1,4 +1,4 @@
-// Seam 1: upgrading business files written by older versions of LM Korvin
+// Seam 1: upgrading business files written by older versions of kleaf
 // (spec stories 19, 141 and 142). An older version is its migration chain: the
 // first migrations of worker/drizzle-local, which only ever grows at the end.
 import { createHash } from "node:crypto";
@@ -60,7 +60,7 @@ async function migrationChain(count: number, extra: Array<{ tag: string; sql: st
   return folder;
 }
 
-/** A service as `migrationsFolder`'s version of LM Korvin runs it (the shipped chain by default). */
+/** A service as `migrationsFolder`'s version of kleaf runs it (the shipped chain by default). */
 function service(migrationsFolder?: string) {
   const created = createLocalService({ argon2: ARGON2_FLOOR, migrationsFolder });
   onTestFinished(() => created.lock());
@@ -259,7 +259,7 @@ describe("opening a business file from an older version", () => {
   });
 });
 
-describe("a business file LM Korvin can't use", () => {
+describe("a business file kleaf can't use", () => {
   it("from a newer version is refused with a request to update, and stays byte-identical", async () => {
     const path = join(await tempFolder(), "Newer.korvin");
     const newer = service(await migrationChain(LATEST, [{ tag: "0100_newer", sql: "CREATE TABLE `newer_things` (`id` text);" }]));
@@ -272,7 +272,7 @@ describe("a business file LM Korvin can't use", () => {
     await svc.open(path);
     await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
       code: "BUSINESS_FILE_TOO_NEW",
-      message: expect.stringContaining("Update LM Korvin to open it"),
+      message: expect.stringContaining("Update kleaf to open it"),
       details: { schemaVersion: LATEST + 1, appSchemaVersion: LATEST },
     });
     expect(svc.status()).toMatchObject({ path, locked: true, connections: null });

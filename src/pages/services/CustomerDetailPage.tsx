@@ -173,8 +173,8 @@ const CustomerDetailPage = () => {
 
   useEffect(() => {
     document.title = customer
-      ? `LM Korvin - ${customer.full_name}`
-      : `LM Korvin - ${t("Customers")}`;
+      ? `kleaf - ${customer.full_name}`
+      : `kleaf - ${t("Customers")}`;
   }, [customer]);
 
   const customerTypeMeta = useMemo(

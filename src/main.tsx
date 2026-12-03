@@ -9,6 +9,7 @@ import "@fontsource-variable/inter/opsz.css";
 import "@fontsource-variable/inter/wght-italic.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./index.css";
+import "./midnight-preview.css";
 
 // After a deploy the old hashed chunk files are gone; a stale tab loading a
 // not-yet-visited lazy route would hit a 404. Vite signals exactly this via

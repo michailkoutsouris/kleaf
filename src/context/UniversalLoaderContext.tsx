@@ -36,7 +36,7 @@ const UniversalLoaderContext = createContext<UniversalLoaderContextType | undefi
  *   background: hsl(0 0% 1%)       — .dark --background
  *   spinner:    Fade Arc, hsl(0 0% 72%), h-7 (1.75rem), below logo
  *   gap:        1.25rem (gap-5)
- *   logo:       h-10 (2.5rem), dark variant, animate-pulse
+ *   logo:       h-10 (2.5rem), accent variant, animate-pulse
  */
 const UniversalLoaderOverlay = ({ visible }: { visible: boolean }) => {
   if (!visible || typeof document === "undefined") {
@@ -51,8 +51,8 @@ const UniversalLoaderOverlay = ({ visible }: { visible: boolean }) => {
       <div className="flex flex-col items-center gap-5">
         <div className="animate-pulse">
           <img
-            src="/logo-dark.svg"
-            alt="LM Korvin"
+            src="/logo-accent.png"
+            alt="kleaf"
             className="h-10 w-auto select-none"
             draggable={false}
           />
@@ -75,10 +75,8 @@ export const UniversalLoaderProvider = ({ children }: { children: ReactNode }) =
 
   // Preload logo assets on mount so the React overlay renders instantly.
   useEffect(() => {
-    const lightLogo = new Image();
-    lightLogo.src = "/logo-light.svg";
-    const darkLogo = new Image();
-    darkLogo.src = "/logo-dark.svg";
+    const logo = new Image();
+    logo.src = "/logo-accent.png";
   }, []);
 
   // Retire the HTML boot loader once the React overlay is ready to take over.

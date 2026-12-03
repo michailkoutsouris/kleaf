@@ -135,7 +135,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
         className="korvin-notifications korvin-no-drag fixed bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--titlebar-h)] z-30 flex w-[var(--notifications-w)] flex-col overflow-hidden rounded-xl border border-border bg-card outline-none"
       >
         <SectionHeader
-          className="h-[var(--page-strip-h)] shrink-0 border-b border-border pl-4 pr-2"
+          className="h-[var(--page-strip-h)] shrink-0 flex-nowrap border-b border-border px-[var(--radius-xl)]"
           title={<span id="korvin-notifications-title">{t("Notifications")}</span>}
           actions={
             <div className="flex items-center">
@@ -268,7 +268,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
           open={confirmClear}
           title={t("Clear all notifications?")}
           description={t("The list empties. Records and History stay as they are.")}
-          confirmButtonText={t("Clear all")}
+          holdLabel={t("Hold to clear all")}
           onCancel={() => setConfirmClear(false)}
           onConfirm={() => {
             setConfirmClear(false);

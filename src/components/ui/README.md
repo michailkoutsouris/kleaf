@@ -1,6 +1,6 @@
-# LM Korvin UI Primitives
+# kleaf UI Primitives
 
-This folder contains the reusable UI primitives used across LM Korvin.
+This folder contains the reusable UI primitives used across kleaf.
 
 ## Foundation
 

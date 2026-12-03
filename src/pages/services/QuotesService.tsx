@@ -90,7 +90,7 @@ const QuotesService = () => {
   const [actionsId, setActionsId] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = `LM Korvin - ${t("Quotes")}`;
+    document.title = `kleaf - ${t("Quotes")}`;
   }, []);
 
   const { data, isPending, error, refetch } = useRpcQuery<QuoteRecord[]>(

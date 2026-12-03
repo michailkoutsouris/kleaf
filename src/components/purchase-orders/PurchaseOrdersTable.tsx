@@ -589,7 +589,6 @@ const PurchaseOrdersTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
-        wide
         summaryLabel={t("orders")}
         loading={loading}
         error={error}
@@ -640,7 +639,7 @@ const PurchaseOrdersTable = ({
             : t("This will cancel the purchase order. The order will be marked as cancelled but not deleted.")
         }
         itemName={deletingOrder?.id}
-        confirmButtonText={deletingDraft ? t("Delete") : t("Cancel Order")}
+        holdLabel={deletingDraft ? undefined : t("Hold to cancel order")}
         onCancel={() => setDeletingOrder(null)}
         onConfirm={handleConfirmDelete}
       />

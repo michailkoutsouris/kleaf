@@ -19,12 +19,15 @@ test("pinned pages, sidebar width and the scrollable command menu", async () => 
     await expect(page.getByRole("tab", { name: "Business", exact: true })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
     const pageRow = (await nav.getByRole("link", { name: "Customers", exact: true }).boundingBox())!;
-    for (const control of [settings, ...["Preferences", "Report an issue", "About LM Korvin", "Lock"].map(name => page.getByRole("button", { name, exact: true }))]) {
+    for (const control of [settings, page.getByRole("button", { name: "Lock", exact: true })]) {
       expect((await control.boundingBox())!.height).toBe(pageRow.height);
     }
-    await page.getByRole("button", { name: "Preferences" }).click();
+    const footer = settings.locator("..");
+    await expect(footer.getByRole("button")).toHaveCount(1);
+    const tabs = page.getByRole("tablist", { name: "Settings sections" });
+    await expect(tabs).toHaveAttribute("aria-orientation", "vertical");
+    await tabs.getByRole("tab", { name: "Preferences" }).click();
     await page.getByRole("radio", { name: "Ctrl" }).click();
-    await page.keyboard.press("Escape");
     await page.reload();
     await page.keyboard.press("Control+d");
     await expect(page).toHaveURL(/dashboard$/);

@@ -98,7 +98,7 @@ const VehiclesService = () => {
   const { formatAmount } = useOrganizationCurrency();
 
   useEffect(() => {
-    document.title = `LM Korvin - ${t("Vehicles")}`;
+    document.title = `kleaf - ${t("Vehicles")}`;
   }, []);
 
   const [searchParams, setSearchParams] = useSearchParams();

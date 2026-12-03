@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { holdToConfirm, clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -62,7 +62,7 @@ test("the owner adds, edits and deletes locations and changes the default", asyn
   await expect(row(page, "Harbour Warehouse")).toBeVisible();
 
   await row(page, "Harbour Warehouse").getByRole("button", { name: "Delete location" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(row(page, "Harbour Warehouse")).toHaveCount(0);
   await expect(row(page, "Downtown Store").getByText("Default")).toBeVisible();
 });

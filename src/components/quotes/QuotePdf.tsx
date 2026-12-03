@@ -67,7 +67,7 @@ function Party({ title, party, divider }: { title: string; party: QuoteDocument[
 export function QuotePdfDocument({ quote }: { quote: QuoteDocument }) {
   const { labels } = quote;
   return (
-    <Document title={quote.title} author={quote.business?.name || "LM Korvin"}>
+    <Document title={quote.title} author={quote.business?.name || "kleaf"}>
       <Page size="A4" style={styles.page}>
         {/* The validity notice it was issued with, on top of every page. */}
         {quote.notice ? (

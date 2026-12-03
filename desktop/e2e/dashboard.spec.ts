@@ -132,7 +132,7 @@ test("one OS notification per app start, after the first unlock, and only when s
   const notices = await recordNotifications(app);
   await unlock(page);
   await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
-  await expect.poll(notices).toEqual([{ title: "LM Korvin", body: "2 items need attention" }]);
+  await expect.poll(notices).toEqual([{ title: "kleaf", body: "2 items need attention" }]);
 
   // Locking and unlocking in the same run shows nothing more.
   await clickMenu(app, "lock");

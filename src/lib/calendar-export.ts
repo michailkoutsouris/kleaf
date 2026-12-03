@@ -11,7 +11,7 @@ type CalendarExportFile = {
   content: string;
 };
 
-const PROD_ID = "-//LM Korvin//Operations Calendar//EN";
+const PROD_ID = "-//kleaf//Operations Calendar//EN";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function pad(value: number) {
@@ -108,7 +108,7 @@ function eventLines(event: CalendarEventRecord, now: Date) {
     event.description,
     event.status ? `Status: ${event.status}` : undefined,
     event.recordId ? `Record: ${event.recordId}` : undefined,
-    event.sourceRoute ? `LM Korvin path: ${event.sourceRoute}` : undefined,
+    event.sourceRoute ? `kleaf path: ${event.sourceRoute}` : undefined,
   ]
     .filter(Boolean)
     .join("\n");
@@ -130,7 +130,7 @@ export function buildIcsContent(
     `PRODID:${PROD_ID}`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeIcsText(`LM Korvin - ${calendar.title}`)}`,
+    `X-WR-CALNAME:${escapeIcsText(`kleaf - ${calendar.title}`)}`,
     `X-KORVIN-CALENDAR-ID:${calendar.id}`,
     ...events.flatMap((event) => eventLines(event, now)),
     "END:VCALENDAR",
@@ -197,7 +197,7 @@ export function downloadCalendarExport(args: {
       selectedEvents,
     );
     downloadBlob(
-      "lm-korvin-operations-calendar.ics",
+      "kleaf-operations-calendar.ics",
       new Blob([content], { type: "text/calendar;charset=utf-8" }),
     );
     return selectedCalendars.length;
@@ -222,7 +222,7 @@ export function downloadCalendarExport(args: {
     ),
   );
   downloadBlob(
-    "lm-korvin-operation-calendars.zip",
+    "kleaf-operation-calendars.zip",
     new Blob([zipped as Uint8Array<ArrayBuffer>], { type: "application/zip" }),
   );
   return files.length;

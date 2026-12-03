@@ -55,7 +55,7 @@ describe("calendar export", () => {
 
     expect(content).toContain("BEGIN:VCALENDAR\r\n");
     expect(content).toContain("VERSION:2.0\r\n");
-    expect(content).toContain("X-WR-CALNAME:LM Korvin - Custom Events");
+    expect(content).toContain("X-WR-CALNAME:kleaf - Custom Events");
     expect(content).toContain("SUMMARY:Board\\, check\\; line");
     expect(content).toContain("DTSTART;VALUE=DATE:20260501");
     expect(content).toContain("DTEND;VALUE=DATE:20260502");

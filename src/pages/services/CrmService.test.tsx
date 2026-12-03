@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setLanguage, t } from "@/lib/i18n";
@@ -238,7 +239,7 @@ describe("/operations/crm", () => {
       ),
     ).toBeInTheDocument();
     expect(within(deleteDialog).getByText("Fleet service contract")).toBeInTheDocument();
-    await user.click(within(deleteDialog).getByRole("button", { name: "Delete" }));
+    await holdToConfirm(within(deleteDialog).getByRole("button", { name: "Hold to delete" }));
 
     await waitFor(() => {
       expect(deleteLeadMock).toHaveBeenCalledWith("LED-1");

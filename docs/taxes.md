@@ -1,4 +1,4 @@
-# How LM Korvin computes tax
+# How kleaf computes tax
 
 This page explains how a business file's taxes turn into the tax on a line and
 on a document. Customer sales, quotes, invoices, repair orders, purchase orders,

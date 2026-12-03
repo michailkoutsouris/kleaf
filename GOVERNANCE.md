@@ -1,6 +1,6 @@
 # Governance
 
-LM Korvin is a small project with a single maintainer today. This page says
+kleaf is a small project with a single maintainer today. This page says
 who decides, how decisions are made, and how the project gains maintainers.
 
 ## Maintainers

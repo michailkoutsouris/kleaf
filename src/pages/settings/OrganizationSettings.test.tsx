@@ -106,14 +106,18 @@ describe("Settings sections bar", () => {
 });
 
 describe("About from a link", () => {
-  it("opens About over Settings for ?about (the update alert's way to Restart to update), and closes it off the link", async () => {
+  it("selects the inline About tab for older update links", async () => {
     render(
       <MemoryRouter initialEntries={["/settings/organization?about"]}>
         <OrganizationSettings />
       </MemoryRouter>,
     );
-    const about = screen.getByRole("dialog", { name: "About LM Korvin" });
-    await userEvent.click(within(about).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("dialog", { name: "About LM Korvin" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tablist")).toHaveAttribute("aria-orientation", "vertical");
+    expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
+    const about = screen.getByRole("tabpanel", { name: "About" });
+    expect(within(about).getByRole("button", { name: "Report an issue" })).toBeVisible();
+
+    await userEvent.click(screen.getByRole("tab", { name: /^Business$/ }));
+    expect(about).not.toBeVisible();
   });
 });

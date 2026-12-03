@@ -143,7 +143,7 @@ const SuppliersAndOrdersService = () => {
   );
 
   useEffect(() => {
-    const appName = "LM Korvin";
+    const appName = "kleaf";
     const pageTitle = t("Suppliers & Orders");
     document.title = `${appName} - ${pageTitle}`;
   }, []);

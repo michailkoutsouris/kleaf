@@ -68,7 +68,7 @@ writes only the database.
 | --- | --- | --- |
 | `accountant` | `getExport` | None (local service): the window writes the CSV files and saves them through native save dialogs; the export email is removed (#48) |
 | `activity` | `list`, `reverse`, `reverseAnalyze` | None (local service) |
-| `agentGrants` | `createGrant`, `listGrants`, `revokeGrant` | None (local service): a grant lets an agent the person runs read through the local connector, a Unix socket on this computer; nothing leaves the computer through LM Korvin |
+| `agentGrants` | `createGrant`, `listGrants`, `revokeGrant` | None (local service): a grant lets an agent the person runs read through the local connector, a Unix socket on this computer; nothing leaves the computer through kleaf |
 | `bookings` | `deleteBooking`, `getBooking`, `listBookings`, `upsertBooking` | None (local service): the myDATA submission flags (`setMyDataStatus`) went with the tax-submission tables (#34) |
 | `businessProfile` | `getBusinessProfile`, `saveBusinessProfile` | None (local service) |
 | `calendar` | `deleteCalendar`, `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendar`, `upsertCalendarEvent` | None |

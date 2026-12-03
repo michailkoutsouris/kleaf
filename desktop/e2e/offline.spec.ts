@@ -1,5 +1,5 @@
 // The offline guarantee at the desktop shell: nothing leaves the computer
-// through LM Korvin. With KORVIN_APP set they drive the packaged test build
+// through kleaf. With KORVIN_APP set they drive the packaged test build
 // (Seam 3), which CI runs with all outbound traffic blocked and monitored.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { mkdir, readdir, readFile } from "node:fs/promises";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import { pdfText } from "../../src/test/pdf-text";
 
-import { addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rowAction, rpc, unlock, workspace } from "./app";
+import { holdToConfirm, addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rowAction, rpc, unlock, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -152,18 +152,17 @@ test("Report an issue opens the public tracker's new-issue page in the system br
   });
   const opened = () => app!.evaluate(() => (globalThis as never as { opened: string[] }).opened);
 
-  await page.getByRole("button", { name: "About LM Korvin" }).click();
-  const about = page.getByRole("dialog", { name: "About LM Korvin" });
-  await expect(about).toContainText("https://github.com/michailkoutsouris/lm-korvin/releases");
-  const version = (await about.locator("dd").first().textContent())!;
+  await goTo(page, "/settings/organization?tab=settings-about");
+  const about = page.getByRole("region", { name: "About kleaf" });
+  await expect(about).toContainText("https://github.com/michailkoutsouris/kleaf/releases");
+  const version = (await about.locator("[data-settings-row]", { hasText: /^Version/ }).locator(":scope > :last-child").textContent())!;
   expect(version).not.toBe("");
-  await about.getByRole("button", { name: "Close" }).click();
 
   await page.getByRole("button", { name: "Report an issue" }).click();
   await expect.poll(opened).toHaveLength(1);
   const url = new URL((await opened())[0]);
-  expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/lm-korvin/issues/new");
-  expect(url.searchParams.get("body")).toContain(`LM Korvin version: ${version}`);
+  expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/kleaf/issues/new");
+  expect(url.searchParams.get("body")).toContain(`kleaf version: ${version}`);
   expect(app.windows()).toHaveLength(1); // no window of the app showed the page
 });
 
@@ -289,9 +288,8 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     );
     expect(printed).toBeGreaterThan(1_000);
 
-    await page.getByRole("button", { name: "About LM Korvin" }).click();
-    await expect(page.getByRole("dialog", { name: "About LM Korvin" })).toContainText("releases");
-    await page.getByRole("dialog", { name: "About LM Korvin" }).getByRole("button", { name: "Close" }).click();
+    await goTo(page, "/settings/organization?tab=settings-about");
+    await expect(page.getByRole("region", { name: "About kleaf" })).toContainText("releases");
 
     // Back up, then restore that backup into a new business file.
     await goTo(page, "/settings/organization?tab=settings-security");
@@ -599,7 +597,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     // Invoice the sale from the Sales page.
     await goTo(page, "/operations/sales");
     await page.getByRole("row").filter({ hasText: "Иван Петров" }).getByRole("button", { name: "Send for invoicing" }).click();
-    await page.getByRole("dialog", { name: "Send for invoicing" }).getByRole("button", { name: "Issue" }).click();
+    await holdToConfirm(page.getByRole("dialog", { name: "Send for invoicing" }).getByRole("button", { name: "Hold to issue" }));
     await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
 
     await goTo(page, "/operations/invoicing");
@@ -664,7 +662,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
 
     // A credit note against it, and both documents in History from the desktop app.
     await rowAction(page, row, "Issue credit note");
-    await page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Issue credit note" }).click();
+    await holdToConfirm(page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Hold to issue credit note" }));
     await expect(page.getByText("Credit note issued")).toBeVisible();
     const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "invoice");
     expect(history.map((e: { action: string; entityLabel: string; changeSource: string }) => [e.action, e.entityLabel, e.changeSource])).toEqual([
@@ -698,7 +696,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
     await sale.getByRole("button", { name: "Send for invoicing" }).click();
     const invoicing = page.getByRole("dialog", { name: "Send for invoicing" });
     await expect(invoicing.getByRole("combobox", { name: "Document" })).toHaveText("Receipt");
-    await invoicing.getByRole("button", { name: "Issue" }).click();
+    await holdToConfirm(invoicing.getByRole("button", { name: "Hold to issue" }));
     await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
     await page.keyboard.press("Escape");
     await rowAction(page, sale, "Issue delivery note");
@@ -707,7 +705,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
 
     await goTo(page, "/operations/invoicing");
     await rowAction(page, page.getByRole("row").filter({ hasText: "RCT-00001" }), "Issue credit note");
-    await page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Issue credit note" }).click();
+    await holdToConfirm(page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Hold to issue credit note" }));
     await expect(page.getByText("Credit note issued")).toBeVisible();
 
     await app.evaluate(({ shell }) => {

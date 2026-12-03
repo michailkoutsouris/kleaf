@@ -3,7 +3,7 @@
 
 [pr_reviewer]
 extra_instructions = """
-LM Korvin is an offline, encrypted Electron desktop ERP. Judge changes against AGENTS.md
+kleaf is an offline, encrypted Electron desktop ERP. Judge changes against AGENTS.md
 (local service, data-access, idempotency, business semantics, shared UI primitives, network
 policy: the update host is the only allowed destination) and use GLOSSARY.md terms.
 Flag: missing fresh clientMutationId or invalidateRpc coverage, writes that bypass the local

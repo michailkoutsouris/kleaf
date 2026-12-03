@@ -17,6 +17,7 @@ import {
 } from "react";
 import { MemoryRouter } from "react-router-dom";
 
+import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CurrencySelect } from "@/components/ui/currency-select";
@@ -74,7 +75,7 @@ const introPages = [
   ],
   [
     "Yes, you can read the source.",
-    "LM Korvin is open source. Inspect it, change it, or just get on with your invoices.",
+    "kleaf is open source. Inspect it, change it, or just get on with your invoices.",
     "Invoices first, source code later",
   ],
 ] as const;
@@ -110,13 +111,7 @@ function GateFrame({
   return (
     <main className="korvin-gate">
       <div className="korvin-gate-bar korvin-drag" data-traffic-lights={trafficLights || undefined}>
-        <img src="/logo-light.svg" alt="LM Korvin" className="h-5 w-auto select-none dark:hidden" draggable={false} />
-        <img
-          src="/logo-dark.svg"
-          alt="LM Korvin"
-          className="hidden h-5 w-auto select-none dark:block"
-          draggable={false}
-        />
+        <BrandLogo className="h-4 shrink-0" />
         <div className="korvin-no-drag korvin-gate-tools">
           {actions && (
             <div className="korvin-gate-ways">
@@ -245,7 +240,7 @@ function ErrorLine({ text }: { text: string | null }) {
 }
 
 const secondaryActions = {
-  open: ["Used Korvin before?", "Open your business file"],
+  open: ["Used kleaf before?", "Open your business file"],
   create: ["Starting a new business?", "Create a new business file"],
   restore: ["Have a backup?", "Restore a backup"],
   back: ["Changed your mind?", "Back"],
@@ -278,7 +273,7 @@ function SecondaryAction({
 /** Why a business file can't be used by this version, by error code. Nothing in the file was changed. */
 const FILE_PROBLEMS: Record<string, string> = {
   BUSINESS_FILE_DAMAGED: "This business file is damaged",
-  BUSINESS_FILE_TOO_NEW: "This business file needs a newer LM Korvin",
+  BUSINESS_FILE_TOO_NEW: "This business file needs a newer kleaf",
   BUSINESS_FILE_UPGRADE_FAILED: "This business file could not be upgraded",
 };
 
@@ -444,7 +439,7 @@ function CreateScreen({
     <Screen
       title={t("Create your business file")}
       description={t(
-        "Your records are kept in one encrypted business file on this computer. Choose a passphrase to protect it: you need it each time you unlock LM Korvin.",
+        "Your records are kept in one encrypted business file on this computer. Choose a passphrase to protect it: you need it each time you unlock kleaf.",
       )}
       onBack={() => {
         setError(null);
@@ -500,7 +495,7 @@ function SecretField({
 }) {
   return (
     <Field>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+      <div className="korvin-field-label-row flex flex-wrap items-baseline justify-between gap-x-3">
         <FieldLabel htmlFor="unlock-secret">{useRecoveryKey ? t("Recovery key") : t("Passphrase")}</FieldLabel>
         <Button
           type="button"
@@ -643,7 +638,7 @@ function BackupFolderScreen({
     <Screen
       title={t("Choose a backup folder")}
       description={t(
-        "Each day you close LM Korvin, it writes an encrypted backup of your business file to this folder and keeps the last 14. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.",
+        "Each day you close kleaf, it writes an encrypted backup of your business file to this folder and keeps the last 14. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.",
       )}
       headerAction={<SecondaryAction action="skip" disabled={busy} onClick={onDone} />}
       busy={busy}

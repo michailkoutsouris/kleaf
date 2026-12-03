@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
 import type { NotificationRecord } from "@/lib/notifications-storage";
@@ -102,7 +103,7 @@ describe("the notification center", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("dismisses one, marks all read, and clears all only once confirmed", () => {
+  it("dismisses one, marks all read, and clears all only once confirmed", async () => {
     state.list = [row({})];
     renderCenter();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss: Changes saved" }));
@@ -113,7 +114,7 @@ describe("the notification center", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
     expect(storage.clearNotifications).not.toHaveBeenCalled();
     const confirm = screen.getByRole("alertdialog", { name: "Clear all notifications?" });
-    fireEvent.click(within(confirm).getByRole("button", { name: "Clear all" }));
+    await holdToConfirm(within(confirm).getByRole("button", { name: "Hold to clear all" }));
     expect(storage.clearNotifications).toHaveBeenCalledTimes(1);
   });
 

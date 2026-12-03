@@ -3,7 +3,7 @@
  *
  * These are approximate country centroids or capital-city coordinates used to
  * place a single point on a world map.  They are intentionally compact — only
- * the most commonly-encountered countries in the LM Korvin dataset are listed
+ * the most commonly-encountered countries in the kleaf dataset are listed
  * inline; for any unlisted country `null` is returned so the caller can
  * fall back gracefully.
  */
